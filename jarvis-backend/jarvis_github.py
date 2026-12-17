@@ -277,13 +277,21 @@ GITHUB_API = "https://api.github.com"
 #: does not hold a turn until the owner gives up waiting.
 TIMEOUT = 20.0
 
-#: A hard cap on how much of any answer is read. GitHub can return a lot more
-#: than a person needs, and a read that streams forever is a hang with a nicer
-#: name. The marker says plainly when it was cut.
+#: The model-facing answer cap: how many characters one rendered GitHub answer
+#: may put in front of a model. This is about what is readable in one prompt,
+#: not about memory. `MAX_READ_BYTES` below is the separate raw-read cap.
 MAX_BYTES = 200_000
+#: The raw HTTP read cap. 200 KB was never a hardware number; it was the
+#: model-answer limit doing double duty at the socket. On this PC (32 GB RAM,
+#: 24 logical processors) the real open list of 55 pull requests measured
+#: 1,062,790 bytes at GitHub's maximum page size of 100, and 20 per page was
+#: 389,574. Eight MiB leaves about 7.9x headroom for that list; the 20-second
+#: timeout, not this number, is what stops a hung read. The worker may parse a
+#: full list locally while the 200 KB limit still governs what a model reads.
+MAX_READ_BYTES = 8 * 1024 * 1024
 CUT_MARKER = "\n(GitHub's answer was longer than Atlas reads, so it was cut here.)"
 
-#: What the owner/model reads when an answer really was cut at `MAX_BYTES`. ONE
+#: What the owner/model reads when an answer really was cut at `MAX_READ_BYTES`. ONE
 #: home, because `_said` and `_ci_result` both have to refuse that answer in the
 #: same words rather than guessing at half of it (Q-G, 2026-11-11).
 CUT_ANSWER = ("GitHub's answer was longer than Atlas reads in one go, so "
@@ -312,7 +320,7 @@ MAX_READ_LINES = 400
 # NOT the repository, and it says so in its own words.
 #
 # The file list is walked through the contents API, not the recursive git tree:
-# a tree answer for this repository would be over `MAX_BYTES` and could never be
+# a tree answer for this repository would be over `MAX_READ_BYTES` and could never be
 # parsed, and a walk is what "with an explicit cap" means. The caps are on the
 # folder listings, the entries walked, the file reads and the characters read,
 # so one call is bounded on every axis.
@@ -372,14 +380,14 @@ MAX_TEXT = 2_000
 PER_PAGE = 20
 
 #: The runs LIST asks for fewer, because one workflow run carries its whole head
-#: commit and its actor: twenty of them is a 273,833-character answer against a
-#: `MAX_BYTES` of 200,000, so the scope could never answer at all. Measured on
+#: commit and its actor: twenty of them is a 273,833-character answer against the
+#: 200,000 read cap in use then, so the scope could never answer at all. Measured on
 #: the owner's own repository, 2026-11-15. Five is the same page `CI_PER_PAGE`
 #: already reads, and the answer says how many of how many it is showing.
 RUNS_PER_PAGE = 5
 
 #: How many rows ONE PAGE of a pull-request / issue / repository list read asks
-#: for when the single `PER_PAGE` read was CUT at `MAX_BYTES`. A pull request row
+#: for when the single `PER_PAGE` read was CUT at the read cap (200,000 then). A pull request row
 #: carries its whole body and both repositories' objects, so the cap is reached by
 #: COUNT, not by one huge row: a ten-row open pull request list measured
 #: 227,073 characters against a 200,000 cap on 2026-11-18 (and the field run's
@@ -498,7 +506,7 @@ OWN_REPO_NAME = OWN_REPO.split("/", 1)[1]
 #: How many workflow runs one `github_ci_status` read asks for. It is
 #: deliberately SMALLER than `PER_PAGE` (the 2026-11-11 Q-G ruling): a run list
 #: carries a lot of JSON per run, and the read layer caps any answer at
-#: `MAX_BYTES` and marks a genuinely oversized one as cut (`_capped_text`), so
+#: `MAX_READ_BYTES` and marks a genuinely oversized one as cut (`_capped_text`), so
 #: the CI read asks for the newest 5 and says plainly when GitHub still sends
 #: too much, rather than showing half an answer.
 CI_PER_PAGE = 5
@@ -5874,21 +5882,21 @@ class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
 
 def _read_capped(stream) -> bytes:
     """One byte PAST the cap: enough to know the answer was cut, never more."""
-    return stream.read(MAX_BYTES + 1)
+    return stream.read(MAX_READ_BYTES + 1)
 
 
 def _capped_text(raw: bytes) -> str:
     """The answer's text, with `CUT_MARKER` when the READ itself cut it.
 
-    `MAX_BYTES` is applied here, at the one place a socket is read, so an answer
+    `MAX_READ_BYTES` is applied here, at the one place a socket is read, so an answer
     GitHub really sent larger than the cap carries the marker into every parser
     and every words-builder that sees it. Before 2026-11-11 the read stopped at
     the cap and returned an unparseable prefix with NO marker - so a genuinely
     oversized `github_ci_status` answer came out as "GitHub answered without
     saying anything about CI" about an answer Atlas had cut itself.
     """
-    if len(raw) > MAX_BYTES:
-        return raw[:MAX_BYTES].decode("utf-8", "replace") + CUT_MARKER
+    if len(raw) > MAX_READ_BYTES:
+        return raw[:MAX_READ_BYTES].decode("utf-8", "replace") + CUT_MARKER
     return raw.decode("utf-8", "replace")
 
 
@@ -6545,7 +6553,7 @@ def _read_full(fetch: Callable, path: str, headers: dict,
 
     A CUT answer is an ERROR here, never a silent `None` (fixed 2026-11-14, and
     the reason the reading half is `_read_part`). The read layer stops at
-    `MAX_BYTES` and appends `CUT_MARKER`, which leaves text that cannot be
+`MAX_READ_BYTES` and appends `CUT_MARKER`, which leaves text that cannot be
     parsed - and returning that as "no document, no error" is how
     `github_pr_detail` printed "Changed files (0)" for a pull request with 61
     files (481 KB). Every caller either retries smaller (the changed-files read)
@@ -8893,7 +8901,7 @@ def _said(r: Request, answers: list) -> str:
     if r.runs_list:
         return _runs_list_words(text)
     if CUT_MARKER in str(text or ""):
-        # Q-G (2026-11-11): an answer over MAX_BYTES cannot be parsed at all.
+# Q-G (2026-11-11): an answer over MAX_READ_BYTES cannot be parsed at all.
         # Say that in words rather than showing half of it as if it were whole.
         return CUT_ANSWER
     doc = _payload(text)
@@ -9640,7 +9648,7 @@ def _list_pages(fetch: Callable, path: str, headers: dict, token: str, *,
     """(rows, error, incomplete) for one LIST read, read again page by page.
 
     WHY THIS EXISTS (2026-11-18). A list read asks for `PER_PAGE` rows in ONE
-    answer, and the read layer applies a hard byte cut (`MAX_BYTES`) to that one
+answer, and the read layer applies a hard byte cut (`MAX_READ_BYTES`) to that one
     answer. A pull request row carries its whole body and both repositories'
     objects, so the cap is reached by COUNT, not by one huge row: a ten-row
     open pull request list measured 227,073 characters against the 200,000 cap
