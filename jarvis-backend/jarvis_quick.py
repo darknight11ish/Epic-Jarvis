@@ -12862,6 +12862,7 @@ PLUGIN_CATALOGUE = (
     ('smart-memory', 'the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice. No card either way.'),
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
+    ('trackers', 'your own trackers (gas money, sleep, anything with a number): log by chat, and GET/POST /api/trackers lets both apps show recent entries and this month\'s total, rename a tracker or remove one. Kept on this PC, never learned, never scored.'),
     ('trash', "Atlas's trash bin: anything Atlas deletes waits there first, 30 days by default, adjustable for everything, per type and per item; GET/POST /api/trash, restore without overwriting, and one approval card before anything is deleted for good or kept for less time."),
     ('tutorials', "Tutorials and the FAQ, for both apps, with the owner's progress."),
     ('tutor-settings', 'the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting.'),

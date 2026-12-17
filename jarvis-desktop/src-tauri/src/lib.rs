@@ -1348,6 +1348,8 @@ pub fn run() {
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,
+            brain::life_log::brain_trackers,
+            brain::life_log::brain_trackers_act,
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
