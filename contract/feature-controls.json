@@ -11109,6 +11109,25 @@
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
     },
     {
+      "key": "full_tool_list",
+      "names": [
+        "the full tool list",
+        "full tool list",
+        "every tool",
+        "all the tools",
+        "the whole tool list",
+        "full tool list fallback"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the full tool list",
+      "turn_off": "turn off the full tool list",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "gap_watch",
       "names": [
         "the checks between briefings",

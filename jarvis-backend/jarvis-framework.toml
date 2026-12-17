@@ -2438,6 +2438,10 @@ star_floor = 25        # ...but never fewer than this many
 # reasons its own row of backend/README.md gives.
 [tools]
 enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calculator", "memory_search", "my_files", "plugin_list", "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove", "self_portrait", "conversation_find", "conversation_open", "refresh_abilities", "send_text_message", "approval_policy", "review_changes", "check_records", "project_create", "project_seed_plan", "project_decompose_plan", "work_item_add", "work_item_update_status", "work_item_link_dependency", "project_checkpoint_reflect", "project_export_obsidian_hub", "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up"]
+# A question that matches no tool hint gets a short tool list (false, the
+# default) or every allowed tool (true). Settings, Limits, or say
+# "turn on the full tool list" in chat or Atlas Live (2026-12-13).
+full_list_fallback = false
 
 # ------------------------------------------------------------------------
 # YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)

@@ -1288,6 +1288,24 @@ def set_pc_quiet_hours(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_notify("pc_quiet_hours", on, peer=peer, local=local)
 
 
+def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
+    """The shorter tool list's one switch (2026-12-13): `[tools]
+    full_list_fallback`, through jarvis_limits.change - the same route the
+    Limits row on both apps calls. ON sends every allowed tool when a question
+    matches no tool hint; OFF (the default) sends the short list. No card
+    either way: the gate reads the allowed list, so nothing new is let through."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the full tool list switch")
+    code, out = LIM.change({"key": "tools_full_list_fallback", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A question that matches no tool now gets "
+                                  "every tool, which is slower." if on else
+                                  "Done. A question that matches no tool gets the "
+                                  "short list again."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3107,6 +3125,11 @@ BOOL_SETTINGS: tuple = (
                ("quiet hours", "the quiet hours", "quiet hours on the pc",
                 "the pc's quiet hours"),
                "notifications", set_pc_quiet_hours),
+    # The shorter tool list (2026-12-13): Settings, Limits on both apps.
+    BoolSetting("full_tool_list",
+               ("the full tool list", "full tool list", "every tool",
+                "all the tools", "the whole tool list", "full tool list fallback"),
+               None, set_full_tool_list),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

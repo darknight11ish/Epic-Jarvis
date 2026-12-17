@@ -786,6 +786,8 @@ STATE_READERS = {
     # The checks between briefings (2026-12-13): a Limits row, read the same way.
     "gap_watch": lambda: _read_notify("gap_watch"),
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
+    # The shorter tool list's switch (2026-12-13), read through its limits row.
+    "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
