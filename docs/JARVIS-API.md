@@ -5383,7 +5383,7 @@ History to read back - history off - it takes over the id alone).
   finished pair, not only the model's re-send window (capped at 100). On
   screen only; never read aloud, never kept by the app. Since the second
   chat audit (2026-09-28, §18.7) it lands on the newest pair, draws the line
-  "Jarvis reads from here down. What is above stays on screen only." where
+  "Atlas can re-read from here down. What is above stays on screen only." where
   the model's window begins, and is **hidden while "Hide memory lists and
   chat history" is on** (the owner's decision), on both apps.
 - **A new conversation after 30 quiet minutes**: the next question starts a
@@ -24538,11 +24538,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-one of them (`jarvis_limits.LIMITS` holds these
-twenty-one written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-two of them (`jarvis_limits.LIMITS` holds these
+twenty-two written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-twenty-nine rows long. Only the twenty-one are listed here; the eight are built from
+thirty rows long. Only the twenty-two are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24562,6 +24562,7 @@ no-second-copy reason as the numbers below):
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
 | `study_run_cards` | cards in one study run before "Do 10 more" | neither direction asks | both |
 | `tag_suggest_age` | how long a chat must sit untouched before the overnight tag suggester may read it | neither direction asks | desktop |
+| `chat_history_exchanges` | how many of a chat's earlier questions, with their answers, the PC reads again with each new one - 10, 20, 30, 40 or 60, 30 by default (`[chat].history_exchanges`; also "set earlier questions to 40" in chat or Atlas Live). The oldest still drop out when they do not fit the loaded model's window | neither direction asks - a longer history only costs reading time | both |
 | `memory_people` | whether a model reads what the owner saves, looking for people and things | turning it ON | phone |
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
 | `trusted_actions` | how many times one action may run inside one trusted window (`[grants].max_actions`) | a BIGGER number (a bigger cap lets one window do more before it needs a new card) | both |
