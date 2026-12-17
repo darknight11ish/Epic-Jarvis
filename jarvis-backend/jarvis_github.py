@@ -7489,11 +7489,17 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
 #   Failing-check evidence: annotations, and a job log that is never followed
 # --------------------------------------------------------------------------
 
-#: `*.githubusercontent.com` plus GitHub's own two hosts. The job log's signed
-#: address lives on one of these; any other host is refused in plain words
-#: rather than fetched without the token (and never WITH it).
+#: GitHub's own hosts. A job log's signed address lives on one of these; any
+#: other host is refused in plain words rather than fetched without the token
+#: (and never WITH it). GitHub's Actions results storage is the
+#: `productionresultssa<N>.blob.core.windows.net` family (measured 2026-12-17:
+#: the failing job log for #2041 redirected to productionresultssa6...); the
+#: allowlist was missing it, so every real job log was refused even though the
+#: redirect and the no-token fetch were handled correctly.
 LOG_HOSTS = ("api.github.com", "github.com")
 LOG_SUFFIX = ".githubusercontent.com"
+LOG_RESULTS_HOST = re.compile(
+    r"^productionresultssa\d+\.blob\.core\.windows\.net$")
 
 #: `/actions/runs/<run>/job/<job_id>` - where a check run's own `details_url`
 #: names the job whose log belongs to it.
@@ -7509,7 +7515,8 @@ def _log_url_allowed(url: str) -> bool:
     if parts.scheme != "https":
         return False
     host = str(parts.hostname or "").lower()
-    return host in LOG_HOSTS or host.endswith(LOG_SUFFIX)
+    return (host in LOG_HOSTS or host.endswith(LOG_SUFFIX)
+            or bool(LOG_RESULTS_HOST.fullmatch(host)))
 
 
 def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tuple:
@@ -7530,8 +7537,8 @@ def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tu
         location = str((got or {}).get("location") or (got or {}).get("Location") or "")
         if not _log_url_allowed(location):
             return "", ("GitHub sent the job log to an address Atlas will not "
-                        "fetch (it is not api.github.com, github.com or "
-                        "githubusercontent.com), so the log is not shown")
+                        "fetch (it is not a GitHub-owned host), so the log is "
+                        "not shown")
         try:
             status, text, _ = open_url(
                 "GET", location,
@@ -7545,10 +7552,52 @@ def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tu
     return _cut_log(text), ""
 
 
+_LOG_TIMESTAMP = re.compile(r"^\s*\d{4}-\d\d-\d\dT[0-9:.]+Z\s*")
+_LOG_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_LOG_FAILURE_LINE = re.compile(
+    r"^(?:FAIL(?:ED)?\b|failed:\s|AssertionError\b|"
+    r"Traceback \(most recent call last\)|"
+    r"[A-Za-z_][A-Za-z0-9_]*Error:|error(?:\[[^\]]+\])?:)")
+
+
 def _cut_log(text: str, limit: int = MAX_LOG_CHARS) -> str:
-    """The TAIL of a log is the part that says why it failed."""
+    """A bounded excerpt that keeps the FAILURE, not only the cleanup tail.
+
+    The tail used to be treated as the part that says why a job failed. A
+    GitHub Actions log has minutes of post-job cleanup after the failure, so
+    on a real log the last 2,000 characters can be all git cleanup: measured
+    2026-12-17 on PR #2041's frontend shard, the AssertionError was **120,091
+    characters from the end** and the old tail showed none of it. That left
+    the fix model with an annotation summary only.
+
+    Now the first failure-looking line (a FAIL, failed:, AssertionError, a
+    traceback, an Error, or a compiler error) anchors the excerpt, with a few
+    lines before it. If no such line exists it is still the tail. The answer
+    stays inside `limit` characters plus the one ellipsis marker.
+    """
     text = str(text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-    return text if len(text) <= limit else "..." + text[-limit:]
+    if len(text) <= limit:
+        return text
+    lines = text.splitlines()
+    starts = []
+    at = 0
+    for line in lines:
+        starts.append(at)
+        at += len(line) + 1
+    hit = None
+    for i, line in enumerate(lines):
+        plain = _LOG_TIMESTAMP.sub("", _LOG_ANSI.sub("", line)).strip()
+        if "0 failed" in plain:
+            continue
+        if _LOG_FAILURE_LINE.match(plain):
+            hit = i
+            break
+    if hit is None:
+        return "..." + text[-limit:]
+    start = max(0, starts[hit] - 700)
+    if start == 0:
+        return text[:limit]
+    return "...\n" + text[start:start + limit - 4]
 
 
 def _failing_evidence(fetch: Callable, headers: dict, token: str, repo: str,

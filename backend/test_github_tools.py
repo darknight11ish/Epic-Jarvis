@@ -2798,6 +2798,14 @@ def t_the_job_log_redirect_is_allowlisted_and_strips_the_token():
     check("... and its tail is what comes back", "mismatched types" in text, text)
     check("... with no error", why == "", why)
 
+    azure = FakeLog(location="https://productionresultssa6.blob.core.windows.net/"
+                             "actions-results/x/logs/job/job-logs.txt?sig=abc")
+    text, why = GH._job_log(url, TOKEN, open_url=azure)
+    check("GitHub's Actions results storage host is allowed for the signed log read",
+          why == "" and "mismatched types" in text and len(azure.calls) == 2
+          and "Authorization" not in azure.calls[1]["headers"],
+          (text, why, azure.calls))
+
     for bad in ("https://evil.example/log", "http://api.github.com/log",
                 "https://githubusercontent.com.evil.example/log",
                 "https://api.github.com.evil.example/log"):
@@ -2814,7 +2822,17 @@ def t_the_job_log_redirect_is_allowlisted_and_strips_the_token():
           GH._log_url_allowed("https://api.github.com/x")
           and GH._log_url_allowed("https://github.com/x")
           and GH._log_url_allowed("https://objects.githubusercontent.com/x")
+          and GH._log_url_allowed(
+              "https://productionresultssa6.blob.core.windows.net/x")
+          and GH._log_url_allowed(
+              "https://productionresultssa49.blob.core.windows.net/x")
           and not GH._log_url_allowed("http://api.github.com/x")
+          and not GH._log_url_allowed(
+              "http://productionresultssa6.blob.core.windows.net/x")
+          and not GH._log_url_allowed(
+              "https://productionresultssa6.blob.core.windows.net.evil.example/x")
+          and not GH._log_url_allowed(
+              "https://evilproductionresultssa6.blob.core.windows.net/x")
           and not GH._log_url_allowed("https://evil.example/x")
           and not GH._log_url_allowed(""),
           "allowlist")
@@ -2846,6 +2864,32 @@ def t_a_job_log_read_error_is_not_shown_as_a_log_tail():
               "The end of its log:" not in text, text)
         check("... while still naming the failing check", "rust: failure" in text,
               text)
+
+
+def t_a_long_job_log_keeps_the_failure_not_only_post_job_cleanup():
+    """2026-12-17: GitHub Actions appends minutes of cleanup after the failure.
+
+    On real PR #2041's frontend shard log the AssertionError was 120,091
+    characters from the end; the old 2,000-character tail was all git cleanup
+    and the fix model saw none of the reason. The excerpt now starts at the
+    first failure-looking line, with a little context.
+    """
+    body = ("2026-12-16T00:00:00Z ##[group]hud-history-open.mjs\n"
+            "2026-12-16T00:00:01Z AssertionError [ERR_ASSERTION]: a new route was added\n"
+            "2026-12-16T00:00:02Z     at check (file.js:50:10)\n"
+            "2026-12-16T00:00:03Z " + "x" * 90_000 + "\n"
+            + "\n".join("2026-12-16T00:01:00Z [command] /usr/bin/git cleanup line"
+                        for _ in range(300)))
+    out = GH._cut_log(body)
+    check("the assertion far from the end is kept, with its stack line",
+          "AssertionError [ERR_ASSERTION]: a new route was added" in out
+          and "at check (file.js:50:10)" in out, out[:300])
+    check("... and the excerpt fits the log cap", len(out) <= GH.MAX_LOG_CHARS,
+          len(out))
+    no_marker = "still no failure marker here\n" * 4_000 + "THE LAST WORDS"
+    out = GH._cut_log(no_marker)
+    check("a log with no failure marker still shows its tail",
+          "THE LAST WORDS" in out and out.startswith("..."), out[:120])
 
 
 # --------------------------------------------------------------------------
@@ -5556,6 +5600,7 @@ if __name__ == "__main__":
                    t_write_and_push_cards_carry_title_base_command_and_abandon,
                    t_the_job_log_redirect_is_allowlisted_and_strips_the_token,
                    t_a_job_log_read_error_is_not_shown_as_a_log_tail,
+                   t_a_long_job_log_keeps_the_failure_not_only_post_job_cleanup,
                    t_the_push_card_shows_the_commits_files_and_exact_command,
                    t_the_push_plan_refuses_every_unsafe_folder,
                    t_the_push_run_rechecks_everything_then_pushes_once,
