@@ -500,6 +500,13 @@ def _read_product_check():
     return M.enabled() is True
 
 
+def _read_pr_worker():
+    """The pull request worker's one switch (2026-12-15, jarvis_pr_worker.py),
+    read from the module itself: `[pr_worker] enabled`, failing to OFF."""
+    import jarvis_pr_worker as M
+    return M.enabled() is True
+
+
 def _read_vault_organizer():
     """The vault organizer's one switch (2026-12-11). Read from the module itself:
     `enabled()` is OFF unless someone said so, so a damaged file can never teach
@@ -745,6 +752,7 @@ STATE_READERS = {
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
+    "pr_worker": _read_pr_worker,
     "vault_organizer": _read_vault_organizer,
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),

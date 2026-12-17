@@ -1068,6 +1068,13 @@ record_call              = "ask"
 # reads and no check has a card of its own.
 price_radar_enable       = "ask"
 
+# The pull request worker's ONE switch (jarvis_pr_worker.py; the owner's ask of
+# 2026-12-15). OFF at once, never carded; ON is ONE approval card, because the
+# switch is the owner's standing yes to merges of fully green pull requests and
+# pushes to failing ones' own branches. It must be "ask": the module refuses to
+# raise the card at any other tier.
+pr_worker_enable         = "ask"
+
 # The product check's ONE switch (jarvis_product_check.py; the owner's choice of
 # 2026-12-03; jarvis-backend/jarvis_gate.py carries the action's own _RISK row in
 # its end-of-file update block). OFF at once, never carded; ON is ONE approval
@@ -2749,6 +2756,24 @@ enabled = false
 # immediate. No checks run while it is off.
 [price_radar]
 enabled = false
+
+# THE PULL REQUEST WORKER (jarvis_pr_worker.py, 2026-12-15)
+# ------------------------------------------------------------------------
+# While on, Atlas looks at EVERY open pull request (no cap) about every
+# interval_minutes: it merges each whose seven required checks passed and tries
+# to fix each whose checks failed, on that pull request's own branch. It never
+# changes a test that already exists (that asks you on its own card), and never
+# touches a draft, a held pull request (the hold list, or a "hold" or "do not
+# merge" label) or one that conflicts. Turn it on by asking ("turn on the pull
+# request worker") - one approval card; off is instant. Ask "how is the pull
+# request worker doing?" for progress.
+[pr_worker]
+enabled = false
+interval_minutes = 20
+include_drafts = false
+hold = []
+fix_tries = 2
+fix_rounds = 24
 # The local SearXNG address the F2 item sources ask (127.0.0.1:8888 is the
 # docker-compose host mapping; the container's own port is 8080).
 searxng_url = "http://127.0.0.1:8888"

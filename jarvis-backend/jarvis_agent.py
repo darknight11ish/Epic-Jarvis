@@ -9725,6 +9725,15 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
             w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
         except (OverflowError, ValueError):
             return {"ok": False, "error": "when_iso is not a real date and time"}
+        # A time already past is a wrong date, not a reminder (2026-12-15: on
+        # Dec 14 Atlas set a reminder for 2026-11-13). Refused with today's
+        # date, so the model can correct it or ask the owner when.
+        _at = getattr(w, "at", None)
+        if isinstance(_at, (int, float)) and _at < now - 60:
+            return {"ok": False, "error": (
+                f"when_iso {when_iso} is already past; today is "
+                f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(now))}. "
+                "Use the right date, or ask the owner when")}
     m = None
     if w is None:
         m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
@@ -11242,6 +11251,43 @@ TOOL_TURN_BUDGET_S = float(os.environ.get("JARVIS_TOOL_TURN_BUDGET_S") or 180.0)
 TOOL_BUDGET_ERROR = ("This answer has been working for a while, so no more tools will run "
                      "inside it. Answer with what you already have, and say plainly what "
                      "is still left to do.")
+
+
+#: A pull request fix or a new pull request is ONE job of several steps
+#: (prepare, read, write or edit, check, push or open), each its own call, and
+#: the copy and the check alone can take minutes on a large repository. Under
+#: the plain six rounds and 180 seconds the job stopped half-way (the owner,
+#: 2026-12-14: "Atlas can almost do the important task but drops the ball"), and
+#: the next message had to start the copy again. Once one of these tools runs
+#: in an answer, that answer gets LONG_FLOW_ROUNDS rounds and LONG_FLOW_BUDGET_S
+#: seconds instead. Every step still asks on its own card as before; this only
+#: lets the answer reach the steps it was asked for. Time a person spends on a
+#: card never counts against any budget (2026-12-15).
+LONG_FLOW_TOOLS = frozenset({"github_fix_and_push", "github_open_pr"})
+LONG_FLOW_ROUNDS = 16
+LONG_FLOW_BUDGET_S = float(os.environ.get("JARVIS_LONG_FLOW_BUDGET_S") or 900.0)
+
+
+def _turn_budget_s(watch) -> float:
+    """The tool budget for this answer, in seconds (0: no bound)."""
+    if TOOL_TURN_BUDGET_S <= 0:
+        return 0.0
+    if getattr(watch, "long_flow", False):
+        return max(TOOL_TURN_BUDGET_S, LONG_FLOW_BUDGET_S)
+    return TOOL_TURN_BUDGET_S
+
+
+def _tool_seconds_used(started: float, watch, now: Optional[float] = None) -> float:
+    """Seconds this answer has spent on tools, without a person's card time."""
+    now = time.monotonic() if now is None else now
+    return max(0.0, (now - started) - float(getattr(watch, "card_wait_s", 0.0) or 0.0))
+
+
+def _rounds_cap(max_rounds: int, watch) -> int:
+    """How many tool rounds this answer may use."""
+    if getattr(watch, "long_flow", False):
+        return max(int(max_rounds), LONG_FLOW_ROUNDS)
+    return int(max_rounds)
 
 
 def _turn_budget_refusal(call: dict, convo: list, steps: list, say_step) -> None:
@@ -13633,6 +13679,40 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
 _XML_CALL = re.compile(r"<function=([A-Za-z0-9_.:-]{1,64})>(.*?)</function>", re.S)
 _XML_PARAM = re.compile(r"<parameter=([A-Za-z0-9_.-]{1,64})>\s*(.*?)\s*</parameter>", re.S)
 _XML_CALLS_MAX = 4
+#: The same call written as JSON instead (2026-12-15). On Dec 14 Atlas wrote
+#: its `github_fix_and_push` calls into its answer and nothing ran (the owner's
+#: chat, 9:50 AM). A model that skips Ollama's tool format usually writes one of
+#: `{"name": ..., "arguments": {...}}` or `{"name": ..., "parameters": {...}}`,
+#: bare, in a ```json fence or inside <tool_call> tags. Read only as a JSON
+#: object whose "name" is an offered tool; anything else is left as text.
+_JSON_CALL_START = re.compile(r'\{\s*"name"\s*:')
+
+
+def _json_text_calls(text: str, names: set) -> list:
+    """Tool calls written as JSON objects in `text` (see _JSON_CALL_START)."""
+    out = []
+    dec = json.JSONDecoder()
+    for m in _JSON_CALL_START.finditer(text):
+        try:
+            obj, _end = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        name = obj.get("name")
+        args = obj.get("arguments", obj.get("parameters", {}))
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                continue
+        if not isinstance(name, str) or name not in names or not isinstance(args, dict):
+            continue
+        out.append({"id": "", "type": "function",
+                    "function": {"name": name, "arguments": args}})
+        if len(out) >= _XML_CALLS_MAX:
+            break
+    return out
 
 
 def text_tool_calls(text: str, allowed) -> list:
@@ -13644,9 +13724,11 @@ def text_tool_calls(text: str, allowed) -> list:
     touched. The calls then go through the same gate and approval cards as a
     call Ollama had read itself - this only fixes the READING.
     """
-    if not isinstance(text, str) or "<function=" not in text:
+    if not isinstance(text, str):
         return []
     names = set(allowed or ())
+    if "<function=" not in text:
+        return _json_text_calls(text, names) if '"name"' in text else []
     out = []
     for m in _XML_CALL.finditer(text):
         name = m.group(1)
@@ -14098,6 +14180,8 @@ class _TurnWatch:
         self.reasked = False         # a round was asked again (Ollama)
         self.cards = 0               # approval cards this turn (CARDS_PER_TURN)
         self.cards_browser = 0       # ...of which browser_control's own (_card_limit)
+        self.card_wait_s = 0.0       # seconds spent waiting for a person's card
+        self.long_flow = False       # a pull request fix or a new pull request ran
         # What earlier browser_control calls this turn DID on the form's site:
         # words typed, things chosen, clicks - listed on the Submit card so the
         # owner sees every page's words in one place (jarvis_form_review.py).
@@ -16485,7 +16569,7 @@ def _reset_github_mode_grants() -> None:
         _GITHUB_MODE_GRANTS.clear()
 
 
-def _github_fix_write_grant(watch, name: str, action: str):
+def _github_fix_write_grant(watch, name: str, action: str, args=None):
     """The live per-file approval covering THIS call, or None.
 
     Reads, in order: the tool and the action it resolved to (only the fix tool's
@@ -16501,6 +16585,14 @@ def _github_fix_write_grant(watch, name: str, action: str):
     if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
         return None
     if _lockdown_on():
+        return None
+    # A change to a test that already exists is NEVER covered (the owner's
+    # "Only on a card", 2026-12-15): it always raises its own card.
+    try:
+        import jarvis_github
+        if jarvis_github.is_existing_test_write(args):
+            return None
+    except Exception:                                        # noqa: BLE001
         return None
     cid = getattr(watch, "conversation_id", "") if watch is not None else ""
     if not _usable_conversation_id(cid):
@@ -16641,6 +16733,27 @@ def reset_sticky_tools(conversation_id=None) -> None:
         jarvis_tool_router.reset_shown_tools(conversation_id)
     except Exception:                              # noqa: BLE001 - never a failed reset
         pass
+
+
+#: THE GITHUB FIX KIT (2026-12-15). On Dec 14 the owner asked Atlas to fix a
+#: failing pull request. Atlas found the cause, then said "I can't directly edit
+#: code files" and later that it could only propose a merge: the turn's diet
+#: had shown the PR list but not `github_fix_and_push` or `github_merge_pr`,
+#: because "yes, go ahead" names neither. Once any kit tool is shown, the rest
+#: of the kit that this turn ALLOWS is shown with it, added at the end so the
+#: list's earlier bytes stay the same. What a turn allows, and every card, is
+#: unchanged: a tool that is off stays off.
+GITHUB_FIX_KIT = ("github_pr_scan", "github_pr_read", "github_fix_and_push",
+                  "github_merge_pr")
+
+
+def with_github_fix_kit(shown, allowed) -> list:
+    """`shown` plus the rest of GITHUB_FIX_KIT when any kit tool is in it."""
+    shown = list(shown or [])
+    if not any(n in GITHUB_FIX_KIT for n in shown):
+        return shown
+    allowed = set(allowed or ())
+    return shown + [n for n in GITHUB_FIX_KIT if n in allowed and n not in shown]
 
 
 def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY_TOOLS) -> list:
@@ -21049,7 +21162,8 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         except Exception:                          # noqa: BLE001 - never a failed turn
             routed = None
     if mode == "on" and routed is not None:
-        shown = [n for n in routed["tools"] if n != MORE_TOOLS]
+        shown = with_github_fix_kit([n for n in routed["tools"] if n != MORE_TOOLS],
+                                    base + extra_names)
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
         # The router already applied the monotonic union (Decision 5, owner
         # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
@@ -21113,8 +21227,17 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
         # used - a narrower list by another route (2026-11-01).
         cap = MAX_STICKY_TOOLS
-        shown = sticky_tool_union(conversation_id,
-                                  [n for n in offer["shown"] if n != MORE_TOOLS],
+        # The GitHub fix kit counts as this turn's own pick, so it goes in
+        # BEFORE the union, and only into the room the cap leaves: it takes
+        # the place of older carried names, never growing the list past
+        # MAX_STICKY_TOOLS (2026-12-15: added after the union, it pushed four
+        # `within the cap` checks in test_kv_prefix.py to 10 and 11 names).
+        # Only this turn's own pick can bring it in; the tools it added are
+        # then carried like any other, so "yes, go ahead" keeps them on view.
+        own = [n for n in offer["shown"] if n != MORE_TOOLS]
+        kit = [n for n in with_github_fix_kit(own, base + extra_names) if n not in own]
+        chosen = own + kit[:max(0, cap - len(own))]
+        shown = sticky_tool_union(conversation_id, chosen,
                                   base + extra_names, cap=cap)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
         _remember_sticky_tools(conversation_id, shown)
@@ -22805,8 +22928,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # refused and left no step): the no-call nudge is only for a turn where
         # it never asked for one.
         any_call_made = False
-        for _round in range(max_rounds + 1):
-            final = _round == max_rounds
+        _round = -1
+        while True:
+            _round += 1
+            _cap = _rounds_cap(max_rounds, watch)
+            if _round > _cap:
+                break
+            final = _round == _cap
             if final:
                 convo.append({"role": "system",
                               "content": "Too many tool calls in a row; answer with "
@@ -22838,9 +22966,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             calls = last.tool_calls()
             if not calls and not final and offer["schemas"]:
                 # The model wrote its call as XML text (see text_tool_calls).
+                # Any tool this turn ALLOWS, not only the shown ones: a call
+                # for an allowed tool the diet did not show was dropped, and
+                # Atlas then said nothing ran (2026-12-15). The call still
+                # goes through the same gate and cards (_one_call below).
                 calls = text_tool_calls("".join(last.text), [
                     str(((sc or {}).get("function") or {}).get("name") or "")
-                    for sc in offer["schemas"]])
+                    for sc in offer["schemas"]] + list(names or [])
+                    + list(offer.get("extra") or {}))
             if calls:
                 any_call_made = True
             if final or not calls:
@@ -22910,8 +23043,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # round continues.
                     _identical_call_refusal(call, convo, steps, say_step)
                     continue
-                if (TOOL_TURN_BUDGET_S > 0
-                        and (time.monotonic() - _tools_started) > TOOL_TURN_BUDGET_S):
+                if str(call_fn.get("name") or "") in LONG_FLOW_TOOLS:
+                    watch.long_flow = True
+                _budget = _turn_budget_s(watch)
+                if _budget > 0 and _tool_seconds_used(_tools_started, watch) > _budget:
                     # A turn-level bound: the rounds have a ceiling and every
                     # tool has its own timeout, but nothing bounded the ANSWER
                     # as a whole. Past the budget no further tool runs and the
@@ -26220,7 +26355,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # may refuse it. None for every other tool, for every other stage of this
     # one, when Lockdown is on, when the mode is off, and when this chat has no
     # live approval - see _github_fix_write_grant.
-    github_fix_grant = _github_fix_write_grant(watch, name, action_name)
+    github_fix_grant = _github_fix_write_grant(watch, name, action_name, args)
     if (pre_approved is None and github_fix_grant is None
             and _card_would_be_cut(name, action_name, plan_text)):
         # Refused BEFORE a card is raised - see _card_would_be_cut.
@@ -26325,7 +26460,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # Kept with the step if the app goes away before it runs, so a replay
         # can prove it is still these exact words (2026-12-13).
         card_fp = _card_fingerprint(action_name, detail, prompt)
-        verdict = checker(action_name, detail, prompt)
+        _card_asked = time.monotonic()
+        try:
+            verdict = checker(action_name, detail, prompt)
+        finally:
+            # A person's time on the card is not Atlas's work: it is kept out
+            # of the turn's tool budget (_tool_seconds_used, 2026-12-15).
+            if watch is not None:
+                watch.card_wait_s = (getattr(watch, "card_wait_s", 0.0)
+                                     + max(0.0, time.monotonic() - _card_asked))
         out.card_answered(verdict)
         out.set_status("thinking")
         if _a_card_was_shown(verdict):

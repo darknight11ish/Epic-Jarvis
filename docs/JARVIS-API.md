@@ -41866,8 +41866,10 @@ history of their own days.
 * **The CI read asks for the newest five runs (Q-G).** `github_ci_status` plans
   `CI_PER_PAGE = 5` for its run reads while `PER_PAGE` stays 20 for every other
   repository read. The read layer also marks a REAL cut, not only a self-cut:
-  `_read_capped` reads `MAX_BYTES + 1` and `_capped_text` appends `CUT_MARKER`
-  when the answer really exceeded `MAX_BYTES = 200_000`, so `_said()` can answer
+  `_read_capped` reads `MAX_READ_BYTES + 1` (8 MiB) and `_capped_text` appends
+  `CUT_MARKER` when the raw answer really exceeded `MAX_READ_BYTES = 8 * 1024 * 1024`
+  (`MAX_BYTES = 200_000` remains the model-facing answer cap; the raw list of
+  55 open PRs measured 1,062,790 bytes on 2026-12-16), so `_said()` can answer
   a genuinely oversized answer with the plain refusal - *"GitHub's answer was
   longer than Jarvis reads in one go, so Jarvis will not guess at it. Nothing on
   GitHub changed - ask again about one thing at a time."* - instead of showing

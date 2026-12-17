@@ -1366,6 +1366,8 @@ HARD_LIMITS = frozenset({
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
+    # The pull request worker's ONE switch (2026-12-15): the same shape.
+    "pr_worker_enable",
     # Making a new office file (jarvis_office.py, 2026-12-09): ONE card showing the full
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
@@ -1645,6 +1647,8 @@ GROUPS = (
                       # The product check's ONE switch (jarvis_product_check.py,
                       # 2026-12-03). A card can name it, so the page names it.
                       "product_check_enable",
+                      # The pull request worker's ONE switch (jarvis_pr_worker.py, 2026-12-15).
+                      "pr_worker_enable",
                       # Making a new office file (jarvis_office.py, 2026-12-09): a card can name it.
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).

@@ -277,13 +277,21 @@ GITHUB_API = "https://api.github.com"
 #: does not hold a turn until the owner gives up waiting.
 TIMEOUT = 20.0
 
-#: A hard cap on how much of any answer is read. GitHub can return a lot more
-#: than a person needs, and a read that streams forever is a hang with a nicer
-#: name. The marker says plainly when it was cut.
+#: The model-facing answer cap: how many characters one rendered GitHub answer
+#: may put in front of a model. This is about what is readable in one prompt,
+#: not about memory. `MAX_READ_BYTES` below is the separate raw-read cap.
 MAX_BYTES = 200_000
+#: The raw HTTP read cap. 200 KB was never a hardware number; it was the
+#: model-answer limit doing double duty at the socket. On this PC (32 GB RAM,
+#: 24 logical processors) the real open list of 55 pull requests measured
+#: 1,062,790 bytes at GitHub's maximum page size of 100, and 20 per page was
+#: 389,574. Eight MiB leaves about 7.9x headroom for that list; the 20-second
+#: timeout, not this number, is what stops a hung read. The worker may parse a
+#: full list locally while the 200 KB limit still governs what a model reads.
+MAX_READ_BYTES = 8 * 1024 * 1024
 CUT_MARKER = "\n(GitHub's answer was longer than Atlas reads, so it was cut here.)"
 
-#: What the owner/model reads when an answer really was cut at `MAX_BYTES`. ONE
+#: What the owner/model reads when an answer really was cut at `MAX_READ_BYTES`. ONE
 #: home, because `_said` and `_ci_result` both have to refuse that answer in the
 #: same words rather than guessing at half of it (Q-G, 2026-11-11).
 CUT_ANSWER = ("GitHub's answer was longer than Atlas reads in one go, so "
@@ -312,7 +320,7 @@ MAX_READ_LINES = 400
 # NOT the repository, and it says so in its own words.
 #
 # The file list is walked through the contents API, not the recursive git tree:
-# a tree answer for this repository would be over `MAX_BYTES` and could never be
+# a tree answer for this repository would be over `MAX_READ_BYTES` and could never be
 # parsed, and a walk is what "with an explicit cap" means. The caps are on the
 # folder listings, the entries walked, the file reads and the characters read,
 # so one call is bounded on every axis.
@@ -372,14 +380,14 @@ MAX_TEXT = 2_000
 PER_PAGE = 20
 
 #: The runs LIST asks for fewer, because one workflow run carries its whole head
-#: commit and its actor: twenty of them is a 273,833-character answer against a
-#: `MAX_BYTES` of 200,000, so the scope could never answer at all. Measured on
+#: commit and its actor: twenty of them is a 273,833-character answer against the
+#: 200,000 read cap in use then, so the scope could never answer at all. Measured on
 #: the owner's own repository, 2026-11-15. Five is the same page `CI_PER_PAGE`
 #: already reads, and the answer says how many of how many it is showing.
 RUNS_PER_PAGE = 5
 
 #: How many rows ONE PAGE of a pull-request / issue / repository list read asks
-#: for when the single `PER_PAGE` read was CUT at `MAX_BYTES`. A pull request row
+#: for when the single `PER_PAGE` read was CUT at the read cap (200,000 then). A pull request row
 #: carries its whole body and both repositories' objects, so the cap is reached by
 #: COUNT, not by one huge row: a ten-row open pull request list measured
 #: 227,073 characters against a 200,000 cap on 2026-11-18 (and the field run's
@@ -498,7 +506,7 @@ OWN_REPO_NAME = OWN_REPO.split("/", 1)[1]
 #: How many workflow runs one `github_ci_status` read asks for. It is
 #: deliberately SMALLER than `PER_PAGE` (the 2026-11-11 Q-G ruling): a run list
 #: carries a lot of JSON per run, and the read layer caps any answer at
-#: `MAX_BYTES` and marks a genuinely oversized one as cut (`_capped_text`), so
+#: `MAX_READ_BYTES` and marks a genuinely oversized one as cut (`_capped_text`), so
 #: the CI read asks for the newest 5 and says plainly when GitHub still sends
 #: too much, rather than showing half an answer.
 CI_PER_PAGE = 5
@@ -1367,6 +1375,7 @@ class Request:
     file_before: str = ""
     file_after: str = ""
     commit_message: str = ""
+    test_change: bool = False     # fix write: an existing test, on its own card
     detail: bool = False          # github_pr_detail: the five reads, composed
     workflow_op: str = ""         # github_workflow: "cancel" | "rerun_failed"
     open_stage: str = ""          # github_open_pr: "prepare" | "open"
@@ -2495,26 +2504,109 @@ def _is_atlas_own_repo(repo: str, worktree: str = "") -> bool:
     return False
 
 
-def _self_code_refusal(repo: str, worktree: str, changes) -> str:
+def _self_code_refusal(repo: str, worktree: str, changes,
+                       allow_test: Optional[Callable] = None) -> str:
     """A plain sentence when a change breaks the self-code rule, else "".
 
     `changes` is a list of (git letter, path): "A" added, "M" changed, "D"
     deleted, "R" renamed away. A repository that is not Atlas's own is never
     refused here. If the shared rule cannot be loaded, the answer is a refusal,
     never a silent pass.
+
+    `allow_test(path)` (2026-12-15, the owner's "Only on a card") is asked ONLY
+    for a plain change to a test that already exists, and only a True from it
+    lets that one change through. With no `allow_test` it is refused as before.
+    Nothing else the rule refuses can be let through this way.
     """
     if not _is_atlas_own_repo(repo, worktree):
         return ""
     try:
         import jarvis_self_improve as SI
         rule = SI.self_code_refusal
+        only_test = SI.only_an_existing_test
     except Exception:                        # noqa: BLE001 - missing means refuse
         return SELF_CODE_UNREADABLE
     for letter, path in changes or ():
         why = rule(str(path), str(letter or "M"))
+        if why and allow_test is not None and only_test(str(path),
+                                                         str(letter or "M")):
+            try:
+                if allow_test(str(path)) is True:
+                    continue
+            except Exception:                # noqa: BLE001 - unsure means refuse
+                pass
         if why:
             return f"Atlas will not do that in its own repository: {why}."
     return ""
+
+
+#: What the write card says when the change is to a test that already exists.
+TEST_CHANGE_WORDS = (
+    "THIS CHANGES A TEST THAT ALREADY EXISTS. Atlas changes an existing test "
+    "only when you approve the exact change on this card, because a wrong change "
+    "to a test could make a broken fix look like it passes. No standing "
+    "approval covers it.")
+
+
+def _test_approval_file(worktree: str) -> str:
+    """The record of approved test changes, BESIDE the copy, never inside it.
+
+    It sits next to the scratch folder, so the fix tool (which writes only
+    inside the folder) can never write it.
+    """
+    return os.path.normpath(str(worktree)).rstrip("/\\") + ".approved-tests.json"
+
+
+def _approved_test_blobs(worktree: str) -> dict:
+    try:
+        with open(_test_approval_file(worktree), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _record_test_approval(worktree: str, rel: str, blob: str) -> None:
+    data = _approved_test_blobs(worktree)
+    blobs = [b for b in (data.get(rel) or []) if isinstance(b, str)]
+    if blob and blob not in blobs:
+        blobs.append(blob)
+    data[rel] = blobs
+    _write_atomic(_test_approval_file(worktree), json.dumps(data, indent=1))
+
+
+def _head_blob(git: Callable, worktree: str, rel: str) -> str:
+    code, out, _err = _git(git, ["rev-parse", f"HEAD:{rel}"], cwd=worktree)
+    out = str(out or "").strip()
+    return out if code == 0 and re.fullmatch(r"[0-9a-f]{40,64}", out) else ""
+
+
+def is_existing_test_write(args: Optional[dict]) -> bool:
+    """True when a fix-tool write or edit would change an existing test of
+    Atlas's own repository - or when that cannot be told.
+
+    The agent reads this so no standing approval (full GitHub mode, the PR
+    worker) ever covers such a write: it always gets its own card. Unsure
+    answers True, the side that asks.
+    """
+    try:
+        args = args or {}
+        worktree = _copy_worktree(args)
+        target, rel = _copy_file(worktree, args.get("path"))
+        repo = str(_copy_marker(worktree).get("repo") or "")
+        if not _is_atlas_own_repo(repo, worktree) or not os.path.exists(target):
+            return False
+        import jarvis_self_improve as SI
+        return bool(SI.only_an_existing_test(rel, "M"))
+    except Exception:                        # noqa: BLE001 - unsure: by its name
+        # The folder or path could not be read, so the planner refuses this
+        # write anyway. Still, a path that LOOKS like a test answers True.
+        try:
+            import jarvis_self_improve as SI
+            return bool(SI.TEST_FILE_RE.search(
+                str((args or {}).get("path") or "").replace("\\", "/")))
+        except Exception:                    # noqa: BLE001
+            return True
 
 
 def _name_status_changes(text: str) -> list:
@@ -2571,7 +2663,13 @@ def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
     # files only; whether a TEST was changed is decided by the net read above.
     changes += [("A", line.strip()) for line in str(log_text or "").splitlines()
                 if line.strip()]
-    return _self_code_refusal(repo, worktree, changes)
+    approved = _approved_test_blobs(worktree)
+
+    def allow_test(path: str) -> bool:
+        # Only a test whose content at HEAD is exactly what a card approved.
+        blob = _head_blob(git, worktree, path)
+        return bool(blob) and blob in (approved.get(path) or [])
+    return _self_code_refusal(repo, worktree, changes, allow_test=allow_test)
 
 
 #: The file the prepare stage leaves in its scratch checkout's `.git` folder, so
@@ -3038,9 +3136,14 @@ def _write_arguments(args: dict) -> dict:
             f"({rel}), and Atlas never reads or writes a file like that. "
             "Nothing was changed.")
     # THE SELF-CODE RULE (2026-12-13): the same files a draft may not touch.
-    why = _self_code_refusal(
-        str(_copy_marker(worktree).get("repo") or ""), worktree,
-        [("M" if os.path.exists(target) else "A", rel)])
+    own_repo = str(_copy_marker(worktree).get("repo") or "")
+    change = [("M" if os.path.exists(target) else "A", rel)]
+    why = _self_code_refusal(own_repo, worktree, change)
+    test_change = False
+    if why and not _self_code_refusal(own_repo, worktree, change,
+                                      allow_test=lambda _p: True):
+        # An existing test (2026-12-15): allowed, but only on its own card.
+        test_change, why = True, ""
     if why:
         raise GitHubError(why + " Nothing was changed.")
     for name in DESTRUCTIVE_ARGS:
@@ -3134,7 +3237,8 @@ def _write_arguments(args: dict) -> dict:
             "open_copy": marker.get("kind") == "open",
             "worktree": os.path.normpath(worktree), "path": rel,
             "target": target, "exists": exists, "before": before,
-            "after": after, "diff": diff, "message": message}
+            "after": after, "diff": diff, "message": message,
+            "test_change": test_change}
 
 
 def read_copy_file(args: Optional[dict] = None) -> str:
@@ -4719,9 +4823,11 @@ def _push_arguments(args: dict, git: Callable) -> dict:
     number = _check_number(args.get("number"), "pull request")
     worktree = str(args.get("worktree") or "").strip()
     if not worktree:
-        raise GitHubError("Atlas needs the scratch folder the prepare stage "
-                          "made, so it can look at the commits there before "
-                          "pushing anything.")
+        # The canonical folder for this pull request, the same one the read,
+        # write and check stages use when no folder is named (2026-12-15: a
+        # new message had lost the folder, so the push could not happen).
+        # Every check below still applies to it, the prepare note included.
+        worktree = os.path.join(scratch_root(), scratch_folder_name(repo, number))
     if not os.path.isabs(worktree):
         raise GitHubError("Atlas needs that folder's full path, starting with "
                           "the drive letter (for example "
@@ -4957,6 +5063,8 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
                  else f"Pull request: #{parts['number']} "
                       f"(branch {parts['head_ref']})")
         shown = [f"Repository: {parts['repo']}", where]
+        if parts.get("test_change"):
+            shown = [TEST_CHANGE_WORDS, ""] + shown
         if not parts.get("open_copy"):
             shown.append(f"Title: {parts['title'] or '(not recorded in this copy)'}")
         shown += [
@@ -5004,6 +5112,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             file_before=parts["before"],
             file_after=parts["after"],
             commit_message=parts["message"],
+            test_change=bool(parts.get("test_change")),
         )
     if stage == "push":
         parts = _push_arguments(args, git)
@@ -5773,21 +5882,21 @@ class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
 
 def _read_capped(stream) -> bytes:
     """One byte PAST the cap: enough to know the answer was cut, never more."""
-    return stream.read(MAX_BYTES + 1)
+    return stream.read(MAX_READ_BYTES + 1)
 
 
 def _capped_text(raw: bytes) -> str:
     """The answer's text, with `CUT_MARKER` when the READ itself cut it.
 
-    `MAX_BYTES` is applied here, at the one place a socket is read, so an answer
+    `MAX_READ_BYTES` is applied here, at the one place a socket is read, so an answer
     GitHub really sent larger than the cap carries the marker into every parser
     and every words-builder that sees it. Before 2026-11-11 the read stopped at
     the cap and returned an unparseable prefix with NO marker - so a genuinely
     oversized `github_ci_status` answer came out as "GitHub answered without
     saying anything about CI" about an answer Atlas had cut itself.
     """
-    if len(raw) > MAX_BYTES:
-        return raw[:MAX_BYTES].decode("utf-8", "replace") + CUT_MARKER
+    if len(raw) > MAX_READ_BYTES:
+        return raw[:MAX_READ_BYTES].decode("utf-8", "replace") + CUT_MARKER
     return raw.decode("utf-8", "replace")
 
 
@@ -6444,7 +6553,7 @@ def _read_full(fetch: Callable, path: str, headers: dict,
 
     A CUT answer is an ERROR here, never a silent `None` (fixed 2026-11-14, and
     the reason the reading half is `_read_part`). The read layer stops at
-    `MAX_BYTES` and appends `CUT_MARKER`, which leaves text that cannot be
+`MAX_READ_BYTES` and appends `CUT_MARKER`, which leaves text that cannot be
     parsed - and returning that as "no document, no error" is how
     `github_pr_detail` printed "Changed files (0)" for a pull request with 61
     files (481 KB). Every caller either retries smaller (the changed-files read)
@@ -7610,6 +7719,22 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
             f"master, release/* or hotfix/*, so nothing was copied.")}
 
     target = os.path.join(scratch_root(), scratch_folder_name(r.repo, r.number))
+    _old = _read_marker(target) if os.path.isdir(target) else {}
+    if (_old.get("repo") == r.repo and str(_old.get("number")) == str(r.number)
+            and _old.get("head_sha") == head_sha):
+        # CARRY ON, don't start over (2026-12-15). A new message lost the
+        # folder, prepared again and was refused here, so the fix stopped
+        # ("the tool for fixing and pushing changes is not working", the
+        # owner's Dec 14 chat). This folder is the one an earlier prepare made
+        # for this same pull request, and the pull request has not moved since,
+        # so it is reused as it is: any commits made there are kept, and
+        # nothing is copied again.
+        return {"ok": True, "text": "\n".join([
+            f'Pull request #{r.number} "{title}" in {r.repo}, head commit {head_sha}.',
+            "Its scratch folder from earlier is still ready, so Atlas carries on there:",
+            f"  {os.path.normpath(target)}",
+            "Any commits already made there are kept. Nothing was copied again "
+            "and nothing has been pushed."])}
     if os.path.lexists(target):
         # Refused BEFORE anything is created. The folder may hold last time's
         # work, or be all a failed prepare left behind; either way it is not this
@@ -7945,7 +8070,8 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
     # planner, because full GitHub mode's per-file grant skips the card, not
     # this stage.
     why = _self_code_refusal(r.repo, worktree,
-                             [("M" if os.path.exists(target) else "A", rel)])
+                             [("M" if os.path.exists(target) else "A", rel)],
+                             allow_test=lambda _p: r.test_change is True)
     if why:
         return no(why)
     if _reparse_point(target):
@@ -7991,6 +8117,14 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
         return {"ok": False,
                 "error": _git_words("Making the commit", err_text or out, "") +
                          " The change was undone, so nothing changed."}
+    if r.test_change:
+        # The approved test change is recorded by its git blob, so the push
+        # check lets THIS content through and nothing else.
+        blob = _head_blob(git, worktree, rel)
+        try:
+            _record_test_approval(worktree, rel, blob)
+        except OSError:
+            pass                             # the push then refuses it: safe side
     if marker.get("kind") == "open":
         where = (f'the new branch "{marker.get("branch")}" in '
                  f'{marker.get("repo")}')
@@ -8767,7 +8901,7 @@ def _said(r: Request, answers: list) -> str:
     if r.runs_list:
         return _runs_list_words(text)
     if CUT_MARKER in str(text or ""):
-        # Q-G (2026-11-11): an answer over MAX_BYTES cannot be parsed at all.
+# Q-G (2026-11-11): an answer over MAX_READ_BYTES cannot be parsed at all.
         # Say that in words rather than showing half of it as if it were whole.
         return CUT_ANSWER
     doc = _payload(text)
@@ -9514,7 +9648,7 @@ def _list_pages(fetch: Callable, path: str, headers: dict, token: str, *,
     """(rows, error, incomplete) for one LIST read, read again page by page.
 
     WHY THIS EXISTS (2026-11-18). A list read asks for `PER_PAGE` rows in ONE
-    answer, and the read layer applies a hard byte cut (`MAX_BYTES`) to that one
+answer, and the read layer applies a hard byte cut (`MAX_READ_BYTES`) to that one
     answer. A pull request row carries its whole body and both repositories'
     objects, so the cap is reached by COUNT, not by one huge row: a ten-row
     open pull request list measured 227,073 characters against the 200,000 cap

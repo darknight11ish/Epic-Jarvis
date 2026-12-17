@@ -431,6 +431,7 @@ TITLES = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    "pr_worker_enable": "turn on the pull request worker",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
@@ -713,6 +714,7 @@ SUMMARY = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    "pr_worker_enable": "turn on the pull request worker",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
