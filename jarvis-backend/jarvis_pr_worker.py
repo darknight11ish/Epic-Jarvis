@@ -659,6 +659,23 @@ def _model() -> str:
         return ""
 
 
+def _chat_ollama_url() -> str:
+    """The lane the owner's applied chat preset is actually using.
+
+    Field test 2026-12-16: the three fix turns each returned empty in ~0.1s
+    because `jarvis_speed.ollama_url()` answered the everyday URL (:11436),
+    which the active three-card preset had paused, while the chat model
+    (`gemma4:26b-a4b-it-qat`) was serving on :11450. `jarvis_hud.active_ollama_url`
+    is the same reader the chat route uses; fall back to the old URL when the
+    HUD is not importable (a unit-test fixture with no `jarvis_hud`)."""
+    try:
+        import jarvis_hud
+        return jarvis_hud.active_ollama_url()
+    except Exception:                                    # noqa: BLE001
+        import jarvis_speed
+        return jarvis_speed.ollama_url()
+
+
 def fix_with_model(repo: str, doc: dict, failing: list, *,
                    turn: Optional[Callable] = None) -> dict:
     """ONE fix try on the local model. {"answer", "notes", "tools_ran"}."""
@@ -671,11 +688,10 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
     gate = worker_gate(repo, number, notes)
     if turn is None:
         import jarvis_agent
-        import jarvis_speed
 
         def turn(messages, gate_check):
             return jarvis_agent.run_local_turn(
-                messages, _model(), ollama_url=jarvis_speed.ollama_url(),
+                messages, _model(), ollama_url=_chat_ollama_url(),
                 stream_out=lambda _b: None, stream=False,
                 enabled_tools=set(FIX_TOOLS), gate_check=gate_check,
                 max_rounds=int(config()["fix_rounds"]), manner=None,
