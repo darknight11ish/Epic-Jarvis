@@ -166,6 +166,10 @@ def t_required_checks_newest_run_and_statuses():
     skipped = [{"id": 1, "name": name, "status": "completed", "conclusion": "skipped"}]
     check("a skipped check counts as passed",
           W.required_checks(skipped, [])[name] == "passed")
+    cancelled = [{"id": 1, "name": name, "status": "completed",
+                  "conclusion": "cancelled"}]
+    check("a cancelled check is waiting for a fresh run, never a test failure",
+          W.required_checks(cancelled, [])[name] == "waiting")
 
 
 def t_verdict_words_in_order():
@@ -196,6 +200,10 @@ def t_verdict_words_in_order():
     one_missing = dict(allg, **{GH.REQUIRED_CHECKS[3]: "missing"})
     check("a missing check is running (it has not started)",
           W.verdict(pr(1), one_missing, c)[0] == "running")
+    one_cancelled = dict(allg, **{GH.REQUIRED_CHECKS[3]: "waiting"})
+    word, why = W.verdict(pr(1), one_cancelled, c)
+    check("a cancelled check is waiting, not sent for a model fix",
+          word == "waiting" and "cancelled" in why, (word, why))
     check("GitHub not done working out mergeability is waiting",
           W.verdict(pr(1, mergeable_state="unknown"), allg, c)[0] == "waiting")
     check("a blocked state (a review rule) is blocked, never ready",

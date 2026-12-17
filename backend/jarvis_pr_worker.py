@@ -490,6 +490,13 @@ def required_checks(runs: list, statuses: list) -> dict:
                 out[name] = "running"
             elif str(run.get("conclusion") or "").lower() in PASSED:
                 out[name] = "passed"
+            elif str(run.get("conclusion") or "").lower() in ("cancelled", "stale"):
+                # A cancelled (or stale) run is not a test failure. The owner's
+                # real list had six PRs whose only "failed" checks were runs
+                # cancelled by the Actions queue; treating those as code
+                # failures would spend a model fix on nothing. Wait for a
+                # fresh run instead.
+                out[name] = "waiting"
             else:
                 out[name] = "failed"
             continue
@@ -519,6 +526,11 @@ def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main") ->
     failed = [n for n, s in checks.items() if s == "failed"]
     if failed:
         return "failing", "Failed: " + ", ".join(failed) + "."
+    cancelled = [n for n, s in checks.items() if s == "waiting"]
+    if cancelled:
+        return "waiting", ("Its latest CI run was cancelled for: "
+                           + ", ".join(cancelled)
+                           + ". A fresh run is needed before Atlas can judge it.")
     running = [n for n, s in checks.items() if s in ("running", "missing")]
     if running:
         return "running", "Still waiting on: " + ", ".join(running) + "."
