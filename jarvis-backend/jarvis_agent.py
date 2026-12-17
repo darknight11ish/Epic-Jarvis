@@ -12667,6 +12667,83 @@ def fit_messages_detailed(messages: list, budget: int) -> tuple:
     return kept, evicted, at
 
 
+#: How many earlier questions a chat re-reads when this PC has no limits table
+#: (an older backend) or the owner's file cannot be read: the
+#: `chat_history_exchanges` row's own default, said again only for that case.
+HISTORY_EXCHANGES_DEFAULT = 30
+
+
+def history_exchanges() -> int:
+    """How many earlier questions, with their answers, go to the model.
+
+    The owner's own number from `jarvis_limits` (`[chat] history_exchanges`,
+    Settings -> Limits, or "set earlier questions to 40" in chat or Atlas
+    Live). The default when that row or the file cannot be read."""
+    try:
+        import jarvis_limits as JL
+        row = JL.find("chat_history_exchanges")
+        if row is not None:
+            return max(1, int(JL.value_of(row)))
+    except Exception:
+        pass
+    return HISTORY_EXCHANGES_DEFAULT
+
+
+def cap_history(messages: list, most: int) -> list:
+    """`messages` with only the newest `most` earlier exchanges kept
+    (`cap_history_detailed`, without the dropped turns)."""
+    return cap_history_detailed(messages, most)[0]
+
+
+def cap_history_detailed(messages: list, most: int) -> tuple:
+    """(kept, dropped): `messages` with only the newest `most` earlier
+    exchanges kept, and the earlier turns that were left out, oldest first.
+
+    The dropped turns are not thrown away: `run_local_turn` hands them to
+    `compact_messages` (`also_folded`), so the digest still carries the
+    owner's rules from them and counts them among the exchanges folded away.
+
+    The apps send up to 60 earlier exchanges; the owner decides how many are
+    read again. An exchange starts at a user message that follows something
+    other than a user message, so a question sent with a share or a clipboard
+    note stays one exchange. Never dropped: any system message, and the newest
+    question with everything after it. Nothing is ever cut mid-message.
+
+    THE START MOVES IN STEPS, NOT ONE A TURN. Ollama reuses what it has already
+    read only up to the first difference, so dropping exactly one exchange a
+    turn would make the model re-read the whole prompt every time. Instead the
+    number dropped is rounded UP to a step of a third of `most`: the kept count
+    then sits between two thirds of `most` and `most`, and the start of the
+    prompt stays put for several turns (the same reason `fit_messages` drops to
+    three quarters of its budget).
+    """
+    msgs = list(messages or [])
+    most = int(most)
+    if most < 1:
+        return msgs, []
+    starts = []
+    prev = ""
+    for i, m in enumerate(msgs):
+        role = _role(m)
+        if role == "system":
+            continue
+        if role == "user" and prev != "user":
+            starts.append(i)
+        prev = role
+    if len(starts) < 2:
+        return msgs, []
+    earlier = len(starts) - 1          # the last start is the newest question
+    if earlier <= most:
+        return msgs, []
+    step = max(1, most // 3)
+    drop = -(-(earlier - most) // step) * step
+    drop = min(drop, earlier)
+    cut = starts[drop]
+    kept = [m for i, m in enumerate(msgs) if i >= cut or _role(m) == "system"]
+    dropped = [m for i, m in enumerate(msgs) if i < cut and _role(m) != "system"]
+    return kept, dropped
+
+
 def fit_messages(messages: list, budget: int) -> list:
     """`messages`, with the oldest earlier turns dropped until they fit in
     `budget` tokens.
@@ -12681,7 +12758,8 @@ def fit_messages(messages: list, budget: int) -> list:
     return fit_messages_detailed(messages, budget)[0]
 
 
-def compact_messages(messages: list, budget: int, *, question: str = "") -> list:
+def compact_messages(messages: list, budget: int, *, question: str = "",
+                     also_folded: list = None) -> list:
     """`fit_messages`, and the exact facts it would otherwise throw away.
 
     Two additions, and only when `fit_messages` really has to drop something:
@@ -12709,8 +12787,17 @@ def compact_messages(messages: list, budget: int, *, question: str = "") -> list
 
     A missing `jarvis_compaction`, or a missing scrubber inside it, leaves
     exactly today's behaviour: the trimmed list, no digest, no recall.
+
+    `also_folded` (2026-12-15): earlier turns already left out before this
+    call - the owner's "earlier questions Atlas re-reads" cap
+    (`cap_history_detailed`). They are older than anything in `messages`, so
+    they go first among the evicted turns, and the digest counts and keeps them
+    exactly as if the fit had dropped them. The cap moves in steps, so this set
+    - and the digest made from it - stays the same for several turns.
     """
+    folded = [m for m in (also_folded or []) if isinstance(m, dict)]
     kept, evicted, _at = fit_messages_detailed(messages, budget)
+    evicted = folded + list(evicted)
     if not evicted:
         return kept
     # An app's own system message is demoted to a labelled USER turn beside the
@@ -12728,6 +12815,7 @@ def compact_messages(messages: list, budget: int, *, question: str = "") -> list
         rest = [m for m in (messages or []) if not any(m is p for p in pinned)]
         pinned_room = sum(estimate_tokens(p) for p in pinned)
         kept, evicted, _at = fit_messages_detailed(rest, max(1, budget - pinned_room))
+        evicted = folded + list(evicted)
         newest = max((i for i, m in enumerate(kept)
                       if isinstance(m, dict) and m.get("role") == "user"),
                      default=len(kept))
@@ -21746,6 +21834,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # own system turns (rules, recalled facts, OUTSIDE_NOTE) are kept.
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
+    # The owner's "earlier questions Atlas re-reads" (2026-12-13): the apps send
+    # up to 60 exchanges, the PC keeps this many, and the fit below still drops
+    # the oldest of those when they do not fit the loaded window.
+    # What the cap leaves out still reaches the digest (compact_messages'
+    # `also_folded`), so a rule the owner said 40 questions ago is not lost.
+    convo, history_folded = cap_history_detailed(convo, history_exchanges())
     _seen_id = (request or {}).get("conversation_id")
     try:
         import jarvis_surface as _surf
@@ -22107,11 +22201,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # is gone whatever the tool list is - so the next question starts the
         # conversation's tool list over from its own diet (reset_sticky_tools;
         # this turn's rounds keep the list they were given).
-        if prefix_compacted(prefix_messages, room) and _usable_conversation_id(conv_id):
+        if ((history_folded or prefix_compacted(prefix_messages, room))
+                and _usable_conversation_id(conv_id)):
             reset_sticky_tools(conv_id)
         sent_messages = dress_messages(
             compact_messages(prefix_messages, room,
-                             question=question_text),
+                             question=question_text, also_folded=history_folded),
             manner=manner, focus=focus_brief, next_time=next_time["note"],
             antislop=_antislop_prompt(question_text, watch.spoken, dash_exempt),
             spoken=watch.spoken, live=watch.live,

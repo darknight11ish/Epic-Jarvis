@@ -2513,6 +2513,11 @@ run_limit = 20
 # to 30.
 [chat]
 tag_suggest_quiet_minutes = 30
+# How many of a chat's earlier questions, with their answers, are read again
+# with each new one (Settings -> Limits, "Earlier questions Atlas re-reads", or
+# "set earlier questions to 40" in chat or Atlas Live). One of 10, 20, 30, 40
+# or 60. The oldest still drop out when they do not fit the loaded model.
+history_exchanges = 30
 
 # ------------------------------------------------------------------------
 # NOTIFICATIONS - this PC's own toasts, and the quiet hours around them
