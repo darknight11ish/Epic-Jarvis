@@ -1,0 +1,144 @@
+package com.jarvis.client.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.jarvis.client.JarvisRuntime
+import com.jarvis.client.net.Roadmap
+import com.jarvis.client.platform.SampledDecode
+import com.jarvis.client.ui.parts.Gap
+import com.jarvis.client.ui.parts.Plate
+import com.jarvis.client.ui.parts.Quiet
+import com.jarvis.client.ui.parts.Section
+import com.jarvis.client.ui.theme.LocalChrome
+import kotlinx.coroutines.launch
+
+/**
+ * The Roadmap - the desktop's Settings block, here on Brain ([Roadmap]).
+ *
+ * Ideas by status; tap one to read it, see its pictures, open its documents and
+ * follow its links. Read-only: changes are made by chat.
+ */
+@Composable
+internal fun RoadmapPlate() {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var view by remember { mutableStateOf<Roadmap.View?>(null) }
+    var read by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<String?>(null) }
+
+    fun load() {
+        scope.launch {
+            view = JarvisRuntime.roadmapView()
+            read = true
+        }
+    }
+    LaunchedEffect(Unit) { load() }
+
+    Section("Roadmap") {
+        Plate {
+            Text(
+                "Ideas and work in progress, from your PC's copy of the repository. To change it, tell Atlas: " +
+                    "\"add this idea: ...\" or \"mark ... done\". A card comes first.",
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+            )
+            Quiet("Refresh", onClick = { load() })
+            val v = view
+            if (v == null) {
+                Text(
+                    if (read) "Your PC's Atlas has no roadmap to show here yet." else "Reading…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textLo,
+                )
+                return@Plate
+            }
+            if (v.problem.isNotEmpty()) {
+                Text(v.problem, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+            }
+            v.groups.forEach { group ->
+                Gap(10)
+                Text("${group.label} (${group.ideas.size})", style = MaterialTheme.typography.titleSmall,
+                    color = chrome.textHi)
+                group.ideas.forEach { idea ->
+                    val title = if (idea.pending) "${idea.title} (waiting to be merged)" else idea.title
+                    Quiet(title, onClick = { open = if (open == idea.slug) null else idea.slug })
+                    if (open == idea.slug) IdeaBody(idea)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IdeaBody(idea: Roadmap.Idea) {
+    val chrome = LocalChrome.current
+    val context = LocalContext.current
+    val lines = listOf("Asked" to idea.asked, "Where it stands" to idea.stands) +
+        idea.decisions.map { "To decide" to it }
+    lines.filter { it.second.isNotEmpty() }.forEach { (label, text) ->
+        Text("$label: $text", style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Gap(4)
+    }
+    idea.links.forEach { link ->
+        Quiet(link.label, onClick = {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url))) }
+        })
+    }
+    idea.attachments.forEach { att -> AttachmentRow(idea.slug, att) }
+}
+
+/** A picture is fetched and shown at once; a text file on a tap. */
+@Composable
+private fun AttachmentRow(slug: String, att: Roadmap.Attachment) {
+    val chrome = LocalChrome.current
+    var wanted by remember(slug, att.name) { mutableStateOf(att.kind == "picture") }
+    var file by remember(slug, att.name) { mutableStateOf<Roadmap.File?>(null) }
+    var failed by remember(slug, att.name) { mutableStateOf(false) }
+
+    LaunchedEffect(slug, att.name, wanted) {
+        if (wanted && file == null) {
+            file = JarvisRuntime.roadmapFile(slug, att.name)
+            failed = file == null
+        }
+    }
+
+    if (att.kind == "text" && !wanted) {
+        Quiet("Open ${att.name}", onClick = { wanted = true })
+        return
+    }
+    val got = file
+    val picture = remember(got) { got?.bytes?.let { runCatching { SampledDecode.decode(it, 1080) }.getOrNull() } }
+    when {
+        picture != null -> Image(
+            bitmap = picture.asImageBitmap(),
+            contentDescription = att.name,
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.FillWidth,
+        )
+        got?.text != null -> Text(got.text, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        else -> Text(
+            when {
+                failed -> "${att.name} could not be read."
+                att.kind == "picture" || att.kind == "text" -> "Reading ${att.name}…"
+                else -> "${att.name} is in the repository; open it there."
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textLo,
+        )
+    }
+}

@@ -913,6 +913,15 @@ class JarvisApi(
     suspend fun requestLockChange(file: String, change: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(LockSettings.PATH, LockSettings.body(file, change))
 
+    // ---------------------------------------------------- the Roadmap ----
+
+    /** `GET /api/roadmap`: every idea, by status. A read. */
+    suspend fun roadmapView(): ApiResult<JsonObject> = probe(Roadmap.PATH)
+
+    /** `GET /api/roadmap/file`: one picture or document of one idea. A read. */
+    suspend fun roadmapFile(slug: String, name: String): ApiResult<JsonObject> =
+        probe(Roadmap.filePath(slug, name))
+
     // ---------------------------------------------------- Atlas's trash bin ----
 
     /** `GET /api/trash`: what is in Atlas's trash, the keep times, whether a card waits. A read. */

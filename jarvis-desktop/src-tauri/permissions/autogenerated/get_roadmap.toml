@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-roadmap"
+description = "Enables the get_roadmap command without any pre-configured scope."
+commands.allow = ["get_roadmap"]
+
+[[permission]]
+identifier = "deny-get-roadmap"
+description = "Denies the get_roadmap command without any pre-configured scope."
+commands.deny = ["get_roadmap"]

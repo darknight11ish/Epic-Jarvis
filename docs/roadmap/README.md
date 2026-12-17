@@ -49,6 +49,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Gemini-style tools hub with a clean look](gemini-style-tools.md)
 - [One plug-in that works in Atlas and DeepSeek Harness](dsh-plugin-bridge.md)
 - [Raise the limit on tools carried between messages](tool-picker-cap.md)
+- [Redundancy check before building a feature](redundancy-check.md)
 - [Review pending memory cards in chat](review-memory-cards-in-chat.md)
 - [Signed typed jobs from the phone](signed-phone-jobs.md)
 - [Tap around on the phone from one plan card](phone-tap-plan.md)

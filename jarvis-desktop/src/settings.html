@@ -3276,6 +3276,18 @@
           </div>
           <p class="status" id="tr-status" role="status"></p>
         </div>
+        <!-- Roadmap (2026-12-16; roadmap-settings.js, src-tauri/src/roadmap_view.rs
+             get_roadmap/get_roadmap_file; backend jarvis_roadmap.py). Read-only:
+             ideas are added and moved by chat, each behind one approval card. -->
+        <div class="block" id="roadmap">
+          <h3 class="subhead" id="rm-title">Roadmap</h3>
+          <p class="note">Ideas and work in progress, from your copy of the repository. To change it, tell Atlas: "add this idea: ..." or "mark ... done". A card comes first.</p>
+          <div class="row">
+            <button class="btn small" id="rm-refresh" type="button">Refresh</button>
+          </div>
+          <div id="rm-rows"></div>
+          <p class="status" id="rm-status" role="status"></p>
+        </div>
       </section>
 
       <!-- ── Protected from Jarvis ─────────────────────────────────────────
@@ -4563,6 +4575,7 @@
     <script type="module" src="lock-settings.js"></script>
     <script type="module" src="quotes-settings.js"></script>
     <script type="module" src="trash-settings.js"></script>
+    <script type="module" src="roadmap-settings.js"></script>
     <script type="module" src="antislop-settings.js"></script>
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>

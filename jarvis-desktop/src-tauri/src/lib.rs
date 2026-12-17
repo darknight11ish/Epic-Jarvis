@@ -49,6 +49,8 @@ pub mod quotes_settings;
 // restore, keep times and delete for good. Deleting for good and a shorter keep
 // time raise ONE approval card on the PC.
 pub mod trash_settings;
+// The Roadmap (2026-12-16; jarvis_roadmap.py): two reads for Settings.
+pub mod roadmap_view;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1628,6 +1630,8 @@ pub fn run() {
             quotes_settings::quotes_change,
             trash_settings::get_trash,
             trash_settings::trash_change,
+            roadmap_view::get_roadmap,
+            roadmap_view::get_roadmap_file,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at

@@ -14063,6 +14063,20 @@ object JarvisRuntime {
         }
     }
 
+    /** The Roadmap ([com.jarvis.client.net.Roadmap]) as the PC says it, or null when unreadable. */
+    suspend fun roadmapView(): com.jarvis.client.net.Roadmap.View? =
+        when (val r = api.roadmapView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.Roadmap.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /** One attachment of one idea, or null when it could not be read. */
+    suspend fun roadmapFile(slug: String, name: String): com.jarvis.client.net.Roadmap.File? =
+        when (val r = api.roadmapFile(slug, name)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Roadmap.readFile(r.value)
+            is ApiResult.Failed -> null
+        }
+
     /** Atlas's trash ([com.jarvis.client.net.TrashSettings]) as the PC says it, or null when unreadable. */
     suspend fun trashView(): com.jarvis.client.net.TrashSettings.View? =
         when (val r = api.trashView()) {
