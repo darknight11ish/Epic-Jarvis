@@ -296,6 +296,9 @@ internal object BrainSections {
                 // Habits and Mood (2026-12-10, HabitsMoodPlate.kt): beside Coming up.
                 Plate("habits", guard = "brain.work.habits"),
                 Plate("mood", guard = "brain.work.mood"),
+                // Trackers (2026-12-15, TrackersPlate.kt): beside Mood. No menu id
+                // yet on either app, so it is not guarded.
+                Plate("trackers", note = "always drawn; draws the PC's own sentence when the trackers route is not on the PC"),
                 // Workout coach (2026-12-12, WorkoutPlate.kt): beside Mood.
                 Plate("workout", guard = "brain.work.workout"),
                 Plate("spending", guard = "settings.spending"),

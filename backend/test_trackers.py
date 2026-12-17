@@ -22,7 +22,12 @@ Proves, on a real schedule.db in a temporary folder:
     the mood log, lists, packages and plain chat are not taken over;
   - the tables live in schedule.db (so they are backed up and locked with the
     lists), every answer is private, the audit log gets no name, number or
-    note, and no learner or model tool names the module.
+    note, and no learner or model tool names the module;
+  - the apps' routes (GET/POST /api/trackers): the view carries each
+    tracker's newest entries and this month's plain total, an app can start,
+    log, remove ONE chosen entry, rename, and delete a whole tracker with its
+    entries (chat never can), a bad body is refused with a sentence, and
+    install() wraps the handler once.
 """
 from __future__ import annotations
 
@@ -194,9 +199,83 @@ def t_store_privacy_and_no_learning():
           "jarvis_trackers" not in (HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
 
 
+def t_app_routes():
+    s = fresh()
+    db = s._db
+    code, out = T.act(db, {"do": "create", "name": "Gas", "unit": "dollars"}, now=NOW)
+    check("an app starts a tracker", code == 200 and out["said"] == "Started your gas tracker.", out)
+    code, out = T.act(db, {"do": "log", "name": "gas", "value": 40, "note": " road  trip "},
+                      now=NOW)
+    check("an app logs an entry with a note", code == 200 and "Logged $40" in out["said"], out)
+    T.act(db, {"do": "log", "name": "gas", "value": 10.5}, now=NOW)
+    gas = out = T.view(db, now=NOW)["trackers"][0]
+    check("the view carries the month's plain total and the newest entries",
+          gas["month_total"] == 50.5 and gas["month_count"] == 2 and gas["month_said"] == "$50.50"
+          and gas["recent"][1]["note"] == "road trip"
+          and [r["said"] for r in gas["recent"]] == ["$10.50", "$40"], gas)
+    code, out = T.act(db, {"do": "log", "name": "gas", "value": "40"}, now=NOW)
+    check("a number sent as words is refused", code == 400 and out["ok"] is False, out)
+    code, out = T.act(db, {"do": "log", "name": "gas", "value": True}, now=NOW)
+    check("true is not a number", code == 400, out)
+    first = gas["recent"][1]["id"]
+    code, out = T.act(db, {"do": "remove", "id": first}, now=NOW)
+    left = out["trackers"][0]["recent"]
+    check("an app removes ONE chosen entry", code == 200 and [r["value"] for r in left] == [10.5],
+          out)
+    code, out = T.act(db, {"do": "remove", "id": first}, now=NOW)
+    check("a removed entry is gone, said plainly", code == 404, out)
+    code, out = T.act(db, {"do": "rename", "name": "gas", "to": "car fuel"}, now=NOW)
+    check("an app renames a tracker", code == 200 and out["trackers"][0]["key"] == "car fuel", out)
+    code, out = T.act(db, {"do": "delete", "name": "car fuel"}, now=NOW)
+    check("an app deletes a tracker WITH its entries",
+          code == 200 and out["trackers"] == [] and "and its 1 entry" in out["said"], out)
+    with sqlite3.connect(str(s.path)) as c:
+        n = c.execute("SELECT COUNT(*) FROM tracker_entries").fetchone()[0]
+    check("its entries went with it", n == 0, n)
+    code, out = T.act(db, {"do": "delete", "name": "car fuel"}, now=NOW)
+    check("deleting a tracker that is not there says so", code == 404, out)
+    for bad in ([], {"do": "wipe_all"}, {"do": "create", "name": ""},
+                {"do": "create", "name": "one two three four"}):
+        code, out = T.act(db, bad, now=NOW)
+        check(f"a bad body is refused with a sentence: {bad!r}",
+              code == 400 and out["ok"] is False and out["error"], out)
+
+    class Handler:
+        def do_GET(self):
+            return "core get"
+
+        def do_POST(self):
+            return "core post"
+
+    line = T.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: True,
+                     read_body=lambda h: b"{}")
+    again = T.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: True,
+                      read_body=lambda h: b"{}")
+    h = Handler()
+    h.path = "/api/schedule"
+    check("install wraps the handler once and passes other routes on",
+          "/api/trackers" in line and "already on" in again and h.do_GET() == "core get"
+          and h.do_POST() == "core post", (line, again))
+    h.path = "/api/trackers"
+    sent = []
+    h._send = lambda code, out: sent.append((code, out))
+    old = T._db
+    T._db = lambda: db
+    try:
+        h.do_GET()
+    finally:
+        T._db = old
+    check("GET /api/trackers answers through the handler",
+          sent and sent[0][0] == 200 and sent[0][1]["ok"] is True, sent)
+    check("the audit log of the app routes has no name, number or note",
+          not any(w in d for _e, d in AUDIT for w in ("gas", "fuel", "road", "40", "10.5")),
+          AUDIT)
+
+
 def main():
     for fn in (t_money_tracker, t_sleep_tracker, t_list_undo_rename_delete,
-               t_other_sentences_are_left_alone, t_store_privacy_and_no_learning):
+               t_other_sentences_are_left_alone, t_store_privacy_and_no_learning,
+               t_app_routes):
         print("\n-- " + fn.__name__ + " " + "-" * 40)
         try:
             fn()

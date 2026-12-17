@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "dbd0e7a781a392cb92040e251b00f13dd04ace788e40e59b83f109211902379f",
-  "feature_count": 186,
+  "source_sha256": "578b56d684d49b8f50ada500d54710bfb111a8cfa00326b459121a1cd682253c",
+  "feature_count": 187,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -1435,6 +1435,22 @@
       "status": "not-a-setting",
       "label_note": "",
       "example": "turn on Mood log",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "trackers",
+      "title": "Trackers",
+      "group": "Money and health",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Trackers",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
