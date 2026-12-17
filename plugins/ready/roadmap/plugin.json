@@ -1,0 +1,7 @@
+{
+  "name": "roadmap",
+  "summary": "The roadmap: GET /api/roadmap, so both apps can show the ideas and work list kept in docs/roadmap with its pictures, links and documents. Changes come only from chat, each behind one card.",
+  "module": "jarvis_roadmap",
+  "install": "handler",
+  "stack_order": 197
+}

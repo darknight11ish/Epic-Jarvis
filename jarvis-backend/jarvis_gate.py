@@ -4500,3 +4500,16 @@ _RISK.update({
     "trash_delete_for_good": ("no", "local", "deletes the items named on the card from Atlas's trash for good - this cannot be undone, no copy is kept and neither app can put one back; the card lists every item with its type, age and size and the total first, and a denial deletes nothing"),
     "trash_keep_shorter": ("yes", "local", "makes Atlas's trash keep things for less time, so the items the card names would be deleted for good sooner; saying yes deletes nothing at once - each item still gets its heads-up the day before - and a longer time can be set again"),
 })
+
+# --------------------------------------------------------------------------
+#   The roadmap (jarvis_roadmap.py, 2026-12-16)
+# --------------------------------------------------------------------------
+# One card: adding an idea or moving its status is pushed to GitHub only after
+# a person's yes. "leaves": the words and files go to a public repository.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool).
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "roadmap_push",  # jarvis_roadmap.py acts only on this card: a denial answers that one change (2026-12-16)
+}
+_RISK.update({
+    "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),
+})

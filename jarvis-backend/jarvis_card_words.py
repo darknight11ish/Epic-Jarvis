@@ -440,6 +440,8 @@ TITLES = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # The roadmap (2026-12-16).
+    "roadmap_push": "change the roadmap and push it to GitHub",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -722,6 +724,8 @@ SUMMARY = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # The roadmap (2026-12-16).
+    "roadmap_push": "push the roadmap change to GitHub",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

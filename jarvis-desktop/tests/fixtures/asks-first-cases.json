@@ -374,6 +374,17 @@
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -3579,6 +3590,17 @@
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -6779,6 +6801,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
        "windows_hello": false
       }
      ],
@@ -9991,6 +10024,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
        "windows_hello": false
       }
      ],
@@ -13206,6 +13250,17 @@
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -16417,6 +16472,17 @@
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -19620,6 +19686,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
        "windows_hello": false
       }
      ],
@@ -22829,6 +22906,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
        "windows_hello": false
       }
      ],
@@ -26050,6 +26138,17 @@
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -29259,6 +29358,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
        "windows_hello": false
       }
      ],
@@ -32476,6 +32586,17 @@
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -35686,6 +35807,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
+      },
+      {
+       "action": "roadmap_push",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "roadmap_push",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change the roadmap and push it to GitHub",
        "windows_hello": false
       }
      ],

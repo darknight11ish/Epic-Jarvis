@@ -194,6 +194,8 @@ The counts in this tree move every day, so this page does not repeat them. [docs
 
 ## Where to read next
 
+- **[Roadmap](docs/roadmap/README.md)**: every idea and piece of work in progress, by status.
+
 - [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) - the long feature description, the full dated honest-limits list and the comparison with other assistants.
 - [CHANGELOG.md](CHANGELOG.md) - what changed, newest first.
 - [docs/ABOUT-JARVIS.md](docs/ABOUT-JARVIS.md) - what Atlas is, in the project's own words.

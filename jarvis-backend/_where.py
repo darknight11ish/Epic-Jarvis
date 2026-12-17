@@ -423,6 +423,9 @@ SHIPPED = (
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule
     "jarvis_trash.py",
+    # The roadmap (2026-12-16): ideas from docs/roadmap, chat and both apps,
+    # plugins/ready/roadmap, no patch
+    "jarvis_roadmap.py",
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",

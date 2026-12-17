@@ -1910,6 +1910,10 @@ def match(text, now: Optional[float] = None,
     history keeps the old refusal.
     """
     now = time.time() if now is None else now
+    # The roadmap (2026-12-16): strict phrases, before the grammar below.
+    got = _roadmap_phrase(text)
+    if got is not None:
+        return got
     got = _match(text, now, conversation, said)
     if got is None:
         # A trailing META-INSTRUCTION ("... One sentence.", "... in one
@@ -44090,6 +44094,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_file(intent.f)
     if n in ("trash", "trash_change"):
         return _run_trash(intent.f)
+    if n in ("roadmap", "roadmap_change"):
+        return _run_roadmap(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
     if n == "deep_research":
@@ -45659,6 +45665,9 @@ READ_ONLY_INTENTS = frozenset({
     # change ("trash_change": restore, keep times, empty) is deliberately NOT
     # here, so a private chat refuses it and "cancel that" forgets the record.
     "trash",
+    # The roadmap (2026-12-16): "roadmap" only reads files. "roadmap_change"
+    # (add, move) is deliberately NOT here: a private chat refuses it.
+    "roadmap",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -47146,8 +47155,12 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     except Exception:                       # noqa: BLE001 - no receipts module
         _RC, _bag = None, None
     try:
-        res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
-                           client_surface=client_surface, project=project)
+        # An idea sent with a photo or document: first, or the words alone would
+        # be answered below and the file silently dropped.
+        res = _roadmap_with_files(body, _private_body(body) if private is None else private)
+        if res is None:
+            res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
+                               client_surface=client_surface, project=project)
     finally:
         _made = _RC.watch_end(_bag) if _RC is not None else []
     if res is not None and (_made or getattr(res, "undo", None)):
@@ -50261,6 +50274,81 @@ def _phone_updates_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+# The roadmap (2026-12-16): the phrases live in jarvis_roadmap.parse.
+def _roadmap_phrase(text) -> Optional[Intent]:
+    try:
+        import jarvis_roadmap as RM
+        got = RM.parse(str(text or ""))
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    if got is None:
+        return None
+    what, args = got
+    return Intent("roadmap_change" if what in ("add", "status") else "roadmap",
+                  dict(args, do=what))
+
+
+def _run_roadmap(f: dict) -> Result:
+    """Read the roadmap, or ask (one card) to add to it or move an idea."""
+    f = f or {}
+    do = f.get("do")
+    route = "roadmap_change" if do in ("add", "status") else "roadmap"
+    try:
+        import jarvis_roadmap as RM
+        if do == "list":
+            said = RM.chat_list(f.get("status"), f.get("topic"))
+        elif do == "show":
+            said = RM.chat_show(f.get("name") or "")
+        else:
+            said = RM.chat_change(do, f)
+    except Exception:                                        # noqa: BLE001
+        said = "The roadmap could not be read on this PC, so nothing changed."
+    return Result(said, route)
+
+
+def _roadmap_with_files(body, private) -> Optional[Result]:
+    """"add this idea" sent WITH a photo or document. Every other turn that
+    carries a file goes to the model, so only that one sentence is taken here,
+    from the owner's own typed words, never in a private or temporary chat."""
+    if not isinstance(body, dict) or private or _temporary_body(body):
+        return None
+    msgs = [m for m in (body.get("messages") or []) if isinstance(m, dict)]
+    if not msgs or any(m.get("role") == "system" for m in msgs):
+        return None
+    last = msgs[-1]
+    if last.get("role") != "user" or last.get("provenance") not in _OWN_WORDS:
+        return None
+    if len(msgs) > 1 and msgs[-2].get("role") == "user" \
+            and msgs[-2].get("provenance") in ("shared", "clipboard"):
+        return None
+    content = last.get("content")
+    if isinstance(content, list):
+        words = " ".join(str(p.get("text") or "") for p in content
+                         if isinstance(p, dict) and p.get("type") in (None, "text"))
+    else:
+        words = str(content or "")
+    try:
+        import jarvis_wellbeing
+        if jarvis_wellbeing.crisis_in_turn(body.get("messages")):
+            return None
+    except Exception:                                        # noqa: BLE001
+        pass
+    try:
+        import jarvis_roadmap as RM
+        got = RM.parse(words)
+        if got is None or got[0] != "add":
+            return None
+        try:
+            files = RM.files_of(last)
+        except RM.Refused as exc:
+            return Result(str(exc), "roadmap_change")
+        if not files:
+            return None
+        return Result(RM.chat_change("add", got[1], files), "roadmap_change")
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
 
 
 # Atlas's trash bin (2026-12-13): strict, whole-sentence phrases, fixed local words.

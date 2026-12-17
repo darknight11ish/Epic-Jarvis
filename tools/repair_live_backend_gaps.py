@@ -2259,6 +2259,37 @@ TRASH_SHORTER_NO_RULE = Repair(
 )
 
 
+#: The roadmap (jarvis_roadmap.py, 2026-12-16): one card, `roadmap_push`. A
+#: live install predates the rows the published base carries at its end.
+ROADMAP_PUSH_RISK = Repair(
+    name="roadmap-push-risk",
+    filename="jarvis_gate.py",
+    probes=('"roadmap_push": ("yes", "leaves",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-16): the roadmap.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),\n'
+    ),
+    why="without this row the roadmap card is recorded as an unclassified action",
+)
+
+ROADMAP_PUSH_NO_RULE = Repair(
+    name="roadmap-push-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"roadmap_push",  # jarvis_roadmap.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-16): the roadmap.\n"
+        '    "roadmap_push",  # jarvis_roadmap.py acts only on this card: a denial answers that one change (2026-12-16)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering this again",
+)
+
+
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2277,6 +2308,7 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COM
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,
                               TRASH_SHORTER_RISK, TRASH_SHORTER_NO_RULE,
+                              ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

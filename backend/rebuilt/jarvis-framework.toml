@@ -1096,6 +1096,10 @@ model_compare_run        = "ask"
 trash_delete_for_good    = "ask"
 trash_keep_shorter       = "ask"
 
+# The roadmap (jarvis_roadmap.py, 2026-12-16): one card before an idea is
+# added or moved and pushed to GitHub. Never loosened.
+roadmap_push             = "ask"
+
 # Locking or unlocking one private file, memory first (jarvis_lock_card.py, 2026-12-11): one card per
 # change; the change is made when Atlas next starts. Never loosened.
 lock_private_file        = "ask"

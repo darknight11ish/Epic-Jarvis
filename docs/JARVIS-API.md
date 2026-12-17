@@ -43881,3 +43881,36 @@ turn is an ordinary `/api/chat` turn, so no voice code is involved).
   export answer (section 100). Every answer is private, nothing is learned,
   and the audit log gets entry ids and counts only - never a name, a number
   or a note.
+
+## Roadmap (added 2026-12-16)
+
+The ideas and work list in `docs/roadmap/` of this PC's copy of the repository
+(`jarvis_roadmap.py`, plug-in `roadmap`, no patch). Both routes are read-only and
+behind the pairing token and origin checks.
+
+`GET /api/roadmap`
+
+```json
+{"ok": true, "branch": "roadmap/from-atlas",
+ "statuses": [{"id": "in-progress", "label": "In progress"}],
+ "ideas": [{"slug": "price-tracking", "title": "...", "status": "in-progress",
+            "area": "shopping", "aliases": [], "updated": "2026-12-16",
+            "asked": "...", "stands": "...", "decisions": ["..."],
+            "links": [{"label": "...", "url": "https://..."}],
+            "attachments": [{"name": "shot.png", "kind": "picture"}],
+            "pending": false}]}
+```
+
+With no copy of the repository: `{"ok": false, "ideas": [], "error": "<plain words>"}`.
+`kind` is `picture`, `text`, `doc` or `file`. `pending` means an edit Atlas
+pushed is not merged yet.
+
+`GET /api/roadmap/file?slug=<slug>&name=<file>` - one attachment, at most 2.5 MB.
+`{"ok": true, "name", "kind", "mime", "size"}` plus `text` (md, txt, csv) or
+`data` (base64, everything else). Anything else is `404`.
+
+**Changes have no route.** They come only from the owner's own words in chat
+("add this idea: ...", with or without a photo, link or document; "mark X done";
+"move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
+On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
+main, never forced, and the owner's working files are not touched.

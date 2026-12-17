@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **68 drop-in modules**, in [`ready/`](ready/) -
+- **69 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **39** replace no patch: they were born as folders, and
+  - **40** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **150 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 39 were never patches. There is nothing in the core
+These 40 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -104,6 +104,7 @@ it is one `apply-patches.ps1` copies in.
 | 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
 | 195 | `quotes` | quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone as a notification at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on. |
 | 196 | `trash` | Atlas's trash bin: GET/POST /api/trash, so both apps can list what Atlas deleted, restore it, delete it for good (one card listing every item) and set how long things are kept - a default, per type and per item; the hourly look on the scheduler deletes what is due after a heads-up the day before. |
+| 197 | `roadmap` | The roadmap: GET /api/roadmap, so both apps can show the ideas and work list kept in docs/roadmap with its pictures, links and documents. Changes come only from chat, each behind one card. |
 | 198 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
 
 ## What stays in the core

@@ -3074,6 +3074,10 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+- **The Roadmap screen reads only, on both apps** (2026-12-16). Adding an idea or
+  moving its status is by chat, behind one `roadmap_push` card, so neither screen
+  has an edit button. Both apps read the same two routes.
+
 **Cloud answer check and "what leaves" card (2026-12-11), on both sides.** The owner chose "local self-check first" and "always show the exact words". The router (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`) holds an automatic yes (standing switch, "send this to the cloud", GitHub mode) as an offer with `show_words: true`; the desktop bar (`cloud-check.js`, `main.js`), the HUD page (`offerCloud`) and the phone (`CloudCheck.kt`, `HomeScreen.kt`) show the card with the question word for word and the "Not sent" list, and only "Send it" sets `cloud_yes`. The check itself is ported three times and held to one set of cases (`backend/cloud_check_cases.json`). Two things are one-sided on purpose: the HUD page shows the strip only for a held send (it has never had the per-question strip, and it cannot import `cloud-check.js` from the backend folder), and neither app runs the check on a turn the PC did not mark as an offer, because a short question that failed locally is not offered at all. `[routing] show_words_first = false` on the PC turns the hold off.
 
 The two apps are meant to do the same things. These are the exceptions, each
