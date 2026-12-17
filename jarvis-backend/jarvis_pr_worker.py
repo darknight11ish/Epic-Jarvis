@@ -78,9 +78,13 @@ HOLD_LABELS = ("hold", "on hold", "do not merge", "do-not-merge", "wip",
                "work in progress")
 
 #: How many pull requests one page asks for. Small on purpose: a pull request
-#: document is large and the read layer stops at `jarvis_github.MAX_BYTES`.
-#: Pages are read until one comes back short, so this is NOT a cap.
-PER_PAGE = 20
+#: document is large and the read layer stops at `jarvis_github.MAX_BYTES`
+#: (200,000 bytes). Pages are read until one comes back short, so this is NOT
+#: a cap. Measured on the real open list 2026-12-16: 20 per page was 389,574
+#: bytes and could never be read; 10 was 198,804 - one new pull request away
+#: from failing; 5 was about 95-102 KB on every page. Five is the measured
+#: room, not a guess.
+PER_PAGE = 5
 
 #: A safety stop on a broken API that never ends its pages (20 000 pull
 #: requests), not a cap anyone will meet.
@@ -486,6 +490,13 @@ def required_checks(runs: list, statuses: list) -> dict:
                 out[name] = "running"
             elif str(run.get("conclusion") or "").lower() in PASSED:
                 out[name] = "passed"
+            elif str(run.get("conclusion") or "").lower() in ("cancelled", "stale"):
+                # A cancelled (or stale) run is not a test failure. The owner's
+                # real list had six PRs whose only "failed" checks were runs
+                # cancelled by the Actions queue; treating those as code
+                # failures would spend a model fix on nothing. Wait for a
+                # fresh run instead.
+                out[name] = "waiting"
             else:
                 out[name] = "failed"
             continue
@@ -515,6 +526,11 @@ def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main") ->
     failed = [n for n, s in checks.items() if s == "failed"]
     if failed:
         return "failing", "Failed: " + ", ".join(failed) + "."
+    cancelled = [n for n, s in checks.items() if s == "waiting"]
+    if cancelled:
+        return "waiting", ("Its latest CI run was cancelled for: "
+                           + ", ".join(cancelled)
+                           + ". A fresh run is needed before Atlas can judge it.")
     running = [n for n, s in checks.items() if s in ("running", "missing")]
     if running:
         return "running", "Still waiting on: " + ", ".join(running) + "."
