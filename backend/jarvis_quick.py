@@ -21694,10 +21694,26 @@ _PR_WORKER_STATUS = re.compile(
 
 
 def _pr_worker_status_intent(s: str) -> Optional[Intent]:
-    """The PR worker's chat status/about lane; never a switch, never a card."""
+    """The PR worker's chat status/about lane; also two missing switch orders.
+
+    "turn the pull request worker off", "stop it" and "start it" used to fall
+    to the model; they now reach the very same `settings_bool` lane as "turn
+    off the pull request worker", so OFF is instant and ON still raises its one
+    card through the setter.
+    """
     text = " ".join(str(s or "").split())
     if not re.search(r"\b(?:pull\s*request|pr)\s+worker\b", text):
         return None
+    noun = r"(?:the\s+)?(?:pull\s*request|pr)\s+worker"
+    flip = re.fullmatch(
+        r"(?:turn|switch)\s+" + noun + r"\s+(on|off)"
+        + r"|(?:start|resume)\s+" + noun
+        + r"|(?:stop|pause)\s+" + noun, text)
+    if flip:
+        on = bool(re.match(r"(?:turn|switch)\b", text)
+                  and flip.group(1) == "on") or bool(
+                      re.match(r"(?:start|resume)\b", text))
+        return Intent("settings_bool", {"key": "pr_worker", "on": on})
     # Switch/setup questions belong to the settings/feature lanes (and the
     # settings lane runs before this one).  "Is it on?" is a setting state
     # answer, so the bare on/off ending stays with that lane too.

@@ -591,6 +591,14 @@ def t_status_phrase_is_wired_to_the_worker_record():
     state = Q.match("is the pull request worker on?")
     check("... and the is-it-on question keeps its setting-state lane",
           state is not None and state.name == "feature_state_setting", str(state))
+    for phrase, on in (("turn the pull request worker off", False),
+                       ("stop the pull request worker", False),
+                       ("start the pull request worker", True)):
+        flip = Q.match(phrase)
+        check(f"{phrase!r} reaches the worker's own settings lane",
+              flip is not None and flip.name == "settings_bool"
+              and flip.f.get("key") == "pr_worker"
+              and flip.f.get("on") is on, str(flip))
     target = Q.match("what did the pull request worker do with #2041?")
     check("a question naming one PR is not answered with worker-wide status",
           target is None or target.name != "pr_worker_status", str(target))
