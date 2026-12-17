@@ -1,0 +1,1 @@
+- **Roadmap: a "redundancy check" idea (2026-12-16).** Idea only, nothing built: before building a feature, Atlas would check its own code, the roadmap, past pull requests and well-known open-source tools, and say "already built", "something similar exists" or "this is new", so usage is not spent on things that exist.

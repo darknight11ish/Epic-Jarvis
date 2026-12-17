@@ -80,6 +80,8 @@ pub mod modes;
 // Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py, GET/POST
 // /api/checkin-list): the Settings card. Turning it ON asks for ONE approval card.
 pub mod checkin_list;
+// The Roadmap (2026-12-16; jarvis_roadmap.py): two reads for Settings.
+pub mod roadmap_view;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1962,6 +1964,8 @@ pub fn run() {
             trash_settings::trash_change,
             checkin_list::get_checkin_list,
             checkin_list::change_checkin_list,
+            roadmap_view::get_roadmap,
+            roadmap_view::get_roadmap_file,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at

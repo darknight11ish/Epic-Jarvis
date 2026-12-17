@@ -821,6 +821,9 @@ fn main() {
             // Turning the list ON only asks; the PC raises one approval card.
             "get_checkin_list",
             "change_checkin_list",
+            // The Roadmap (2026-12-16; jarvis_roadmap.py, GET /api/roadmap): two reads.
+            "get_roadmap",
+            "get_roadmap_file",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
