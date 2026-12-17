@@ -343,6 +343,47 @@ def t_test_change_becomes_needs_you():
     check("... and tells the owner", any("needs you" in n for n in W.take_news()))
 
 
+def t_a_pushed_fix_is_reported_and_announced():
+    """2026-12-17 coding-preset field test: #2041's head moved from
+    28d9a3a3 to 1bc3064d while the row still said only "fix tried" with the
+    model's opening narration. A moved head is the proof a fix was pushed,
+    and the owner should be told that instead of "Let me read..."."""
+    fresh_state()
+    name = GH.REQUIRED_CHECKS[1]
+    gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
+
+    def fixer(repo, doc, failing):
+        gh.prs[4] = pr(4, head={"sha": sha(0xABC)})
+        gh.runs[0xABC] = green_runs(0xABC, fail=(name,))
+        return {"answer": "Let me read the failing test first. " * 80
+                          + "\n\nI changed the allowlist and pushed commit abc.",
+                "tools_ran": ["github_fix_and_push"], "notes": []}
+
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": True}, fixer=fixer)
+    row = out["rows"][0]
+    check("a fix whose head moved is recorded as a pushed fix",
+          row["word"] == "fix tried" and "Pushed a fix" in row["why"]
+          and sha(0xABC)[:8] in row["why"], row["why"])
+    check("... and it does not claim the checks passed yet",
+          "next look" in row["why"], row["why"])
+    news = W.take_news()
+    check("... and the push is one inbox news line",
+          any("Pushed a fix to #4" in n and sha(0xABC)[:8] in n
+              for n in news), str(news))
+
+
+def t_a_fix_summary_keeps_the_closing_words():
+    """The owner saw the model's opening "I need to analyze..." in the
+    record. The closing words are the outcome, so keep the tail, bounded."""
+    full = "Let me read the failing test first. " * 80 + \
+        "\n\nI changed tools/zero-jargon-allow.txt and pushed commit 1bc3064d."
+    got = W._outcome_words(full)
+    check("the recorded fix summary keeps the closing words, not the opening",
+          "pushed commit 1bc3064d" in got and "Let me read" not in got, got)
+    check("... and stays bounded to 300 characters", len(got) <= 300, str(len(got)))
+
+
 def t_no_token_reads_nothing():
     fresh_state()
     gh = FakeGitHub([pr(1)])
@@ -547,6 +588,14 @@ def t_status_words():
         "last_merged": [{"number": 10, "title": "Fix X"}]})
     check("... and being off still says what it merged before",
           "off" in off_after and "merged 1 pull request" in off_after, off_after)
+    pushed = W.status_words({
+        "enabled": True, "running": False, "finished_at": 1797550688.0,
+        "counts": {"fix tried": 1},
+        "rows": [{"number": 2041, "word": "fix tried",
+                  "why": "Pushed a fix: 28d9a3a3 -> 1bc3064d. "
+                         "CI is starting on the new commit."}]})
+    check("a pushed fix is named in the status, not only counted",
+          "#2041" in pushed and "Pushed a fix" in pushed, pushed)
 
 
 def t_merged_history_survives_the_next_look():

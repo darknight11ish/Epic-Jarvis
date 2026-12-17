@@ -805,6 +805,23 @@ def _fix_evidence_words(repo: str, doc: dict, failing: list) -> str:
         return f"Atlas could not read the failing check evidence ({type(exc).__name__})."
 
 
+def _outcome_words(answer: str, limit: int = 300) -> str:
+    """The closing words of a fix answer, for the owner-facing record.
+
+    The coding model narrates the files it is about to read before it edits
+    and pushes, so the first 300 characters are usually "Let me read..." and
+    not what happened. The outcome is at the END. Keep the tail (bounded) so
+    a "needs you" row says what the model actually concluded, not its opening
+    narration. Pure and safe on None; does not change the model's answer.
+    """
+    raw = str(answer or "").strip()
+    paras = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()]
+    text = " ".join((paras[-1] if paras else raw).split())
+    if len(text) <= limit:
+        return text
+    return "..." + text[-(limit - 3):]
+
+
 def fix_with_model(repo: str, doc: dict, failing: list, *,
                    turn: Optional[Callable] = None) -> dict:
     """ONE fix try on the local model. {"answer", "notes", "tools_ran"}.
@@ -852,7 +869,9 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
                 "tools_ran": []}
     if not (out.get("answer") or out.get("tools_ran")):
         notes.append("the model returned no answer")
-    return {"answer": str(out.get("answer") or "")[:600], "notes": notes,
+    # Keep the END of the answer: the model's last paragraph is the summary
+    # of what it changed. A 600-character head was only its opening reads.
+    return {"answer": str(out.get("answer") or "")[-4000:], "notes": notes,
             "tools_ran": list(out.get("tools_ran") or [])}
 
 
@@ -997,14 +1016,33 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, now) -> dict:
         _save(record)
         result = fixer(repo, row["doc"], row["failing"]) or {}
         notes = list(result.get("notes") or [])
-        last = ("; ".join(notes) or str(result.get("answer") or ""))[:300]
+        last = ("; ".join(notes) or _outcome_words(result.get("answer")))[:300]
         tries[key] = {"sha": row["sha"], "count": count + 1, "last": last,
                       "at": now()}
+        # A fix is only real if the pull request's head moved. Re-read it
+        # once, after the model's turn, and say so in the owner-facing row;
+        # the model's opening narration is not evidence that anything landed.
+        pushed_sha = ""
+        if "github_fix_and_push" in (result.get("tools_ran") or []):
+            try:
+                after_doc, _after_checks, after_err = read_pr(
+                    repo, row["number"], fetch=fetch, token=token)
+                after_sha = str((after_doc.get("head") or {}).get("sha") or "")
+                if not after_err and after_sha and after_sha != row["sha"]:
+                    pushed_sha = after_sha
+            except Exception:                            # noqa: BLE001
+                pushed_sha = ""
         if any("test that already exists" in n for n in notes):
             row.update(word="needs you",
                        why="The fix needs a change to a test that already exists, "
                            "which waits for your card. Ask Atlas in chat to make it.")
             _news(f"#{row['number']} needs you: a test change")
+        elif pushed_sha:
+            row.update(word="fix tried",
+                       why=(f"Pushed a fix: {row['sha'][:8]} -> {pushed_sha[:8]}. "
+                            "CI is starting on the new commit; the next look sees "
+                            "whether it passes."))
+            _news(f"Pushed a fix to #{row['number']} ({pushed_sha[:8]})")
         else:
             row.update(word="fix tried", why=last or "Atlas tried a fix. The next look "
                                                      "shows whether the checks pass.")
@@ -1091,6 +1129,11 @@ def status_words(data: Optional[dict] = None) -> str:
     if counts:
         lines.append(", ".join(f"{n} {w}" for w, n in sorted(counts.items())) + ".")
     lines.extend(_merged_status_lines(data))
+    pushed = [r for r in data.get("rows") or []
+              if r.get("word") == "fix tried"
+              and str(r.get("why") or "").startswith("Pushed a fix")]
+    for r in pushed[:5]:
+        lines.append(f"#{r.get('number')}: {r.get('why')}")
     needs = [r for r in data.get("rows") or [] if r.get("word") == "needs you"]
     for r in needs[:5]:
         lines.append(f"#{r.get('number')} needs you: {r.get('why')}")
