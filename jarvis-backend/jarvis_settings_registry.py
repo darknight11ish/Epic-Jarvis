@@ -4907,6 +4907,41 @@ def _one_number(keys) -> Optional["NumberSetting"]:
     return next((n for n in NUMBER_SETTINGS if n.key == key), None)
 
 
+# --- how much of a chat is read again (2026-12-13) ---------------------------
+
+#: The `jarvis_limits` row this choice writes. One of the row's own `choices`.
+HISTORY_LIMIT_KEY = "chat_history_exchanges"
+
+_HISTORY_CHOICES = {
+    "10": 10, "ten": 10, "20": 20, "twenty": 20, "30": 30, "thirty": 30,
+    "40": 40, "forty": 40, "60": 60, "sixty": 60,
+}
+
+
+def set_history_exchanges(value, *, peer=None, local=None) -> Outcome:
+    """How many earlier questions Atlas re-reads with each new one.
+
+    `jarvis_limits.change({"key": "chat_history_exchanges", ...})` - the exact
+    function both apps' Limits screens POST to, which owns the "one of 10, 20,
+    30, 40 or 60" check and the sentence. No card either way: nothing new leaves
+    the PC; it only decides how much of a chat the owner already had is read
+    again, and the window fit still drops what does not fit."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("how many earlier questions Atlas re-reads")
+    if JL.find(HISTORY_LIMIT_KEY) is None:
+        return _missing("how many earlier questions Atlas re-reads")
+    try:
+        code, out = JL.change({"key": HISTORY_LIMIT_KEY, "value": int(value)},
+                              peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "How many earlier questions Atlas re-reads could "
+                              f"not be saved ({type(exc).__name__}), so nothing "
+                              "was changed.")
+    return _say(code, out)
+
+
 CHOICE_SETTINGS: tuple = (
     ChoiceSetting(
         "handoff_mode",
@@ -5129,6 +5164,24 @@ CHOICE_SETTINGS: tuple = (
         "whether yesterday's unfinished items join today's to-do list with a tag "
         "saying how old they are (daily rollover, the default) or each day keeps "
         "its own list",
+    ),
+    # HOW MUCH OF A CHAT IS READ AGAIN (2026-12-13, the owner's "bigger chat
+    # history"). The row lives in jarvis_limits (both apps' Limits screens draw
+    # it); this gives chat and Atlas Live the same door. Every name keeps
+    # "earlier questions" or "re-read" in it, so "chat history" stays the
+    # switch that decides whether chats are KEPT at all.
+    ChoiceSetting(
+        "chat_history_exchanges",
+        ("earlier questions", "the earlier questions",
+         "earlier questions atlas re-reads", "earlier questions jarvis re-reads",
+         "how many earlier questions atlas re-reads",
+         "how many earlier questions jarvis re-reads",
+         "how much of the chat atlas re-reads", "how much of a chat atlas re-reads",
+         "how much of the chat jarvis re-reads"),
+        "limits", dict(_HISTORY_CHOICES), set_history_exchanges,
+        "how many of a chat's earlier questions, with their answers, go with each "
+        "new one (10, 20, 30, 40 or 60; the oldest still drop out when they do "
+        "not fit the model)",
     ),
 )
 
@@ -5713,6 +5766,10 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     the fixed honest sentence."""
     key = str(getattr(setting, "key", "") or "")
     try:
+        if key == "chat_history_exchanges":
+            import jarvis_limits as JL
+            row = JL.find(HISTORY_LIMIT_KEY)
+            return None if row is None else _option_words(setting, int(JL.value_of(row)))
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")

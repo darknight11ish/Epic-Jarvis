@@ -1050,6 +1050,36 @@ def t_ready_plugins_plan_and_invocation():
         check("... non-interactively, with the backend path and the name",
               "-NonInteractive" in joined and "-BackendPath" in joined
               and str(live) in joined and "-Name two" in joined, joined)
+
+        def runner_with_skip_in_summary(argv, cwd=None):
+            # The successful add prints the plug-in's own summary after its
+            # status line. `smart-memory`'s says "skip passing questions"; that
+            # prose is not a skipped step (measured 2026-12-16: the substring
+            # test below failed the add and rolled the whole update back).
+            return SimpleNamespace(
+                returncode=0,
+                stdout="  added     two\n"
+                       "            the two switches: skip passing questions\n",
+                stderr="")
+
+        with mock.patch.object(R, "_powershell", return_value="C:/fake/powershell.exe"):
+            ok_words, why_words = R.add_plugin(repo, live, "two",
+                                               runner=runner_with_skip_in_summary)
+        check("a successful add is not failed by 'skip' in the plug-in's summary",
+              ok_words is True, (ok_words, why_words))
+
+        def runner_with_skipped_step(argv, cwd=None):
+            return SimpleNamespace(
+                returncode=0,
+                stdout="  SKIP      two - plugins\\ready\\two is not there\n",
+                stderr="")
+
+        with mock.patch.object(R, "_powershell", return_value="C:/fake/powershell.exe"):
+            ok_skip, why_skip = R.add_plugin(repo, live, "two",
+                                             runner=runner_with_skipped_step)
+        check("a SKIP status line is still a reported failure",
+              ok_skip is False and "SKIP" in why_skip, (ok_skip, why_skip))
+
         with mock.patch.object(R, "_powershell", return_value=""):
             ok2, why2 = R.add_plugin(repo, live, "two", runner=runner)
         check("no PowerShell is a reported failure, not a crash",
