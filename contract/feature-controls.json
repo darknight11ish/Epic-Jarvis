@@ -15236,6 +15236,38 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "chat_history_exchanges",
+      "names": [
+        "earlier questions",
+        "the earlier questions",
+        "earlier questions atlas re-reads",
+        "earlier questions jarvis re-reads",
+        "how many earlier questions atlas re-reads",
+        "how many earlier questions jarvis re-reads",
+        "how much of the chat atlas re-reads",
+        "how much of a chat atlas re-reads",
+        "how much of the chat jarvis re-reads"
+      ],
+      "section": "limits",
+      "options": {
+        "10": 10,
+        "ten": 10,
+        "20": 20,
+        "twenty": 20,
+        "30": 30,
+        "thirty": 30,
+        "40": 40,
+        "forty": 40,
+        "60": 60,
+        "sixty": 60
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_history_exchanges",
+      "status": "enforced",
+      "proof": "backend/test_history_exchanges.py (the choice setting 'earlier questions' writes the same jarvis_limits row both apps' Settings -> Limits screens draw, and only that one line moves) and backend/test_settings_tool.py (change, undo, read back)"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
