@@ -104,14 +104,29 @@ WORDS = ("held", "draft", "conflict", "failing", "running", "waiting",
 FIX_BRIEF = """You are fixing pull request #{number} in {repo}, "{title}".
 These required checks failed on its head commit {sha}: {failing}.
 
-Do this, in order, with your GitHub tools:
-1. github_ci_status for that pull request, to read why each check failed.
-2. github_fix_and_push with stage "prepare", to make the pull request's own
-   scratch copy.
-3. Read the files involved and change only what the failure needs
-   (stage "write" or "edit"). Keep backend/ and jarvis-backend/ copies of the
-   same file identical.
-4. stage "check", then stage "push" to push to the pull request's own branch.
+Use THESE tools with THESE arguments, in this order. (Do not use
+github_pr_read to read CI - github_ci_status is the one that does that.)
+1. Read why each check failed:
+   github_ci_status {{"repo": "{repo}", "pr": "{number}"}}
+2. Make the pull request's own scratch copy:
+   github_fix_and_push {{"stage": "prepare", "repo": "{repo}", "number": "{number}"}}
+   It prints the scratch folder. Keep that folder and pass it as "worktree"
+   on every later github_fix_and_push call.
+3. Read a file in that copy:
+   github_fix_and_push {{"stage": "read", "repo": "{repo}", "number": "{number}",
+                          "worktree": "<folder from step 2>", "path": "<file>"}}
+   Change ONE file per call. Prefer "edit":
+   github_fix_and_push {{"stage": "edit", "repo": "{repo}", "number": "{number}",
+                          "worktree": "<folder>", "path": "<file>",
+                          "edits": [{{"old_text": "<exact existing text>", "new_text": "<replacement>"}}],
+                          "message": "<one line saying what changed>"}}
+   or use "write" with the whole new file in "content".
+   Keep backend/ and jarvis-backend/ copies of the same file identical.
+4. Run the checks inside that copy, then push:
+   github_fix_and_push {{"stage": "check", "repo": "{repo}", "number": "{number}",
+                          "worktree": "<folder>"}}
+   github_fix_and_push {{"stage": "push", "repo": "{repo}", "number": "{number}",
+                          "worktree": "<folder>"}}
 
 Rules: never change a test that already exists (a new test is fine). If the
 only fix is to change an existing test, stop and say which test and why. Never
