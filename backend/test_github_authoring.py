@@ -1435,7 +1435,7 @@ def _conflict_fixture():
     """A real git folder with two conflicted files, as the conflict stage leaves it."""
     Copy._made += 1
     path = os.path.join(ROOT, GH.scratch_folder_name(REPO_NAME, NUMBER)
-                        + f"-conflict__t{Copy._made}")
+                        + "-conflict")
     os.makedirs(path)
     assert _git(["init", "-q"], cwd=path)[0] == 0
     for rel, text in (("README.md", "# conflict fixture\n"),
@@ -1495,6 +1495,9 @@ def t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit():
 
     path, pr_head = _conflict_fixture()
     base = {"repo": REPO_NAME, "number": NUMBER, "worktree": path}
+    check("a read that omits the folder still finds the conflict copy",
+          "<<<<<<<" in GH.read_copy_file(
+              {"repo": REPO_NAME, "number": NUMBER, "path": "a.txt"}))
 
     bad = dict(base, stage="write", path="a.txt", message="Resolve conflicts",
                content="<<<<<<< HEAD\npr a\n=======\nmain a\n>>>>>>> main\n")

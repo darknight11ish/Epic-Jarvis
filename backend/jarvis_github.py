@@ -2816,6 +2816,24 @@ def _copy_marker(worktree: str) -> dict:
     return {}
 
 
+def _default_fix_worktree(repo: str, number) -> str:
+    """The one fix/conflict folder for a PR when the caller did not name one.
+
+    A conflict copy lives beside the normal fix copy as `<folder>-conflict`.
+    If the normal folder does not exist and the conflict one does, the read,
+    write, check and push stages use the conflict copy - so a new chat message
+    that forgets the folder path still reaches the work it just prepared
+    (2026-12-18; the same lost-folder problem as 2026-12-15). If both exist the
+    normal one is used and the caller must name the conflict folder.
+    """
+    number = _check_number(number, "pull request")
+    base = os.path.join(scratch_root(), scratch_folder_name(repo, number))
+    conflict = base + "-conflict"
+    if os.path.isdir(conflict) and not os.path.isdir(base):
+        return conflict
+    return base
+
+
 def _copy_worktree(args: dict) -> str:
     """The prepared scratch folder, resolved and checked - fix OR open copy.
 
@@ -2836,9 +2854,7 @@ def _copy_worktree(args: dict) -> str:
                 "letter (the one the prepare stage printed).")
         worktree = os.path.abspath(given)
     elif number:
-        worktree = os.path.join(scratch_root(),
-                                scratch_folder_name(repo, _check_number(
-                                    number, "pull request")))
+        worktree = _default_fix_worktree(repo, number)
     elif str((args or {}).get("branch") or "").strip():
         # A new-branch copy has no pull request number: its canonical folder is
         # the one github_open_pr's prepare stage names for that branch, so the
@@ -4912,7 +4928,7 @@ def _push_arguments(args: dict, git: Callable) -> dict:
         # write and check stages use when no folder is named (2026-12-15: a
         # new message had lost the folder, so the push could not happen).
         # Every check below still applies to it, the prepare note included.
-        worktree = os.path.join(scratch_root(), scratch_folder_name(repo, number))
+        worktree = _default_fix_worktree(repo, number)
     if not os.path.isabs(worktree):
         raise GitHubError("Atlas needs that folder's full path, starting with "
                           "the drive letter (for example "
