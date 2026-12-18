@@ -2985,6 +2985,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # The PR worker's own status lane is BEFORE the GitHub read lanes: the open
     # pull-request regex treats "what is the pull request worker doing" as a list
     # request ("what is the pull request ..."), and it did in the unit suite.
+    # The PR worker's cardless priority command (2026-12-18) is asked first:
+    # it owns the "priority" sentences; the status/about lane owns the rest.
+    got = _pr_worker_priority_intent(s)
+    if got is not None:
+        return got
     got = _pr_worker_status_intent(s)
     if got is not None:
         return got
@@ -21732,6 +21737,17 @@ def _capability_answer_forbidden(text, intent: Intent) -> bool:
 #: lane called it, so the question went to the model and got "I don't know
 #: which pull request you are referring to" (measured 2026-12-16).  These are
 #: read-only status answers: no model, no network, no card, no write.
+#:
+#: THE PRIORITY COMMAND (2026-12-18, the chat follow-up to the queue-ops PR).
+#: The worker has a priority list (`[pr_worker] priority`).  This lane is the
+#: cardless chat door to it: it parses PR numbers and calls
+#: `jarvis_pr_worker.set_priority(...)`; it never merges, pushes, skips a
+#: check or makes an unchecked pull request mergeable, so it needs no card.
+#: It is deliberately CONSERVATIVE about what it claims: the sentence must
+#: name the GitHub queue (`pr worker`, `pull request`, `pr`, `github queue`...)
+#: or carry two or more pull request numbers with a prioritising verb
+#: ("prioritise #2162, #2165"); a bare "prioritize #12" with no context is
+#: left to the model, so an unrelated to-do is never hijacked.
 _PR_WORKER_NOUN = r"(?:the\s+)?(?:pull\s*request|pr)\s+worker"
 _PR_WORKER_ABOUT = re.compile(
     r"(?:what|who)\s+(?:is|are|does|do)\s+" + _PR_WORKER_NOUN
@@ -21755,6 +21771,133 @@ _PR_WORKER_STATUS = re.compile(
     + r"|" + _PR_WORKER_NOUN + r"\s+needs\s+me.*")
 
 
+#: The context that makes a priority command about the pull request worker.
+#: "pr" and "pull request" count (the owner says "prioritize PR 2162 ..."), as
+#: do the queue names; a bare "prioritize #2162" does NOT carry one.
+_PR_WORKER_PRIORITY_CONTEXT = re.compile(
+    r"\b(?:pr\s+worker|pull\s*request\s+worker|pull\s*requests?|prs?|"
+    r"github\s+queue|merge\s+queue|(?:pull\s*request|pr)\s+queue)\b")
+_PR_WORKER_PRIORITY_WORD = re.compile(
+    r"\b(?:priority|priorities|priority\s+order|queue\s+order)\b")
+_PR_WORKER_PRIORITY_VERB = re.compile(
+    r"\b(?:prioriti[sz]e|prioritised|prioritized|reprioriti[sz]e|"
+    r"reprioritised|reprioritized)\b")
+_PR_WORKER_PRIORITY_PLACE = re.compile(
+    r"\b(?:put|place|move|rank|order|bump|promote)\b")
+_PR_WORKER_PRIORITY_ORDER_WORD = re.compile(
+    r"\b(?:first|ahead|before|after|top|next|then|order|priority|priorities)\b"
+    r"|#\s*\d+|\bpr\s*#?\s*\d+\b")
+_PR_WORKER_PRIORITY_SET_WORD = re.compile(
+    r"\b(?:set|change|update|make|give)\b.*\b(?:priority|priorities|priority\s+order)\b")
+_PR_WORKER_PRIORITY_CLEAR = re.compile(
+    r"\b(?:clear|reset|remove|forget|drop|wipe|empty|delete)\b.*"
+    r"\b(?:priority|priorities|priority\s+order|order)\b")
+_PR_WORKER_PRIORITY_SHOW = re.compile(
+    r"^(?:what(?:'s|\s+is|\s+are)?|show|list|tell|give|read|see|display|check|where)\b")
+#: A how-to or advice question is not an order to change anything: "How do I
+#: change the pr worker priority?" should go to the model, not become a
+#: refused set with no numbers.
+_PR_WORKER_PRIORITY_GUIDANCE = re.compile(
+    r"^(?:how\s+(?:do|does|can|would|should|to)\b|how\s+to\b|"
+    r"what\s+should\s+(?:i|we|the)\b|where\s+(?:do|does|can|should)\b|"
+    r"why\s+(?:do|does|is|are)\b)")
+
+
+def _pr_worker_priority_numbers(text: str) -> list:
+    """The pull request numbers in a priority sentence, in the order written.
+
+    Only things that mean a pull request count: `#N`, `PR N`, `pull request N`,
+    a bare number after an ordering/list word (`ahead of 2165`, `before 2165`,
+    `to 2162`, `then 2165`, `, 2165`, `and 2165`) and a bare number right after
+    a prioritising verb (`prioritize 2162 ...`). A quantity such as "top 2" is
+    never read as a pull request. Duplicates keep their first place.
+    """
+    found: list = []
+
+    def add(start: int, raw) -> None:
+        try:
+            number = int(str(raw).strip())
+        except (TypeError, ValueError):
+            return
+        if number > 0:
+            found.append((start, str(number)))
+
+    for m in re.finditer(r"#\s*(\d+)\b", text):
+        add(m.start(1), m.group(1))
+    for m in re.finditer(r"\b(?:pr|pull\s*requests?|prs?)\s*#?\s*(\d+)\b", text):
+        add(m.start(1), m.group(1))
+    for m in re.finditer(
+            r"(?:ahead\s+of|before|after|over|behind|then|and|to|than|,|:|>)\s*"
+            r"#?\s*(?:pr\s*#?)?(\d+)\b", text):
+        add(m.start(1), m.group(1))
+    for m in re.finditer(
+            r"\b(?:prioriti[sz]e|reprioriti[sz]e|put|place|move|rank|order|"
+            r"bump|promote)\s+(?:the\s+)?(?:pr\s+worker(?:'s)?\s+)?"
+            r"(?:priority\s+)?(?:to\s+|at\s+|for\s+)?#?(\d+)\b", text):
+        add(m.start(1), m.group(1))
+    found.sort(key=lambda pair: pair[0])
+    out: list = []
+    for _start, number in found:
+        if number not in out:
+            out.append(number)
+    return out
+
+
+def _pr_worker_priority_intent(s: str) -> Optional[Intent]:
+    """The PR worker's priority command, or None.
+
+    Set:   "prioritise the pr worker #2162, #2165" / "prioritize PR 2162 ahead
+           of 2165" / "put #2162 before #2165" -> `pr_worker_priority`.
+    Clear: "clear the pr worker priority" -> `pr_worker_priority` action clear.
+    List:  "what is the pr worker priority?" -> the read-only
+           `pr_worker_status` lane with shape "priority" (so it works in a
+           private chat and never clears "cancel that").
+
+    Conservative: with no GitHub-queue context a sentence needs at least two
+    pull request numbers ("prioritise #2162, #2165") to be claimed; "prioritize
+    #2162" alone is left to the model so an unrelated to-do is never hijacked.
+    """
+    text = " ".join(str(s or "").split()).lower()
+    if not text:
+        return None
+    context = bool(_PR_WORKER_PRIORITY_CONTEXT.search(text))
+    numbers = _pr_worker_priority_numbers(text)
+    # --- read the order: the read-only status lane, shape "priority"
+    if (context and not numbers
+            and not _PR_WORKER_PRIORITY_CLEAR.search(text)
+            and not _PR_WORKER_PRIORITY_VERB.search(text)
+            and ((_PR_WORKER_PRIORITY_WORD.search(text)
+                  and _PR_WORKER_PRIORITY_SHOW.match(text))
+                 or re.search(r"\bwhere\b.*\b(?:go|start|begin)\b", text))):
+        return Intent("pr_worker_status", {"shape": "priority"})
+    if re.fullmatch(
+            r"(?:the\s+)?(?:pr\s+worker|pull\s*request\s+worker)(?:'s)?\s+"
+            r"(?:priority|priorities|priority\s+order)(?:\s+order)?", text):
+        return Intent("pr_worker_status", {"shape": "priority"})
+    # --- clear the order
+    if context and _PR_WORKER_PRIORITY_CLEAR.search(text):
+        return Intent("pr_worker_priority", {"action": "clear"})
+    if _PR_WORKER_PRIORITY_CLEAR.search(text):
+        # "clear the priority" with no worker/PR context may be a to-do list.
+        return None
+    if _PR_WORKER_PRIORITY_GUIDANCE.match(text):
+        return None
+    # --- set the order
+    command = bool(
+        _PR_WORKER_PRIORITY_VERB.search(text)
+        or _PR_WORKER_PRIORITY_SET_WORD.search(text)
+        or (_PR_WORKER_PRIORITY_PLACE.search(text)
+            and _PR_WORKER_PRIORITY_ORDER_WORD.search(text))
+        # A short form: "pr worker priority: 2162, 2165".
+        or (_PR_WORKER_PRIORITY_WORD.search(text) and numbers
+            and re.search(r"[:=]", text)))
+    if not command:
+        return None
+    if not context and len(numbers) < 2:
+        return None
+    return Intent("pr_worker_priority", {"action": "set", "numbers": numbers})
+
+
 def _pr_worker_status_intent(s: str) -> Optional[Intent]:
     """The PR worker's chat status/about lane; also two missing switch orders.
 
@@ -21762,8 +21905,11 @@ def _pr_worker_status_intent(s: str) -> Optional[Intent]:
     to the model; they now reach the very same `settings_bool` lane as "turn
     off the pull request worker", so OFF is instant and ON still raises its one
     card through the setter.
+
+    Case-insensitive (2026-12-18): "What is the PR worker doing right now?"
+    reaches this lane directly, not only after the normaliser lowercased it.
     """
-    text = " ".join(str(s or "").split())
+    text = " ".join(str(s or "").split()).lower()
     if not re.search(r"\b(?:pull\s*request|pr)\s+worker\b", text):
         return None
     noun = r"(?:the\s+)?(?:pull\s*request|pr)\s+worker"
@@ -21781,7 +21927,15 @@ def _pr_worker_status_intent(s: str) -> Optional[Intent]:
     # answer, so the bare on/off ending stays with that lane too.
     if re.search(r"\b(?:turn|switch|enable|disable|set|setting|change)\b", text):
         return None
-    if re.search(r"\b(?:on|off)\s*$", text):
+    # "Is the pull request worker on?" belongs to the settings state lane. Only
+    # that on/off question is excluded here: a status question can END in "on"
+    # too - "what is the pr worker waiting on?", "... working on?" - and the old
+    # blanket `(?:on|off)\s*$` guard swallowed both before the status patterns
+    # ever saw them (2026-12-18: Q.match returned None and raised scan cards).
+    if re.search(
+            r"\b(?:is|are|was|were|will|would|should|shall|can|could|do|does|did)\s+"
+            r"(?:the\s+)?(?:pull\s*request|pr)\s+worker\s+(?:be\s+)?(?:on|off)\s*$",
+            text):
         return None
     # A question naming ONE pull request is that pull request's read, not this
     # worker-wide status answer.
@@ -38161,14 +38315,44 @@ def _github_tools_how_words() -> str:
     return start + " " + stop
 
 
+def _pr_worker_priority_words(order) -> str:
+    """'#2162, then #2165' - one plain phrase for a priority order."""
+    clean: list = []
+    for raw in order or []:
+        text = str(raw).strip()
+        if text.isdigit() and int(text) > 0 and text not in clean:
+            clean.append(str(int(text)))
+    if not clean:
+        return ""
+    if len(clean) == 1:
+        return f"#{clean[0]}"
+    return ", then ".join(f"#{n}" for n in clean)
+
+
 def _run_pr_worker_status(f: dict) -> Result:
     """The PR worker's status, read from its own record on this PC.
 
     Read-only and cardless; no model and no GitHub call.  The record is
     `jarvis_pr_worker.status()` (the same one the route and Settings read).
+    Shape "priority" is the short read of the priority order alone: "what is
+    the pr worker priority?" answers with the order, not the full record.
     """
     try:
         import jarvis_pr_worker as W
+        if str(f.get("shape") or "") == "priority":
+            try:
+                order = [str(n) for n in (W.get_priority() or [])]
+            except Exception:                            # noqa: BLE001
+                return Result("I could not read the pull request worker's priority "
+                              "order right now, so nothing was changed.",
+                              "pr_worker_status")
+            if order:
+                return Result("Priority order for the pull request worker: "
+                              f"{_pr_worker_priority_words(order)}. Ready merges "
+                              "still go first.", "pr_worker_status")
+            return Result("No priority order is set for the pull request worker. "
+                          "Ready merges still go first; failing pull requests are "
+                          "handled by number.", "pr_worker_status")
         data = W.status()
         text = W.status_words(data)
         if str(f.get("shape") or "") == "about":
@@ -38178,6 +38362,74 @@ def _run_pr_worker_status(f: dict) -> Result:
         return Result("I could not read the pull request worker's record right "
                       "now, so I cannot say where it stands. Nothing was changed.",
                       "pr_worker_status")
+
+
+def _pr_worker_priority_refusal(exc) -> str:
+    """The worker's own plain refusal sentence, or an honest fallback."""
+    said = str(exc or "").strip()
+    if said:
+        return said
+    return ("Atlas could not read your settings file, so the priority order was "
+            "not changed.")
+
+
+def _run_pr_worker_priority(f: dict) -> Result:
+    """The PR worker's priority order: set or clear it, with NO approval card.
+
+    Priority only orders work the standing worker switch already allows: it
+    never merges, pushes, skips a check or makes an unchecked or failing pull
+    request mergeable, so no card is raised. `jarvis_pr_worker.set_priority`
+    is the ONE writer (it writes the settings file, reads it back, and raises
+    `SwitchRefused` with the reason when the file is missing or unreadable);
+    reading the order is the `pr_worker_status` shape "priority".
+    """
+    try:
+        import jarvis_pr_worker as W
+    except Exception:                                    # noqa: BLE001
+        return Result("I could not reach the pull request worker's settings just "
+                      "now, so the priority order was not changed.",
+                      "pr_worker_priority")
+    action = str(f.get("action") or "set")
+    if action == "clear":
+        try:
+            W.set_priority([])
+        except getattr(W, "SwitchRefused", Exception) as exc:
+            return Result(_pr_worker_priority_refusal(exc), "pr_worker_priority")
+        except Exception:                                # noqa: BLE001
+            return Result("I could not clear the pull request worker's priority "
+                          "order just now, so nothing was changed.",
+                          "pr_worker_priority")
+        return Result("Cleared the pull request worker's priority order. Ready "
+                      "merges still go first; failing pull requests are handled "
+                      "by number.", "pr_worker_priority")
+    numbers: list = []
+    for raw in (f.get("numbers") or []):
+        text = str(raw).strip()
+        if text.isdigit() and int(text) > 0:
+            text = str(int(text))
+            if text not in numbers:
+                numbers.append(text)
+    if not numbers:
+        return Result("I could not find a pull request number in that, so the "
+                      "priority order was not changed. Say what to handle first, "
+                      "for example: prioritise the pr worker #2162, #2165.",
+                      "pr_worker_priority")
+    try:
+        out = W.set_priority(numbers) or {}
+    except getattr(W, "SwitchRefused", Exception) as exc:
+        return Result(_pr_worker_priority_refusal(exc), "pr_worker_priority")
+    except Exception:                                    # noqa: BLE001
+        return Result("I could not change the pull request worker's priority "
+                      "order just now, so nothing was changed.",
+                      "pr_worker_priority")
+    if out.get("ok") is False:
+        return Result("I could not change the pull request worker's priority "
+                      "order just now, so nothing was changed.",
+                      "pr_worker_priority")
+    order = [str(n) for n in (out.get("priority") or numbers)]
+    return Result("Priority order set for the pull request worker: "
+                  f"{_pr_worker_priority_words(order)}. Ready merges still go first.",
+                  "pr_worker_priority")
 
 
 def _run_github_self(f: dict, peer=None, local=None) -> Result:
@@ -44670,6 +44922,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_connected(intent)
     if n == "github_self":
         return _run_github_self(f, peer=peer, local=local)
+    if n == "pr_worker_priority":
+        return _run_pr_worker_priority(f)
     if n == "pr_worker_status":
         return _run_pr_worker_status(f)
     # The owner's own GitHub READS, no model (2026-11-18): the read itself is a
@@ -46783,7 +47037,9 @@ def answer(text, *, sched=None, now: Optional[float] = None,
            client_surface: Optional[str] = None,
            live: bool = False, project=None) -> Optional[Result]:
     """The fast path, now aware of messages that hold several requests (see
-    `_answer_multi`). One request: exactly `_answer_one`, byte for byte."""
+    `_answer_multi`). One request: exactly `_answer_one`, then, for what it
+    leaves to the model, the one question before a big task
+    (`_ask_before_big_task`)."""
     kw = dict(sched=sched, seen=seen, temporary=temporary, private=private, peer=peer,
               local=local, messages=messages, desktop=desktop,
               client_surface=client_surface, live=live, project=project)
@@ -46798,7 +47054,27 @@ def answer(text, *, sched=None, now: Optional[float] = None,
             return None
         if multi is not None:
             return multi
-    return _answer_one(text, now=now, conversation=conversation, **kw)
+    out = _answer_one(text, now=now, conversation=conversation, **kw)
+    if out is None:
+        out = _ask_before_big_task(text, messages)
+    return out
+
+
+def _ask_before_big_task(text, messages) -> Optional[Result]:
+    """Ask before a big task when a wrong guess would cost (the owner's pick of
+    2026-12-16; `jarvis_big_ask.py`). Only for what nothing above claimed, so
+    it is the last word before the model: one question with numbered choices,
+    nothing started. The owner's answer goes to the model with this question in
+    the history, and `newest_jarvis_words` stops it being asked twice. A
+    backend without the module, or any failure, goes to the model as before."""
+    try:
+        import jarvis_big_ask as BA
+        ask = BA.question(text, newest_jarvis_words(messages))
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        return None
+    if ask is None:
+        return None
+    return Result(ask.reply(), "big_task_ask", choices=ask.choices())
 
 
 # --------------------------------------------------------------------------

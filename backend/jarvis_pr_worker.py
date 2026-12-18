@@ -11,20 +11,82 @@ WHAT IT DOES, ONE SWEEP AT A TIME. While the switch is on, each sweep:
      cap (`list_open_prs`);
   2. reads each one's own state - the pull request itself and the checks on
      its head commit - and gives it ONE word (`verdict`): held, draft,
-     conflict, failing, running, waiting, blocked or ready;
-  3. merges each "ready" one, pinned to the exact commit whose seven required
-     checks it just read as passed (`merge`). The merge itself is
+     conflict, failing, running, stalled, waiting, blocked or ready.
+     `running` means checks are actually in progress (or a mix of passed and
+     still-missing checks). `stalled` is the truthful state for a commit with
+     NO required check started - zero check runs, every required check
+     `missing`, as #2162/#2165/#2166 were on the live trial. A stalled row is
+     never "running", never merged and never auto-rerun; it is called out in
+     the news once the stall is old enough and stays visible in the status;
+  3. merges each "ready" one FIRST, pinned to the exact commit whose seven
+     required checks it just read as passed (`merge`). Ready merges always go
+     before fixes, whatever the priority list says. The merge itself is
      `jarvis_github`'s own merge, so every refusal that has always protected a
      merge (a moved head, a required check that is not a success, a protected
      base) still applies;
-  4. tries to fix each "failing" one with the local model and the GitHub fix
-     tools (`fix_with_model`): read the failing job, change files in the
-     pull request's own scratch copy, run the checks there, push to that pull
-     request's own branch. ONE try per head commit; after `fix_tries` tries on
-     the same commit the row says it needs the owner;
+  4. after the merges, asks GitHub once per head to rerun cancelled CI (when
+     `rerun_cancelled` is on), then tries to fix each "failing" one with the
+     local model and the GitHub fix tools (`fix_with_model`): read the failing
+     job, change files in the pull request's own scratch copy, run the checks
+      there, push to that pull request's own branch. ONE try per head commit;
+      after `fix_tries` tries on the same commit the row says it needs the
+      owner. A fix attempt is BOUNDED by `fix_timeout_minutes` (10) and runs
+      while the watcher keeps working (see below); a timeout is one try and
+      says "fix timed out" on the row. Both groups run in `priority` order, so
+      a higher-priority failing pull request is handled first;
   5. writes what it found and did to `pr-worker.json`, which the status
      reader, the chat and the app read (`status`), and keeps the news for the
-     heartbeat to file as one inbox note (`tick`).
+     heartbeat to file as one inbox note (`tick`). The record now carries
+     `waiting_on` (which checks are awaited, for which pull request, for how
+     long and whether the wait has overrun its threshold), `doing` (what Atlas
+     is watching or doing meanwhile), `priority`, `queue`, `skipped` (what it
+     left alone and why), and `watch` (the fast watch's last look).
+
+THE FAST WATCH (2026-12-18). The full sweep stays every `interval_minutes`
+(20). A finished check used to wait up to that long. While rows are `running`
+or `stalled`, a light background watcher (`_watch_loop`) looks at JUST those
+pull requests every `watch_seconds` (60) through `watch()`: no full list, no
+re-reading the rest of the queue. A check that finishes is merged (or, if it
+failed, fixed) within about a minute; a row still running is skipped and
+recorded in `skipped` with its reason, and the other rows keep moving. The
+watcher never overlaps a full sweep (`_RUN_LOCK`); when the next full sweep
+is due it runs it instead. `watch_seconds = 0` turns the fast watch off.
+
+A FIX ATTEMPT IS BOUNDED, AND THE WATCHER KEEPS WORKING (2026-12-18 live
+defect #2193: one model fix hung 30+ minutes holding the run lock, the
+watcher's `last_at` froze and the whole queue stopped). A fix now runs in its
+own daemon thread. The look RELEASES the run lock while waiting (holding only
+`_FIX_LOCK`, so one fix runs at a time), so the watcher thread or a `watch()`
+call keeps checking running/stalled rows and merging ready ones; the waiting
+look ALSO runs a light look every `watch_seconds` between waits if no other
+watcher is awake. At `fix_timeout_minutes` (10) the attempt is abandoned and
+recorded truthfully: "fix timed out" (one try; the next look tries again)
+until `fix_tries`, then "needs you". The real model turn's gate is given the
+same deadline, so a late answer after the timeout cannot push or write. A
+`fixes` entry left by a crash counts as one try on the next sweep; a fixer
+that raises is a failed try. The row says `fixing` (with the time limit) and
+`watch.fixing` names it while it runs.
+
+PRIORITY. `[pr_worker] priority = [2162, 2165]` is a list of pull request
+numbers, highest priority first. `set_priority([...])` writes it atomically
+and reads it back (the function a chat command should call; see its
+docstring), `priority_list()` reads it and `prioritise(rows)` / `queue_plan()`
+show the order. Ready merges are always first; inside the failing group (and
+the rerun group) listed pull requests are handled in list order, then the
+rest by number. `status()["priority"]` and `status()["queue"]` expose it to
+chat; `status_words()` names it in plain words. A priority only decides the
+order of work Atlas was already allowed to do; it never makes a pull request
+mergeable, skips a check or changes the safety rules below.
+
+CHAT WIRING FOR PRIORITY (`jarvis_quick.py` and `jarvis_agent.py` are not
+edited here; the root wires the chat lane). To set the order, call
+`jarvis_pr_worker.set_priority([2162, 2165])` - or `"2162, 2165"`; `[]`
+clears it - and catch `jarvis_pr_worker.SwitchRefused`; it returns
+`{"ok": True, "priority": [...]}`. To read it: `get_priority()` /
+`priority_list()`, `status()["priority"]` and `status()["queue"]`;
+`status_words()` already prints "Priority order: ..." and "This look's
+order: ...". "Put #2162 first" is `set_priority([2162])`; the order given is
+the order handled.
 
 WHAT IT NEVER DOES, WHATEVER THE SWITCH SAYS.
   * It never changes a test that already exists. That needs the owner's yes
@@ -74,6 +136,12 @@ DEFAULTS = {
     "hold": [],
     "fix_tries": 2,
     "fix_rounds": 24,
+    # 2026-12-18 live field defect (#2193): one model fix attempt hung for
+    # 30+ minutes while holding the run lock, freezing the watcher and the whole
+    # queue. A fix attempt is now bounded by this many minutes; at the limit the
+    # row says "fix timed out" (a retry-once policy: it counts as one try, and
+    # the next look tries again until fix_tries is reached, then "needs you").
+    "fix_timeout_minutes": 10,
     # 2026-12-17 field test: many mergeable pull requests were blocked only
     # because GitHub cancelled their latest CI run. With this on, the worker
     # asks GitHub to run it again, once per head commit and only for a PR whose
@@ -82,6 +150,20 @@ DEFAULTS = {
     "rerun_tries": 1,
     "rerun_per_sweep": 2,
     "model": "",
+    # 2026-12-18: PR numbers to handle first, highest priority first. Empty
+    # means plain number order. Written by `set_priority` (see its docstring),
+    # never a requirement to merge: ready merges are always ahead of it.
+    "priority": [],
+    # 2026-12-18: the fast watch. While any row is `running` or `stalled`, look
+    # at just those pull requests every `watch_seconds` so a finished check is
+    # merged in about a minute instead of waiting for the full 20-minute
+    # sweep. 0 turns the fast watch off. `watch_overrun_minutes` is the
+    # threshold at which a still-running check is called out in the news.
+    # `stall_minutes` is how long a commit with no check started is watched
+    # before it is announced as stalled.
+    "watch_seconds": 60,
+    "watch_overrun_minutes": 30,
+    "stall_minutes": 5,
 }
 
 #: Labels that mean "leave this one alone", compared without case.
@@ -111,8 +193,13 @@ PASSED = ("success", "skipped", "neutral")
 #: one fix tool remains.
 FIX_TOOLS = ("github_fix_and_push",)
 
-WORDS = ("held", "draft", "conflict", "failing", "running", "waiting",
-         "blocked", "ready")
+WORDS = ("held", "draft", "conflict", "failing", "fixing", "fix tried",
+         "fix timed out", "needs you", "running", "stalled", "waiting",
+         "blocked", "ready", "merged")
+
+#: Rows the fast watch keeps a light eye on: checks actually in progress
+#: (`running`) or a commit with no required check started (`stalled`).
+WATCH_WORDS = ("running", "stalled")
 
 #: The brief the local model gets for one fix. It is read by the model, never
 #: shown to the owner, so it may name the GitHub tools it should call. The
@@ -160,14 +247,22 @@ CARD_TEXT = "\n".join([
     "Turn on the pull request worker.",
     "",
     "While it is on, Atlas looks at every open pull request in your repository "
-    "on its own, about every 20 minutes. It merges each one whose seven required "
-    "checks have all passed, and it tries to fix ones whose checks failed by "
-    "changing files on that pull request's own branch and pushing them. Both "
-    "happen in your name with no card each time.",
+    "on its own, about every 20 minutes. It also checks, about once a minute, "
+    "only the pull requests whose tests are still running (or whose checks "
+    "have not started), so a finished check is merged promptly. It merges "
+    "each one whose seven required checks have all passed, and it tries to fix "
+    "ones whose checks failed by changing files on that pull request's own "
+    "branch and pushing them. Both happen in your name with no card each time.",
+    "",
+    "A model fix attempt that runs past its time limit is stopped and marked "
+    "fix timed out; the fast watch keeps checking other pull requests while it "
+    "waits, and the queue is never left stuck on one.",
     "",
     "It never changes a test that already exists (that still asks you on a "
     "card), never touches a draft, a held pull request or one with a conflict, "
-    "and never merges while a required check is failing or still running.",
+    "and never merges while a required check is failing or still running. A "
+    "pull request whose checks never started is called stalled and is not "
+    "merged or retried on its own.",
     "",
     "You can turn it off at any time, in chat or in Settings, and it stops at "
     "once.",
@@ -183,6 +278,11 @@ _PENDING: dict = {}
 _WITHDRAWN: set = set()
 _LAST: dict = {}
 _RUN_LOCK = threading.Lock()
+#: Held by the ONE thread waiting on a fix attempt. `_RUN_LOCK` is RELEASED
+#: while that wait happens (2026-12-18), so a light look (the watcher, or a test)
+#: can run during a fix; this lock is what stops a second fix starting at the
+#: same time, and what tells a look that a `fixes` entry is live, not stale.
+_FIX_LOCK = threading.Lock()
 _NEWS_LOCK = threading.Lock()
 _NEWS: list = []
 
@@ -236,7 +336,12 @@ def config() -> dict:
                 out[key] = value is True
             elif isinstance(default, int):
                 try:
-                    out[key] = max(1, int(value))
+                    # 0 is meaningful for these three: watch off, announce a
+                    # stall at once, or call a wait overrun at once. Everything
+                    # else keeps the old floor of 1.
+                    floor = 0 if key in ("watch_seconds", "watch_overrun_minutes",
+                                         "stall_minutes") else 1
+                    out[key] = max(floor, int(value))
                 except (TypeError, ValueError):
                     out[key] = default
             elif isinstance(default, list):
@@ -244,6 +349,10 @@ def config() -> dict:
                             if str(v).strip()] if isinstance(value, list) else []
             else:
                 out[key] = str(value or "")
+        # The priority list is PR numbers, normalised and in the order written.
+        out["priority"] = _parse_priority(got.get("priority"))
+    else:
+        out["priority"] = []
     return out
 
 
@@ -341,6 +450,204 @@ def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     except Exception:                                    # noqa: BLE001
         pass
     return {"ok": True, "enabled": on}
+
+
+# --------------------------------------------------------------------------
+#   Priority: which pull requests are handled first
+# --------------------------------------------------------------------------
+
+def _parse_priority(value) -> list:
+    """PR numbers out of a settings value, a chat argument or a status field.
+
+    Accepts a list/tuple (`[2162, 2165]`, `["#2162", "2165"]`) or a string
+    (`"2162, 2165"`, `"[2162, 2165]"`). Entries that are not a pull request
+    number are ignored; duplicates keep their first place; the order written
+    is the order handled.
+    """
+    if value is None:
+        return []
+    if isinstance(value, str):
+        items = re.sub(r"[\[\],;]", " ", value).split()
+    elif isinstance(value, (list, tuple)):
+        items = list(value)
+    else:
+        items = [value]
+    out: list = []
+    for item in items:
+        text = str(item).strip().lstrip("#").strip()
+        if not text.isdigit() or int(text) <= 0:
+            continue
+        text = str(int(text))
+        if text not in out:
+            out.append(text)
+    return out
+
+
+def _rewrite_list(text: str, section: str, key: str, values: list) -> str:
+    """`[section] key = [..]` added or replaced, nothing else touched (the
+    list twin of `_rewrite_bool`)."""
+    rendered = "[" + ", ".join(str(int(v)) for v in values) + "]"
+    lines = text.splitlines(keepends=True)
+    head = f"[{section}]"
+    start = None
+    for i, line in enumerate(lines):
+        if line.strip() == head:
+            start = i
+            break
+    if start is None:
+        sep = "" if not text or text.endswith("\n") else "\n"
+        return f"{text}{sep}\n{head}\n{key} = {rendered}\n"
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        s = lines[j].strip()
+        if s.startswith("[") and s.endswith("]"):
+            end = j
+            break
+    for j in range(start + 1, end):
+        s = lines[j].strip()
+        if s.startswith("#") or "=" not in s:
+            continue
+        if s.split("=", 1)[0].strip() == key:
+            indent = lines[j][:len(lines[j]) - len(lines[j].lstrip())]
+            last = j
+            value_part = s.split("=", 1)[1]
+            if "[" in value_part and "]" not in value_part:
+                # An existing multi-line array: replace the whole of it.
+                for k in range(j + 1, end):
+                    last = k
+                    if "]" in lines[k]:
+                        break
+            lines[j:last + 1] = [f"{indent}{key} = {rendered}\n"]
+            return "".join(lines)
+    if end > 0 and not lines[end - 1].endswith("\n"):
+        lines[end - 1] = lines[end - 1] + "\n"
+    lines.insert(end, f"{key} = {rendered}\n")
+    return "".join(lines)
+
+
+def set_priority(numbers, *, path: Optional[Path] = None) -> dict:
+    """Write `[pr_worker] priority = [...]` atomically and read it back.
+
+    The function a chat command should call (the priority twin of
+    `set_enabled`): `set_priority([2162, 2165])` puts #2162 first, then #2165;
+    a string such as `set_priority("2162, 2165")` or `"2162 2165"` works too;
+    `set_priority([])` clears the list. It touches nothing else in the
+    settings file, keeps its byte-order mark, and raises `SwitchRefused` if
+    the file cannot be read or the list does not read back. It needs no
+    approval card: it only orders work the switch already allows, and a
+    priority never makes a failing or unchecked pull request mergeable.
+    """
+    wanted = _parse_priority(numbers)
+    p = Path(path) if path is not None else framework_path()
+    if not p.is_file():
+        raise SwitchRefused(f"Atlas could not find your settings file ({CONFIG_NAME}), "
+                            "so the priority list was not changed.")
+    try:
+        raw = p.read_bytes()
+        bom = raw.startswith(b"\xef\xbb\xbf")
+        text = (raw[3:] if bom else raw).decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SwitchRefused(f"Your settings file could not be read "
+                            f"({type(exc).__name__}), so the priority list was not changed.")
+    new = _rewrite_list(text, SECTION, "priority", wanted)
+    if new != text:
+        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write((b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8"))
+            os.replace(tmp, p)
+        except OSError as exc:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise SwitchRefused(f"Your settings file could not be saved "
+                                f"({type(exc).__name__}), so the priority list was not changed.")
+    try:
+        import tomllib
+        doc = tomllib.loads(p.read_text(encoding="utf-8-sig"))
+        back = _parse_priority((doc.get(SECTION) or {}).get("priority"))
+    except Exception:                                    # noqa: BLE001
+        back = None
+    if back != wanted:
+        raise SwitchRefused("The priority list did not read back as saved, so Atlas "
+                            "will not say it changed.")
+    fw = _fw()
+    try:
+        if fw is not None:
+            fw.reload_framework()
+    except Exception:                                    # noqa: BLE001
+        pass
+    return {"ok": True, "priority": wanted}
+
+
+def priority_list(cfg: Optional[dict] = None) -> list:
+    """The PR numbers to handle first, in order (the highest priority first)."""
+    cfg = cfg if isinstance(cfg, dict) else config()
+    return _parse_priority(cfg.get("priority"))
+
+
+def get_priority() -> list:
+    """The saved priority order, as a chat command would read it back."""
+    return priority_list()
+
+
+def priority_rank(number, cfg: Optional[dict] = None) -> Optional[int]:
+    """1 for the first number in `priority`, None for one not listed."""
+    try:
+        wanted = str(int(number))
+    except (TypeError, ValueError):
+        return None
+    for i, item in enumerate(priority_list(cfg), 1):
+        if item == wanted:
+            return i
+    return None
+
+
+def prioritise(rows: list, cfg: Optional[dict] = None) -> list:
+    """The rows in the order Atlas acts on them.
+
+    Ready merges are ALWAYS first, whatever the priority list says. Inside
+    each group the listed pull requests come in list order (first listed =
+    handled first), then the rest by pull request number. So a high-priority
+    failing pull request is fixed before a lower one, and no priority can put
+    a fix in front of a ready merge.
+    """
+    cfg = cfg if isinstance(cfg, dict) else config()
+    priority = priority_list(cfg)
+
+    def key(row):
+        try:
+            number = int(row.get("number") or 0)
+        except (TypeError, ValueError):
+            number = 0
+        try:
+            pos = priority.index(str(number))
+        except ValueError:
+            pos = len(priority)
+        ready_first = 0 if str(row.get("word") or "") == "ready" else 1
+        return (ready_first, pos, number)
+
+    return sorted(rows, key=key)
+
+
+def queue_plan(rows: list, cfg: Optional[dict] = None) -> list:
+    """What the worker will do, in order, for chat and the record:
+    ready merges first, then cancelled reruns (when that switch is on), then
+    fixes; each group in priority order."""
+    cfg = cfg if isinstance(cfg, dict) else config()
+    out: list = []
+    for row in prioritise([r for r in rows if r.get("word") == "ready"], cfg):
+        out.append({"number": row.get("number"), "action": "merge",
+                    "priority": priority_rank(row.get("number"), cfg)})
+    if cfg.get("rerun_cancelled"):
+        for row in prioritise([r for r in rows if r.get("word") == "waiting"], cfg):
+            out.append({"number": row.get("number"), "action": "rerun",
+                        "priority": priority_rank(row.get("number"), cfg)})
+    for row in prioritise([r for r in rows if r.get("word") == "failing"], cfg):
+        out.append({"number": row.get("number"), "action": "fix",
+                    "priority": priority_rank(row.get("number"), cfg)})
+    return out
 
 
 def _audit(event: str, detail: dict) -> None:
@@ -582,8 +889,21 @@ def required_checks(runs: list, statuses: list) -> dict:
     return out
 
 
-def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main") -> tuple:
-    """(word, one plain sentence) for one pull request. First match wins."""
+def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main",
+            *, runs_count: Optional[int] = None) -> tuple:
+    """(word, one plain sentence) for one pull request. First match wins.
+
+    `running` is kept for checks ACTUALLY in progress, including a mix of
+    passed and still-missing checks. A commit with NO required check started
+    - every required check is `missing` - is `stalled`, not `running`: on the
+    live trial #2162/#2165/#2166 were mergeable with ZERO check runs and were
+    called running. A stalled row is never auto-rerun here.
+
+    `runs_count` is the number of check runs GitHub returned for the head
+    (required or not; optional so the function stays pure and the old
+    callers work). It only makes the stalled sentence say what GitHub
+    actually reported; the state itself comes from the checks.
+    """
     number = str(doc.get("number") or "")
     if number in (cfg.get("hold") or []) or any(l in HOLD_LABELS for l in _labels(doc)):
         return "held", "It is on hold, so Atlas leaves it alone."
@@ -603,9 +923,27 @@ def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main") ->
         return "waiting", ("Its latest CI run was cancelled for: "
                            + ", ".join(cancelled)
                            + ". A fresh run is needed before Atlas can judge it.")
-    running = [n for n, s in checks.items() if s in ("running", "missing")]
+    running = [n for n, s in checks.items() if s == "running"]
+    missing = [n for n, s in checks.items() if s == "missing"]
     if running:
-        return "running", "Still waiting on: " + ", ".join(running) + "."
+        return "running", "Still waiting on: " + ", ".join(running + missing) + "."
+    if missing:
+        if len(missing) == len(checks):
+            # No required check has started at all. Zero check runs is the
+            # state #2162/#2165/#2166 were really in; it is not "running".
+            if runs_count == 0:
+                return "stalled", ("No required check has started for this commit: "
+                                   "GitHub has zero check runs for it. It is stalled, "
+                                   "not running, and Atlas is not retrying it.")
+            if runs_count is not None:
+                return "stalled", ("No required check has started for this commit: "
+                                   "none of the seven required checks has a run. It is "
+                                   "stalled, not running, and Atlas is not retrying it.")
+            return "stalled", ("No required check has started for this commit yet. It is "
+                               "stalled, not running, and Atlas is not retrying it.")
+        # A mix: some checks passed, the rest have not started yet. The checks
+        # that ran are real progress, so this stays running.
+        return "running", "Still waiting on: " + ", ".join(missing) + "."
     if state in ("clean", "unstable", "has_hooks", "behind"):
         return "ready", "All seven required checks passed."
     if state in ("unknown", ""):
@@ -613,19 +951,35 @@ def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main") ->
     return "blocked", f"GitHub says it cannot be merged yet ({state})."
 
 
-def read_pr(repo: str, number, *, fetch: Callable, token: str) -> tuple:
-    """(pull request document, required check states, error)."""
+def read_pr_detail(repo: str, number, *, fetch: Callable, token: str) -> tuple:
+    """(pull request document, required check states, detail, error).
+
+    `detail` keeps the HTTP status of the pull request read (404/410 means it
+    was closed or merged, so the fast watch should stop watching it),
+    `runs_count` (ALL check runs on the head, required or not) and
+    `statuses_count`, so a verdict can truthfully say "zero check runs".
+    """
     GH = _gh()
     headers = GH._headers(token)
-    doc, err = GH._read(fetch, f"{GH._repo_path(repo)}/pulls/{int(number)}", headers, token)
+    doc, status, err = GH._read_full(
+        fetch, f"{GH._repo_path(repo)}/pulls/{int(number)}", headers, token)
+    detail = {"status": int(status or 0), "runs_count": 0, "statuses_count": 0}
     if err or not isinstance(doc, dict):
-        return {}, {}, err or "GitHub did not send that pull request."
+        return {}, {}, detail, err or "GitHub did not send that pull request."
     sha = str((doc.get("head") or {}).get("sha") or "")
     runs, err = GH._check_runs(fetch, headers, token, repo, sha)
     if err:
-        return doc, {}, err
+        return doc, {}, detail, err
     statuses, _ignored = GH._commit_statuses(fetch, headers, token, repo, sha)
-    return doc, required_checks(runs, statuses), ""
+    detail["runs_count"] = len(runs or [])
+    detail["statuses_count"] = len(statuses or [])
+    return doc, required_checks(runs, statuses), detail, ""
+
+
+def read_pr(repo: str, number, *, fetch: Callable, token: str) -> tuple:
+    """(pull request document, required check states, error) - the old shape."""
+    doc, checks, _detail, err = read_pr_detail(repo, number, fetch=fetch, token=token)
+    return doc, checks, err
 
 
 # --------------------------------------------------------------------------
@@ -1047,18 +1401,28 @@ def _outcome_words(answer: str, limit: int = 300) -> str:
 
 
 def fix_with_model(repo: str, doc: dict, failing: list, *,
-                   turn: Optional[Callable] = None) -> dict:
+                   turn: Optional[Callable] = None,
+                   deadline: Optional[float] = None) -> dict:
     """ONE fix try on the local model. {"answer", "notes", "tools_ran"}.
 
     For the real model turn (`turn is None`) the worker prepares the scratch
     copy and reads GitHub's failure evidence FIRST, then offers only
     `github_fix_and_push`. Tests pass a fake `turn` and exercise the gate and
     prompt without touching GitHub.
+
+    `deadline` (a `time.monotonic()` value, 2026-12-18) bounds the attempt: a
+    turn that outlives it sees its gate refuse every tool, so a late answer
+    cannot push to the branch after the caller has already recorded the fix as
+    timed out. The checks here are cooperative; the caller also runs this in a
+    daemon thread with its own hard timeout.
     """
     notes: list = []
     number = doc.get("number")
     worktree = ""
     evidence = ""
+    if deadline is not None and time.monotonic() >= deadline:
+        return {"answer": "", "notes": ["the fix attempt ran out of time before it started"],
+                "tools_ran": []}
     if turn is None:
         prep = _prepare_fix_copy(repo, number,
                                  str((doc.get("head") or {}).get("sha") or ""))
@@ -1068,6 +1432,10 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
                     "tools_ran": []}
         worktree = str(prep.get("worktree") or "")
         evidence = _fix_evidence_words(repo, doc, failing, worktree)
+        if deadline is not None and time.monotonic() >= deadline:
+            return {"answer": "", "notes": ["the fix attempt ran out of time before "
+                                            "the model turn started"],
+                    "tools_ran": []}
     prompt = FIX_BRIEF.format(number=number, repo=repo,
                                title=str(doc.get("title") or "")[:120],
                                sha=str((doc.get("head") or {}).get("sha") or "")[:12],
@@ -1076,6 +1444,16 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
                                          or "(not prepared in this test)"),
                                evidence=evidence or "(no evidence was fetched in this test)")
     gate = worker_gate(repo, number, notes)
+    if deadline is not None:
+        base_gate = gate
+
+        def gate(action, detail=None, prompt=""):
+            # The attempt's time is up: refuse every tool, so a late model
+            # answer (or a resumed one after the timeout was recorded) cannot
+            # change or push to the pull request.
+            if time.monotonic() >= deadline:
+                return _No(action, "the fix attempt ran out of time, so it was stopped")
+            return base_gate(action, detail, prompt)
     if turn is None:
         import jarvis_agent
 
@@ -1101,7 +1479,7 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
 
 
 # --------------------------------------------------------------------------
-#   The sweep, its record and the heartbeat tick
+#   The sweep, its record, the fast watch and the heartbeat tick
 # --------------------------------------------------------------------------
 
 def _load() -> dict:
@@ -1116,12 +1494,32 @@ def _save(data: dict) -> None:
     p = status_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=1)
-        os.replace(tmp, p)
     except OSError:
-        pass
+        return
+    # On Windows `os.replace` can fail for a moment while another thread (the
+    # chats/status route, or a test) is reading the file - the reader holds it
+    # open without delete sharing. Retry a few times instead of silently losing
+    # a state update (2026-12-18: fast watch saves every `watch_seconds` must
+    # not vanish under a reader; a lost merge save made the row read "ready"
+    # again after it had been merged).
+    for attempt in range(6):
+        try:
+            fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp",
+                                       dir=str(p.parent))
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    json.dump(data, fh, indent=1)
+                os.replace(tmp, p)
+                return
+            except OSError:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        if attempt < 5:
+            time.sleep(0.01 * (attempt + 1))
 
 
 def _news(line: str) -> None:
@@ -1136,99 +1534,682 @@ def take_news() -> list:
     return out
 
 
-def sweep(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
-          token: Optional[str] = None, fixer: Optional[Callable] = None,
-          merger: Optional[Callable] = None,
-          rerunner: Optional[Callable] = None,
-          now: Callable[[], float] = time.time,
-          cfg: Optional[dict] = None) -> dict:
-    """One full look at every open pull request, then the merges and fixes.
+# --------------------------------------------------------------------------
+#   Small helpers for the record: waits, notices, priorities, the plan
+# --------------------------------------------------------------------------
 
-    OFF sends nothing at all. Two sweeps never overlap."""
-    cfg = dict(cfg or config())
-    if cfg.get("enabled") is not True:
-        return {"ok": False, "skipped": "off"}
-    if not _RUN_LOCK.acquire(blocking=False):
-        return {"ok": False, "skipped": "busy"}
+def _state_dict(state: dict, key: str) -> dict:
+    value = state.get(key)
+    if not isinstance(value, dict):
+        value = {}
+        state[key] = value
+    return value
+
+
+def _prep_state(data: dict) -> dict:
+    """The persisted working state, with its dict/list fields guaranteed."""
+    for key in ("tries", "reruns", "waits", "notices", "fixes"):
+        _state_dict(data, key)
+    notices = data["notices"]
+    for kind in ("running", "overrun", "stalled"):
+        if not isinstance(notices.get(kind), dict):
+            notices[kind] = {}
+    if not isinstance(notices.get("idle"), str):
+        notices["idle"] = None
+    if not isinstance(data.get("last_merged"), list):
+        data["last_merged"] = []
     try:
-        return _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now)
-    finally:
-        _RUN_LOCK.release()
-
-
-def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now) -> dict:
-    GH = _gh()
-    repo = repo or GH.OWN_REPO
-    fetch = fetch or GH._default_fetch
-    fixer = fixer or fix_with_model
-    merger = merger or merge
-    rerunner = rerunner or rerun_cancelled
-    state = _load()
-    tries = state.get("tries") if isinstance(state.get("tries"), dict) else {}
-    reruns = state.get("reruns") if isinstance(state.get("reruns"), dict) else {}
-    try:
-        merged_total = int(state.get("merged_total") or 0)
+        data["merged_total"] = int(data.get("merged_total") or 0)
     except (TypeError, ValueError):
-        merged_total = 0
-    last_merged = state.get("last_merged") if isinstance(
-        state.get("last_merged"), list) else []
-    started = now()
-    record = {"repo": repo, "started_at": started, "finished_at": None,
-              "running": True, "now": "Reading the open pull requests",
-              "rows": [], "counts": {}, "tries": tries,
-              "reruns": reruns,
-              "merged_total": merged_total,
-              "last_merged": list(last_merged[-10:]),
-              "interval_minutes": cfg["interval_minutes"],
-              "next_at": None, "error": ""}
-    _save(record)
-    if token is None:
+        data["merged_total"] = 0
+    return data
+
+
+def _settle_stale_fixes(state: dict, at: float) -> list:
+    """Turn a fix entry left over from a crashed/quit process into one try.
+
+    While a fix is really running this look holds `_RUN_LOCK`, so no sweep can
+    be here; an entry in `fixes` at the start of a sweep therefore belongs to
+    an attempt that never reported back. It counts as one try, so a worker
+    restarted after a hang does not retry the same commit for ever without a
+    record. Returns the numbers settled (for a news line).
+    """
+    fixes = state.get("fixes") or {}
+    tries = state["tries"]
+    settled: list = []
+    for key in list(fixes):
+        entry = fixes.pop(key)
+        sha = str((entry or {}).get("sha") or "") if isinstance(entry, dict) else ""
+        seen = tries.get(key) if isinstance(tries.get(key), dict) else {}
+        count = int(seen.get("count") or 0) if seen.get("sha") == sha else 0
+        tries[key] = {"sha": sha, "count": count + 1,
+                      "last": ("the fix attempt was interrupted before it "
+                               "reported back"),
+                      "at": at}
+        settled.append(key)
+    return settled
+
+
+def _noticed(notices: dict, kind: str, number, sha: str) -> bool:
+    return str((notices.get(kind) or {}).get(str(number)) or "") == str(sha)
+
+
+def _mark_noticed(notices: dict, kind: str, number, sha: str) -> None:
+    bucket = notices.get(kind)
+    if not isinstance(bucket, dict):
+        bucket = {}
+        notices[kind] = bucket
+    bucket[str(number)] = str(sha)
+
+
+def _prune_notices(state: dict) -> None:
+    """Forget 'already said' marks for pull requests no longer being waited on,
+    so a later run on the same commit can be announced again."""
+    waits = state.get("waits") or {}
+    notices = state.get("notices") or {}
+    for kind in ("running", "overrun", "stalled"):
+        bucket = notices.get(kind)
+        if not isinstance(bucket, dict):
+            continue
+        for key in list(bucket):
+            if key not in waits:
+                bucket.pop(key, None)
+
+
+def _prune_waits(state: dict, rows: list) -> None:
+    """Drop wait clocks for pull requests that are no longer in the open list
+    (closed or merged elsewhere), so no stale 'waiting on' line survives."""
+    waits = state.get("waits") or {}
+    present = {str(r.get("number")) for r in rows if isinstance(r, dict)}
+    for key in list(waits):
+        if key not in present:
+            waits.pop(key, None)
+
+
+def _wait_names(checks: dict, word: str) -> list:
+    """The checks a row is waiting on, from its required-check states."""
+    if word == "running":
+        return [n for n, s in checks.items() if s in ("running", "missing")]
+    if word == "stalled":
+        return [n for n, s in checks.items() if s == "missing"]
+    if word == "waiting":
+        return [n for n, s in checks.items() if s == "waiting"]
+    return []
+
+
+def _waiting_on(rows: list, state: dict) -> list:
+    """What Atlas is waiting on, one small dict per waiting pull request."""
+    waits = state.get("waits") or {}
+    out: list = []
+    for row in rows:
+        word = str(row.get("word") or "")
+        if word not in ("running", "stalled", "waiting"):
+            continue
+        names = row.get("waiting_on")
+        if not isinstance(names, list) or not names:
+            names = (_cancelled_names(row.get("why"))
+                     if word == "waiting" else [])
+        wait = waits.get(str(row.get("number")))
+        since = None
+        minutes = None
+        overrun = bool(row.get("overrun"))
+        if isinstance(wait, dict) and str(wait.get("sha") or "") == str(row.get("sha") or ""):
+            since = wait.get("since")
+            waited = row.get("waited_seconds")
+            if waited is None:
+                waited = 0
+            try:
+                minutes = int(round(float(waited) / 60.0))
+            except (TypeError, ValueError):
+                minutes = 0
+        out.append({"number": row.get("number"), "word": word,
+                    "sha": str(row.get("sha") or ""),
+                    "checks": list(names or []), "since": since,
+                    "minutes": minutes, "overrun": overrun})
+    return out
+
+
+def _waiting_summary(rows: list, state: dict) -> str:
+    """One plain line: 'backend-windows for #2161; rust for #2165'."""
+    bits = []
+    for wait in _waiting_on(rows, state):
+        names = ", ".join(str(n) for n in (wait.get("checks") or [])) or "checks"
+        bit = f"{names} for #{wait.get('number')}"
+        if wait.get("word") == "stalled":
+            bit += " (no check started)"
+        elif wait.get("word") == "waiting":
+            bit += " (a fresh run is needed)"
+        bits.append(bit)
+    return "; ".join(bits)
+
+
+def _active_numbers(data: dict) -> list:
+    """Only the pull requests the fast watch looks after: rows whose checks are
+    actually being waited on (`running`), mergeable rows with no check started
+    at all (`stalled`), and a fix that was just pushed (its NEW head's checks
+    are starting; without this the new run would wait for the full sweep).
+    Nothing else is touched by the fast watch."""
+    out: list = []
+    for row in data.get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        if not _is_watchable(row):
+            continue
         try:
-            token = GH._token()
-        except Exception:                                # noqa: BLE001
-            token = ""
-    if not token:
-        record.update(running=False, finished_at=now(), now="",
-                      error="No GitHub token is saved on this PC, so the worker "
-                            "could not read anything.")
-        _save(record)
-        return {"ok": False, "error": record["error"]}
-    prs, err = list_open_prs(repo, fetch=fetch, token=token)
-    record["error"] = err
-    rows = []
-    for i, pr in enumerate(sorted(prs, key=lambda d: int(d.get("number") or 0)), 1):
-        number = int(pr.get("number") or 0)
-        record["now"] = f"Reading #{number} ({i} of {len(prs)})"
-        doc, checks, read_err = read_pr(repo, number, fetch=fetch, token=token)
-        if read_err:
-            word, why = "blocked", f"Atlas could not read it: {read_err}"
+            n = int(row.get("number") or 0)
+        except (TypeError, ValueError):
+            continue
+        if n and n not in out:
+            out.append(n)
+    return out
+
+
+def _is_watchable(row: dict) -> bool:
+    word = str(row.get("word") or "")
+    if word in WATCH_WORDS:
+        return True
+    # Only a fix whose head really moved is followed: a "fix tried" row that
+    # pushed nothing waits for the next full sweep, so a model that failed to
+    # push does not burn its per-commit tries once a minute.
+    return word == "fix tried" and str(row.get("why") or "").startswith("Pushed a fix")
+
+
+def _fixing_numbers(data: dict) -> list:
+    """Pull requests with a fix attempt in progress right now."""
+    fixes = data.get("fixes") if isinstance(data.get("fixes"), dict) else {}
+    out: list = []
+    for raw in list(fixes):
+        try:
+            n = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if n and n not in out:
+            out.append(n)
+    for row in data.get("rows") or []:
+        if isinstance(row, dict) and row.get("word") == "fixing":
+            try:
+                n = int(row.get("number") or 0)
+            except (TypeError, ValueError):
+                continue
+            if n and n not in out:
+                out.append(n)
+    return out
+
+
+def _watch_should_run(data: dict) -> bool:
+    """The light watch stays alive while there is a row to watch OR a fix is
+    running: the fix may push a new head whose checks must be watched, and the
+    watch's `last_at` must keep moving while a fix is in progress."""
+    return bool(_active_numbers(data) or _fixing_numbers(data))
+
+
+def _fix_timeout_label(minutes) -> str:
+    """'10 min' or '1.8 seconds' - the configured fix limit in plain words."""
+    try:
+        value = float(minutes)
+    except (TypeError, ValueError):
+        value = 10.0
+    seconds = value * 60.0
+    if seconds < 60.0:
+        return f"{seconds:g} seconds"
+    return f"{value:g} min"
+
+
+def _run_fix_bounded(call: Callable[[], dict], *, timeout_s: float,
+                     tick: Optional[Callable[[], None]] = None,
+                     tick_every: float = 0.0) -> tuple:
+    """Run one fix attempt in a daemon thread, bounded by `timeout_s`.
+
+    Returns ("done", result), ("timeout", None) or ("error", exc). While the
+    thread is still running, `tick()` is called every `tick_every` seconds so
+    the light watch keeps checking running/stalled rows (and merging a ready
+    one) while the model sits on the fix. A fix that outlives the limit is
+    abandoned here: the caller records the row as timed out; for the real
+    model path its gate has already expired, so a late answer cannot push.
+    """
+    box: dict = {}
+
+    def runner() -> None:
+        try:
+            box["out"] = call()
+        except BaseException as exc:                     # noqa: BLE001
+            box["error"] = exc
+
+    thread = threading.Thread(target=runner, name="jarvis-pr-worker-fix", daemon=True)
+    thread.start()
+    deadline = time.monotonic() + max(0.001, float(timeout_s))
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return "timeout", None
+        if tick is not None and tick_every > 0:
+            thread.join(min(remaining, tick_every))
         else:
-            word, why = verdict(doc, checks, cfg)
-        rows.append({"number": number, "title": str(pr.get("title") or "")[:120],
-                     "sha": str((doc.get("head") or {}).get("sha") or "")[:40],
-                     "word": word, "why": why, "doc": doc,
-                     "failing": [n for n, s in checks.items() if s == "failed"]})
+            thread.join(remaining)
+        if not thread.is_alive():
+            if "error" in box:
+                return "error", box["error"]
+            return "done", box.get("out")
+        if tick is not None and tick_every > 0 and time.monotonic() < deadline:
+            try:
+                tick()
+            except Exception:                            # noqa: BLE001
+                pass
+
+
+def _ordered_numbers(numbers, cfg: Optional[dict] = None) -> list:
+    """PR numbers in priority order (listed first, then ascending)."""
+    cfg = cfg if isinstance(cfg, dict) else config()
+    priority = priority_list(cfg)
+
+    def key(n):
+        try:
+            number = int(n)
+        except (TypeError, ValueError):
+            return (len(priority), 10 ** 9)
+        try:
+            pos = priority.index(str(number))
+        except ValueError:
+            pos = len(priority)
+        return (pos, number)
+
+    return sorted([int(n) for n in numbers], key=key)
+
+
+def _track_wait(row: dict, checks: Optional[dict], cfg: dict, state: dict,
+                at: float, runs_count: Optional[int] = None) -> None:
+    """Timing and waiting words for one row: what it is waiting on and for how
+    long. `waits` is persisted per pull request + commit, so a second look at
+    the same run never restarts the clock. A run still going after
+    `watch_overrun_minutes` is marked `overrun` (and announced once)."""
+    number = row.get("number")
+    key = str(number)
+    sha = str(row.get("sha") or "")
+    word = str(row.get("word") or "")
+    waits = state["waits"]
+    row["waiting_on"] = []
+    row["waited_seconds"] = None
+    row["overrun"] = False
+    row["waiting_since"] = None
+    if word not in ("running", "stalled", "waiting"):
+        waits.pop(key, None)
+        return
+    names = _wait_names(checks or {}, word)
+    row["waiting_on"] = names
+    if word == "waiting":
+        # A cancelled run is not timed here: a fresh run is what is awaited.
+        waits.pop(key, None)
+        return
+    prev = waits.get(key) if isinstance(waits.get(key), dict) else {}
+    if prev.get("sha") == sha and prev.get("word") == word:
+        try:
+            since = float(prev.get("since") or at)
+        except (TypeError, ValueError):
+            since = float(at)
+    else:
+        since = float(at)
+    waited = max(0.0, float(at) - since)
+    minutes = int(waited // 60)
+    threshold = int(cfg.get("watch_overrun_minutes", 30))
+    overrun = word == "running" and waited >= max(0, threshold) * 60
+    waits[key] = {"sha": sha, "since": since, "word": word, "checks": names}
+    row["waited_seconds"] = int(waited)
+    row["waiting_since"] = since
+    row["overrun"] = overrun
+    if word == "stalled":
+        if runs_count == 0:
+            runs_note = " (GitHub has zero check runs for it)"
+        elif runs_count:
+            runs_note = (f" ({runs_count} check run(s), none of them a required check)")
+        else:
+            runs_note = ""
+        base = ("No required check has started for this commit" + runs_note
+                + ". It is stalled, not running; Atlas is not retrying it.")
+        if minutes:
+            base += f" No check has started in {minutes} min."
+        row["why"] = base
+    elif word == "running":
+        base = "Still waiting on: " + ", ".join(names)
+        if minutes:
+            base += f" ({minutes} min so far)"
+        if overrun:
+            base += (f"; over the {threshold}-min threshold, but other pull "
+                     "requests keep moving")
+        row["why"] = base + "."
+
+
+def _start_wait(row: dict, names: list, state: dict, at: float) -> None:
+    """Start the wait clock for a row whose fresh run just began (a rerun)."""
+    key = str(row.get("number"))
+    state["waits"][key] = {"sha": str(row.get("sha") or ""), "since": float(at),
+                           "word": "running", "checks": list(names)}
+    row["waiting_on"] = list(names)
+    row["waited_seconds"] = 0
+    row["waiting_since"] = float(at)
+    row["overrun"] = False
+
+
+def _make_row(number, title, doc: dict, checks: Optional[dict], detail: Optional[dict],
+              read_err: str, cfg: dict, state: dict, at: float) -> dict:
+    """Turn one read into the row the record keeps (no raw doc in the file)."""
+    detail = detail if isinstance(detail, dict) else {}
+    sha = str((doc.get("head") or {}).get("sha") or "")
+    runs_count = detail.get("runs_count")
+    if read_err:
+        word, why = "blocked", f"Atlas could not read it: {read_err}"
+    else:
+        word, why = verdict(doc, checks or {}, cfg, runs_count=runs_count)
+    row = {"number": int(number),
+           "title": str(title or doc.get("title") or "")[:120],
+           "sha": sha[:40], "word": word, "why": why, "doc": doc,
+           "failing": [n for n, s in (checks or {}).items() if s == "failed"],
+           "check_runs": runs_count if isinstance(runs_count, int) else None,
+           "priority": priority_rank(number, cfg)}
+    if read_err:
+        row.update(waiting_on=[], waited_seconds=None, overrun=False,
+                   waiting_since=None)
+        state["waits"].pop(str(int(number)), None)
+    else:
+        _track_wait(row, checks or {}, cfg, state, at, runs_count=runs_count)
+    # A look running alongside a live fix attempt must keep that row "fixing",
+    # not flip it back to "failing" from GitHub's answer.
+    fixes = state.get("fixes") if isinstance(state.get("fixes"), dict) else {}
+    live = fixes.get(str(int(number)))
+    if isinstance(live, dict) and str(live.get("sha") or "") == str(row.get("sha") or ""):
+        row.update(word="fixing",
+                   why=str(live.get("why") or row.get("why") or ""),
+                   fixing_since=live.get("started_at"),
+                   fix_deadline=live.get("deadline"))
+    return row
+
+
+def _meanwhile_words(plan: list, skip=None) -> str:
+    """What Atlas is doing while it waits, from the action plan of this look.
+    `skip` leaves out the waited-on pull request's own action (the rerun that
+    just started its run is not "meanwhile" work)."""
+    def of(action: str) -> list:
+        return [p for p in plan if p.get("action") == action
+                and (skip is None or str(p.get("number")) != str(skip))]
+
+    ready = of("merge")
+    reruns = of("rerun")
+    fixes = of("fix")
+    parts = []
+    if ready:
+        parts.append("merging " + ", ".join(f"#{p['number']}" for p in ready))
+    if reruns:
+        parts.append("rerunning cancelled checks on "
+                     + ", ".join(f"#{p['number']}" for p in reruns))
+    if fixes:
+        parts.append("fixing " + ", ".join(f"#{p['number']}" for p in fixes))
+    if not parts:
+        return "Nothing else is ready to merge or fix right now."
+    return "Meanwhile Atlas is " + ", then ".join(parts) + "."
+
+
+def _announce_waits(rows: list, cfg: dict, state: dict, plan: list) -> None:
+    """File the news that says what Atlas is waiting on and what it is doing
+    meanwhile: once when it starts waiting on a run, once when a wait crosses
+    the overrun threshold, and once when a stall is old enough to call out.
+    Every notice is keyed by pull request + commit, so a second look at the
+    same run does not repeat it; unchanged idle sweeps file nothing at all."""
+    notices = state["notices"]
+    waits = state["waits"]
+    overrun_minutes = int(cfg.get("watch_overrun_minutes", 30))
+    stall_seconds = max(0, int(cfg.get("stall_minutes", 5))) * 60
+    for row in rows:
+        number = row.get("number")
+        sha = str(row.get("sha") or "")
+        word = str(row.get("word") or "")
+        meanwhile = _meanwhile_words(plan, skip=number)
+        wait = waits.get(str(number)) if isinstance(waits.get(str(number)), dict) else {}
+        if word == "running" and wait.get("sha") == sha:
+            names = row.get("waiting_on") or wait.get("checks") or []
+            if not _noticed(notices, "running", number, sha):
+                _mark_noticed(notices, "running", number, sha)
+                _news(f"Watching #{number}: waiting on {', '.join(names)}. "
+                      + meanwhile)
+            if row.get("overrun") and not _noticed(notices, "overrun", number, sha):
+                _mark_noticed(notices, "overrun", number, sha)
+                minutes = int(round(float(row.get("waited_seconds") or 0) / 60.0))
+                _news(f"#{number} is still waiting on {', '.join(names)} after "
+                      f"{minutes} min (over the {overrun_minutes}-min threshold); "
+                      "it keeps running and does not hold up other pull requests. "
+                      + meanwhile)
+        elif word == "stalled" and wait.get("sha") == sha:
+            waited = float(row.get("waited_seconds") or 0)
+            if waited >= stall_seconds and not _noticed(notices, "stalled", number, sha):
+                _mark_noticed(notices, "stalled", number, sha)
+                minutes = int(round(waited / 60.0))
+                got = row.get("check_runs")
+                if got == 0:
+                    runs_words = "GitHub has zero check runs for it"
+                elif got:
+                    runs_words = f"GitHub has {got} check run(s), none a required check"
+                else:
+                    runs_words = "no required check has a run"
+                _news(f"#{number} is mergeable but stalled: no required check has "
+                      f"started on this commit ({runs_words}) after {minutes} min. "
+                      "Atlas is not retrying it; a fresh run or a person is needed. "
+                      + meanwhile)
+
+
+def _idle_rows(rows: list) -> list:
+    """The rows an idle message counts: merged rows are history and are left
+    out, so the same idle picture does not read as new once they drop off."""
+    return [r for r in rows if str(r.get("word") or "") != "merged"]
+
+
+def _idle_signature(rows: list) -> str:
+    return json.dumps(sorted(
+        [int(r.get("number") or 0), str(r.get("word") or ""),
+         str(r.get("sha") or "")] for r in _idle_rows(rows)), default=str)
+
+
+def _announce_idle(rows: list, state: dict, cfg: Optional[dict] = None,
+                   had_work: bool = False) -> bool:
+    """File one line when there is no mergeable (or fixable) work right now,
+    and nothing at all on the next look if the picture is unchanged.
+
+    `had_work` is True when this look had a ready merge, a failing fix or a
+    rerun to attempt, so the idle line is only for a look with no such work.
+    """
+    notices = state["notices"]
+    if had_work:
+        notices["idle"] = None
+        return False
+    counted = _idle_rows(rows)
+    sig = _idle_signature(rows)
+    if notices.get("idle") == sig:
+        return False
+    notices["idle"] = sig
+    if not counted:
+        _news("No mergeable work right now: there are no open pull requests to "
+              "merge or fix.")
+        return True
+    counts: dict = {}
+    for row in counted:
+        word = str(row.get("word") or "")
+        counts[word] = counts.get(word, 0) + 1
+    counts_text = ", ".join(f"{n} {w}" for w, n in sorted(counts.items()))
+    message = f"No mergeable work right now: {counts_text}."
+    wait_bits = []
+    for key, wait in sorted(
+            (state.get("waits") or {}).items(),
+            key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 0):
+        if not isinstance(wait, dict):
+            continue
+        names = wait.get("checks") or []
+        if names:
+            wait_bits.append(f"{', '.join(str(n) for n in names)} for #{key}")
+    if wait_bits:
+        message += " Waiting on " + "; ".join(wait_bits) + "."
+    _news(message)
+    return True
+
+
+def _doing_words(rows: list, actions: Optional[dict] = None,
+                 cfg: Optional[dict] = None) -> str:
+    """What Atlas is doing meanwhile (or that there is nothing mergeable)."""
+    actions = actions or {}
+    merged = int(actions.get("merged") or 0)
+    reran = int(actions.get("reran") or 0)
+    fixed = int(actions.get("fixed") or 0)
+    fixing = [r for r in rows if r.get("word") == "fixing"]
+    timed_out = [r for r in rows if r.get("word") == "fix timed out"]
+    parts = []
+    if merged:
+        parts.append(f"merged {merged} ready pull request" + ("s" if merged != 1 else ""))
+    if reran:
+        parts.append(f"reran cancelled checks on {reran} pull request"
+                     + ("s" if reran != 1 else ""))
+    if fixed:
+        parts.append(f"tried a fix on {fixed} failing pull request"
+                     + ("s" if fixed != 1 else ""))
+    if fixing:
+        parts.append(f"trying a fix on {len(fixing)} pull request"
+                     + ("s" if len(fixing) != 1 else ""))
+    running = [r for r in rows if r.get("word") == "running"]
+    stalled = [r for r in rows if r.get("word") == "stalled"]
+    waiting = [r for r in rows if r.get("word") == "waiting"]
+    pushed = [r for r in rows if r.get("word") == "fix tried"
+              and str(r.get("why") or "").startswith("Pushed a fix")]
+    if running or stalled or waiting or pushed:
+        bits = []
+        if running:
+            bits.append(f"{len(running)} running")
+        if stalled:
+            bits.append(f"{len(stalled)} stalled with no checks started")
+        if waiting:
+            bits.append(f"{len(waiting)} waiting for a fresh run")
+        if pushed:
+            bits.append(f"{len(pushed)} just pushed and starting CI")
+        count = len(running) + len(stalled) + len(waiting) + len(pushed)
+        parts.append("watching " + ", ".join(bits) + " pull request"
+                     + ("s" if count != 1 else ""))
+    if timed_out:
+        parts.append(f"{len(timed_out)} fix timed out (the next look retries)")
+    if not parts:
+        return "nothing is ready to merge or fix right now"
+    if not (running or stalled or waiting or pushed or fixing or timed_out):
+        return "; ".join(parts) + "; nothing else is ready to merge or fix right now"
+    return "; ".join(parts)
+
+
+def _skipped_rows(rows: list, extra: Optional[list] = None) -> list:
+    """What this look did NOT act on and why: the rows still waiting, held,
+    drafted, conflicting or blocked, plus anything a cap deferred (from
+    `extra`, which carries the more specific reason). Outcomes (merged, fix
+    tried, needs you) are not "skipped"."""
+    out: list = []
+    seen: set = set()
+    for item in extra or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            n = int(item.get("number") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not n or n in seen:
+            continue
+        seen.add(n)
+        out.append({"number": n, "why": str(item.get("why") or "")})
+    for row in rows:
+        try:
+            n = int(row.get("number") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not n or n in seen:
+            continue
+        word = str(row.get("word") or "")
+        if word in ("merged", "fix tried", "fix timed out", "fixing", "needs you"):
+            continue
+        seen.add(n)
+        out.append({"number": n, "word": word, "why": str(row.get("why") or "")})
+    return out
+
+
+# --------------------------------------------------------------------------
+#   Acting: ready merges first, then cancelled reruns, then fixes
+# --------------------------------------------------------------------------
+
+def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
+         repo: str, fetch: Callable, token: str, fixer: Callable,
+         merger: Callable, rerunner: Callable, now: Callable,
+         save: Callable[[], None], skipped_extra: list,
+         only: Optional[set] = None,
+         allow_fixes: bool = True) -> dict:
+    """Do one look's actions, in the owner's order:
+
+      1. EVERY ready merge first (in priority order), whatever else is queued;
+      2. cancelled-CI reruns (when `rerun_cancelled` is on), in priority order,
+         at most `rerun_per_sweep` per look, once per head, capped by
+         `rerun_tries`;
+      3. fixes, in priority order, at most `fix_tries` per head.
+
+    A row that is only `running` or `stalled` is never waited on here: it is
+    skipped and its reason is recorded, and the other rows keep moving. Every
+    change is saved as it happens so the status answers while a slow model
+    turn is still going.
+
+    `only` limits the ACTIONS to those pull request numbers (the fast watch
+    passes the rows it just read); every row is still written to the record.
+
+    A fix attempt (2026-12-18, live defect #2193) is BOUNDED by
+    `fix_timeout_minutes` and runs in a helper thread. While the look waits for
+    it, the SAME thread runs the light watch every `watch_seconds` (nested,
+    `_RUN_LOCK` still held, `allow_fixes=False`) so running/stalled rows keep
+    being checked and a ready merge still happens. A fix that outlives the
+    limit is recorded as "fix timed out" (or "needs you" once fix_tries is
+    reached) and the next look continues.
+    """
+    actions = {"merged": 0, "reran": 0, "fixed": 0}
+    tries = state["tries"]
+    reruns = state["reruns"]
+    waits = state["waits"]
+
+    def candidates(word: str) -> list:
+        picked = [r for r in rows if r.get("word") == word]
+        if only is not None:
+            picked = [r for r in picked
+                      if int(r.get("number") or 0) in only]
+        return picked
+
+    # 1. Ready merges ALWAYS first, by priority.
+    for row in prioritise(candidates("ready"), cfg):
+        record["now"] = f"Merging #{row['number']}"
+        record["doing"] = f"merging #{row['number']}"
         record["rows"] = [_public(r) for r in rows]
-        _save(record)
+        save()
+        out = merger(repo, row["doc"], fetch=fetch) or {}
+        if out.get("ok"):
+            row.update(word="merged",
+                       why="Merged after all seven required checks passed.",
+                       waiting_on=[], waited_seconds=None, overrun=False,
+                       waiting_since=None)
+            waits.pop(str(row["number"]), None)
+            state["merged_total"] += 1
+            state["last_merged"] = (list(state.get("last_merged") or []) + [{
+                "number": row["number"], "title": row["title"], "at": now()}])[-10:]
+            record["merged_total"] = state["merged_total"]
+            record["last_merged"] = state["last_merged"]
+            actions["merged"] += 1
+            _news(f"Merged #{row['number']} {row['title']}")
+        else:
+            row.update(word="blocked",
+                       why="The merge was refused: "
+                           + str(out.get("error") or "no reason given")[:300])
+        record["rows"] = [_public(r) for r in rows]
+        record["tries"] = tries
+        record["reruns"] = reruns
+        save()
+
+    # 2. Cancelled CI: ask GitHub once per head for a fresh run.
     if cfg.get("rerun_cancelled"):
         per_sweep = max(0, int(cfg.get("rerun_per_sweep") or 0))
         attempt_limit = max(1, int(cfg.get("rerun_tries") or 1))
         started_reruns = 0
-        for row in rows:
-            if row["word"] != "waiting" or started_reruns >= per_sweep:
-                continue
-            # 2026-12-18: at read time GitHub can still say mergeable_state
-            # "unknown" for a branch that is in fact conflicting. The first
-            # field run of auto-rerun selected #2021 and #2033 that way and
-            # started CI on two conflicting PRs - wasted runs, never a code
-            # change. Only a PR GitHub already says is mergeable may be rerun;
-            # an unknown/dirty/conflicting one is left for the next look or a
-            # person to resolve.
-            doc = row.get("doc") or {}
-            if (doc.get("mergeable") is not True
-                    or str(doc.get("mergeable_state") or "").lower()
-                    in ("", "unknown", "dirty")):
-                continue
+        for row in prioritise(candidates("waiting"), cfg):
             names = _cancelled_names(row["why"])
             if not names:
                 continue
@@ -1242,10 +2223,34 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now) -> dict:
                 _news(f"#{row['number']} needs you: CI stayed cancelled after "
                       f"{count} rerun(s)")
                 record["rows"] = [_public(r) for r in rows]
-                _save(record)
+                save()
+                continue
+            # 2026-12-18: at read time GitHub can still say mergeable_state
+            # "unknown" for a branch that is in fact conflicting. The first
+            # field run of auto-rerun selected #2021 and #2033 that way and
+            # started CI on two conflicting PRs - wasted runs, never a code
+            # change. Only a PR GitHub already says is mergeable may be rerun;
+            # an unknown/dirty/conflicting one is left for the next look or a
+            # person to resolve.
+            doc = row.get("doc") or {}
+            if (doc.get("mergeable") is not True
+                    or str(doc.get("mergeable_state") or "").lower()
+                    in ("", "unknown", "dirty")):
+                skipped_extra.append({
+                    "number": row["number"],
+                    "why": ("not rerun: GitHub does not say the branch is "
+                            "mergeable yet")})
+                continue
+            if started_reruns >= per_sweep:
+                skipped_extra.append({
+                    "number": row["number"],
+                    "why": (f"not rerun this look: the per-sweep rerun limit "
+                            f"({per_sweep}) was already reached")})
                 continue
             record["now"] = f"Rerunning #{row['number']}"
-            _save(record)
+            record["doing"] = f"rerunning cancelled checks on #{row['number']}"
+            record["rows"] = [_public(r) for r in rows]
+            save()
             out = rerunner(repo, row["number"], names[0], fetch=fetch) or {}
             reruns[key] = {"sha": row["sha"], "count": count + 1,
                            "check": names[0], "at": now()}
@@ -1254,38 +2259,73 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now) -> dict:
                 row.update(word="running",
                            why=(f"Reran the cancelled check(s): "
                                 f"{', '.join(names)}. Waiting for the fresh run."))
+                _start_wait(row, names, state, now())
                 _news(f"Reran cancelled checks on #{row['number']}")
                 started_reruns += 1
+                actions["reran"] += 1
             else:
                 row.update(word="waiting",
                            why=(row["why"] + " The rerun was refused: "
                                 + str(out.get("error") or "no reason given")[:200]))
             record["rows"] = [_public(r) for r in rows]
-            _save(record)
-    for row in rows:
-        if row["word"] != "ready":
-            continue
-        record["now"] = f"Merging #{row['number']}"
-        _save(record)
-        out = merger(repo, row["doc"], fetch=fetch) or {}
-        if out.get("ok"):
-            row.update(word="merged", why="Merged after all seven required checks passed.")
-            merged_total += 1
-            last_merged = (list(record.get("last_merged") or []) + [{
-                "number": row["number"], "title": row["title"], "at": now()}])[-10:]
-            record["merged_total"] = merged_total
-            record["last_merged"] = last_merged
-            _news(f"Merged #{row['number']} {row['title']}")
-        else:
-            row.update(word="blocked", why="The merge was refused: "
-                                           + str(out.get("error") or "no reason given")[:300])
+            save()
+        if actions["reran"]:
+            # The rerun just started a fresh run: say what is now watched.
+            rest = [p for p in plan if p.get("action") != "rerun"]
+            _announce_waits(rows, cfg, state, rest)
+
+    # 3. Fixes, by priority. Each attempt is BOUNDED and the light watch keeps
+    # running inside the wait (see the docstring).
+    if not allow_fixes:
+        return actions
+    docs: dict = {}
+    for r in rows:
+        if isinstance(r, dict) and isinstance(r.get("doc"), dict):
+            try:
+                docs[int(r.get("number") or 0)] = r["doc"]
+            except (TypeError, ValueError):
+                pass
+
+    def adopt_latest() -> None:
+        """Re-read the state the nested light watch just wrote (same thread)."""
+        latest = _prep_state(_load())
+        latest_rows = [r for r in (latest.get("rows") or []) if isinstance(r, dict)]
+        for r in latest_rows:
+            if "doc" not in r:
+                try:
+                    n = int(r.get("number") or 0)
+                except (TypeError, ValueError):
+                    n = 0
+                if n in docs:
+                    r["doc"] = docs[n]
+        rows[:] = latest_rows
+        state.clear()
+        state.update(latest)
+        record.clear()
+        record.update(latest)
         record["rows"] = [_public(r) for r in rows]
-        _save(record)
-    failing = [r for r in rows if r["word"] == "failing"]
-    for i, row in enumerate(failing, 1):
-        key = str(row["number"])
+        state["rows"] = rows
+
+    failing_numbers = [int(r["number"]) for r in prioritise(candidates("failing"), cfg)]
+    try:
+        fix_timeout_minutes = float(cfg.get("fix_timeout_minutes",
+                                            DEFAULTS["fix_timeout_minutes"]))
+    except (TypeError, ValueError):
+        fix_timeout_minutes = float(DEFAULTS["fix_timeout_minutes"])
+    fix_timeout_minutes = max(0.001, fix_timeout_minutes)
+    timeout_s = fix_timeout_minutes * 60.0
+    timeout_label = _fix_timeout_label(fix_timeout_minutes)
+    for i, number in enumerate(failing_numbers, 1):
+        row = next((r for r in rows
+                    if int(r.get("number") or 0) == number
+                    and r.get("word") == "failing"), None)
+        if row is None:
+            continue
+        key = str(number)
+        tries = state["tries"]
         seen = tries.get(key) if isinstance(tries.get(key), dict) else {}
-        count = int(seen.get("count") or 0) if seen.get("sha") == row["sha"] else 0
+        pre_sha = str(row.get("sha") or "")
+        count = int(seen.get("count") or 0) if seen.get("sha") == pre_sha else 0
         if count >= int(cfg["fix_tries"]):
             row.update(word="needs you",
                        why=f"Atlas tried {count} times on this commit and could not "
@@ -1293,53 +2333,680 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now) -> dict:
             _news(f"#{row['number']} needs you: Atlas tried {count} times and "
                   f"could not fix it")
             record["rows"] = [_public(r) for r in rows]
+            save()
             continue
-        record["now"] = f"Fixing #{row['number']} ({i} of {len(failing)})"
-        _save(record)
-        result = fixer(repo, row["doc"], row["failing"]) or {}
-        notes = list(result.get("notes") or [])
-        last = ("; ".join(notes) or _outcome_words(result.get("answer")))[:300]
-        tries[key] = {"sha": row["sha"], "count": count + 1, "last": last,
-                      "at": now()}
-        # A fix is only real if the pull request's head moved. Re-read it
-        # once, after the model's turn, and say so in the owner-facing row;
-        # the model's opening narration is not evidence that anything landed.
-        pushed_sha = ""
-        if "github_fix_and_push" in (result.get("tools_ran") or []):
+        if not _FIX_LOCK.acquire(blocking=False):
+            skipped_extra.append({
+                "number": number,
+                "why": "not fixed this look: another fix is already running"})
+            continue
+        try:
+            started_wall = now()
+            why_words = (f"Trying a fix on this commit (started "
+                         f"{time.strftime('%H:%M', time.localtime(started_wall))}; "
+                         f"gives up after {timeout_label} if the model does not "
+                         "answer). The fast watch keeps checking other pull "
+                         "requests meanwhile.")
+            row.update(word="fixing", why=why_words,
+                       fixing_since=started_wall,
+                       fix_deadline=started_wall + timeout_s)
+            state["fixes"][key] = {"sha": pre_sha, "started_at": started_wall,
+                                   "deadline": started_wall + timeout_s,
+                                   "timeout_minutes": fix_timeout_minutes,
+                                   "why": why_words}
+            record["now"] = f"Fixing #{row['number']} ({i} of {len(failing_numbers)})"
+            record["doing"] = f"fixing #{row['number']} ({i} of {len(failing_numbers)})"
+            record["fixes"] = state["fixes"]
+            record["tries"] = tries
+            record["rows"] = [_public(r) for r in rows]
+            save()
+            deadline_mono = time.monotonic() + timeout_s
+            doc_for_fix = row["doc"]
+            failing_for_fix = list(row["failing"])
+            if fixer is fix_with_model or getattr(fixer, "__name__", "") == "fix_with_model":
+                def attempt(_doc=doc_for_fix, _failing=failing_for_fix,
+                            _deadline=deadline_mono):
+                    return fix_with_model(repo, _doc, _failing, deadline=_deadline)
+            else:
+                def attempt(_doc=doc_for_fix, _failing=failing_for_fix):
+                    return fixer(repo, _doc, _failing)
+            tick_every = float(cfg.get("watch_seconds") or 0)
+            tick = None
+            if tick_every > 0:
+                tick_every = max(0.05, min(tick_every, timeout_s / 3.0))
+
+                def tick() -> None:
+                    # `_RUN_LOCK` is FREE while the fix waits, so the light look
+                    # acquires it briefly here; the watcher thread (or a
+                    # concurrent watch() call) can also take it between ticks.
+                    if not _RUN_LOCK.acquire(blocking=False):
+                        return
+                    try:
+                        _watch_locked(cfg, repo, fetch, token, fixer, merger,
+                                      rerunner, now, allow_fixes=False)
+                    except Exception:                    # noqa: BLE001
+                        pass
+                    finally:
+                        _RUN_LOCK.release()
+
+            # THE LOCK THE WATCHER NEEDS IS RELEASED FOR THE WAIT: the fix runs
+            # in its own daemon thread while the watcher keeps its own cycle,
+            # and this thread runs a light look between ticks if no other
+            # watcher is awake. `_FIX_LOCK` keeps a second fix from starting.
+            _RUN_LOCK.release()
             try:
-                after_doc, _after_checks, after_err = read_pr(
-                    repo, row["number"], fetch=fetch, token=token)
-                after_sha = str((after_doc.get("head") or {}).get("sha") or "")
-                if not after_err and after_sha and after_sha != row["sha"]:
-                    pushed_sha = after_sha
-            except Exception:                            # noqa: BLE001
-                pushed_sha = ""
-        if any("test that already exists" in n for n in notes):
-            row.update(word="needs you",
-                       why="The fix needs a change to a test that already exists, "
-                           "which waits for your card. Ask Atlas in chat to make it.")
-            _news(f"#{row['number']} needs you: a test change")
-        elif pushed_sha:
-            row.update(word="fix tried",
-                       why=(f"Pushed a fix: {row['sha'][:8]} -> {pushed_sha[:8]}. "
-                            "CI is starting on the new commit; the next look sees "
-                            "whether it passes."))
-            _news(f"Pushed a fix to #{row['number']} ({pushed_sha[:8]})")
-        else:
-            row.update(word="fix tried", why=last or "Atlas tried a fix. The next look "
-                                                     "shows whether the checks pass.")
-        record["rows"] = [_public(r) for r in rows]
-        record["tries"] = tries
-        _save(record)
+                status, payload = _run_fix_bounded(attempt, timeout_s=timeout_s,
+                                                   tick=tick, tick_every=tick_every)
+            finally:
+                _RUN_LOCK.acquire()
+            # Adopt whatever the watcher (or our own tick) wrote while we waited.
+            adopt_latest()
+            tries = state["tries"]
+            state["fixes"].pop(key, None)
+            row = next((r for r in rows if int(r.get("number") or 0) == number), None)
+            actions["fixed"] += 1
+            if row is not None:
+                row.pop("fixing_since", None)
+                row.pop("fix_deadline", None)
+            if status == "timeout":
+                new_count = count + 1
+                tries[key] = {"sha": pre_sha, "count": new_count,
+                              "last": (f"the fix attempt ran out of time after "
+                                       f"{timeout_label} and was stopped"),
+                              "at": now()}
+                if row is not None:
+                    if new_count >= int(cfg["fix_tries"]):
+                        row.update(word="needs you",
+                                   why=(f"Atlas tried {new_count} times on this "
+                                        f"commit and could not fix it. The last "
+                                        f"attempt ran out of time after "
+                                        f"{timeout_label} and was stopped. This "
+                                        "needs a person."))
+                        _news(f"#{number} needs you: the fix timed out after "
+                              f"{timeout_label} (tried {new_count} times)")
+                    else:
+                        row.update(word="fix timed out",
+                                   why=(f"The fix attempt ran out of time after "
+                                        f"{timeout_label} and was stopped; the "
+                                        f"model did not answer in time. This was "
+                                        f"try {new_count} of "
+                                        f"{int(cfg['fix_tries'])} on this commit - "
+                                        "the next look will try again. Other pull "
+                                        "requests kept moving while it waited."))
+                        _news(f"#{number}: the fix attempt timed out after "
+                              f"{timeout_label} and was stopped; the next look "
+                              "will try again")
+                record["now"] = ""
+                record["doing"] = ""
+                record["tries"] = tries
+                record["rows"] = [_public(r) for r in rows]
+                save()
+                continue
+            if status == "error":
+                exc = payload
+                what = type(exc).__name__ if isinstance(exc, BaseException) else "error"
+                new_count = count + 1
+                tries[key] = {"sha": pre_sha, "count": new_count,
+                              "last": f"the fix attempt failed ({what})",
+                              "at": now()}
+                if row is not None:
+                    if new_count >= int(cfg["fix_tries"]):
+                        row.update(word="needs you",
+                                   why=(f"Atlas tried {new_count} times on this "
+                                        f"commit and could not fix it. The last "
+                                        f"attempt failed ({what}). This needs a "
+                                        "person."))
+                        _news(f"#{number} needs you: the fix attempt failed ({what})")
+                    else:
+                        row.update(word="fix tried",
+                                   why=(f"The fix attempt failed ({what}) and was "
+                                        "stopped; the next look will try again."))
+                        _news(f"#{number}: a fix attempt failed ({what}); the next "
+                              "look will try again")
+                record["now"] = ""
+                record["doing"] = ""
+                record["tries"] = tries
+                record["rows"] = [_public(r) for r in rows]
+                save()
+                continue
+            if row is None:
+                # The pull request left the open list while the model worked.
+                tries[key] = {"sha": pre_sha, "count": count + 1,
+                              "last": ("the pull request left the open list during "
+                                       "the fix"),
+                              "at": now()}
+                record["tries"] = tries
+                save()
+                continue
+            result = payload or {}
+            notes = list(result.get("notes") or [])
+            last = ("; ".join(notes) or _outcome_words(result.get("answer")))[:300]
+            tries[key] = {"sha": pre_sha, "count": count + 1, "last": last,
+                          "at": now()}
+            # A fix is only real if the pull request's head moved. Re-read it
+            # once, after the model's turn, and say so in the owner-facing row;
+            # the model's opening narration is not evidence that anything landed.
+            pushed_sha = ""
+            if "github_fix_and_push" in (result.get("tools_ran") or []):
+                try:
+                    after_doc, _after_checks, after_err = read_pr(
+                        repo, row["number"], fetch=fetch, token=token)
+                    after_sha = str((after_doc.get("head") or {}).get("sha") or "")
+                    if not after_err and after_sha and after_sha != pre_sha:
+                        pushed_sha = after_sha
+                except Exception:                        # noqa: BLE001
+                    pushed_sha = ""
+            if any("test that already exists" in n for n in notes):
+                row.update(word="needs you",
+                           why="The fix needs a change to a test that already exists, "
+                               "which waits for your card. Ask Atlas in chat to make it.")
+                _news(f"#{row['number']} needs you: a test change")
+            elif pushed_sha:
+                row.update(word="fix tried",
+                           why=(f"Pushed a fix: {pre_sha[:8]} -> {pushed_sha[:8]}. "
+                                "CI is starting on the new commit; the next look sees "
+                                "whether it passes."))
+                _news(f"Pushed a fix to #{row['number']} ({pushed_sha[:8]})")
+            else:
+                row.update(word="fix tried",
+                           why=last or "Atlas tried a fix. The next look shows whether "
+                                       "the checks pass.")
+            record["rows"] = [_public(r) for r in rows]
+            record["tries"] = tries
+            save()
+        finally:
+            _FIX_LOCK.release()
+    return actions
+
+
+def _finish_record(rows: list, record: dict, state: dict, cfg: dict, actions: dict,
+                   *, had_work: bool,
+                   extra_skipped: Optional[list] = None) -> list:
+    """Compute the shared end-of-look fields and save the record."""
+    skipped = _skipped_rows(rows, extra_skipped)
+    _prune_waits(state, rows)
+    _announce_idle(rows, state, cfg, had_work=had_work)
+    _prune_notices(state)
     counts: dict = {}
-    for r in rows:
-        counts[r["word"]] = counts.get(r["word"], 0) + 1
-    record.update(running=False, finished_at=now(), now="", counts=counts,
-                  rows=[_public(r) for r in rows], tries=tries, reruns=reruns,
-                  next_at=now() + 60 * int(cfg["interval_minutes"]))
+    for row in rows:
+        word = str(row.get("word") or "")
+        counts[word] = counts.get(word, 0) + 1
+    active_after = _active_numbers({"rows": rows})
+    fixing_after = _fixing_numbers({"rows": rows, "fixes": state.get("fixes")})
+    watch_info = record.get("watch") if isinstance(record.get("watch"), dict) else {}
+    watch_info.update(active=bool(active_after or fixing_after),
+                      numbers=list(active_after), fixing=list(fixing_after),
+                      interval_seconds=int(cfg.get("watch_seconds") or 0),
+                      overrun_minutes=int(cfg.get("watch_overrun_minutes", 30)))
+    watch_info.setdefault("last_checked", [])
+    watch_info.setdefault("skipped", [])
+    watch_info.setdefault("dropped", [])
+    watch_info.setdefault("errors", [])
+    record.update(rows=[_public(r) for r in rows], counts=counts,
+                  tries=state["tries"], reruns=state["reruns"],
+                  waits=state["waits"], notices=state["notices"],
+                  fixes=state["fixes"],
+                  merged_total=state["merged_total"],
+                  last_merged=state["last_merged"],
+                  priority=priority_list(cfg),
+                  waiting_on=_waiting_on(rows, state),
+                  waiting_summary=_waiting_summary(rows, state),
+                  doing=_doing_words(rows, actions, cfg),
+                  last_actions=actions, watch=watch_info, skipped=skipped)
+    return skipped
+
+
+def sweep(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
+          token: Optional[str] = None, fixer: Optional[Callable] = None,
+          merger: Optional[Callable] = None,
+          rerunner: Optional[Callable] = None,
+          now: Callable[[], float] = time.time,
+          cfg: Optional[dict] = None,
+          start_watch: bool = False) -> dict:
+    """One full look at every open pull request, then the merges and fixes.
+
+    OFF sends nothing at all. Two looks (full or fast) never overlap.
+    `start_watch=True` - what the heartbeat's sweep thread passes - starts the
+    light background watch after this look when any row is left `running` or
+    `stalled`, or has just had a fix pushed. A direct call leaves
+    `start_watch` False so it spawns no thread (the test suite calls it
+    directly)."""
+    cfg = dict(cfg or config())
+    if cfg.get("enabled") is not True:
+        return {"ok": False, "skipped": "off"}
+    if not _RUN_LOCK.acquire(blocking=False):
+        return {"ok": False, "skipped": "busy"}
+    try:
+        return _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now,
+                      start_watch=start_watch)
+    finally:
+        _RUN_LOCK.release()
+
+
+def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now,
+           *, start_watch: bool = False) -> dict:
+    GH = _gh()
+    repo = repo or GH.OWN_REPO
+    fetch = fetch or GH._default_fetch
+    fixer = fixer or fix_with_model
+    merger = merger or merge
+    rerunner = rerunner or rerun_cancelled
+    state = _prep_state(_load())
+    started = now()
+    at = started
+    # A `fixes` entry at the start of a sweep cannot belong to a live attempt
+    # (this sweep holds `_RUN_LOCK`): it is left from a crash/quit mid-fix, and
+    # it counts as one try so a restart does not retry that commit for ever.
+    stale = [] if _FIX_LOCK.locked() else _settle_stale_fixes(state, started)
+    for stale_key in stale:
+        _news(f"#{stale_key}: a fix attempt was interrupted before it reported "
+              "back; it counts as one try")
+    record = dict(state)
+    record.update({
+        "repo": repo, "started_at": started, "finished_at": None,
+        "running": True, "now": "Reading the open pull requests",
+        "doing": "reading the open pull requests",
+        "rows": [], "counts": {}, "tries": state["tries"],
+        "reruns": state["reruns"], "waits": state["waits"],
+        "notices": state["notices"], "merged_total": state["merged_total"],
+        "fixes": state["fixes"],
+        "last_merged": list(state["last_merged"][-10:]),
+        "interval_minutes": cfg["interval_minutes"],
+        "priority": priority_list(cfg), "queue": [], "skipped": [],
+        "waiting_on": [], "waiting_summary": "", "last_actions": {},
+        "next_at": None, "error": "",
+    })
+    watch_info = dict(state.get("watch") or {}) if isinstance(state.get("watch"), dict) else {}
+    watch_info.setdefault("last_checked", [])
+    watch_info.setdefault("skipped", [])
+    watch_info.setdefault("dropped", [])
+    watch_info.setdefault("errors", [])
+    watch_info.setdefault("fixing", [])
+    record["watch"] = watch_info
     _save(record)
-    return {"ok": not err, "error": err, "counts": counts,
-            "rows": record["rows"]}
+    if token is None:
+        try:
+            token = GH._token()
+        except Exception:                                # noqa: BLE001
+            token = ""
+    if not token:
+        record.update(running=False, finished_at=now(), now="", doing="",
+                      error="No GitHub token is saved on this PC, so the worker "
+                            "could not read anything.")
+        _save(record)
+        return {"ok": False, "error": record["error"]}
+    prs, err = list_open_prs(repo, fetch=fetch, token=token)
+    record["error"] = err
+    rows: list = []
+    for i, pr in enumerate(sorted(prs, key=lambda d: int(d.get("number") or 0)), 1):
+        number = int(pr.get("number") or 0)
+        record["now"] = f"Reading #{number} ({i} of {len(prs)})"
+        doc, checks, detail, read_err = read_pr_detail(
+            repo, number, fetch=fetch, token=token)
+        row = _make_row(number, str(pr.get("title") or ""), doc, checks, detail,
+                        read_err, cfg, state, at)
+        rows.append(row)
+        record["rows"] = [_public(r) for r in rows]
+        record["tries"] = state["tries"]
+        record["reruns"] = state["reruns"]
+        _save(record)
+    plan = queue_plan(rows, cfg)
+    record["queue"] = plan
+    record["priority"] = priority_list(cfg)
+    read_words = [str(r.get("word") or "") for r in rows]
+    had_work = any(w in ("ready", "failing") for w in read_words)
+    _announce_waits(rows, cfg, state, plan)
+    record["rows"] = [_public(r) for r in rows]
+    _save(record)
+    extra_skipped: list = []
+    actions = _act(rows, record, state, plan, cfg, repo=repo, fetch=fetch,
+                   token=token, fixer=fixer, merger=merger, rerunner=rerunner,
+                   now=now, save=lambda: _save(record), skipped_extra=extra_skipped)
+    had_work = had_work or bool(actions.get("merged") or actions.get("reran")
+                                or actions.get("fixed"))
+    _finish_record(rows, record, state, cfg, actions, had_work=had_work,
+                   extra_skipped=extra_skipped)
+    record.update(running=False, finished_at=now(), now="",
+                  next_at=now() + 60 * int(cfg["interval_minutes"]))
+    watch_info = record["watch"]
+    watch_info["next_at"] = (now() + int(cfg.get("watch_seconds") or 0)
+                             if watch_info.get("active") else None)
+    _save(record)
+    if start_watch and _watch_should_run(record):
+        try:
+            _ensure_watch(repo=repo, fetch=fetch, token=token, fixer=fixer,
+                          merger=merger, rerunner=rerunner, now=now)
+        except Exception:                                # noqa: BLE001
+            pass
+    return {"ok": not err, "error": err, "counts": record["counts"],
+            "rows": record["rows"], "skipped": record["skipped"],
+            "waiting_on": record["waiting_on"], "priority": record["priority"],
+            "queue": plan, "doing": record["doing"], "watch": record["watch"]}
+
+
+# --------------------------------------------------------------------------
+#   The fast watch: just the pull requests Atlas is waiting on
+# --------------------------------------------------------------------------
+
+def _watch_interval() -> float:
+    try:
+        return float(config().get("watch_seconds") or 0)
+    except Exception:                                    # noqa: BLE001
+        return 0.0
+
+
+def _watch_loop(*, interval: Optional[float] = None,
+                stop: Optional[threading.Event] = None,
+                sleeper: Optional[Callable[[float], None]] = None,
+                now: Callable[[], float] = time.time,
+                repo: Optional[str] = None, fetch: Optional[Callable] = None,
+                token: Optional[str] = None, fixer: Optional[Callable] = None,
+                merger: Optional[Callable] = None,
+                rerunner: Optional[Callable] = None) -> None:
+    """The fast watch's own clock. While the switch is on and rows are
+    `running` or `stalled` - or a fix is in progress, so the watch is still
+    there for the new head it may push - look at just those pull requests
+    every `watch_seconds`, and run the full sweep itself when its `next_at`
+    comes due. It exits when nothing is left to watch or the switch is off.
+
+    `sleeper`/`stop`/`interval` are injectable so the test can drive the loop
+    without waiting or touching GitHub. Never raises to the thread wrapper."""
+    stop = stop or threading.Event()
+    sleeper = sleeper or time.sleep
+    while not stop.is_set():
+        if not enabled():
+            break
+        data = _load()
+        if not _watch_should_run(data):
+            break
+        step = float(interval) if interval is not None else _watch_interval()
+        if step <= 0:
+            break
+        next_at = data.get("next_at")
+        if (next_at is not None and now() >= float(next_at or 0)
+                and not _FIX_LOCK.locked()):
+            # The full 20-minute sweep is due: run it (this thread is the
+            # sweep), then decide again whether anything is left to watch.
+            try:
+                sweep(repo=repo, fetch=fetch, token=token, fixer=fixer,
+                      merger=merger, rerunner=rerunner, now=now,
+                      start_watch=False)
+            except Exception:                            # noqa: BLE001
+                pass
+            if not _watch_should_run(_load()) or stop.is_set():
+                break
+            sleeper(step)
+            continue
+        try:
+            watch(repo=repo, fetch=fetch, token=token, fixer=fixer,
+                  merger=merger, rerunner=rerunner, now=now)
+        except Exception:                                # noqa: BLE001
+            pass
+        if stop.is_set():
+            break
+        data = _load()
+        if not _watch_should_run(data):
+            break
+        if not enabled():
+            break
+        sleeper(step)
+
+
+_WATCH_LOCK = threading.Lock()
+_WATCH: dict = {"thread": None, "stop": None}
+
+
+def _watch_running() -> bool:
+    with _WATCH_LOCK:
+        thread = _WATCH.get("thread")
+        return bool(thread is not None and thread.is_alive())
+
+
+def _watch_main(**kwargs) -> None:
+    """Thread wrapper: run `_watch_loop` and clear the one watcher slot."""
+    stop = kwargs.pop("stop", None)
+    try:
+        _watch_loop(stop=stop, **kwargs)
+    except Exception:                                    # noqa: BLE001
+        pass
+    finally:
+        with _WATCH_LOCK:
+            if _WATCH.get("thread") is threading.current_thread():
+                _WATCH["thread"] = None
+                _WATCH["stop"] = None
+
+
+def _ensure_watch(*, interval: Optional[float] = None,
+                  stop: Optional[threading.Event] = None,
+                  sleeper: Optional[Callable[[float], None]] = None,
+                  now: Callable[[], float] = time.time,
+                  repo: Optional[str] = None, fetch: Optional[Callable] = None,
+                  token: Optional[str] = None, fixer: Optional[Callable] = None,
+                  merger: Optional[Callable] = None,
+                  rerunner: Optional[Callable] = None) -> bool:
+    """Start the one fast-watch thread if there is something to watch and none
+    is running. Returns True only when it started one; never starts a second."""
+    if not enabled():
+        return False
+    data = _load()
+    if not _watch_should_run(data):
+        return False
+    try:
+        if int(config().get("watch_seconds") or 0) <= 0:
+            return False
+    except Exception:                                    # noqa: BLE001
+        pass
+    with _WATCH_LOCK:
+        thread = _WATCH.get("thread")
+        if thread is not None and thread.is_alive():
+            return False
+        event = stop or threading.Event()
+        thread = threading.Thread(
+            target=_watch_main,
+            kwargs={"stop": event, "interval": interval, "sleeper": sleeper,
+                    "now": now, "repo": repo, "fetch": fetch, "token": token,
+                    "fixer": fixer, "merger": merger, "rerunner": rerunner},
+            name="jarvis-pr-worker-watch", daemon=True)
+        _WATCH["thread"] = thread
+        _WATCH["stop"] = event
+        thread.start()
+        return True
+
+
+def _stop_watch(timeout: float = 2.0) -> None:
+    """Stop the fast watch (used by tests and when the switch goes off)."""
+    with _WATCH_LOCK:
+        event = _WATCH.get("stop")
+        thread = _WATCH.get("thread")
+    if event is not None:
+        event.set()
+    if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+        thread.join(timeout)
+
+
+def watch(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
+          token: Optional[str] = None, fixer: Optional[Callable] = None,
+          merger: Optional[Callable] = None,
+          rerunner: Optional[Callable] = None,
+          now: Callable[[], float] = time.time,
+          cfg: Optional[dict] = None) -> dict:
+    """One FAST, light look at only the pull requests being waited on.
+
+    It does not list the open pull requests and does not re-read the whole
+    queue: it reads just the rows in `running` or `stalled` (a handful of
+    GETs each), updates them, then does the same action order as a sweep -
+    ready merges first, then cancelled reruns, then fixes - so a finished
+    check is merged in about `watch_seconds` instead of waiting for the next
+    20-minute sweep. A row still running is skipped and recorded in
+    `watch.skipped` and `skipped` with its reason; it never blocks the others.
+    A pull request that is no longer open (404) is dropped from the watch.
+    Two looks never overlap. OFF sends nothing."""
+    cfg = dict(cfg or config())
+    if cfg.get("enabled") is not True:
+        return {"ok": False, "skipped": "off"}
+    if not _RUN_LOCK.acquire(blocking=False):
+        return {"ok": False, "skipped": "busy"}
+    try:
+        return _watch_locked(cfg, repo, fetch, token, fixer, merger, rerunner, now,
+                             allow_fixes=True)
+    finally:
+        _RUN_LOCK.release()
+
+
+def _watch_locked(cfg, repo, fetch, token, fixer, merger, rerunner, now,
+                  *, allow_fixes: bool = True) -> dict:
+    """The body of a light look; the caller holds `_RUN_LOCK`.
+
+    `allow_fixes=False` is the nested light look a fix attempt runs inside its
+    own wait: it still re-reads running/stalled rows and merges ready ones, but
+    starts no second model turn.
+    """
+    GH = _gh()
+    repo = repo or GH.OWN_REPO
+    fetch = fetch or GH._default_fetch
+    fixer = fixer or fix_with_model
+    merger = merger or merge
+    rerunner = rerunner or rerun_cancelled
+    state = _prep_state(_load())
+    rows = [dict(r) for r in (state.get("rows") or []) if isinstance(r, dict)]
+    active = _active_numbers(state)
+    if not active:
+        fixing = _fixing_numbers(state)
+        if fixing:
+            # No running/stalled row just now, but a fix is in progress: keep
+            # the light watch's clock and state alive so the owner can see it
+            # is not stuck, and so the watch is still there for the new head
+            # the fix may push.
+            at = now()
+            record = dict(state)
+            watch_info = dict(state.get("watch") or {}) if isinstance(
+                state.get("watch"), dict) else {}
+            watch_info.update(active=True, numbers=[], fixing=list(fixing),
+                              interval_seconds=int(cfg.get("watch_seconds") or 0),
+                              overrun_minutes=int(cfg.get("watch_overrun_minutes", 30)),
+                              last_at=at, last_checked=[], skipped=[], dropped=[],
+                              errors=[])
+            record["watch"] = watch_info
+            _save(record)
+            return {"ok": True, "skipped": "nothing active",
+                    "rows": record.get("rows") or [], "watch": watch_info}
+        return {"ok": True, "skipped": "nothing active", "rows": []}
+    at = now()
+    record = dict(state)
+    record.update({
+        "running": False, "rows": rows, "tries": state["tries"],
+        "reruns": state["reruns"], "waits": state["waits"],
+        "notices": state["notices"], "merged_total": state["merged_total"],
+        "last_merged": state["last_merged"], "fixes": state["fixes"],
+        "priority": priority_list(cfg), "queue": [], "skipped": [],
+        "last_actions": {}, "waiting_on": [], "waiting_summary": "",
+    })
+    old_watch = state.get("watch") if isinstance(state.get("watch"), dict) else {}
+    watch_info = dict(old_watch)
+    watch_info.update({
+        "active": True, "numbers": list(active),
+        "interval_seconds": int(cfg.get("watch_seconds") or 0),
+        "overrun_minutes": int(cfg.get("watch_overrun_minutes", 30)),
+        "last_at": at, "last_checked": [], "skipped": [], "dropped": [],
+        "errors": [],
+    })
+    record["watch"] = watch_info
+    _save(record)
+    if token is None:
+        try:
+            token = GH._token()
+        except Exception:                                # noqa: BLE001
+            token = ""
+    if not token:
+        record.update(running=False, now="", doing="",
+                      error="No GitHub token is saved on this PC, so the worker "
+                            "could not read anything.")
+        _save(record)
+        return {"ok": False, "error": record["error"]}
+    checked: list = []
+    extra_skipped: list = []
+    for number in _ordered_numbers(active, cfg):
+        record["now"] = f"Checking #{number}"
+        _save(record)
+        doc, checks, detail, read_err = read_pr_detail(
+            repo, number, fetch=fetch, token=token)
+        detail = detail if isinstance(detail, dict) else {}
+        status = int(detail.get("status") or 0)
+        if read_err and status in (404, 410):
+            # Merged or closed since the last full look: stop watching it.
+            watch_info["dropped"].append(number)
+            rows = [r for r in rows if int(r.get("number") or 0) != number]
+            state["waits"].pop(str(number), None)
+            extra_skipped.append({"number": number,
+                                  "why": "no longer open; dropped from the fast watch"})
+            record["rows"] = [_public(r) for r in rows]
+            _save(record)
+            continue
+        if read_err:
+            # A read that failed is not a claim about the checks: keep the row
+            # as it was, record the error, and try again on the next beat.
+            watch_info["errors"].append({"number": number,
+                                         "why": str(read_err)[:200]})
+            _save(record)
+            continue
+        checked.append(number)
+        prev_row = next((r for r in rows if int(r.get("number") or 0) == number), {})
+        row = _make_row(number, str(prev_row.get("title") or ""), doc, checks,
+                        detail, "", cfg, state, at)
+        replaced = False
+        for idx, old in enumerate(rows):
+            if int(old.get("number") or 0) == number:
+                rows[idx] = row
+                replaced = True
+                break
+        if not replaced:
+            rows.append(row)
+        record["rows"] = [_public(r) for r in rows]
+        record["waits"] = state["waits"]
+        _save(record)
+    watch_info["last_checked"] = checked
+    record["watch"] = watch_info
+    watched_set = set(checked)
+    watched_rows = [r for r in rows
+                    if int(r.get("number") or 0) in watched_set]
+    plan = queue_plan(watched_rows, cfg)
+    record["queue"] = plan
+    record["priority"] = priority_list(cfg)
+    _announce_waits(rows, cfg, state, plan)
+    record["rows"] = [_public(r) for r in rows]
+    _save(record)
+    read_had_work = any(str(r.get("word") or "") in ("ready", "failing")
+                        for r in watched_rows)
+    actions = _act(rows, record, state, plan, cfg, repo=repo, fetch=fetch,
+                   token=token, fixer=fixer, merger=merger, rerunner=rerunner,
+                   now=now, save=lambda: _save(record),
+                   skipped_extra=extra_skipped, only=watched_set,
+                   allow_fixes=allow_fixes)
+    had_work = read_had_work or bool(actions.get("merged") or actions.get("reran")
+                                     or actions.get("fixed"))
+    skipped = _finish_record(rows, record, state, cfg, actions,
+                             had_work=had_work, extra_skipped=extra_skipped)
+    watch_info = record["watch"]
+    active_after = _active_numbers({"rows": rows})
+    fixing_after = _fixing_numbers({"rows": rows, "fixes": state.get("fixes")})
+    watch_info.update(active=bool(active_after or fixing_after),
+                      numbers=list(active_after), fixing=list(fixing_after),
+                      last_at=at, last_checked=checked,
+                      next_at=(now() + int(cfg.get("watch_seconds") or 0)
+                               if (active_after or fixing_after) else None))
+    watched = set(checked) | set(watch_info.get("dropped") or [])
+    watch_info["skipped"] = [s for s in skipped
+                             if int(s.get("number") or 0) in watched]
+    record["watch"] = watch_info
+    record.update(running=False, now="", waits=state["waits"],
+                  notices=state["notices"], tries=state["tries"],
+                  reruns=state["reruns"], merged_total=state["merged_total"],
+                  last_merged=state["last_merged"], fixes=state["fixes"],
+                  watch=watch_info)
+    _save(record)
+    return {"ok": True, "rows": record["rows"], "skipped": skipped,
+            "watch": watch_info, "actions": actions,
+            "priority": record["priority"], "queue": plan}
 
 
 def _public(row: dict) -> dict:
@@ -1351,17 +3018,26 @@ def status() -> dict:
     data = _load()
     data["enabled"] = enabled()
     data["switch"] = switch_state()
+    data["watch_running"] = _watch_running()
     return data
 
 
 ABOUT_WORDS = (
     "The pull request worker looks at every open pull request in your repository "
-    "about every 20 minutes. It merges each one whose seven required checks all "
-    "passed, and tries to fix failing ones by changing files on their own branches. "
-    "While it is on, both happen in your name with no card each time. It never "
-    "changes an existing test without your card, and leaves drafts, held pull "
-    "requests and conflicting branches alone. Turning it on takes one approval "
-    "card; turning it off is instant.")
+    "about every 20 minutes, and checks the ones whose tests are still running every "
+    "minute or so so a finished check is merged promptly. It merges each one whose "
+    "seven required checks all passed, and tries to fix failing ones by changing files "
+    "on their own branches. A pull request whose checks have not started at all is "
+    "called stalled, not running, and is not retried on its own. Its priority list "
+    "(`[pr_worker] priority`) decides the order failing ones are handled in; ready "
+    "merges always go first. While it is on, both happen in your name with no card "
+    "each time. A model fix attempt that runs past its time limit is stopped and "
+    "marked fix timed out (one try; the next look tries again, then it needs you); "
+    "the fast watch keeps checking running pull requests while a fix waits, and the "
+    "queue is never left stuck on one. It never changes an existing test without "
+    "your card, and leaves "
+    "drafts, held pull requests and conflicting branches alone. Turning it on takes "
+    "one approval card; turning it off is instant.")
 
 
 def _merged_status_lines(data: dict) -> list:
@@ -1391,6 +3067,53 @@ def _merged_status_lines(data: dict) -> list:
     return lines
 
 
+def _waiting_lines(data: dict) -> list:
+    """What Atlas is waiting on and doing meanwhile, in plain chat words."""
+    lines = []
+    waits = [w for w in (data.get("waiting_on") or []) if isinstance(w, dict)]
+    if waits:
+        bits = []
+        for w in waits[:6]:
+            names = ", ".join(str(x) for x in (w.get("checks") or [])) or "checks"
+            bit = f"{names} for #{w.get('number')}"
+            if w.get("word") == "stalled":
+                bit += " (stalled: no check has started)"
+            elif w.get("word") == "waiting":
+                bit += " (a fresh run is needed)"
+            mins = w.get("minutes")
+            if mins:
+                bit += f" ({mins} min)"
+            if w.get("overrun"):
+                bit += " [over the threshold]"
+            bits.append(bit)
+        lines.append("Waiting on: " + "; ".join(bits) + ".")
+    doing = str(data.get("doing") or "").strip()
+    if doing and not data.get("running"):
+        lines.append("Meanwhile: " + doing + ".")
+    watch = data.get("watch") if isinstance(data.get("watch"), dict) else {}
+    numbers = [int(n) for n in (watch.get("numbers") or [])
+               if str(n).isdigit()]
+    seconds = watch.get("interval_seconds")
+    if numbers and seconds:
+        lines.append("Fast watch: checking just "
+                     + ", ".join(f"#{n}" for n in numbers[:8])
+                     + f" every {int(seconds)}s; the full sweep stays every "
+                     + f"{int(data.get('interval_minutes') or 20)} min.")
+    priority = [str(p) for p in (data.get("priority") or []) if str(p).strip()]
+    if priority:
+        lines.append("Priority order: " + ", ".join(f"#{p}" for p in priority) + ".")
+    queue = data.get("queue") if isinstance(data.get("queue"), list) else []
+    if queue:
+        bits = []
+        for item in queue[:8]:
+            if not isinstance(item, dict):
+                continue
+            bits.append(f"#{item.get('number')} {item.get('action')}")
+        if bits:
+            lines.append("This look's order: " + ", then ".join(bits) + ".")
+    return lines
+
+
 def status_words(data: Optional[dict] = None) -> str:
     """A few plain lines for chat: is it on, what is it doing, what is next."""
     data = data if data is not None else status()
@@ -1411,6 +3134,8 @@ def status_words(data: Optional[dict] = None) -> str:
     if counts:
         lines.append(", ".join(f"{n} {w}" for w, n in sorted(counts.items())) + ".")
     lines.extend(_merged_status_lines(data))
+    if data.get("enabled"):
+        lines.extend(_waiting_lines(data))
     pushed = [r for r in data.get("rows") or []
               if r.get("word") == "fix tried"
               and str(r.get("why") or "").startswith("Pushed a fix")]
@@ -1427,21 +3152,32 @@ def status_words(data: Optional[dict] = None) -> str:
     return "\n".join(lines)
 
 
-def _start_sweep() -> None:
-    threading.Thread(target=sweep, name="jarvis-pr-worker", daemon=True).start()
+def _start_sweep(start_watch: bool = True) -> None:
+    """Start one full sweep in its own thread. The heartbeat uses this; the
+    sweep it starts keeps the fast watch alive for rows left running."""
+    threading.Thread(target=lambda: sweep(start_watch=start_watch),
+                     name="jarvis-pr-worker", daemon=True).start()
 
 
 def tick(*, start: Optional[Callable[[], None]] = None,
-         now: Callable[[], float] = time.time) -> Optional[dict]:
+         now: Callable[[], float] = time.time,
+         start_watch: Optional[Callable[[], object]] = None) -> Optional[dict]:
     """The heartbeat's check. OFF: nothing. ON: start a sweep in its own
-    thread when one is due (so the heartbeat never waits on a fix), and file
-    the news since the last beat as ONE inbox note."""
+    thread when one is due (so the heartbeat never waits on a fix), otherwise
+    make sure the fast watch is running while any row is still being waited
+    on, and file the news since the last beat as ONE inbox note."""
     if not enabled():
         return None
     data = _load()
     due = data.get("next_at")
-    if not _RUN_LOCK.locked() and (due is None or now() >= float(due or 0)):
+    if (not _RUN_LOCK.locked() and not _FIX_LOCK.locked()
+            and (due is None or now() >= float(due or 0))):
         (start or _start_sweep)()
+    else:
+        try:
+            (start_watch or _ensure_watch)()
+        except Exception:                                # noqa: BLE001
+            pass
     news = take_news()
     if not news:
         return None

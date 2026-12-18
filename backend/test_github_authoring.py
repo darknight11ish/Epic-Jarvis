@@ -646,6 +646,10 @@ def t_the_check_stage_plans_a_card_and_runs_nothing():
     check("... each with its own time limit", "up to 60 s" in text
           and "up to 120 s" in text, text)
     check("... and the whole-run budget", "whole run stops after 600 s" in text, text)
+    check("... and names the required CI checks the changed files affect",
+          "Affected required CI checks for these files: backend, "
+          "backend-windows." in text
+          and "CI is expected to report:" in text, text)
     check("the card says nothing is pushed in this stage",
           "nothing is pushed" in text.lower(), text)
     check("... that the live-backend variable is removed for the children",
@@ -680,6 +684,9 @@ def t_the_check_runs_each_check_and_records_the_table():
     check("... a VERDICT line that allows the push",
           "VERDICT:" in text and "push is allowed" in text, text)
     check("... and says no token was read", "no token was read" in text, text)
+    check("... and the answer repeats the affected required CI checks",
+          "Affected required CI checks for these files: backend, "
+          "backend-windows." in text, text)
     check("every child runs with the live-backend variables removed",
           all("JARVIS_BACKEND" not in env
               and not any(k.startswith("OPENJARVIS_") for k in env)

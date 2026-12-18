@@ -6736,6 +6736,22 @@ the note: the change raises its ordinary card. The PC's main window and quick ba
 phone draw them as buttons under the answer; a tap sends the number, and the
 buttons go after five minutes or with the next message.
 
+**Asking before a big task** (2026-12-16, `jarvis_big_ask.py`, the owner's pick
+"Atlas asks before big tasks when a wrong guess would cost you"). After the
+fast path has declined a sentence, and before the model starts, four big-task
+shapes are checked for the one detail a wrong guess would cost: removing many
+things with no say on which ("clean up my downloads"), moving or renaming many
+files with no say on how ("organize my photos"), a message to a loose group
+with no say on who ("email everyone"), and research written up with no say on
+how long ("research X and write me a report"). When the detail is missing the
+reply is one question starting "Before I start," with 2 to 4 numbered choices,
+`"quick": "big_task_ask"` and the same `choices` as above, and nothing has
+started. The owner's answer goes to the model with that question in the
+history; Atlas's newest words being one of these questions means it is never
+asked twice. A request that already gives the detail, a question about a task,
+or "just do it" / "your call" goes straight to the model. Deleting and sending
+still raise their ordinary cards once the work starts.
+
 **A temporary chat** still sets the reminder - it is an action, not memory -
 and, as for any temporary chat, the chat is not kept and nothing is learned.
 
