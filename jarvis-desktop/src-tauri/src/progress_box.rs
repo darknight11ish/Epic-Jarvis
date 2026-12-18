@@ -4,10 +4,10 @@
 //! This file reads `GET /api/task`'s `now` list (backend
 //! `jarvis_task_control.now_items`: fixed titles, steps and times, never chat
 //! or note text) and pushes it to the box's page. The page reads the theme and
-//! - since 2026-12-18, when the PC's turn item names the conversation it came
-//! from - may open ONE conversation window through `open_conversation_window`
-//! (the narrow `progress-box-open` grant: navigation only, App lock applies).
-//! It sends, approves and changes nothing else. The on/off switch is this
+//! may, since 2026-12-18, open ONE conversation window when the PC's turn
+//! item names the conversation it came from (`open_conversation_window`: the
+//! narrow `progress-box-open` grant, navigation only, App lock applies). It
+//! sends, approves and changes nothing else. The on/off switch is this
 //! computer's own, kept in `progress-box.json`.
 //!
 //! WHEN THE BOX SHOWS (2026-12-14, the owner: "the atlas background job window
