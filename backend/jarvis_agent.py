@@ -9910,6 +9910,22 @@ def _task_control():
         return None
 
 
+def _note_work_task(name, args) -> None:
+    """Name the tool's work on the activity line, just before its announce.
+
+    See jarvis_task_control.tool_task: a short fixed phrase (plus a checked
+    PR/issue number for GitHub tools), so the HUD's "Working now - ..." line
+    and the floating "Atlas is working" box can say what is really being done
+    instead of a generic state word. Fixed phrases only - never chat text,
+    a file name or a URL. Best-effort: never a reason for a tool to fail.
+    """
+    try:
+        import jarvis_task_control as _tc
+        _tc.note_tool_task(name, args)
+    except Exception:
+        pass
+
+
 #: "Stop everything" (jarvis_stop_all.py, the owner's decision of 2026-09-25).
 #: Once it is pressed during an answer, every tool call that answer asks for
 #: is refused before the gate - reads too, since stopping means doing less -
@@ -21461,6 +21477,44 @@ def _counted_turn(fn):
     return turn
 
 
+def _with_work_source(fn):
+    """Tell the activity line whose turn this is (2026-12-18).
+
+    run_local_turn receives the app's request, which still carries the
+    conversation_id and device the app sent (chat-history.patch's
+    _chat_client_fields_off strips them from the messages the model reads,
+    not from the request). jarvis_events.begin_work remembers them only while
+    a busy state is showing, so the HUD's "Working now - ... - from Android"
+    line and the floating "Atlas is working" box can name the turn's
+    conversation and offer to open it. Best-effort and fully wrapped: an
+    older jarvis_events without these functions, or any error here, changes
+    nothing about the answer.
+    """
+    import functools
+
+    @functools.wraps(fn)
+    def turn(*args, **kw):
+        request = kw.get("request") if isinstance(kw.get("request"), dict) else {}
+        try:
+            import jarvis_events as _ev
+            begin = getattr(_ev, "begin_work", None)
+            if callable(begin):
+                begin(request.get("conversation_id"), request.get("device"))
+        except Exception:
+            pass
+        try:
+            return fn(*args, **kw)
+        finally:
+            try:
+                import jarvis_events as _ev
+                end = getattr(_ev, "end_work", None)
+                if callable(end):
+                    end()
+            except Exception:
+                pass
+    return turn
+
+
 def _power_is_standby() -> bool:
     try:
         import jarvis_power
@@ -21713,6 +21767,7 @@ def _undo_offers(bag) -> list:
 
 
 @_counted_turn
+@_with_work_source
 def run_local_turn(messages: list, model: str, *, ollama_url: str,
                    stream_out: Callable[[bytes], None],
                    enabled_tools: Optional[set] = None,
@@ -25678,6 +25733,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    # Name the work on the activity line BEFORE the gate (2026-12-18): while
+    # an approval card for a GitHub action waits, the HUD's "Working now"
+    # strip and the floating box already say what the card is for
+    # ("GitHub: merging pull request #2191") and which phone conversation
+    # asked for it, so the conversation can be opened from either one. Fixed
+    # phrases only (see jarvis_task_control.tool_task); the call before the
+    # announce below repeats it with the prepared arguments.
+    _note_work_task(name, args)
     # A tool from a plug-in program (jarvis_mcp.py): its own gate action,
     # and it runs only on a person's yes, whatever the tier says.
     outside_program = getattr(tool, "outside_program", False) is True
@@ -26659,6 +26722,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     else:
         say_step("tool_started", name)
         out.set_status("working")
+        _note_work_task(name, args)
         if announce:
             announce(f"Using {name}...")
         kwargs = {"announce": announce} if tool.needs_announce else {}
@@ -26985,6 +27049,7 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     steps.append(step)
     say_step("tool_started", name)
     out.set_status("working")
+    _note_work_task(name, args)
     if announce:
         try:
             announce(f"Using {name}...")
