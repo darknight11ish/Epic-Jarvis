@@ -47,6 +47,9 @@ const DESKTOP = join(HERE, "..");
 const REPO = join(DESKTOP, "..");
 const read = (p) => readFileSync(p, "utf8");
 const HUD = read(join(DESKTOP, "src", "jarvis_hud.html"));
+/* The desktop shell's own injected stylesheet: Studio's grid placement for
+ * the strip lives here, not in the vendored page (the Wave-10 rule). */
+const LINK_CSS = read(join(DESKTOP, "src", "hud-link.css"));
 
 const fails = [];
 const check = async (name, fn) => {
@@ -153,18 +156,23 @@ await check("the strip is in the stage, above the offline banner, and hidden at 
     "Open conversation was taken out of the tab order");
 });
 
-await check("CSS: hidden really hides it, Studio has its own row, Edit HUD hides it", async () => {
+await check("CSS: hidden at rest and in Edit HUD; the shell gives Studio its own row", async () => {
   assert.match(HUD, /#work-now\[hidden\]\{display:none;\}/);
-  assert.match(HUD, /html\[data-hud-shell="split-stage"\] #work-now\{[^}]*grid-row:5/,
-    "Studio (split-stage) has no grid row for the strip");
   assert.match(HUD, /body\[data-hud-edit="on"\] #work-now\{display:none !important;\}/,
     "the live strip is not hidden while editing the HUD");
+  // Studio's grid placement belongs to the shell's stylesheet; the vendored
+  // page's own split-stage grid stays the original 7-row one Wave 10 pinned
+  // (hud-studio-layout.mjs).
+  assert.doesNotMatch(HUD, /html\[data-hud-shell="split-stage"\] #work-now/,
+    "the Studio placement for #work-now was written into the vendored page");
+  assert.match(LINK_CSS, /#stage > #work-now\{\s*grid-column:1 \/ -1; grid-row:7; justify-self:center;/,
+    "hud-link.css has no deliberate Studio row for #work-now");
   for (const [sel, row] of [
-    ['html\\[data-hud-shell="split-stage"\\] #banner', 6],
-    ['html\\[data-hud-shell="split-stage"\\] #model-warn', 7],
+    ['#stage > #banner', 8],
+    ['#stage > #model-warn', 9],
   ]) {
-    assert.match(HUD, new RegExp(`${sel}\\{[^}]*grid-row:${row};`),
-      `Studio's ${sel.replace(/\\/g, "")} is not on row ${row}`);
+    assert.match(LINK_CSS, new RegExp(`${sel}\\{[^}]*grid-row:${row};`),
+      `Studio's ${sel} is not on row ${row} in hud-link.css`);
   }
 });
 
