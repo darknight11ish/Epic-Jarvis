@@ -6356,7 +6356,10 @@ step. No route, no card of its own.
   (worker wiring is the PR-worker work, #2196). So there is nothing for
   `tools/check_parity.py` to mirror yet: the one card it raises is the existing gate card,
   drawn by both apps like every other card, and the review result is data for the local
-  model, not a control either app offers. Reversible: a route and a screen can be added
+  model, not a control either app offers. The card shows every byte of the packet that
+  is sent: the full redacted diff when it fits, otherwise a stated bounded subset with
+  every changed file listed and the omitted lines counted (the owner's ruling of
+  2026-12-18: "Cap the packet to fit the card; show every byte"). Reversible: a route and a screen can be added
   together later if the owner wants to press the button from an app. What is not proven:
   no real DeepSeek call was made in the build or tests, and the gate action is unclassified
   until the owner adds its two base rows (section 247 names them).

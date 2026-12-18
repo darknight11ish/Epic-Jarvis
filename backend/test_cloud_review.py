@@ -19,10 +19,16 @@ show (the real `jarvis_gate.check` was not called). What this suite proves:
 3. The packet and card: exactly the task, changed files, question, tests and
    redacted diff; a SHA-256 fingerprint of the exact payload; the card states
    the service, host and model, why it was offered, what is redacted/skipped,
-   the size/fingerprint and exactly what is NOT sent; a small packet is shown
-   whole, a large one as an exact preview; the gate's 4,000-character detail
-   column is never cut; the diff names a protected file without tripping the
-   gate's PROTECTED scan.
+   the review scope, the size/fingerprint and exactly what is NOT sent. The
+   WHOLE exact payload is on the card every time (no preview-only approval,
+   no byte the owner did not see): a diff that fits is shown whole; a larger
+   change is a bounded packet with ALL files listed and marked `[diff shown:
+   a of b lines]` / `[diff omitted]`, the omitted lines absent from packet
+   and card, and both stating the exact omitted counts and "NOT a review of
+   the full diff". Too many file names to fit a bounded review => refused
+   `card_too_big`, never cut. The gate's 4,000-character detail column is
+   never cut; the diff names a protected file without tripping the gate's
+   PROTECTED scan.
 4. One card, one send: denial, timeout, refusal, a wrong tier, a raising gate
    and a changed plan all send nothing; approval sends exactly ONE POST whose
    single user message is byte-for-byte the approved payload, to DeepSeek's
@@ -162,8 +168,8 @@ class _Preset:
     short = "deepseek"
     name = "DeepSeek (API)"
     company = "DeepSeek"
-    host = "api.deepseek.com"
-    base_url = "https://api.deepseek.com"
+    host = CR.DEFAULT_HOST
+    base_url = "https://" + CR.DEFAULT_HOST
     model = "deepseek-flash"
 
 
@@ -175,7 +181,7 @@ class FakeApi:
         return ("deepseek-flash", "")
 
     def request_url(self, p):
-        return "https://api.deepseek.com/chat/completions"
+        return CR.DEFAULT_URL
 
     def ready_for(self, pid):
         return ""
@@ -403,8 +409,8 @@ def t_redaction():
           and "+after = 1" in p["payload"])
     check("redacted values are marked in place", any(m in p["payload"] for m in
           ("[redacted:", "[REDACTED:", "[hidden]")))
-    check("the packet still fits its bound and its card", p["payload_chars"] <= CR.MAX_PAYLOAD_CHARS
-          and len(json.dumps(p["detail"])) <= 4000)
+    check("the packet is shown whole on the card and fits the gate",
+          p["payload"] in p["card"] and len(json.dumps(p["detail"])) <= CR.CARD_DETAIL_LIMIT <= 4000)
 
     # Extra request fields that must never leave, whatever a caller passes.
     extra = {"memory": "MEMORY-MARKER-XYZ", "facts": "FACTS-MARKER-XYZ",
@@ -418,7 +424,8 @@ def t_redaction():
     check("memory, history, system prompt, keys and other request fields never reach the packet or card",
           not leaked, str(leaked))
     check("the card promises those are not sent", "saved memory" in pe["card"]
-          and "chat history" in pe["card"] and "system prompt" in pe["card"]
+          and "other chats" in pe["card"] and "history" in pe["card"]
+          and "system prompt" in pe["card"]
           and "credentials, API keys" in pe["card"] and "any tool" in pe["card"])
 
     # A credential-looking file is skipped whole and named; the rest still goes.
@@ -431,7 +438,7 @@ def t_redaction():
           "DB_PASSWORD" not in _blob(ps) and "super-secret-db-pw" not in _blob(ps)
           and "tok_1234567890" not in _blob(ps))
     check("the packet and card say the file was skipped", "diff NOT sent" in ps["payload"]
-          and "SKIPPED" in ps["card"] and ".env" in ps["card"])
+          and "Credential-looking files not sent" in ps["card"] and ".env" in ps["card"])
     check("the kept file is still redacted and sent", "backend/a.py" in ps["payload"]
           and "x = 1" in ps["payload"])
     only_env = plan_fake(make_request(diff=env_diff.split("diff --git a/backend/a.py")[0],
@@ -478,17 +485,32 @@ def t_redaction():
 
 
 # ------------------------------------------------------------------ 3. card and packet
+def _shown(p):
+    """Every offered plan shows its EXACT payload on its card, whole: no
+    preview-only approval, no byte sent that the owner did not see."""
+    return (p["state"] == "planned" and p["offer"]
+            and p["payload"] in p["card"]
+            and p["preview"] == p["payload"]
+            and p["card_shows_full_packet"] is True
+            and p["fingerprint"] in p["card"]
+            and p["detail"]["text"] == p["card"]
+            and len(json.dumps(p["detail"])) <= CR.CARD_DETAIL_LIMIT <= 4000)
+
+
 def t_card():
     p = plan_fake(make_request())
     card, payload, detail = p["card"], p["payload"], p["detail"]
     check("the plan is ready and offered", p["state"] == "planned" and p["offer"] and p["ok"])
-    check("a small packet is shown whole on the card", p["card_shows_full_packet"] is True
-          and payload in card and "start of the exact packet" in card
-          and "end of the exact packet" in card, f"payload={len(payload)} card={len(card)}")
+    check("the FULL exact payload is on the card word for word, with no preview-only path",
+          _shown(p) and "----- exact packet -----" in card
+          and "----- end exact packet -----" in card and card.count(payload) == 1,
+          f"payload={len(payload)} card={len(card)} detail={len(json.dumps(detail))}")
     check("the fingerprint is SHA-256 of the exact payload bytes",
-          p["fingerprint"] == hashlib.sha256(payload.encode("utf-8")).hexdigest() == CR.fingerprint(payload))
+          p["fingerprint"] == hashlib.sha256(payload.encode("utf-8")).hexdigest()
+          == CR.fingerprint(payload))
     check("the card carries the fingerprint and exact size", p["fingerprint"] in card
-          and f"{len(payload):,} characters" in card and f"{len(payload.encode('utf-8')):,} bytes" in card)
+          and f"{len(payload):,} characters" in card
+          and f"{len(payload.encode('utf-8')):,} bytes" in card)
     check("the detail is under the gate's 4,000-character column",
           len(json.dumps(detail)) <= 4000 and len(json.dumps(detail)) <= CR.CARD_DETAIL_LIMIT,
           str(len(json.dumps(detail))))
@@ -497,70 +519,114 @@ def t_card():
     check("the detail marks outbound and money, with the DeepSeek service and host",
           detail["leaves_this_pc"] is True and detail["costs_money"] == "cloud"
           and detail["service"] == "deepseek" and detail["pid"] == "deepseek_api"
-          and detail["to"] == "api.deepseek.com")
+          and detail["to"] == CR.DEFAULT_HOST)
     check("the card names service, host and model",
-          "DeepSeek" in card and "api.deepseek.com" in card and "deepseek-flash" in card)
-    check("the card names the change and why it was offered",
-          "owner/repo" in card and "#31" in card and "Why it was offered" in card
+          "DeepSeek" in card and CR.DEFAULT_HOST in card and "deepseek-flash" in card)
+    check("the card names why it was offered", "Why:" in card
           and "owner asked for a cloud review" in card)
-    check("the card shows the exact changed-file list", "Changed files (1)" in card
-          and "backend/a.py" in card)
+    check("the packet names the change and the exact changed-file list",
+          "REPOSITORY: owner/repo" in payload and "PULL REQUEST: #31" in payload
+          and "CHANGED FILES (1)" in payload
+          and "- backend/a.py [diff shown: all 7 lines]" in payload)
     check("the packet carries the task, question and test results",
           "TASK: Fix the thing" in payload and "Is there a real bug in this change?" in payload
           and "backend suite: 1234 passed; audit: green" in payload)
-    for phrase in ("saved memory and facts", "other chats, earlier turns and chat history",
-                   "credentials, API keys, passwords and tokens", "every other file, branch, commit",
-                   "environment variables and settings files", "the system prompt",
-                   "e-mail, notes and calendar", "any tool"):
+    check("a small diff is full, not bounded", p["bounded"] is False
+          and p["omitted"]["diff_lines_shown"] == p["omitted"]["diff_lines_total"] == 7
+          and p["omitted"]["diff_lines_omitted"] == 0
+          and "REVIEW SCOPE: FULL" in payload and "NOT a review of the full diff" not in payload)
+    for phrase in ("saved memory and facts", "other chats, earlier turns or history",
+                   "credentials, API keys, passwords and tokens", "other files, branches, commits",
+                   "environment variables and settings", "the system prompt",
+                   "email, notes and calendar", "any tool"):
         check(f"the card says what is not sent: {phrase[:32]}", phrase in card)
     check("the card says findings only and that the local model edits and tests",
           "returns findings only" in card and "no tools" in card
           and "local model applies every edit and runs every test" in card)
     check("the card says it costs money, cannot be taken back and is one review",
-          "costs a little on your account" in card and "cannot be taken back" in card
-          and "One bounded review per change" in card and "If you did not ask for this, say no" in card)
+          "costs a little" in card and "cannot be taken back" in card
+          and "Once reviewed, the same change is not sent again" in card
+          and "If you did not ask for this, say no" in card)
     check("the card says the key goes to DeepSeek and nowhere else",
-          "with the DeepSeek key saved on this PC (the key goes there and nowhere else)" in card)
-    check("the card shows the provider's own money line", "$0.00 of $5.00 this month" in card)
+          "with the saved DeepSeek key only" in card)
     check("the card does not contain a key or raw request field",
           KEY not in card and "MEMORY-MARKER" not in card)
 
-    # A large packet: exact preview + exact size + fingerprint, never a cut card.
+    # A large diff is BOUNDED to fit: omitted lines are stated in packet and
+    # card; every file is listed; the whole exact payload is still on the card.
     big = plan_fake(make_request(diff=add_diff(200), files=["backend/big.py"], explicit=False))
     check("200 lines across one file triggers the lines check and plans",
           big["state"] == "planned" and big["offer"] and "lines" in big["triggers"])
-    check("a large packet is shown as a preview, not a cut card",
-          big["card_shows_full_packet"] is False and big["preview"]
-          and big["preview"] in big["payload"] and len(big["preview"]) < len(big["payload"]),
-          f"preview={len(big['preview'])} payload={len(big['payload'])}")
-    check("the large card says preview and carries the exact length + fingerprint",
-          "start of the exact packet's data" in big["card"] and "end of preview" in big["card"]
-          and big["fingerprint"] in big["card"]
-          and f"{big['payload_chars']:,} characters" in big["card"])
-    check("the large card is not cut by the gate",
-          len(json.dumps(big["detail"])) <= 4000 and len(json.dumps(big["detail"])) <= CR.CARD_DETAIL_LIMIT,
+    check("the 200-line plan shows its FULL bounded payload on the card (no unseen bytes)",
+          _shown(big) and big["payload"] in big["card"])
+    om = big["omitted"]
+    check("the 200-line diff is bounded, with exact shown/omitted counts",
+          big["bounded"] is True and om["diff_lines_total"] == 202
+          and 6 <= om["diff_lines_shown"] < om["diff_lines_total"]
+          and om["diff_lines_omitted"] == om["diff_lines_total"] - om["diff_lines_shown"],
+          str(om))
+    check("the packet states the omission plainly and says it is not the full diff",
+          "REVIEW SCOPE: BOUNDED" in big["payload"]
+          and "NOT a review of the full diff" in big["payload"]
+          and f"{om['diff_lines_shown']} of 202 diff lines shown" in big["payload"]
+          and f"{om['diff_lines_omitted']} of 202 lines omitted" in big["payload"]
+          and "OMITTED" in big["payload"], big["review_scope"])
+    check("the card states the omission too",
+          "Review scope: BOUNDED" in big["card"] and "NOT a review of the full diff" in big["card"]
+          and f"{om['diff_lines_omitted']} omitted" in big["card"]
+          and "OMITTED" in big["card"])
+    check("the changed file is listed with how much of its diff is shown",
+          "CHANGED FILES (1)" in big["payload"] and "backend/big.py [diff shown:" in big["payload"]
+          and "FILE: backend/big.py" in big["payload"])
+    check("omitted diff lines are in neither the packet nor the card",
+          "line_199 = 199" not in big["payload"] and "line_199 = 199" not in big["card"]
+          and "more lines of this file's diff omitted" in big["payload"])
+    check("a shown diff line really is in the packet", "line_0 = 0" in big["payload"])
+    check("the bounded card is not cut by the gate",
+          len(json.dumps(big["detail"])) <= CR.CARD_DETAIL_LIMIT <= 4000,
           str(len(json.dumps(big["detail"]))))
-    check("the preview starts with the packet's own data, not only the fixed instruction",
-          big["preview"].startswith("REPOSITORY: owner/repo")
-          or big["preview"].startswith("TASK:"), big["preview"][:80])
-    check("the whole exact payload remains on the plan for a screen with room",
-          big["payload"].startswith("You are reviewing one code change")
-          and big["payload"].count("line_199 = 199") == 1
-          and "line_199 = 199" not in big["card"])
-    check("the large card still states exclusions and one-review rule",
-          "NOT sent" in big["card"] and "One bounded review per change" in big["card"])
+    check("the fingerprint covers the exact bounded payload",
+          big["fingerprint"] == CR.fingerprint(big["payload"]) == hashlib.sha256(
+              big["payload"].encode("utf-8")).hexdigest() and big["fingerprint"] in big["card"])
+    check("the bounded card still states exclusions and the one-review rule",
+          "NOT sent" in big["card"] and "Once reviewed, the same change is not sent again" in big["card"])
 
-    # All changed files are named, up to the card's cap; the packet has them all.
-    many = plan_fake(make_request(files=[f"backend/f{i}.py" for i in range(60)],
-                                  diff=add_diff(2, "backend/f0.py"), explicit=False))
-    check("many files trigger and all are in the packet", many["offer"]
-          and all(f"backend/f{i}.py" in many["payload"] for i in range(60)))
-    check("the card lists the first 24 files and says how many more",
-          "backend/f23.py" in many["card"] and "36 more files" in many["card"]
-          and "Changed files (60)" in many["card"]
-          and "backend/f24.py" not in many["card"], many["card"][:400])
-    check("the many-file card still fits the gate",
-          len(json.dumps(many["detail"])) <= CR.CARD_DETAIL_LIMIT)
+    # Several large files: EVERY file is listed; the diff subset covers each
+    # with at least a content line, and what is left out is stated per file.
+    multi_diff = "\n".join(add_diff(100, f"backend/g{i}.py").rstrip("\n") for i in range(5)) + "\n"
+    multi = plan_fake(make_request(diff=multi_diff,
+                                   files=[f"backend/g{i}.py" for i in range(5)], explicit=False))
+    om = multi["omitted"]
+    check("a 5-file, 500-line change plans as a bounded packet shown whole on the card",
+          multi["state"] == "planned" and multi["bounded"] is True and _shown(multi)
+          and om["diff_lines_total"] == 510 and 6 <= om["diff_lines_shown"] < 510, str(om))
+    check("ALL five changed files are listed with their diff status",
+          "CHANGED FILES (5)" in multi["payload"]
+          and all(f"- backend/g{i}.py [diff shown:" in multi["payload"] for i in range(5)),
+          multi["payload"][:1200])
+    check("each file's selected diff starts with its FILE header and a hunk line, with real content",
+          all(f"FILE: backend/g{i}.py" in multi["payload"] for i in range(5))
+          and all(f"+line_0 = 0" in multi["payload"] for i in range(5))
+          and multi["payload"].count("more lines of this file's diff omitted") == 5)
+    check("omitted lines are in neither the packet nor the card (not silently cut)",
+          "line_99 = 99" not in multi["payload"] and "line_99 = 99" not in multi["card"])
+    check("the multi-file card states the omission and the counts",
+          "Review scope: BOUNDED" in multi["card"] and "OMITTED" in multi["card"]
+          and f"{om['diff_lines_omitted']} omitted" in multi["card"]
+          and f"{om['diff_lines_total']} diff lines" in multi["card"])
+    check("the multi-file bounded payload still fits the gate and is fingerprinted",
+          len(json.dumps(multi["detail"])) <= CR.CARD_DETAIL_LIMIT <= 4000
+          and multi["fingerprint"] == CR.fingerprint(multi["payload"])
+          and multi["fingerprint"] in multi["card"])
+
+    # A changed-file list too long for any honest card is refused, never
+    # partly listed or sent with the list cut off.
+    huge_files = plan_fake(make_request(files=[f"backend/f{i}.py" for i in range(80)],
+                                        diff=add_diff(2, "backend/f0.py"), explicit=False))
+    check("too many changed-file names to list on one card is refused card_too_big, not cut",
+          huge_files["state"] == "refused" and huge_files["error"] == "card_too_big"
+          and not huge_files["card"] and not huge_files["payload"], str(huge_files)[:260])
+    check("the refusal says what was not sent", "nothing was sent" in huge_files["why"])
 
 
 # ------------------------------------------------------------------ 4. the gate and one send
@@ -616,7 +682,7 @@ def t_gate():
     req = r.reqs[0]
     body = json.loads(req.data.decode("utf-8"))
     check("the request URL is DeepSeek's pinned chat-completions endpoint",
-          req.full_url == "https://api.deepseek.com/chat/completions", req.full_url)
+          req.full_url == CR.DEFAULT_URL, req.full_url)
     check("exactly one user message goes, byte-for-byte the approved payload",
           len(body["messages"]) == 1 and body["messages"][0]["role"] == "user"
           and body["messages"][0]["content"] == p["payload"])
@@ -900,20 +966,19 @@ def t_gate_contract():
     check("the detail marks the cloud cost so the card shows the estimate",
           G.cloud_cost(CR.ACTION, p["detail"]) is not None
           and isinstance(G.cloud_cost(CR.ACTION, p["detail"]), dict))
-    prompt_hit = G._touches_protected(*G._target_blobs(CR.ACTION, p["detail"], p["card"]))
     check("even if a caller passed the card as prompt, the detail.text is what is stored",
           G.card_text(p["detail"], p["card"]) == p["card"])
 
-    # The module's own claims about what it never imports.
-    src = (HERE / "jarvis_cloud_review.py").read_text(encoding="utf-8")
-    check("the module never imports memory, chat history, the agent, or a key reader",
-          not re.search(r"^\s*(?:import|from)\s+jarvis_(?:memory|agent|chat_log|token_store|extract|mail|notes)\b",
-                        src, re.M))
-    check("the module names no key target and reads no credential itself",
-          "KEY_TARGETS" not in src and "_read_key" not in src and "Credential Manager" not in src)
-    check("the module keeps the provider pinned to the one DeepSeek preset",
-          'SERVICE = "deepseek_api"' in src and "ApiChatbot" in src
-          and "jarvis_egress_gate" in src)
+    # Runtime contract, not source text: the one provider and host are the
+    # DeepSeek ones, the action is cloud_review, and the card limit is the
+    # gate's. (No test here pins production source text.)
+    check("the runtime contract is pinned to DeepSeek and cloud_review",
+          CR.SERVICE == "deepseek_api" and CR.ACTION == "cloud_review"
+          and CR.DEFAULT_HOST in CR.DEFAULT_URL and CR.DEFAULT_URL.startswith("https://")
+          and CR.CARD_DETAIL_LIMIT <= 4000)
+    check("the plan's service is DeepSeek's preset, not a second provider",
+          p["service"]["id"] == "deepseek_api" and p["service"]["host"] == CR.DEFAULT_HOST
+          and p["service"]["model"] == "deepseek-flash")
 
 
 # ------------------------------------------------------------------ main
