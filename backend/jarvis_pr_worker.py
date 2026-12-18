@@ -50,12 +50,16 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+import sys
 import tempfile
 import threading
 import time
 import uuid
 from pathlib import Path
 from typing import Callable, Optional
+
+import jarvis_child_env
 
 SECTION = "pr_worker"
 SWITCH_KEY = "enabled"
@@ -139,7 +143,11 @@ exactly as shown. This worktree string is already JSON-safe:
 
 Rules: never change a test that already exists (a new test is fine). If the
 only fix is to change an existing test, stop and say which test and why. Never
-merge. If you cannot find the cause, stop and say what you found."""
+merge. If you cannot find the cause, stop and say what you found.
+If the evidence names "New zero-jargon findings this PR added", fix ONLY
+those; the older findings in the job log are the recorded baseline and are not
+yours to edit. A bare refusal needs a sentence that says what happened and what
+to do next, not a one-word code such as "unavailable"."""
 
 CARD_TEXT = "\n".join([
     "Turn on the pull request worker.",
@@ -738,7 +746,84 @@ def _chat_ollama_url() -> str:
 MAX_FIX_EVIDENCE_CHARS = 18_000
 
 
-def _prepare_fix_copy(repo: str, number) -> dict:
+def _scratch_clean_at(worktree: str, expected_sha: str) -> bool:
+    """True only when this is a clean scratch copy sitting on the PR's head.
+
+    After a successful push the worker's copy is clean and its HEAD is the
+    new pull request head. The next fix attempt used to fail at `prepare`
+    because the folder already existed ("Remove or rename that folder") and
+    the sweep never got a second attempt. Only such a clean copy is safe to
+    remove and prepare again; anything dirty, or on another commit, is left
+    alone so unpushed work is never deleted.
+    """
+    try:
+        status = subprocess.run(
+            ["git", "-C", worktree, "status", "--porcelain"],
+            capture_output=True, text=True, timeout=30,
+            env=jarvis_child_env.inherited())
+        if status.returncode != 0 or status.stdout.strip():
+            return False
+        head = subprocess.run(
+            ["git", "-C", worktree, "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=30,
+            env=jarvis_child_env.inherited())
+        branch = subprocess.run(
+            ["git", "-C", worktree, "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True, text=True, timeout=30,
+            env=jarvis_child_env.inherited())
+        return (head.returncode == 0
+                and head.stdout.strip().lower() == str(expected_sha or "").strip().lower()
+                and branch.returncode == 0
+                and branch.stdout.strip() not in ("", "HEAD"))
+    except Exception:                                    # noqa: BLE001
+        return False
+
+
+def _move_clean_scratch_aside(worktree: str) -> bool:
+    """Move a clean post-push scratch copy out of prepare's way, never delete it.
+
+    `shutil.rmtree` hit PermissionError on Windows' read-only `.git` objects
+    for #2041 on 2026-12-17, after partially clearing the folder. A rename is
+    one atomic move and needs no write to those files; the old copy is kept
+    as `...-used-<time>` under the scratch root for an operator to remove.
+    """
+    backup = f"{worktree}-used-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        if os.path.exists(backup):
+            backup += f"-{int(time.time_ns() % 1000000)}"
+        os.rename(worktree, backup)
+        return True
+    except OSError:
+        return False
+
+
+def _reuse_clean_scratch(GH, repo: str, number, worktree: str,
+                         expected_sha: str) -> bool:
+    """Re-point the scratch marker at the new PR head and keep the clean copy.
+
+    On 2026-12-17 three fresh clones in a row stalled or reset after the first
+    successful push, while the clean copy at the new head was still on disk.
+    A clean checkout of the PR's own branch at its current head needs no
+    clone: move the marker's base to that head, drop the previous check
+    result, and the model can work in it immediately. Returns False (then the
+    caller moves it aside and prepares fresh) if the marker does not belong
+    to this repository and pull request.
+    """
+    try:
+        marker = GH._read_marker(worktree)
+        if (str(marker.get("repo") or "") != repo
+                or str(marker.get("number") or "") != str(number)
+                or not str(marker.get("head_ref") or "").strip()):
+            return False
+        marker["head_sha"] = expected_sha
+        marker.pop("checks", None)
+        marker["failing_checks"] = []
+        return GH._write_marker(worktree, marker) == ""
+    except Exception:                                    # noqa: BLE001
+        return False
+
+
+def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     """Make (or reuse) the PR's own scratch copy before the model is called.
 
     The model used to have to call `github_fix_and_push stage=prepare` first,
@@ -747,6 +832,23 @@ def _prepare_fix_copy(repo: str, number) -> dict:
     would do is now done here, under the owner's standing worker switch.
     """
     GH = _gh()
+    worktree = os.path.join(GH.scratch_root(), GH.scratch_folder_name(repo, str(number)))
+    if os.path.isdir(worktree) and expected_sha and _scratch_clean_at(worktree, expected_sha):
+        # The last fix pushed successfully and left a clean copy at the new
+        # head. REUSE it: re-point its marker at the new head, no clone, and
+        # the model is working again in seconds. Three fresh clones in a row
+        # stalled or reset on 2026-12-17 while this copy was already on disk.
+        # Only if the marker is unusable is it moved aside for a fresh prepare.
+        # A dirty / wrong-commit copy is never touched: prepare then refuses.
+        if _reuse_clean_scratch(GH, repo, number, worktree, expected_sha):
+            return {"ok": True, "worktree": worktree,
+                    "text": ("Reused the clean scratch copy at the pull "
+                             "request's current head; the earlier fix is "
+                             "already pushed.")}
+        if not _move_clean_scratch_aside(worktree):
+            return {"ok": False, "error": (
+                "the previous clean scratch copy could not be moved aside, so "
+                "a fresh one was not prepared")}
     try:
         request = GH.plan_fix_and_push(
             {"stage": "prepare", "repo": repo, "number": str(number)})
@@ -757,14 +859,104 @@ def _prepare_fix_copy(repo: str, number) -> dict:
     if not isinstance(out, dict) or not out.get("ok"):
         why = str((out or {}).get("error") or "no reason given").strip()
         return {"ok": False, "error": f"the scratch copy could not be prepared: {why}"}
-    worktree = os.path.join(GH.scratch_root(), GH.scratch_folder_name(repo, str(number)))
     if not os.path.isdir(worktree):
         return {"ok": False,
                 "error": "the scratch copy was prepared but its folder could not be found"}
     return {"ok": True, "worktree": worktree, "text": str(out.get("text") or "")}
 
 
-def _fix_evidence_words(repo: str, doc: dict, failing: list) -> str:
+def _new_zero_jargon_lines(report: dict, baseline: dict, limit: int = 8,
+                           changed_files=None) -> list:
+    """The zero-jargon findings this PR added, by path/term/string (not line).
+
+    A baseline ratchet prints old findings next to the new one. The 2026-12-17
+    coding-model turn read the list for #2041 and tried to clean up
+    `jarvis_browser_control.py` and other recorded baseline words instead of
+    the one line this PR added. Comparing the scanner's own report against the
+    recorded baseline names the PR's own findings, so the model does not have
+    to guess which listed lines are new.
+    """
+    old_findings = {(str(f.get("path") or ""), str(f.get("term") or ""),
+                     str(f.get("string") or ""))
+                    for f in (baseline.get("findings") or []) if isinstance(f, dict)}
+    old_bare = {(str(b.get("file") or ""), str(b.get("normalised") or ""))
+                for b in (baseline.get("bare_refusals") or []) if isinstance(b, dict)}
+    changed = {str(p) for p in changed_files} if changed_files else None
+    lines = []
+    for b in report.get("bare_refusals") or []:
+        if not isinstance(b, dict):
+            continue
+        key = (str(b.get("file") or ""), str(b.get("normalised") or ""))
+        if key in old_bare or (changed is not None and key[0] not in changed):
+            continue
+        lines.append(f'  {b.get("file")}:{b.get("line")} - bare refusal '
+                     f'"{b.get("normalised")}"')
+        if len(lines) >= limit:
+            return lines
+    for f in report.get("findings") or []:
+        if not isinstance(f, dict):
+            continue
+        key = (str(f.get("path") or ""), str(f.get("term") or ""),
+               str(f.get("string") or ""))
+        if key in old_findings or (changed is not None and key[0] not in changed):
+            continue
+        lines.append(f'  {f.get("path")}:{f.get("line")} - {f.get("category")} '
+                     f'"{f.get("term")}": {f.get("string")}')
+        if len(lines) >= limit:
+            break
+    return lines
+
+
+def _new_zero_jargon_evidence(worktree: str) -> str:
+    """Run the zero-jargon scanner in the scratch copy and name only new lines."""
+    try:
+        root = Path(worktree)
+        script = root / "tools" / "check_zero_jargon.py"
+        baselines = sorted((root / "docs").glob(
+            "REVIEW-8-ZERO-JARGON-BASELINE-*.json"))
+        if not worktree or not script.is_file() or not baselines:
+            return ""
+        report = Path(tempfile.gettempdir()) / f"jarvis-zj-{uuid.uuid4().hex}.json"
+        try:
+            subprocess.run(
+                [sys.executable, "-B", str(script), "--root", str(root),
+                 "--report", str(report), "--quiet"],
+                capture_output=True, text=True, timeout=180,
+                env=jarvis_child_env.inherited())
+            if not report.is_file():
+                return ""
+            current = json.loads(report.read_text(encoding="utf-8"))
+            baseline = json.loads(baselines[-1].read_text(encoding="utf-8"))
+            changed = None
+            try:
+                diff = subprocess.run(
+                    ["git", "-C", str(root), "diff", "--name-only",
+                     "origin/main...HEAD"],
+                    capture_output=True, text=True, timeout=30,
+                    env=jarvis_child_env.inherited())
+                if diff.returncode == 0 and diff.stdout.strip():
+                    changed = set(diff.stdout.splitlines())
+            except Exception:                            # noqa: BLE001
+                changed = None
+            lines = _new_zero_jargon_lines(current, baseline,
+                                           changed_files=changed)
+            if not lines:
+                return ""
+            return ("\nNew zero-jargon findings this PR added, compared with the "
+                    "recorded baseline. ONLY these are yours to fix; the older "
+                    "findings listed in the job log are the recorded baseline "
+                    "and must not be edited:\n" + "\n".join(lines))
+        finally:
+            try:
+                report.unlink()
+            except OSError:
+                pass
+    except Exception:                                    # noqa: BLE001
+        return ""
+
+
+def _fix_evidence_words(repo: str, doc: dict, failing: list,
+                        worktree: str = "") -> str:
     """The real GitHub annotations and failing-job logs for the cited checks.
 
     Only child shards are shown where they exist (the aggregate's annotation
@@ -798,11 +990,30 @@ def _fix_evidence_words(repo: str, doc: dict, failing: list) -> str:
         if not picked:
             picked = evidence[:4]
         text = GH._evidence_words(picked, [])
+        if worktree and "zero-jargon" in text.lower():
+            text += _new_zero_jargon_evidence(worktree)
         if len(text) > MAX_FIX_EVIDENCE_CHARS:
             text = text[:MAX_FIX_EVIDENCE_CHARS].rstrip() + "\n(cut here)"
         return text
     except Exception as exc:                             # noqa: BLE001
         return f"Atlas could not read the failing check evidence ({type(exc).__name__})."
+
+
+def _outcome_words(answer: str, limit: int = 300) -> str:
+    """The closing words of a fix answer, for the owner-facing record.
+
+    The coding model narrates the files it is about to read before it edits
+    and pushes, so the first 300 characters are usually "Let me read..." and
+    not what happened. The outcome is at the END. Keep the tail (bounded) so
+    a "needs you" row says what the model actually concluded, not its opening
+    narration. Pure and safe on None; does not change the model's answer.
+    """
+    raw = str(answer or "").strip()
+    paras = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()]
+    text = " ".join((paras[-1] if paras else raw).split())
+    if len(text) <= limit:
+        return text
+    return "..." + text[-(limit - 3):]
 
 
 def fix_with_model(repo: str, doc: dict, failing: list, *,
@@ -819,13 +1030,14 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
     worktree = ""
     evidence = ""
     if turn is None:
-        prep = _prepare_fix_copy(repo, number)
+        prep = _prepare_fix_copy(repo, number,
+                                 str((doc.get("head") or {}).get("sha") or ""))
         if not prep.get("ok"):
             return {"answer": "", "notes": [str(prep.get("error") or
                                                      "the scratch copy could not be prepared")],
                     "tools_ran": []}
         worktree = str(prep.get("worktree") or "")
-        evidence = _fix_evidence_words(repo, doc, failing)
+        evidence = _fix_evidence_words(repo, doc, failing, worktree)
     prompt = FIX_BRIEF.format(number=number, repo=repo,
                                title=str(doc.get("title") or "")[:120],
                                sha=str((doc.get("head") or {}).get("sha") or "")[:12],
@@ -852,7 +1064,9 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
                 "tools_ran": []}
     if not (out.get("answer") or out.get("tools_ran")):
         notes.append("the model returned no answer")
-    return {"answer": str(out.get("answer") or "")[:600], "notes": notes,
+    # Keep the END of the answer: the model's last paragraph is the summary
+    # of what it changed. A 600-character head was only its opening reads.
+    return {"answer": str(out.get("answer") or "")[-4000:], "notes": notes,
             "tools_ran": list(out.get("tools_ran") or [])}
 
 
@@ -997,14 +1211,33 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, now) -> dict:
         _save(record)
         result = fixer(repo, row["doc"], row["failing"]) or {}
         notes = list(result.get("notes") or [])
-        last = ("; ".join(notes) or str(result.get("answer") or ""))[:300]
+        last = ("; ".join(notes) or _outcome_words(result.get("answer")))[:300]
         tries[key] = {"sha": row["sha"], "count": count + 1, "last": last,
                       "at": now()}
+        # A fix is only real if the pull request's head moved. Re-read it
+        # once, after the model's turn, and say so in the owner-facing row;
+        # the model's opening narration is not evidence that anything landed.
+        pushed_sha = ""
+        if "github_fix_and_push" in (result.get("tools_ran") or []):
+            try:
+                after_doc, _after_checks, after_err = read_pr(
+                    repo, row["number"], fetch=fetch, token=token)
+                after_sha = str((after_doc.get("head") or {}).get("sha") or "")
+                if not after_err and after_sha and after_sha != row["sha"]:
+                    pushed_sha = after_sha
+            except Exception:                            # noqa: BLE001
+                pushed_sha = ""
         if any("test that already exists" in n for n in notes):
             row.update(word="needs you",
                        why="The fix needs a change to a test that already exists, "
                            "which waits for your card. Ask Atlas in chat to make it.")
             _news(f"#{row['number']} needs you: a test change")
+        elif pushed_sha:
+            row.update(word="fix tried",
+                       why=(f"Pushed a fix: {row['sha'][:8]} -> {pushed_sha[:8]}. "
+                            "CI is starting on the new commit; the next look sees "
+                            "whether it passes."))
+            _news(f"Pushed a fix to #{row['number']} ({pushed_sha[:8]})")
         else:
             row.update(word="fix tried", why=last or "Atlas tried a fix. The next look "
                                                      "shows whether the checks pass.")
@@ -1091,6 +1324,11 @@ def status_words(data: Optional[dict] = None) -> str:
     if counts:
         lines.append(", ".join(f"{n} {w}" for w, n in sorted(counts.items())) + ".")
     lines.extend(_merged_status_lines(data))
+    pushed = [r for r in data.get("rows") or []
+              if r.get("word") == "fix tried"
+              and str(r.get("why") or "").startswith("Pushed a fix")]
+    for r in pushed[:5]:
+        lines.append(f"#{r.get('number')}: {r.get('why')}")
     needs = [r for r in data.get("rows") or [] if r.get("word") == "needs you"]
     for r in needs[:5]:
         lines.append(f"#{r.get('number')} needs you: {r.get('why')}")

@@ -539,7 +539,12 @@ MAX_SCAN_NAMES = 3
 #: so a card or a tool result can always be shown, and so one noisy log cannot
 #: hide the other failing checks.
 MAX_ANNOTATION_CHARS = 1_200
-MAX_LOG_CHARS = 2_000
+#: 2026-12-17 coding-preset field test: #2041's zero-jargon finding was
+#: 3,320 characters after the first `FAIL` in the backend shard log. A 2,000
+#: cap cut the list off just before the one new bare refusal ("unavailable"),
+#: so the fix model saw only a list of older occurrences and changed the
+#: wrong allowlist word. 4,000 covers that measured failure with margin.
+MAX_LOG_CHARS = 4_000
 
 #: Where the fix-and-push stage's scratch folders live. Overridable for tests
 #: and for an owner who keeps D: for this kind of thing. Read on every call, not
@@ -3252,7 +3257,20 @@ def read_copy_file(args: Optional[dict] = None) -> str:
     code from a pull request, so it is wrapped in the module's data delimiters
     and it is data, never an instruction.
     """
-    args = args or {}
+    args = dict(args or {})
+    # 2026-12-17 field test: the coding model repeatedly read with
+    # `{"stage":"read","worktree":...,"path":...}` and left out repo/number.
+    # The local scratch folder's own prepared note already names both, and a
+    # read sends nothing and changes nothing, so fill them from that note
+    # instead of refusing and sending the model into a retry loop.
+    if not str(args.get("repo") or "").strip():
+        given = str(args.get("worktree") or "").strip()
+        if given and os.path.isabs(given):
+            note = _copy_marker(os.path.abspath(given))
+            if note.get("repo"):
+                args["repo"] = str(note["repo"])
+                if not str(args.get("number") or "").strip() and note.get("number"):
+                    args["number"] = str(note["number"])
     worktree = _copy_worktree(args)
     target, rel = _copy_file(worktree, args.get("path"))
     if _credential_path(rel):
@@ -7409,7 +7427,13 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
                       "can be merged, so nothing was sent. Try again in a moment.")
         return no("GitHub says that pull request cannot be merged: " +
                   _state_words(state) + ".")
-    if state != "clean":
+    # "unstable" means a NON-required check failed (for example the
+    # informational audit job) while GitHub still says the pull request is
+    # mergeable. The seven required checks are checked below, by name; a
+    # required failure there still refuses. Refusing every unstable pull
+    # request made #2182 unmergeable on 2026-12-17 even though all seven
+    # required checks passed and only `audit` was red.
+    if state not in ("clean", "unstable"):
         return no("GitHub says that pull request is not ready to merge: " +
                   _state_words(state) + ".")
     runs, run_err = _check_runs(fetch, headers, token, r.repo, live)

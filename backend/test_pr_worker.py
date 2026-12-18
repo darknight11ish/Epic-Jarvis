@@ -343,6 +343,161 @@ def t_test_change_becomes_needs_you():
     check("... and tells the owner", any("needs you" in n for n in W.take_news()))
 
 
+def t_a_pushed_fix_is_reported_and_announced():
+    """2026-12-17 coding-preset field test: #2041's head moved from
+    28d9a3a3 to 1bc3064d while the row still said only "fix tried" with the
+    model's opening narration. A moved head is the proof a fix was pushed,
+    and the owner should be told that instead of "Let me read..."."""
+    fresh_state()
+    name = GH.REQUIRED_CHECKS[1]
+    gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
+
+    def fixer(repo, doc, failing):
+        gh.prs[4] = pr(4, head={"sha": sha(0xABC)})
+        gh.runs[0xABC] = green_runs(0xABC, fail=(name,))
+        return {"answer": "Let me read the failing test first. " * 80
+                          + "\n\nI changed the allowlist and pushed commit abc.",
+                "tools_ran": ["github_fix_and_push"], "notes": []}
+
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": True}, fixer=fixer)
+    row = out["rows"][0]
+    check("a fix whose head moved is recorded as a pushed fix",
+          row["word"] == "fix tried" and "Pushed a fix" in row["why"]
+          and sha(0xABC)[:8] in row["why"], row["why"])
+    check("... and it does not claim the checks passed yet",
+          "next look" in row["why"], row["why"])
+    news = W.take_news()
+    check("... and the push is one inbox news line",
+          any("Pushed a fix to #4" in n and sha(0xABC)[:8] in n
+              for n in news), str(news))
+
+
+def t_a_fix_summary_keeps_the_closing_words():
+    """The owner saw the model's opening "I need to analyze..." in the
+    record. The closing words are the outcome, so keep the tail, bounded."""
+    full = "Let me read the failing test first. " * 80 + \
+        "\n\nI changed tools/zero-jargon-allow.txt and pushed commit 1bc3064d."
+    got = W._outcome_words(full)
+    check("the recorded fix summary keeps the closing words, not the opening",
+          "pushed commit 1bc3064d" in got and "Let me read" not in got, got)
+    check("... and stays bounded to 300 characters", len(got) <= 300, str(len(got)))
+
+
+def t_a_clean_scratch_at_the_pr_head_can_be_reused_after_a_push():
+    """2026-12-17: after the coding model pushed 1bc3064d, the next sweep
+    could not prepare #2041 because the scratch folder already existed.
+    A clean copy sitting on the PR head is safe to clear and prepare again;
+    a dirty copy, or one on another commit, is never touched."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="jarvis-pr-scratch-") as folder:
+        def git(*args):
+            return subprocess.run(["git", "-C", folder, *args],
+                                  capture_output=True, text=True, timeout=30)
+        git("init", "-q")
+        git("config", "user.email", "test@example.invalid")
+        git("config", "user.name", "Test")
+        (Path(folder) / "a.txt").write_text("one\n", encoding="utf-8")
+        git("add", "a.txt")
+        git("commit", "-qm", "one")
+        head = git("rev-parse", "HEAD").stdout.strip()
+        check("a clean copy on the PR head is safe to clear for a new prepare",
+              W._scratch_clean_at(folder, head) is True)
+        check("... not if the caller has a different PR head",
+              W._scratch_clean_at(folder, "f" * 40) is False)
+        (Path(folder) / "a.txt").write_text("edited but not committed\n",
+                                            encoding="utf-8")
+        check("... and never when the copy has uncommitted work",
+              W._scratch_clean_at(folder, head) is False)
+    # Clearing must not use rmtree: on Windows the read-only .git objects made
+    # that fail half-way. Moving the folder aside leaves the old copy intact.
+    with tempfile.TemporaryDirectory(prefix="jarvis-pr-scratch-move-") as parent:
+        src = Path(parent) / "scratch"
+        src.mkdir()
+        (src / "read-only.txt").write_text("x", encoding="utf-8")
+        check("a clean scratch copy is moved aside, leaving the old copy",
+              W._move_clean_scratch_aside(str(src)) is True
+              and not src.exists()
+              and len(list(Path(parent).glob("scratch-used-*"))) == 1)
+
+
+def t_a_clean_scratch_at_head_is_reused_by_repointing_its_marker():
+    """2026-12-17: three fresh clones stalled or reset after the push. The
+    clean copy already at the new head is reused instead: its marker's base
+    becomes that head and the old check result is dropped."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="jarvis-pr-reuse-") as folder:
+        git_dir = Path(folder) / ".git"
+        git_dir.mkdir()
+        marker_path = git_dir / "jarvis-fix-pr.json"
+        marker_path.write_text(json.dumps({
+            "repo": REPO, "number": "2041", "head_ref": "feature/x",
+            "head_sha": "a" * 40, "checks": {"head": "b" * 40, "verdict": "pass"},
+            "failing_checks": [{"name": "old"}]}), encoding="utf-8")
+
+        class MarkerGH:
+            @staticmethod
+            def _read_marker(worktree):
+                return json.loads((Path(worktree) / ".git" /
+                                   "jarvis-fix-pr.json").read_text(encoding="utf-8"))
+
+            @staticmethod
+            def _write_marker(worktree, doc):
+                (Path(worktree) / ".git" / "jarvis-fix-pr.json").write_text(
+                    json.dumps(doc), encoding="utf-8")
+                return ""
+
+        new_head = "c" * 40
+        check("the clean at-head copy is reused",
+              W._reuse_clean_scratch(MarkerGH, REPO, 2041, folder, new_head) is True)
+        after = json.loads(marker_path.read_text(encoding="utf-8"))
+        check("... with its base moved to the PR's current head",
+              after.get("head_sha") == new_head, after)
+        check("... and the previous check result no longer carried",
+              "checks" not in after and after.get("failing_checks") == [], after)
+        check("... but a marker for another pull request is not reused",
+              W._reuse_clean_scratch(MarkerGH, REPO, 999, folder, new_head) is False)
+
+
+def t_new_zero_jargon_findings_are_named_without_the_old_baseline():
+    """The 2026-12-17 coding turn thought it had to clean old baseline words
+    in jarvis_browser_control.py. Only the PR's own new findings are named."""
+    baseline = {
+        "findings": [
+            {"path": "backend/jarvis_browser_control.py", "term": "config key",
+             "string": "bind_tab needs the tab's own id"},
+            {"path": "backend/jarvis_chat_log.py", "term": "config key",
+             "string": '{"keep_days": 0|30|90|365}'}],
+        "bare_refusals": [
+            {"file": "backend/jarvis_backup.py", "normalised": "not found"}]}
+    current = {
+        "findings": [
+            {"path": "backend/jarvis_browser_control.py", "term": "config key",
+             "string": "bind_tab needs the tab's own id"},
+            {"path": "backend/jarvis_chat_log.py", "term": "config key",
+             "string": '{"keep_days": 0|30|90|365} or {"undo_minutes": 0|10|60}'},
+            {"path": "backend/jarvis_study_notes.py", "term": "config key",
+             "string": "chunk_id"}],
+        "bare_refusals": [
+            {"file": "backend/jarvis_backup.py", "normalised": "not found"},
+            {"file": "backend/jarvis_chat_log.py", "line": 4471,
+             "normalised": "unavailable"}]}
+    lines = W._new_zero_jargon_lines(
+        current, baseline, changed_files={"backend/jarvis_chat_log.py"})
+    text = "\n".join(lines)
+    check("the PR's new bare refusal is named",
+          'backend/jarvis_chat_log.py:4471 - bare refusal "unavailable"' in text,
+          text)
+    check("the PR's new config-key wording is named",
+          "undo_minutes" in text, text)
+    check("... but the older baseline findings are not",
+          "jarvis_browser_control.py" not in text
+          and "jarvis_backup.py" not in text, text)
+    check("... and a new-looking word in a file this PR did not change is not",
+          "jarvis_study_notes.py" not in text, text)
+
+
 def t_no_token_reads_nothing():
     fresh_state()
     gh = FakeGitHub([pr(1)])
@@ -547,6 +702,14 @@ def t_status_words():
         "last_merged": [{"number": 10, "title": "Fix X"}]})
     check("... and being off still says what it merged before",
           "off" in off_after and "merged 1 pull request" in off_after, off_after)
+    pushed = W.status_words({
+        "enabled": True, "running": False, "finished_at": 1797550688.0,
+        "counts": {"fix tried": 1},
+        "rows": [{"number": 2041, "word": "fix tried",
+                  "why": "Pushed a fix: 28d9a3a3 -> 1bc3064d. "
+                         "CI is starting on the new commit."}]})
+    check("a pushed fix is named in the status, not only counted",
+          "#2041" in pushed and "Pushed a fix" in pushed, pushed)
 
 
 def t_merged_history_survives_the_next_look():
