@@ -332,10 +332,10 @@ _DECORATORS = [d.id for d in (_RUN.decorator_list if _RUN else [])
                if isinstance(d, ast.Name)]
 check("run_local_turn is wrapped with the work-source decorator",
       "_with_work_source" in _DECORATORS, _DECORATORS)
-check("the tool loop calls _note_work_task before the gate and each 'Using ...'",
-      len(_calls(AG_TREE, "_note_work_task")) >= 3,
+check("the tool loop calls _note_work_task before each 'Using ...' announce",
+      len(_calls(AG_TREE, "_note_work_task")) >= 2,
       len(_calls(AG_TREE, "_note_work_task")))
-check("... in both the gated dispatch and the web-search path",
+check("... in both the main dispatch and the web-search path",
       _calls_within(AG_TREE, "_one_call", "_note_work_task")
       and _calls_within(AG_TREE, "_web_search_call", "_note_work_task"))
 
@@ -378,10 +378,12 @@ E.set_activity("idle")
 
 # ------------------------------------- while an approval card waits (2026-12-18) --
 
-# A GitHub write raises a card before it runs. The floating box should still
-# name the work and the phone conversation it came from beside the card, not
-# fall back to only "Waiting for your OK: ...". A waiting card with NO known
-# task or source stays exactly as it was (one card item, no generic line).
+# A GitHub write raises a card before it runs. While it waits, the list keeps
+# its old shape: the card's own safe title, and no separate generic line. The
+# task label is only set when the tool is actually about to run (before its
+# "Using ..." announce), so nothing is written or imported at the card stage.
+# The HUD's own "Working now" strip still carries the source from begin_work
+# and the server's scrubbed detail ("Waiting for your OK: ...").
 import types  # noqa: E402
 
 gate = types.ModuleType("jarvis_gate")
@@ -400,15 +402,14 @@ try:
     E.set_work_task("GitHub: merging pull request #2191")
     E.set_activity("working", "Waiting for your OK: Atlas wants to merge PR #2191")
     got = [i for i in TC.now_items() if i.get("kind") in ("answer", "approval")]
-    answer = [i for i in got if i["kind"] == "answer"]
     approval = [i for i in got if i["kind"] == "approval"]
-    check("while a card waits, the card is listed and so is the real task",
-          len(approval) == 1 and len(answer) == 1
-          and answer[0]["title"] == "GitHub: merging pull request #2191"
-          and answer[0].get("conversation_id") == "conv-phone-00000001"
-          and answer[0].get("device") == "phone", got)
-    check("... and the card title itself is the gate's safe title",
+    check("while a card waits it is the one item - no generic line beside it",
+          len(got) == 1 and approval, got)
+    check("... and its title is the gate's safe title",
           approval and "Atlas wants to merge PR #2191" in approval[0]["title"], approval)
+    check("... and the waiting card carries no conversation source of its own",
+          approval and "conversation_id" not in approval[0]
+          and "device" not in approval[0], approval)
 
     # A tool that has run 3 s or more belongs to the turn too: its "Running:
     # ..." item can lead back to the conversation. A download beside it does

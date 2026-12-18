@@ -758,14 +758,7 @@ def _turn_items() -> list:
     source = _busy_source()
     try:
         if _gate_if_loaded() is not None and _pending_ids():
-            # _card_items says what the waiting card is for. Without a task or
-            # a source, do not add a generic "Thinking about your message"
-            # beside it (the 2026-12-11 behaviour). With a real task or a
-            # phone conversation, keep this item: while a GitHub card waits,
-            # the floating box should still say which work and offer the way
-            # back to the conversation that asked for it.
-            if not task and not source:
-                return []
+            return []        # _card_items says what it is waiting for
     except Exception:
         pass
     # 2026-12-18: the real task label and whose turn it is, when the PC knows

@@ -44015,12 +44015,13 @@ conversation** button. That button invokes the existing
 cleans the id, focuses a window already showing the chat, and obeys App
 lock); the progress box's capability grants it through the one-command
 `progress-box-open` set and nothing broader. Its window grew from 120 to 148
-px so two items with that button fit. While a GitHub card waits, the box
-lists the card (the gate's own title) **and** the turn's task/conversation
-item beside it, so the real work and the way back to the phone conversation
-are still there; a turn's multi-step plan task and its long-running tool item
-carry the same `conversation_id`/`device`, while a job, benchmark, preset load
-or download running beside the turn does not.
+px so two items with that button fit. While an approval card waits, the box
+lists the card's own safe title as before (the task label is set when a tool
+is about to run, just before its "Using ..." announce); the HUD's own strip
+still shows the turn's source and the scrubbed "Waiting for your OK: ..."
+detail. A turn's multi-step plan task and its long-running tool item carry the
+same `conversation_id`/`device`, while a job, benchmark, preset load or
+download running beside the turn does not.
 
 **Android.** No change is required: the phone is the conversation the work
 came from, its existing parser reads `state` and `detail` and ignores the new

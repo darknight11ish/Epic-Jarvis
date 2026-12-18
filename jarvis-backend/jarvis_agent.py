@@ -25733,14 +25733,6 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
-    # Name the work on the activity line BEFORE the gate (2026-12-18): while
-    # an approval card for a GitHub action waits, the HUD's "Working now"
-    # strip and the floating box already say what the card is for
-    # ("GitHub: merging pull request #2191") and which phone conversation
-    # asked for it, so the conversation can be opened from either one. Fixed
-    # phrases only (see jarvis_task_control.tool_task); the call before the
-    # announce below repeats it with the prepared arguments.
-    _note_work_task(name, args)
     # A tool from a plug-in program (jarvis_mcp.py): its own gate action,
     # and it runs only on a person's yes, whatever the tier says.
     outside_program = getattr(tool, "outside_program", False) is True
