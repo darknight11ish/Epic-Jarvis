@@ -15357,6 +15357,16 @@ def looks_multi_step(question) -> bool:
         return True
     return actions >= 1 and _MULTI_LINK_RX.search(text) is not None
 
+#: A spoken sum (2026-12-13): a number - digits or words - then an operator
+#: word, then a number. "what times does it open" has no number before
+#: "times", so it stays out.
+_SPOKEN_NUMBER = (r"(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten|"
+                  r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
+                  r"nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
+                  r"hundred|thousand|million|point\s+\w+)")
+SPOKEN_SUM_HINT = (r"\b" + _SPOKEN_NUMBER + r"\s+(?:times|plus|minus|divided\s+by|multiplied\s+by|"
+                   r"over|to\s+the\s+power\s+of)\s+" + _SPOKEN_NUMBER)
+
 #: What each tool is ABOUT, as regular expressions matched against the owner's
 #: newest question. Written from the tool descriptions and the tool-eval cases,
 #: frozen before the holdout check, and deliberately deterministic: no model,
@@ -15366,10 +15376,17 @@ def looks_multi_step(question) -> bool:
 TOOL_HINTS = {
     "calculator": (r"\bcalculat", r"\barithmetic\b", r"\bpercent", r"\bmaths?\b", r"\btip\b",
                    r"\bdivid", r"\bmultipl", r"\bsum\b", r"\baverage\b", r"\bconvert\b",
-                   r"how much is", r"\d+\s*%"),
+                   r"how much is", r"\d+\s*%",
+                   # SPOKEN sums (2026-12-13, the Atlas Live tool review): speech
+                   # to text writes "eighteen times four point five plus twelve"
+                   # with words, so none of the patterns above saw it. A number,
+                   # in digits or words, next to an operator word is a sum.
+                   SPOKEN_SUM_HINT),
     "memory_search": (r"\bremember", r"\bmemor(y|ies)\b", r"\bmention", r"did i (say|tell)",
                       r"\bfacts?\b", r"\blearn(t|ed)\b", r"\bbirthday\b", r"\bsister\b",
-                      r"\bdog\b", r"\bfavou?rite\b", r"\bpreference\b", r"\bagain\b"),
+                      r"\bdog\b", r"\bfavou?rite\b", r"\bpreference\b", r"\bagain\b",
+                      # Spoken (2026-12-13): "do you know what car I drive?"
+                      r"\bdo\s+you\s+(?:know|recall)\b[\s\S]{0,40}\b(?:i|my|me)\b"),
     "file_read": (r"\bfile\b", r"\.txt\b", r"\bpath\b", r"\bdocument\b", r"\breadme\b",
                   r"\bfolder\b"),
     # The read half of taking over dev work (2026-11-09): one file of code,
@@ -15386,7 +15403,12 @@ TOOL_HINTS = {
     "control_computer": (r"\bclick\b", r"\btype\b", r"\bwindow\b", r"\bnotepad\b",
                          r"\bpaint\b", r"\bbutton\b", r"\bsave\b", r"\bkeyboard\b",
                          r"on-screen"),
-    "control_phone": (r"\bphone\b", r"\bandroid\b", r"\btap\b", r"\bswipe\b",
+    # The open-and-play line (2026-12-13) is the owner's own example for Live:
+    # "open YouTube Music and play The Weeknd" named no phone word, so Live
+    # was shown no phone tool for it.
+    "control_phone": (r"\bopen\b[\s\S]{1,40}\band\s+(?:play|search|find|look\s+up)\b",
+                      r"\bplay\b[\s\S]{1,60}\b(?:on|in)\s+(?:youtube|spotify|my\s+phone)\b",
+                      r"\bphone\b", r"\bandroid\b", r"\btap\b", r"\bswipe\b",
                       r"\bscreenshot\b"),
     # The Android app builder's way in (DEF-068, 2026-11-14). `android` alone is
     # already on control_phone, so the words that narrow this one are the words
@@ -15425,8 +15447,13 @@ TOOL_HINTS = {
                           r"\bfile\b[\s\S]{0,20}\bbug\b", r"\bnew issue\b"),
     "github_rerun_workflow": (r"\bgithub\b", r"\bre-?run\b", r"\bworkflow\b",
                               r"\bci\b", r"\bagain\b"),
-    "github_create_repo": (r"\bgithub\b", r"\brepos?(?:itory|itories)?\b",
-                           r"\bcreate\b", r"\bmake\b", r"\bnew\b", r"\bproject\b"),
+    # NARROWED 2026-12-13 (the Live end-to-end run of every voice tool): bare
+    # "make", "new", "create" and "project" summoned the repository maker to
+    # "make your voice faster", "add bought new tires to today's note" and
+    # "add buy soil to the garden project" - in Live it was the ONLY tool
+    # shown for the first. A new repository is still reached by "github" or
+    # "repo"/"repository", which every way of asking for one says.
+    "github_create_repo": (r"\bgithub\b", r"\brepos?(?:itory|itories)?\b"),
     # The wave-16 GitHub writes and the read-only PR cockpit (2026-11-10):
     # their own words so `tool_diet` can tell them apart. Every one keeps
     # `github`, because that word alone must not summon all ten to every
@@ -15470,13 +15497,20 @@ TOOL_HINTS = {
                            r"\b(?:issue|github)\b.*\b(?:closed?|reopened?)\b"),
     "web_search": (r"\bweb\b", r"\binternet\b", r"\bonline\b", r"\blatest\b", r"\bnews\b",
                    r"\bcurrent\b", r"\bweather\b", r"\bforecast\b", r"\brain\b", r"who is",
-                   r"\bgoogle\b"),
+                   r"\bgoogle\b",
+                   # Spoken (2026-12-13): "look up when the store closes".
+                   r"\blook\s+(?:it\s+|that\s+|this\s+)?up\b",
+                   r"\bsearch\s+for\b"),
     "read_web_page": (r"web ?page", r"\burl\b", r"https?://", r"\blink\b", r"\barticle\b"),
     "read_web_pages": (r"web ?pages", r"look into", r"research", r"\barticles\b"),
-    "calendar_read": (r"\bcalendar\b", r"\bschedule\b", r"\bmeeting\b", r"\bappointment\b",
+    # `meetings?`/`appointments?` (2026-12-13): the plural "any meetings this
+    # afternoon?" matched nothing, so a spoken calendar question got no calendar.
+    "calendar_read": (r"\bcalendar\b", r"\bschedule\b", r"\bmeetings?\b", r"\bappointments?\b",
                       r"\bfree\b", r"\bbusy\b", r"this week", r"\btomorrow\b",
                       r"\bfriday\b", r"\bevents?\b"),
-    "email_check": (r"\bemail\b", r"\bmail\b", r"\binbox\b", r"\bunread\b", r"\bmessages?\b",
+    # 2026-12-13, the Live end-to-end run: "do I have any new emails?" - the
+    # plural - matched no email word, so Live was shown no way to read mail.
+    "email_check": (r"\bemails?\b", r"\bmails?\b", r"\binbox\b", r"\bunread\b", r"\bmessages?\b",
                     r"\brepl(y|ies)\b", r"\breceived\b", r"written back", r"heard back"),
     "send_email": (r"\bemail\s+(?:\w+@|her|him|them|me|the)\b", r"\bsend\b.*\bemail\b",
                    r"\bemail\b.*\bto\b", r"\bmail\s+(?:her|him|them|me)\b", r"thank-you",
@@ -15498,7 +15532,10 @@ TOOL_HINTS = {
     # matched here, because email_check and the notes tools already own that
     # word and this tool SENDS.
     "send_text_message": (r"\btext\b", r"\btexts?\b.*\b(her|him|them|mum|mom|dad|"
-                          r"wife|husband|friend|contact)\b", r"\bsms\b"),
+                          r"wife|husband|friend|contact)\b", r"\bsms\b",
+                          # Spoken (2026-12-13): "send a message to mom saying ..."
+                          r"\bsend\s+(?:a\s+)?message\s+to\b",
+                          r"\bmessage\s+\w+\s+(?:that|saying)\b"),
     # Writing a message in Slack or a phone app (2026-12-10). "slack" is the
     # word the owner uses; a bare "message" is not matched (email and notes
     # own it, and this tool sends).
@@ -15536,6 +15573,9 @@ TOOL_HINTS = {
                             r"\brestrict", r"\bunrestrict", r"\brestriction",
                             r"\bfolder[- ]level\b",
                             r"\bstop jarvis\b",
+                            # Spoken (2026-12-13): "don't ever touch my taxes folder".
+                            r"\b(?:don.?t|do\s+not|never)\s+(?:ever\s+)?(?:touch|open|"
+                            r"read|go\s+(?:in|into))\b",
                             r"\bjarvis (?:may|must|should|can) not\b",
                             r"\blet jarvis\b.*\bagain\b",
                             r"\b(?:is|are) (?:jarvis|you) (?:blocked|restricted|"
@@ -15545,7 +15585,10 @@ TOOL_HINTS = {
                             r"blocked)\b"),
     "my_spending": (r"\bspending\b", r"\bspend\b", r"\bbank\b", r"\bbills?\b", r"\bmoney\b",
                     r"\btransactions?\b", r"\bexpenses?\b"),
-    "retirement_whatif": (r"\bretirement\b", r"\bpension\b", r"\bretire\b", r"what-if"),
+    "retirement_whatif": (r"\bretirement\b", r"\bpension\b", r"\bretire\b", r"what-if",
+                          # Spoken (2026-12-13): "if I save five hundred a month
+                          # from age thirty five, what do I have at sixty five?"
+                          r"\bsave\b[\s\S]{0,40}\ba\s+(?:month|year)\b"),
     "home_read": (r"\bhome\b", r"\blights?\b", r"\blamp\b", r"\bliving room\b",
                   r"\bdoor\b", r"\blocked\b", r"\bthermostat\b",
                   r"\bsensor\b", r"\bgarage\b", r"\bkitchen\b", r"\bhall\b", r"\bstate\b"),
@@ -15553,7 +15596,9 @@ TOOL_HINTS = {
                      r"\bbrightness\b", r"\bunlock\b", r"\block\b",
                      r"\bset\b.*\b(bedroom|light|lamp|brightness)\b"),
     "append_logseq_journal": (r"\blogseq\b", r"\bjournal\b"),
-    "append_obsidian_daily": (r"\bobsidian\b", r"\bdaily note\b"),
+    # 2026-12-13, the Live end-to-end run of every voice tool: "add bought new tires to today's note" was shown no way to add it.
+    "append_obsidian_daily": (r"\btoday'?s note\b", r"\bnote for today\b",
+                              r"\bobsidian\b", r"\bdaily note\b"),
     "create_joplin_note": (r"\bjoplin\b",),
     # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29; the
     # owner's ruling of 21:45 chose THREE). Plain words, so the notes tools
@@ -15575,8 +15620,13 @@ TOOL_HINTS = {
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),
     "todo_add": (r"\bto-?do\b", r"\btask\b", r"\bchecklist\b", r"\badd\b.*\blist\b"),
-    "todo_done": (r"mark done", r"\bcomplete", r"\bfinished\b", r"tick off", r"marked done"),
-    "coming_up": (r"coming up", r"what'?s next", r"my timers", r"my alarms", r"my reminders",
+    "todo_done": (r"mark done", r"\bcomplete", r"\bfinished\b", r"tick off", r"marked done",
+                  # 2026-12-13 (Atlas Live tool review): the spoken "mark buy
+                  # batteries as done" was offered no to-do tool.
+                  r"\bmark\b[\s\S]{1,50}\bas\s+(?:done|complete|finished)\b"),
+    # 2026-12-13, the Live end-to-end run of every voice tool: "what timers do I have?" was shown no tool at all.
+    "coming_up": (r"\b(?:what|which|any)\s+(?:timers|alarms|reminders)\b", r"\b(?:timers|alarms|reminders)\s+(?:do|have)\s+i\b",
+                  r"coming up", r"what'?s next", r"my timers", r"my alarms", r"my reminders",
                   r"to-?do list"),
     # Cancelling a scheduled thing (2026-11-24). Narrow on purpose, like every
     # hint here: "cancel" itself, "never mind" (the way this is said out loud
@@ -15613,7 +15663,9 @@ TOOL_HINTS = {
                       r"\blog\b.*\bgoal\b"),
     "goal_done": (r"\bgoal\b.*\b(?:done|finished|complete|reached)\b",
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
-    "change_setting": (r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
+    "change_setting": (r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
+                       r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
                        r"\bturn\b.*\b(?:on|off)\b"),
     # The standing cloud-escalation switch (2026-11-06): the one chat door to a
     # PRESETS row. "escalat" is the card's own word and "cloud" is the owner's;
@@ -15636,7 +15688,9 @@ TOOL_HINTS = {
     # pulled this settings tool in on "is the" + "on". A feature question ends
     # on the on/off ("is the prompt coach on?"), which is what this asks for;
     # the pronoun forms are separate alternatives and keep matching anywhere.
-    "feature_guide": (r"\bfeatures?\b", r"\bexplain\b", r"prompt coach",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "how does hands-free mode work?" was shown only the calendar.
+    "feature_guide": (r"\bhow does\b[\s\S]{1,40}\bwork\b",
+                      r"\bfeatures?\b", r"\bexplain\b", r"prompt coach",
                       r"what does .* do\b", r"how do i (?:turn|switch|enable|disable)",
                       r"\bis the .{1,40} (?:on|off)(?:\s+right now)?\s*[?.!]?\s*$",
                       r"\bis (?:it|that|this) (?:on|off)\b"),
@@ -15667,7 +15721,9 @@ TOOL_HINTS = {
     # list", "what is on the allow-list". Deliberately narrow: "open YouTube on
     # my phone" is control_phone's job, so each pattern here names the LIST, or
     # the adding/removing of an app rather than the opening of one.
-    "phone_apps": (r"\bphone apps?\b", r"\ballow[- ]?list\b", r"\bwhich apps\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "let Atlas open Spotify on my phone" was shown only phone control, which cannot add an app.
+    "phone_apps": (r"\blet (?:atlas|you|jarvis) open\b",
+                   r"\bphone apps?\b", r"\ballow[- ]?list\b", r"\bwhich apps\b",
                    r"\bapps?\b.*\b(?:add|remove|allow|approve|list)\b",
                    r"\b(?:add|remove|allow|approve)\b.*\bapps?\b"),
     "plugin_list": (r"\bplugins?\b", r"\bdrop[- ]?in\b", r"\bmodules?\b",
@@ -15722,7 +15778,9 @@ TOOL_HINTS = {
     # (2026-11-03, jarvis_self_portrait.py). Written from those tools' own
     # descriptions, so the diet list offers them exactly when the question is
     # about Jarvis itself or an old chat - and never for an unrelated request.
+    # 2026-12-13, the Live end-to-end run of every voice tool: "what are you made of right now?" was shown no tool.
     "self_portrait": (
+        r"\bwhat are you made of\b", r"\bwhat (?:model|models) (?:are you|do you)\b",
         r"\bwhat (?:can|do) you (?:do|have)\b", r"\byour (?:abilities|capabilit)",
         r"\bevery setting\b", r"\bwhat settings\b", r"\bwhat (?:is|are) (?:connected|set up)\b",
         r"\bwhat do you know how to\b", r"\byour (?:plugins?|stores?)\b",
@@ -15741,7 +15799,9 @@ TOOL_HINTS = {
         r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
         r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
         r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
+    # 2026-12-13, the Live end-to-end run of every voice tool: "read me that old chat" showed only the finder, so the chat could be found but not read.
     "conversation_open": (
+        r"\bread me (?:that|the|my) (?:old |older |earlier |last )?(?:chat|conversation)\b",
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         # 2026-12-12, the tool exam's coverage cases: "open my old conversation".
         r"\b(?:open|bring up|pull up) (?:that|the|my|one|an?) "
@@ -15764,7 +15824,9 @@ TOOL_HINTS = {
     "project_create": (r"\bnew project\b", r"\bcreate\b[\s\S]{0,20}\bproject\b",
                        r"\bstart\b[\s\S]{0,20}\bproject\b",
                        r"\bproject\b[\s\S]{0,20}\b(?:called|named)\b"),
-    "project_seed_plan": (r"\bimport\b", r"\bseed\b", r"\bfrom my goals\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "turn my goals into project plans" was shown the repository maker.
+    "project_seed_plan": (r"\bgoals? into (?:project )?plans?\b",
+                          r"\bimport\b", r"\bseed\b", r"\bfrom my goals\b",
                           r"\bmy work list\b", r"\bplan i already have\b",
                           r"\bput my goals\b", r"\bgoal steps?\b"),
     "project_decompose_plan": (r"\bbreak (?:it |that )?down\b", r"\bdecompose\b",
@@ -15773,7 +15835,9 @@ TOOL_HINTS = {
                                # 2026-12-12, the tool exam's coverage cases:
                                # "break the garage project down into steps".
                                r"\bbreak\b[\s\S]{0,30}\bproject\b[\s\S]{0,10}\bdown\b"),
-    "work_item_add": (r"\bwork items?\b", r"\badd\b[\s\S]{0,20}\b(?:step|task|item)\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "add buy soil to the garden redesign project" was shown only the repository maker.
+    "work_item_add": (r"\badd\b[\s\S]{1,40}\bto (?:the|my) [\s\S]{0,30}\bproject\b",
+                      r"\bwork items?\b", r"\badd\b[\s\S]{0,20}\b(?:step|task|item)\b",
                       r"\bnew (?:step|task)\b", r"\bto the plan\b"),
     "work_item_update_status": (r"\bstatus\b", r"\bmark\b[\s\S]{0,20}\b(?:done|started)\b",
                                 # 2026-12-12, the tool exam's coverage cases:
@@ -15781,7 +15845,10 @@ TOOL_HINTS = {
                                 r"\bwork items?\b[\s\S]{0,20}\b(?:done|started|finished|"
                                 r"in progress|ready|backlog|cancell?ed)\b",
                                 r"\bstarted\b", r"\bfinished\b", r"\bcancell?ed\b",
-                                r"\bmove it to\b"),
+                                r"\bmove it to\b",
+                                # Spoken (2026-12-13): "move the wake word test to done".
+                                r"\bmove\b[\s\S]{1,50}\bto\s+(?:done|in\s+progress|"
+                                r"ready|backlog|cancell?ed)\b"),
     "work_item_link_dependency": (r"\bblocks?\b", r"\bblocked by\b",
                                   r"\bdepends? on\b", r"\bdependency\b",
                                   r"\blink\b[\s\S]{0,20}\b(?:items?|steps?)\b"),
