@@ -2648,7 +2648,7 @@ def _name_status_changes(text: str) -> list:
 
 
 def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
-                            names=()) -> str:
+                            names=(), conflict_files=None) -> str:
     """The self-code rule for a PUSH: every file the commits change, re-read.
 
     Checked on the folder's own git record, not on what the write step saw,
@@ -2661,6 +2661,23 @@ def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
     """
     if not _is_atlas_own_repo(repo, worktree):
         return ""
+    if conflict_files is not None:
+        # 2026-12-18 (#2180): a conflict-resolution merge commit also brings in
+        # every file main gained since the branch was cut. Those files are
+        # already on main and were NOT changed by this resolution, so checking
+        # the full `base..HEAD` diff refused every conflict push on Atlas's own
+        # repository as soon as main had touched a protected file (measured:
+        # backend/_where.py). The only files this resolution changes are the
+        # conflicted ones; the merge's second parent is checked against the
+        # recorded base by the planner and again immediately before pushing.
+        changes = [("M", str(n)) for n in (conflict_files or ()) if n]
+        approved = _approved_test_blobs(worktree)
+
+        def allow_test(path: str) -> bool:
+            blob = _head_blob(git, worktree, path)
+            return bool(blob) and blob in (approved.get(path) or [])
+
+        return _self_code_refusal(repo, worktree, changes, allow_test=allow_test)
     code, status_text, _err = _git(git, ["diff", "--name-status", "-M", base],
                                    cwd=worktree)
     if code != 0:
@@ -3734,13 +3751,23 @@ def _run_fix_check(r: Request, git: Callable,
     if not _SHA.match(base):
         return no("That copy's note no longer says " + base_why + ". Nothing "
                   "was run; prepare it again.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base],
-                                 cwd=worktree)
-    if code != 0:
-        return no(_git_words("Reading that folder's changed files", err, "")
-                  + " Nothing was run.")
-    changed = [line.strip() for line in str(files_text or "").splitlines()
-               if line.strip()]
+    if marker.get("conflict"):
+        # 2026-12-18: the check PLANNER derives a conflict copy's changed files
+        # from the conflict list (the resolutions), not from `base..HEAD` - that
+        # diff also contains every file main gained since the branch was cut.
+        # The RUNNER used the full diff, so its command list never matched the
+        # card and a correct resolution was refused with "the files changed
+        # since the check card was shown" (measured on #2180). Use the same
+        # conflict list here, exactly as `_fix_check_arguments` does.
+        changed = [str(p) for p in (marker.get("conflict_files") or [])]
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            return no(_git_words("Reading that folder's changed files", err, "")
+                      + " Nothing was run.")
+        changed = [line.strip() for line in str(files_text or "").splitlines()
+                   if line.strip()]
     try:
         commands = _check_commands(worktree, changed, base)
     except GitHubError as exc:
@@ -5026,10 +5053,13 @@ def _push_arguments(args: dict, git: Callable) -> dict:
                               "them, run the checks, then ask again.")
         code, parents_text, err = _git(
             git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
-        if code != 0 or len(str(parents_text or "").split()) < 3:
+        parents = str(parents_text or "").split()
+        recorded_base = str(marker.get("conflict_base_sha") or "").strip().lower()
+        if (code != 0 or len(parents) < 3
+                or (recorded_base and parents[2] != recorded_base)):
             raise GitHubError("The conflict resolution in that folder is not a "
-                              "merge commit with the base merged in, so Atlas "
-                              "will not push it as a conflict resolution. "
+                              "merge commit with the recorded base merged in, so "
+                              "Atlas will not push it as a conflict resolution. "
                               "Prepare the conflict copy again.")
     else:
         code, files_text, err = _git(git, ["diff", "--name-only", base],
@@ -5045,7 +5075,9 @@ def _push_arguments(args: dict, git: Callable) -> dict:
             "One of the changed files looks like it holds a key, a password or a "
             f"token ({bad[0]}), and that must never be pushed to GitHub. Remove "
             "it from the commit first; nothing was pushed.")
-    why = _self_code_push_refusal(git, repo, worktree, base, files)
+    why = _self_code_push_refusal(
+        git, repo, worktree, base, files,
+        conflict_files=files if conflict else None)
     if why:
         raise GitHubError(why + " Nothing was pushed.")
     checks = marker.get("failing_checks") or []
@@ -8140,9 +8172,13 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
                     "is no resolution to push yet. Nothing was pushed.", "")
         code, parents_text, err_text = _git(
             git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
-        if code != 0 or len(str(parents_text or "").split()) < 3:
+        parents = str(parents_text or "").split()
+        recorded_base = str(
+            parts.get("conflict_base_sha") or "").strip().lower()
+        if (code != 0 or len(parents) < 3
+                or (recorded_base and parents[2] != recorded_base)):
             return ("The resolution in that folder is not a merge commit with "
-                    "the base merged in, so Atlas will not push it as a "
+                    "the recorded base merged in, so Atlas will not push it as a "
                     "conflict resolution. Nothing was pushed.", "")
     else:
         code, files_text, err_text = _git(
@@ -8160,8 +8196,9 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
         return ("One of the changed files looks like it holds a key, a password or "
                 f"a token ({bad[0]}), and that must never be pushed to GitHub. "
                 f"Nothing was pushed.", "")
-    why = _self_code_push_refusal(git, parts.get("repo", ""), worktree,
-                                  parts["base"], files)
+    why = _self_code_push_refusal(
+        git, parts.get("repo", ""), worktree, parts["base"], files,
+        conflict_files=files if parts.get("conflict") else None)
     if why:
         return (why + " Nothing was pushed.", "")
     command = ["push", "origin", f"HEAD:refs/heads/{parts['head_ref']}"]
@@ -8226,7 +8263,9 @@ def _run_push(r: Request, fetch: Callable, token: str, headers: dict,
              "branch": r.head_ref, "head_ref": r.head_ref,
              "base": str(push_marker.get("head_sha") or ""),
              "conflict": bool(push_marker.get("conflict")),
-             "conflict_files": list(push_marker.get("conflict_files") or [])}
+             "conflict_files": list(push_marker.get("conflict_files") or []),
+             "conflict_base_sha": str(
+                 push_marker.get("conflict_base_sha") or "")}
     if not _SHA.match(parts["base"]):
         return no("That scratch folder's note does not say which pull request head "
                   "the fix started from, so Atlas cannot tell what a push would "
