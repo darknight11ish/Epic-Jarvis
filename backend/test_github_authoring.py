@@ -1438,6 +1438,10 @@ def _conflict_fixture():
                         + "-conflict")
     os.makedirs(path)
     assert _git(["init", "-q"], cwd=path)[0] == 0
+    # CI runners have no global git identity; without this the merge stops for
+    # "Committer identity unknown" instead of writing conflict markers.
+    assert _git(["config", "user.name", "Fixture"], cwd=path)[0] == 0
+    assert _git(["config", "user.email", "fixture@example.test"], cwd=path)[0] == 0
     for rel, text in (("README.md", "# conflict fixture\n"),
                       ("a.txt", "base a\n"), ("b.txt", "base b\n")):
         Path(path, *rel.split("/")).write_text(text, encoding="utf-8")
