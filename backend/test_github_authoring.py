@@ -838,9 +838,9 @@ def t_the_push_card_requires_the_checks_and_shows_them():
 
 def t_the_tool_wires_the_write_to_its_own_card_action():
     tool = AG.TOOLS["github_fix_and_push"]
-    check("the tool advertises all six stages",
+    check("the tool advertises all seven stages",
           set(tool.parameters["properties"]["stage"]["enum"])
-          == {"prepare", "read", "write", "edit", "check", "push"},
+          == {"prepare", "conflict", "read", "write", "edit", "check", "push"},
           tool.parameters["properties"]["stage"]["enum"])
     check("... and `stage` is required, so a missing one is refused by the schema",
           "stage" in (tool.parameters.get("required") or ()),
@@ -1431,6 +1431,161 @@ def t_a_twin_change_runs_the_same_suites_as_backend():
 
 
 
+def _conflict_fixture():
+    """A real git folder with two conflicted files, as the conflict stage leaves it."""
+    Copy._made += 1
+    path = os.path.join(ROOT, GH.scratch_folder_name(REPO_NAME, NUMBER)
+                        + "-conflict")
+    os.makedirs(path)
+    assert _git(["init", "-q"], cwd=path)[0] == 0
+    # CI runners have no global git identity; without this the merge stops for
+    # "Committer identity unknown" instead of writing conflict markers.
+    assert _git(["config", "user.name", "Fixture"], cwd=path)[0] == 0
+    assert _git(["config", "user.email", "fixture@example.test"], cwd=path)[0] == 0
+    for rel, text in (("README.md", "# conflict fixture\n"),
+                      ("a.txt", "base a\n"), ("b.txt", "base b\n")):
+        Path(path, *rel.split("/")).write_text(text, encoding="utf-8")
+    assert _git(["add", "--", "."], cwd=path)[0] == 0
+    assert _git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                 "commit", "-qm", "base"], cwd=path)[0] == 0
+    assert _git(["branch", "-M", "main"], cwd=path)[0] == 0
+    assert _git(["checkout", "-qb", "feature/conflict"], cwd=path)[0] == 0
+    Path(path, "a.txt").write_text("pr a\n", encoding="utf-8")
+    Path(path, "b.txt").write_text("pr b\n", encoding="utf-8")
+    assert _git(["add", "--", "a.txt", "b.txt"], cwd=path)[0] == 0
+    assert _git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                 "commit", "-qm", "the PR side"], cwd=path)[0] == 0
+    pr_head = _git(["rev-parse", "HEAD"], cwd=path)[1].strip()
+    assert _git(["checkout", "-q", "main"], cwd=path)[0] == 0
+    Path(path, "a.txt").write_text("main a\n", encoding="utf-8")
+    Path(path, "b.txt").write_text("main b\n", encoding="utf-8")
+    assert _git(["add", "--", "a.txt", "b.txt"], cwd=path)[0] == 0
+    assert _git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                 "commit", "-qm", "the main side"], cwd=path)[0] == 0
+    assert _git(["checkout", "-q", "feature/conflict"], cwd=path)[0] == 0
+    code, _out, _err = _git(["merge", "--no-ff", "--no-commit", "main"], cwd=path)
+    assert code != 0
+    unmerged = _git(["diff", "--name-only", "--diff-filter=U"], cwd=path)[1]
+    assert set(unmerged.split()) == {"a.txt", "b.txt"}, unmerged
+    marker = {"repo": REPO_NAME, "number": NUMBER, "head_ref": "feature/conflict",
+              "head_sha": pr_head, "title": "A conflicting pull request",
+              "base_ref": "main", "failing_checks": [], "pending_checks": [],
+              "conflict": True, "conflict_files": ["a.txt", "b.txt"]}
+    with open(GH._marker_path(path), "w", encoding="utf-8") as fh:
+        json.dump(marker, fh)
+    return path, pr_head
+
+
+def t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit():
+    """2026-12-18: the unsafe step git cannot make for you, done in a local copy.
+
+    Two files conflict. Resolving the first stages it and makes NO commit (git
+    will not commit a merge with unmerged paths); resolving the last makes ONE
+    merge commit. Markers are refused; files outside the conflict list are
+    refused; the push card names the merge commit, both resolved files and a
+    normal fast-forward push, with no force flag."""
+    plan = GH.plan_fix_and_push({"stage": "conflict", "repo": REPO_NAME,
+                                 "number": NUMBER})
+    plan_text = GH.describe(plan)
+    check("the conflict stage is under the fix-and-push action, not a new one",
+          plan.action == GH.ACTION_FIX_PUSH and plan.fix_stage == "conflict",
+          (plan.action, plan.fix_stage))
+    check("... its card names the conflict, the base merge and that nothing is "
+          "pushed in that stage",
+          "conflict" in plan_text.lower() and "merge" in plan_text.lower()
+          and "nothing is pushed" in plan_text.lower(), plan_text[:600])
+    check("... and it is a read for the write gate: no GitHub write happens",
+          GH._writes_at_run(plan) is False)
+
+    path, pr_head = _conflict_fixture()
+    base = {"repo": REPO_NAME, "number": NUMBER, "worktree": path}
+    check("a read that omits the folder still finds the conflict copy",
+          "<<<<<<<" in GH.read_copy_file(
+              {"repo": REPO_NAME, "number": NUMBER, "path": "a.txt"}))
+
+    bad = dict(base, stage="write", path="a.txt", message="Resolve conflicts",
+               content="<<<<<<< HEAD\npr a\n=======\nmain a\n>>>>>>> main\n")
+    try:
+        GH.plan_fix_and_push(bad, git=_git)
+        refused = False
+    except GH.GitHubError as exc:
+        refused = "marker" in str(exc).lower()
+    check("a file that still has conflict-marker lines is refused", refused)
+
+    try:
+        GH.plan_fix_and_push(dict(base, stage="write", path="README.md",
+                                  message="Resolve conflicts", content="x\n"),
+                             git=_git)
+        refused = False
+    except GH.GitHubError as exc:
+        refused = "conflicted files" in str(exc).lower()
+    check("a file outside the conflict list cannot be changed", refused)
+
+    first = GH.plan_fix_and_push(
+        dict(base, stage="write", path="a.txt", message="Resolve conflicts with main",
+             content="pr a\nmain a\n"), git=_git)
+    first_text = GH.describe(first)
+    check("the write card is the local write card and names a.txt",
+          first.action == GH.ACTION_FIX_WRITE and "a.txt" in first_text,
+          first_text[:200])
+    check("... and it says this is a conflict resolution with no markers",
+          "conflict resolution" in first_text.lower()
+          and "marker" in first_text.lower(), first_text[-500:])
+    out1 = GH.run(first, approved=True, git=_git)
+    check("resolving the first of two files succeeds and is staged",
+          out1.get("ok") is True and "1 conflicted file(s) still need resolving"
+          in out1.get("text", "") and "b.txt" in out1.get("text", ""), out1)
+    check("... and NO commit was made yet",
+          _git(["rev-parse", "HEAD"], cwd=path)[1].strip() == pr_head,
+          _git(["log", "--oneline", "-3"], cwd=path)[1])
+    check("... while the resolved content is in the working tree",
+          Path(path, "a.txt").read_text(encoding="utf-8") == "pr a\nmain a\n")
+
+    second = GH.plan_fix_and_push(
+        dict(base, stage="write", path="b.txt", message="Resolve conflicts with main",
+             content="pr b\nmain b\n"), git=_git)
+    out2 = GH.run(second, approved=True, git=_git)
+    check("resolving the last file makes the merge commit",
+          out2.get("ok") is True and "merge commit" in out2.get("text", ""), out2)
+    parents = _git(["rev-list", "--parents", "-n", "1", "HEAD"], cwd=path)[1].split()
+    check("the commit has TWO parents: the pull request head and main",
+          len(parents) == 3 and parents[0] == _git(
+              ["rev-parse", "HEAD"], cwd=path)[1].strip()
+          and parents[1] == pr_head, parents)
+    check("both files hold the resolved text, and no conflict remains",
+          Path(path, "a.txt").read_text(encoding="utf-8") == "pr a\nmain a\n"
+          and Path(path, "b.txt").read_text(encoding="utf-8") == "pr b\nmain b\n"
+          and not _git(["diff", "--name-only", "--diff-filter=U"], cwd=path)[1].strip())
+    check("the copy is clean after the merge commit",
+          not _git(["status", "--porcelain"], cwd=path)[1].strip(),
+          _git(["status", "--porcelain"], cwd=path)[1])
+
+    head = _git(["rev-parse", "HEAD"], cwd=path)[1].strip()
+    doc = json.loads(Path(GH._marker_path(path)).read_text(encoding="utf-8"))
+    doc["checks"] = {"head": head, "base": pr_head, "ran_at": 0.0,
+                     "verdict": "pass",
+                     "checks": [{"name": "git diff --check", "status": "pass",
+                                 "seconds": 0.1, "why": ""}]}
+    Path(GH._marker_path(path)).write_text(json.dumps(doc), encoding="utf-8")
+    push = GH.plan_fix_and_push(
+        {"repo": REPO_NAME, "number": NUMBER, "stage": "push", "worktree": path},
+        git=_git)
+    ptext = GH.describe(push)
+    check("the push card is the ordinary fix-and-push push card",
+          push.action == GH.ACTION_FIX_PUSH, push.action)
+    check("... it calls this a conflict-resolution merge commit, not a force-push",
+          "conflict resolution" in ptext.lower() and "merge commit" in ptext.lower()
+          and "no force-push" in ptext.lower(), ptext[:1000])
+    check("... it lists both conflicted files as resolved",
+          "Conflicted files resolved:" in ptext and "a.txt" in ptext
+          and "b.txt" in ptext, ptext)
+    check("... the exact command is a normal fast-forward push of the PR branch",
+          "git push origin HEAD:refs/heads/feature/conflict" in ptext
+          and "--force" not in ptext and " +" not in ptext, ptext)
+    check("... and it shows exactly ONE commit, the merge commit",
+          "1 commit(s)" not in ptext and len(doc["conflict_files"]) == 2, ptext)
+
+
 if __name__ == "__main__":
     print(f"  file  {HERE / 'jarvis_github.py'}")
     print(f"  tmp   {_TMP}")
@@ -1464,7 +1619,8 @@ if __name__ == "__main__":
                    t_an_existing_test_changes_only_by_its_own_approved_card,
                    t_the_open_pr_push_follows_the_same_rule,
                    t_the_rule_fails_closed_when_it_cannot_be_loaded,
-                   t_a_twin_change_runs_the_same_suites_as_backend):
+                   t_a_twin_change_runs_the_same_suites_as_backend,
+                   t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit):
             print(f"\n--- {fn.__name__} ---")
             try:
                 fn()
