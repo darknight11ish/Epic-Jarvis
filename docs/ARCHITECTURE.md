@@ -6346,6 +6346,21 @@ Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
 it is a command the owner types on the PC and never a route, a card or a chat
 step. No route, no card of its own.
 
+- **The first cloud review path is backend-only, with no screen of its own** (2026-12-18;
+  `jarvis_cloud_review.py`, `docs/JARVIS-API.md` section 247). The owner's decision is a
+  per-review approval card for complex or risky changes (3+ files, 150+ lines, a security
+  or architecture path, or an explicit ask), cloud findings only, and the local model
+  applying every edit and running every test. The module is the interface the PR worker
+  and chat can call; it adds no HTTP route, no desktop or phone screen, and no
+  `jarvis_pr_worker.py`/`jarvis_agent.py`/`jarvis_hud.py` change in this first version
+  (worker wiring is the PR-worker work, #2196). So there is nothing for
+  `tools/check_parity.py` to mirror yet: the one card it raises is the existing gate card,
+  drawn by both apps like every other card, and the review result is data for the local
+  model, not a control either app offers. Reversible: a route and a screen can be added
+  together later if the owner wants to press the button from an app. What is not proven:
+  no real DeepSeek call was made in the build or tests, and the gate action is unclassified
+  until the owner adds its two base rows (section 247 names them).
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps
@@ -7938,4 +7953,3 @@ a branch off `main` after a merge - `docs/SELF-CODE-MAP.md` has the steps, and
 `.github/workflows/self-code-map.yml` fails, naming that command, when the
 committed map and main's tree have drifted apart. It adds **no route, no model
 tool, no gate action, no reach row and no permission of any kind**.
-
