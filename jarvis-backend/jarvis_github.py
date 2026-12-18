@@ -551,6 +551,14 @@ MAX_LOG_CHARS = 4_000
 #: at import, so a test can point it somewhere else.
 SCRATCH_ENV = "JARVIS_GITHUB_SCRATCH_ROOT"
 
+#: Where Atlas keeps its persistent bare repository caches (2026-12-18). The
+#: default sits INSIDE the scratch root as `.mirrors`, so a test that redirects
+#: `SCRATCH_ENV` gets its own cache and can never touch the owner's. An owner
+#: who already keeps a mirror area can point this at it instead; each mirror is
+#: `<owner>__<name>.git` below that folder. Read on every call, never cached.
+MIRROR_ENV = "JARVIS_GITHUB_MIRROR_ROOT"
+MIRROR_DIRNAME = ".mirrors"
+
 #: The largest file the code-authoring stage will read from (or write into) the
 #: prepared copy. A file bigger than this is not one a card can show a change
 #: against, and reading it whole would be a hang with a nicer name.
@@ -2327,6 +2335,31 @@ def _check_draft(value) -> bool:
                       'true or false for "draft", or leave it out.')
 
 
+def _check_failed_only(value) -> bool:
+    """Whether a re-run is for the FAILED jobs only - one plain yes or no.
+
+    2026-12-18: GitHub has two re-run endpoints. `/rerun` repeats the whole
+    workflow run; `/rerun-failed-jobs` repeats only the jobs that failed. A
+    model or caller that did not ask for the narrower one must keep the old
+    whole-run behaviour, so anything other than an explicit yes is refused or
+    treated as no, never guessed.
+    """
+    if value is None or value is False or value == "":
+        return False
+    if value is True:
+        return True
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "yes", "failed", "failed-only", "failed_only",
+                    "failed-jobs", "failed_jobs"):
+            return True
+        if text in ("false", "no", "whole", "all", "whole-run", "whole_run"):
+            return False
+    raise GitHubError('"failed_only" is either true (re-run only the failed '
+                      'jobs) or false (re-run the whole workflow): give true or '
+                      'false, or leave it out. Nothing was sent.')
+
+
 def _check_private(value) -> bool:
     """The `private` flag as a real bool. Absent means a public repository."""
     if value is None or value == "":
@@ -3490,23 +3523,10 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
                                             "backend/test_base_regeneration.py"],
             "the published base can be regenerated from this repository")
     # 4. The owning suite for a changed module or test, when the copy has it.
-    suites = []
-    for path in changed:
-        candidates = []
-        # `jarvis-backend/<name>.py` is the published twin of `backend/<name>.py`
-        # (byte-for-byte the same file), so it is owned by the SAME suites
-        # (2026-12-13). Before this, a fix that changed only the twin ran none.
-        if path.startswith("jarvis-backend/"):
-            path = "backend/" + path[len("jarvis-backend/"):]
-        if path.startswith("backend/jarvis_") and path.endswith(".py"):
-            candidates.append("backend/test_" + path[len("backend/jarvis_"):])
-        elif path.startswith("backend/test_") and path.endswith(".py"):
-            candidates.append(path)
-        elif path.startswith("tools/") and path.endswith(".py"):
-            candidates.append("backend/test_" + path[len("tools/"):])
-        for rel in candidates:
-            if rel not in suites and present(rel):
-                suites.append(rel)
+    # `_owning_backend_suites` also knows a module with a FAMILY of suites (the
+    # GitHub module's tests are `test_github_*.py`, 2026-12-18); the same first
+    # four rule below keeps the card bounded and the run within budget.
+    suites = [rel for rel in _owning_backend_suites(changed) if present(rel)]
     for rel in suites[:4]:
         add(out, rel, [sys.executable, "-B", rel],
             "the suites that own the changed file")
@@ -3534,6 +3554,485 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
             f"nothing was run. Make the fix smaller, or run the repository's "
             f"checks by hand.")
     return out
+
+
+# --------------------------------------------------------------------------
+#   WHICH CHECKS AND LOCAL TESTS MATTER FOR THESE CHANGED FILES (2026-12-18)
+# --------------------------------------------------------------------------
+# The 2026-12-18 field trial showed the PR worker/Atlas did not know which of
+# the seven required CI checks (and which local tests) a change can affect, so
+# it treated every red check as equally relevant and could not say what to run
+# locally before pushing. `affected_checks(changed)` is the one deterministic
+# map: changed files in, one JSON-friendly plan out. It runs no command, reads
+# no file and opens no socket - the worker, the chat and the check stage all
+# call the same helper.
+#
+# WHAT EACH FIELD MEANS (all lists are in `REQUIRED_CHECKS` order):
+#   changed         the normalized paths it was given;
+#   docs_only       every path is documentation / a record fragment;
+#   affected        required checks whose CODE OR TESTS the change can affect
+#                   (the priority list; cross-language parity tests included
+#                   where this repository really reads across languages);
+#   ci_reports      required checks GitHub is EXPECTED to execute for these
+#                   paths, mirroring `.github/workflows/ci.yml`'s `changes`
+#                   filter plus the two unconditional jobs (`frontend`,
+#                   `backend`). CI fails OPEN: an unreadable/empty list or 3000+
+#                   files runs every job, and then all seven are returned;
+#   informational   audit / python-advisories when relevant; `audit` never
+#                   blocks a merge, so it is never in `affected`;
+#   local_tests     for every required check AND `audit`, the exact local
+#                   command lines (argv + cwd + why) worth running on the
+#                   owner's Windows PC; empty list for a check this change
+#                   does not touch. Nothing here runs automatically and the
+#                   check stage stays bounded and fast (it reports the affected
+#                   checks; it does NOT start Gradle or Cargo on its own);
+#   notes           plain-word caveats for the reader.
+#
+# WHY `affected` AND `ci_reports` DIFFER. The CI filter is deliberately broad
+# and fail-open (a backend file sets the Windows, PowerShell and phone gates
+# too); that is how the workflow was written to ensure no check is skipped by a
+# filter bug. It is therefore not a useful list of what a change really touches.
+# `affected` is the narrower, semantic map the worker should prioritise; both
+# are returned so a caller never has to guess which one it is looking at.
+
+#: The two required checks CI runs on EVERY pull request (no path gate).
+REQUIRED_ALWAYS_CHECKS = ("frontend", "backend")
+#: Informational checks: they can be red while a pull request merges.
+INFORMATIONAL_CHECKS = ("audit", "python-advisories")
+
+#: Modules whose tests are a FAMILY of suites, not one `test_<name>.py`. The
+#: GitHub module is the one measured gap (its suites are `test_github_*.py`);
+#: every name here is a real file in `backend/` and is listed in stable order
+#: with the most directly owning suites first.
+_EXTRA_OWNING_SUITES = {
+    "backend/jarvis_github.py": (
+        "backend/test_github_authoring.py",
+        "backend/test_github_parity.py",
+        "backend/test_github_tools.py",
+        "backend/test_github_tools_by_chat.py",
+        "backend/test_github_robustness.py",
+        "backend/test_github_commands.py",
+        "backend/test_github_own_repo.py",
+        "backend/test_github_ci_count.py",
+        "backend/test_github_done_claims.py",
+        "backend/test_github_edit_issue.py",
+        "backend/test_github_issue_real_title.py",
+        "backend/test_github_mode.py",
+        "backend/test_github_mode_chat.py",
+        "backend/test_github_mode_router.py",
+        "backend/test_github_off_switch_card.py",
+        "backend/test_github_record.py",
+        "backend/test_github_review.py",
+        "backend/test_github_self_knowledge.py",
+    ),
+}
+
+
+def _normalize_changed(changed) -> list:
+    """Normalized, de-duplicated repo-relative paths from a list or text block."""
+    if isinstance(changed, str):
+        raw_items = changed.splitlines()
+    else:
+        try:
+            raw_items = list(changed or ())
+        except TypeError:
+            raw_items = [changed]
+    out = []
+    for item in raw_items:
+        text = str(item or "").strip().replace("\\", "/")
+        while text.startswith("./"):
+            text = text[2:]
+        text = text.lstrip("/")
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def _is_docs_path(path: str) -> bool:
+    """True for a documentation page, a record fragment or a media record."""
+    p = path.lower()
+    if p.startswith(("docs/", "changelog.d/", "decisions.d/", "videos/",
+                     "field-test-archive/")):
+        return True
+    return p.endswith((".md", ".txt", ".rst")) and "/" not in p
+
+
+def _owning_backend_suites(changed: list) -> list:
+    """The `backend/test_*.py` suites that own the changed modules/tools.
+
+    The same derivation `_check_commands` uses: `backend/jarvis_x.py` and its
+    `jarvis-backend/` twin are owned by `backend/test_x.py`; a changed suite
+    owns itself; `tools/x.py` is owned by `backend/test_x.py`.
+    """
+    suites = []
+    for path in changed:
+        p = path
+        if p.startswith("jarvis-backend/"):
+            p = "backend/" + p[len("jarvis-backend/"):]
+        candidates = []
+        if p.startswith("backend/jarvis_") and p.endswith(".py"):
+            candidates.append("backend/test_" + p[len("backend/jarvis_"):])
+            # Some backend modules are covered by a family of suites rather
+            # than one exact name (the GitHub module alone has authoring,
+            # parity, tools, robustness, ...). The exact-name rule above finds
+            # none of them for `jarvis_github.py`, so the family is named here;
+            # this is the measured gap the 2026-12-18 map closes.
+            candidates.extend(_EXTRA_OWNING_SUITES.get(p, ()))
+        elif p.startswith("backend/test_") and p.endswith(".py"):
+            candidates.append(p)
+        elif p.startswith("tools/") and p.endswith(".py"):
+            candidates.append("backend/test_" + p[len("tools/"):])
+        for rel in candidates:
+            if rel not in suites:
+                suites.append(rel)
+    return suites
+
+
+def _ci_gates_for(path: str) -> dict:
+    """Which of the four path-gated CI outputs one path turns on.
+
+    Copied verbatim from `.github/workflows/ci.yml`'s `changes` job:
+      rust       ^(jarvis-desktop|jarvis-client|contract|tools|\\.github)/|^VERSION$
+      windows    ^(backend|jarvis-backend|scripts|tools|plugins|contract|server|\\.github)/|\\.(py|ps1|toml)$|^VERSION$
+      powershell \\.ps1$|^(scripts|backend|jarvis-backend|plugins|tools|\\.github)/|^VERSION$
+      phone      ^(jarvis-client|jarvis-android|backend|jarvis-backend|jarvis-desktop|contract|keystore|tools|\\.github)/|^VERSION$
+    """
+    p = path
+    return {
+        "rust": bool(re.match(
+            r"^(jarvis-desktop|jarvis-client|contract|tools|\.github)/", p))
+        or p == "VERSION",
+        "windows": bool(re.match(
+            r"^(backend|jarvis-backend|scripts|tools|plugins|contract|server|"
+            r"\.github)/", p))
+        or p.endswith((".py", ".ps1", ".toml")) or p == "VERSION",
+        "powershell": p.endswith(".ps1") or bool(re.match(
+            r"^(scripts|backend|jarvis-backend|plugins|tools|\.github)/", p))
+        or p == "VERSION",
+        "phone": bool(re.match(
+            r"^(jarvis-client|jarvis-android|backend|jarvis-backend|"
+            r"jarvis-desktop|contract|keystore|tools|\.github)/", p))
+        or p == "VERSION",
+    }
+
+
+def affected_checks(changed=None) -> dict:
+    """Changed files -> affected required CI checks and local targeted tests.
+
+    Pure and deterministic: no command runs, no file is read, no socket opens.
+    `changed` is a list of repo-relative paths (as `git diff --name-only`
+    prints them), or a newline-separated text block; backslashes and a leading
+    `./` are normalized. See the block comment above for every field.
+
+    The map is deliberately conservative where this repository really reads
+    across areas: a `jarvis-desktop/` change can break desktop node parity
+    tests AND Rust tests (some desktop JS/fixtures are compiled into tests);
+    `contract/` is read by Rust, desktop, phone and backend suites; a backend
+    change includes the Windows twin check. `audit` is always informational.
+    """
+    paths = _normalize_changed(changed)
+    affected = set()
+    informational = set()
+    lanes = {name: [] for name in tuple(REQUIRED_CHECKS) + ("audit",)}
+
+    def add(check: str, argv, why: str, cwd: str = ".") -> None:
+        argv = [str(a) for a in argv]
+        bucket = lanes.setdefault(check, [])
+        if not any(one["argv"] == argv and one["cwd"] == cwd for one in bucket):
+            bucket.append({"argv": argv, "cwd": cwd, "why": why})
+
+    def has(prefixes) -> bool:
+        return any(p.startswith(prefixes) for p in paths)
+
+    docs_only = bool(paths) and all(_is_docs_path(p) for p in paths)
+    backend_changed = has(("backend/", "jarvis-backend/"))
+    desktop_changed = has(("jarvis-desktop/",))
+    phone_changed = has(("jarvis-client/",))
+    contract_changed = has(("contract/",))
+    tools_changed = has(("tools/",))
+    scripts_changed = has(("scripts/",))
+    patches_changed = any(p.startswith("backend/") and p.endswith(".patch")
+                          for p in paths)
+    ps1_changed = any(p.endswith(".ps1") for p in paths)
+    tokenish = any(any(word in p for word in (
+        "token_store", "token_file", "account_secrets", "credential", "secret"))
+        for p in paths if p.startswith(("backend/", "jarvis-backend/")))
+
+    # --- the semantic "affected" map -------------------------------------
+    for p in paths:
+        low = p.lower()
+        if low.startswith(".github/"):
+            affected.update(REQUIRED_CHECKS)
+            informational.update(INFORMATIONAL_CHECKS)
+        if low.startswith(("backend/", "jarvis-backend/")):
+            affected.update(("backend", "backend-windows"))
+            informational.add("audit")
+        if low.endswith(".patch") and low.startswith("backend/"):
+            affected.add("powershell-5")
+        if tokenish:
+            affected.add("credential-manager")
+        if low in ("backend/requirements.lock", "jarvis-backend/requirements.lock",
+                   "backend/requirements.txt", "jarvis-backend/requirements.txt"):
+            affected.add("powershell-5")
+            informational.add("python-advisories")
+        if low.startswith(("jarvis-desktop/",)):
+            affected.update(("frontend", "rust"))
+            informational.add("audit")
+        if low.startswith("jarvis-client/"):
+            affected.add("phone-unit-tests")
+        if low.startswith("jarvis-android/"):
+            pass                              # reference app: no local test lane
+        if low.startswith("contract/"):
+            affected.update(("backend", "rust", "frontend", "phone-unit-tests"))
+            informational.add("audit")
+        if low.startswith("tools/"):
+            affected.add("backend")
+            informational.add("audit")
+            if low.startswith("tools/tokens/"):
+                affected.update(("frontend", "phone-unit-tests"))
+            if low == "tools/update_backend.py":
+                affected.add("rust")
+            if low == "tools/check_desktop_lockfile.py":
+                affected.add("frontend")
+        if low.startswith(("scripts/", "plugins/")) or low.endswith(".ps1"):
+            affected.add("powershell-5")
+            informational.add("audit")
+        if low.startswith("scripts/"):
+            affected.add("backend")
+        if low.startswith("plugins/"):
+            affected.add("backend")
+        if low.startswith("server/"):
+            affected.add("backend")
+            informational.add("audit")
+        if low.startswith("tokens/"):
+            affected.update(("frontend", "phone-unit-tests"))
+        if low.startswith("keystore/"):
+            affected.add("phone-unit-tests")
+        if low in ("VERSION", "backend/version.txt"):
+            affected.update(("backend", "rust", "powershell-5"))
+        if low.startswith(("docs/", "changelog.d/", "decisions.d/", "videos/",
+                           "field-test-archive/")) or (
+                low.endswith((".md", ".txt", ".rst")) and "/" not in low):
+            informational.add("audit")
+        if low in ("docs/CLAIMS.tsv", "docs/claims.tsv"):
+            informational.add("audit")
+        if low.startswith("docs/") and "defect" in low:
+            informational.add("audit")
+        if low in ("backend/jarvis_gate.py", "jarvis-backend/jarvis_gate.py",
+                   "backend/apply-patches.ps1"):
+            informational.add("audit")
+        if low.startswith("jarvis-backend/"):
+            informational.add("audit")
+
+    affected_list = [c for c in REQUIRED_CHECKS if c in affected]
+    info_list = [c for c in INFORMATIONAL_CHECKS if c in informational]
+
+    # --- what CI is expected to report (the real `changes` filter) -------
+    if not paths or len(paths) >= 3000:
+        ci_reports = list(REQUIRED_CHECKS)
+    else:
+        gates = {key: False for key in ("rust", "windows", "powershell", "phone")}
+        for p in paths:
+            for key, value in _ci_gates_for(p).items():
+                gates[key] = gates[key] or value
+        expected = {"rust": gates["rust"], "frontend": True, "backend": True,
+                    "backend-windows": gates["windows"],
+                    "credential-manager": gates["windows"],
+                    "powershell-5": gates["powershell"],
+                    "phone-unit-tests": gates["phone"]}
+        ci_reports = [c for c in REQUIRED_CHECKS if expected[c]]
+
+    # --- local targeted commands -----------------------------------------
+    py = sys.executable
+    owning = _owning_backend_suites(paths)
+    if backend_changed or any(p.startswith("backend/") for p in paths):
+        for rel in owning:
+            add("backend", [py, "-B", rel], "the suite that owns the changed file")
+        add("backend", [py, "-B", "backend/test_self_code.py"],
+            "the tree is coherent (every file owned, every key file present)")
+        add("backend", [py, "-B", "backend/test_base_matches_repo.py"],
+            "the published base still matches this repository")
+        add("backend", [py, "-B", "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+        if patches_changed:
+            add("backend", [py, "-B", "backend/test_patch_health.py"],
+                "the patch stack and its recorded history are healthy")
+        # On Windows the CI job runs the applicable suites from its own list,
+        # plus test_base_matches_repo.py by name; the same owning suites are
+        # the useful local target when the owner is on his Windows PC.
+        for rel in owning:
+            add("backend-windows", [py, "-B", rel],
+                "run this owning suite on Windows (the owner's OS)")
+        add("backend-windows", [py, "-B", "backend/test_base_matches_repo.py"],
+            "the Windows job runs this by name for every backend change")
+    elif paths:
+        add("backend", [py, "-B", "backend/test_self_code.py"],
+            "the tree is coherent (every file owned, every key file present)")
+
+    if tools_changed and not backend_changed:
+        for rel in owning:
+            add("backend", [py, "-B", rel], "the suite that owns the changed tool")
+
+    if "rust" in affected:
+        add("rust", ["cargo", "fmt", "--check"],
+            "Rust formatting", cwd="jarvis-desktop/src-tauri")
+        add("rust", ["cargo", "clippy", "--target", "x86_64-pc-windows-msvc",
+                     "--all-targets", "--", "-D", "warnings"],
+            "Rust lints on the Windows dependency graph", cwd="jarvis-desktop/src-tauri")
+        add("rust", ["cargo", "test", "--target", "x86_64-pc-windows-msvc"],
+            "Rust tests on the Windows target", cwd="jarvis-desktop/src-tauri")
+
+    if "frontend" in affected:
+        theme_files = any(p.startswith(("tools/tokens/", "tokens/"))
+                          or p.endswith(("theme.css", "themes.tokens.json",
+                                         "Themes.kt"))
+                          for p in paths)
+        if theme_files:
+            add("frontend", ["node", "../tools/tokens/build.mjs", "--check"],
+                "both clients' theme files match the shared tokens",
+                cwd="jarvis-desktop")
+            add("frontend", [py, "-B", "scripts/check-tokens.py"],
+                "the desktop's token use is consistent", cwd="jarvis-desktop")
+            add("frontend", ["node", "tests/tokens.mjs"],
+                "token values and contrast in the desktop", cwd="jarvis-desktop")
+        if any(p in ("jarvis-desktop/package.json",
+                     "jarvis-desktop/package-lock.json") for p in paths):
+            add("frontend", [py, "-B", "../tools/check_desktop_lockfile.py"],
+                "the desktop lockfile matches package.json", cwd="jarvis-desktop")
+        if any(p in ("jarvis-desktop/src/markdown.js",
+                     "jarvis-desktop/src/main.js") for p in paths):
+            add("frontend", ["node", "scripts/markdown-test.mjs"],
+                "the desktop markdown renderer and its main.js wiring",
+                cwd="jarvis-desktop")
+
+    if "credential-manager" in affected:
+        add("credential-manager", [py, "-B", "backend/test_token_store.py"],
+            "real Windows Credential Manager calls (the credential-manager job)")
+        add("credential-manager", [py, "-B", "backend/test_account_secrets.py"],
+            "the four account secrets through the same store, on Windows")
+
+    if "powershell-5" in affected:
+        add("powershell-5", [
+            "powershell", "-NoProfile", "-Command",
+            "$bad=0; Get-ChildItem -Recurse -File -Filter *.ps1 | "
+            "Where-Object { $_.FullName -notmatch 'node_modules' } | "
+            "ForEach-Object { $t=$null; $e=$null; "
+            "[void][System.Management.Automation.Language.Parser]::ParseInput("
+            "(Get-Content -LiteralPath $_.FullName -Raw),[ref]$t,[ref]$e); "
+            "if($e){$bad++; Write-Output ($_.Name + ': ' + $e[0].Message)} }; "
+            "if($bad -gt 0){exit 1}"],
+            "parse every .ps1 in Windows PowerShell 5.1 (the powershell-5 "
+            "job's parser step)")
+        if any(p == "scripts/get-export.ps1" for p in paths):
+            add("powershell-5", ["powershell", "-NoProfile", "-ExecutionPolicy",
+                                 "Bypass", "-File", "scripts/get-export.ps1",
+                                 "-SelfTest"],
+                "get-export.ps1's own manifest self-test, in Windows PowerShell 5.1")
+        if any(p == "scripts/rotate-android-signing-key.ps1" for p in paths):
+            add("powershell-5", ["powershell", "-NoProfile", "-ExecutionPolicy",
+                                 "Bypass", "-File",
+                                 "scripts/rotate-android-signing-key.ps1",
+                                 "-SelfTest"],
+                "the signing-key rotation safety self-test, in PowerShell 5.1")
+
+    if "phone-unit-tests" in affected:
+        add("phone-unit-tests", ["gradlew.bat", "testDebugUnitTest", "--offline"],
+            "the JVM/contract unit tests the phone-unit-tests job runs, offline",
+            cwd="jarvis-client")
+
+    # Documentation / record checks: cheap, and the audit job runs them.
+    if docs_only or any(p.startswith(("docs/", "changelog.d/", "decisions.d/"))
+                        for p in paths):
+        if any(p.startswith("docs/") for p in paths) or docs_only:
+            add("audit", [py, "-B", "tools/check_docs_map.py"],
+                "the docs index still agrees with the tree")
+        if any(p.startswith("changelog.d/") for p in paths):
+            add("audit", [py, "-B", "tools/roll_changelog.py", "--check"],
+                "the changelog fragment is well formed")
+        if any(p.startswith("decisions.d/") for p in paths):
+            add("audit", [py, "-B", "tools/roll_decisions.py", "--check"],
+                "the decision fragment is well formed")
+    if backend_changed:
+        add("audit", [py, "-B", "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+    if any(p.startswith("docs/") and "defect" in p.lower() for p in paths):
+        add("audit", [py, "-B", "tools/check_defect_register.py"],
+            "the defect register and its page agree")
+    if patches_changed or tools_changed:
+        add("audit", [py, "-B", "tools/check_patch_health.py"],
+            "the patch stack and its recorded history are healthy")
+    if tools_changed:
+        add("audit", [py, "-B", "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+        add("audit", [py, "-B", "tools/check_claims.py"],
+            "the claims register still names real tests")
+
+    notes = []
+    if not paths:
+        notes.append("No changed files were given, so CI would fail open and run "
+                     "every required job; the affected list is empty rather than "
+                     "guessed.")
+    elif len(paths) >= 3000:
+        notes.append("3000 or more changed files were listed, so GitHub's "
+                     "fail-open filter runs every required job.")
+    if docs_only:
+        notes.append("Documentation-only change: no application code is "
+                     "affected. CI still runs the unconditional frontend and "
+                     "backend jobs; the cheap docs/record checks are the local "
+                     "targets listed under audit.")
+    if "audit" in informational or lanes.get("audit"):
+        notes.append("audit is informational: a red audit never blocks a merge, "
+                     "but its docs/claims/twin checks are cheap and worth running.")
+    if "rust" in affected:
+        notes.append("Rust uses the shared CARGO_TARGET_DIR (D:\\jarvis-cache\\"
+                     "cargo-target, or one shared profile folder if D: is "
+                     "unavailable) and CARGO_PROFILE_DEV_DEBUG=0; see CLAUDE.md.")
+    if "phone-unit-tests" in affected:
+        notes.append("Phone tests need JAVA_HOME (JDK 17), ANDROID_HOME and the "
+                     "shared GRADLE_USER_HOME (D:\\jarvis-cache\\gradle); "
+                     "`gradlew.bat testDebugUnitTest --offline` takes about two "
+                     "minutes, so the check stage does not start it by itself.")
+    if paths and not docs_only and not affected_list:
+        notes.append("No area-specific required check is mapped for these paths; "
+                     "CI still runs the unconditional backend and frontend jobs.")
+    if paths and any(_ci_gates_for(p)["windows"] for p in paths) and not backend_changed:
+        notes.append("The CI `changes` filter also runs the Windows, PowerShell "
+                     "and/or phone jobs for these paths; that is broader than "
+                     "the semantic affected list above.")
+
+    return {
+        "changed": paths,
+        "docs_only": docs_only,
+        "affected": affected_list,
+        "ci_reports": ci_reports,
+        "informational": info_list,
+        "local_tests": lanes,
+        "notes": notes,
+    }
+
+
+def affected_checks_text(changed_or_plan=None) -> str:
+    """The plain-word summary of `affected_checks` for a card, worker or chat."""
+    plan = (changed_or_plan if isinstance(changed_or_plan, dict)
+            and "affected" in changed_or_plan else affected_checks(changed_or_plan))
+    if plan.get("docs_only"):
+        first = ("Affected required CI checks for these files: none "
+                 "(documentation-only change).")
+    elif plan.get("affected"):
+        first = ("Affected required CI checks for these files: "
+                 + ", ".join(plan["affected"]) + ".")
+    else:
+        first = ("Affected required CI checks for these files: none mapped - "
+                 "check the changed area by hand.")
+    lines = [first]
+    if plan.get("informational"):
+        lines.append("Informational CI checks for these files: "
+                     + ", ".join(plan["informational"])
+                     + " (never block a merge).")
+    if plan.get("ci_reports"):
+        lines.append("CI is expected to report: "
+                     + ", ".join(plan["ci_reports"]) + ".")
+    return "\n".join(lines)
 
 
 def _fix_check_arguments(args: dict, git: Callable) -> dict:
@@ -3612,7 +4111,8 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
     commands = _check_commands(worktree, changed, base)
     return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
             "changed": changed, "commands": commands, "commits": commits,
-            "marker": marker, "kind": kind, "conflict": conflict}
+            "marker": marker, "kind": kind, "conflict": conflict,
+            "affected": affected_checks(changed)}
 
 
 def _default_runner(argv, *, cwd, env, timeout) -> tuple:
@@ -3837,6 +4337,10 @@ def _run_fix_check(r: Request, git: Callable,
     then = "open the pull request" if kind != "fix" else "push"
     table = _check_table(r.repo, r.number, head, results, verdict,
                          new_branch=new_branch, then=then)
+    # Report which required CI checks and local tests these changed files can
+    # affect (2026-12-18). This is information for the owner/worker, never a
+    # verdict: the table above is still what the push stage enforces.
+    table += "\n\n" + affected_checks_text(affected_checks(changed))
     if bad:
         return no("Atlas ran the checks, but could not record the result in "
                   "that folder, so the push would refuse. " + bad
@@ -3974,6 +4478,309 @@ def _git_words(what: str, err: str, token: str) -> str:
     detail = _cut(_scrub(str(err or "").strip(), token), 400)
     said = f"{what} did not finish"
     return f"{said}: {detail}" if detail else (said + ".")
+
+
+# --------------------------------------------------------------------------
+#   THE LOCAL REPOSITORY CACHE (2026-12-18): stop re-cloning history from scratch
+# --------------------------------------------------------------------------
+# The live trial of #2180 showed `_run_conflict` cloning the WHOLE repository
+# from github.com on every attempt: it stalled/early-EOF'd repeatedly, and when
+# it worked it took minutes, even though this PC already has the history. Both
+# copy stages now update ONE persistent bare cache of the repository
+# incrementally and make the scratch copy with a fast LOCAL clone from it, then
+# fetch the pull request's head and its base from GitHub with the same auth
+# environment the old remote clone used. Nothing about the safety checks, the
+# owner's cards or the push stage changes.
+#
+# THE CACHE IS NEVER TRUSTED BLINDLY. It must be a real bare repository inside
+# Atlas's own mirror folder, with an `origin` that names exactly this GitHub
+# repository, no unfinished merge/rebase, no git lock, not shallow, and no git
+# hooks of its own. Anything else - a link, a normal working copy, a mirror of
+# a different repository, a half-made folder - is refused with a reason and the
+# stage falls back to the existing remote clone. The cache is never written
+# with a token: the token rides only in the git environment for the network
+# fetch, exactly like the clone and fetch before it.
+
+
+def mirror_root() -> str:
+    """The folder Atlas's persistent bare repository caches live under.
+
+    Read on every call (the environment can redirect it for tests or an owner
+    who keeps a configured mirror area): `JARVIS_GITHUB_MIRROR_ROOT`, else
+    `.mirrors` inside the ordinary scratch root, so a test's scratch redirect
+    always gets its own cache.
+    """
+    chosen = str(os.environ.get(MIRROR_ENV) or "").strip()
+    if chosen:
+        return os.path.abspath(os.path.expanduser(chosen))
+    return os.path.join(scratch_root(), MIRROR_DIRNAME)
+
+
+def mirror_path(repo: str) -> str:
+    """`<mirror_root>/<owner>__<name>.git`: one bare cache per repository."""
+    repo = _check_repo(repo)
+    owner, _, name = repo.partition("/")
+    return os.path.join(mirror_root(), f"{owner}__{name}.git")
+
+
+def _inside_mirror_root(path: str) -> bool:
+    """True only when `path` resolves strictly inside `mirror_root()`."""
+    try:
+        here, root = _resolved(path), _resolved(mirror_root())
+    except (OSError, ValueError):
+        return False
+    if not root or here == root:
+        return False
+    try:
+        return os.path.commonpath([here, root]) == root
+    except ValueError:                       # different drives on Windows
+        return False
+
+
+def _same_github_repo(url: str, repo: str) -> bool:
+    """True when one git URL names exactly this GitHub repository.
+
+    Accepts the plain HTTPS form Atlas writes, and the equivalent `http`,
+    `ssh://git@github.com/` and scp-like `git@github.com:` forms. It does NOT
+    accept a URL with a user name, password or token in it, nor any other host:
+    a cache whose origin carries credentials is not Atlas's cache.
+    """
+    raw = str(url or "").strip().rstrip("/")
+    rest = ""
+    for prefix in ("https://github.com/", "http://github.com/",
+                   "ssh://git@github.com/", "git@github.com:"):
+        if raw.lower().startswith(prefix):
+            rest = raw[len(prefix):]
+            break
+    else:
+        return False
+    if rest.lower().endswith(".git"):
+        rest = rest[:-4]
+    if "@" in rest or ":" in rest:
+        return False
+    return rest.lower() == str(repo or "").strip().lower()
+
+
+def _mirror_problem(git: Callable, cache: str, repo: str) -> str:
+    """Why `cache` must NOT be used, or "" when it is a clean mirror of `repo`.
+
+    Every refusal is read-only: a questionable folder is never repaired,
+    cleaned or deleted by Atlas; the caller falls back to the remote clone.
+    """
+    if _reparse_point(cache):
+        return "the cache path is a link, not a plain folder"
+    if not os.path.isdir(cache):
+        return "the cache path is not a folder"
+    if not _inside_mirror_root(cache):
+        return "the cache path is outside Atlas's mirror folder"
+    code, out, _err = _git(git, ["rev-parse", "--is-bare-repository"], cwd=cache)
+    if code != 0 or str(out or "").strip().lower() != "true":
+        return "it is not a bare git repository"
+    for name in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG",
+                 "rebase-merge", "rebase-apply", "AUTO_MERGE"):
+        if os.path.lexists(os.path.join(cache, name)):
+            return "it has an unfinished merge or rebase"
+    for rel in ("index.lock", "HEAD.lock", "config.lock", "packed-refs.lock",
+                "shallow.lock"):
+        if os.path.lexists(os.path.join(cache, rel)):
+            return "it is locked by another git process"
+    refs = os.path.join(cache, "refs")
+    if os.path.isdir(refs):
+        for _folder, _dirs, files in os.walk(refs):
+            if any(str(name).endswith(".lock") for name in files):
+                return "it is locked by another git process"
+    if os.path.lexists(os.path.join(cache, "shallow")):
+        return "it is a shallow copy, not a full mirror"
+    hooks = os.path.join(cache, "hooks")
+    if os.path.isdir(hooks):
+        try:
+            names = os.listdir(hooks)
+        except OSError:
+            return "its hooks folder could not be read"
+        for name in names:
+            if name.endswith(".sample") or name.startswith("."):
+                continue
+            if os.path.isfile(os.path.join(hooks, name)):
+                return "it has its own git hooks, so Atlas will not run them"
+    code, out, _err = _git(git, ["config", "--get", "core.hooksPath"], cwd=cache)
+    if code == 0 and str(out or "").strip():
+        return "it points git at a hooks folder of its own"
+    code, out, _err = _git(git, ["remote", "get-url", "origin"], cwd=cache)
+    if code != 0 or not str(out or "").strip():
+        return "it has no origin remote naming this repository"
+    if not _same_github_repo(out, repo):
+        return "it belongs to a different repository"
+    return ""
+
+
+def _clear_scratch_tree(path: str) -> None:
+    """Remove ONLY a folder this call created under Atlas's own roots.
+
+    Used for a half-made cache temp folder or a failed local clone target; a
+    cache that already existed is never passed here. Windows marks pack files
+    read-only, so the bit is cleared and removal is retried.
+    """
+    path = str(path or "")
+    if not path:
+        return
+    for _attempt in range(4):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.lexists(path):
+            return
+        for folder, dirs, files in os.walk(path):
+            for name in dirs + files:
+                try:
+                    os.chmod(os.path.join(folder, name), stat.S_IWRITE)
+                except OSError:
+                    pass
+        time.sleep(0.2)
+
+
+def _mirror_failure_reason(what: str, err: str, token: str) -> str:
+    """A bounded, scrubbed reason for a cache step that did not finish."""
+    detail = _cut(_scrub(str(err or "").strip(), token), 240)
+    return f"{what}: {detail}" if detail else what
+
+
+def _prepare_repo_mirror(git: Callable, repo: str, token: str,
+                         env: dict) -> tuple:
+    """Make sure the local bare cache of `repo` is usable and up to date.
+
+    Returns `(cache_path_or_None, reason)`. `None` means "do not use the cache":
+    `reason` says why in plain words, and the caller falls back to the existing
+    remote clone. An existing cache is only ever updated in place with one
+    incremental `git fetch --prune` (heads and tags); a missing one is created
+    in a hidden temp folder under the mirror root, filled from GitHub, checked
+    with `_mirror_problem`, then renamed into place. A failed creation leaves
+    the previous cache (if any) untouched and removes only its own temp folder.
+    `env` is `_git_auth_env(token)` from the caller: the token is used only on
+    the GitHub fetch and is never an argument or a file in the cache.
+    """
+    try:
+        cache = mirror_path(repo)
+        root = mirror_root()
+        url = f"https://github.com/{repo}.git"
+    except GitHubError as exc:
+        return None, str(exc)
+    if os.path.lexists(cache):
+        problem = _mirror_problem(git, cache, repo)
+        if problem:
+            return None, (f"the existing cache at {cache} cannot be used "
+                          f"because {problem}")
+        code, out, err = _git(
+            git, ["fetch", "--prune", "origin",
+                  "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"],
+            cwd=cache, env=env)
+        if code != 0:
+            return None, _mirror_failure_reason(
+                "the local cache could not be updated", err or out, token)
+        return cache, ""
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError as exc:
+        return None, f"Atlas's cache folder could not be made ({type(exc).__name__})"
+    temp = os.path.join(
+        root, f".tmp-{os.getpid()}-{int(time.time() * 1_000_000)}")
+    if os.path.lexists(temp):
+        return None, "a temporary cache folder name was already in use"
+    try:
+        code, out, err = _git(git, ["init", "--bare", "-q", temp])
+        if code != 0 or not os.path.isdir(temp):
+            return None, _mirror_failure_reason(
+                "the local cache could not be created", err or out, token)
+        code, out, err = _git(git, ["remote", "add", "origin", url], cwd=temp)
+        if code != 0:
+            return None, _mirror_failure_reason(
+                "the local cache could not be given its origin", err or out,
+                token)
+        code, out, err = _git(
+            git, ["fetch", "--prune", "origin",
+                  "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"],
+            cwd=temp, env=env)
+        if code != 0:
+            return None, _mirror_failure_reason(
+                "the local cache could not be filled from GitHub", err or out,
+                token)
+        problem = _mirror_problem(git, temp, repo)
+        if problem:
+            return None, f"the new local cache could not be trusted because {problem}"
+        code, out, _err = _git(
+            git, ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+            cwd=temp)
+        branches = [line.strip() for line in str(out or "").splitlines()
+                    if line.strip()]
+        if branches:
+            head = ("main" if "main" in branches
+                    else ("master" if "master" in branches
+                          else sorted(branches)[0]))
+            _git(git, ["symbolic-ref", "HEAD", "refs/heads/" + head], cwd=temp)
+        if os.path.lexists(cache):
+            _clear_scratch_tree(temp)
+            problem = _mirror_problem(git, cache, repo)
+            if problem:
+                return None, (f"the cache at {cache} appeared but cannot be "
+                              f"used because {problem}")
+            return cache, ""
+        try:
+            os.rename(temp, cache)
+        except OSError as exc:
+            _clear_scratch_tree(temp)
+            if os.path.lexists(cache):
+                problem = _mirror_problem(git, cache, repo)
+                if not problem:
+                    return cache, ""
+                return None, (f"the cache at {cache} appeared but cannot be "
+                              f"used because {problem}")
+            return None, (f"the new local cache could not be placed "
+                          f"({type(exc).__name__})")
+        return cache, ""
+    finally:
+        if os.path.lexists(temp):
+            _clear_scratch_tree(temp)
+
+
+def _clone_for_copy(git: Callable, repo: str, target: str, token: str,
+                    env: dict) -> tuple:
+    """Put a copy of `repo` at `target`: from the local cache, else from GitHub.
+
+    Returns `(ok, note, error)`. `note` is one plain sentence saying which copy
+    was used: the cache path, or why the cache could not be used and that the
+    old direct clone was used instead. The fallback happens even when the cache
+    was usable but the LOCAL clone from it failed, so a broken cache can never
+    stop a fix or conflict copy. The copy's `origin` is always the GitHub URL
+    after this returns, so the existing fetch/push stages are unchanged.
+    """
+    cache, reason = _prepare_repo_mirror(git, repo, token, env)
+    if cache:
+        code, out, err = _git(git, ["clone", "--no-checkout", cache, target])
+        if code == 0:
+            code, out, err = _git(
+                git, ["remote", "set-url", "origin",
+                      f"https://github.com/{repo}.git"], cwd=target)
+            if code == 0:
+                return True, (
+                    "Atlas copied this pull request from its local repository "
+                    f"cache at {cache} (updated from GitHub first), so it did "
+                    "not clone the whole repository from GitHub again."), ""
+            reason = ("the local copy could not be pointed at GitHub: "
+                      + _cut(_scrub(str(err or out or "").strip(), token), 200))
+        else:
+            reason = ("copying from the local cache did not finish: "
+                      + _cut(_scrub(str(err or out or "").strip(), token), 200))
+        _clear_scratch_tree(target)
+    note = ("Atlas could not use its local repository cache"
+            + (f" ({reason})" if reason else "")
+            + ", so it copied the pull request from GitHub directly.")
+    code, out, err = _git(
+        git, ["clone", "--no-checkout", f"https://github.com/{repo}.git", target],
+        env=env)
+    if code != 0:
+        error = _git_words("Copying the pull request", err or out, token)
+        if reason:
+            error += (" Atlas could not use its local repository cache either ("
+                      + reason + ").")
+        return False, note, error
+    return True, note, ""
 
 
 
@@ -4644,22 +5451,63 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     The resolution is a plan-time READ - three GETs that change nothing - the
     same shape `plan_merge_pr` already uses to pin a merge: the card has to name
     the run id it will re-run, so that id has to be read before the card exists.
+
+    FAILED JOBS ONLY vs THE WHOLE WORKFLOW (2026-12-18). The default stays
+    exactly the old `/rerun` POST (whole workflow); passing `failed_only=true`
+    (or "yes") uses GitHub's `/rerun-failed-jobs` endpoint instead, so a caller
+    that only needs the failed jobs does not pay for every passing job again.
+    Two limits are stated on the card itself:
+      * `/rerun-failed-jobs` re-runs jobs that FAILED; a CANCELLED job is not a
+        failed one, so for a cancelled check leave `failed_only` off (or cancel
+        and start a fresh run from the new commit).
+      * a run for an OLDER commit than the pull request's current head is
+        superseded: re-running it cannot make the newer commit green. Cancel the
+        superseded run (`github_workflow` with op="cancel") instead.
+    The default endpoint and the existing `(pr, check)` / `run_id` forms are
+    unchanged, so no existing caller or test has to move.
     """
     args = args or {}
     repo = _check_repo(args.get("repo"))
     run_id = str(args.get("run_id") or "").strip()
     pr = str(args.get("pr") or "").strip()
     check = str(args.get("check") or args.get("check_name") or "").strip()
+    failed_only = _check_failed_only(args.get("failed_only"))
+    tail = "rerun-failed-jobs" if failed_only else "rerun"
+    def _rerun_words(rid: str) -> tuple:
+        """(description, touches) naming the actual run id - resolved later
+        for the (pr, check) form, so it cannot be built at the top."""
+        if failed_only:
+            why = (f"Atlas will ask GitHub to re-run only the FAILED jobs of "
+                   f"workflow run {rid} in {repo}, with the same code and "
+                   f"settings it ran with before.")
+            spent = ("This starts only the failed jobs of one CI run that has "
+                     "already run before; the jobs that passed are not run "
+                     "again. It changes no code and no repository setting; it "
+                     "only spends the work of running the failed checks again. "
+                     "GitHub's rerun-failed-jobs does not re-run CANCELLED "
+                     "jobs: for a cancelled check leave failed_only off, or "
+                     "cancel this run and let the newer commit's run be the "
+                     "one.")
+        else:
+            why = (f"Atlas will ask GitHub to run workflow run {rid} in {repo} "
+                   f"again, with the same code and settings it ran with before.")
+            spent = ("This starts one CI run that has already run before. It "
+                     "changes no code and no repository setting; it only spends "
+                     "the work of running the checks again.")
+        spent += (" If the pull request has moved to a newer commit than this "
+                  "run, this run is superseded: cancel it (github_workflow "
+                  "op=\"cancel\") instead of re-running it, because a re-run "
+                  "of this old commit cannot make the newer one green.")
+        return why, spent
+
     if run_id:
         run_id = _check_number(run_id, "workflow run")
+        again, spent = _rerun_words(run_id)
         return Request(
             ACTION_RERUN,
-            f"Atlas will ask GitHub to run workflow run {run_id} in {repo} again, "
-            f"with the same code and settings it ran with before.",
-            (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/rerun"),),
-            touches=("This starts one CI run that has already run before. It changes "
-                     "no code and no repository setting; it only spends the work of "
-                     "running the checks again."),
+            again,
+            (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/{tail}"),),
+            touches=spent,
             repo=repo,
             number=run_id,
         )
@@ -4682,23 +5530,24 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     added = (f' (whose own name on GitHub is "{resolved}")'
              if resolved.lower() != wanted.lower() else "")
     attempt = found["attempt"]
+    again, spent = _rerun_words(run_id)
     return Request(
         ACTION_RERUN,
-        f"Atlas will ask GitHub to run workflow run {run_id} in {repo} again, "
-        f"with the same code and settings it ran with before. It is the run "
+        again + f" It is the run "
         f'behind the check "{wanted}"{added} on pull request #{number}'
         + (f", which GitHub reports as attempt {attempt}." if attempt else "."),
-        (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/rerun"),),
+        (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/{tail}"),),
         shows="\n".join([
             f"Repository: {repo}",
             f"Pull request: #{number}",
             f'Check: "{wanted}"' + (f' (GitHub: "{resolved}")' if added else ""),
             f"Workflow run: {run_id}"
             + (f" (attempt {attempt})" if attempt else ""),
+            "Re-run: "
+            + ("only the failed jobs (rerun-failed-jobs)" if failed_only
+               else "the whole workflow run (rerun)"),
         ]),
-        touches=("This starts one CI run that has already run before. It changes "
-                 "no code and no repository setting; it only spends the work of "
-                 "running the checks again."),
+        touches=spent,
         repo=repo,
         number=run_id,
         check=resolved,
@@ -5222,6 +6071,8 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         ]
         shown += [f"  {name}" for name in parts["changed"]] or ["  (none)"]
         shown += [
+            "",
+            affected_checks_text(parts["affected"]),
             "",
             f"Checks, in order (each within its own limit; the whole run stops "
             f"after {int(CHECK_TOTAL_BUDGET)} s):",
@@ -8061,16 +8912,18 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
                       f"again.")
         return {"ok": False, "error": error}
 
-    clone = ["clone", "--no-checkout", f"https://github.com/{r.repo}.git", target]
     # The token travels in git's own ENVIRONMENT configuration, exactly like the
     # push: it is not in the argument list, so it cannot be read from this
     # process's command line (`Get-CimInstance Win32_Process` / ps), and it is
     # not written into the scratch folder's config either.
     env = _git_auth_env(token)
-    code, out, err_text = _git(git, clone, env=env)
-    if code != 0:
-        return failed(_git_words("Copying the pull request",
-                                 err_text or out, token))
+    # The copy comes from Atlas's persistent bare cache when it is usable
+    # (updated incrementally first), else from the existing direct GitHub clone.
+    # The note says which happened and why; it is never a gate or a card change.
+    ok, copy_note, copy_error = _clone_for_copy(
+        git, r.repo, target, token, env)
+    if not ok:
+        return failed(copy_error)
     local = f"fix-pr-{r.number}"
     # The SAME credential environment the clone was just given, from the one
     # builder: fetching `pull/<n>/head` is an authenticated READ on a private
@@ -8117,6 +8970,8 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         f"Its own scratch folder is ready at:",
         f"  {os.path.normpath(target)}",
     ]
+    if copy_note:
+        said.append(copy_note)
     if why:
         said.append(f"Atlas could not read the failing checks: {why}")
     else:
@@ -9300,11 +10155,17 @@ def _run_conflict(r: Request, fetch: Callable, token: str, headers: dict,
             f"Atlas could not make its conflict scratch folder "
             f"({type(exc).__name__}), so nothing was copied.")}
 
-    code, out, err_text = _git(
-        git, ["clone", "--no-checkout", f"https://github.com/{r.repo}.git", target],
-        env=_git_auth_env(token))
-    if code != 0:
-        return failed(_git_words("Copying the pull request", err_text or out, token))
+    # 2026-12-18 (#2180): a whole clone of the repository from github.com on
+    # every conflict attempt is what stalled and early-EOF'd. Use Atlas's
+    # persistent bare cache (updated incrementally) for the local copy, and
+    # fall back to the existing direct clone - with the reason in the answer -
+    # whenever the cache cannot be used. The token still rides only in git's
+    # environment for the GitHub fetches below, never in an argument or a file.
+    env = _git_auth_env(token)
+    ok, copy_note, copy_error = _clone_for_copy(
+        git, r.repo, target, token, env)
+    if not ok:
+        return failed(copy_error)
     local = f"conflict-pr-{r.number}"
     code, out, err_text = _git(
         git, ["fetch", "origin", f"pull/{r.number}/head:refs/heads/{local}"],
@@ -9374,6 +10235,10 @@ def _run_conflict(r: Request, fetch: Callable, token: str, headers: dict,
         "copied the pull request into its own conflict scratch folder and merged "
         "the base into that LOCAL copy without committing:",
         f"  {os.path.normpath(target)}",
+    ]
+    if copy_note:
+        said.append(copy_note)
+    said += [
         "",
         f"Conflicted files ({len(paths)}):",
     ] + [f"  {p}" for p in paths] + [
