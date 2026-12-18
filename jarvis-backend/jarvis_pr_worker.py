@@ -74,6 +74,13 @@ DEFAULTS = {
     "hold": [],
     "fix_tries": 2,
     "fix_rounds": 24,
+    # 2026-12-17 field test: many mergeable pull requests were blocked only
+    # because GitHub cancelled their latest CI run. With this on, the worker
+    # asks GitHub to run it again, once per head commit and only for a PR whose
+    # branch is not in conflict, then leaves a second cancellation for a person.
+    "rerun_cancelled": False,
+    "rerun_tries": 1,
+    "rerun_per_sweep": 2,
     "model": "",
 }
 
@@ -642,6 +649,29 @@ def merge(repo: str, doc: dict, *, fetch: Optional[Callable] = None) -> dict:
     return GH.run(r, approved=True, fetch=fetch)
 
 
+def _cancelled_names(why: str) -> list:
+    """The required check names a `waiting` row says GitHub cancelled."""
+    text = str(why or "")
+    marker = "latest CI run was cancelled for: "
+    if marker not in text:
+        return []
+    part = text.split(marker, 1)[1].split(". A fresh run", 1)[0]
+    return [name.strip() for name in part.split(",") if name.strip()]
+
+
+def rerun_cancelled(repo: str, number, check: str, *,
+                    fetch: Optional[Callable] = None) -> dict:
+    """Ask GitHub to run one cancelled check's workflow again, through the
+    same `github_rerun_workflow` planner the chat uses. It changes no code."""
+    GH = _gh()
+    try:
+        r = GH.plan_rerun({"repo": repo, "pr": str(number),
+                           "check": str(check)}, fetch=fetch)
+    except GH.GitHubError as exc:
+        return {"ok": False, "error": str(exc)}
+    return GH.run(r, approved=True, fetch=fetch)
+
+
 class _Grant:
     """The verdict the worker's gate gives a step the switch covers: a person
     said yes earlier, on the `pr_worker_enable` card."""
@@ -1108,7 +1138,9 @@ def take_news() -> list:
 
 def sweep(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
           token: Optional[str] = None, fixer: Optional[Callable] = None,
-          merger: Optional[Callable] = None, now: Callable[[], float] = time.time,
+          merger: Optional[Callable] = None,
+          rerunner: Optional[Callable] = None,
+          now: Callable[[], float] = time.time,
           cfg: Optional[dict] = None) -> dict:
     """One full look at every open pull request, then the merges and fixes.
 
@@ -1119,19 +1151,21 @@ def sweep(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
     if not _RUN_LOCK.acquire(blocking=False):
         return {"ok": False, "skipped": "busy"}
     try:
-        return _sweep(cfg, repo, fetch, token, fixer, merger, now)
+        return _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now)
     finally:
         _RUN_LOCK.release()
 
 
-def _sweep(cfg, repo, fetch, token, fixer, merger, now) -> dict:
+def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now) -> dict:
     GH = _gh()
     repo = repo or GH.OWN_REPO
     fetch = fetch or GH._default_fetch
     fixer = fixer or fix_with_model
     merger = merger or merge
+    rerunner = rerunner or rerun_cancelled
     state = _load()
     tries = state.get("tries") if isinstance(state.get("tries"), dict) else {}
+    reruns = state.get("reruns") if isinstance(state.get("reruns"), dict) else {}
     try:
         merged_total = int(state.get("merged_total") or 0)
     except (TypeError, ValueError):
@@ -1142,6 +1176,7 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, now) -> dict:
     record = {"repo": repo, "started_at": started, "finished_at": None,
               "running": True, "now": "Reading the open pull requests",
               "rows": [], "counts": {}, "tries": tries,
+              "reruns": reruns,
               "merged_total": merged_total,
               "last_merged": list(last_merged[-10:]),
               "interval_minutes": cfg["interval_minutes"],
@@ -1175,6 +1210,46 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, now) -> dict:
                      "failing": [n for n, s in checks.items() if s == "failed"]})
         record["rows"] = [_public(r) for r in rows]
         _save(record)
+    if cfg.get("rerun_cancelled"):
+        per_sweep = max(0, int(cfg.get("rerun_per_sweep") or 0))
+        attempt_limit = max(1, int(cfg.get("rerun_tries") or 1))
+        started_reruns = 0
+        for row in rows:
+            if row["word"] != "waiting" or started_reruns >= per_sweep:
+                continue
+            names = _cancelled_names(row["why"])
+            if not names:
+                continue
+            key = str(row["number"])
+            seen = reruns.get(key) if isinstance(reruns.get(key), dict) else {}
+            count = int(seen.get("count") or 0) if seen.get("sha") == row["sha"] else 0
+            if count >= attempt_limit:
+                row.update(word="needs you",
+                           why=(f"GitHub cancelled the CI run again after "
+                                f"{count} rerun(s). This needs a person."))
+                _news(f"#{row['number']} needs you: CI stayed cancelled after "
+                      f"{count} rerun(s)")
+                record["rows"] = [_public(r) for r in rows]
+                _save(record)
+                continue
+            record["now"] = f"Rerunning #{row['number']}"
+            _save(record)
+            out = rerunner(repo, row["number"], names[0], fetch=fetch) or {}
+            reruns[key] = {"sha": row["sha"], "count": count + 1,
+                           "check": names[0], "at": now()}
+            record["reruns"] = reruns
+            if out.get("ok"):
+                row.update(word="running",
+                           why=(f"Reran the cancelled check(s): "
+                                f"{', '.join(names)}. Waiting for the fresh run."))
+                _news(f"Reran cancelled checks on #{row['number']}")
+                started_reruns += 1
+            else:
+                row.update(word="waiting",
+                           why=(row["why"] + " The rerun was refused: "
+                                + str(out.get("error") or "no reason given")[:200]))
+            record["rows"] = [_public(r) for r in rows]
+            _save(record)
     for row in rows:
         if row["word"] != "ready":
             continue
@@ -1248,7 +1323,7 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, now) -> dict:
     for r in rows:
         counts[r["word"]] = counts.get(r["word"], 0) + 1
     record.update(running=False, finished_at=now(), now="", counts=counts,
-                  rows=[_public(r) for r in rows], tries=tries,
+                  rows=[_public(r) for r in rows], tries=tries, reruns=reruns,
                   next_at=now() + 60 * int(cfg["interval_minutes"]))
     _save(record)
     return {"ok": not err, "error": err, "counts": counts,
