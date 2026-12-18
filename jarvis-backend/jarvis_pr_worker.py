@@ -50,7 +50,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import threading
@@ -765,6 +764,24 @@ def _scratch_clean_at(worktree: str, expected_sha: str) -> bool:
         return False
 
 
+def _move_clean_scratch_aside(worktree: str) -> bool:
+    """Move a clean post-push scratch copy out of prepare's way, never delete it.
+
+    `shutil.rmtree` hit PermissionError on Windows' read-only `.git` objects
+    for #2041 on 2026-12-17, after partially clearing the folder. A rename is
+    one atomic move and needs no write to those files; the old copy is kept
+    as `...-used-<time>` under the scratch root for an operator to remove.
+    """
+    backup = f"{worktree}-used-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        if os.path.exists(backup):
+            backup += f"-{int(time.time_ns() % 1000000)}"
+        os.rename(worktree, backup)
+        return True
+    except OSError:
+        return False
+
+
 def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     """Make (or reuse) the PR's own scratch copy before the model is called.
 
@@ -777,15 +794,13 @@ def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     worktree = os.path.join(GH.scratch_root(), GH.scratch_folder_name(repo, str(number)))
     if os.path.isdir(worktree) and expected_sha and _scratch_clean_at(worktree, expected_sha):
         # The last fix pushed successfully and left a clean copy at the new
-        # head. Removing it loses nothing and lets prepare make a fresh marker
-        # for a second attempt. A dirty / wrong-commit copy is never touched:
-        # prepare then refuses with its own "may hold work from last time" words.
-        try:
-            shutil.rmtree(worktree)
-        except OSError as exc:                           # noqa: BLE001
+        # head. Moving it aside loses nothing and lets prepare make a fresh
+        # marker for a second attempt. A dirty / wrong-commit copy is never
+        # touched: prepare then refuses with its own "may hold work" words.
+        if not _move_clean_scratch_aside(worktree):
             return {"ok": False, "error": (
-                "the previous clean scratch copy could not be cleared, so a "
-                f"fresh one was not prepared ({type(exc).__name__})")}
+                "the previous clean scratch copy could not be moved aside, so "
+                "a fresh one was not prepared")}
     try:
         request = GH.plan_fix_and_push(
             {"stage": "prepare", "repo": repo, "number": str(number)})

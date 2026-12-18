@@ -410,6 +410,16 @@ def t_a_clean_scratch_at_the_pr_head_can_be_reused_after_a_push():
                                             encoding="utf-8")
         check("... and never when the copy has uncommitted work",
               W._scratch_clean_at(folder, head) is False)
+    # Clearing must not use rmtree: on Windows the read-only .git objects made
+    # that fail half-way. Moving the folder aside leaves the old copy intact.
+    with tempfile.TemporaryDirectory(prefix="jarvis-pr-scratch-move-") as parent:
+        src = Path(parent) / "scratch"
+        src.mkdir()
+        (src / "read-only.txt").write_text("x", encoding="utf-8")
+        check("a clean scratch copy is moved aside, leaving the old copy",
+              W._move_clean_scratch_aside(str(src)) is True
+              and not src.exists()
+              and len(list(Path(parent).glob("scratch-used-*"))) == 1)
 
 
 def t_no_token_reads_nothing():
