@@ -63,31 +63,53 @@ const WATCH = BOOT.slice(
 );
 
 check("the Studio grid is re-numbered so the two host cards own full-width rows", () => {
-  // Non-edit: 9 explicit rows (1 bar | 2 menu | 3 main-screen strip |
-  // 4 secret | 5 connect | 6 Stage-top region/approvals | 7 banner |
-  // 8 model-warn | 9 conversation + face).
+  // Non-edit: 10 explicit rows (1 bar | 2 menu | 3 main-screen strip |
+  // 4 secret | 5 connect | 6 Stage-top region/approvals | 7 Working now |
+  // 8 banner | 9 model-warn | 10 conversation + face). Row 7 is the
+  // 2026-12-18 "Working now" strip: it is hidden at rest, so that row is
+  // 0 px tall until there is work to show, and the resting geometry is the
+  // one Wave 10 measured.
   assert.match(BLOCK,
-    /html\[data-hud-shell="split-stage"\] #stage\{\s*grid-template-rows:auto auto auto auto auto auto auto auto minmax\(0, 1fr\);/,
-    "the non-edit Studio grid is not the 9-row template");
+    /html\[data-hud-shell="split-stage"\] #stage\{\s*grid-template-rows:auto auto auto auto auto auto auto auto auto minmax\(0, 1fr\);/,
+    "the non-edit Studio grid is not the 10-row template");
   assert.match(BLOCK,
     /#stage > #secret-handoff\{\s*grid-column:1 \/ -1; grid-row:4; margin:10px 16px 0;/,
     "#secret-handoff has no deliberate full-width row");
   assert.match(BLOCK,
     /#stage > #connect-account\{\s*grid-column:1 \/ -1; grid-row:5; margin:10px 16px 0;/,
     "#connect-account has no deliberate full-width row");
-  // The rows below the two new cards shift down with them.
-  assert.match(BLOCK, /#stage > #banner\{grid-row:7;\}/,
-    "the banner was not moved to row 7 below the raised cards");
-  assert.match(BLOCK, /#stage > #model-warn\{grid-row:8;\}/,
-    "the model warning was not moved to row 8");
+  // The rows below the new strip shift down with it.
+  assert.match(BLOCK, /#stage > #banner\{grid-row:8;\}/,
+    "the banner was not moved to row 8 below the raised cards and Working now");
+  assert.match(BLOCK, /#stage > #model-warn\{grid-row:9;\}/,
+    "the model warning was not moved to row 9");
   assert.match(BLOCK,
-    /#stage > #talk,\s*html\[data-hud-shell="split-stage"\] #stage > #brain\{grid-row:9;\}/,
-    "the conversation/face row was not moved below the raised cards");
+    /#stage > #talk,\s*html\[data-hud-shell="split-stage"\] #stage > #brain\{grid-row:10;\}/,
+    "the conversation/face row was not moved below the raised cards and Working now");
   // The main-screen strip is a direct child too; it gets its own row rather
   // than being auto-placed (and never claims a cell on the Galaxy tab, where
   // the page hides it).
   assert.match(BLOCK, /#stage > #hud-home-cards\{\s*grid-column:1 \/ -1; grid-row:3;/,
     "the main-screen card strip is still auto-placed in the Studio grid");
+});
+
+check("the 2026-12-18 Working now strip gets its own Studio row, placed by the shell", () => {
+  // The page's new #work-now is a direct child of #stage. Auto-placed, it
+  // would do exactly what the two host cards did before Wave 10: land in the
+  // first free cell (the face column). The shell places it in its own
+  // full-width row; the page's own Studio grid stays the original 7 rows and
+  // carries no Studio placement for it.
+  assert.match(BLOCK,
+    /#stage > #work-now\{\s*grid-column:1 \/ -1; grid-row:7; justify-self:center;/,
+    "#work-now has no deliberate full-width Studio row in the shell's stylesheet");
+  assert.doesNotMatch(PAGE, /html\[data-hud-shell="split-stage"\] #work-now/,
+    "the Studio placement for #work-now was written into the vendored page instead of hud-link.css");
+  // It is calm at rest and while editing: hidden by the page's own rules, so
+  // the row it owns has no height until the PC reports real work.
+  assert.match(PAGE, /#work-now\[hidden\]\{display:none;\}/,
+    "the Working now strip is not hidden at rest");
+  assert.match(PAGE, /body\[data-hud-edit="on"\] #work-now\{display:none !important;\}/,
+    "the Working now strip is not hidden in Edit HUD");
 });
 
 check("the Stage-top region gets a row of its own - it owns the approvals queue", () => {
