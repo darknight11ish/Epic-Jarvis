@@ -758,8 +758,13 @@ def _scratch_clean_at(worktree: str, expected_sha: str) -> bool:
         head = subprocess.run(
             ["git", "-C", worktree, "rev-parse", "HEAD"],
             capture_output=True, text=True, timeout=30)
+        branch = subprocess.run(
+            ["git", "-C", worktree, "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True, text=True, timeout=30)
         return (head.returncode == 0
-                and head.stdout.strip().lower() == str(expected_sha or "").strip().lower())
+                and head.stdout.strip().lower() == str(expected_sha or "").strip().lower()
+                and branch.returncode == 0
+                and branch.stdout.strip() not in ("", "HEAD"))
     except Exception:                                    # noqa: BLE001
         return False
 
@@ -782,6 +787,32 @@ def _move_clean_scratch_aside(worktree: str) -> bool:
         return False
 
 
+def _reuse_clean_scratch(GH, repo: str, number, worktree: str,
+                         expected_sha: str) -> bool:
+    """Re-point the scratch marker at the new PR head and keep the clean copy.
+
+    On 2026-12-17 three fresh clones in a row stalled or reset after the first
+    successful push, while the clean copy at the new head was still on disk.
+    A clean checkout of the PR's own branch at its current head needs no
+    clone: move the marker's base to that head, drop the previous check
+    result, and the model can work in it immediately. Returns False (then the
+    caller moves it aside and prepares fresh) if the marker does not belong
+    to this repository and pull request.
+    """
+    try:
+        marker = GH._read_marker(worktree)
+        if (str(marker.get("repo") or "") != repo
+                or str(marker.get("number") or "") != str(number)
+                or not str(marker.get("head_ref") or "").strip()):
+            return False
+        marker["head_sha"] = expected_sha
+        marker.pop("checks", None)
+        marker["failing_checks"] = []
+        return GH._write_marker(worktree, marker) == ""
+    except Exception:                                    # noqa: BLE001
+        return False
+
+
 def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     """Make (or reuse) the PR's own scratch copy before the model is called.
 
@@ -794,9 +825,16 @@ def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     worktree = os.path.join(GH.scratch_root(), GH.scratch_folder_name(repo, str(number)))
     if os.path.isdir(worktree) and expected_sha and _scratch_clean_at(worktree, expected_sha):
         # The last fix pushed successfully and left a clean copy at the new
-        # head. Moving it aside loses nothing and lets prepare make a fresh
-        # marker for a second attempt. A dirty / wrong-commit copy is never
-        # touched: prepare then refuses with its own "may hold work" words.
+        # head. REUSE it: re-point its marker at the new head, no clone, and
+        # the model is working again in seconds. Three fresh clones in a row
+        # stalled or reset on 2026-12-17 while this copy was already on disk.
+        # Only if the marker is unusable is it moved aside for a fresh prepare.
+        # A dirty / wrong-commit copy is never touched: prepare then refuses.
+        if _reuse_clean_scratch(GH, repo, number, worktree, expected_sha):
+            return {"ok": True, "worktree": worktree,
+                    "text": ("Reused the clean scratch copy at the pull "
+                             "request's current head; the earlier fix is "
+                             "already pushed.")}
         if not _move_clean_scratch_aside(worktree):
             return {"ok": False, "error": (
                 "the previous clean scratch copy could not be moved aside, so "

@@ -422,6 +422,44 @@ def t_a_clean_scratch_at_the_pr_head_can_be_reused_after_a_push():
               and len(list(Path(parent).glob("scratch-used-*"))) == 1)
 
 
+def t_a_clean_scratch_at_head_is_reused_by_repointing_its_marker():
+    """2026-12-17: three fresh clones stalled or reset after the push. The
+    clean copy already at the new head is reused instead: its marker's base
+    becomes that head and the old check result is dropped."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="jarvis-pr-reuse-") as folder:
+        git_dir = Path(folder) / ".git"
+        git_dir.mkdir()
+        marker_path = git_dir / "jarvis-fix-pr.json"
+        marker_path.write_text(json.dumps({
+            "repo": REPO, "number": "2041", "head_ref": "feature/x",
+            "head_sha": "a" * 40, "checks": {"head": "b" * 40, "verdict": "pass"},
+            "failing_checks": [{"name": "old"}]}), encoding="utf-8")
+
+        class MarkerGH:
+            @staticmethod
+            def _read_marker(worktree):
+                return json.loads((Path(worktree) / ".git" /
+                                   "jarvis-fix-pr.json").read_text(encoding="utf-8"))
+
+            @staticmethod
+            def _write_marker(worktree, doc):
+                (Path(worktree) / ".git" / "jarvis-fix-pr.json").write_text(
+                    json.dumps(doc), encoding="utf-8")
+                return ""
+
+        new_head = "c" * 40
+        check("the clean at-head copy is reused",
+              W._reuse_clean_scratch(MarkerGH, REPO, 2041, folder, new_head) is True)
+        after = json.loads(marker_path.read_text(encoding="utf-8"))
+        check("... with its base moved to the PR's current head",
+              after.get("head_sha") == new_head, after)
+        check("... and the previous check result no longer carried",
+              "checks" not in after and after.get("failing_checks") == [], after)
+        check("... but a marker for another pull request is not reused",
+              W._reuse_clean_scratch(MarkerGH, REPO, 999, folder, new_head) is False)
+
+
 def t_no_token_reads_nothing():
     fresh_state()
     gh = FakeGitHub([pr(1)])
