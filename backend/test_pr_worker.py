@@ -72,12 +72,15 @@ def pr(n, **kw):
     return doc
 
 
-def green_runs(n, *, fail=(), running=()):
+def green_runs(n, *, fail=(), running=(), cancelled=()):
     out = []
     for i, name in enumerate(GH.REQUIRED_CHECKS, 1):
         if name in running:
             out.append({"id": i, "name": name, "status": "in_progress",
                         "conclusion": None})
+        elif name in cancelled:
+            out.append({"id": i, "name": name, "status": "completed",
+                        "conclusion": "cancelled"})
         else:
             out.append({"id": i, "name": name, "status": "completed",
                         "conclusion": "failure" if name in fail else "success"})
@@ -496,6 +499,65 @@ def t_new_zero_jargon_findings_are_named_without_the_old_baseline():
           and "jarvis_backup.py" not in text, text)
     check("... and a new-looking word in a file this PR did not change is not",
           "jarvis_study_notes.py" not in text, text)
+
+
+def t_cancelled_checks_are_rerun_once_and_then_left_for_a_person():
+    """2026-12-17: mergeable PRs stalled with cancelled CI. With the switch on
+    the worker reruns one cancelled check through Atlas's rerun tool; a second
+    cancellation is left for a person, never an endless loop."""
+    fresh_state()
+    gh = FakeGitHub([pr(1)], runs={1: green_runs(1, cancelled=("frontend",))})
+    calls = []
+
+    def rerunner(repo, number, check, *, fetch=None):
+        calls.append((number, check))
+        return {"ok": True}
+
+    c = cfg(rerun_cancelled=True, rerun_per_sweep=2)
+    first = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, rerunner=rerunner,
+                    merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+    row = first["rows"][0]
+    check("a cancelled run is rerun through Atlas's rerun tool",
+          calls == [(1, "frontend")], calls)
+    check("... and the row says the fresh run is now awaited",
+          row["word"] == "running" and "Reran" in row["why"], row)
+    news = W.take_news()
+    check("... and it files one quiet news line",
+          any("Reran" in line for line in news), news)
+
+    second = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, rerunner=rerunner,
+                     merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+    row2 = second["rows"][0]
+    check("a second cancellation is not rerun forever",
+          calls == [(1, "frontend")], calls)
+    check("... it is left for a person with the reason",
+          row2["word"] == "needs you" and "again" in row2["why"], row2)
+
+
+def t_cancelled_rerun_is_off_by_default_and_capped_per_sweep():
+    fresh_state()
+    gh = FakeGitHub([pr(1), pr(2)],
+                    runs={1: green_runs(1, cancelled=("frontend",)),
+                          2: green_runs(2, cancelled=("frontend",))})
+    calls = []
+
+    def rerunner(repo, number, check, *, fetch=None):
+        calls.append(number)
+        return {"ok": True}
+
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(), rerunner=rerunner,
+            merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+    check("auto-rerun is off by default", calls == [], calls)
+
+    fresh_state()
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN,
+                  cfg=cfg(rerun_cancelled=True, rerun_per_sweep=1),
+                  rerunner=rerunner,
+                  merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+    words = {r["number"]: r["word"] for r in out["rows"]}
+    check("the per-sweep cap reruns only one of two cancelled PRs",
+          calls == [1] and words == {1: "running", 2: "waiting"}, (calls, words))
+    W.take_news()
 
 
 def t_no_token_reads_nothing():
