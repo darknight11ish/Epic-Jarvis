@@ -44069,7 +44069,7 @@ plan = jarvis_cloud_review.plan_cloud_review({
   and full SHA-256, and says what the fixed instruction and the remaining diff
   are. The full text stays on `plan["payload"]` for a screen with room. The
   card is never cut mid-JSON: the plan measures `json.dumps(detail)` the same
-  way the gate stores it and keeps it at or under 3,900 characters.
+  way the gate stores it and keeps it at or under 3,960 characters.
 - `changed_files`, `files_view`, `skipped_files`, `removed_files` (same list),
   `stats` (`files`, `added`, `deleted`, `lines`), `redactions`, `trimmed`,
   `service` (`id`, `name`, `company`, `host`, `model`, `url`, `money`, `why`),
@@ -44224,7 +44224,7 @@ added here.
 | raw diff | 80,000 characters | refused `too_big`; nothing sent |
 | full packet | 72,000 characters | refused `too_big`; nothing sent |
 | task / question / tests | 800 / 1,500 / 6,000 characters | shortened with a visible marker; `plan["trimmed"]` names the field |
-| card detail | 3,900 characters of `json.dumps(detail)` | preview shortened to fit; if even that cannot fit, refused `card_too_big` |
+| card detail | 3,960 characters of `json.dumps(detail)` | preview shortened to fit; if even that cannot fit, refused `card_too_big` |
 | files named on the card | 24, then a count | the packet always lists all changed files |
 | findings kept | 8 | extras dropped; `findings_truncated` says how many |
 | wait for the reply | 180 seconds, HTTP inside it 120 seconds | `timeout`; nothing used |

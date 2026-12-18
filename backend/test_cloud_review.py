@@ -683,6 +683,18 @@ def t_gate():
     check("a plan whose fingerprint was changed is refused, nothing sent",
           out["state"] == "refused" and out["error"] == "plan_changed" and r.reqs == [])
 
+    # Even a caller that rewrites payload + fingerprint + change id together
+    # cannot swap in a different packet: the registry holds the planned copy.
+    r = fresh(verdict=YES)
+    p = CR.plan_cloud_review(make_request())
+    p["payload"] = p["payload"] + "\nSWAPPED PACKET"
+    p["fingerprint"] = CR.fingerprint(p["payload"])
+    p["change_id"] = CR.fingerprint("anything else")
+    out = CR.run(p, approved=True, gate=boom)
+    check("a plan whose payload, fingerprint and change id were all rewritten is refused",
+          out["sent"] is False and out["state"] == "refused" and out["error"] == "plan_changed"
+          and r.reqs == [], str(out)[:260])
+
     # A routine change: the real helper never cards it.
     r = fresh(verdict=YES)
     p = CR.plan_cloud_review(make_request(explicit=False))
