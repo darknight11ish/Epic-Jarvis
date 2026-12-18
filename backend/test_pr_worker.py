@@ -26,6 +26,13 @@ WHAT IS PROVEN HERE:
   * only a "ready" pull request is merged, pinned to the head it was read at;
   * a failing pull request gets at most `fix_tries` fix tries per head
     commit, then "needs you"; a new commit starts the count again;
+  * a HUNG fix (2026-12-18 live defect #2193) is bounded by
+    `fix_timeout_minutes`: the light watch keeps checking running rows and
+    merges a ready one WHILE the model sits on the fix; at the timeout the row
+    says "fix timed out" (one try, then "needs you" at fix_tries), the run lock
+    is released and the next sweep continues; a fix turn past its deadline
+    sees its gate refuse every push; a fix left by a crash counts as one try;
+    a fixer that raises is a failed try, not a crash;
   * a fix that wants to change an existing test becomes "needs you";
   * OFF sends nothing at all (the fake fetch is never called);
   * the fix turn's gate: this PR's fix stages run, a test change, another PR,
@@ -1582,6 +1589,237 @@ def t_status_words_says_what_it_waits_on_and_does_meanwhile():
                         "minutes": 35, "overrun": True}]})
     check("an overrun wait is marked in the status",
           "[over the threshold]" in over, over)
+
+
+# ==========================================================================
+#   2026-12-18: bounded fix attempts - a hung model cannot freeze the queue
+# ==========================================================================
+
+def t_a_fix_attempt_past_its_deadline_cannot_push():
+    """A late model answer after the timeout must not push to the branch.
+
+    The real fix turn's gate is wrapped with the attempt's deadline: once the
+    deadline has passed, every tool - including the only offered one,
+    `github_fix_and_push` - is refused. A deadline already gone stops the
+    attempt before the model is called at all.
+    """
+    seen = {}
+
+    def late_turn(messages, gate_check):
+        time.sleep(0.08)
+        seen["write"] = gate_check(GH.ACTION_FIX_WRITE,
+                                   {"repo": REPO, "number": 9}, f"{REPO} #9")
+        seen["fix"] = gate_check("github_fix_and_push",
+                                 {"repo": REPO, "number": 9}, f"{REPO} #9")
+        return {"answer": "late", "tools_ran": []}
+
+    W.fix_with_model(REPO, pr(9), ["rust"], turn=late_turn,
+                     deadline=time.monotonic() + 0.03)
+    write = seen.get("write")
+    fix = seen.get("fix")
+    check("after its deadline a fix turn's gate refuses the write and the push",
+          write is not None and write.allowed is False
+          and "ran out of time" in write.reason
+          and fix is not None and fix.allowed is False
+          and "ran out of time" in fix.reason, (write, fix))
+    called = []
+    out = W.fix_with_model(REPO, pr(9), ["rust"],
+                           turn=lambda m, g: called.append(1) or {"answer": "x"},
+                           deadline=time.monotonic() - 1.0)
+    check("a deadline already gone stops the fix before the model is called",
+          called == [] and any("ran out of time" in n for n in out.get("notes", [])),
+          (called, out))
+
+
+def t_a_hung_fix_is_bounded_the_light_watch_keeps_running_and_the_lock_releases():
+    """2026-12-18 live defect #2193: one model fix hung for 30+ minutes while
+    holding the run lock; `watch.last_at` froze, `next_at` never arrived and
+    the whole queue stopped. Now: the fix is bounded; the light watch keeps
+    checking running rows and merges a ready one WHILE the fixer is blocked;
+    at the timeout the row says "fix timed out", the lock is released, and the
+    next sweep merges/tries again (then "needs you" after fix_tries)."""
+    fresh_state()
+    fail = GH.REQUIRED_CHECKS[0]
+    gh = FakeGitHub([pr(1, mergeable=True), pr(2, mergeable=True)],
+                    runs={1: green_runs(1, running=(GH.REQUIRED_CHECKS[1],)),
+                          2: green_runs(2, fail=(fail,))})
+    clock = [1000.0]
+    c = cfg(watch_seconds=0.03, fix_timeout_minutes=0.03, fix_tries=2)
+    first_started = threading.Event()
+    release = threading.Event()
+    merged, fixed = [], []
+
+    def merger(repo, doc, fetch=None):
+        merged.append(doc["number"])
+        gh.prs.pop(int(doc["number"]), None)
+        return {"ok": True}
+
+    def hung_fixer(repo, doc, failing):
+        fixed.append(doc["number"])
+        first_started.set()
+        release.wait(10.0)
+        return {"answer": "too late", "notes": [], "tools_ran": []}
+
+    box = {}
+
+    def run_sweep():
+        try:
+            box["out"] = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+                                 merger=merger, fixer=hung_fixer,
+                                 now=lambda: clock[0])
+        except BaseException as exc:                    # noqa: BLE001
+            box["err"] = exc
+
+    worker = threading.Thread(target=run_sweep, name="test-sweep-hung-fix", daemon=True)
+    worker.start()
+    check("the fix attempt starts", first_started.wait(5.0), "no fix attempt started")
+    end = time.monotonic() + 5.0
+    while time.monotonic() < end:
+        data = W._load()
+        rows = {int(r["number"]): r for r in data.get("rows") or []
+                if r.get("number")}
+        if rows.get(2, {}).get("word") == "fixing":
+            break
+        time.sleep(0.01)
+    data = W._load()
+    rows = {int(r["number"]): r for r in data.get("rows") or [] if r.get("number")}
+    check("while the fix is hung the row says fixing, with a time limit in words",
+          rows.get(2, {}).get("word") == "fixing"
+          and "gives up after 1.8 seconds" in rows[2].get("why", ""),
+          rows.get(2))
+    # The running PR's check finishes WHILE the fixer is still blocked.
+    clock[0] = 2000.0
+    gh.runs[1] = green_runs(1)
+    end = time.monotonic() + 4.0
+    while time.monotonic() < end:
+        data = W._load()
+        rows = {int(r["number"]): r for r in data.get("rows") or [] if r.get("number")}
+        if rows.get(1, {}).get("word") == "merged":
+            break
+        time.sleep(0.05)
+    data = W._load()
+    rows = {int(r["number"]): r for r in data.get("rows") or [] if r.get("number")}
+    watch = data.get("watch") or {}
+    check("the light watch merges a ready row while the fix is still hung",
+          rows.get(1, {}).get("word") == "merged" and merged == [1],
+          (merged, rows.get(1)))
+    check("... and the watch clock keeps moving (last_at is not frozen)",
+          float(watch.get("last_at") or 0) >= 2000.0
+          and 1 in (watch.get("last_checked") or [])
+          and 2 in (watch.get("fixing") or []), watch)
+    check("... while the fixer is still blocked (the watch did not wait for it)",
+          worker.is_alive() and not release.is_set(), worker.is_alive())
+    lock_free = False
+    end = time.monotonic() + 2.0
+    while time.monotonic() < end:
+        if not W._RUN_LOCK.locked():
+            lock_free = True
+            break
+        time.sleep(0.005)
+    check("... and the fix does NOT hold the run lock the watcher needs",
+          lock_free and worker.is_alive(), (lock_free, worker.is_alive()))
+    got = {"ok": False, "skipped": "busy"}
+    end = time.monotonic() + 2.0
+    while time.monotonic() < end:
+        got = W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=c, merger=merger,
+                      fixer=hung_fixer, now=lambda: clock[0])
+        if got.get("ok"):
+            break
+        time.sleep(0.01)
+    check("... a concurrent watch() runs during the hung fix, not 'busy'",
+          got.get("ok") is True, got)
+    worker.join(8.0)
+    release.set()
+    check("the hung fix cannot hold the run: the sweep returns at the timeout",
+          not worker.is_alive() and "err" not in box, box.get("err"))
+    data = W._load()
+    rows = {int(r["number"]): r for r in data.get("rows") or [] if r.get("number")}
+    row2 = rows.get(2, {})
+    check("after the timeout the row says fix timed out truthfully",
+          row2.get("word") == "fix timed out"
+          and "ran out of time" in row2.get("why", "")
+          and "1.8 seconds" in row2.get("why", "")
+          and "next look will try again" in row2.get("why", ""), row2)
+    check("... one try is counted, no fix entry is left, and the run lock is released",
+          (data.get("tries") or {}).get("2", {}).get("count") == 1
+          and not (data.get("fixes") or {})
+          and not W._RUN_LOCK.locked(),
+          (data.get("tries"), data.get("fixes"), W._RUN_LOCK.locked()))
+    news = W.take_news()
+    check("... the timeout is news", any("#2" in n and "timed out" in n for n in news), news)
+    # The next sweep continues: it merges a newly ready PR and tries the fix once more.
+    gh.prs[3] = pr(3, mergeable=True)
+    calls = []
+
+    def fast_fixer(repo, doc, failing):
+        calls.append(doc["number"])
+        return {"answer": "no luck", "notes": []}
+
+    second = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, merger=merger,
+                     fixer=fast_fixer, now=lambda: clock[0])
+    rows = {int(r["number"]): r for r in second["rows"]}
+    check("the next sweep continues: a new ready PR merges and the fix is retried once",
+          3 in merged and calls == [2] and rows[2]["word"] == "fix tried"
+          and (W._load().get("tries") or {})["2"]["count"] == 2,
+          (merged, calls, rows.get(2)))
+    third = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, merger=merger,
+                    fixer=fast_fixer, now=lambda: clock[0])
+    rows = {int(r["number"]): r for r in third["rows"]}
+    check("... and after fix_tries the row needs a person (no endless retry)",
+          rows[2]["word"] == "needs you" and "2 times" in rows[2]["why"]
+          and calls == [2], (rows.get(2), calls))
+    check("the run lock is free after every look", not W._RUN_LOCK.locked())
+    check("the watch stays alive for a fixing row, and only for it",
+          W._watch_should_run({"rows": [{"number": 2, "word": "fixing"}],
+                               "fixes": {"2": {"sha": sha(2)}}}) is True
+          and W._watch_should_run({"rows": [{"number": 2, "word": "fix timed out"}]}) is False)
+    W.take_news()
+
+
+def t_a_fix_that_raises_is_a_failed_try_not_a_crash():
+    fresh_state()
+    gh = FakeGitHub([pr(4)],
+                    runs={4: green_runs(4, fail=(GH.REQUIRED_CHECKS[1],))})
+
+    def boom(repo, doc, failing):
+        raise RuntimeError("model gone")
+
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(fix_tries=2),
+                  merger=lambda *a, **k: {"ok": True}, fixer=boom,
+                  now=lambda: 1000.0)
+    row = out["rows"][0]
+    data = W._load()
+    check("a fix attempt that raises is recorded as a failed try, not a crash",
+          row["word"] == "fix tried" and "RuntimeError" in row["why"]
+          and data["tries"]["4"]["count"] == 1 and not data.get("fixes"),
+          (row, data.get("tries")))
+    check("... and the lock is free afterwards", not W._RUN_LOCK.locked())
+    W.take_news()
+
+
+def t_a_fix_left_in_progress_by_a_crash_counts_as_one_try():
+    """A worker restarted mid-fix must not silently retry the same commit for
+    ever: the leftover `fixes` entry counts as one try, so fix_tries applies."""
+    fresh_state()
+    W._save({"tries": {}, "fixes": {"7": {"sha": sha(7), "started_at": 1.0,
+                                          "deadline": 2.0}},
+             "rows": [{"number": 7, "word": "fixing", "sha": sha(7)}]})
+    gh = FakeGitHub([pr(7)],
+                    runs={7: green_runs(7, fail=(GH.REQUIRED_CHECKS[0],))})
+    calls = []
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(fix_tries=1),
+                  merger=lambda *a, **k: {"ok": True},
+                  fixer=lambda repo, doc, failing: calls.append(doc["number"])
+                  or {"answer": "x"}, now=lambda: 1000.0)
+    data = W._load()
+    row = out["rows"][0]
+    check("a fix left in progress by a crash counts as one try (no silent restart)",
+          data["tries"]["7"]["count"] == 1
+          and "interrupted" in data["tries"]["7"]["last"], data.get("tries"))
+    check("... so with fix_tries=1 the row needs a person instead of retrying for ever",
+          row["word"] == "needs you" and calls == [], (row, calls))
+    check("... and no fix entry is left", not data.get("fixes"), data.get("fixes"))
+    W.take_news()
 
 
 # ==========================================================================
