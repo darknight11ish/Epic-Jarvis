@@ -1560,13 +1560,29 @@ def t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit():
           not _git(["status", "--porcelain"], cwd=path)[1].strip(),
           _git(["status", "--porcelain"], cwd=path)[1])
 
+    # 2026-12-18: the check PLANNER used the conflict list, but the check RUNNER
+    # used the whole `base..HEAD` diff (hundreds of files main gained), so its
+    # command list never matched the card and a correct #2180 resolution was
+    # refused. Plan then run through the real runner seam and prove it matches.
+    check_plan = GH.plan_fix_and_push(
+        {"repo": REPO_NAME, "number": NUMBER, "stage": "check",
+         "worktree": path}, git=_git)
+    ran = []
+
+    def fake_runner(argv, *, cwd, env, timeout):
+        ran.append(argv)
+        return 0, "ok", ""
+
+    check_out = GH.run(check_plan, approved=True, git=_git,
+                       runner=fake_runner)
+    check("the check runner uses the conflict file list, not the whole merge diff",
+          check_out.get("ok") is True and len(ran) == len(check_plan.fix_checks)
+          and ran, (check_out, ran))
     head = _git(["rev-parse", "HEAD"], cwd=path)[1].strip()
     doc = json.loads(Path(GH._marker_path(path)).read_text(encoding="utf-8"))
-    doc["checks"] = {"head": head, "base": pr_head, "ran_at": 0.0,
-                     "verdict": "pass",
-                     "checks": [{"name": "git diff --check", "status": "pass",
-                                 "seconds": 0.1, "why": ""}]}
-    Path(GH._marker_path(path)).write_text(json.dumps(doc), encoding="utf-8")
+    check("... and the passing check table is recorded for this merge commit",
+          (doc.get("checks") or {}).get("head") == head
+          and (doc.get("checks") or {}).get("verdict") == "pass", doc.get("checks"))
     push = GH.plan_fix_and_push(
         {"repo": REPO_NAME, "number": NUMBER, "stage": "push", "worktree": path},
         git=_git)

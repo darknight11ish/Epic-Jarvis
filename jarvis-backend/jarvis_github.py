@@ -3734,13 +3734,23 @@ def _run_fix_check(r: Request, git: Callable,
     if not _SHA.match(base):
         return no("That copy's note no longer says " + base_why + ". Nothing "
                   "was run; prepare it again.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base],
-                                 cwd=worktree)
-    if code != 0:
-        return no(_git_words("Reading that folder's changed files", err, "")
-                  + " Nothing was run.")
-    changed = [line.strip() for line in str(files_text or "").splitlines()
-               if line.strip()]
+    if marker.get("conflict"):
+        # 2026-12-18: the check PLANNER derives a conflict copy's changed files
+        # from the conflict list (the resolutions), not from `base..HEAD` - that
+        # diff also contains every file main gained since the branch was cut.
+        # The RUNNER used the full diff, so its command list never matched the
+        # card and a correct resolution was refused with "the files changed
+        # since the check card was shown" (measured on #2180). Use the same
+        # conflict list here, exactly as `_fix_check_arguments` does.
+        changed = [str(p) for p in (marker.get("conflict_files") or [])]
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            return no(_git_words("Reading that folder's changed files", err, "")
+                      + " Nothing was run.")
+        changed = [line.strip() for line in str(files_text or "").splitlines()
+                   if line.strip()]
     try:
         commands = _check_commands(worktree, changed, base)
     except GitHubError as exc:
