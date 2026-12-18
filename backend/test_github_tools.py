@@ -2060,6 +2060,33 @@ def t_merge_sends_exactly_the_pinned_body_once():
           fake.methods())
 
 
+def t_a_scratch_read_without_repo_or_number_uses_the_folders_own_note():
+    """2026-12-17: the coding model sent stage=read with worktree+path only; the
+    local read refused with "no repository was named" and the model looped.
+    The scratch folder's prepared note already names repo and pull request, and
+    a read sends nothing - so the read fills them from that note."""
+    import tempfile
+    from pathlib import Path
+    old = os.environ.get(GH.SCRATCH_ENV)
+    with tempfile.TemporaryDirectory(prefix="jarvis-read-copy-") as root:
+        wt = Path(root) / GH.scratch_folder_name(GH.OWN_REPO, "2041")
+        (wt / ".git").mkdir(parents=True)
+        (wt / ".git" / GH.MARKER_NAME).write_text(json.dumps({
+            "repo": GH.OWN_REPO, "number": "2041", "head_ref": "feature/x",
+            "head_sha": "a" * 40}), encoding="utf-8")
+        (wt / "notes.txt").write_text("hello from the copy\n", encoding="utf-8")
+        os.environ[GH.SCRATCH_ENV] = root
+        try:
+            out = GH.read_copy_file({"worktree": str(wt), "path": "notes.txt"})
+        finally:
+            if old is None:
+                os.environ.pop(GH.SCRATCH_ENV, None)
+            else:
+                os.environ[GH.SCRATCH_ENV] = old
+        check("a scratch read that omits repo and number still answers",
+              "hello from the copy" in out and "#2041" in out, out[:300])
+
+
 def t_an_unstable_pull_request_merges_when_all_required_checks_pass():
     """2026-12-17: #2182 had every one of the seven required checks green and
     only the informational `audit` job red. GitHub called it mergeable but
@@ -5628,6 +5655,7 @@ if __name__ == "__main__":
                    t_the_merge_card_names_the_pinned_commit_and_the_exact_body,
                    t_merge_refuses_everything_but_a_clean_unmoved_green_pull_request,
                    t_merge_sends_exactly_the_pinned_body_once,
+                   t_a_scratch_read_without_repo_or_number_uses_the_folders_own_note,
                    t_an_unstable_pull_request_merges_when_all_required_checks_pass,
                    t_an_approved_merge_card_names_the_real_head_not_a_bad_echo,
                    t_an_approved_github_write_that_fails_is_said_to_the_owner_in_codes_words,
