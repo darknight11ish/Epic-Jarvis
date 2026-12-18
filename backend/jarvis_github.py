@@ -883,12 +883,16 @@ CAPABILITIES = (
                        "auto_merge", "bypass_required_checks", "approve_pr"),
      "two_stage_kind": None},
     {"tool": "github_fix_and_push", "kind": "write", "gate": ACTION_FIX_PUSH,
-     "short": "copy a failing PR, write one file, check it, push to its own branch",
+     "short": "copy a failing or conflicting PR, write one file, check it, push to its own branch",
      "extra_gates": (ACTION_FIX_WRITE,),
      "words": "copy a failing pull request into an isolated scratch folder on "
               "this PC, write ONE file of the fix there on its own card, RUN "
               "that copy's own checks there on their own card, then push those "
-              "commits to that pull request's OWN branch on a further card",
+              "commits to that pull request's OWN branch on a further card; or, "
+              "for a conflicting pull request, copy it and merge its base into "
+              "that LOCAL copy to expose the conflict markers on a first card, "
+              "resolve each conflicted file on its own card, run the checks, "
+              "then push the one ordinary merge commit",
      "card_fields": ("prepare: the repository, the number and the scratch folder "
                      "it will copy into",
                      "write: the file's path, its exact before/after change and "
@@ -897,7 +901,10 @@ CAPABILITIES = (
                      "that nothing is pushed in that stage",
                      "push: the failing checks, the checks Atlas ran on the "
                      "copy, every changed file, every commit and the exact git "
-                     "command"),
+                     "command",
+                     "conflict: the repository, the number, the base branch and "
+                     "the scratch folder; only the conflicted files are changed, "
+                     "and nothing is pushed in that stage"),
      "limit": "prepare only reads and copies; write changes ONE file inside that "
               "copy and makes ONE commit there - never delete, rename, move or "
               "change permissions, never a path outside the prepared copy for "
@@ -909,7 +916,10 @@ CAPABILITIES = (
               "not the pull request's own, main/master/release/*/hotfix/*, a "
               "fork's branch, a dirty tree, a changed credential file, any "
               "force/delete/mirror flag, a copy whose checks were never run, "
-              "were run for a different commit, or had a check FAIL",
+              "were run for a different commit, or had a check FAIL; a conflict "
+              "push is one ordinary merge commit, is refused while any conflict "
+              "marker or unmerged file remains, and never force-pushes or "
+              "rewrites history",
      "default_state": "off",
      "absolute_bans": ("force_push", "delete_branch", "push_to_main"),
      "two_stage_kind": "prepare_write_check_then_push"},
@@ -2357,7 +2367,7 @@ def _check_sha(value, what: str = "head commit") -> str:
 
 
 def _check_stage(value) -> str:
-    """Which half of the fix flow this call is: prepare, read, write, edit, check or push.
+    """Which half of the fix flow this call is: prepare, conflict, read, write, edit, check or push.
 
     `read` sends nothing and is answered without a card; `write` and `edit` are
     carded under `ACTION_FIX_WRITE` (`edit` is the surgical form: it replaces
@@ -2366,9 +2376,11 @@ def _check_stage(value) -> str:
     is run). Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "read", "write", "edit", "check", "push"):
-        raise GitHubError('Atlas fixes a pull request in five stages: "prepare" '
+    if stage not in ("prepare", "conflict", "read", "write", "edit", "check", "push"):
+        raise GitHubError('Atlas fixes a pull request in these stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
+                          '"conflict" (2026-12-18) copies it and merges its base '
+                          'into that local copy to expose the conflict markers, '
                           '"read" shows one file in that copy, "write" changes '
                           'ONE file there on its own card, "check" runs the '
                           'repository\'s own checks inside that copy on its own '
@@ -3125,6 +3137,16 @@ def _check_base_branch(value) -> str:
     return _check_ref(value)
 
 
+def _conflict_markers_left(text: str) -> bool:
+    """True when a file still contains a git conflict marker line.
+
+    Only the three marker lines at the start of a line count: ordinary prose
+    mentioning them is not a conflict. The conflict stage refuses to stage or
+    push a file while one remains.
+    """
+    return bool(re.search(r"(?m)^(?:<{7}|={7}|>{7})(?:[ \t]|$)", str(text or "")))
+
+
 def _write_arguments(args: dict) -> dict:
     """Everything the write card shows and the run stage re-checks. No socket.
 
@@ -3135,6 +3157,16 @@ def _write_arguments(args: dict) -> dict:
     args = args or {}
     worktree = _copy_worktree(args)
     target, rel = _copy_file(worktree, args.get("path"))
+    marker = _copy_marker(worktree)
+    conflict = bool(marker.get("conflict"))
+    if conflict:
+        allowed = [str(p) for p in (marker.get("conflict_files") or [])]
+        if rel not in allowed:
+            raise GitHubError(
+                f'"{rel}" is not one of the conflicted files in this conflict '
+                "copy, so Atlas will not change it here. Resolve only the "
+                "files the conflict stage listed: "
+                + (", ".join(allowed) or "(none)") + ". Nothing was changed.")
     if _credential_path(rel):
         raise GitHubError(
             "That file looks like it holds a key, a password or a token "
@@ -3222,6 +3254,12 @@ def _write_arguments(args: dict) -> dict:
                               f"Atlas writes ({MAX_WRITE_CHARS} characters), so "
                               f"nothing was written. Split the fix into smaller "
                               f"edits.")
+    if conflict and _conflict_markers_left(after):
+        raise GitHubError(
+            "That text still contains git conflict-marker lines (<<<<<<<, "
+            "======= or >>>>>>>), so it is not a resolution yet. Decide how "
+            "both sides should read, remove every marker, and write it again. "
+            "Nothing was changed.")
     if _lf(before) == after:
         raise GitHubError("That file already contains exactly that text, so "
                           "there is nothing to write.")
@@ -3231,7 +3269,6 @@ def _write_arguments(args: dict) -> dict:
             f"That change is bigger than one card can show in full ({len(diff)} "
             f"characters; Atlas shows at most {MAX_WRITE_DIFF}), so nothing was "
             f"written. Split the fix into smaller writes, one file at a time.")
-    marker = _copy_marker(worktree)
     return {"repo": str(marker.get("repo") or ""),
             "number": str(marker.get("number") or ""),
             "head_ref": str(marker.get("head_ref") or marker.get("branch") or ""),
@@ -3243,7 +3280,7 @@ def _write_arguments(args: dict) -> dict:
             "worktree": os.path.normpath(worktree), "path": rel,
             "target": target, "exists": exists, "before": before,
             "after": after, "diff": diff, "message": message,
-            "test_change": test_change}
+            "test_change": test_change, "conflict": conflict}
 
 
 def read_copy_file(args: Optional[dict] = None) -> str:
@@ -3392,6 +3429,14 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
         add(out, "py_compile (" + str(len(py_files)) + " file(s))",
             [sys.executable, "-B", "-m", "py_compile", *py_files],
             "the changed Python files compile", 60.0)
+    json_files = [p for p in changed if p.endswith(".json")
+                  and os.path.isfile(os.path.join(worktree, *p.split("/")))]
+    if json_files:
+        add(out, "json_parse (" + str(len(json_files)) + " file(s))",
+            [sys.executable, "-B", "-c",
+             "import json,sys; [json.load(open(p, encoding='utf-8')) for p in sys.argv[1:]]",
+             *json_files],
+            "the changed JSON files parse", 60.0)
     modules = [p for p in changed
                if p.startswith("backend/") or p.startswith("jarvis-backend/")]
     # 3. This repository's own structural checkers, only when the copy has them.
@@ -3474,6 +3519,7 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
             "That folder was not prepared by a GitHub tool in this module, so "
             "there is nothing to check in it. Run a prepare stage first.")
     kind = str(marker.get("kind") or "")
+    conflict = bool(marker.get("conflict"))
     if kind == "fix":
         base = str(marker.get("head_sha") or "").strip().lower()
         if not _SHA.match(base):
@@ -3493,8 +3539,26 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
     head = str(head_out or "").strip().lower()
     if code != 0 or not _SHA.match(head):
         raise GitHubError(_git_words("Reading that folder's commit", err, ""))
-    code, commits_text, err = _git(git, ["log", "--oneline", f"{base}..HEAD"],
-                                   cwd=worktree)
+    if conflict:
+        code, unmerged, err = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0:
+            raise GitHubError(_git_words("Checking whether the conflict is "
+                                         "resolved", err or unmerged, ""))
+        if str(unmerged or "").strip():
+            raise GitHubError(
+                "This conflict copy still has unresolved files ("
+                + ", ".join(line.strip() for line in str(unmerged).splitlines()
+                            if line.strip())
+                + "). Resolve and write every conflicted file first; the merge "
+                "commit is made when the last one is resolved. Nothing was run.")
+    conflict = bool(marker.get("conflict"))
+    # A conflict resolution is one MERGE COMMIT whose first parent is the pull
+    # request's old head. `--first-parent` keeps the card to the commit Atlas
+    # made, not every commit main has gained since the branch was cut.
+    log_args = (["log", "--oneline", "--first-parent", f"{base}..HEAD"]
+                if conflict else ["log", "--oneline", f"{base}..HEAD"])
+    code, commits_text, err = _git(git, log_args, cwd=worktree)
     commits = [line for line in str(commits_text or "").splitlines()
                if line.strip()]
     if code != 0 or not commits:
@@ -3502,17 +3566,20 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
             "There is nothing to check yet: that copy has no commit after the "
             'pull request\'s head commit. Make the fix first (stage="write"), '
             "then run the checks on it.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base],
-                                 cwd=worktree)
-    if code != 0:
-        raise GitHubError(_git_words("Reading that folder's changed files",
-                                     err, ""))
-    changed = [line.strip() for line in str(files_text or "").splitlines()
-               if line.strip()]
+    if conflict:
+        changed = [str(p) for p in (marker.get("conflict_files") or [])]
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            raise GitHubError(_git_words("Reading that folder's changed files",
+                                         err, ""))
+        changed = [line.strip() for line in str(files_text or "").splitlines()
+                   if line.strip()]
     commands = _check_commands(worktree, changed, base)
     return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
             "changed": changed, "commands": commands, "commits": commits,
-            "marker": marker, "kind": kind}
+            "marker": marker, "kind": kind, "conflict": conflict}
 
 
 def _default_runner(argv, *, cwd, env, timeout) -> tuple:
@@ -4913,8 +4980,13 @@ def _push_arguments(args: dict, git: Callable) -> dict:
                           f"pushes to main, master, release/* or hotfix/*. "
                           f"Nothing was planned.")
 
-    code, commits_text, err = _git(git, ["log", "--oneline", f"{base}..HEAD"],
-                                   cwd=worktree)
+    conflict = bool(marker.get("conflict"))
+    # A conflict resolution is one MERGE COMMIT whose first parent is the pull
+    # request's old head. `--first-parent` keeps the card to the commit Atlas
+    # made, not every commit main has gained since the branch was cut.
+    log_args = (["log", "--oneline", "--first-parent", f"{base}..HEAD"]
+                if conflict else ["log", "--oneline", f"{base}..HEAD"])
+    code, commits_text, err = _git(git, log_args, cwd=worktree)
     if code != 0:
         raise GitHubError(_git_words("Reading that folder's commits",
                                      err or commits_text, ""))
@@ -4924,12 +4996,33 @@ def _push_arguments(args: dict, git: Callable) -> dict:
         raise GitHubError("There is nothing to push: that folder has no commits "
                           "after the pull request's head commit. Make the fix and "
                           "commit it there first.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base], cwd=worktree)
-    if code != 0:
-        raise GitHubError(_git_words("Reading that folder's changed files",
-                                     err or files_text, ""))
-    files = [line.strip() for line in str(files_text or "").splitlines()
-             if line.strip()]
+    if conflict:
+        files = [str(p) for p in (marker.get("conflict_files") or [])]
+        if not files:
+            raise GitHubError("That conflict copy's note does not name the "
+                              "conflicted files, so Atlas cannot tell what the "
+                              "resolution changed. Nothing was planned.")
+        code, unmerged, err = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0 or str(unmerged or "").strip():
+            raise GitHubError("That conflict copy still has unresolved files, "
+                              "so there is no resolution to push yet. Resolve "
+                              "them, run the checks, then ask again.")
+        code, parents_text, err = _git(
+            git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
+        if code != 0 or len(str(parents_text or "").split()) < 3:
+            raise GitHubError("The conflict resolution in that folder is not a "
+                              "merge commit with the base merged in, so Atlas "
+                              "will not push it as a conflict resolution. "
+                              "Prepare the conflict copy again.")
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            raise GitHubError(_git_words("Reading that folder's changed files",
+                                         err or files_text, ""))
+        files = [line.strip() for line in str(files_text or "").splitlines()
+                 if line.strip()]
     bad = [p for p in files if _credential_path(p)]
     if bad:
         raise GitHubError(
@@ -4962,7 +5055,8 @@ def _push_arguments(args: dict, git: Callable) -> dict:
             "title": _clean_github_text(marker.get("title"), wrap=False),
             "base_ref": _clean_github_text(marker.get("base_ref"), wrap=False),
             "commits": commits, "files": files, "checks": checks,
-            "pending": pending, "local_checks": local_checks}
+            "pending": pending, "local_checks": local_checks,
+            "conflict": conflict, "conflict_files": files if conflict else []}
 
 
 def _checks_summary(parts: dict) -> str:
@@ -5020,6 +5114,41 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         raise GitHubError("Reading a file in the scratch copy raises no approval "
                           "card, because it sends nothing anywhere; ask for it "
                           "with stage \"read\" and a path.")
+    if stage == "conflict":
+        repo = _check_repo(args.get("repo"))
+        number = _check_number(args.get("number"), "pull request")
+        target = os.path.join(
+            scratch_root(), scratch_folder_name(repo, number) + "-conflict")
+        return Request(
+            ACTION_FIX_PUSH,
+            f"Atlas will copy pull request #{number} in {repo} into its own "
+            f"conflict scratch folder AND merge its base branch into that local "
+            f"copy to expose the conflict markers:",
+            (Step("GET", f"{_repo_path(repo)}/pulls/{number}"),),
+            shows="\n".join([
+                f"Repository: {repo}",
+                f"Pull request: #{number}",
+                f"Scratch folder: {target}",
+                "Stage: conflict (nothing is pushed in this stage)",
+                "",
+                "Atlas will fetch the pull request and its base branch, then "
+                "merge the base into this local copy WITHOUT committing. The "
+                "conflicting files are left with git's conflict markers, to be "
+                "resolved one file at a time. Each resolved file has its own "
+                "card showing the exact change; the merge commit is made when "
+                "the last conflict is resolved. The checks and the push are "
+                "two further cards. Nothing on GitHub changes and no force-push "
+                "is ever used.",
+            ]),
+            touches=("Nothing on GitHub changes: this reads the pull request and "
+                     "its base, and makes a local merge in a folder on this PC. "
+                     "Conflict markers are written only into that local copy. "
+                     "Nothing is pushed until a separate push card is approved."),
+            fix_stage="conflict",
+            repo=repo,
+            number=number,
+            worktree=target,
+        )
     if stage == "check":
         parts = _fix_check_arguments(args, git)
         marker = parts["marker"]
@@ -5083,6 +5212,17 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         shown = [f"Repository: {parts['repo']}", where]
         if parts.get("test_change"):
             shown = [TEST_CHANGE_WORDS, ""] + shown
+        if parts.get("conflict"):
+            shown += [
+                "",
+                "This is a conflict resolution. Both sides' intent should be "
+                "kept - do not simply pick one side unless the two changes are "
+                "truly the same. The change must leave no conflict-marker "
+                "lines (<<<<<<<, =======, >>>>>>>). Only the conflicted files "
+                "listed by the conflict stage can be changed. Resolved files "
+                "are staged; the merge commit is made when the last conflicted "
+                "file is resolved.",
+            ]
         if not parts.get("open_copy"):
             shown.append(f"Title: {parts['title'] or '(not recorded in this copy)'}")
         shown += [
@@ -5108,13 +5248,19 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         else:
             shown.append("To abandon this fix after it is made, delete the "
                          "scratch folder above.")
-        what = (f"Atlas will change ONE file inside the scratch copy of the new "
-                f"branch \"{parts['head_ref']}\" in {parts['repo']} and make ONE "
-                f"commit there:"
-                if parts.get("open_copy") else
-                f"Atlas will change ONE file inside the scratch copy of pull "
-                f"request #{parts['number']} in {parts['repo']} and make ONE "
-                f"commit there:")
+        if parts.get("conflict"):
+            what = (f"Atlas will resolve ONE conflicted file inside the scratch "
+                    f"copy of pull request #{parts['number']} in {parts['repo']} "
+                    f"and stage it; the merge commit is made when the last "
+                    f"conflict is resolved:")
+        else:
+            what = (f"Atlas will change ONE file inside the scratch copy of the new "
+                    f"branch \"{parts['head_ref']}\" in {parts['repo']} and make ONE "
+                    f"commit there:"
+                    if parts.get("open_copy") else
+                    f"Atlas will change ONE file inside the scratch copy of pull "
+                    f"request #{parts['number']} in {parts['repo']} and make ONE "
+                    f"commit there:")
         return Request(
             ACTION_FIX_WRITE,
             what,
@@ -5143,8 +5289,16 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             f"Scratch folder: {parts['worktree']}",
             f"Commit to push: {parts['head']}",
             _checks_summary(parts),
-            "Changed files:",
         ]
+        if parts.get("conflict"):
+            shown.append(
+                "This is a conflict resolution: ONE ordinary merge commit that "
+                "brings the base branch into the pull request's own branch and "
+                "keeps the resolutions shown below. It is a fast-forward of the "
+                "pull request branch; no force-push and no history rewrite.")
+            shown.append("Conflicted files resolved:")
+        else:
+            shown.append("Changed files:")
         shown += [f"  {name}" for name in parts["files"]] or ["  (none)"]
         shown.append("Commits:")
         shown += [f"  {line}" for line in parts["commits"]]
@@ -5153,9 +5307,13 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
                      "is GitHub's full name for the branch <name>.)")
         return Request(
             ACTION_FIX_PUSH,
-            f"Atlas will push the {len(parts['commits'])} commit(s) in that "
-            f"scratch folder to pull request #{parts['number']}'s own branch "
-            f"({parts['head_ref']}) in {parts['repo']}, as you:",
+            (f"Atlas will push the conflict-resolution merge commit in that "
+             f"scratch folder to pull request #{parts['number']}'s own branch "
+             f"({parts['head_ref']}) in {parts['repo']}, as you:"
+             if parts.get("conflict") else
+             f"Atlas will push the {len(parts['commits'])} commit(s) in that "
+             f"scratch folder to pull request #{parts['number']}'s own branch "
+             f"({parts['head_ref']}) in {parts['repo']}, as you:"),
             (),
             shows="\n".join(shown),
             touches=FIX_PUSH_TOUCHES,
@@ -6312,9 +6470,10 @@ def _writes_at_run(r: Request) -> bool:
     """Whether approving THIS request would change something on GitHub."""
     if r.action not in ACTIONS or r.action == ACTION_FIX_WRITE:
         return False
-    # The fix flow's prepare stage only copies the repository; the push has its
-    # own card, so prepare is a read here.
-    if r.action == ACTION_FIX_PUSH and r.fix_stage in ("prepare", "check"):
+    # The fix flow's prepare and conflict stages only copy the repository (the
+    # conflict stage also merges the base into that local copy); the push has
+    # its own card, so both are reads here.
+    if r.action == ACTION_FIX_PUSH and r.fix_stage in ("prepare", "conflict", "check"):
         return False
     return True
 
@@ -7952,13 +8111,31 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
     if code != 0 or str(out or "").strip():
         return ("That folder has changes that are not committed, so nothing was "
                 "pushed. Commit your fix first.", "")
-    code, files_text, err_text = _git(git, ["diff", "--name-only", parts["base"]],
-                                      cwd=worktree)
-    if code != 0:
-        return ("Atlas could not re-read the changed files, so nothing was "
-                "pushed.", "")
-    files = [line.strip() for line in str(files_text or "").splitlines()
-             if line.strip()]
+    if parts.get("conflict"):
+        files = [str(p) for p in (parts.get("conflict_files") or [])]
+        if not files:
+            return ("That conflict copy's note does not name the conflicted "
+                    "files, so Atlas cannot tell what the resolution changed. "
+                    "Nothing was pushed.", "")
+        code, unmerged, err_text = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0 or str(unmerged or "").strip():
+            return ("That conflict copy still has unresolved files, so there "
+                    "is no resolution to push yet. Nothing was pushed.", "")
+        code, parents_text, err_text = _git(
+            git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
+        if code != 0 or len(str(parents_text or "").split()) < 3:
+            return ("The resolution in that folder is not a merge commit with "
+                    "the base merged in, so Atlas will not push it as a "
+                    "conflict resolution. Nothing was pushed.", "")
+    else:
+        code, files_text, err_text = _git(
+            git, ["diff", "--name-only", parts["base"]], cwd=worktree)
+        if code != 0:
+            return ("Atlas could not re-read the changed files, so nothing was "
+                    "pushed.", "")
+        files = [line.strip() for line in str(files_text or "").splitlines()
+                 if line.strip()]
     if not files:
         return ("There is nothing to push: no file changed since the pull "
                 "request's head commit. Nothing was pushed.", "")
@@ -8028,9 +8205,12 @@ def _run_push(r: Request, fetch: Callable, token: str, headers: dict,
         return no("That pull request is closed, so there is nothing to push into.")
 
     worktree = os.path.abspath(r.worktree)
+    push_marker = _read_marker(worktree)
     parts = {"repo": r.repo, "number": r.number, "worktree": worktree,
              "branch": r.head_ref, "head_ref": r.head_ref,
-             "base": str(_read_marker(worktree).get("head_sha") or "")}
+             "base": str(push_marker.get("head_sha") or ""),
+             "conflict": bool(push_marker.get("conflict")),
+             "conflict_files": list(push_marker.get("conflict_files") or [])}
     if not _SHA.match(parts["base"]):
         return no("That scratch folder's note does not say which pull request head "
                   "the fix started from, so Atlas cannot tell what a push would "
@@ -8175,6 +8355,37 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
                 "error": _git_words("Adding the file to its commit",
                                     err_text or out, "") +
                          " The file was put back as it was, so nothing changed."}
+    conflict = bool(marker.get("conflict"))
+    if conflict and _conflict_markers_left(r.file_after):
+        _git(git, ["reset", "--quiet", "--", rel], cwd=worktree)
+        _restore_copy_file(target, before, existed)
+        return no("That file still contains git conflict-marker lines, so it "
+                  "is not resolved. Decide both sides, remove every marker, "
+                  "and write it again.")
+    if conflict:
+        # A git merge cannot be committed until EVERY unmerged path is
+        # resolved. Stage this file, and only make the merge commit when the
+        # last conflicted file is written. Nothing is lost on the way: the
+        # resolved files stay staged in the scratch folder.
+        code, unmerged, err_text = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0:
+            _git(git, ["reset", "--quiet", "--", rel], cwd=worktree)
+            _restore_copy_file(target, before, existed)
+            return {"ok": False,
+                    "error": _git_words("Checking the remaining conflicts",
+                                        err_text or unmerged, "") +
+                             " The change was undone, so nothing changed."}
+        remaining = [line.strip() for line in str(unmerged or "").splitlines()
+                     if line.strip()]
+        if remaining:
+            return {"ok": True, "text": (
+                f'Resolved and staged ONE conflicted file, "{rel}", inside the '
+                f"prepared copy of pull request #{r.number} in {r.repo}. No "
+                f"commit is made yet: {len(remaining)} conflicted file(s) still "
+                "need resolving: " + ", ".join(remaining) + ". The merge commit "
+                "is made when the last conflict is resolved. Nothing was "
+                "pushed.")}
     # The identity is passed for THIS commit only, in git's own environment
     # variables: a fresh scratch clone may have no git identity at all, and a
     # commit that fails for that reason would make the whole flow unusable. It
@@ -8190,6 +8401,15 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
         return {"ok": False,
                 "error": _git_words("Making the commit", err_text or out, "") +
                          " The change was undone, so nothing changed."}
+    if conflict:
+        code, parents_text, err_text = _git(
+            git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
+        if code != 0 or len(str(parents_text or "").split()) < 3:
+            return {"ok": False, "error": (
+                "Atlas resolved the last conflict and made a commit, but the "
+                "result is not a merge commit with the base merged in, so it "
+                "will not be pushed as a conflict resolution. Inspect the "
+                "scratch folder; nothing was pushed.")}
     if r.test_change:
         # The approved test change is recorded by its git blob, so the push
         # check lets THIS content through and nothing else.
@@ -8203,9 +8423,16 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
                  f'{marker.get("repo")}')
     else:
         where = f'pull request #{r.number} in {r.repo}'
-    said = (f'Wrote ONE file, "{rel}", inside the prepared copy of {where}, and '
-            f"made ONE commit there "
-            f'("{_clean_github_text(r.commit_message, wrap=False)}").')
+    if conflict:
+        said = (f'Resolved ONE conflicted file, "{rel}", inside the prepared '
+                f"copy of {where}, and made the merge commit "
+                f'("{_clean_github_text(r.commit_message, wrap=False)}") with '
+                "the base merged in. Both sides of the conflict stay in the "
+                "history; no force-push is involved.")
+    else:
+        said = (f'Wrote ONE file, "{rel}", inside the prepared copy of {where}, '
+                f"and made ONE commit there "
+                f'("{_clean_github_text(r.commit_message, wrap=False)}").')
     said += (" This used no GitHub token and sent nothing anywhere; nothing on "
              "GitHub changed. Nothing is pushed until you approve the separate "
              "push card, which shows the exact commits, files and command.")
@@ -8913,11 +9140,207 @@ def _run_issue_state(r: Request, fetch: Callable, token: str,
     return {"ok": True, "text": said}
 
 
+def _run_conflict(r: Request, fetch: Callable, token: str, headers: dict,
+                  git: Callable, log: Optional[Callable] = None) -> dict:
+    """Copy a conflicting pull request and merge its base into the LOCAL copy.
+
+    Only this locally-made merge exposes git's conflict markers. Nothing is
+    committed, pushed, forced or deleted on GitHub. The copy's note records the
+    base commit and the exact conflicted files; the write, check and push stages
+    then work on that one copy, and the push refuses until every conflict is
+    resolved and the checks pass for the resulting merge commit.
+    """
+    target = os.path.abspath(str(r.worktree or "").strip() or os.path.join(
+        scratch_root(), scratch_folder_name(r.repo, r.number) + "-conflict"))
+    if not _inside_scratch_root(target):
+        return {"ok": False, "error": (
+            "That conflict folder is not inside Atlas's own scratch root, so "
+            "nothing was copied or merged.")}
+
+    def drop() -> None:
+        for folder, dirs, files in os.walk(target):
+            for name in dirs + files:
+                try:
+                    os.chmod(os.path.join(folder, name), stat.S_IWRITE)
+                except OSError:
+                    pass
+        shutil.rmtree(target, ignore_errors=True)
+
+    def failed(why: str) -> dict:
+        if os.path.lexists(target):
+            _git(git, ["merge", "--abort"], cwd=target)
+            drop()
+        return {"ok": False, "error": why}
+
+    doc, err = _read(fetch, f"{_repo_path(r.repo)}/pulls/{r.number}",
+                     headers, token)
+    if err:
+        return {"ok": False, "error": err}
+    if not isinstance(doc, dict):
+        return {"ok": False, "error": "GitHub answered without the pull request, "
+                                      "so nothing was copied or merged."}
+    state = str(doc.get("state") or "").strip().lower()
+    if doc.get("merged") or doc.get("merged_at") or state == "closed":
+        what = ("already merged" if (doc.get("merged") or doc.get("merged_at"))
+                else "closed")
+        return {"ok": False, "error": (
+            f"Pull request #{r.number} in {r.repo} is {what}, so there is no "
+            "conflict to resolve. Nothing was copied.")}
+    head = doc.get("head") or {}
+    head_repo = str((head.get("repo") or {}).get("full_name") or "")
+    head_ref = str(head.get("ref") or "").strip()
+    head_sha = str(head.get("sha") or "").strip()
+    title = _clean_github_text(doc.get("title"), wrap=False)
+    base_ref = _clean_github_text((doc.get("base") or {}).get("ref"), wrap=False)
+    if not head_ref or not _SHA.match(head_sha) or not base_ref:
+        return {"ok": False, "error": (
+            "GitHub did not say which branch, commit and base that pull request "
+            "has, so nothing was copied or merged.")}
+    if head_repo and head_repo != r.repo:
+        return {"ok": False, "error": (
+            "That pull request comes from a fork (" + _clean_github_text(
+                head_repo, wrap=False) + "), and Atlas pushes only to a branch "
+            "of the repository the pull request is in. Nothing was copied.")}
+    if _protected_branch(head_ref):
+        return {"ok": False, "error": (
+            f'That pull request is from "{_clean_github_text(head_ref, wrap=False)}", '
+            "which is a protected branch. Atlas never pushes to main, master, "
+            "release/* or hotfix/*, so nothing was copied.")}
+    try:
+        _check_ref(base_ref)
+    except GitHubError:
+        return {"ok": False, "error": (
+            "That pull request's base branch name is not a valid branch name, "
+            "so nothing was copied or merged.")}
+
+    if os.path.lexists(target):
+        old = _read_marker(target)
+        if (old and str(old.get("repo") or "") == r.repo
+                and str(old.get("number") or "") == str(r.number)
+                and old.get("head_sha") == head_sha
+                and old.get("conflict")):
+            code, unmerged, _err = _git(
+                git, ["diff", "--name-only", "--diff-filter=U"], cwd=target)
+            remaining = ([line.strip() for line in str(unmerged or "").splitlines()
+                          if line.strip()] if code == 0 else [])
+            return {"ok": True, "text": (
+                f"The conflict copy for pull request #{r.number} already exists "
+                f'at "{os.path.normpath(target)}" from an earlier conflict stage. '
+                "Atlas carries on there and does not copy it again or delete it. "
+                + ("Conflicted files still to resolve: "
+                   + ", ".join(remaining) + ". " if remaining else
+                   "No unmerged files remain in it. ")
+                + "Nothing has been pushed.")}
+        return {"ok": False, "error": (
+            f"A folder already exists at {target}, and it may hold work from "
+            "last time. Atlas does not delete or overwrite a scratch folder it "
+            "did not just prepare. Remove or rename that folder, then prepare "
+            "the conflict again. Nothing was copied.")}
+
+    try:
+        os.makedirs(scratch_root(), exist_ok=True)
+        os.makedirs(target)
+    except OSError as exc:
+        return {"ok": False, "error": (
+            f"Atlas could not make its conflict scratch folder "
+            f"({type(exc).__name__}), so nothing was copied.")}
+
+    code, out, err_text = _git(
+        git, ["clone", "--no-checkout", f"https://github.com/{r.repo}.git", target],
+        env=_git_auth_env(token))
+    if code != 0:
+        return failed(_git_words("Copying the pull request", err_text or out, token))
+    local = f"conflict-pr-{r.number}"
+    code, out, err_text = _git(
+        git, ["fetch", "origin", f"pull/{r.number}/head:refs/heads/{local}"],
+        cwd=target, env=_git_auth_env(token))
+    if code != 0:
+        return failed(_git_words("Fetching the pull request", err_text or out, token))
+    code, out, err_text = _git(git, ["checkout", local], cwd=target)
+    if code != 0:
+        return failed(_git_words("Checking the pull request out", err_text or out, token))
+    if head_ref != local:
+        code, out, err_text = _git(git, ["branch", "-m", local, head_ref], cwd=target)
+        if code != 0:
+            return failed(_git_words("Naming the local branch", err_text or out, token))
+    code, got_head, err_text = _git(git, ["rev-parse", "HEAD"], cwd=target)
+    if code != 0 or str(got_head or "").strip().lower() != head_sha.lower():
+        return failed(
+            "GitHub says the pull request's head is " + head_sha[:12] + " but "
+            "the copy could not be checked out at exactly that commit, so no "
+            "merge was attempted. Nothing was pushed.")
+
+    code, out, err_text = _git(
+        git, ["fetch", "origin", base_ref], cwd=target, env=_git_auth_env(token))
+    if code != 0:
+        return failed(_git_words("Fetching the base branch", err_text or out, token))
+    code, base_out, err_text = _git(git, ["rev-parse", "FETCH_HEAD"], cwd=target)
+    base_sha = str(base_out or "").strip().lower()
+    if code != 0 or not _SHA.match(base_sha):
+        return failed("Atlas could not read the base branch's commit after "
+                      "fetching it, so nothing was merged or pushed.")
+    code, mb_out, err_text = _git(git, ["merge-base", "HEAD", base_sha], cwd=target)
+    merge_base = str(mb_out or "").strip().lower()
+    if code != 0 or not _SHA.match(merge_base):
+        return failed("Atlas could not find the commit where this branch left "
+                      f"{base_ref}, so nothing was merged or pushed.")
+    if merge_base == base_sha:
+        return failed(f"Pull request #{r.number} is already up to date with "
+                      f"{base_ref}; there is no conflict to resolve. Nothing "
+                      "was pushed.")
+
+    code, out, err_text = _git(
+        git, ["merge", "--no-ff", "--no-commit", base_sha], cwd=target)
+    code_u, unmerged, _err_u = _git(
+        git, ["diff", "--name-only", "--diff-filter=U"], cwd=target)
+    paths = [line.strip() for line in str(unmerged or "").splitlines()
+             if line.strip()] if code_u == 0 else []
+    if not paths:
+        _git(git, ["merge", "--abort"], cwd=target)
+        if code == 0:
+            return failed(f"Pull request #{r.number} merged cleanly with "
+                          f"{base_ref} right now, so there is no conflict to "
+                          "resolve. Nothing was pushed. Use the normal prepare "
+                          "stage if you want to make a change to it.")
+        return failed(_git_words("Merging the base branch locally",
+                                 err_text or out, token))
+
+    note = {"repo": r.repo, "number": r.number, "head_ref": head_ref,
+            "head_sha": head_sha, "title": title, "base_ref": base_ref,
+            "failing_checks": [], "pending_checks": [],
+            "conflict": True, "conflict_files": paths,
+            "conflict_base_sha": base_sha, "merge_base": merge_base}
+    bad = _write_marker(target, note)
+    if bad:
+        return failed(bad)
+    said = [
+        f'Pull request #{r.number} "{title}" in {r.repo}, head commit {head_sha}.',
+        f"Its branch conflicts with {base_ref} (base commit {base_sha}). Atlas "
+        "copied the pull request into its own conflict scratch folder and merged "
+        "the base into that LOCAL copy without committing:",
+        f"  {os.path.normpath(target)}",
+        "",
+        f"Conflicted files ({len(paths)}):",
+    ] + [f"  {p}" for p in paths] + [
+        "",
+        "Nothing has been pushed and nothing on GitHub changed. The conflict "
+        "markers exist only in that scratch copy.",
+        "Resolve them one file at a time: read the file with stage=\"read\" "
+        "(path=...), then call stage=\"write\" or \"edit\" with the resolved "
+        "text - keep the intent of BOTH sides, and remove every marker line. "
+        "The merge commit is made when the last conflicted file is resolved. "
+        "Then run stage=\"check\" and, only after it passes, stage=\"push\".",
+    ]
+    return {"ok": True, "text": "\n".join(said)}
+
+
 def _run_fix(r: Request, fetch: Callable, token: str, headers: dict,
              git: Callable, log: Optional[Callable]) -> dict:
     """Which half of fix-and-push this request is - each ends in plain words."""
     if r.fix_stage == "prepare":
         return _run_prepare(r, fetch, token, headers, git, log)
+    if r.fix_stage == "conflict":
+        return _run_conflict(r, fetch, token, headers, git, log)
     if r.fix_stage == "push":
         return _run_push(r, fetch, token, headers, git)
     return {"ok": False, "error": "Atlas does not know which half of the fix to "

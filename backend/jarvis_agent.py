@@ -1358,7 +1358,7 @@ def _prepare_github_merge_pr(args: dict):
 
 
 def _prepare_github_fix_and_push(args: dict):
-    """Plan one fix-and-push stage: prepare, read, write, check or push.
+    """Plan one fix-and-push stage: prepare, conflict, read, write, check or push.
 
     `read` is the wave-16B local read of the prepared copy: it sends nothing to
     GitHub and changes nothing, so it answers directly and raises NO card.
@@ -7551,7 +7551,14 @@ TOOLS: dict = {
         "github_fix_and_push",
         "Fix a failing pull request in an isolated scratch folder on this PC, then "
         "push the fix to its own branch. \"prepare\" copies the pull request there "
-        "and reads the failing checks; \"read\" shows one file (no card - nothing "
+        "and reads the failing checks; for a pull request that CONFLICTS with its "
+        "base, use \"conflict\" instead: it copies the pull request there, merges "
+        "the base into that LOCAL copy without committing, and leaves git's "
+        "conflict markers, listing the conflicted files (nothing is pushed). "
+        "Then \"read\" each conflicted file, resolve it with \"write\" or \"edit\" "
+        "on its own card (keep the intent of BOTH sides, leave no marker lines); "
+        "the merge commit is made when the last conflicted file is resolved. "
+        "\"read\" shows one file (no card - nothing "
         "is sent); \"write\" changes ONE file there and makes ONE commit on its own "
         "card, showing the exact change; \"edit\" does the same without the whole "
         "file - it replaces each `edits` anchor's exact `old_text` with "
@@ -7564,8 +7571,8 @@ TOOLS: dict = {
         "one copy, runs code only inside that copy, and refuses a credential file.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "read", "write", "edit", "check", "push"],
-                      "description": "prepare, read, write, edit, check or push"},
+                      "enum": ["prepare", "conflict", "read", "write", "edit", "check", "push"],
+                      "description": "prepare, conflict, read, write, edit, check or push"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
             "worktree": {"type": "string",
