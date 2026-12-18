@@ -384,6 +384,34 @@ def t_a_fix_summary_keeps_the_closing_words():
     check("... and stays bounded to 300 characters", len(got) <= 300, str(len(got)))
 
 
+def t_a_clean_scratch_at_the_pr_head_can_be_reused_after_a_push():
+    """2026-12-17: after the coding model pushed 1bc3064d, the next sweep
+    could not prepare #2041 because the scratch folder already existed.
+    A clean copy sitting on the PR head is safe to clear and prepare again;
+    a dirty copy, or one on another commit, is never touched."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="jarvis-pr-scratch-") as folder:
+        def git(*args):
+            return subprocess.run(["git", "-C", folder, *args],
+                                  capture_output=True, text=True, timeout=30)
+        git("init", "-q")
+        git("config", "user.email", "test@example.invalid")
+        git("config", "user.name", "Test")
+        (Path(folder) / "a.txt").write_text("one\n", encoding="utf-8")
+        git("add", "a.txt")
+        git("commit", "-qm", "one")
+        head = git("rev-parse", "HEAD").stdout.strip()
+        check("a clean copy on the PR head is safe to clear for a new prepare",
+              W._scratch_clean_at(folder, head) is True)
+        check("... not if the caller has a different PR head",
+              W._scratch_clean_at(folder, "f" * 40) is False)
+        (Path(folder) / "a.txt").write_text("edited but not committed\n",
+                                            encoding="utf-8")
+        check("... and never when the copy has uncommitted work",
+              W._scratch_clean_at(folder, head) is False)
+
+
 def t_no_token_reads_nothing():
     fresh_state()
     gh = FakeGitHub([pr(1)])

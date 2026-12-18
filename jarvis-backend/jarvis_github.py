@@ -7414,7 +7414,13 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
                       "can be merged, so nothing was sent. Try again in a moment.")
         return no("GitHub says that pull request cannot be merged: " +
                   _state_words(state) + ".")
-    if state != "clean":
+    # "unstable" means a NON-required check failed (for example the
+    # informational audit job) while GitHub still says the pull request is
+    # mergeable. The seven required checks are checked below, by name; a
+    # required failure there still refuses. Refusing every unstable pull
+    # request made #2182 unmergeable on 2026-12-17 even though all seven
+    # required checks passed and only `audit` was red.
+    if state not in ("clean", "unstable"):
         return no("GitHub says that pull request is not ready to merge: " +
                   _state_words(state) + ".")
     runs, run_err = _check_runs(fetch, headers, token, r.repo, live)

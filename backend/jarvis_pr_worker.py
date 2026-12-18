@@ -50,6 +50,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -738,7 +740,32 @@ def _chat_ollama_url() -> str:
 MAX_FIX_EVIDENCE_CHARS = 18_000
 
 
-def _prepare_fix_copy(repo: str, number) -> dict:
+def _scratch_clean_at(worktree: str, expected_sha: str) -> bool:
+    """True only when this is a clean scratch copy sitting on the PR's head.
+
+    After a successful push the worker's copy is clean and its HEAD is the
+    new pull request head. The next fix attempt used to fail at `prepare`
+    because the folder already existed ("Remove or rename that folder") and
+    the sweep never got a second attempt. Only such a clean copy is safe to
+    remove and prepare again; anything dirty, or on another commit, is left
+    alone so unpushed work is never deleted.
+    """
+    try:
+        status = subprocess.run(
+            ["git", "-C", worktree, "status", "--porcelain"],
+            capture_output=True, text=True, timeout=30)
+        if status.returncode != 0 or status.stdout.strip():
+            return False
+        head = subprocess.run(
+            ["git", "-C", worktree, "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=30)
+        return (head.returncode == 0
+                and head.stdout.strip().lower() == str(expected_sha or "").strip().lower())
+    except Exception:                                    # noqa: BLE001
+        return False
+
+
+def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     """Make (or reuse) the PR's own scratch copy before the model is called.
 
     The model used to have to call `github_fix_and_push stage=prepare` first,
@@ -747,6 +774,18 @@ def _prepare_fix_copy(repo: str, number) -> dict:
     would do is now done here, under the owner's standing worker switch.
     """
     GH = _gh()
+    worktree = os.path.join(GH.scratch_root(), GH.scratch_folder_name(repo, str(number)))
+    if os.path.isdir(worktree) and expected_sha and _scratch_clean_at(worktree, expected_sha):
+        # The last fix pushed successfully and left a clean copy at the new
+        # head. Removing it loses nothing and lets prepare make a fresh marker
+        # for a second attempt. A dirty / wrong-commit copy is never touched:
+        # prepare then refuses with its own "may hold work from last time" words.
+        try:
+            shutil.rmtree(worktree)
+        except OSError as exc:                           # noqa: BLE001
+            return {"ok": False, "error": (
+                "the previous clean scratch copy could not be cleared, so a "
+                f"fresh one was not prepared ({type(exc).__name__})")}
     try:
         request = GH.plan_fix_and_push(
             {"stage": "prepare", "repo": repo, "number": str(number)})
@@ -757,7 +796,6 @@ def _prepare_fix_copy(repo: str, number) -> dict:
     if not isinstance(out, dict) or not out.get("ok"):
         why = str((out or {}).get("error") or "no reason given").strip()
         return {"ok": False, "error": f"the scratch copy could not be prepared: {why}"}
-    worktree = os.path.join(GH.scratch_root(), GH.scratch_folder_name(repo, str(number)))
     if not os.path.isdir(worktree):
         return {"ok": False,
                 "error": "the scratch copy was prepared but its folder could not be found"}
@@ -836,7 +874,8 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
     worktree = ""
     evidence = ""
     if turn is None:
-        prep = _prepare_fix_copy(repo, number)
+        prep = _prepare_fix_copy(repo, number,
+                                 str((doc.get("head") or {}).get("sha") or ""))
         if not prep.get("ok"):
             return {"answer": "", "notes": [str(prep.get("error") or
                                                      "the scratch copy could not be prepared")],

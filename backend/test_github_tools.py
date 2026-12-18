@@ -2060,6 +2060,37 @@ def t_merge_sends_exactly_the_pinned_body_once():
           fake.methods())
 
 
+def t_an_unstable_pull_request_merges_when_all_required_checks_pass():
+    """2026-12-17: #2182 had every one of the seven required checks green and
+    only the informational `audit` job red. GitHub called it mergeable but
+    `unstable`, and Atlas's merge gate refused every state except "clean".
+    The required checks decide; an optional red check does not block the merge."""
+    fake = Routed([
+        ("/pulls/1116/merge", (200, json.dumps(
+            {"merged": True, "sha": MERGED_SHA, "message": "Pull Request merged"}))),
+        ("/pulls/1116", (200, _pr_doc(mergeable_state="unstable"))),
+        ("/check-runs", (200, _all_green_runs(extra=[
+            {"name": "audit", "status": "completed", "conclusion": "failure"}]))),
+    ])
+    _r, out = _run("github_merge_pr", fake)
+    check("all seven required checks green with a red optional audit can merge",
+          out.get("ok") is True, out)
+    check("... with exactly one PUT to the merge address",
+          len([c for c in fake.calls if c["method"] == "PUT"]) == 1,
+          fake.methods())
+
+    runs = _all_green_runs(conclusion="failure")
+    fake2 = Routed([
+        ("/pulls/1116", (200, _pr_doc(mergeable_state="unstable"))),
+        ("/check-runs", (200, runs)),
+    ])
+    _r2, out2 = _run("github_merge_pr", fake2)
+    check("... but a failed required check still blocks an unstable merge",
+          out2.get("ok") is False and "required check" in out2.get("error", ""),
+          out2)
+    check("... and sends nothing", fake2.writes() == [], fake2.writes())
+
+
 def t_an_approved_merge_card_names_the_real_head_not_a_bad_echo():
     """2026-11-15, measured on the owner's own PC: an APPROVED card merged NOTHING.
 
@@ -5597,6 +5628,7 @@ if __name__ == "__main__":
                    t_the_merge_card_names_the_pinned_commit_and_the_exact_body,
                    t_merge_refuses_everything_but_a_clean_unmoved_green_pull_request,
                    t_merge_sends_exactly_the_pinned_body_once,
+                   t_an_unstable_pull_request_merges_when_all_required_checks_pass,
                    t_an_approved_merge_card_names_the_real_head_not_a_bad_echo,
                    t_an_approved_github_write_that_fails_is_said_to_the_owner_in_codes_words,
                    t_a_merge_answered_without_a_result_is_not_claimed_as_done,
