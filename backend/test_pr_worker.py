@@ -7,7 +7,21 @@ lives in a scratch folder.
 WHAT IS PROVEN HERE:
   * every open pull request is read, page after page, with no cap (250 PRs);
   * the verdict words, in their order: held, draft, blocked, conflict,
-    failing, running, ready, waiting;
+    failing, running, stalled, ready, waiting;
+  * a commit with ZERO check runs is `stalled`, not `running`: it is never
+    merged, fixed or auto-rerun, its reason is truthful, it is announced once
+    after the stall threshold, and a later unchanged sweep does not repeat it;
+  * the priority list (`[pr_worker] priority`, `set_priority`): ready merges
+    always go first, then the listed failing PRs in list order, then the rest
+    by number; the plan is saved for chat;
+  * the fast watch: after a full sweep leaves rows `running`/`stalled`, a
+    light look at ONLY those PRs runs every `watch_seconds`, merges a
+    finished one, skips one still running (recording why) without blocking
+    the others, drops one no longer open, and runs the full sweep when due;
+  * waiting news: starts watching a run, overruns the threshold and "no
+    mergeable work" are each announced once and not repeated every sweep;
+    the record carries waiting_on / doing / watch / skipped;
+  * status words say what Atlas is waiting on and doing meanwhile;
   * the newest check run of a name decides, and a commit status counts too;
   * only a "ready" pull request is merged, pinned to the head it was read at;
   * a failing pull request gets at most `fix_tries` fix tries per head
@@ -27,6 +41,8 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import traceback
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -294,8 +310,21 @@ def t_sweep_merges_ready_only_and_fixes_failing():
           and rec["next_at"] == 1000.0 + 60 * W.DEFAULTS["interval_minutes"])
     check("the record never carries the raw pull request document",
           all("doc" not in r for r in rec["rows"]))
+    skipped = {s["number"]: s for s in rec.get("skipped") or []}
+    check("... the running row is recorded as skipped, with its reason",
+          skipped.get(6, {}).get("word") == "running"
+          and fail_name in skipped.get(6, {}).get("why", ""), rec.get("skipped"))
+    check("... and the record says what Atlas is waiting on and doing meanwhile",
+          rec["waiting_on"][0]["number"] == 6
+          and rec["waiting_on"][0]["checks"] == [fail_name]
+          and rec["waiting_summary"] == f"{fail_name} for #6"
+          and "watching 1 running" in rec["doing"]
+          and rec["watch"]["numbers"] == [6],
+          (rec.get("waiting_on"), rec.get("doing"), rec.get("watch")))
     news = W.take_news()
     check("the merge is news", any("Merged #1" in n for n in news), str(news))
+    check("... and so is what it started waiting on",
+          any("Watching #6" in n and fail_name in n for n in news), str(news))
 
 
 def t_refused_merge_is_blocked_not_merged():
@@ -558,6 +587,9 @@ def t_cancelled_rerun_is_off_by_default_and_capped_per_sweep():
     words = {r["number"]: r["word"] for r in out["rows"]}
     check("the per-sweep cap reruns only one of two cancelled PRs",
           calls == [1] and words == {1: "running", 2: "waiting"}, (calls, words))
+    check("the cap records what it skipped and why",
+          any(s["number"] == 2 and "per-sweep rerun limit" in s["why"]
+              for s in out["skipped"]), out.get("skipped"))
     W.take_news()
 
 
@@ -908,6 +940,648 @@ def t_undo_merge_question_gets_a_truthful_no_not_the_model():
     check("... and names what chat CAN do instead of inventing a revert",
           "turn the pull request worker on or off" in reply
           and "what it merged" in reply, reply)
+
+
+# ==========================================================================
+#   2026-12-18: queue operations - stalled state, priority, fast watch, news
+# ==========================================================================
+
+def t_zero_check_runs_is_stalled_not_running():
+    """The 2026-12-18 live trial: #2162/#2165/#2166 were mergeable with ZERO
+    check runs; the verdict said `running` because every required check was
+    `missing`. That is a stall, and it must not be called running, merged,
+    fixed or auto-rerun."""
+    all_missing = {n: "missing" for n in GH.REQUIRED_CHECKS}
+    word, why = W.verdict(pr(2162, mergeable=True), all_missing, cfg(), runs_count=0)
+    check("zero check runs is stalled, not running",
+          word == "stalled" and "zero check runs" in why and "not running" in why,
+          (word, why))
+    mixed = dict(all_missing, **{GH.REQUIRED_CHECKS[0]: "passed"})
+    check("some passed and the rest missing stays running",
+          W.verdict(pr(1), mixed, cfg(), runs_count=1)[0] == "running")
+    in_progress = dict(all_missing, **{GH.REQUIRED_CHECKS[0]: "running"})
+    check("a run actually in progress is running",
+          W.verdict(pr(1), in_progress, cfg(), runs_count=1)[0] == "running")
+    check("... and so is a running check mixed with missing and passed ones",
+          W.verdict(pr(1), dict(all_missing, **{
+              GH.REQUIRED_CHECKS[0]: "running",
+              GH.REQUIRED_CHECKS[1]: "passed"}), cfg(), runs_count=2)[0] == "running")
+
+    fresh_state()
+    c = cfg(stall_minutes=5, rerun_cancelled=True, rerun_tries=2,
+            watch_overrun_minutes=30)
+    gh = FakeGitHub([pr(2162, mergeable=True, mergeable_state="clean")],
+                    runs={2162: []})
+    calls = []
+    acts = dict(
+        merger=lambda *a, **k: calls.append("merge") or {"ok": True},
+        fixer=lambda *a, **k: calls.append("fix") or {},
+        rerunner=lambda *a, **k: calls.append("rerun") or {"ok": True})
+    first = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, now=lambda: 1000.0, **acts)
+    row = first["rows"][0]
+    check("a mergeable PR with zero check runs is stalled in the sweep",
+          row["word"] == "stalled" and "zero check runs" in row["why"], row)
+    check("... it is never merged, fixed or auto-rerun", calls == [], calls)
+    first_news = W.take_news()
+    check("... its stall is not announced before the threshold",
+          not any("mergeable but stalled" in n for n in first_news), first_news)
+    check("... the waiting state names all seven missing checks",
+          first["waiting_on"] and first["waiting_on"][0]["checks"] == list(GH.REQUIRED_CHECKS)
+          and first["waiting_on"][0]["minutes"] == 0, first["waiting_on"])
+    check("... and the watch state names the stalled row",
+          first["watch"]["numbers"] == [2162], first["watch"])
+
+    second = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, now=lambda: 1301.0, **acts)
+    second_news = W.take_news()
+    check("after the stall threshold the stall is announced once",
+          second["rows"][0]["word"] == "stalled"
+          and any("#2162" in n and "mergeable but stalled" in n and "5 min" in n
+                  for n in second_news), second_news)
+    check("... with the truthful zero-check-runs reason",
+          any("zero check runs" in n for n in second_news), second_news)
+    check("... and the state records five minutes waited",
+          second["rows"][0]["waited_seconds"] >= 300
+          and second["waiting_on"][0]["minutes"] >= 5, second["waiting_on"])
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+            now=lambda: 1900.0, **acts)
+    third_news = W.take_news()
+    check("... and a later unchanged sweep does not repeat the stall news",
+          not any("mergeable but stalled" in n for n in third_news), third_news)
+    check("... nor retry it", calls == [], calls)
+
+
+def t_priority_puts_ready_merges_first_then_failing_prs_in_list_order():
+    fresh_state()
+    fail = GH.REQUIRED_CHECKS[0]
+    gh = FakeGitHub([pr(5), pr(7), pr(9), pr(30), pr(31)],
+                    runs={5: green_runs(5, fail=(fail,)),
+                          7: green_runs(7, fail=(fail,)),
+                          9: green_runs(9, fail=(fail,))})
+    actions = []
+
+    def merger(repo, doc, fetch=None):
+        actions.append(("merge", doc["number"]))
+        return {"ok": True}
+
+    def fixer(repo, doc, failing):
+        actions.append(("fix", doc["number"]))
+        return {"answer": "tried", "notes": []}
+
+    c = cfg(priority=["9", "5"])
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, merger=merger,
+                  fixer=fixer, now=lambda: 1000.0)
+    check("ready merges are always first, even when not in the priority list",
+          actions[:2] == [("merge", 30), ("merge", 31)], actions)
+    check("higher-priority failing PRs are fixed first, in list order, then the rest",
+          actions[2:] == [("fix", 9), ("fix", 5), ("fix", 7)], actions)
+    rows = {r["number"]: r for r in out["rows"]}
+    check("... and each row records its priority position",
+          rows[9]["priority"] == 1 and rows[5]["priority"] == 2
+          and rows[7]["priority"] is None,
+          {k: v.get("priority") for k, v in rows.items()})
+    check("the queue plan lists that same order",
+          [(q["number"], q["action"]) for q in out["queue"]]
+          == [(30, "merge"), (31, "merge"), (9, "fix"), (5, "fix"), (7, "fix")],
+          out["queue"])
+    rec = W._load()
+    check("... and it is saved for chat",
+          rec.get("priority") == ["9", "5"] and rec.get("queue", [{}])[0].get("number") == 30,
+          (rec.get("priority"), rec.get("queue")))
+    ordered = W.prioritise([
+        {"number": 5, "word": "failing"}, {"number": 30, "word": "ready"},
+        {"number": 9, "word": "failing"}], c)
+    check("prioritise() puts ready first then the priority list",
+          [r["number"] for r in ordered] == [30, 9, 5], ordered)
+
+
+def t_set_priority_writes_and_reads_back():
+    p = _WORK / "priority.toml"
+    p.write_bytes(b"\xef\xbb\xbf[general]\nname = \"x\"\n\n[pr_worker]\n"
+                  b"enabled = false\npriority = [1]\n")
+    out = W.set_priority([2165, "#2162", "2165", "nope", 0], path=p)
+    raw = p.read_bytes()
+    text = raw.decode("utf-8-sig")
+    check("set_priority writes the list in the order given, ignoring bad entries",
+          out == {"ok": True, "priority": ["2165", "2162"]}
+          and "priority = [2165, 2162]" in text, (out, text))
+    check("... keeping the byte order mark and the other settings",
+          raw.startswith(b"\xef\xbb\xbf") and "enabled = false" in text
+          and 'name = "x"' in text)
+    import tomllib
+    doc = tomllib.loads(text)
+    check("... and it reads back as saved",
+          doc["pr_worker"]["priority"] == [2165, 2162], doc)
+    out2 = W.set_priority("2162, 2165", path=p)
+    check("a string of numbers sets the order too",
+          out2["priority"] == ["2162", "2165"]
+          and "priority = [2162, 2165]" in p.read_text(encoding="utf-8-sig"))
+    out3 = W.set_priority([], path=p)
+    check("an empty list clears the priority order",
+          out3["priority"] == [] and "priority = []" in p.read_text(encoding="utf-8-sig"))
+    q = _WORK / "priority-nosection.toml"
+    q.write_text("[general]\nname = \"x\"\n", encoding="utf-8")
+    W.set_priority([7], path=q)
+    check("a file with no [pr_worker] section gets one with the list",
+          "[pr_worker]" in q.read_text(encoding="utf-8")
+          and "priority = [7]" in q.read_text(encoding="utf-8"))
+    m = _WORK / "priority-multiline.toml"
+    m.write_text("[pr_worker]\nenabled = false\npriority = [\n  1,\n  2,\n]\n"
+                 "fix_tries = 2\n", encoding="utf-8")
+    W.set_priority([9, 8], path=m)
+    mtext = m.read_text(encoding="utf-8")
+    check("an existing multi-line priority array is replaced, not left broken",
+          "priority = [9, 8]" in mtext and "fix_tries = 2" in mtext
+          and "  1," not in mtext, mtext)
+    check("... and the file still parses as TOML",
+          tomllib.loads(mtext)["pr_worker"]["priority"] == [9, 8])
+    try:
+        W.set_priority([1], path=_WORK / "missing.toml")
+        check("a missing settings file is refused", False)
+    except W.SwitchRefused:
+        check("a missing settings file is refused", True)
+    real_fw = W._fw
+    try:
+        class FakeFW:
+            @staticmethod
+            def load_framework():
+                return {"pr_worker": {"enabled": True,
+                                      "priority": [2162, "#2165", "bad"]}}
+        W._fw = lambda: FakeFW
+        c = W.config()
+        check("config() reads the priority list in order, ignoring non-numbers",
+              c["priority"] == ["2162", "2165"]
+              and W.priority_list(c) == ["2162", "2165"], c.get("priority"))
+        check("... and get_priority() is the chat read-back of the same list",
+              W.get_priority() == ["2162", "2165"], W.get_priority())
+    finally:
+        W._fw = real_fw
+
+
+def t_fast_watch_checks_only_running_rows_and_merges_a_finished_one():
+    """The fast watch reads ONLY the rows being waited on. A check that has
+    finished is merged at once; a row still running is skipped and recorded;
+    the rest of the queue (and a newly opened PR) is left to the full sweep."""
+    fresh_state()
+    running_check = GH.REQUIRED_CHECKS[0]
+    other_check = GH.REQUIRED_CHECKS[1]
+    gh = FakeGitHub([pr(1, mergeable=True), pr(2, mergeable_state="dirty"),
+                     pr(3), pr(4), pr(5, mergeable=True)],
+                    runs={1: green_runs(1, running=(running_check,)),
+                          3: green_runs(3, fail=(other_check,)),
+                          5: green_runs(5, running=(other_check,))})
+    merged, fixed = [], []
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+            merger=lambda repo, doc, fetch=None: merged.append(doc["number"]) or {"ok": True},
+            fixer=lambda repo, doc, failing: fixed.append(doc["number"]) or {"answer": "tried"},
+            now=lambda: 1000.0)
+    check("the full sweep merged the ready one and fixed the failing one",
+          merged == [4] and fixed == [3], (merged, fixed))
+    sweep_news = W.take_news()
+    check("starting to wait is news naming the check and the PR",
+          any("Watching #1" in n and running_check in n for n in sweep_news)
+          and any("Watching #5" in n and other_check in n for n in sweep_news),
+          sweep_news)
+
+    # A new ready PR appears, #1's check finishes, #5's is still running.
+    gh.prs[99] = pr(99, mergeable=True)
+    gh.runs[1] = green_runs(1)
+    gh.calls.clear()
+    merged.clear()
+    out = W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda repo, doc, fetch=None: merged.append((doc["number"],
+                                                                      (doc.get("head") or {}).get("sha")))
+                  or {"ok": True},
+                  fixer=lambda *a, **k: fixed.append("watch") or {"answer": "x"},
+                  now=lambda: 2000.0)
+    paths = [urlparse(u).path for _m, u in gh.calls]
+    check("the fast watch read only the two running rows",
+          all(("/pulls/1" in p or "/pulls/5" in p
+               or f"/commits/{sha(1)}" in p or f"/commits/{sha(5)}" in p)
+              for p in paths), paths)
+    check("... never the full open list and never the rest of the queue",
+          not any(p.endswith("/pulls") for p in paths)
+          and "99" not in " ".join(paths) and "2" not in [p.rsplit("/", 1)[-1] for p in paths],
+          paths)
+    check("a check that finished is merged by the fast watch, pinned to its head",
+          merged == [(1, sha(1))], merged)
+    check("... and no fix is started for the row still running",
+          fixed == [3], fixed)
+    rows = {r["number"]: r for r in out["rows"]}
+    check("the finished row reads merged and the running row stays running",
+          rows[1]["word"] == "merged" and rows[5]["word"] == "running"
+          and rows[4]["word"] == "merged", {k: v["word"] for k, v in rows.items()})
+    sk = {s["number"]: s for s in out["skipped"]}
+    check("the row still running is skipped with its reason recorded",
+          sk.get(5, {}).get("why", "").startswith("Still waiting on: " + other_check)
+          and [s["number"] for s in out["watch"]["skipped"]] == [5],
+          (out.get("skipped"), out["watch"].get("skipped")))
+    check("... the watch state names what it checked and what is left",
+          out["watch"]["last_checked"] == [1, 5]
+          and out["watch"]["numbers"] == [5] and out["watch"]["active"] is True,
+          out["watch"])
+    check("... the record counts the merge and still names #5 waiting",
+          W._load()["counts"].get("merged") == 2
+          and W._load()["waiting_on"][0]["number"] == 5
+          and W._load()["merged_total"] == 2, W._load().get("waiting_on"))
+    check("... and the merge is news once",
+          any("Merged #1" in n for n in W.take_news()))
+
+    # A watched PR that was merged or closed elsewhere is dropped (404).
+    gh.prs.pop(5)
+    merged.clear()
+    out2 = W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                   merger=lambda *a, **k: merged.append("merge") or {"ok": True},
+                   fixer=lambda *a, **k: fixed.append("watch") or {"answer": "x"},
+                   now=lambda: 2100.0)
+    check("a watched PR that is no longer open is dropped from the fast watch",
+          out2["watch"]["dropped"] == [5] and out2["watch"]["active"] is False
+          and out2["watch"]["numbers"] == []
+          and all(r["number"] != 5 for r in out2["rows"]), out2["watch"])
+    check("... recorded as skipped with the reason, and nothing was merged",
+          any(s["number"] == 5 and "no longer open" in s["why"] for s in out2["skipped"])
+          and merged == [], (out2["skipped"], merged))
+    check("... and the saved watch state is empty",
+          W._load()["watch"]["numbers"] == [], W._load().get("watch"))
+    W.take_news()
+
+
+def t_watch_news_says_what_else_atlas_is_doing_meanwhile():
+    fresh_state()
+    check_name = GH.REQUIRED_CHECKS[0]
+    gh = FakeGitHub([pr(1, mergeable=True), pr(2), pr(3)],
+                    runs={1: green_runs(1, running=(check_name,)),
+                          2: green_runs(2, fail=(check_name,))})
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+            merger=lambda *a, **k: {"ok": True},
+            fixer=lambda *a, **k: {"answer": "tried"}, now=lambda: 1000.0)
+    news = W.take_news()
+    check("the watch news says what Atlas is doing meanwhile: ready merge first, then fix",
+          any("Watching #1" in n and check_name in n
+              and "Meanwhile Atlas is merging #3, then fixing #2" in n for n in news),
+          news)
+
+
+def t_no_mergeable_work_is_announced_once_and_not_every_sweep():
+    fresh_state()
+    gh = FakeGitHub([pr(1, mergeable_state="dirty"), pr(2, mergeable_state="dirty")])
+    acts = dict(merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+                rerunner=lambda *a, **k: {"ok": True})
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(), now=lambda: 1000.0, **acts)
+    first = W.take_news()
+    check("a look with no mergeable work says so, with the counts",
+          any("No mergeable work right now" in n and "2 conflict" in n for n in first),
+          first)
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(), now=lambda: 2200.0, **acts)
+    check("... and an unchanged later sweep files nothing at all",
+          W.take_news() == [])
+    # A new state is news again: one conflict becomes draft.
+    gh.prs[2] = pr(2, draft=True)
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(), now=lambda: 3400.0, **acts)
+    third = W.take_news()
+    check("... but a changed picture (one conflict became draft) is news once",
+          any("No mergeable work right now" in n and "1 conflict" in n
+              and "1 draft" in n for n in third), third)
+    W.take_news()
+
+
+def t_after_a_watch_merge_the_idle_line_is_not_repeated():
+    fresh_state()
+    check_name = GH.REQUIRED_CHECKS[0]
+    gh = FakeGitHub([pr(1, mergeable=True), pr(2, mergeable=True)],
+                    runs={1: green_runs(1, running=(check_name,)),
+                          2: green_runs(2, running=(check_name,))})
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+            merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+            now=lambda: 1000.0)
+    W.take_news()
+    # #1's check has finished now while #2 is still running: the watch merges #1.
+    gh.runs[1] = green_runs(1)
+    out = W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+                  now=lambda: 1060.0)
+    check("the watch merged the ready one", out["rows"][0]["word"] == "merged")
+    W.take_news()
+    W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+            merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+            now=lambda: 1120.0)
+    first = W.take_news()
+    check("the next watch says there is no mergeable work, once",
+          any("No mergeable work right now" in n for n in first)
+          and not any("merged" in n for n in first), first)
+    W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+            merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+            now=lambda: 1180.0)
+    check("... and the one after does not repeat it", W.take_news() == [])
+
+
+def t_waiting_news_starts_once_overruns_once_and_never_repeats_a_sweep():
+    fresh_state()
+    check_name = GH.REQUIRED_CHECKS[0]
+    gh = FakeGitHub([pr(1, mergeable=True)],
+                    runs={1: green_runs(1, running=(check_name,))})
+    c = cfg(watch_overrun_minutes=30, stall_minutes=5)
+    acts = dict(merger=lambda *a, **k: {"ok": True},
+                fixer=lambda *a, **k: {},
+                rerunner=lambda *a, **k: {"ok": True})
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, now=lambda: 1000.0, **acts)
+    first = W.take_news()
+    rec = W._load()
+    check("starting to wait is news naming the check and the pull request",
+          any("Watching #1" in n and check_name in n for n in first), first)
+    check("... saying what Atlas is doing meanwhile (nothing else is ready)",
+          any("Nothing else is ready to merge or fix right now" in n for n in first),
+          first)
+    check("... and a look with no mergeable work says so",
+          any("No mergeable work right now" in n and "1 running" in n for n in first),
+          first)
+    check("... the row records the wait and the watch state names it",
+          rec["rows"][0]["waited_seconds"] == 0
+          and rec["waiting_summary"] == f"{check_name} for #1"
+          and rec["watch"]["numbers"] == [1]
+          and rec["priority"] == [], (rec.get("waiting_summary"), rec.get("watch")))
+
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c, now=lambda: 1060.0, **acts)
+    second = W.take_news()
+    check("an unchanged look a minute later files nothing at all",
+          second == [], second)
+
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+            now=lambda: 1000.0 + 31 * 60, **acts)
+    third = W.take_news()
+    check("crossing the overrun threshold is news once, with the minutes and check",
+          any("#1" in n and "after 31 min" in n and check_name in n
+              and "threshold" in n for n in third), third)
+    rec = W._load()
+    check("... and the row is marked overrun with the waited time",
+          rec["rows"][0]["overrun"] is True
+          and rec["rows"][0]["waited_seconds"] == 31 * 60
+          and rec["waiting_on"][0]["overrun"] is True, rec.get("waiting_on"))
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+            now=lambda: 1000.0 + 32 * 60, **acts)
+    fourth = W.take_news()
+    check("... and the next sweep does not repeat the overrun news",
+          fourth == [], fourth)
+
+
+def t_the_fast_watch_loop_watches_active_rows_and_runs_due_sweeps():
+    """The watcher is the clock that makes the fast watch real: it looks at
+    the active rows every watch_seconds, stops when nothing is left, and runs
+    the full sweep when its next_at is due. Driven with an injected sleeper
+    and stop so the test waits nothing and touches no GitHub."""
+    saved = (W.enabled, W._load, W.watch, W.sweep)
+    try:
+        state = {"rows": [{"number": 1, "word": "running"}], "next_at": 10 ** 12}
+        seen = []
+        W.enabled = lambda: True
+        W._load = lambda: state
+        W.watch = lambda **kw: seen.append(("watch", kw.get("now"))) or {"ok": True}
+        W.sweep = lambda **kw: seen.append(("sweep", kw.get("start_watch")))
+        stop = threading.Event()
+        sleeps = []
+
+        def sleeper(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) >= 2:
+                stop.set()
+
+        W._watch_loop(interval=7.0, stop=stop, sleeper=sleeper, now=lambda: 0.0,
+                      repo=REPO, fetch=None, token=TOKEN)
+        check("the watch loop looks at the active rows every watch_seconds",
+              [s[0] for s in seen] == ["watch", "watch"]
+              and sleeps == [7.0, 7.0], (seen, sleeps))
+
+        state = {"rows": [{"number": 1, "word": "running"}], "next_at": 50.0}
+        seen = []
+        W._load = lambda: state
+
+        def due_sweep(**kw):
+            seen.append(("sweep", kw.get("start_watch")))
+            state.update(rows=[], next_at=999.0)
+
+        W.sweep = due_sweep
+        W.watch = lambda **kw: seen.append(("watch", None))
+        stop = threading.Event()
+        W._watch_loop(interval=1.0, stop=stop, sleeper=lambda s: stop.set(),
+                      now=lambda: 100.0, repo=REPO, token=TOKEN)
+        check("when the full sweep is due the watcher runs it instead of a light look",
+              seen == [("sweep", False)], seen)
+
+        seen = []
+        W.enabled = lambda: False
+        W._load = lambda: {"rows": [{"number": 1, "word": "running"}]}
+        W.watch = lambda **kw: seen.append("watch")
+        W._watch_loop(interval=1.0, stop=threading.Event(), sleeper=lambda s: None,
+                      now=lambda: 0.0)
+        check("the watch loop does nothing while the switch is off", seen == [], seen)
+    finally:
+        W.enabled, W._load, W.watch, W.sweep = saved
+
+
+def t_a_real_watcher_thread_starts_once_and_clears_itself():
+    """`_ensure_watch` is what the heartbeat and the sweep call. It starts ONE
+    daemon thread while nothing is watching, and that thread exits when no
+    row is left to watch."""
+    saved = (W.enabled, W._load, W.watch, W.sweep, W.config)
+    state = {"rows": [{"number": 1, "word": "running"}], "next_at": 10 ** 12}
+    called = []
+    release = threading.Event()
+    try:
+        W.enabled = lambda: True
+        W._load = lambda: state
+        W.config = lambda: dict(W.DEFAULTS, enabled=True, watch_seconds=60)
+
+        def fake_watch(**kw):
+            called.append(kw.get("token"))
+            release.wait(2.0)
+            state["rows"] = []
+            return {"ok": True}
+
+        W.watch = fake_watch
+        W.sweep = lambda **kw: called.append("sweep")
+        W._stop_watch()
+        started = W._ensure_watch(interval=0.02, sleeper=lambda s: None,
+                                 token=TOKEN, now=lambda: 0.0)
+        second = W._ensure_watch(interval=0.02, sleeper=lambda s: None,
+                                 token=TOKEN, now=lambda: 0.0)
+        release.set()
+        deadline = time.time() + 3.0
+        while not called and time.time() < deadline:
+            time.sleep(0.01)
+        while W._watch_running() and time.time() < deadline:
+            time.sleep(0.01)
+        check("ensure_watch starts one thread and a second call starts none",
+              started is True and second is False, (started, second))
+        check("... the thread really runs the light look and then stops itself",
+              called == [TOKEN] and not W._watch_running(),
+              (called, W._watch_running()))
+    finally:
+        release.set()
+        W._stop_watch()
+        W.enabled, W._load, W.watch, W.sweep, W.config = saved
+
+
+def t_the_heartbeat_keeps_the_fast_watch_running_and_sweeps_on_time():
+    fresh_state()
+    real_enabled = W.enabled
+    real_sweep = W.sweep
+    try:
+        W.enabled = lambda: True
+        started, watched = [], []
+        W._save({"next_at": 1000.0,
+                 "rows": [{"number": 1, "word": "running", "sha": "x"}]})
+        W.tick(start=lambda: started.append("sweep"),
+               start_watch=lambda: watched.append("watch"), now=lambda: 50.0)
+        check("a tick before the next sweep makes sure the fast watch is running",
+              started == [] and watched == ["watch"], (started, watched))
+        W.tick(start=lambda: started.append("sweep"),
+               start_watch=lambda: watched.append("watch"), now=lambda: 1001.0)
+        check("... and a due tick starts the full sweep instead",
+              started == ["sweep"] and watched == ["watch"], (started, watched))
+
+        seen = []
+        W.sweep = lambda **kw: seen.append(kw)
+        W._start_sweep()
+        deadline = time.time() + 2.0
+        while not seen and time.time() < deadline:
+            time.sleep(0.01)
+        check("the heartbeat's sweep thread asks the sweep to keep the fast watch",
+              bool(seen) and seen[0].get("start_watch") is True, seen)
+    finally:
+        W.enabled = real_enabled
+        W.sweep = real_sweep
+        fresh_state()
+
+
+def t_a_sweep_with_a_running_row_leaves_the_fast_watch_started():
+    fresh_state()
+    real = W._ensure_watch
+    called = []
+    try:
+        W._ensure_watch = lambda **kw: called.append(kw) or True
+        gh = FakeGitHub([pr(1)], runs={1: green_runs(1, running=(GH.REQUIRED_CHECKS[0],))})
+        out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                      start_watch=True,
+                      merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+        check("a sweep that leaves a row running starts the fast watch",
+              len(called) == 1 and called[0].get("token") == TOKEN
+              and out["rows"][0]["word"] == "running", called)
+        called.clear()
+        gh2 = FakeGitHub([pr(2)])
+        W.sweep(repo=REPO, fetch=gh2, token=TOKEN, cfg=cfg(), start_watch=True,
+                merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+        check("... and a sweep with nothing left to wait on starts none",
+              called == [], called)
+    finally:
+        W._ensure_watch = real
+        W.take_news()
+
+
+def t_a_pushed_fix_is_followed_by_the_fast_watch_and_merged_when_green():
+    """A fix push starts a NEW run. Without watching it, that run's checks
+    would wait up to 20 minutes for the next full sweep. The pushed-fix row is
+    therefore watchable; a fix that pushed nothing is not (no re-try a minute)."""
+    fresh_state()
+    name = GH.REQUIRED_CHECKS[1]
+    new_sha = sha(0xABC)
+    gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
+
+    def fixer(repo, doc, failing):
+        gh.prs[4] = pr(4, head={"sha": new_sha}, mergeable=True)
+        gh.runs[0xABC] = green_runs(0xABC)
+        return {"answer": "pushed", "tools_ran": ["github_fix_and_push"], "notes": []}
+
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": True}, fixer=fixer, now=lambda: 1000.0)
+    row = out["rows"][0]
+    check("the sweep pushed a fix", row["word"] == "fix tried"
+          and row["why"].startswith("Pushed a fix"), row)
+    check("... the new head is left for the fast watch, not the next 20-minute sweep",
+          out["watch"]["numbers"] == [4]
+          and W._active_numbers(W._load()) == [4], out["watch"])
+    check("... and the state says it is watching the just-pushed fix",
+          "1 just pushed and starting CI" in out["doing"], out.get("doing"))
+    check("an unpushed 'fix tried' row is not watched (no re-try every minute)",
+          W._is_watchable({"word": "fix tried", "why": "Atlas tried a fix."}) is False
+          and W._is_watchable({"word": "fix tried",
+                               "why": "Pushed a fix: a -> b."}) is True)
+    merged = []
+    gh.calls.clear()
+    out2 = W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                   merger=lambda repo, doc, fetch=None: merged.append(
+                       (doc["number"], (doc.get("head") or {}).get("sha")))
+                   or {"ok": True},
+                   fixer=lambda *a, **k: {}, now=lambda: 1060.0)
+    check("the fast watch reads the new head and merges it when green",
+          merged == [(4, new_sha)] and out2["rows"][0]["word"] == "merged",
+          (merged, out2["rows"]))
+    check("... reading only that pull request",
+          all("/pulls/4" in url or f"/commits/{new_sha}" in url
+              for _m, url in gh.calls), gh.calls)
+    W.take_news()
+
+
+def t_fast_watch_reruns_a_cancelled_check_and_watches_the_fresh_run():
+    fresh_state()
+    name = GH.REQUIRED_CHECKS[3]
+    gh = FakeGitHub([pr(1, mergeable=True)],
+                    runs={1: green_runs(1, running=(name,))})
+    c = cfg(rerun_cancelled=True, rerun_tries=1, rerun_per_sweep=2)
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+            merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+            rerunner=lambda *a, **k: {"ok": True}, now=lambda: 1000.0)
+    W.take_news()
+    gh.runs[1] = green_runs(1, cancelled=(name,))
+    calls = []
+    out = W.watch(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+                  merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {},
+                  rerunner=lambda repo, number, check, *, fetch=None: calls.append(
+                      (number, check)) or {"ok": True},
+                  now=lambda: 1060.0)
+    row = out["rows"][0]
+    check("the fast watch reruns a check GitHub cancelled and keeps watching it",
+          calls == [(1, name)] and row["word"] == "running" and "Reran" in row["why"],
+          (calls, row))
+    news = W.take_news()
+    check("... with the rerun news and no misleading 'meanwhile rerunning' line",
+          any("Reran cancelled checks on #1" in n for n in news)
+          and not any("rerunning cancelled" in n for n in news), news)
+    check("... and the fresh run is still in the watch",
+          out["watch"]["numbers"] == [1] and out["watch"]["active"] is True,
+          out["watch"])
+
+
+def t_status_words_says_what_it_waits_on_and_does_meanwhile():
+    text = W.status_words({
+        "enabled": True, "running": False, "finished_at": 1797612843.0,
+        "counts": {"running": 1, "stalled": 1, "merged": 1},
+        "merged_total": 4,
+        "waiting_on": [
+            {"number": 2161, "word": "running", "checks": ["backend-windows"],
+             "minutes": 12, "overrun": False},
+            {"number": 2162, "word": "stalled", "checks": ["backend-windows", "rust"],
+             "minutes": 6, "overrun": False}],
+        "doing": "merged 1 ready pull request; watching 1 running, 1 stalled with no checks started pull request",
+        "watch": {"numbers": [2161, 2162], "interval_seconds": 60},
+        "interval_minutes": 20,
+        "priority": ["2161"],
+        "queue": [{"number": 30, "action": "merge"}],
+        "skipped": [{"number": 2162, "word": "stalled", "why": "no checks"}]})
+    check("status says what Atlas is waiting on, with the check names and minutes",
+          "Waiting on:" in text and "backend-windows for #2161 (12 min)" in text
+          and "stalled: no check has started" in text, text)
+    check("... what it is doing meanwhile",
+          "Meanwhile: merged 1 ready pull request; watching 1 running, 1 stalled" in text,
+          text)
+    check("... the fast watch cadence and the full sweep interval",
+          "every 60s" in text and "every 20 min" in text, text)
+    check("... the priority order and this look's queue",
+          "Priority order: #2161." in text and "#30 merge" in text, text)
+    over = W.status_words({
+        "enabled": True, "running": False, "finished_at": 1.0,
+        "waiting_on": [{"number": 5, "word": "running", "checks": ["frontend"],
+                        "minutes": 35, "overrun": True}]})
+    check("an overrun wait is marked in the status",
+          "[over the threshold]" in over, over)
 
 
 # ==========================================================================
