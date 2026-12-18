@@ -3081,6 +3081,19 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The desktop's "Working now" strip and its Open conversation buttons are
+  desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
+  conversation it is"). The server's `activity` event and SSE `hello` snapshot
+  now carry a short fixed `task` label, the `conversation_id` it belongs to and
+  the `device` it came from. The desktop HUD draws "Working now - ... - from
+  Android" with an Open conversation button, and the floating "Atlas is
+  working" box names the task and opens that conversation in a chat window
+  (`open_conversation_window`, navigation only). The phone already IS the
+  originating conversation and has its own activity panel, so it needs no
+  button; its current parser ignores the new keys and keeps showing
+  `state`/`detail`. No route is added, so `tools/check_parity.py` has nothing
+  new. Reversible: the phone could show the same task label and source in its
+  activity panel later without a new read.
 - **The live activity panel is the phone's; the desktop keeps its Floating progress box** (2026-12-14;
   `docs/JARVIS-API.md`, "Live activity panel on the phone"). The phone's panel shows what Atlas is
   doing on the PC and phone from the `activity` and `step` events and `GET /api/task`, inside the app
@@ -7938,4 +7951,3 @@ a branch off `main` after a merge - `docs/SELF-CODE-MAP.md` has the steps, and
 `.github/workflows/self-code-map.yml` fails, naming that command, when the
 committed map and main's tree have drifted apart. It adds **no route, no model
 tool, no gate action, no reach row and no permission of any kind**.
-

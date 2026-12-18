@@ -188,13 +188,23 @@ seconds.
 
 The first frame on every connection. Four fields, per
 `docs/API-DISAGREEMENTS.md` §3: `resumed_from`, `stale`, `latest`, `retry_ms`.
+**Since 2026-12-18 a fifth, `activity`, may also be present**: the PC's
+current activity in the same five fields an `activity` event's `value` carries
+(`state`, `detail`, `task`, `conversation_id`, `device`; see the activity row
+below and "Working now, and whose conversation it is" at the end of this
+file). All five are present with empty strings on a resting PC. It is
+additive: a client that ignores it behaves exactly as before, and an older
+server simply omits it.
 
 **`stale: true` means "re-fetch everything, do not replay".** It is the field
 with teeth: while the link is stale, nothing may be approved (see §7 below).
 
-`hello` does **not** carry the current activity, despite older prose saying it
-did. The desktop reads `GET /api/version` for that instead
-(`API-DISAGREEMENTS.md` §3).
+Before 2026-12-18 `hello` did **not** carry the current activity, despite older
+prose saying it did; the desktop reads `GET /api/version` for the state word at
+connect (`API-DISAGREEMENTS.md` §3), and that is unchanged. The `activity`
+snapshot above is for a surface that draws the full "Working now" line and
+would otherwise stay blank until the turn's next state change - the HUD page
+opens or reconnects in the middle of a phone's turn.
 
 ### `retry:`
 
@@ -215,7 +225,7 @@ words (`stream.rs:18-20`, `JarvisRuntime.kt:662-665`).
 | `hello` | Reads link state, re-fetches on `stale` (`stream.rs:452`) | Nothing — arrives as `Signal.Open` instead (`JarvisRuntime.kt:700`) |
 | `approval` | Re-fetches `/api/pending` once for all three surfaces (`stream.rs:518`) | Re-fetches pending (`JarvisRuntime.kt:668`) |
 | `attention` | Applies the payload directly (`stream.rs:511`) | Re-fetches `/api/attention` (`JarvisRuntime.kt:669`) |
-| `activity` | Updates activity + detail. The sentence is a step number and a fixed word while Jarvis drives a browser, a window or the phone ("Step 2/3: a click in another program's window") - never an address, a window title, a control's name or typed text (security audit L4, 2026-09-25); those are on the card. The sentence is read from `value.detail` (the rebuilt bus's `set_activity` shape), then a top-level `detail`, then `activity_detail` (`stream.rs`, `activity_detail()`) | Reads the sentence off the event the same way - `value.detail` first, then `detail`, then `activity_detail` (`net/ActivityEvent.kt`) - and re-fetches status (`JarvisRuntime.onEvent`). Before 2026-09-24 it read only `activity_detail`, which no backend sends |
+| `activity` | Updates activity + detail. The sentence is a step number and a fixed word while Jarvis drives a browser, a window or the phone ("Step 2/3: a click in another program's window") - never an address, a window title, a control's name or typed text (security audit L4, 2026-09-25); those are on the card. The sentence is read from `value.detail` (the rebuilt bus's `set_activity` shape), then a top-level `detail`, then `activity_detail` (`stream.rs`, `activity_detail()`). **Since 2026-12-18 `value` also carries `task`, `conversation_id` and `device`**: a short fixed label for the work ("GitHub: merging pull request #2191"; empty when no tool has named it yet), the conversation id the turn belongs to (chat-log shape, or ""), and where the turn came from (`"phone"`, `"desktop"`, `"hud"`, or ""). All three are empty while idle/paused. The desktop HUD page draws its "Working now" strip from them and its Open conversation button opens that thread here; the Rust link and the phone ignore the extra keys, so `detail` still drives the bar, the faces and the phone's activity panel | Same 2026-12-18 rule: reads `value.detail` exactly as before (extra keys ignored) and re-fetches status (`JarvisRuntime.onEvent`). The task label and source are available to the phone's own activity panel if it chooses to show them; no phone change is required - the phone IS the conversation the turn came from |
 | `power` | Updates power mode (`stream.rs:529`) | Re-fetches status (`JarvisRuntime.kt:682`) |
 | `persona` | Fanned out verbatim | Re-fetches status (`JarvisRuntime.kt:682`) |
 | `finding` | Fanned out verbatim | Ignored — the digest covers these (`JarvisRuntime.kt:683`) |
@@ -2570,7 +2580,7 @@ checks the origin and the token like every other private route.
 | `POST /api/task/resume` | `{}` | **202** `{"ok", "task", "asking": true, "message"}`; **409** nothing paused / a resume card already waiting | **Runs nothing.** Raises ONE approval card (same action, so the same tier, as the original task) listing every remaining step via the module's own `describe()`. Runs those steps only on an allowed verdict. |
 | `POST /api/task/note` | `{"note": "…"}` (≤ 1000 chars kept) | 200; **400** empty; **409** nothing to attach to | Kept with the running (else paused) task. Given to the model when the current step finishes; shown on a resume card. Changes no step. |
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
-| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job. Since 2026-12-13 a `job` item's title names the job in everyday words (`JOB_NAMES` in `jarvis_task_control.py`, or "A background job: <its code name in plain words>" for one it does not know), never the job's label; its `seconds` counts from the run's start (or, if a row somehow has none, its last sign of life, then when it was made); and once the job has been silent longer than `[jobs] stale_running_seconds` it also carries `"stuck": true` and a fixed `"note"` ("No word from it for N min, so it may be stuck. You can cancel it in Work."), which the floating box and chat both say (a row that never beat is judged from when it was made). Those two keys appear on a stuck job only. Since the same day `POST /api/jobs/cancel` ends a running job at once when it has been quiet past that limit (it used to only set the flag, which nobody was left to read), and the start-up clean-up judges a row by `COALESCE(heartbeat, started, created)`, so a row marked running that never beat - one from a 2026-11-16 test sat in the owner's box for four weeks - is failed as "never started" instead of kept forever; while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
+| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock). **Since 2026-12-18 a turn's `answer` item carries optional `conversation_id` and `device`** (the same validated values as the activity event), and its `title` is the real task label ("GitHub: merging pull request #2191") when a tool has named one - the generic state words remain the fallback. The raw `detail` still never appears on this list: the floating "Atlas is working" box and the chat answer both read it. The box draws `device: "phone"` as "from Android" and turns an item with a `conversation_id` into an "Open conversation" button that opens that chat window through the desktop's existing `open_conversation_window` (navigation only; App lock applies) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job. Since 2026-12-13 a `job` item's title names the job in everyday words (`JOB_NAMES` in `jarvis_task_control.py`, or "A background job: <its code name in plain words>" for one it does not know), never the job's label; its `seconds` counts from the run's start (or, if a row somehow has none, its last sign of life, then when it was made); and once the job has been silent longer than `[jobs] stale_running_seconds` it also carries `"stuck": true` and a fixed `"note"` ("No word from it for N min, so it may be stuck. You can cancel it in Work."), which the floating box and chat both say (a row that never beat is judged from when it was made). Those two keys appear on a stuck job only. Since the same day `POST /api/jobs/cancel` ends a running job at once when it has been quiet past that limit (it used to only set the flag, which nobody was left to read), and the start-up clean-up judges a row by `COALESCE(heartbeat, started, created)`, so a row marked running that never beat - one from a 2026-11-16 test sat in the owner's box for four weeks - is failed as "never started" instead of kept forever; while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it; the new optional keys are ignored by its current parser. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
@@ -43953,3 +43963,85 @@ the same day both apps have a Trackers card over the routes below.
   a menu id yet, so "Find anything" does not open it and it cannot be hidden
   from the Menus page; it is always drawn, and says plainly when the PC is too
   old to have the routes.
+
+## Working now, and whose conversation it is (added 2026-12-18)
+
+The owner's report, verified live: while Atlas was doing GitHub work from an
+Android conversation, the desktop main HUD said "STANDING BY" and the floating
+"Atlas is working" window said only "Reading an answer aloud - Running now".
+Neither named the real task, and neither offered a way to the conversation
+that started it. This is the contract behind the fix. **Local only** - the
+same activity line that already went to paired apps and the HUD over the
+event bus; no new route, no cloud call, no public tunnel, no new storage and
+no gate row.
+
+**The fields.** The `activity` event's `value` (and the SSE `hello` snapshot
+described above) now always carries five keys:
+
+| key | what it is | when non-empty |
+|---|---|---|
+| `state` | `idle`, `thinking`, `working`, `speaking`, `paused`, ... (unchanged) | as before |
+| `detail` | the scrubbed, capped activity sentence (unchanged) | during a turn, as before |
+| `task` | a short FIXED label for the work: "GitHub: merging pull request #2191", "GitHub: checking CI #42", "Running commands on this PC" | once the running tool has a plain name (see below) |
+| `conversation_id` | the conversation the turn belongs to, in the chat-log shape (8-64 of `A-Z a-z 0-9 _ -`) | a turn that arrived from a `/api/chat` request naming a valid id |
+| `device` | where the turn came from: `"phone"`, `"desktop"` or `"hud"` (`android` and `pc` are accepted as aliases of the first two) | a turn whose request named one |
+
+All three of `task`, `conversation_id` and `device` are **empty** on an idle
+or paused PC, cleared when the turn ends, and never carried into the next
+busy state. They are validated where every caller meets (`jarvis_events`):
+the task label is scrubbed and capped at `ACTIVITY_TASK_MAX = 80` exactly as
+`detail` is (no scrubber, no label), the conversation id must match the chat
+log's shape or is dropped, and the device must be one of the three words or is
+dropped. Nothing arbitrary from a request is echoed.
+
+**Where a task label comes from, and what it may never contain.** The code
+running the tool names its work just before the tool's `announce` in
+`jarvis_agent.run_local_turn` (`jarvis_task_control.tool_task`): GitHub tools
+come from the fixed `TOOL_TASKS` table; other known tools get the first plain
+clause of `jarvis_reach.TOOL_NAMES`; anything else gets no label. The **only**
+argument that can reach a label is a PR/issue number (`number`, else `pr`) and
+only after it is confirmed to be 1-8 ASCII digits. A repository name, a path,
+a URL, a commit message, a file name or chat text is never used. The source
+is read from the request in `jarvis_agent._with_work_source` (the same
+`conversation_id` and `device` the apps already send and `jarvis_chat_log`
+already records), and the raw `detail` is never copied into `/api/task`.
+
+**What the desktop shows.** The HUD page (`jarvis_hud.html`) has a
+"Working now" strip at the top of the stage, hidden at rest:
+"Working now - GitHub: merging pull request #2191 - from Android" with an
+**Open conversation** button. The strip is drawn from the `activity` event
+and the `hello` snapshot; it appears for any busy state (so a turn from
+another chat window is named too), says "from Android" only for
+`device: "phone"`, and falls back to the scrubbed `detail` then the generic
+state word when no task is known. **Open conversation** appears only for a
+valid id that is not the chat already open in that window, switches to Talk,
+reads `GET /api/history/conversation?id=` through the page's existing reader,
+and opens it with the page's own `hudHistoryHost.open()` - the same read and
+the same open the History sidebar uses. A brand-new chat is not in history
+until its turn finishes; the button then says "That conversation is not saved
+yet. It will be in History when this turn finishes." Hidden, archived or
+unreachable history gets its own plain sentence and opens nothing.
+
+The floating "Atlas is working" box (`progress-box.js`, `progress_box.rs`)
+reads the same turn item from `/api/task`: its title is the real `task` label
+(the generic state word only as fallback), `device: "phone"` is drawn as
+"from Android", and an item carrying a valid `conversation_id` gets an **Open
+conversation** button. That button invokes the existing
+`open_conversation_window` command (the same navigation the HUD uses: it
+cleans the id, focuses a window already showing the chat, and obeys App
+lock); the progress box's capability grants it through the one-command
+`progress-box-open` set and nothing broader. Its window grew from 120 to 148
+px so two items with that button fit. While an approval card waits, the box
+lists the card's own safe title as before (the task label is set when a tool
+is about to run, just before its "Using ..." announce); the HUD's own strip
+still shows the turn's source and the scrubbed "Waiting for your OK: ..."
+detail. A turn's multi-step plan task and its long-running tool item carry the
+same `conversation_id`/`device`, while a job, benchmark, preset load or
+download running beside the turn does not.
+
+**Android.** No change is required: the phone is the conversation the work
+came from, its existing parser reads `state` and `detail` and ignores the new
+keys, and its own activity panel/notification keep working. A later, optional
+phone change could show `task`/`device` in its activity panel without a new
+read. That makes the Open-conversation affordance desktop-only on purpose;
+see `docs/ARCHITECTURE.md` §8.

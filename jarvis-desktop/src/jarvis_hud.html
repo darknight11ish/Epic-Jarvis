@@ -1054,6 +1054,53 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
   background:var(--surface-2); border:1px solid var(--node-h4); color:var(--node-h4);
 }
 
+/* ---------- working now (2026-12-18) -------------------------------- *
+ * What Atlas is doing - and whose conversation it is - when the work is
+ * NOT this window's own turn (a phone conversation; another chat window) as
+ * well as while this window is waiting. ONE cross-device line on the main
+ * screen: shown only while a busy activity state is reported, hidden on
+ * idle/paused, so a resting HUD is exactly what it was. In flow at the top
+ * of the stage (never a fixed overlay), so it covers no chip, no banner and
+ * no composer. Filled in by the `hud-work-now` block in the page's script
+ * from the event stream and the stream's hello snapshot: no new read. */
+#work-now{
+  flex-shrink:0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;
+  margin:8px 16px 0; padding:7px 10px; align-self:center;
+  max-width:calc(100% - 32px); box-sizing:border-box;
+  border:1px solid rgb(var(--accent-rgb) / .38); border-radius:6px;
+  background:linear-gradient(90deg, rgb(var(--accent-rgb) / .13), rgb(var(--accent-rgb) / .03));
+  color:var(--text); font-family:var(--f-mono); font-size:11px; line-height:1.45;
+}
+#work-now[hidden]{display:none;}
+#work-now-live{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; min-width:0;}
+#work-now .wn-dot{
+  width:7px; height:7px; border-radius:50%; background:var(--ice);
+  flex:0 0 auto; align-self:center;
+}
+#work-now .wn-label{color:var(--ice); font-weight:600; letter-spacing:.02em;}
+#work-now .wn-dash{color:var(--dim);}
+#work-now-task{color:var(--text); font-weight:600; overflow-wrap:anywhere;}
+#work-now-from{color:var(--dim);}
+#work-now-from::before{content:"\00b7 "; color:var(--dimmer);}
+#work-now-from[hidden]{display:none;}
+#work-now-open{
+  margin-left:auto; padding:2px 8px; min-height:24px;
+  border:1px solid var(--line-hot); border-radius:4px; background:transparent;
+  color:var(--ice); font:inherit; font-size:10.5px; cursor:pointer; white-space:nowrap;
+}
+#work-now-open:hover,#work-now-open:focus-visible{border-color:var(--ice); color:var(--text);}
+#work-now-open:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
+#work-now-open:disabled{opacity:.55; cursor:default;}
+#work-now-open[hidden]{display:none;}
+#work-now-note{flex:1 1 100%; color:var(--dim); font-size:10.5px; overflow-wrap:anywhere;}
+#work-now-note[hidden]{display:none;}
+/* Edit HUD is its own screen with its own grid rows in Studio; a live work
+   strip is not a card and must never push a row there. */
+body[data-hud-edit="on"] #work-now{display:none !important;}
+@media (prefers-reduced-motion: reduce){
+  #work-now, #work-now *{transition:none !important; animation:none !important;}
+}
+
 /* ---------- offline banner ------------------------------------------ */
 #banner{
   flex-shrink:0; padding:8px 18px; background:rgb(var(--warn-rgb) / .09);
@@ -3931,6 +3978,26 @@ html[data-hud-shell="split-stage"] .dock-label{
           <span class="hud-pill-action" aria-hidden="true">&mdash; Review</span>
         </button>
       </div>
+    </div>
+
+    <!-- Working now (2026-12-18): when Atlas is really working - here or from
+         the phone - the main screen says what the work is and where it came
+         from, with ONE button to open the conversation it belongs to in this
+         window. Hidden on idle and on paused, so a resting HUD is unchanged.
+         Filled only from the server's own activity state (the event stream
+         and its hello snapshot), by the `hud-work-now` block in the page's
+         script: no new read, no new route, no invented state. -->
+    <div id="work-now" hidden>
+      <span id="work-now-live" role="status" aria-live="polite" aria-atomic="true">
+        <span class="wn-dot" aria-hidden="true"></span>
+        <span class="wn-label">Working now</span>
+        <span class="wn-dash" aria-hidden="true">&mdash;</span>
+        <span id="work-now-task"></span>
+        <span id="work-now-from" hidden></span>
+      </span>
+      <button type="button" id="work-now-open" hidden
+              title="Open the conversation this work belongs to in this window">Open conversation</button>
+      <span id="work-now-note" role="status" aria-live="polite" hidden></span>
     </div>
 
     <div id="banner">
@@ -11900,6 +11967,213 @@ function setupOfferDismiss(){
 window.__hudInitPoll = initPoll;
 initPoll();
 
+/* == hud-work-now start == */
+/* WORKING NOW on the main HUD (2026-12-18).
+ *
+ * The owner's phone can start a turn - GitHub work, for one - while this
+ * window sits at "standing by": the page's own `S.state` is only ever changed
+ * by a turn THIS window sent, and the `activity` event had no handler
+ * (`onActivity` was never defined). This block is that handler: it draws the
+ * server's own activity state as one line at the top of the stage:
+ *
+ *     Working now - GitHub: merging pull request #2191 - from Android [Open conversation]
+ *
+ * `task` is the short fixed label the server puts on the work (see
+ * jarvis_task_control.TOOL_TASKS); `detail` is its already-scrubbed sentence;
+ * the state word is only the fallback. `device: "phone"` adds "from Android"
+ * and nothing else adds an origin. The Open conversation button appears only
+ * when the server sent a valid conversation id that is not the chat already
+ * open here, and opens it through the page's OWN history host (the same
+ * `/api/history/conversation` read and `host.open()` the History sidebar
+ * uses) - in this window, after switching to Talk. Nothing is fetched on a
+ * timer and nothing is shown when idle or paused: the strip is fed by the
+ * one event stream, and `hello`'s `activity` snapshot seeds it on connect or
+ * reconnect so a page opened mid-turn is not blank until the next event.
+ *
+ * A conversation that is brand new and still being answered is not in chat
+ * history until that turn finishes; the button says so in plain words rather
+ * than opening a blank chat. Hidden from Edit HUD by CSS.
+ *
+ * Marked start/end so tests/hud-work-now.mjs can lift this block verbatim
+ * and drive it with a fake document (the page's real scripts are inline, so
+ * there is no import to test against).
+ */
+(function () {
+  "use strict";
+  var BUSY_WORDS = {
+    thinking: "Thinking about your message",
+    working: "Working on your message",
+    speaking: "Reading an answer aloud"
+  };
+  /* The same shape jarvis_chat_log keeps and jarvis_events validates. */
+  var VALID_ID = /^[A-Za-z0-9_-]{8,64}$/;
+  var info = null;
+  var shownKey = "";
+  var openSeq = 0;
+
+  function text(value) { return typeof value === "string" ? value.trim() : ""; }
+
+  /* One activity shape -> what this line says, or null when there is no work
+   * to show. Accepts the event's `{key, value}` wrapper and the bare value
+   * (the hello snapshot) alike. Never invents a task, id or origin. */
+  function words(activity) {
+    var value = activity && typeof activity === "object"
+      ? (activity.value && typeof activity.value === "object" ? activity.value : activity)
+      : {};
+    var state = text(value.state).toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(BUSY_WORDS, state)) return null;
+    var task = text(value.task);
+    var detail = text(value.detail);
+    var cid = text(value.conversation_id);
+    return {
+      state: state,
+      task: task || detail || BUSY_WORDS[state],
+      conversationId: VALID_ID.test(cid) ? cid : "",
+      device: text(value.device).toLowerCase()
+    };
+  }
+
+  /* "from Android" for the phone; nothing for a turn on this PC. */
+  function fromWords(device) {
+    return device === "phone" ? "from Android" : "";
+  }
+
+  function currentConversation() {
+    try {
+      var host = window.hudHistoryHost;
+      return host && typeof host.current === "function" ? String(host.current() || "") : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function say(message) {
+    var note = document.getElementById("work-now-note");
+    if (!note) return;
+    note.textContent = message || "";
+    note.hidden = !note.textContent;
+  }
+
+  function paint() {
+    var box = document.getElementById("work-now");
+    if (!box) return;
+    if (!info) { box.hidden = true; return; }
+    var task = document.getElementById("work-now-task");
+    if (task) task.textContent = info.task;
+    var from = document.getElementById("work-now-from");
+    var fromText = fromWords(info.device);
+    if (from) { from.textContent = fromText; from.hidden = !fromText; }
+    var open = document.getElementById("work-now-open");
+    var canOpen = Boolean(info.conversationId) && info.conversationId !== currentConversation();
+    if (open) {
+      open.hidden = !canOpen;
+      if (!canOpen) open.disabled = false;
+    }
+    box.hidden = false;
+  }
+
+  function setActivity(activity) {
+    var next = words(activity);
+    var key = next
+      ? [next.state, next.task, next.conversationId, next.device].join("\n")
+      : "";
+    if (next === null && shownKey === "") return;
+    if (next && key === shownKey) return;
+    shownKey = key;
+    info = next;
+    if (!next) say("");
+    paint();
+  }
+
+  /* Open the conversation the work came from, in THIS window, through the
+   * page's own history host. Every failure is said in the strip's note; the
+   * button is re-enabled so the owner can try again. */
+  async function openConversation() {
+    if (!info || !info.conversationId) return false;
+    var cid = info.conversationId;
+    var seq = ++openSeq;
+    var open = document.getElementById("work-now-open");
+    if (open) open.disabled = true;
+    say("Opening the conversation\u2026");
+    try {
+      if (typeof window.jfetch !== "function") throw new Error("no reader");
+      var res = await window.jfetch(
+        "/api/history/conversation?id=" + encodeURIComponent(cid),
+        { cache: "no-store", headers: { "X-Jarvis-Client": "hud" } });
+      if (seq !== openSeq) return false;
+      var conv = null;
+      if (res && res.ok) {
+        try { conv = await res.json(); } catch (error) { conv = null; }
+      }
+      if (!res || !res.ok || !conv || typeof conv !== "object") {
+        var status = res && res.status;
+        if (status === 423) {
+          say("Your chat history is hidden. Press Show on the Brain's History tab first.");
+        } else if (status === 503) {
+          say("This PC has no chat history to open right now.");
+        } else {
+          say("That conversation is not saved yet. It will be in History when this turn finishes.");
+        }
+        if (open) open.disabled = false;
+        return false;
+      }
+      if (conv.hidden === true || conv.available === false) {
+        say("Your chat history is hidden. Press Show on the Brain's History tab first.");
+        if (open) open.disabled = false;
+        return false;
+      }
+      if (conv.archived === true) {
+        say("That conversation is archived. Unarchive it in History to carry it on.");
+        if (open) open.disabled = false;
+        return false;
+      }
+      var host = window.hudHistoryHost;
+      if (!host || typeof host.open !== "function") {
+        say("This window cannot open a conversation on its own.");
+        if (open) open.disabled = false;
+        return false;
+      }
+      if (typeof window.setView === "function") window.setView("talk");
+      host.open(conv);
+      say("");
+      if (open) open.disabled = false;
+      paint();
+      return true;
+    } catch (error) {
+      if (seq === openSeq) {
+        say("That conversation could not be opened. Check the link to your PC and try again.");
+        if (open) open.disabled = false;
+      }
+      return false;
+    }
+  }
+
+  function bind() {
+    var open = document.getElementById("work-now-open");
+    if (open && !open.__hudWorkNowBound) {
+      open.__hudWorkNowBound = true;
+      open.addEventListener("click", openConversation);
+    }
+  }
+
+  window.__hudWorkNow = {
+    words: words,
+    fromWords: fromWords,
+    setActivity: setActivity,
+    paint: paint,
+    current: function () { return info; },
+    openConversation: openConversation
+  };
+  /* The name the event stream already calls (subscribe() below). */
+  window.onActivity = setActivity;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bind, { once: true });
+  } else {
+    bind();
+  }
+})();
+/* == hud-work-now end == */
+
 /* ---------------------------------------------------------------------- *
  *  THE EVENT STREAM
  *
@@ -11969,6 +12243,11 @@ function subscribe(){
     noteFrame(m);
     const d = dataOf(m);
     if (d.stale) { apprPoll(); initPoll(); }
+    // What the PC is doing right now, in an `activity` event's own shape
+    // (jarvis_events.stream's hello snapshot, 2026-12-18). A window that
+    // opens or reconnects mid-turn draws "Working now - ..." at once instead
+    // of sitting at "standing by" until the turn's next state change.
+    if (d.activity && typeof onActivity === "function") onActivity(d.activity);
   });
   es.addEventListener("approval", (m) => {
     noteFrame(m);
@@ -16755,4 +17034,3 @@ function followTextSize(load, canZoom){
 }
 followTextSize();
 </script>
-
