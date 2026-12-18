@@ -36,6 +36,7 @@ What must hold, and is checked here without a running server:
 
     python3 test_work_source.py
 """
+import ast
 import json
 import os
 import sys
@@ -299,12 +300,44 @@ E.set_activity("idle")
 
 import jarvis_agent as AG  # noqa: E402
 
-AG_TEXT = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
+
+def _agent_ast():
+    """The agent's syntax tree - structure, not source text (no source pins;
+    tools/check_no_source_pins.py). Comments, docstrings and reformatting
+    cannot turn these checks red."""
+    return ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+
+
+def _function(tree, name):
+    return next((n for n in ast.walk(tree)
+                 if isinstance(n, ast.FunctionDef) and n.name == name), None)
+
+
+def _calls(tree, name):
+    return [n for n in ast.walk(tree)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+            and n.func.id == name]
+
+
+def _calls_within(tree, function, call):
+    node = _function(tree, function)
+    return node is not None and any(
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+        and n.func.id == call for n in ast.walk(node))
+
+
+AG_TREE = _agent_ast()
+_RUN = _function(AG_TREE, "run_local_turn")
+_DECORATORS = [d.id for d in (_RUN.decorator_list if _RUN else [])
+               if isinstance(d, ast.Name)]
 check("run_local_turn is wrapped with the work-source decorator",
-      "@_with_work_source\ndef run_local_turn" in AG_TEXT)
-check("the tool loop names the work before the gate and before each 'Using ...'",
-      AG_TEXT.count("_note_work_task(name, args)") >= 3,
-      AG_TEXT.count("_note_work_task(name, args)"))
+      "_with_work_source" in _DECORATORS, _DECORATORS)
+check("the tool loop calls _note_work_task before the gate and each 'Using ...'",
+      len(_calls(AG_TREE, "_note_work_task")) >= 3,
+      len(_calls(AG_TREE, "_note_work_task")))
+check("... in both the gated dispatch and the web-search path",
+      _calls_within(AG_TREE, "_one_call", "_note_work_task")
+      and _calls_within(AG_TREE, "_web_search_call", "_note_work_task"))
 
 
 @AG._with_work_source
