@@ -276,6 +276,7 @@ SUBSYSTEMS = (
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
             "jarvis_standing_rules",
             "jarvis_habit_offers",
+            "jarvis_learned_week",
         ),
         "paths": ("backend/quotes_corpus.json",),
         "key_modules": ("jarvis_quick", "jarvis_settings_registry", "jarvis_sayable",

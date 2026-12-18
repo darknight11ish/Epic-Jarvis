@@ -2455,6 +2455,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _forget_range(s, now)
     if got is not None:
         return got
+    # "what did you learn about me this week" (jarvis_learned_week.py,
+    # 2026-12-14): one list of what is new, each fact with a Forget that goes
+    # through the same one-fact card as "forget that I like jazz" below.
+    got = _learned_week(s)
+    if got is not None:
+        return got
     # "forget that I like jazz": ONE saved fact, after ONE card (2026-12-13).
     got = _forget_fact(s)
     if got is not None:
@@ -39920,6 +39926,66 @@ def _forget_fact_raise(fid: int, text: str) -> Result:
                   private=True, facts=[int(fid)])
 
 
+def _learned_week(s: str) -> Optional[Intent]:
+    """"What did you learn about me this week" and the weekly review's switch
+    (jarvis_learned_week.py). Whole sentences only."""
+    try:
+        import jarvis_learned_week as LW
+        got = LW.parse(s)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    if got is None:
+        return None
+    return Intent("learned_week", dict(got))
+
+
+def _run_learned_week(f: dict, conversation, now: float) -> Result:
+    n = "learned_week"
+    try:
+        import jarvis_learned_week as LW
+    except Exception:                       # noqa: BLE001
+        return Result("This PC's Atlas can't list what it learned yet - run apply-patches.ps1 "
+                      "on the PC.", n)
+    act = f.get("act")
+    if act == "keep":
+        return Result("Kept all of them. Nothing changed.", n)
+    if act == "off":
+        return Result(LW.set_on(False), n)
+    if act == "on":
+        return Result(LW.set_on(True), n)
+    if act == "day":
+        return Result(LW.set_day(int(f.get("day", LW.DEFAULT_DAY))), n)
+    hidden, withheld = _calendar_hidden()
+    if hidden:
+        return Result(withheld or "Your memory lists are hidden right now, so I won't read "
+                      "what I learned out here. Unlock Atlas to see them.", n)
+    c = LW.collect(now)
+    said = LW.summary(c)
+    if not said:
+        return Result(LW.nothing_words(c), n)
+    extra = LW.rule_lines(c)
+    shown = c["facts"][:LW.MOST]
+    if not shown:
+        return Result("\n".join([said] + extra), n, private=True)
+    more = (f" ({len(c['facts']) - len(shown)} more are in Brain, Memory.)"
+            if len(c["facts"]) > len(shown) else "")
+    options = [(f"Forget: {x['text']}", "Puts up a card to forget this one fact",
+                Intent("forget_fact", {"id": x["id"], "text": x["text"]})) for x in shown]
+    options.append(("Keep all of them", "Changes nothing", Intent(n, {"act": "keep"})))
+    question = " ".join([said, "Everything is kept unless you pick one to forget." + more])
+    if conversation:
+        res = _ask_choice(conversation, question, options, now, intent=n)
+        if extra:
+            res.reply = res.reply + "\n" + "\n".join(extra)
+    else:
+        lines = [question] + [f"- {x['text']}" for x in shown] + extra
+        lines.append("Say \"forget that ...\" with a fact's words to forget it.")
+        res = Result("\n".join(lines), n)
+    res.private = True
+    res.facts = [x["id"] for x in shown]
+    return res
+
+
 def _run_forget_fact(f: dict, conversation, now: float) -> Result:
     if f.get("id") is not None:
         return _forget_fact_raise(int(f["id"]), str(f.get("text") or ""))
@@ -44504,6 +44570,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_forget_range(f, now)
     if n == "forget_fact":
         return _run_forget_fact(f, conversation, now)
+    if n == "learned_week":
+        return _run_learned_week(f, conversation, now)
     if n == "missed":
         return _run_missed(sched, now, seen)
     if n == "snooze":
