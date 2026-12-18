@@ -51,6 +51,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -140,7 +141,11 @@ exactly as shown. This worktree string is already JSON-safe:
 
 Rules: never change a test that already exists (a new test is fine). If the
 only fix is to change an existing test, stop and say which test and why. Never
-merge. If you cannot find the cause, stop and say what you found."""
+merge. If you cannot find the cause, stop and say what you found.
+If the evidence names "New zero-jargon findings this PR added", fix ONLY
+those; the older findings in the job log are the recorded baseline and are not
+yours to edit. A bare refusal needs a sentence that says what happened and what
+to do next, not a one-word code such as "unavailable"."""
 
 CARD_TEXT = "\n".join([
     "Turn on the pull request worker.",
@@ -855,7 +860,96 @@ def _prepare_fix_copy(repo: str, number, expected_sha: str = "") -> dict:
     return {"ok": True, "worktree": worktree, "text": str(out.get("text") or "")}
 
 
-def _fix_evidence_words(repo: str, doc: dict, failing: list) -> str:
+def _new_zero_jargon_lines(report: dict, baseline: dict, limit: int = 8,
+                           changed_files=None) -> list:
+    """The zero-jargon findings this PR added, by path/term/string (not line).
+
+    A baseline ratchet prints old findings next to the new one. The 2026-12-17
+    coding-model turn read the list for #2041 and tried to clean up
+    `jarvis_browser_control.py` and other recorded baseline words instead of
+    the one line this PR added. Comparing the scanner's own report against the
+    recorded baseline names the PR's own findings, so the model does not have
+    to guess which listed lines are new.
+    """
+    old_findings = {(str(f.get("path") or ""), str(f.get("term") or ""),
+                     str(f.get("string") or ""))
+                    for f in (baseline.get("findings") or []) if isinstance(f, dict)}
+    old_bare = {(str(b.get("file") or ""), str(b.get("normalised") or ""))
+                for b in (baseline.get("bare_refusals") or []) if isinstance(b, dict)}
+    changed = {str(p) for p in changed_files} if changed_files else None
+    lines = []
+    for b in report.get("bare_refusals") or []:
+        if not isinstance(b, dict):
+            continue
+        key = (str(b.get("file") or ""), str(b.get("normalised") or ""))
+        if key in old_bare or (changed is not None and key[0] not in changed):
+            continue
+        lines.append(f'  {b.get("file")}:{b.get("line")} - bare refusal '
+                     f'"{b.get("normalised")}"')
+        if len(lines) >= limit:
+            return lines
+    for f in report.get("findings") or []:
+        if not isinstance(f, dict):
+            continue
+        key = (str(f.get("path") or ""), str(f.get("term") or ""),
+               str(f.get("string") or ""))
+        if key in old_findings or (changed is not None and key[0] not in changed):
+            continue
+        lines.append(f'  {f.get("path")}:{f.get("line")} - {f.get("category")} '
+                     f'"{f.get("term")}": {f.get("string")}')
+        if len(lines) >= limit:
+            break
+    return lines
+
+
+def _new_zero_jargon_evidence(worktree: str) -> str:
+    """Run the zero-jargon scanner in the scratch copy and name only new lines."""
+    try:
+        root = Path(worktree)
+        script = root / "tools" / "check_zero_jargon.py"
+        baselines = sorted((root / "docs").glob(
+            "REVIEW-8-ZERO-JARGON-BASELINE-*.json"))
+        if not worktree or not script.is_file() or not baselines:
+            return ""
+        report = Path(tempfile.gettempdir()) / f"jarvis-zj-{uuid.uuid4().hex}.json"
+        try:
+            subprocess.run(
+                [sys.executable, "-B", str(script), "--root", str(root),
+                 "--report", str(report), "--quiet"],
+                capture_output=True, text=True, timeout=180)
+            if not report.is_file():
+                return ""
+            current = json.loads(report.read_text(encoding="utf-8"))
+            baseline = json.loads(baselines[-1].read_text(encoding="utf-8"))
+            changed = None
+            try:
+                diff = subprocess.run(
+                    ["git", "-C", str(root), "diff", "--name-only",
+                     "origin/main...HEAD"],
+                    capture_output=True, text=True, timeout=30)
+                if diff.returncode == 0 and diff.stdout.strip():
+                    changed = set(diff.stdout.splitlines())
+            except Exception:                            # noqa: BLE001
+                changed = None
+            lines = _new_zero_jargon_lines(current, baseline,
+                                           changed_files=changed)
+            if not lines:
+                return ""
+            return ("\nNew zero-jargon findings this PR added, compared with the "
+                    "recorded baseline. ONLY these are yours to fix; the older "
+                    "findings listed in the job log are the recorded baseline "
+                    "and must not be edited:\n" + "\n".join(lines))
+        finally:
+            try:
+                report.unlink()
+            except OSError:
+                pass
+    except Exception:                                    # noqa: BLE001
+        return ""
+
+
+def _fix_evidence_words(repo: str, doc: dict, failing: list,
+                        worktree: str = "") -> str:
     """The real GitHub annotations and failing-job logs for the cited checks.
 
     Only child shards are shown where they exist (the aggregate's annotation
@@ -889,6 +983,8 @@ def _fix_evidence_words(repo: str, doc: dict, failing: list) -> str:
         if not picked:
             picked = evidence[:4]
         text = GH._evidence_words(picked, [])
+        if worktree and "zero-jargon" in text.lower():
+            text += _new_zero_jargon_evidence(worktree)
         if len(text) > MAX_FIX_EVIDENCE_CHARS:
             text = text[:MAX_FIX_EVIDENCE_CHARS].rstrip() + "\n(cut here)"
         return text
@@ -934,7 +1030,7 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
                                                      "the scratch copy could not be prepared")],
                     "tools_ran": []}
         worktree = str(prep.get("worktree") or "")
-        evidence = _fix_evidence_words(repo, doc, failing)
+        evidence = _fix_evidence_words(repo, doc, failing, worktree)
     prompt = FIX_BRIEF.format(number=number, repo=repo,
                                title=str(doc.get("title") or "")[:120],
                                sha=str((doc.get("head") or {}).get("sha") or "")[:12],

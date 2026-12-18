@@ -460,6 +460,44 @@ def t_a_clean_scratch_at_head_is_reused_by_repointing_its_marker():
               W._reuse_clean_scratch(MarkerGH, REPO, 999, folder, new_head) is False)
 
 
+def t_new_zero_jargon_findings_are_named_without_the_old_baseline():
+    """The 2026-12-17 coding turn thought it had to clean old baseline words
+    in jarvis_browser_control.py. Only the PR's own new findings are named."""
+    baseline = {
+        "findings": [
+            {"path": "backend/jarvis_browser_control.py", "term": "config key",
+             "string": "bind_tab needs the tab's own id"},
+            {"path": "backend/jarvis_chat_log.py", "term": "config key",
+             "string": '{"keep_days": 0|30|90|365}'}],
+        "bare_refusals": [
+            {"file": "backend/jarvis_backup.py", "normalised": "not found"}]}
+    current = {
+        "findings": [
+            {"path": "backend/jarvis_browser_control.py", "term": "config key",
+             "string": "bind_tab needs the tab's own id"},
+            {"path": "backend/jarvis_chat_log.py", "term": "config key",
+             "string": '{"keep_days": 0|30|90|365} or {"undo_minutes": 0|10|60}'},
+            {"path": "backend/jarvis_study_notes.py", "term": "config key",
+             "string": "chunk_id"}],
+        "bare_refusals": [
+            {"file": "backend/jarvis_backup.py", "normalised": "not found"},
+            {"file": "backend/jarvis_chat_log.py", "line": 4471,
+             "normalised": "unavailable"}]}
+    lines = W._new_zero_jargon_lines(
+        current, baseline, changed_files={"backend/jarvis_chat_log.py"})
+    text = "\n".join(lines)
+    check("the PR's new bare refusal is named",
+          'backend/jarvis_chat_log.py:4471 - bare refusal "unavailable"' in text,
+          text)
+    check("the PR's new config-key wording is named",
+          "undo_minutes" in text, text)
+    check("... but the older baseline findings are not",
+          "jarvis_browser_control.py" not in text
+          and "jarvis_backup.py" not in text, text)
+    check("... and a new-looking word in a file this PR did not change is not",
+          "jarvis_study_notes.py" not in text, text)
+
+
 def t_no_token_reads_nothing():
     fresh_state()
     gh = FakeGitHub([pr(1)])
