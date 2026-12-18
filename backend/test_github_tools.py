@@ -2890,6 +2890,19 @@ def t_a_long_job_log_keeps_the_failure_not_only_post_job_cleanup():
     out = GH._cut_log(no_marker)
     check("a log with no failure marker still shows its tail",
           "THE LAST WORDS" in out and out.startswith("..."), out[:120])
+    # The 2026-12-17 coding-preset field test: #2041's zero-jargon finding
+    # ("unavailable" at backend/jarvis_chat_log.py:4471) was 3,320 characters
+    # after the first FAIL. The old 2,000 cap cut the list of bare refusals
+    # before that line, so the model saw "refused" in the older list and
+    # allowlisted the wrong word. The excerpt must carry the actual finding.
+    zero = ("FAIL  the real tree is at or below the recorded baseline today\n"
+            + "\n".join(f"ok    older check {i}" for i in range(130))
+            + "\nFAIL  the tree has 1 MORE bare refusal(s) than the recorded baseline\n"
+              'backend/jarvis_chat_log.py:4471 - "unavailable"\n'
+            + "\n".join("cleanup line after the finding" for _ in range(100)) + "\n")
+    out = GH._cut_log(zero)
+    check("a failure finding 3,000+ characters after the first FAIL is kept",
+          'backend/jarvis_chat_log.py:4471 - "unavailable"' in out, out[-280:])
 
 
 # --------------------------------------------------------------------------

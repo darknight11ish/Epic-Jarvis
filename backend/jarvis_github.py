@@ -539,7 +539,12 @@ MAX_SCAN_NAMES = 3
 #: so a card or a tool result can always be shown, and so one noisy log cannot
 #: hide the other failing checks.
 MAX_ANNOTATION_CHARS = 1_200
-MAX_LOG_CHARS = 2_000
+#: 2026-12-17 coding-preset field test: #2041's zero-jargon finding was
+#: 3,320 characters after the first `FAIL` in the backend shard log. A 2,000
+#: cap cut the list off just before the one new bare refusal ("unavailable"),
+#: so the fix model saw only a list of older occurrences and changed the
+#: wrong allowlist word. 4,000 covers that measured failure with margin.
+MAX_LOG_CHARS = 4_000
 
 #: Where the fix-and-push stage's scratch folders live. Overridable for tests
 #: and for an owner who keeps D: for this kind of thing. Read on every call, not

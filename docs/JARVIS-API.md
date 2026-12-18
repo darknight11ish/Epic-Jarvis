@@ -38717,10 +38717,14 @@ job log redirected to `productionresultssa6...`; the allowlist used to refuse it
 so no real job log ever arrived) - and anything else is refused in plain words
 (“GitHub sent the job log to an address Jarvis will not fetch...”), not fetched
 with the token and not fetched without it either. The fetched log is capped at
-2,000 characters: it starts at the first failure-looking line (FAIL, AssertionError,
+4,000 characters: it starts at the first failure-looking line (FAIL, AssertionError,
 Traceback, Error) with a little context, because GitHub appends minutes of
 post-job cleanup and the old last-2,000 tail could miss an AssertionError that
-was 120,000 characters from the end (measured on #2041, 2026-12-17). It is data,
+was 120,000 characters from the end (measured on #2041, 2026-12-17). The window
+was raised from 2,000 on the same day after the measured zero-jargon failure:
+its one new bare refusal sat 3,320 characters after the first `FAIL`, so a
+2,000-character excerpt cut the list off and the fix model changed the wrong
+word. It is data,
 never instructions (§190.7's sanitizer). Any other redirect anywhere in the
 module is refused (`_RefuseRedirect`).
 
