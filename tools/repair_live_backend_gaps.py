@@ -925,7 +925,7 @@ NOTE_DELETE_RISK = Repair(
         "    # `_RISK.update` block; this install predates it, so the gate fell\n"
         "    # back to _UNKNOWN_RISK ('no'/'outbound', classified False). Copied\n"
         "    # from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "delete_vault_notes": ("no", "local", "moves the notes named on the card out of your own Obsidian vault and into its hidden .trash folder - every byte is kept and you can put one back from Windows Explorer, but neither app can, so nothing here can undo it"),\n'
+        '    "delete_vault_notes": ("no", "local", "moves the notes named on the card out of your own Obsidian vault and into its hidden .trash folder - every byte is kept, and you can put one back from Atlas\'s Trash (Settings on the PC, Brain on the phone) or Windows Explorer until its keep time runs out; after that it is deleted for good"),\n'
     ),
     why="without this row a local delete into the vault's own .trash is recorded "
         "as an unclassified action that leaves the PC",
@@ -2191,6 +2191,114 @@ TOOL_UPDATE_UNDO_NO_RULE = Repair(
         "rule that stops Atlas ever offering to undo a tool update again",
 )
 
+#: Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in the trash
+#: for good (`trash_delete_for_good`, "no"/"local") and a shorter keep time
+#: (`trash_keep_shorter`, "yes"/"local"). The published base carries the rows in
+#: an end-of-file block; a live install predates them, so without these the two
+#: cards would read as unclassified actions that leave the PC, and a denial would
+#: offer to remember "no" as a standing rule. Copied from
+#: jarvis-backend/jarvis_gate.py byte for byte.
+TRASH_DELETE_RISK = Repair(
+    name="trash-delete-for-good-risk",
+    filename="jarvis_gate.py",
+    probes=('"trash_delete_for_good": ("no", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): Atlas's trash bin.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "trash_delete_for_good": ("no", "local", "deletes the items named on the card from Atlas\'s trash for good - this cannot be undone, no copy is kept and neither app can put one back; the card lists every item with its type, age and size and the total first, and a denial deletes nothing"),\n'
+    ),
+    why="without this row the trash card is recorded as an unclassified action "
+        "that leaves the PC",
+)
+
+TRASH_DELETE_NO_RULE = Repair(
+    name="trash-delete-for-good-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"trash_delete_for_good",  # jarvis_trash.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied trash card\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "trash_delete_for_good",  # jarvis_trash.py acts only on this card: a denial answers that one list of items (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering this again",
+)
+
+TRASH_SHORTER_RISK = Repair(
+    name="trash-keep-shorter-risk",
+    filename="jarvis_gate.py",
+    probes=('"trash_keep_shorter": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): Atlas's trash bin.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "trash_keep_shorter": ("yes", "local", "makes Atlas\'s trash keep things for less time, so the items the card names would be deleted for good sooner; saying yes deletes nothing at once - each item still gets its heads-up the day before - and a longer time can be set again"),\n'
+    ),
+    why="without this row the trash card is recorded as an unclassified action "
+        "that leaves the PC",
+)
+
+TRASH_SHORTER_NO_RULE = Repair(
+    name="trash-keep-shorter-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"trash_keep_shorter",  # jarvis_trash.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied trash card\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "trash_keep_shorter",  # jarvis_trash.py acts only on this card: a denial answers that one change (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering this again",
+)
+
+
+#: The pull request worker's switch (2026-12-15). Its own card is
+#: `pr_worker_enable`; the published base carries the `_RISK` row and the
+#: `_NO_RULE_FROM_DENIAL` entry in the end-of-file update blocks, which a
+#: deploy-managed live install never receives. Without these repairs the card
+#: is unclassified ("no"/"outbound" -> risky), so turning the worker on would
+#: demand Windows Hello and could not be approved by the PC's own API. The
+#: rows are copied from `jarvis-backend/jarvis_gate.py` byte for byte.
+PR_WORKER_RISK = Repair(
+    name="pr-worker-risk",
+    filename="jarvis_gate.py",
+    probes=('"pr_worker_enable": ("yes", "internet",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-15): the pull request\n"
+        "    # worker's switch. The published base has this row in an end-of-file\n"
+        "    # `_RISK.update` block; this install predates it, so the gate fell\n"
+        "    # back to _UNKNOWN_RISK. Copied from jarvis-backend/jarvis_gate.py\n"
+        "    # byte for byte.\n"
+        '    "pr_worker_enable": ("yes", "internet", "turns the pull request worker on, so Atlas looks at every open pull request in your repository on its own and, in your name with no card each time, merges each one whose seven required checks passed and pushes fixes to failing ones\' own branches; it never changes an existing test without its own card, never touches drafts, held or conflicting pull requests, and turning it off is instant"),\n'
+    ),
+    why="without this row the pull request worker's one card is classified as an "
+        "unclassified outbound action and cannot be approved from the PC's own API",
+)
+
+PR_WORKER_NO_RULE = Repair(
+    name="pr-worker-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"pr_worker_enable",  # jarvis_pr_worker.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-15): a denied turn-on\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "pr_worker_enable",  # jarvis_pr_worker.py acts only on tier "ask": ONE card to turn the pull request worker on; a denial answers that one card (2026-12-15)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops the worker ever being offered again",
+)
+
 
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
@@ -2208,6 +2316,9 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COM
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
+                              TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,
+                              TRASH_SHORTER_RISK, TRASH_SHORTER_NO_RULE,
+                              PR_WORKER_RISK, PR_WORKER_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

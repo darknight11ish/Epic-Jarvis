@@ -1251,8 +1251,9 @@ def request_github_mode(body, *, peer=None, local=None, gate: Callable,
                         here: Optional[bool] = None) -> tuple:
     """`POST /api/asks_first/tools {"tool": "github_mode", "enabled": ...}`.
 
-    ON is REQUESTED from this PC only (403 `pc_only` otherwise, the same shape
-    `github_tools_group` keeps), and raises ONE `github_mode` card. OFF is
+    ON may be REQUESTED from either app (since 2026-12-13; it was 403 `pc_only`
+    from a phone before), and raises ONE `github_mode` card - a phone's yes is
+    its own signed fingerprint or PIN. OFF is
     instant and cardless from either app. `conversation_id` in the body is
     optional and only the apps that have one send it; without it the per-file
     approval is not given and the card says so.
@@ -1271,8 +1272,9 @@ def request_github_mode(body, *, peer=None, local=None, gate: Callable,
         if code == 200:
             _github_mode_finish("", "disabled")
         return code, out
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": GITHUB_MODE_PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); github_mode is always checked, so a
+    # phone's yes is its signed fingerprint or PIN (see PHONE_APPROVES).
+    on_pc = _here(here, peer, local)
     if _github_mode_on():
         return 200, {"ok": True, "changed": False,
                      "message": "Full GitHub mode is already on.",
@@ -1297,6 +1299,11 @@ def request_github_mode(body, *, peer=None, local=None, gate: Callable,
         with _T_LOCK:
             _T_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
+    if not on_pc:
+        return 202, {"ok": True, "waiting": True,
+                     "github_mode": github_mode_view(here=False),
+                     "message": ("Waiting for your approval. " + PHONE_APPROVES
+                                 + ", and full GitHub mode is on.")}
     return 202, {"ok": True, "waiting": True,
                  "github_mode": github_mode_view(here=True),
                  "message": ("Waiting for your approval. Approve the card on this PC - it "
@@ -1359,12 +1366,19 @@ HARD_LIMITS = frozenset({
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
+    # The pull request worker's ONE switch (2026-12-15): the same shape.
+    "pr_worker_enable",
     # Making a new office file (jarvis_office.py, 2026-12-09): ONE card showing the full
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
     # per recording; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
+    # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
+    # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module
+    # refuses either at any tier but "ask", so the page never offers to loosen them.
+    "trash_delete_for_good",
+    "trash_keep_shorter",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1541,7 +1555,7 @@ GROUPS = (
                             # will always require a card with fingerprint or
                             # windows hello confirmation"): up to twenty notes
                             # leave the vault on ONE card that names every one.
-                            # Its own risk row says neither app can put one back
+                            # Its own risk row says only Atlas's Trash can put one back
                             # (the bytes survive in the vault's .trash, which
                             # Obsidian hides), so the card needs Windows Hello or
                             # the asking phone's fingerprint - the owner asked for
@@ -1566,7 +1580,11 @@ GROUPS = (
                             # the module raises its card through jarvis_gate.check
                             # and does not refuse a looser tier itself. No app
                             # switch either, so the honest note is NOTE_FILE.
-                            "empty_vault_trash"]),
+                            "empty_vault_trash",
+                            # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting
+                            # things in it for good, and a shorter keep time - one card
+                            # each, never loosened (HARD_LIMITS).
+                            "trash_delete_for_good", "trash_keep_shorter"]),
     ("Timers and reminders", ["fixed:timers", "todo_add", "fixed:repeats", "fixed:goals",
                               "referee_tick", "schedule_repeat",
                               # reminder-actions.patch (2026-10-27): a reminder
@@ -1629,6 +1647,8 @@ GROUPS = (
                       # The product check's ONE switch (jarvis_product_check.py,
                       # 2026-12-03). A card can name it, so the page names it.
                       "product_check_enable",
+                      # The pull request worker's ONE switch (jarvis_pr_worker.py, 2026-12-15).
+                      "pr_worker_enable",
                       # Making a new office file (jarvis_office.py, 2026-12-09): a card can name it.
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
@@ -2390,6 +2410,17 @@ LOOSEN_LAST_WORDS = {
               "asks first.",
 }
 
+#: Where a loosening card raised from the PHONE is approved (the owner's ruling
+#: of 2026-12-13: "I want the phone to have the fully approval abilities with
+#: safe guards like cards and cards with fingerprint approval when
+#: necessary"). The request may come from either app now; the CARD is what
+#: decides, and from a phone it needs that phone's own signed fingerprint or
+#: PIN approval (jarvis_owner_check: these actions are always checked, or are
+#: risky), while this PC still asks Windows Hello. A spoken yes approves no
+#: card anywhere in this project.
+PHONE_APPROVES = ("Approve it on your phone with your fingerprint or PIN, or on the PC "
+                  "with Windows Hello")
+
 PC_ONLY = ("Letting Jarvis do this without asking can only be done on the PC (Settings, "
            "What asks first), with an approval card and Windows Hello.")
 NOT_ON_LIST = ("Only reading your calendar, email, notes, home status and files, adding to "
@@ -2600,8 +2631,8 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     # on whichever device asked, and nothing is written.
     if not classified(action):
         return 409, {"ok": False, "error": NOT_CLASSIFIED, "not_classified": True}
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); the card decides (see PHONE_APPROVES).
+    on_pc = _here(here, peer, local)
     if now_tier == LOOSE[action] or (now_tier == "auto" and LOOSE[action] == "notify"):
         return 200, {"ok": True, "changed": False, "view": view(here=True),
                      "message": "It already goes ahead without asking."}
@@ -2625,6 +2656,10 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
         with _L_LOCK:
             _L_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
+    if not on_pc:
+        return 202, {"ok": True, "waiting": True, "view": view(here=False),
+                     "message": ("Waiting for your approval. " + PHONE_APPROVES
+                                 + ", and it stops asking first.")}
     return 202, {"ok": True, "waiting": True, "view": view(here=True),
                  "message": "Waiting for your approval. Approve the card on this PC - it "
                             "asks Windows Hello - and it stops asking first."}
@@ -3770,8 +3805,8 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
         if note:
             return 403, {"ok": False, "error": note, "not_a_switch": True}
         return 403, {"ok": False, "error": TOOLS_NOT_ON_LIST}
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": TOOLS_PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); the card is risky, so a phone's yes is
+    # its signed fingerprint or PIN and this PC's is Windows Hello.
     if now_on:
         already = ("The AI model is already offered all twenty tools in the group."
                    if is_group else "The AI model is already offered this tool.")
@@ -3840,8 +3875,7 @@ def request_tools_enable_many(body, *, peer=None, local=None, gate: Callable,
             return 403, {"ok": False, "tool": n,
                          "error": (note or TOOLS_NOT_ON_LIST)
                          + " Nothing was switched on."}
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": TOOLS_PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); the one card decides.
     on_now = tools_enabled_set()
     names = [n for n in names if n not in on_now]
     if not names:

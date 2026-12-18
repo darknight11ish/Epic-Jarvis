@@ -431,12 +431,16 @@ TITLES = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    "pr_worker_enable": "turn on the pull request worker",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
     # Putting the Python packages back to before the last tool update (2026-12-13).
     "tool_update_undo": "undo the last tool update",
+    # Atlas's trash bin (2026-12-13).
+    "trash_delete_for_good": "delete things in Atlas's trash for good",
+    "trash_keep_shorter": "keep things in Atlas's trash for less time",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -710,12 +714,16 @@ SUMMARY = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    "pr_worker_enable": "turn on the pull request worker",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
     # Putting the Python packages back to before the last tool update (2026-12-13).
     "tool_update_undo": "undo the last tool update",
+    # Atlas's trash bin (2026-12-13).
+    "trash_delete_for_good": "delete things in Atlas's trash for good",
+    "trash_keep_shorter": "keep things in Atlas's trash for less time",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
