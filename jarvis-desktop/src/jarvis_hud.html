@@ -8228,10 +8228,14 @@ const FQ_WORDS = {
     stopped: "Paused because you pressed Stop. Nothing will send until you press Send next.",
     failed: "Paused because the last answer did not finish. Nothing was sent. Press Send next when you are ready.",
     offline: "Atlas is not connected, so the waiting messages were held. Nothing was sent."
-  }
+  },
+  sendingNow: "Stopped that answer to send your waiting message now."
 };
 function fqCreate(){
-  const q = { items: [], pause: "", running: false, nextId: 1 };
+  // `jump` (2026-12-15, the owner's "send now" on each waiting message): the
+  // FIRST item was moved there by the owner's tap and goes next even through a
+  // hold. Only that one item: a list that was held stays held after it.
+  const q = { items: [], pause: "", running: false, nextId: 1, jump: false };
   q.add = function(text, provenance){
     const words = String(text || "").trim();
     if(!words) return "empty";
@@ -8244,21 +8248,35 @@ function fqCreate(){
     const i = q.items.findIndex(x => x.id === id);
     if(i < 0) return null;
     const hit = q.items.splice(i, 1)[0];
+    if(i === 0) q.jump = false;       // the message picked to go now is gone
     if(!q.items.length) q.pause = "";
     return hit;
   };
+  /** The owner's "Send now": this message moves to the front and goes next. */
+  q.jumpTo = function(id){
+    const i = q.items.findIndex(x => x.id === id);
+    if(i < 0) return false;
+    q.items.unshift(q.items.splice(i, 1)[0]);
+    q.jump = true;
+    return true;
+  };
   q.holdFor = function(why){          // pausing an empty list holds nothing back
     q.running = false;
+    // The answer that "Send now" itself cut off ends as "stopped": that is not
+    // the owner's Stop, so it must not hold the message they just asked for.
+    if(q.jump && why === "stopped") return;
+    q.jump = false;
     if(q.items.length) q.pause = why;
   };
   q.resume = function(){ q.pause = ""; };
-  q.clear = function(){ q.items = []; q.pause = ""; q.running = false; };
+  q.clear = function(){ q.items = []; q.pause = ""; q.running = false; q.jump = false; };
   q.beginRun = function(){
-    if(q.running || !q.items.length || q.pause) return false;
+    if(q.running || !q.items.length || (q.pause && !q.jump)) return false;
     q.running = true; return true;
   };
   q.takeNext = function(){
-    if(q.pause) return null;
+    if(q.pause && !q.jump) return null;
+    q.jump = false;
     return q.items.shift() || null;
   };
   q.endRun = function(){ q.running = false; };
@@ -8306,7 +8324,11 @@ function fqPaint(){
     del.type = "button";
     del.setAttribute("aria-label", "Remove waiting message " + (i + 1));
     del.addEventListener("click", () => { FQ.remove(item.id); fqPaint(); });
-    row.append(edit, del);
+    const now = el("button", "", "Send now");
+    now.type = "button";
+    now.setAttribute("aria-label", "Send waiting message " + (i + 1) + " now");
+    now.addEventListener("click", () => fqSendNow(item.id));
+    row.append(now, edit, del);
     box.appendChild(row);
   });
   if(FQ.pause){
@@ -8341,6 +8363,8 @@ async function fqDrain(){
       S.inputTag = tag;
       await turn;
       if(SEND_RESULT !== "ok"){
+        // "Send now" cut this answer off: the picked message goes straight away.
+        if(SEND_RESULT === "stopped" && FQ.jump) continue;
         FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
         break;
       }
@@ -8356,9 +8380,33 @@ function fqResume(){
   fqPaint();
   if(!SEND_INFLIGHT) fqDrain();
 }
+/** The owner's "Send now" on one waiting message (2026-12-15). It goes NEXT:
+ *  if Atlas is still answering, that answer is stopped (as Stop would) and this
+ *  message is sent in its place. The other waiting messages keep their place;
+ *  a list held by Stop or a failure stays held after it. One tap, one message. */
+function fqSendNow(id){
+  if(!FQ.jumpTo(id)) return;
+  fqPaint();
+  if(SEND_INFLIGHT){
+    STOP_ASKED = true;                 // ends as "stopped", which a jump does not hold
+    SEND_INFLIGHT.abort();
+    // The turn that ends picks the message up (fqDrain or sendOrQueue). A turn
+    // started some other way (a choice button) does not drain the list, so
+    // look again once it has settled.
+    const later = () => {
+      if(!FQ.jump) return;
+      if(SEND_INFLIGHT || FQ.running) return setTimeout(later, 50);
+      fqDrain();
+    };
+    setTimeout(later, 0);
+    return;
+  }
+  if(!FQ.running) fqDrain();           // a running list takes it as its next one
+}
 function stopAnswer(){
   if(!SEND_INFLIGHT) return;
   STOP_ASKED = true;
+  FQ.jump = false;                     // the owner's Stop wins over a "Send now" still in flight
   FQ.holdFor("stopped");               // a held list never sends by itself
   fqPaint();
   SEND_INFLIGHT.abort();
@@ -8387,7 +8435,7 @@ async function sendOrQueue(){
   SEND_RESULT = null;
   STOP_ASKED = false;
   await send();
-  if(SEND_RESULT === "ok") await fqDrain();
+  if(SEND_RESULT === "ok" || (SEND_RESULT === "stopped" && FQ.jump)) await fqDrain();
   else if(SEND_RESULT) FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
   fqPaint();
 }
@@ -8777,7 +8825,8 @@ async function send(){
     // The PC's own sentence (Ollama not running, a model not installed) is
     // not "could not reach": Jarvis was reached and said what is wrong.
     if(stoppedByOwner){
-      addMessage("system", "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : ""));
+      addMessage("system", FQ.jump ? FQ_WORDS.sendingNow
+        : "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : ""));
       reactor.set("idle");
       return;
     }
