@@ -48,6 +48,15 @@ os.environ.pop("JARVIS_GITHUB_MIRROR_ROOT", None)
 os.environ.setdefault("OPENJARVIS_CONFIG_DIR", os.path.join(_TMP, "config"))
 os.environ.setdefault("JARVIS_CONFIG_DIR", os.path.join(_TMP, "config"))
 os.environ.pop("JARVIS_FRAMEWORK_TOML", None)
+# Linux CI runners have NO global git identity (and the owner's Windows global
+# config has core.autocrlf=true). Remove both here so this suite sees the same
+# git defaults wherever it runs: the #2193 CI failure was a merge that assumed
+# a global committer identity and passed only on a PC that had one.
+_EMPTY_GITCONFIG = os.path.join(_TMP, "empty.gitconfig")
+with open(_EMPTY_GITCONFIG, "w", encoding="utf-8") as _fh:
+    _fh.write("")
+os.environ["GIT_CONFIG_GLOBAL"] = _EMPTY_GITCONFIG
+os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
 
 import jarvis_github as GH  # noqa: E402
 

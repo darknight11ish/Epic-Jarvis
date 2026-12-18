@@ -10205,8 +10205,19 @@ def _run_conflict(r: Request, fetch: Callable, token: str, headers: dict,
                       f"{base_ref}; there is no conflict to resolve. Nothing "
                       "was pushed.")
 
+    # The merge is left uncommitted, but git still wants a committer identity to
+    # record the in-progress merge: on the Linux CI runner (no global git
+    # identity) this stopped every conflict copy with "Committer identity
+    # unknown" before any conflict marker was written (measured in #2193).
+    # Use the same environment-only identity the write stage commits with; it
+    # is never argv and carries no token.
+    merge_identity = {
+        "GIT_AUTHOR_NAME": COMMIT_NAME, "GIT_AUTHOR_EMAIL": COMMIT_EMAIL,
+        "GIT_COMMITTER_NAME": COMMIT_NAME,
+        "GIT_COMMITTER_EMAIL": COMMIT_EMAIL}
     code, out, err_text = _git(
-        git, ["merge", "--no-ff", "--no-commit", base_sha], cwd=target)
+        git, ["merge", "--no-ff", "--no-commit", base_sha], cwd=target,
+        env=merge_identity)
     code_u, unmerged, _err_u = _git(
         git, ["diff", "--name-only", "--diff-filter=U"], cwd=target)
     paths = [line.strip() for line in str(unmerged or "").splitlines()
