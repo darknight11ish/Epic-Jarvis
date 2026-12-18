@@ -1217,6 +1217,18 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now) -> dict:
         for row in rows:
             if row["word"] != "waiting" or started_reruns >= per_sweep:
                 continue
+            # 2026-12-18: at read time GitHub can still say mergeable_state
+            # "unknown" for a branch that is in fact conflicting. The first
+            # field run of auto-rerun selected #2021 and #2033 that way and
+            # started CI on two conflicting PRs - wasted runs, never a code
+            # change. Only a PR GitHub already says is mergeable may be rerun;
+            # an unknown/dirty/conflicting one is left for the next look or a
+            # person to resolve.
+            doc = row.get("doc") or {}
+            if (doc.get("mergeable") is not True
+                    or str(doc.get("mergeable_state") or "").lower()
+                    in ("", "unknown", "dirty")):
+                continue
             names = _cancelled_names(row["why"])
             if not names:
                 continue
