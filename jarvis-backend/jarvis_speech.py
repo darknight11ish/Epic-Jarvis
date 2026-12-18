@@ -2383,6 +2383,43 @@ def _remember_said(text: str, mic: str = "") -> None:
         del _RECENT_SAYS[:-20]
 
 
+#: `[voice] stop_word_ends_work` (default true, 2026-12-15): a bare "stop" -
+#: heard by the stop-word model, with no "Hey Atlas" first - also ends the
+#: running task and the answer being written, not only the speech. Turning it
+#: off only takes that away again: "stop" then silences speech, as before.
+STOP_ENDS_WORK_KEY = "stop_word_ends_work"
+
+
+def _stop_ends_work_on() -> bool:
+    v = _cfg(STOP_ENDS_WORK_KEY, True)
+    if isinstance(v, str):
+        return v.strip().lower() not in ("false", "off", "no", "0")
+    return v is not False
+
+
+def _stop_work(mic: str = "") -> dict:
+    """The fields a bare "stop" adds to its Heard: {} when nothing was running,
+    the switch is off, or this PC predates jarvis_stop_all.stop_work. Only
+    called once the stop word was heard AND the echo guard passed. Never
+    raises: a failure here must not lose the stop of the speech itself."""
+    if not _stop_ends_work_on():
+        return {}
+    try:
+        import jarvis_stop_all as SA
+    except Exception:
+        return {}
+    if not hasattr(SA, "stop_work"):
+        return {}
+    try:
+        if not SA.work_running():
+            return {}
+        out = SA.stop_work(by=f"{_norm_mic(mic) or 'a microphone'}, a spoken stop")
+    except Exception:
+        return {}
+    return {"stopped_work": bool(out.get("stopped")),
+            "stopped_said": str(out.get("message") or "")}
+
+
 #: F3 (the 2026-10-18 frontiers audit; landed 2026-10-20). Jarvis's own
 #: spoken answer can reach the microphone through open speakers, and CAM++ can
 #: verify a cloned voice as the owner. So say() records when its sound should
@@ -2471,6 +2508,13 @@ class Heard:
     #: just said the word itself, so it was NOT acted on. `reason` says so,
     #: in words an app can show as they are.
     stop_ignored: bool = False
+    #: A bare "stop" (no wake phrase needed) also ended Atlas's own work: the
+    #: running task and the answer being written (2026-12-15, the owner's
+    #: "always-on quick phrases"; jarvis_stop_all.stop_work). Never a focus
+    #: session, Live or screen watching. `stopped_said` is the PC's sentence,
+    #: for an app to show as it is. Additive: an older app ignores both.
+    stopped_work: bool = False
+    stopped_said: str = ""
     #: Since 2026-09-24 (the stricter voice check). The clip had less speech
     #: than a command needs (`min_seconds`, jarvis_voice.MIN_COMMAND_SECONDS)
     #: and was refused before any voice check - "say a little more".
@@ -3585,7 +3629,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                                          f"reached the microphone, so it was ignored. Say "
                                          f"it again in {left} seconds, or press stop"))
                 return Heard(False, source=source, seconds=seconds, stop=True,
-                             reason="stop")
+                             reason="stop", **_stop_work(mic))
         if _take_awake(mic):
             via_window = True
         elif _question_open(mic):
@@ -3633,7 +3677,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         stop = jarvis_wakeword.spot_stop(samples, sample_rate)
         if stop.ran and stop.heard and _jarvis_said_stop(mic) is None:
             return Heard(False, source=source, seconds=seconds, stop=True, reason="stop",
-                         **_live_fields(mic))
+                         **_stop_work(mic), **_live_fields(mic))
 
     # F3: an automatic clip heard while Jarvis's own sound (or its tail) can
     # still reach the microphone is not checked, not transcribed and not
