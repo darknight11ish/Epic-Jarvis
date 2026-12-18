@@ -1462,6 +1462,7 @@ def _conflict_fixture():
     assert _git(["add", "--", "a.txt", "b.txt"], cwd=path)[0] == 0
     assert _git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
                  "commit", "-qm", "the main side"], cwd=path)[0] == 0
+    main_head = _git(["rev-parse", "HEAD"], cwd=path)[1].strip()
     assert _git(["checkout", "-q", "feature/conflict"], cwd=path)[0] == 0
     code, _out, _err = _git(["merge", "--no-ff", "--no-commit", "main"], cwd=path)
     assert code != 0
@@ -1470,7 +1471,8 @@ def _conflict_fixture():
     marker = {"repo": REPO_NAME, "number": NUMBER, "head_ref": "feature/conflict",
               "head_sha": pr_head, "title": "A conflicting pull request",
               "base_ref": "main", "failing_checks": [], "pending_checks": [],
-              "conflict": True, "conflict_files": ["a.txt", "b.txt"]}
+              "conflict": True, "conflict_files": ["a.txt", "b.txt"],
+              "conflict_base_sha": main_head}
     with open(GH._marker_path(path), "w", encoding="utf-8") as fh:
         json.dump(marker, fh)
     return path, pr_head
