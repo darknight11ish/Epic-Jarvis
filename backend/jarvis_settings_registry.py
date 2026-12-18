@@ -3788,6 +3788,21 @@ _THEME_CHOICES = (
     ("paper", "daylight"), ("high contrast", "contrast"), ("contrast", "contrast"),
 )
 
+#: The floating face's (PC) and small floating icon's (phone) sizes, by
+#: name. Each app maps the four ids to its own steps (windows.rs
+#: FLOATING_SIZES; FloatingIconSize.kt); "bigger"/"smaller" are one step from
+#: where it is now, which only the app knows.
+FLOATING_SIZE_CHOICES = (
+    ("small", "small"), ("tiny", "small"), ("the smallest", "small"),
+    ("smallest", "small"),
+    ("medium", "medium"), ("normal", "medium"), ("the normal size", "medium"),
+    ("large", "large"), ("big", "large"),
+    ("extra large", "huge"), ("huge", "huge"), ("the biggest", "huge"),
+    ("biggest", "huge"),
+    ("bigger", "bigger"), ("larger", "bigger"),
+    ("smaller", "smaller"),
+)
+
 APP_SETTINGS: tuple = (
     AppSetting("floating_face", "Show the floating face", (APP_PC,),
                ("the floating face", "floating face", "the floating atlas face"),
@@ -3831,6 +3846,25 @@ APP_SETTINGS: tuple = (
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
                noun="the floating Atlas bubble"),
+    # The small floating icon and its size (the owner's pick of 2026-12-16,
+    # "Animated small icon on both apps, which you can resize in chat"). The
+    # phone's icon is Floating Atlas's Overlay mode - its own key, because
+    # "turn on the floating bubble" has always meant Bubble and still does.
+    # The size is one key both apps keep: the PC's floating face and the
+    # phone's small icon, each in its own four steps, plus "bigger" and
+    # "smaller", which each app takes one step from where it is.
+    AppSetting("floating_icon", "The small floating icon", (APP_PHONE,),
+               ("the small floating icon", "small floating icon", "the floating icon",
+                "floating icon", "the small atlas icon", "small atlas icon",
+                "the floating atlas icon", "floating atlas icon"),
+               noun="the small floating icon"),
+    AppSetting("floating_size", "Floating face or icon size", (APP_PC, APP_PHONE),
+               ("the floating size", "floating size", "the floating face size",
+                "floating face size", "the size of the floating face",
+                "the floating icon size", "floating icon size",
+                "the size of the floating icon"),
+               choices=FLOATING_SIZE_CHOICES,
+               noun="the floating size"),
     AppSetting("pip", "Picture-in-picture", (APP_PHONE,),
                ("picture in picture", "picture-in-picture", "pip",
                 "the picture in picture window"),
@@ -3894,6 +3928,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                 f"change it when you ask from there."), None
     place = _APP_PLACE[surface]
     shown = setting.value_words(value)
+    if setting.key == "floating_size":
+        return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.choices:
         lead = f"On {place}, setting {setting.names[0]} to {shown}."
         others = []
@@ -3911,11 +3947,31 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "or PIN first - nothing changes unless you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
+    if setting.key == "floating_icon" and value:
+        lead += (" If the phone has not been allowed to draw over other apps yet, it "
+                 "says so and shows you where to allow it - Android asks you that once.")
     # On the wire a switch is the word "on" or "off" and a choice is its own
     # id - strings only, the closed list each app reads (app-settings-route.js,
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _floating_size_words(value: str, surface: str, place: str) -> str:
+    """The answer for a floating size: the PC's floating face or the phone's
+    small floating icon, each named as that app calls it."""
+    thing = "the floating face" if surface == APP_PC else "the small floating icon"
+    short = "the floating face" if surface == APP_PC else "the floating icon"
+    if value in ("bigger", "smaller"):
+        back = "smaller" if value == "bigger" else "bigger"
+        return (f"On {place}, making {thing} one size {value}. To change it back, "
+                f"say \"make {short} {back}\".")
+    named = dict((v, sp) for sp, v in reversed(FLOATING_SIZE_CHOICES))[value]
+    lead = f"On {place}, making {thing} {named}."
+    if surface == APP_PHONE:
+        lead += " It shows when Floating Atlas is set to the small icon."
+    return (lead + f" To change it, say \"make {short} small\" (or medium, large "
+            "or extra large).")
 
 
 # --------------------------------------------------------------------------

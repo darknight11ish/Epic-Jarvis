@@ -8089,6 +8089,15 @@ _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<d
 _APP_THEME = re.compile(r"(?:please )?(?:switch|change|go) (?:over )?to (?:the )?(?P<value>.+?)"
                         r" (?:theme|mode)" + _APP_TAIL
                         + r"|(?:please )?use (?:the )?(?P<value2>.+?) theme" + _APP_TAIL)
+#: "Make the floating face bigger", "make the floating icon small" (the
+#: owner's pick of 2026-12-16): the PC's floating face or the phone's small
+#: floating icon, `floating_size` in APP_SETTINGS. "floating" is required, so
+#: "make the face bigger" (the HUD face, its own control) never lands here.
+_APP_FLOAT_SIZE = re.compile(
+    r"(?:please )?(?:make|set|change|resize|turn) (?:the |my |your )?(?:small )?floating "
+    r"(?:atlas )?(?:face|icon|avatar|atlas)(?: size)? (?:(?:a )?(?:bit|little|lot|much|one size) )?"
+    r"(?:to |into )?(?:the |a )?(?P<value>bigger|larger|smaller|tiny|small|medium|normal|large|big"
+    r"|extra large|huge|biggest|smallest)(?: size| one)?" + _APP_TAIL)
 _APP_DARK = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
                        + r")) (?P<mode>dark|light) mode" + _APP_TAIL)
 
@@ -8098,6 +8107,11 @@ def _app_setting(s: str) -> Optional[Intent]:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    m = _APP_FLOAT_SIZE.fullmatch(s)
+    if m:
+        value = R.app_setting("floating_size").options().get(_squash(m.group("value")))
+        if value is not None:
+            return Intent("app_setting", {"key": "floating_size", "value": value})
     m = _APP_DARK.fullmatch(s)
     if m:
         dark = (m.group("mode") == "dark") == bool(m.group("on"))
