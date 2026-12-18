@@ -4504,3 +4504,47 @@ _RISK.update({
     "trash_delete_for_good": ("no", "local", "deletes the items named on the card from Atlas's trash for good - this cannot be undone, no copy is kept and neither app can put one back; the card lists every item with its type, age and size and the total first, and a denial deletes nothing"),
     "trash_keep_shorter": ("yes", "local", "makes Atlas's trash keep things for less time, so the items the card names would be deleted for good sooner; saying yes deletes nothing at once - each item still gets its heads-up the day before - and a longer time can be set again"),
 })
+
+# --------------------------------------------------------------------------
+#   Cloud review for complex changes (jarvis_cloud_review.py, 2026-12-18)
+# --------------------------------------------------------------------------
+# THE ROWS ARE HERE, AT THE END OF THE FILE, for the reason every block above
+# gives: nearly every line inside `_RISK`, `_TOOL_ACTIONS` and
+# `_NO_RULE_FROM_DENIAL` is an earlier patch's hunk context, and the end of
+# this file is the one region no patch's hunk claims. The updates run at
+# import, before any `check()` or `risk_for()` call, so the gate sees the rows
+# exactly as if they sat inside the literal. NO NEW PATCH, per the owner's
+# ruling of 2026-11-14: `unknown-risk-approvable.patch` must stay the last
+# patch that writes this file, and this block is what keeps that true.
+#
+# WHAT THE CARD IS. `jarvis_cloud_review.py` offers ONE bounded cloud review
+# of a complex or risky change (3+ files, 150+ lines, a security or
+# architecture path, or an explicit ask), after a per-review card that shows
+# EVERY BYTE of the packet: the redacted diff (or, when it is too large, the
+# stated bounded subset of it with every changed file listed and the omitted
+# lines counted), the review question, the test results and a fixed
+# instruction. The owner's ruling of 2026-12-18: "Cap the packet to fit the
+# card; show every byte. No preview-only approval; never send any byte the
+# owner did not see on the card."
+#
+# WHY "no" AND "outbound". Outbound: the packet leaves this PC for DeepSeek's
+# API, with the key this PC already saves, and cannot be taken back. "no":
+# what is sent cannot be unsent, and the cloud's findings are advice that the
+# local model then has to act on; the card is a risky approval (Windows Hello
+# on the PC, the phone's own signed approval) and no swipe. The cloud gets no
+# tools and edits nothing.
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers the ONE review it was shown
+# for - "not this change, not now" - and must not write a standing rule that
+# stops Atlas offering a cloud review ever again. The owner may say yes to the
+# next change. Without this line a denial is offered to the memory queue as a
+# candidate rule ("I do not want Jarvis to cloud review without asking").
+#
+# `_TOOL_ACTIONS` has no row for it: `cloud_review` is not a model tool, it is
+# the action the module's own per-review card is raised under.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "cloud_review",  # jarvis_cloud_review.py acts only on this card: a denial answers that one review (2026-12-18)
+}
+_RISK.update({
+    "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
+})

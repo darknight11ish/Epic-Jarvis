@@ -86,15 +86,19 @@ WHAT THIS DOES, IN PLAIN WORDS
      (its ledger entry is already written by `ApiChatbot`); audit lines hold
      outcomes and counts only.
 
-THE CARD'S ACTION NAME. `jarvis-backend/jarvis_gate.py` carries no `cloud_review`
-row, and this repository's rule is base + repair tool, never a new patch for a
-gate row. The existing unknown-action safety net in `jarvis_gate.check()`
-forces any unclassified action to tier "ask", gives it the worst-case risk (no
-undo, outbound -> Windows Hello on the PC / the phone's own signed approval)
-and refuses it if it cannot read the policy. So the card works today without
-editing the gate. To make it read as classified (and so a denial does not
-offer a memory rule), the owner can add the rows named in docs/JARVIS-API.md
-section 247 - that is the owner's edit to make, not this module's.
+THE CARD'S ACTION NAME. `cloud_review` is a classified action: the published
+base `jarvis-backend/jarvis_gate.py` carries its `_RISK` row and its
+`_NO_RULE_FROM_DENIAL` membership in an end-of-file `update` block (base + the
+repair tool, never a new patch for a gate row); the shipped settings carry
+`cloud_review = "ask"` under `[autonomy.tiers]`, and `jarvis_card_words` has
+its title and short summary. Its risk is `no`/`outbound`: outbound because the
+packet leaves for DeepSeek and cannot be taken back, `no` because it cannot be
+undone - so the card is a risky ask (Windows Hello on the PC or the phone's own
+signed approval; no swipe), tier `ask`, and a denial answers that one review
+without proposing a standing rule. On an install whose `jarvis_gate.py` predates
+the base rows, the gate's unknown-action safety net still forces the action to
+ask at the worst-case risk; the feature stays safe. `tools/repair_live_backend_gaps.py`
+is the route for a live copy that lacks the rows (the base has them).
 
 WHAT IS NEVER SENT. Stored memory/facts; credentials, keys, tokens and
 passwords; other chats or history; unrelated files; the system prompt; tools;
@@ -125,9 +129,11 @@ from typing import Callable, Optional
 
 VERSION = 1
 
-#: The gate action the card is raised under. Deliberately NOT in
-#: jarvis_gate's `_RISK` table: see the module docstring. The unknown-action
-#: safety net forces it to "ask" and gives it the worst-case risk.
+#: The gate action the card is raised under. The published base carries its
+#: `_RISK` and `_NO_RULE_FROM_DENIAL` rows (end-of-file updates, no new patch);
+#: the shipped settings carry `cloud_review = "ask"`. An older install without
+#: the row is still forced to "ask" at the worst-case risk by the unknown-action
+#: safety net. See the module docstring.
 ACTION = "cloud_review"
 
 #: The ONE provider this first version sends to. It is the DeepSeek API preset

@@ -44158,43 +44158,38 @@ its own review, while re-planning the identical change is refused
 
 ### The gate: one card per review, no standing switch
 
-The action is `cloud_review`. `jarvis-backend/jarvis_gate.py` carries no row
-for it in this pull request, on purpose: the repository's rule is base +
-repair tool, never a new patch for a gate row. The existing unknown-action
-safety net in `jarvis_gate.check()` forces an unclassified action to tier
-`ask`, gives it the worst-case risk (`reversible="no"`, `reach="outbound"`:
-no swipe, Windows Hello on the PC or the phone's own signed approval) and
-refuses it if the policy cannot be read. So the card works today, and the
-suite proves the diff naming a protected file cannot refuse it.
-
-Two owner-facing consequences until the row is added (the owner's call, not
-done here):
-
-- the card carries the generic "Unclassified action - treated as permanent and
-  able to leave this PC" warning line from `risk_for`, and "What can you do with
-  GitHub?"/the Reach page does not list it;
-- a denial may offer a memory-rule candidate ("I do not want Jarvis to cloud
-  review without asking") because `cloud_review` is not in
-  `_NO_RULE_FROM_DENIAL`. It is only a candidate for review, never an applied
-  rule; adding the name to that set stops it.
-
-The owner's exact rows, if wanted, go at the END of
-`jarvis-backend/jarvis_gate.py` (a `<table>.update({...})` block, no patch; the
-base's own comment says how):
+The action is `cloud_review`, and it IS classified - through the base + repair
+route, never a new patch for a gate row. The rows are at the END of
+`jarvis-backend/jarvis_gate.py` in the usual `<table>.update({...})` blocks
+(the region no patch's hunk claims):
 
 ```python
 _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
-    "cloud_review",  # jarvis_cloud_review.py: one card per review; a denial answers that one review
+    "cloud_review",  # jarvis_cloud_review.py acts only on this card: a denial answers that one review
 }
 _RISK.update({
-    "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff or its stated bounded subset, changed-file list, test results and review question - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test; what is sent cannot be taken back"),
+    "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
 })
 ```
 
-No `_TOOL_ACTIONS` row is needed: `cloud_review` is not a model tool. A denial
-must not become a standing rule (hence the first block), and the risk class is
-the same worst case the unknown-action net already applies, said in the
-feature's own words.
+No `_TOOL_ACTIONS` row is needed: `cloud_review` is not a model tool. The risk
+class is `reversible="no"`, `reach="outbound"`: no swipe; Windows Hello on the
+PC or the phone's own signed approval; a denial answers that one review and
+does not offer a standing rule (`_NO_RULE_FROM_DENIAL`). The shipped settings
+carry `cloud_review = "ask"` at the end of `[autonomy.tiers]` in both
+`backend/rebuilt/jarvis-framework.toml` and `jarvis-backend/jarvis-framework.toml`;
+`jarvis_card_words` has its title and short summary; and "What asks first"
+lists it under the GitHub/cloud group (`jarvis_asks_first`: HARD_LIMITS,
+MUST_ASK, GROUPS). The card therefore reads as a classified risky approval
+rather than "Unclassified action".
+
+**Reaching an existing install.** The base has the rows; a fresh install from
+`jarvis-backend/` has them. `tools/repair_live_backend_gaps.py` is the route
+for a live copy whose `jarvis_gate.py` predates them. An install whose gate
+truly lacks the row still works safely: `jarvis_gate.check()`'s unknown-action
+safety net forces it to tier `ask` at the worst-case risk, and the card's own
+text is unchanged. The suite proves the diff naming a protected file cannot
+refuse its own card.
 
 ### Run: one approval, one POST, findings only
 
@@ -44324,8 +44319,13 @@ added here.
   per-review card is on top of that, not a replacement. If the owner wants
   one-off cloud reviews with the master switch off, that is a change to
   `jarvis_egress_gate`'s rule, not something this module does quietly.
-- **No gate row is added**, so the generic "Unclassified action" line shows
-  until the owner adds the two rows above.
+- **The live install has to take the base rows.** The base gate, both framework
+  files, `jarvis_card_words.py` and `jarvis_asks_first.py` carry the
+  `cloud_review` entries here. A live `jarvis_gate.py` older than the base
+  needs the rows through `tools/repair_live_backend_gaps.py` (or the next base
+  re-take); until then the unknown-action net still forces the card to ask at
+  the worst-case risk, but the card shows the generic "Unclassified action"
+  line and a denial may offer a memory-rule candidate.
 ## Working now, and whose conversation it is (added 2026-12-18)
 
 The owner's report, verified live: while Atlas was doing GitHub work from an

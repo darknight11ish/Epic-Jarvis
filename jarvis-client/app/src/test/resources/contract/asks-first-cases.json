@@ -1152,6 +1152,17 @@
        "windows_hello": false
       },
       {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -4368,6 +4379,17 @@
        "windows_hello": false
       },
       {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -7577,6 +7599,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a quiz to a cloud AI service to be graded better",
+       "windows_hello": false
+      },
+      {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
        "windows_hello": false
       },
       {
@@ -10801,6 +10834,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a quiz to a cloud AI service to be graded better",
+       "windows_hello": false
+      },
+      {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
        "windows_hello": false
       },
       {
@@ -14029,6 +14073,17 @@
        "windows_hello": false
       },
       {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -17250,6 +17305,17 @@
        "windows_hello": false
       },
       {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -20462,6 +20528,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a quiz to a cloud AI service to be graded better",
+       "windows_hello": false
+      },
+      {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
        "windows_hello": false
       },
       {
@@ -23682,6 +23759,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a quiz to a cloud AI service to be graded better",
+       "windows_hello": false
+      },
+      {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
        "windows_hello": false
       },
       {
@@ -26916,6 +27004,17 @@
        "windows_hello": false
       },
       {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -30134,6 +30233,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a quiz to a cloud AI service to be graded better",
+       "windows_hello": false
+      },
+      {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
        "windows_hello": false
       },
       {
@@ -33365,6 +33475,17 @@
        "windows_hello": false
       },
       {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -36583,6 +36704,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a quiz to a cloud AI service to be graded better",
+       "windows_hello": false
+      },
+      {
+       "action": "cloud_review",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "cloud_review",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a redacted change to DeepSeek for one review",
        "windows_hello": false
       },
       {

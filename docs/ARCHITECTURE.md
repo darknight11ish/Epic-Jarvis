@@ -6374,8 +6374,9 @@ step. No route, no card of its own.
   every changed file listed and the omitted lines counted (the owner's ruling of
   2026-12-18: "Cap the packet to fit the card; show every byte"). Reversible: a route and a screen can be added
   together later if the owner wants to press the button from an app. What is not proven:
-  no real DeepSeek call was made in the build or tests, and the gate action is unclassified
-  until the owner adds its two base rows (section 247 names them).
+  no real DeepSeek call was made in the build or tests, and a live install whose
+  `jarvis_gate.py` predates the base rows still runs the card through the unknown-action
+  safety net until it takes them through the base/repair route (section 247 names them).
 
 ## 9. Where the backend lives
 

@@ -943,12 +943,14 @@ def t_gate_contract():
     except Exception as exc:
         skip(f"jarvis_gate could not be imported here ({type(exc).__name__}); the gate contract is not checked")
         return
-    check("cloud_review is deliberately NOT a gate row yet (no gate edit in this PR)",
-          CR.ACTION not in G._RISK and not G.risk_for(CR.ACTION)["classified"])
+    check("cloud_review is a classified base gate row (base update, no new patch)",
+          CR.ACTION in G._RISK and G.risk_for(CR.ACTION)["classified"])
     risk = G.risk_for(CR.ACTION)
-    check("the unknown-action safety net gives it the worst case: no swipe, outbound",
+    check("its risk is the worst case: no swipe, outbound, and the reason names DeepSeek",
           risk["swipe_ok"] is False and risk["reach"] == "outbound"
-          and "Unclassified action" in risk["why"], str(risk))
+          and "DeepSeek" in risk["why"] and "cannot be taken back" in risk["why"], str(risk))
+    check("a denial answers one review and does not propose a standing rule",
+          CR.ACTION in G._NO_RULE_FROM_DENIAL)
 
     # A change that touches protected files by name must still get its card:
     # the diff lives in detail["text"], and the prompt passed to the gate is "".
