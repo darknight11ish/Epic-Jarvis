@@ -59,6 +59,8 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_child_env
+
 SECTION = "pr_worker"
 SWITCH_KEY = "enabled"
 SWITCH_ACTION = "pr_worker_enable"
@@ -757,15 +759,18 @@ def _scratch_clean_at(worktree: str, expected_sha: str) -> bool:
     try:
         status = subprocess.run(
             ["git", "-C", worktree, "status", "--porcelain"],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, timeout=30,
+            env=jarvis_child_env.inherited())
         if status.returncode != 0 or status.stdout.strip():
             return False
         head = subprocess.run(
             ["git", "-C", worktree, "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, timeout=30,
+            env=jarvis_child_env.inherited())
         branch = subprocess.run(
             ["git", "-C", worktree, "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, timeout=30,
+            env=jarvis_child_env.inherited())
         return (head.returncode == 0
                 and head.stdout.strip().lower() == str(expected_sha or "").strip().lower()
                 and branch.returncode == 0
@@ -916,7 +921,8 @@ def _new_zero_jargon_evidence(worktree: str) -> str:
             subprocess.run(
                 [sys.executable, "-B", str(script), "--root", str(root),
                  "--report", str(report), "--quiet"],
-                capture_output=True, text=True, timeout=180)
+                capture_output=True, text=True, timeout=180,
+                env=jarvis_child_env.inherited())
             if not report.is_file():
                 return ""
             current = json.loads(report.read_text(encoding="utf-8"))
@@ -926,7 +932,8 @@ def _new_zero_jargon_evidence(worktree: str) -> str:
                 diff = subprocess.run(
                     ["git", "-C", str(root), "diff", "--name-only",
                      "origin/main...HEAD"],
-                    capture_output=True, text=True, timeout=30)
+                    capture_output=True, text=True, timeout=30,
+                    env=jarvis_child_env.inherited())
                 if diff.returncode == 0 and diff.stdout.strip():
                     changed = set(diff.stdout.splitlines())
             except Exception:                            # noqa: BLE001
