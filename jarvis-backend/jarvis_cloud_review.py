@@ -1061,13 +1061,18 @@ def _plan(request: dict, *, api=None, egress=None) -> dict:
     skipped_set = set(skipped)
     kept_block_paths = set(red["kept_files"])
     files_view = []
+    shown_names = {}
     for f in files:
         shown = _redact_text(f, report)
+        shown_names[f] = shown
         if f in skipped_set:
             shown += "  [diff NOT sent: credential-looking path]"
         elif f not in kept_block_paths:
             shown += "  [no diff text was supplied for this file]"
         files_view.append(shown)
+    # Skipped names are shown too, through the same redactor (a path can carry a
+    # user name); reuse the already-redacted name so a hit is counted once.
+    skipped_view = [shown_names.get(s) or _redact_text(s, report) for s in skipped]
 
     data = _packet_data(repo=repo, pr=pr, head=head, base=base, task=task,
                         files_view=files_view, question=question, tests=tests,
@@ -1100,7 +1105,7 @@ def _plan(request: dict, *, api=None, egress=None) -> dict:
 
     # --- the card, measured the way the gate stores it ---
     base_fields = {"service": provider, "why": verdict["why"], "repo": repo, "pr": pr,
-                   "head": head, "base": base, "files_view": files_view, "skipped": skipped,
+                   "head": head, "base": base, "files_view": files_view, "skipped": skipped_view,
                    "report": report, "money_line": provider.get("money", "")}
     card, detail, preview, full = _card_and_detail(base=base_fields, data=data,
                                                    payload=payload, fp=fp)
@@ -1112,7 +1117,7 @@ def _plan(request: dict, *, api=None, egress=None) -> dict:
             "error": "", "why": verdict["why"], "triggers": list(verdict["triggers"]),
             "id": rid, "change_id": change_id, "action": ACTION, "title": TITLE,
             "tagline": TAGLINE, "changed_files": files, "files_view": files_view,
-            "skipped_files": skipped, "removed_files": skipped,
+            "skipped_files": skipped_view, "removed_files": skipped_view,
             "stats": dict(verdict["stats"]), "redactions": report, "trimmed": trimmed,
             "payload": payload, "payload_chars": len(payload),
             "payload_bytes": len(payload.encode("utf-8")), "fingerprint": fp,
