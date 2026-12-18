@@ -506,7 +506,8 @@ def t_cancelled_checks_are_rerun_once_and_then_left_for_a_person():
     the worker reruns one cancelled check through Atlas's rerun tool; a second
     cancellation is left for a person, never an endless loop."""
     fresh_state()
-    gh = FakeGitHub([pr(1)], runs={1: green_runs(1, cancelled=("frontend",))})
+    gh = FakeGitHub([pr(1, mergeable=True)],
+                    runs={1: green_runs(1, cancelled=("frontend",))})
     calls = []
 
     def rerunner(repo, number, check, *, fetch=None):
@@ -536,7 +537,7 @@ def t_cancelled_checks_are_rerun_once_and_then_left_for_a_person():
 
 def t_cancelled_rerun_is_off_by_default_and_capped_per_sweep():
     fresh_state()
-    gh = FakeGitHub([pr(1), pr(2)],
+    gh = FakeGitHub([pr(1, mergeable=True), pr(2, mergeable=True)],
                     runs={1: green_runs(1, cancelled=("frontend",)),
                           2: green_runs(2, cancelled=("frontend",))})
     calls = []
@@ -558,6 +559,28 @@ def t_cancelled_rerun_is_off_by_default_and_capped_per_sweep():
     check("the per-sweep cap reruns only one of two cancelled PRs",
           calls == [1] and words == {1: "running", 2: "waiting"}, (calls, words))
     W.take_news()
+
+
+def t_unknown_mergeability_is_never_rerun():
+    """2026-12-18: #2021/#2033 were conflicting but GitHub still said
+    mergeable_state "unknown" when the worker read them; auto-rerun then
+    started CI on two conflicting PRs. Only an already-mergeable PR may be
+    rerun."""
+    fresh_state()
+    gh = FakeGitHub([pr(3, mergeable=None, mergeable_state="unknown")],
+                    runs={3: green_runs(3, cancelled=("frontend",))})
+    calls = []
+
+    def rerunner(repo, number, check, *, fetch=None):
+        calls.append(number)
+        return {"ok": True}
+
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN,
+                  cfg=cfg(rerun_cancelled=True), rerunner=rerunner,
+                  merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+    row = out["rows"][0]
+    check("an unknown mergeability is never rerun",
+          calls == [] and row["word"] == "waiting", (calls, row))
 
 
 def t_no_token_reads_nothing():
