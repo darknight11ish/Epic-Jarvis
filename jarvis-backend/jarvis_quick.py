@@ -216,8 +216,10 @@ and the chat itself is not kept, as usual.
 
 THE "DONE" ACKNOWLEDGEMENT
 The reply is one short sentence, sent in the same format a model's answer is
-sent in, with `quick` in X-Jarvis-Route. Both apps show a small "Done" line
-under such an answer ("Done - answered on this PC without the AI model").
+sent in, with `quick` in X-Jarvis-Route. Both apps show a small line
+under such an answer ("Answered on this PC without the AI model"; until
+2026-12-15 it began "Done - ", which read as "the job is done" under a
+"what is running" answer).
 
 VOICE REFLEX AND THE SPOKEN-COMMAND NORMALISER (2026-10-21, the Live/Voice
 audit's V4, revised by the wave's section 10.4). `normalize_spoken_command`
@@ -353,7 +355,7 @@ UNTIL_APPROVED = "Nothing is set up until you approve the card."
 LANGUAGES = ("English",)
 
 #: The words both apps show under an answer made here.
-DONE_LINE = "Done - answered on this PC without the AI model."
+DONE_LINE = "Answered on this PC without the AI model."
 
 #: X-Jarvis-Route's `lane` for an answer made here. The badge still says
 #: Local: it was made on this PC.
@@ -32439,9 +32441,12 @@ def _run_working_now() -> Result:
             said += f", about {i['seconds_left']} s left"
         elif i.get("seconds") is not None:
             said += f", {i['seconds']} s so far"
-        if i.get("note"):
+        if i.get("stuck") and i.get("note"):
             # A job that has gone quiet says so (jarvis_task_control._job_items).
             said += f". {i['note']}"
+        elif i.get("note") or i.get("doing"):
+            # What the job itself last said it was on (2026-12-15).
+            said += f". Now: {i.get('note') or i['doing']}"
         lines.append("- " + said)
     return Result("Right now:\n" + "\n".join(lines), "working_now")
 

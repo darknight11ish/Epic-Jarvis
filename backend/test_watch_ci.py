@@ -635,6 +635,8 @@ def t_the_job_body_asks_before_it_reads_github():
               == "ci_all_required_green", out)
         check("... in observe mode, so the row is a would_notify",
               out["decisions"][0]["outcome"] == "would_notify", out)
+        check("... saying which pull request it is on, with a fraction (2026-12-15)",
+              (0.0, "checking pull request 1 of 1") in ran, ran)
 
         asked.clear()
         out = C.handler(Ctx(), {})
