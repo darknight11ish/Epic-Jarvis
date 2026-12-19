@@ -1422,6 +1422,22 @@ def _lessons_section(now: float) -> Optional[dict]:
 MAX_GOAL_ITEMS = 3
 
 
+def _overnight_section(now: float) -> Optional[dict]:
+    """"Overnight results" (jarvis_overnight, 2026-12-15): how many answers came back
+    from overnight research since the owner last looked, and the questions, numbered
+    as "read overnight result N" reads them. Never the answers' words. None when
+    nothing new came back or the module is missing."""
+    try:
+        import jarvis_overnight as ON
+        got = ON.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not got:
+        return None
+    return _section(got["key"], got["title"], "ok", _clean(got["summary"], 400),
+                    [_clean(x) for x in got["items"]])
+
+
 def _goals_section(now: float, cal_lines: Optional[list] = None,
                    todo_lines: Optional[list] = None) -> Optional[dict]:
     """The owner's own active goals, each with its next step, and a plain
@@ -1641,6 +1657,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     learned = _learned_week_section(now)
     if learned is not None:
         sections.append(learned)
+    overnight = _overnight_section(now)
+    if overnight is not None:
+        sections.append(overnight)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])

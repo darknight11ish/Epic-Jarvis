@@ -3224,6 +3224,18 @@ backend routes, in both directions; the rest are listed here only.
   or a chat is private; nothing is written to disk. The phone and the desktop reach it the same
   way, by the chat phrase, and both apps already show every approval card, so there is nothing
   one-sided. On unless `[deep_research] enabled` is "off".
+- **Overnight research is a chat phrase with one approval card, and has no screen of its own
+  in either app** (2026-12-15). "Tonight, research <question>" (or "overnight: <question>", "by
+  morning, find out <question>") raises ONE `overnight_research` card that prints the question,
+  every set of search words (worked out by plain code from the question, never by a model) and
+  the provider. The yes creates a Long Fuse job (`jarvis_overnight.py`) due at 22:30, or an hour
+  before the standby schedule's start, with that one action frozen on it; it runs the printed
+  searches through `jarvis_search.run`, keeps only the results' titles, addresses and short
+  descriptions, and deep research's checked writer turns them into a short answer on the local
+  model. On Standby the searches run and the answer is written when the owner first opens it. The
+  morning briefing's generic section list carries an "Overnight results" part, and "what did you
+  find overnight" / "read overnight result N" answer in chat, so the phone and the desktop reach
+  it the same way and nothing is one-sided. Nothing is spoken at night.
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
