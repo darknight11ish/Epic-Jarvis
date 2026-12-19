@@ -187,7 +187,10 @@ class LocalAiShipsOffTest {
         val engine = source("LlamaEngine.kt")
         val loads = Regex(Regex.escape("System.loadLibrary(")).findAll(engine).count()
         assertEquals("exactly one load, inside create's injected loader", 1, loads)
-        assertTrue(engine.contains("private val loadLibrary: () -> Unit = { System.loadLibrary(LIBRARY) }"))
+        assertTrue(engine.contains("private val loadLibrary: () -> Unit = { NativeVariant.load { name -> System.loadLibrary(name) } }"))
+        // The tuned build is picked only from the CPU's own features, and its
+        // name is the generic one's plus a suffix (NativeVariantTest).
+        assertFalse(source("NativeVariant.kt").contains("System.loadLibrary("))
     }
 
     @Test
