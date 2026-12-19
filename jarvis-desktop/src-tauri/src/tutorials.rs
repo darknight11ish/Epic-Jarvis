@@ -63,7 +63,7 @@ pub(crate) fn tutorials_answer(status: u16, body: &str, want: &str) -> Result<Va
             .ok()
             .filter(|v| v.get(want).is_some())
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });

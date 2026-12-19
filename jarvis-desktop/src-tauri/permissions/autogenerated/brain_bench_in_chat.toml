@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-bench-in-chat"
+description = "Enables the brain_bench_in_chat command without any pre-configured scope."
+commands.allow = ["brain_bench_in_chat"]
+
+[[permission]]
+identifier = "deny-brain-bench-in-chat"
+description = "Denies the brain_bench_in_chat command without any pre-configured scope."
+commands.deny = ["brain_bench_in_chat"]

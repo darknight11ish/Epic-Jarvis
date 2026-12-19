@@ -300,7 +300,10 @@ object ScheduleNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(locked(context, lockScreen))
             .setAutoCancel(true)
-            .setSilent(quiet)
+            // Phone quiet hours (PhoneQuiet): during the PC's quiet window an
+            // everyday reminder, timer or briefing notice still arrives, but
+            // silently. An alarm never goes quiet, here or on the PC.
+            .setSilent(quiet || (kind != "alarm" && JarvisRuntime.phoneQuietNow()))
             .setContentIntent(open(context, key, openBriefing))
             // The job this notification belongs to, on the notification
             // itself: `posted` reads it back so a notification whose job the
@@ -418,6 +421,9 @@ object ScheduleNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(locked(context, lockScreen))
             .setAutoCancel(true)
+            // Phone quiet hours (PhoneQuiet): a finished job at 3 AM waits in
+            // the shade without a sound.
+            .setSilent(JarvisRuntime.phoneQuietNow())
             .setContentIntent(openWork(context, tag))
             .apply {
                 // Reply to Atlas from here (2026-12-12): only while the notice

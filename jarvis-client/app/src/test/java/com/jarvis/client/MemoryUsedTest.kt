@@ -29,7 +29,7 @@ class MemoryUsedTest {
     @Test
     fun theWordsAreBothAppsWordForWord() {
         assertEquals(
-            "Incognito: Jarvis won't use or learn from your memory, and this chat isn't kept.",
+            "Incognito: Atlas won't use or learn from your memory, and this chat isn't kept.",
             TemporaryChat.LINE,
         )
         assertEquals("Remember: is off in an incognito chat.", TemporaryChat.REMEMBER_OFF)

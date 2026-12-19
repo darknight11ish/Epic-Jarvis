@@ -379,7 +379,18 @@ object Jobs {
     val ENDED_STATES = setOf("done", "failed")
 
     /** A job's id, state and label out of its `job` event - and nothing else. */
-    data class Ended(val id: String, val state: String, val label: String)
+    data class Ended(val id: String, val state: String, val label: String, val surface: String = "")
+
+    /**
+     * Should THIS phone tell the owner that [e] ended? (2026-12-12)
+     *
+     * The PC marks a job with the app the owner asked from (`surface`:
+     * "phone", "desktop", or "" for an older PC, a script or an unmarked job).
+     * A job asked from the desktop is told on the desktop only; everything
+     * else - this phone's own jobs and every unmarked one - is told here, so an
+     * older PC behaves exactly as before. The Jobs list still shows every job.
+     */
+    fun forThisPhone(e: Ended): Boolean = e.surface != "desktop"
 
     /** What the title says when the row carries no label (an older PC, or a bare job). */
     const val NO_LABEL = "A background job"
@@ -409,7 +420,7 @@ object Jobs {
         val id = text(data, "id")?.takeIf { it.isNotEmpty() } ?: return null
         val state = text(data, "state").orEmpty()
         if (state !in ENDED_STATES) return null
-        return Ended(id, state, text(data, "label").orEmpty())
+        return Ended(id, state, text(data, "label").orEmpty(), text(data, "surface").orEmpty().lowercase())
     }
 
     private fun text(data: JsonObject?, key: String): String? =

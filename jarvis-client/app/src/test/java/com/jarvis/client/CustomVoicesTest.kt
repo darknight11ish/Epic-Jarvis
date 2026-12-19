@@ -76,7 +76,7 @@ class CustomVoicesTest {
         val s = status("fallback")
         assertEquals("kokoro", s.speakingWith)
         assertEquals(
-            "Jarvis is using its built-in voice instead, because ZipVoice could not be loaded (RuntimeError).",
+            "Atlas is using its built-in voice instead, because ZipVoice could not be loaded (RuntimeError).",
             CustomVoices.fallbackLine(s),
         )
         assertEquals(
@@ -146,7 +146,7 @@ class CustomVoicesTest {
         assertEquals("owner_voice", a.refused)
         assertFalse(a.accepted)
         val line = CustomVoices.answerLine(a)
-        assertTrue(line, line.startsWith("This sounds like you, so Jarvis won't copy it. This recording sounds too much like YOUR voice"))
+        assertTrue(line, line.startsWith("This sounds like you, so Atlas won't copy it. This recording sounds too much like YOUR voice"))
     }
 
     @Test
@@ -162,7 +162,7 @@ class CustomVoicesTest {
             )
             assertEquals(
                 why,
-                "Jarvis could not make sure this is not your own voice, so it won't copy it. " +
+                "Atlas could not make sure this is not your own voice, so it won't copy it. " +
                     "The recording could not be compared with your voice print (too quiet or too short), so it was refused.",
                 CustomVoices.answerLine(a),
             )
@@ -542,8 +542,8 @@ class CustomVoicesTest {
         assertEquals("Asking the PC for the sound…", CustomVoices.TRY_ASKING)
         assertEquals("Playing the Red Panda's voice.", CustomVoices.tryPlaying("Red Panda"))
         assertEquals("That was the Red Panda's voice.", CustomVoices.tryDone("Red Panda"))
-        assertEquals("Jarvis is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
-        assertEquals("Stopped, because Jarvis is talking or listening now.", CustomVoices.TRY_STOPPED)
+        assertEquals("Atlas is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
+        assertEquals("Stopped, because Atlas is talking or listening now.", CustomVoices.TRY_STOPPED)
         assertEquals(
             "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
             CustomVoices.TRY_UPDATE,
@@ -642,8 +642,8 @@ class CustomVoicesTest {
         // The same sentences as custom-voices.js (the desktop's
         // tests/custom-voices.mjs reads this file and holds the two together).
         assertEquals("Hear it", CustomVoices.HEAR_LABEL)
-        assertEquals("Jarvis is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
-        assertEquals("Jarvis is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
+        assertEquals("Atlas is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
+        assertEquals("Atlas is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
         assertEquals(
             "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
             CustomVoices.HEAR_UPDATE,
@@ -681,7 +681,7 @@ class CustomVoicesTest {
         assertEquals("ZipVoice, on your PC's processor", CustomVoices.engineWords("zipvoice"))
         assertTrue(CustomVoices.engineWords("f5").contains("second graphics card"))
         val s = status("speaking_custom")
-        assertTrue(CustomVoices.deleteQuestion(s.custom[0], s).endsWith("Jarvis goes back to its built-in voice."))
+        assertTrue(CustomVoices.deleteQuestion(s.custom[0], s).endsWith("Atlas goes back to its built-in voice."))
     }
 
     private fun wav(rate: Int, channels: Int, bits: Int, seconds: Double, format: Int = 1): ByteArray {

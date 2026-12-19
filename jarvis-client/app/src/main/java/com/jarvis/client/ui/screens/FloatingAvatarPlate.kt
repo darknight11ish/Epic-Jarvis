@@ -3,8 +3,12 @@ package com.jarvis.client.ui.screens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -64,7 +68,11 @@ internal fun FloatingAvatarSection(
                     color = chrome.textLo,
                 )
                 FloatingAvatarMode.BUBBLE -> BubbleExplainer(onOpenBubbleSettings)
-                FloatingAvatarMode.OVERLAY -> OverlayExplainer(overlayGranted, onRequestOverlay)
+                FloatingAvatarMode.OVERLAY -> {
+                    OverlayExplainer(overlayGranted, onRequestOverlay)
+                    Gap(10)
+                    FloatingIconLook()
+                }
             }
             Gap(8)
             Text(
@@ -163,4 +171,40 @@ private fun OverlayExplainer(granted: Boolean, onRequestOverlay: () -> Unit) {
     )
     Gap(8)
     Quiet("Allow \"draw over other apps\"", onClick = onRequestOverlay)
+}
+
+/**
+ * The small icon's size and motion (the owner's pick of 2026-12-16, "a small
+ * animated icon you can resize in chat"). Shown under Overlay only, because
+ * the Bubble's size is Android's own. Both can also be changed by chat.
+ */
+@Composable
+private fun FloatingIconLook() {
+    val chrome = LocalChrome.current
+    val settings = JarvisRuntime.settings
+    val size by settings.floatingIconSize.collectAsState()
+    val moves by settings.floatingIconMotion.collectAsState()
+    Text("Icon size", style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    Gap(6)
+    Choices(
+        options = FloatingIconSize.entries,
+        isSelected = { it == size },
+        label = { it.label },
+        onPick = settings::setFloatingIconSize,
+    )
+    Gap(10)
+    SwitchRow(
+        title = "Animated icon",
+        detail = "It breathes slowly while listening and pulses while it heard you or Atlas " +
+            "is working. It stays still if Android's \"Remove animations\" is on.",
+        checked = moves,
+        onChange = settings::setFloatingIconMotion,
+    )
+    Gap(8)
+    Text(
+        "You can also ask in chat, like \"make the floating icon smaller\" or \"make the " +
+            "floating icon large\".",
+        style = MaterialTheme.typography.bodySmall,
+        color = chrome.textLo,
+    )
 }

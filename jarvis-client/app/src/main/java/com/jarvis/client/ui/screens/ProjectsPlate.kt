@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.ChatProject
+import com.jarvis.client.net.ProjectExport
 import com.jarvis.client.net.ProjectPlan
 import com.jarvis.client.net.Projects
 import com.jarvis.client.ui.parts.Gap
@@ -615,6 +616,18 @@ private fun ProjectView(
 
     Gap(10)
     AddBench(p, canAct, busy, change)
+
+    // Export the hub note to Obsidian (2026-12-12): the same one request the
+    // desktop's Export button sends. The PC raises the notes editor's ONE card
+    // and writes nothing before the yes; held while the link is catching up.
+    Gap(12)
+    // The PC's own answer goes on the screen's one status line, like every
+    // other change here.
+    Quiet(ProjectExport.EXPORT, enabled = canAct && !busy, onClick = {
+        change("export", ProjectExport.path(p.id), "{}", ProjectExport.WAITING, false, null) {}
+    })
+    Text(ProjectExport.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    Text(ProjectExport.MORE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
 
     Gap(12)
     Quiet(Projects.w("delete_project"), color = chrome.badInk, enabled = canAct && !busy,
