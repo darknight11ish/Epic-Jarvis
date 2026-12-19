@@ -172,6 +172,7 @@ TITLES = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
+    "helpers_start": "start helpers on one long job",
     # jarvis_readpages.py (2026-12-02): ONE card for up to three pages a search
     # found, then each page's words are read.
     "read_web_pages": "read up to three web pages",
@@ -541,6 +542,7 @@ SUMMARY = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
+    "helpers_start": "start helpers on one long job",
     "read_web_pages": "read up to three web pages",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
