@@ -1437,7 +1437,7 @@ class MainActivity : FragmentActivity() {
                 JarvisRuntime.settings.setHapticLevel(lvl)
                 com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVED)
             },
-            // The owner's 2026-11-13 switch: while Jarvis is speaking, a press
+            // The owner's 2026-11-13 switch: while Atlas is speaking, a press
             // of the microphone stops the reply and starts listening. ON by
             // default, and this phone's alone - the words still go to the PC's
             // own voice route exactly as before.
@@ -4035,7 +4035,7 @@ class MainActivity : FragmentActivity() {
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
                         onOpenCards = { nav.go(Screen.HOME) },
-                        // "Jarvis Live didn't start: it needs your voice
+                        // "Atlas Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
                         // "Live settings" (2026-12-14): Settings at Atlas Live's

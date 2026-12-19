@@ -141,7 +141,7 @@ pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the At
      and unlock it with Windows Hello, then start Jarvis Live.";
 /// The talk button while Live has the microphone (live-rules.js
 /// `SEEN.busy_mic`, the same words on the phone).
-pub(crate) const BUSY_MIC: &str = "Jarvis Live is already listening - just talk";
+pub(crate) const BUSY_MIC: &str = "Atlas Live is already listening - just talk";
 /// Shown under the Live sign while talk-to-type holds the microphone.
 pub(crate) const WAIT_TALK_TYPE: &str = "Talk-to-type is using the microphone. Jarvis Live \
      listens again when you let go of its key.";

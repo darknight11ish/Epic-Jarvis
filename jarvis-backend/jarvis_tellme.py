@@ -260,7 +260,7 @@ NOUN = "\"tell me when\""
 
 #: All a lock screen shows - and all either app shows while App lock or
 #: "Hide memory lists and chat history" is on.
-LOCK_SCREEN = "Jarvis: something you asked to be told about happened."
+LOCK_SCREEN = "Atlas: something you asked to be told about happened."
 
 EMAIL_MINUTES = 5
 HOME_MINUTES = 1
@@ -370,7 +370,7 @@ BROKEN_AGAIN_HOURS = 12
 BROKEN_AFTER_LOOKS = 2
 #: What a lock screen (and either app, while App lock or "Hide memory lists
 #: and chat history" is on) shows for it.
-BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now."
+BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now."
 
 #: What the owner may say a device does, and the Home Assistant states that
 #: count as it. The card lists the states in full.

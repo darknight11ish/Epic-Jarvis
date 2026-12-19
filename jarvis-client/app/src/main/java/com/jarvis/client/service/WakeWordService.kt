@@ -1011,7 +1011,7 @@ class WakeWordService : Service() {
                 // VOICE_RECOGNITION, the same source the talk button uses: the
                 // un-processed path a voice-print check wants. Barge-in asks
                 // for VOICE_COMMUNICATION instead - the path Android's echo
-                // canceller works on - only while Jarvis is speaking.
+                // canceller works on - only while Atlas is speaking.
                 source,
                 RATE,
                 AudioFormat.CHANNEL_IN_MONO,

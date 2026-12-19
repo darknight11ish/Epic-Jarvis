@@ -4715,7 +4715,7 @@ class JarvisApi(
      * Interrupting Jarvis by talking (docs/JARVIS-API.md section 17, 1): about
      * two seconds of what the microphone heard over a reply, and ONE question
      * back - should Jarvis stop? The PC never transcribes it. Send it only
-     * while Jarvis is speaking and [VoiceStatus.bargeInUsable] is true: an
+     * while Atlas is speaking and [VoiceStatus.bargeInUsable] is true: an
      * older PC treats an unknown `source` as push-to-talk and would
      * transcribe the clip. Anything but a readable answer is "carry on"
      * ([com.jarvis.client.voice.BargeVerdict.FAILED]). The body is the

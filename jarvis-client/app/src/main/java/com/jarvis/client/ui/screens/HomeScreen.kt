@@ -314,7 +314,7 @@ data class HomeState(
     val faceState: FaceState,
     /**
      * Jarvis cannot be reached (`JarvisRuntime.faceOffline`): the face shows
-     * STANDBY with its hollow ring, and says "Jarvis isn't connected".
+     * STANDBY with its hollow ring, and says "Atlas isn't connected".
      */
     val faceOffline: Boolean = false,
     /** The idle face is a focus session's Quiet (`JarvisRuntime.faceFocusQuiet`): TalkBack says so. */

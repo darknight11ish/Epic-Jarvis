@@ -137,7 +137,7 @@ fun FaceView(
      * (`JarvisRuntime.faceOffline`, whose rules are [FaceLink]'s). The caller
      * passes [state] as STANDBY then; this adds the one thing that tells the
      * two apart - a thin hollow ring just outside the face, still and
-     * unflashing, on every face - and TalkBack says "Jarvis isn't connected".
+     * unflashing, on every face - and TalkBack says "Atlas isn't connected".
      */
     offline: Boolean = false,
     /**
