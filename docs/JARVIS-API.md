@@ -24579,17 +24579,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-four of them (`jarvis_limits.LIMITS` holds these
-twenty-four written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
+twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-two rows long. Only the twenty-four are listed here; the eight are built from
-
-the owner's own words for it. Twenty-three of them (`jarvis_limits.LIMITS` holds these
-twenty-three written by hand, and `_notify_rows()` appends **eight more** notification
-rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
-`notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-one rows long. Only the twenty-three are listed here; the eight are built from
+thirty-three rows long. Only the twenty-five are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24612,7 +24606,6 @@ no-second-copy reason as the numbers below):
 | `study_run_cards` | cards in one study run before "Do 10 more" | neither direction asks | both |
 | `tag_suggest_age` | how long a chat must sit untouched before the overnight tag suggester may read it | neither direction asks | desktop |
 | `chat_history_exchanges` | how many of a chat's earlier questions, with their answers, the PC reads again with each new one - 10, 20, 30, 40 or 60, 30 by default (`[chat].history_exchanges`; also "set earlier questions to 40" in chat or Atlas Live). The oldest still drop out when they do not fit the loaded model's window | neither direction asks - a longer history only costs reading time | both |
-
 | `memory_total_chars` | the most remembered text one question carries, in characters - the About card's lines, the pinned facts and the searched facts together - 2000, 4000, 6000, 8000 or 12000, 6000 by default (`[memory].recall_total_chars`; also "set remembered text to 4000" in chat or Atlas Live). The card's core lines and the pinned facts always go; searched facts that do not fit, then the card's other lines, are left out of that prompt (`jarvis_memory.within_total`, `jarvis_about_card.chosen_lines`) | neither direction asks - memory only goes to the PC's own model | both |
 | `memory_people` | whether a model reads what the owner saves, looking for people and things | turning it ON | phone |
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
