@@ -294,7 +294,7 @@ def t_state_words():
     check("the state lists the free services with their limits",
           all(r.get("limit") for r in st["free_services"]))
     check("Gemini's voice says what it still needs",
-          not st["gemini_voice"]["ready"] and "API key" in st["gemini_voice"]["why"])
+          not st["gemini_voice"]["ready"] and "Gemini key" in st["gemini_voice"]["why"])
 
 
 def t_twins():

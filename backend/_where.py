@@ -874,6 +874,7 @@ SHIPPED = (
     # card rule, the free-brain service order and what leaves the PC. Routes
     # installed by jarvis_live.install; Live turns do not call it yet.
     "jarvis_live_cloud.py",
+    "jarvis_live_gemini.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",

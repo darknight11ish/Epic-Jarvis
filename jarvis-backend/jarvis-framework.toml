@@ -1113,6 +1113,12 @@ lock_private_file        = "ask"
 # applies. Never loosened: a cloud send cannot be taken back.
 cloud_review             = "ask"
 
+# Gemini's free Live voice (jarvis_live_gemini.py, 2026-12-19): one card
+# before the relay sends what the owner says in a Live session to Google;
+# how often is the owner's Live approval setting (each time, once per
+# session, or standing). Never loosened here: spoken words cannot be unsaid.
+live_cloud_voice         = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

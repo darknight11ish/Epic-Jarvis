@@ -546,12 +546,17 @@ def _paid_rule(question: str, session) -> dict:
 # ---------------------------------------------------------------------------
 
 def gemini_voice_status() -> dict:
-    """Gemini's free Live voice: chosen or not, and what it still needs."""
-    chosen = setting("voice") == "gemini_free"
-    return {"chosen": chosen, "ready": False,
-            "why": ("Gemini's free Live voice is not connected yet: the PC needs "
-                    "the voice relay from the next Atlas update and your own "
-                    f"Gemini API key from {GEMINI_FREE['keys_from']}.")}
+    """Gemini's free Live voice: chosen or not, and what it still needs
+    (jarvis_live_gemini.status(); never the key)."""
+    try:
+        import jarvis_live_gemini as LG                         # noqa: PLC0415
+        return LG.status()
+    except Exception:                                           # noqa: BLE001
+        chosen = setting("voice") == "gemini_free"
+        return {"chosen": chosen, "ready": False, "wired": False,
+                "why": ("Gemini's free Live voice is not connected yet: the PC needs "
+                        "the voice relay from the next Atlas update and your own "
+                        f"Gemini API key from {GEMINI_FREE['keys_from']}.")}
 
 
 def speak_up_status() -> dict:
