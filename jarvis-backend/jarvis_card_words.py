@@ -140,6 +140,9 @@ TITLES = {
     "youtube_captions_read": "fetch the caption text of a YouTube video for a quiz",
     # jarvis_quiz_cloud.py (2026-09-30): ONE card per "grade this better" request
     "quiz_cloud_grade": "send a quiz to a cloud AI service to be graded better",
+    # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
+    # a complex or risky change; the card shows every byte sent, findings only.
+    "cloud_review": "send a redacted change to DeepSeek for one review",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -432,6 +435,7 @@ TITLES = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    "pr_worker_enable": "turn on the pull request worker",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
@@ -511,6 +515,7 @@ SUMMARY = {
     "support_offer": "accept a support offer in your name",
     "youtube_captions_read": "read a YouTube video's captions",
     "quiz_cloud_grade": "send a quiz to a cloud service",
+    "cloud_review": "review a change with DeepSeek",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -715,6 +720,7 @@ SUMMARY = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    "pr_worker_enable": "turn on the pull request worker",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).

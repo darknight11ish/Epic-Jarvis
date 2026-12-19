@@ -53,7 +53,7 @@ pub(crate) const CHECK_PATH: &str = "/api/tool_updates/check";
 pub(crate) const TOOL_UPDATES_MISSING: &str =
     "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 on this PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

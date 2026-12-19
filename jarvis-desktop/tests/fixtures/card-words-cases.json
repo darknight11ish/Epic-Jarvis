@@ -95,6 +95,10 @@
       "title": "Atlas wants to check online for tool updates"
     },
     {
+      "action": "cloud_review",
+      "title": "Atlas wants to send a redacted change to DeepSeek for one review"
+    },
+    {
       "action": "connect_mail",
       "title": "Atlas wants to connect your mail account"
     },
@@ -441,6 +445,10 @@
     {
       "action": "power_manage",
       "title": "Atlas wants to change its power mode (Active, Quiet or Standby)"
+    },
+    {
+      "action": "pr_worker_enable",
+      "title": "Atlas wants to turn on the pull request worker"
     },
     {
       "action": "price_radar_enable",
@@ -933,6 +941,18 @@
       "notice": {
         "title": "Atlas wants to check online for tool updates",
         "summary": "Atlas wants to check online for tool updates.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "cloud_review",
+      "notice": {
+        "title": "Atlas wants to send a redacted change to DeepSeek for one review",
+        "summary": "Atlas wants to review a change with DeepSeek.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1977,6 +1997,18 @@
       "notice": {
         "title": "Atlas wants to change its power mode (Active, Quiet or Standby)",
         "summary": "Atlas wants to change its power mode.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "pr_worker_enable",
+      "notice": {
+        "title": "Atlas wants to turn on the pull request worker",
+        "summary": "Atlas wants to turn on the pull request worker.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

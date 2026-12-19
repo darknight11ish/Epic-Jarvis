@@ -144,6 +144,8 @@ class UpcomingNudgeWorker(
                 .setContentIntent(open)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(locked)
+                // Phone quiet hours (PhoneQuiet): still shown, never a sound.
+                .setSilent(JarvisRuntime.phoneQuietNow())
                 // Every notification stays on this phone unless the owner
                 // turned on watch sharing (the same one source of truth as
                 // every other builder in the app).

@@ -2275,6 +2275,47 @@ TRASH_SHORTER_NO_RULE = Repair(
 )
 
 
+#: The pull request worker's switch (2026-12-15). Its own card is
+#: `pr_worker_enable`; the published base carries the `_RISK` row and the
+#: `_NO_RULE_FROM_DENIAL` entry in the end-of-file update blocks, which a
+#: deploy-managed live install never receives. Without these repairs the card
+#: is unclassified ("no"/"outbound" -> risky), so turning the worker on would
+#: demand Windows Hello and could not be approved by the PC's own API. The
+#: rows are copied from `jarvis-backend/jarvis_gate.py` byte for byte.
+PR_WORKER_RISK = Repair(
+    name="pr-worker-risk",
+    filename="jarvis_gate.py",
+    probes=('"pr_worker_enable": ("yes", "internet",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-15): the pull request\n"
+        "    # worker's switch. The published base has this row in an end-of-file\n"
+        "    # `_RISK.update` block; this install predates it, so the gate fell\n"
+        "    # back to _UNKNOWN_RISK. Copied from jarvis-backend/jarvis_gate.py\n"
+        "    # byte for byte.\n"
+        '    "pr_worker_enable": ("yes", "internet", "turns the pull request worker on, so Atlas looks at every open pull request in your repository on its own and, in your name with no card each time, merges each one whose seven required checks passed and pushes fixes to failing ones\' own branches; it never changes an existing test without its own card, never touches drafts, held or conflicting pull requests, and turning it off is instant"),\n'
+    ),
+    why="without this row the pull request worker's one card is classified as an "
+        "unclassified outbound action and cannot be approved from the PC's own API",
+)
+
+PR_WORKER_NO_RULE = Repair(
+    name="pr-worker-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"pr_worker_enable",  # jarvis_pr_worker.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-15): a denied turn-on\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "pr_worker_enable",  # jarvis_pr_worker.py acts only on tier "ask": ONE card to turn the pull request worker on; a denial answers that one card (2026-12-15)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops the worker ever being offered again",
+)
+
+
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2293,6 +2334,7 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,
                               TRASH_SHORTER_RISK, TRASH_SHORTER_NO_RULE,
+                              PR_WORKER_RISK, PR_WORKER_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

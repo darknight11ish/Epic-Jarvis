@@ -109,7 +109,7 @@ fn parsed(body: &str) -> Option<serde_json::Value> {
         .filter(|v| v.is_object())
 }
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// [`brain_memory_auto_list`]'s reading of the answer.

@@ -517,7 +517,7 @@ export function advisorFailureWords(error) {
   if (error && typeof error.message === "string" && error.message.trim()) {
     return error.message.trim();
   }
-  return "Jarvis could not ask the PC about new models, and did not say why.";
+  return "Atlas could not ask the PC about new models, and did not say why.";
 }
 
 /* ── The model filter bar (owner's Q4 ruling, 2026-11-07) ───────────────────

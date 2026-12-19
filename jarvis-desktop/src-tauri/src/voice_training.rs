@@ -106,13 +106,13 @@ pub(crate) const TRY_UPDATE: &str =
     "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
 /// "Try it" while the talk button records: it would be recorded with the
 /// question. The phone says the same (CustomVoices.kt `TRY_BUSY`).
-pub(crate) const TRY_BUSY: &str = "Jarvis is busy talking or listening. Try it again in a moment.";
+pub(crate) const TRY_BUSY: &str = "Atlas is busy talking or listening. Try it again in a moment.";
 /// "Hear it" (a voice's sample) while the talk button records or Jarvis Live
 /// has the microphone. The phone says the same (CustomVoices.kt `HEAR_BUSY`).
-pub(crate) const HEAR_BUSY: &str = "Jarvis is busy talking or listening. Try again in a moment.";
+pub(crate) const HEAR_BUSY: &str = "Atlas is busy talking or listening. Try again in a moment.";
 /// "Hear it" while App lock would ask again. The phone says the same
 /// (CustomVoices.kt `HEAR_LOCKED`).
-pub(crate) const HEAR_LOCKED: &str = "Jarvis is locked right now. Unlock it, then try again.";
+pub(crate) const HEAR_LOCKED: &str = "Atlas is locked right now. Unlock it, then try again.";
 /// "Hear it" on a PC whose backend has no such route yet - the same words on
 /// the phone (CustomVoices.kt `HEAR_UPDATE`; custom-voices.js too).
 pub(crate) const HEAR_UPDATE: &str =
