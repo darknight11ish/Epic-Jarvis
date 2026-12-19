@@ -32,6 +32,9 @@ pub mod read_aloud;
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
+// /api/memory/smart). Settings window only; cardless both ways.
+pub mod smart_memory;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -1345,6 +1348,8 @@ pub fn run() {
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,
+            brain::life_log::brain_trackers,
+            brain::life_log::brain_trackers_act,
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
@@ -1471,6 +1476,9 @@ pub fn run() {
             // questions about preset changes. It downloads nothing and applies
             // nothing - those are the two carded commands above and below.
             brain::brain_model_recommend,
+            // The benchmark choices box (2026-12-16): one sentence into the chat
+            // box. Sends nothing.
+            brain::brain_bench_in_chat,
             attention::mark_digest_seen,
             attention::set_attention_muted,
             attention::set_attention_limits,
@@ -1611,6 +1619,8 @@ pub fn run() {
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            smart_memory::get_smart_memory,
+            smart_memory::set_smart_memory,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             lock_settings::get_lock_settings,
@@ -2179,6 +2189,14 @@ pub fn run() {
             // log instead of pretending all is well. Read-only; it starts no
             // update and changes nothing.
             backend_self::spawn_startup_handshake(&handle);
+
+            // The two model servers' windows (2026-12-16, the owner: "why does
+            // Atlas keep opening two powershell windows every time I restart
+            // my PC?"): bring his two `Jarvis Ollama*` logon tasks to the saved
+            // choice once per start, hidden, in the background. Before this
+            // only a fully successful backend update or a press of the Settings
+            // switch did it - see model_windows.rs.
+            model_windows::spawn_startup_apply(&handle);
 
             // Vibrancy (Acrylic on the quickbar, Mica on the HUD) plus the
             // focus-loss auto-hide listener for the spotlight bar.

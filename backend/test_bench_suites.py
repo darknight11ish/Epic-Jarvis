@@ -522,6 +522,151 @@ def t_the_speed_suite_needs_three_repeats_and_zero_spill():
           "100" not in str(spilled["on_card_percent"]))
 
 
+def _long_fake(ctx, *, ratio=1.25, slow_from=None, seen=None):
+    """Ollama counting ~1.25 tokens a word, and keeping only the END of a
+    prompt longer than the window (what it really does, without a word)."""
+    def post(url, payload, timeout=None):
+        prompt = payload.get("prompt") or ""
+        if seen is not None:
+            seen.append((prompt.split(" ", 1)[0], timeout))
+        tokens = int(len(prompt.split()) * ratio)
+        counted = min(tokens, ctx - 300)
+        seconds = 1.8 if tokens < 20000 else 2.6           # decode slows with depth
+        prompt_ns = int(counted / 2500 * 1e9)               # 2,500 tokens a second
+        if slow_from and tokens >= slow_from:
+            prompt_ns = int(900 * 1e9)
+        reply = _speed_reply(seconds=seconds, prompt_ns=prompt_ns,
+                             prompt_count=counted)
+        reply["total_duration"] = prompt_ns + int(seconds * 1e9)
+        return reply
+    return post
+
+
+def t_the_speed_suite_also_times_a_long_conversation():
+    ctx, seen = 49152, []
+    ps = [{"name": "qwen3:8b", "size": 9_000_000_000, "size_vram": 9_000_000_000,
+           "context_length": ctx}]
+    clock = {"t": 0.0}
+
+    def tick():
+        clock["t"] += 1.0
+        return clock["t"]
+
+    result = B.run_speed_suite(
+        "http://127.0.0.1:11451", "qwen3:8b", ctx, post=_long_fake(ctx, seen=seen),
+        get=lambda url: {"models": ps}, smi=lambda: SMI_THREE, clock=tick, repeats=3)
+    asked = [d["tokens_asked"] for d in result["depths"]]
+    check("long prompts climb 8k, 16k, 32k, then a near-full fill of the window",
+          asked[:3] == [8192, 16384, 32768] and 0.85 * ctx < asked[-1] < ctx - 128,
+          asked)
+    check("every long prompt was read in full, so none is marked cut",
+          not any(d["truncated"] for d in result["depths"]), result["depths"])
+    check("the deepest prompt really filled most of the window (Ollama's own count)",
+          result["long_prompt_tokens"] > 0.8 * ctx, result.get("long_prompt_tokens"))
+    check("the long numbers are their own fields; the headline stays the short prompt",
+          result["decode_tps"] in (74.22, 74.2, 71.11, 71.1) and result["long_decode_tps"] < result["decode_tps"]
+          and result["long_prompt_tps"] and result["long_prompt_tps"] > 2000,
+          (result["decode_tps"], result["long_decode_tps"], result["long_prompt_tps"]))
+    tags = [t for t, _ in seen]
+    check("every repeat at every depth is a fresh prompt",
+          len(tags) == len(set(tags)) == 3 + 3 * len(asked), tags)
+    check("a long prompt is given longer than the short timeout",
+          all(t and t > 300 for tag, t in seen if tag.startswith("[long-")), seen[-1])
+    check("the words say how fast it is with a long conversation",
+          "tokens of conversation" in result["words"]
+          and "promotion-grade" in result["words"], result["words"])
+    check("the long numbers are scorecard numbers",
+          {"long_prompt_tokens", "long_prompt_tps", "long_decode_tps"} <= set(B._SCORE_NUMBER))
+
+
+def t_a_long_prompt_that_ollama_cut_or_that_crawls_stops_the_climb():
+    ctx = 49152
+    ps = [{"name": "m", "size": 1, "size_vram": 1, "context_length": ctx}]
+    cut = B.run_speed_suite(
+        "http://127.0.0.1:11451", "m", ctx, post=_long_fake(ctx, ratio=2.2),
+        get=lambda url: {"models": ps}, smi=lambda: SMI_THREE, clock=lambda: 0.0,
+        repeats=1)
+    check("the measured words-to-tokens ratio keeps every prompt inside the window",
+          not any(d["truncated"] for d in cut["depths"]), cut["depths"])
+    lying = B.run_speed_suite(
+        "http://127.0.0.1:11451", "m", ctx,
+        post=lambda url, payload, timeout=None: _speed_reply(prompt_count=512),
+        get=lambda url: {"models": ps}, smi=lambda: SMI_THREE, clock=lambda: 0.0,
+        repeats=1)
+    check("a prompt Ollama read only part of is marked cut and the climb stops there",
+          len(lying["depths"]) == 1 and lying["depths"][0]["truncated"] is True
+          and "long_decode_tps" not in lying and "No long prompt" in lying["words"],
+          lying["depths"])
+    clock = {"t": 0.0}
+
+    def tick():
+        clock["t"] += 700.0
+        return clock["t"]
+    slow = B.run_speed_suite(
+        "http://127.0.0.1:11451", "m", ctx, post=_long_fake(ctx), get=lambda url: {"models": ps},
+        smi=lambda: SMI_THREE, clock=tick, repeats=1)
+    check("one reply over ten minutes ends the climb and says why",
+          len(slow["depths"]) == 1 and "minutes" in slow["depths"][0].get("stopped", ""),
+          slow["depths"])
+    small = B.run_speed_suite(
+        "http://127.0.0.1:11451", "m", 8192, post=_long_fake(8192),
+        get=lambda url: {"models": ps}, smi=lambda: SMI_THREE, clock=lambda: 0.0, repeats=1)
+    check("a window under 16k has no long-conversation part",
+          "depths" not in small and B.speed_long_targets(8192) == [])
+    spill_ps = [{"name": "m", "size": 10, "size_vram": 9, "context_length": ctx}]
+    calls = {"n": 0}
+
+    def get(url):
+        calls["n"] += 1
+        return {"models": ps if calls["n"] <= 3 else spill_ps}
+    spilled = B.run_speed_suite(
+        "http://127.0.0.1:11451", "m", ctx, post=_long_fake(ctx), get=get,
+        smi=lambda: SMI_THREE, clock=lambda: 0.0, repeats=3)
+    check("a spill during the long prompts still fails the zero-spill rule",
+          spilled["promotion_grade"] is False and spilled["spill_bytes"] == 1)
+
+
+def t_a_prompt_depth_that_cannot_fit_the_window_is_refused():
+    c, notes = B.normalise_controls({"num_ctx": 16384, "prefill_tokens": 32768})
+    check("a 32k prompt in a 16k window comes down to the largest that fits, with a note",
+          c["prefill_tokens"] == 8192 and any("does not fit" in n for n in notes),
+          (c, notes))
+    c2, _ = B.normalise_controls({"num_ctx": 49152, "prefill_tokens": 32768})
+    check("and a 32k prompt in a 48k window is kept", c2["prefill_tokens"] == 32768, c2)
+
+
+def t_a_suite_run_takes_the_speed_dials_and_snaps_the_window():
+    lane, suites, ctx, mode, notes = B.suite_choices({"num_ctx": 40000,
+                                                      "suites": ["speed"]})
+    check("a typed window snaps to the measured ladder and says where",
+          ctx == 32768 and any("32,768" in n for n in notes), (ctx, notes))
+    opts, onotes = B.suite_speed_options({"repeats": 12, "prefill_tokens": 32768}, 16384)
+    check("repeats stay 1-9 and a prompt that cannot fit the window comes down",
+          opts["repeats"] == 9 and opts["prefill_tokens"] == 8192
+          and any("does not fit" in n for n in onotes), (opts, onotes))
+    plain, _ = B.suite_speed_options({}, 49152)
+    check("a run that names nothing keeps the suite's own defaults",
+          plain == B.SPEED_SUITE_DEFAULTS, plain)
+    seen = {}
+
+    def runner(base, model, ctx, **kw):
+        seen.update(kw)
+        return {"ok": True, "passed": True, "words": "x"}
+    old = B.SUITE_RUNNERS["speed"]
+    try:
+        B.SUITE_RUNNERS["speed"] = runner
+        B.run_one_suite("speed", "http://127.0.0.1:11451", "m", 16384,
+                        speed_options={"repeats": 5, "prefill_tokens": 2048,
+                                       "num_predict": 64, "long_prompts": False,
+                                       "rogue": 1})
+    finally:
+        B.SUITE_RUNNERS["speed"] = old
+    check("the speed suite receives the chosen dials and nothing else",
+          seen.get("repeats") == 5 and seen.get("prefill_tokens") == 2048
+          and seen.get("num_predict") == 64 and seen.get("long_prompts") is False
+          and "rogue" not in seen, seen)
+
+
 def t_a_speed_reply_with_no_timings_is_not_a_zero():
     result = B.run_speed_suite(
         "http://127.0.0.1:11451", "qwen3:8b", 16384,

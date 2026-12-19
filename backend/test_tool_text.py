@@ -194,8 +194,12 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # RAISED 840 on 2026-11-30 (PR-G1): the sixth stage, `edit`,
                    # names the surgical replacement and its `edits` array, and
                    # `stage` became required. Measured 809 on this tree.
+                   # RAISED 840 -> 1000 on 2026-12-18: the seventh stage,
+                   # `conflict`, names copying + merging the base locally,
+                   # per-file resolution, no marker lines, and the merge
+                   # commit made on the last file. Measured 971 on this tree.
                    # Paid only when the `github` group is opened, never every turn.
-                   "github_fix_and_push": 840,
+                   "github_fix_and_push": 1000,
                    # The 2026-11-10 22:30 ruling's actions carry no whole-surface
                    # sentence, but three are a little over the 300 default legitimately:
                    # open_pr names stage/base/branch/body semantics (433), edit_pr

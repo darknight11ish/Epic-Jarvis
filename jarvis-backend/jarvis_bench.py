@@ -158,7 +158,27 @@ CTX_LADDER = (2048, 4096, 8192, 12288, 16384, 20480, 24576, 28672, 32768,
 
 #: Prompt depth. 512 is llama-bench's own default (`-p 512`), and prefill speed
 #: is only comparable at the same depth.
-PREFILL_CHOICES = (0, 512, 2048, 8192)
+PREFILL_CHOICES = (0, 512, 2048, 8192, 16384, 32768, 49152)
+
+#: Prompt depths are asked for in WORDS of `prefill_prompt`, and a tokenizer
+#: splits a few of them in two. This is a cautious guess used ONLY to refuse a
+#: depth that could not fit the window; the suite measures the real ratio.
+TOKENS_PER_WORD_GUESS = 1.3
+
+#: The long-conversation part of the Speed suite (the owner, 2026-12-16: "Add
+#: it to Atlas now" - speed with a long chat in the window, not only a 512
+#: prompt). Depths in TOKENS; each one below the window is measured, and the
+#: last is a near-full fill of the loaded window. Each depth gets a FRESH
+#: prompt every repeat, like the short one, so the reading speed is real.
+SPEED_LONG_DEPTHS = (8192, 16384, 32768)
+#: How full the deepest prompt fills the window: 90%, leaving room for the
+#: answer and the chat template, so Ollama never cuts the prompt.
+SPEED_LONG_FILL = 0.90
+#: Below this window there is no "long conversation" worth timing.
+SPEED_LONG_MIN_CTX = 16384
+#: One reply slower than this ends the long part: a deeper prompt only takes
+#: longer, and the owner's PC should not sit for an hour on one number.
+SPEED_LONG_REPLY_MAX_S = 600.0
 
 #: Generation length. 64 matches the existing `jarvis_speed.measure()`.
 NUM_PREDICT_CHOICES = (32, 64, 128, 256)
@@ -1344,6 +1364,14 @@ def normalise_controls(raw: dict, *, block_count=None,
         notes.append(f"prefill depth {pre} is not one of the measured depths: "
                      f"using {near}")
         pre = near
+    # A prompt longer than the window is cut by Ollama without a word, and the
+    # number would time a prompt the model never read (2026-12-16).
+    fits = [c for c in PREFILL_CHOICES
+            if c * TOKENS_PER_WORD_GUESS + 256 <= out["num_ctx"]]
+    if fits and pre > max(fits):
+        notes.append(f"prefill depth {pre} does not fit a {out['num_ctx']:,}-token "
+                     f"window: using {max(fits)}")
+        pre = max(fits)
     out["prefill_tokens"] = pre
 
     pred = _int(raw.get("num_predict"))
@@ -2447,8 +2475,9 @@ SUITE_KEYS = ("speed", "coding", "general", "tool_calling", "vision_ocr")
 SUITES = (
     {"id": "speed", "label": "Speed",
      "words": ("decode and prompt tokens a second, cold load, video memory and "
-               "spill, three repeats; only a 100%-on-card, zero-spill run is "
-               "promotion-grade"),
+               "spill, three repeats, then longer conversations of 8k, 16k and "
+               "32k tokens up to a nearly full window, a fresh prompt each time; "
+               "only a 100%-on-card, zero-spill run is promotion-grade"),
      "needs_image": False, "needs_tools": False},
     {"id": "coding", "label": "Coding",
      "words": ("six fixed coding tasks, each checked by running its own test"),
@@ -2738,6 +2767,7 @@ _SCORE_NUMBER = {
     "v", "at", "ctx", "size", "size_vram", "spill_bytes", "on_card_percent",
     "decode_tps", "prompt_tps", "cold_load_ms", "score_pct", "items",
     "items_passed", "repeats", "seconds", "answer_tokens",
+    "long_prompt_tokens", "long_prompt_tps", "long_decode_tps",
 }
 _SCORE_BOOL = {"ok", "passed", "skipped", "promotion_grade", "spilled"}
 _SCORE_NAME = {
@@ -3388,7 +3418,7 @@ def run_speed_suite(base: str, model: str, ctx: Optional[int], *,
                     smi: Optional[Callable[[], str]] = None,
                     clock: Optional[Callable[[], float]] = None,
                     repeats: int = 3, prefill_tokens: int = 512,
-                    num_predict: int = 128) -> dict:
+                    num_predict: int = 128, long_prompts: bool = True) -> dict:
     """The Speed suite: what the model does on ONE card at ONE window.
 
     Three repeats, a FRESH prompt each time (so prompt speed is measured, not
@@ -3396,6 +3426,15 @@ def run_speed_suite(base: str, model: str, ctx: Optional[int], *,
     largely about), and a zero-spill requirement: a run is only
     `promotion_grade` when `/api/ps` says `size == size_vram` (100% on the
     card). `ollama ps`'s own `PROCESSOR 100% GPU` is NOT used as that proof.
+
+    THE LONG CONVERSATION (2026-12-16). After the 512-token repeats, and when
+    the window is at least SPEED_LONG_MIN_CTX, the same model is timed with a
+    long prompt in the window too: each of SPEED_LONG_DEPTHS below the window,
+    then a near-full fill (SPEED_LONG_FILL of it). Every repeat at every depth
+    is a fresh prompt, and the zero-spill rule covers these replies as well.
+    The headline `decode_tps` / `prompt_tps` stay the 512-token numbers, so
+    older scorecards still compare; the long ones are `depths` and the
+    `long_*` numbers of the deepest prompt that was really read.
     """
     started = (clock or time.monotonic)()
     cards_before = _cards_now(smi)
@@ -3429,6 +3468,13 @@ def run_speed_suite(base: str, model: str, ctx: Optional[int], *,
             first_load_ms = round(float(reply.get("load_duration") or 0) / 1e6, 1)
         samples.append(_cards_now(smi))
         last_ps = _ps_row(ps_models(base, get=get), model)
+    depths = []
+    if long_prompts and replies:
+        depths, long_ps = _speed_long_depths(
+            base, model, ctx, replies, int(prefill_tokens), post=post, get=get,
+            smi=smi, samples=samples, clock=clock, repeats=max(1, int(repeats)),
+            num_predict=num_predict)
+        last_ps = long_ps or last_ps
     seconds = round((clock or time.monotonic)() - started, 1)
     peaks = peak_cards(samples)
     peak0 = max((c.get("used_mb") or 0) for c in peaks) if peaks else None
@@ -3464,13 +3510,114 @@ def run_speed_suite(base: str, model: str, ctx: Optional[int], *,
         "promotion-grade" if grade else ("SPILLED - not promotion-grade"
                                          if spill else "not proved on-card"),
     ]) + "."
+    long_part = _speed_long_summary(depths)
+    if long_part.get("long_words"):
+        words += " " + long_part["long_words"]
     return {"ok": bool(ok), "passed": bool(ok and grade), "skipped": False,
             "why": why, "words": words, "decode_tps": decode,
             "prompt_tps": prompt_tps, "cold_load_ms": first_load_ms,
             "size": size, "size_vram": size_vram, "spill_bytes": spill,
             "on_card_percent": pct, "repeats": len(replies),
             "seconds": seconds, "vram_peak_mb": peak0,
-            "promotion_grade": grade, "spilled": bool(spill)}
+            "promotion_grade": grade, "spilled": bool(spill),
+            **long_part}
+
+
+def speed_long_targets(ctx: Optional[int], num_predict: int = 128) -> list:
+    """The long prompt depths, in tokens, for a window of `ctx`. [] when the
+    window is too small to hold a long conversation."""
+    n = _int(ctx)
+    if not n or n < SPEED_LONG_MIN_CTX:
+        return []
+    full = int((n - int(num_predict) - 256) * SPEED_LONG_FILL)
+    return [d for d in SPEED_LONG_DEPTHS if d < full] + [full]
+
+
+def _speed_long_depths(base, model, ctx, replies, short_words, *, post, get, smi,
+                       samples, clock, repeats, num_predict) -> tuple:
+    """([row per depth], the last /api/ps row) for the long-prompt part."""
+    targets = speed_long_targets(ctx, num_predict)
+    if not targets:
+        return [], None
+    # Tokens per word of OUR filler for THIS model, from the short repeats
+    # (Ollama's own count). Falls back to the cautious guess.
+    counted = [_int(r.get("prompt_eval_count")) for r in replies]
+    counted = [c for c in counted if c]
+    ratio = (_median([c / max(1, short_words + 8) for c in counted])
+             if counted and short_words > 0 else None)
+    if not ratio or not 0.5 <= ratio <= 3.0:
+        ratio = TOKENS_PER_WORD_GUESS
+    rows, last_ps = [], None
+    for target in targets:
+        words = max(1, int(target / ratio))
+        gen, pre, read, row = [], [], [], {"tokens_asked": target}
+        slow = False
+        for i in range(repeats):
+            prompt = prefill_prompt(words, tag=f"long-{target}-{i}")
+            t0 = (clock or time.monotonic)()
+            try:
+                reply = _generate(base, model, prompt, ctx=ctx,
+                                  num_predict=num_predict, post=post,
+                                  timeout=SPEED_LONG_REPLY_MAX_S + 120)
+            except Exception as exc:                 # noqa: BLE001 - said below
+                row["error"] = type(exc).__name__
+                break
+            took = (clock or time.monotonic)() - t0
+            g = _rate(reply.get("eval_count"), reply.get("eval_duration"))
+            if g is not None:
+                gen.append(g)
+            r = prefill_rate(reply.get("prompt_eval_count"),
+                             reply.get("prompt_eval_cached_count"),
+                             reply.get("prompt_eval_duration"))
+            r = r[0] if isinstance(r, tuple) else r
+            if r is not None:
+                pre.append(float(r))
+            c = _int(reply.get("prompt_eval_count"))
+            if c:
+                read.append(c)
+            samples.append(_cards_now(smi))
+            if took > SPEED_LONG_REPLY_MAX_S:
+                slow = True
+                break
+        last_ps = _ps_row(ps_models(base, get=get), model) or last_ps
+        tokens = int(_median(read)) if read else None
+        # Ollama keeps the END of a prompt that is too long and says nothing:
+        # a count well under what was sent means it never read it all.
+        cut = tokens is not None and tokens < target * 0.8
+        row.update(prompt_tokens=tokens, decode_tps=_median(gen),
+                   prompt_tps=_median(pre), repeats=len(read), truncated=cut)
+        rows.append(row)
+        if row.get("error") or cut or slow or not read:
+            if slow:
+                row["stopped"] = (f"one reply took over "
+                                  f"{int(SPEED_LONG_REPLY_MAX_S // 60)} minutes, "
+                                  "so no longer prompt was tried")
+            break
+    return rows, last_ps
+
+
+def _speed_long_summary(depths: list) -> dict:
+    """The deepest long prompt that was really read, as three numbers, plus
+    every depth's row and one sentence."""
+    good = [d for d in depths or [] if not d.get("truncated") and not d.get("error")
+            and d.get("prompt_tokens") and d.get("decode_tps") is not None]
+    if not depths:
+        return {}
+    out = {"depths": list(depths)}
+    if good:
+        top = good[-1]
+        out.update(long_prompt_tokens=top["prompt_tokens"],
+                   long_prompt_tps=top.get("prompt_tps"),
+                   long_decode_tps=top.get("decode_tps"))
+        prompt = (f", reading it at {top['prompt_tps']:.0f} tokens a second"
+                  if top.get("prompt_tps") else "")
+        out["long_words"] = (f"With {top['prompt_tokens']:,} tokens of conversation "
+                             f"in the window it writes {top['decode_tps']:.1f} "
+                             f"tokens a second{prompt}.")
+    else:
+        out["long_words"] = ("No long prompt was read in full, so there is no "
+                             "long-conversation speed.")
+    return out
 
 
 #: A fenced python block, with or without the language tag.
@@ -3780,7 +3927,8 @@ def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
                   get: Optional[Callable[[str], dict]] = None,
                   smi: Optional[Callable[[], str]] = None,
                   clock: Optional[Callable[[], float]] = None,
-                  code_runner: Optional[Callable] = None) -> dict:
+                  code_runner: Optional[Callable] = None,
+                  speed_options: Optional[dict] = None) -> dict:
     """Run one suite, with the capability gate and one never-a-fake-score rule.
 
     A suite whose capability the model does NOT report is `skipped`, with the
@@ -3806,6 +3954,8 @@ def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
     kwargs = {"post": post}
     if suite_id == "speed":
         kwargs.update({"get": get, "smi": smi, "clock": clock})
+        kwargs.update({k: v for k, v in (speed_options or {}).items()
+                       if k in SPEED_SUITE_DEFAULTS})
     if suite_id == "coding":
         kwargs.update({"code_runner": code_runner})
     try:
@@ -3857,7 +4007,40 @@ def suite_choices(body: dict) -> tuple:
     if ctx < 2048:
         ctx = 2048
         notes.append("num_ctx below 2,048 was raised to 2,048")
+    elif ctx not in CTX_LADDER:
+        # The owner can now type a size in chat ("at 40k"): it snaps to the
+        # measured ladder like the speed bench's, and the run says where.
+        snapped = min(CTX_LADDER, key=lambda c: (abs(c - ctx), c))
+        notes.append(f"a {ctx:,}-token window is not on the measured ladder: "
+                     f"using {snapped:,}")
+        ctx = snapped
     return lane, suites, int(ctx), mode, notes
+
+
+#: The Speed suite's own dials in a suite run (2026-12-16, the owner: "Add to
+#: the PR now" - set the benchmark's options from chat and Settings). Absent
+#: keys keep the suite's defaults, so a run that names nothing is unchanged.
+SPEED_SUITE_DEFAULTS = {"repeats": 3, "prefill_tokens": 512, "num_predict": 128,
+                        "long_prompts": True}
+
+
+def suite_speed_options(body: dict, ctx: int) -> tuple:
+    """({repeats, prefill_tokens, num_predict, long_prompts}, notes) for the
+    Speed suite, validated with the speed bench's own ladders and rules."""
+    body = body if isinstance(body, dict) else {}
+    raw = {"num_ctx": ctx}
+    for key in ("repeats", "prefill_tokens", "num_predict"):
+        raw[key] = body.get(key, SPEED_SUITE_DEFAULTS[key])
+    controls, notes = normalise_controls(raw)
+    # normalise_controls snaps the window to the ladder too; the suite run's
+    # window is already chosen, so only the dials are taken from it.
+    notes = [n for n in notes if not n.startswith("num_ctx ")]
+    long_prompts = body.get("long_prompts", SPEED_SUITE_DEFAULTS["long_prompts"])
+    return ({"repeats": controls["repeats"],
+             "prefill_tokens": controls["prefill_tokens"],
+             "num_predict": controls["num_predict"],
+             "long_prompts": long_prompts if isinstance(long_prompts, bool) else True},
+            notes)
 
 
 def _any_model_loaded(*, get: Optional[Callable[[str], dict]] = None) -> list:
@@ -3952,6 +4135,9 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
     if not model:
         return 400, {"error": "nothing was measured: no model was named"}
     lane, suites, ctx, mode, notes = suite_choices(body)
+    speed_options, speed_notes = suite_speed_options(body, ctx)
+    if "speed" in suites:
+        notes = notes + speed_notes
     try:
         check_suite_job(body, mode=mode, get=get, busy=busy, standby=standby,
                         tasks=tasks, running=running)
@@ -3964,7 +4150,7 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
             "notes": notes, "run_id": run_id, "at": int(time.time()),
             "kind": "suites", "model": model, "lane": lane,
             "suites": list(suites), "ctx": int(ctx), "mode": mode,
-            "notice": "",
+            "speed_options": dict(speed_options), "notice": "",
         }
 
     def work() -> None:
@@ -3972,7 +4158,7 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
             _suites_work(run_id, model=model, lane=lane, ctx=ctx, suites=suites,
                          mode=mode, spawn=spawn, post=post, get=get, show=show,
                          smi=smi, clock=clock, store=store or ScoreLog(),
-                         code_runner=code_runner)
+                         code_runner=code_runner, speed_options=speed_options)
         except Exception as exc:                       # never leaves a gap
             _set_state(run_id, state="failed", partial=True,
                        why=f"the run stopped ({type(exc).__name__})")
@@ -3996,7 +4182,8 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
 
 def _suites_work(run_id: str, *, model: str, lane: str, ctx: int, suites: list,
                  mode: str, spawn, post, get, show, smi, clock,
-                 store: ScoreLog, code_runner) -> None:
+                 store: ScoreLog, code_runner,
+                 speed_options: Optional[dict] = None) -> None:
     """Start the throwaway server, pause if allowed, run the suites, stop the
     server and warm the lane back - each step in the only safe order."""
     notes = list((_state(run_id) or {}).get("notes") or [])
@@ -4049,7 +4236,7 @@ def _suites_work(run_id: str, *, model: str, lane: str, ctx: int, suites: list,
             result = run_one_suite(
                 suite_id, server["url"], model, ctx, identity=identity,
                 post=post, get=get, smi=smi, clock=clock,
-                code_runner=code_runner)
+                code_runner=code_runner, speed_options=speed_options)
             results.append(result)
             suite = next(s for s in SUITES if s["id"] == suite_id)
             row = scorecard_row(
