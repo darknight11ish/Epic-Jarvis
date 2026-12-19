@@ -4895,6 +4895,28 @@ NUMBER_SETTINGS: tuple = (
         "live_finish_pause_ms",
         _limit_row_setter("live_finish_pause_ms",
                           "how long Live waits for you to finish talking")),
+    # Live speed (2026-12-19): the two rows the owner picked after the
+    # 2026-12-18 field test. "live" stays in every name, as above.
+    NumberSetting(
+        "live_goes_first",
+        ("live goes first",
+         "the live goes first switch",
+         "background work waiting while live is on",
+         "background work waiting during live",
+         "letting live go first"),
+        "live_goes_first",
+        _limit_row_setter("live_goes_first",
+                          "background work waiting while Atlas Live is on")),
+    NumberSetting(
+        "live_sentence_end_ms",
+        ("how long live waits after a finished sentence",
+         "how long live waits after a sentence that sounds finished",
+         "the live end of sentence wait",
+         "the live sentence end wait",
+         "the live sentence wait"),
+        "live_sentence_end_ms",
+        _limit_row_setter("live_sentence_end_ms",
+                          "how long Live waits after a sentence that sounds finished")),
     NumberSetting(
         "live_hold_seconds",
         ("how long hold on waits in live",

@@ -5,8 +5,10 @@ step 2, 2026-12-13).
 
 What it proves, with a stand-in clock, learner and job queue:
 
-  1. THE SWITCH: `[live] go_first` is OFF by default; a missing key, false and
-     junk are OFF; true and the plain on-words are ON.
+  1. THE SWITCH: `[live] go_first` is ON by default since 2026-12-19 (the
+     owner's pick after the 2026-12-18 field test); a missing key, true, the
+     plain on-words and an unreadable word are ON; false, 0 and the plain
+     off-words are OFF.
   2. WAITS ONLY WHILE LIVE IS ON: switch on and a session on -> background
      waits; switch on and no session -> it does not; switch off -> it never
      does, session or not. A check that throws is "do not wait".
@@ -89,7 +91,8 @@ class Learner:
 
 
 def t_switch_reads():
-    for value, want in ((None, False), (False, False), ("junk", False), (0, False),
+    for value, want in ((None, True), (False, False), ("junk", True), (0, False),
+                        ("off", False), ("no", False), ("FALSE", False),
                         (True, True), ("on", True), ("yes", True), ("TRUE", True)):
         setting(value)
         check(f"go_first {value!r} -> {'on' if want else 'off'}", L.go_first_on() is want)
