@@ -34,6 +34,7 @@
  * chat rather than mixed into it or into the day's untagged bucket.
  */
 import { newConversationId } from "./chat-history.js";
+import { announce } from "./jarvis-link.js";
 
 const TAURI = globalThis.__TAURI__;
 const doc = globalThis.document;
@@ -42,6 +43,8 @@ const doc = globalThis.document;
 let latest = { now: [], history: [] };
 /** One side question at a time: the second waits for the first to answer. */
 let sideBusy = false;
+/** The running titles last read out, so a new beat does not repeat them. */
+let announced = "";
 
 /**
  * The side question's request: the question alone, answered in one piece,
@@ -158,6 +161,12 @@ function render(panel) {
   const nowList = panel.querySelector("#task-now");
   const recentList = panel.querySelector("#task-recent");
   if (!nowList || !recentList) return;
+  // Read out through the shared region, not an `aria-live` here: this panel
+  // sits in the answer card, which may be hidden (nothing would be heard),
+  // and the time left changes on every beat.
+  const titles = working.map((item) => String(item.title || "Working")).join(", ");
+  if (titles && titles !== announced) announce(`Working on: ${titles}`);
+  announced = titles;
   nowList.replaceChildren(
     ...working.map((item) => {
       const li = el("li", "task-row", nowLine(item));
