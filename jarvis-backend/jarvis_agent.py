@@ -669,8 +669,25 @@ def _run_control_computer(args: dict, plan_obj, *, announce=None, checkpoint=Non
     if plan_obj is None:
         return {"ok": False, "error": "UI control is not available here"}
     import jarvis_ui_control as U
-    return U.run(plan_obj, announce=announce, checkpoint=checkpoint,
-                 approved=True)
+    # Hands off (2026-12-19, jarvis_hands_off.py): with the owner's switch on,
+    # his own mouse or key stops the job before its next step, and Esc twice
+    # ends it. Off (the default), or with the module missing, the run is
+    # exactly what it was before.
+    hands = None
+    try:
+        import jarvis_hands_off as H
+        hands = H.session_for_run(checkpoint, announce=announce)
+    except Exception:
+        hands = None
+    if hands is None:
+        return U.run(plan_obj, announce=announce, checkpoint=checkpoint,
+                     approved=True)
+    try:
+        result = U.run(plan_obj, announce=announce, checkpoint=hands.checkpoint,
+                       act=hands.act(U._default_act), approved=True)
+        return hands.explain(result)
+    finally:
+        hands.close()
 
 
 def _prepare_control_phone(args: dict):

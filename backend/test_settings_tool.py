@@ -822,15 +822,15 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 54: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 55: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15",
-          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, and hands off on 2026-12-19",
+          len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1529,6 +1529,9 @@ class _Owners:
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
+            # 2026-12-19: what happens after the owner takes over a job Atlas
+            # is doing in another program (jarvis_hands_off's own two words).
+            "hands_off_after": "ask",
         }
         self.calls = []
         self._saved = {}
@@ -1664,6 +1667,13 @@ class _Owners:
         self.state["live_phone_open_apps"] = value
         return {"ok": True, "changed": changed, "on": value, "message": "Done."}
 
+    def _hands_off_after(self, choice):
+        self.calls.append(("hands_off_after", choice))
+        if choice not in ("ask", "resume"):
+            raise ValueError('Say "ask me first" or "carry on by itself".')
+        self.state["hands_off_after"] = choice
+        return {"ok": True, "enabled": False, "after": choice, "said": f"After: {choice}."}
+
     def _todo_get(self):
         owner = self
 
@@ -1768,6 +1778,13 @@ class _Owners:
         lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
         lv.set_open_apps_on = self._set_open_apps
         out["jarvis_live"] = lv
+
+        # Hands off (2026-12-19): read through `after()` and written through
+        # `set_after()`, the two functions the registry's row and setter call.
+        ho = types.ModuleType("jarvis_hands_off")
+        ho.after = lambda: self.state["hands_off_after"]
+        ho.set_after = self._hands_off_after
+        out["jarvis_hands_off"] = ho
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage

@@ -3450,6 +3450,7 @@ $SHIPPED = @(
     # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29;
     # three composites per the owner's ruling of 2026-11-29 21:45).
     'jarvis_vault_tools.py'
+    'jarvis_hands_off.py'        # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)

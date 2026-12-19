@@ -657,6 +657,26 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.hands-off",
+    "title": "Hands off, you take over",
+    "about": "Your own mouse or key pauses a job Atlas is doing in another program.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "hands off menu",
+      "show the hands off settings"
+    ]
+  },
+  {
     "id": "settings.web-search",
     "title": "Web search",
     "about": "Which search provider Jarvis uses.",
@@ -3210,6 +3230,8 @@ export const ALIASES = {
   "habit tracker": "brain.work.habits",
   "habits": "brain.work.habits",
   "hands free": "settings.handsfree",
+  "hands off": "settings.hands-off",
+  "hands off, you take over": "settings.hands-off",
   "hands-free mode": "settings.handsfree",
   "hands-free page": "settings.handsfree",
   "hands-free settings": "settings.handsfree",
@@ -3344,6 +3366,7 @@ export const ALIASES = {
   "setup questions": "settings.setup-questionnaire",
   "shortcuts": "settings.shortcuts",
   "show or hide": "settings.menu-visibility",
+  "show the hands off settings": "settings.hands-off",
   "show the prompt coach": "settings.prompt-coach",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",

@@ -851,6 +851,11 @@ permissions = [
   # commands.
   "allow-get-prompt-coach",
   "allow-set-prompt-coach",
+  # "Hands off, you take over" (2026-12-19; backend jarvis_hands_off.py): the
+  # switch and the after-takeover choice, read and changed. No card either way
+  # and never held on a stale link: ON only adds a way to stop Atlas.
+  "allow-get-hands-off",
+  "allow-set-hands-off",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.

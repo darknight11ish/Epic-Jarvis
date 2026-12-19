@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "97bd9ea7fe808a4974881f980a7ad6de4debc1ffad022677497ad64fee65c64b",
-  "feature_count": 187,
+  "source_sha256": "d78b89a5fa9c9c11a1da54cf1fd45f56e929390135ec8bf39ddbdeb006fbdf6a",
+  "feature_count": 188,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -2559,6 +2559,22 @@
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "hands-off",
+      "title": "Hands off, you take over",
+      "group": "The PC itself",
+      "surface": "desktop",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on hands off",
+      "example_ok": true,
+      "where": "desktop Settings: hands off, you take over; phone: by asking only (PC mouse and keyboard)",
+      "where_desktop": "hands off, you take over",
+      "where_phone": "by asking only (PC mouse and keyboard)",
       "note": "",
       "not_a_control": true
     },
