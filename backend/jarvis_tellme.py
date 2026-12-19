@@ -550,6 +550,9 @@ def readiness(source: str, deps: Optional[Deps] = None) -> str:
                            "a price on a web page")
     if source == "search":
         return _search_readiness(deps)
+    if source == "product":
+        import jarvis_price_watch as PW
+        return PW.readiness(deps)
     if source == "github":
         why = _tier_words(deps.tier_of(GITHUB_ACTION), "GitHub", "every 10 minutes", "GitHub")
         if why:
@@ -735,6 +738,10 @@ def check_watch(w) -> dict:
             raise ValueError("that is not a branch name GitHub would have, like main")
         out.update(branch=branch, once=once)
         return out
+    if source == "product":
+        # One product, several shops (jarvis_price_watch.py, 2026-12-15).
+        import jarvis_price_watch as PW
+        return PW.check_watch(w)
     raise ValueError("Jarvis can watch for an email from someone, a Home Assistant device, a web "
                      "page, a price, a web search, or GitHub")
 
@@ -803,6 +810,10 @@ _MINUTES = {
     "price": (PAGE_MINUTES, PAGE_MAX_MINUTES, PRICE_MINUTES),
     "search": (SEARCH_MINUTES, SEARCH_MAX_MINUTES, SEARCH_DEFAULT_MINUTES),
     "github": (GITHUB_MINUTES, GITHUB_MAX_MINUTES, GITHUB_MINUTES),
+    # "Track the price of X" (jarvis_price_watch.py, 2026-12-15): every 3
+    # hours at most, once a day at least, twice a day by default - the same
+    # three numbers as that module's MIN/MAX/DEFAULT_MINUTES.
+    "product": (3 * 60, 24 * 60, 12 * 60),
 }
 
 
@@ -830,7 +841,7 @@ def check_rule(rule, now: float) -> dict:
     # "Until I stop it" (2026-12-03): a repeating web search only, and only
     # when the owner picked it. Stored with a far end so every reader of
     # "ends" still works.
-    forever = (rule.get("forever") is True and watch["source"] == "search"
+    forever = (rule.get("forever") is True and watch["source"] in ("search", "product")
                and not watch.get("once", True))
     if forever:
         ends = days_later(now, FOREVER_DAYS)
@@ -885,6 +896,9 @@ def what_words(watch: dict) -> str:
         return f"a search for “{watch['words']}” shows something new"
     if watch.get("source") == "github":
         return _github_what(watch)
+    if watch.get("source") == "product":
+        import jarvis_price_watch as PW
+        return PW.what_words(watch)
     subject = f"the {watch['name']}" if watch.get("name") else watch.get("entity", "")
     return f"{subject} {watch.get('say') or 'changes'}"
 
@@ -936,6 +950,9 @@ def alert_words(watch: dict, count: int = 1, st: Optional[dict] = None) -> str:
         return f"Your search for “{watch['words']}” shows {new}."
     if watch.get("source") == "github":
         return _github_alert(watch, st.get("last_state"))
+    if watch.get("source") == "product":
+        import jarvis_price_watch as PW
+        return PW.alert_words(watch, st)
     subject = f"The {watch['name']}" if watch.get("name") else watch.get("entity", "")
     say = watch.get("say") or ""
     if say in PAST:
@@ -1031,6 +1048,9 @@ def card(rule: dict, text: str, now: float) -> str:
         lines += _search_card_lines(w, every)
     elif w["source"] == "github":
         lines += _github_card_lines(w, every)
+    elif w["source"] == "product":
+        import jarvis_price_watch as PW
+        lines += PW.card_lines(w, every)
     else:
         try:
             import jarvis_home as HOME
@@ -1069,7 +1089,9 @@ def card(rule: dict, text: str, now: float) -> str:
            "page": "that one address on the internet",
            "price": "that one address on the internet",
            "search": "the web search service you chose",
-           "github": "GitHub (api.github.com)"}[w["source"]]
+           "github": "GitHub (api.github.com)",
+           "product": "each shop address listed above"
+                      + (" and your own SearXNG" if w.get("search") else "")}[w["source"]]
         + (", under the same settings as asking Jarvis to read it"
            if w["source"] in ("email", "home") else "")
         + "; the notification goes only to your own apps. Nothing else is sent anywhere.",
@@ -2927,6 +2949,9 @@ def _look(job_id: str, deps: Deps, sched, nudged: bool) -> dict:
         n, said = _look_search(job_id, watch, st, deps, sched)
     elif watch["source"] == "github":
         n, said = _look_github(job_id, watch, st, deps, sched)
+    elif watch["source"] == "product":
+        import jarvis_price_watch as PW
+        n, said = PW.look(job_id, watch, st, deps, sched)
     else:
         n, said = _look_home(job_id, watch, st, deps, sched)
     _incident(job_id, rule or {}, watch, st, said, now, deps, sched)
@@ -3056,6 +3081,11 @@ def note(job_id: str) -> str:
         parts.append(st["look_said"])
     elif st.get("looked_at"):
         parts.append(f"Last looked at {S.clock(float(st['looked_at']))} - nothing yet.")
+    if watch.get("source") == "product" and not st.get("look_said"):
+        import jarvis_price_watch as PW
+        line = PW.note_words(watch, st)
+        if line:
+            parts.append(line)
     if watch.get("source") == "price" and not st.get("look_said"):
         # The number it read, so the owner can check it read the right one.
         seen = _price_of_state(st.get("last_state"))
@@ -3159,7 +3189,7 @@ def _count(listed: list, sched, sources: tuple) -> int:
 
 def add(watch: dict, *, ends: Optional[float] = None, minutes: Optional[int] = None,
         source: str = "app", sched=None, deps: Optional[Deps] = None,
-        forever: bool = False) -> dict:
+        forever: bool = False, start: Optional[float] = None) -> dict:
     """ONE card; nothing looks before it is approved. ValueError or
     OverflowError with a sentence."""
     deps = deps or DEPS
@@ -3207,6 +3237,19 @@ def add(watch: dict, *, ends: Optional[float] = None, minutes: Optional[int] = N
         if _count(listed, sched, ("search",)) >= MAX_SEARCH_WATCHES:
             raise OverflowError(f"there are already {MAX_SEARCH_WATCHES} watching a web search "
                                 "- delete one first")
+    if w["source"] == "product":
+        # Every shop is checked BEFORE the card, as for a page; the same
+        # product's older watch (about to be replaced) is not counted.
+        import jarvis_local_http as LH
+        import jarvis_price_watch as PW
+        for u in w["urls"]:
+            problem = LH.private_fetch_problem(u)
+            if problem:
+                raise ValueError(problem)
+        mine = [jw for j in listed for _r, _rl, jw in [_watch_of(j["id"], sched)] if jw]
+        if PW.count_for_cap(mine, w["key"]) >= PW.MAX_PRODUCT_WATCHES:
+            raise OverflowError(f"there are already {PW.MAX_PRODUCT_WATCHES} price watches - "
+                                "stop one first")
     if w["source"] == "github":
         if _count(listed, sched, ("github",)) >= MAX_GITHUB_WATCHES:
             raise OverflowError(f"there are already {MAX_GITHUB_WATCHES} watching GitHub - "
@@ -3218,6 +3261,8 @@ def add(watch: dict, *, ends: Optional[float] = None, minutes: Optional[int] = N
         rule["ends"] = ends
     if forever:
         rule["forever"] = True
+    if start is not None:
+        rule["start"] = float(start)
     return sched.add_repeat(KIND, rule, what_words(w), source=source)
 
 
@@ -3225,7 +3270,10 @@ def add_route(body: dict) -> tuple:
     """POST /api/schedule/add {"kind": "tellme", "source": "email", "sender"}
     or {"kind": "tellme", "source": "home", "entity", "say" | "states",
     "name"?} or {"kind": "tellme", "source": "page", "url"}, or (2026-09-28)
-    {"source": "price", "url", "below", "currency"?}, {"source": "search",
+    {"source": "price", "url", "below", "currency"?}, (2026-12-15, jarvis_price_watch)
+    {"source": "product", "product", "urls": [...], "search"?, "below"?,
+    "drop_percent"?, "currency"?} - runs until deleted unless "days" is sent,
+    {"source": "search",
     "words"}, {"source": "github", "repo", "event": "ci_done" | "ci_failed" |
     "pr_merged", "branch"? | "pr"}, with "urgent"?, "once"?, "days"? (up to
     90), "minutes"?. 202 and ONE card, like any repeat. A search watch's
@@ -3234,7 +3282,8 @@ def add_route(body: dict) -> tuple:
         return 400, {"ok": False, "error": "Need a JSON object."}
     watch = {k: body.get(k) for k in ("source", "sender", "entity", "say", "states", "name",
                                       "urgent", "once", "missing", "by", "url", "below",
-                                      "currency", "words", "repo", "event", "branch", "pr")}
+                                      "currency", "words", "repo", "event", "branch", "pr",
+                                      "product", "urls", "search", "drop_percent")}
     ends = None
     days = body.get("days")
     if days is not None:
@@ -3247,7 +3296,8 @@ def add_route(body: dict) -> tuple:
     if minutes is not None and (not isinstance(minutes, int) or isinstance(minutes, bool)):
         return 400, {"ok": False, "error": "How often is a whole number of minutes."}
     try:
-        job = add(watch, ends=ends, minutes=minutes, source="app")
+        job = add(watch, ends=ends, minutes=minutes, source="app",
+                  forever=ends is None and str(watch.get("source") or "") == "product")
     except OverflowError as exc:
         return 409, {"ok": False, "error": S._sentence(exc)}
     except (ValueError, TypeError) as exc:

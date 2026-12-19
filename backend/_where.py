@@ -450,6 +450,10 @@ SHIPPED = (
     # SearXNG price mentions + the dual-persona steering probe. No route yet;
     # jarvis_price_radar.py installs it (lazily, switch on) as its F2 sources.
     "jarvis_price_sources.py",
+    # "Track the price of X" (2026-12-15): one product, several shops, a price
+    # history in price-radar.db and one alert per drop - a "tell me when" of
+    # its own source, imported by jarvis_tellme.py; one card per watch - no patch
+    "jarvis_price_watch.py",
     "jarvis_voices.py", "jarvis_f5_worker.py",
     # the VoiceStudio sidecar CLIENT: HTTP to 127.0.0.1:11439 only, stdlib
     # plus this repository's proxy-free opener. No AGPL code, no route, no

@@ -680,7 +680,7 @@ SUBSYSTEMS = (
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",
             "jarvis_forecast", "jarvis_parking", "jarvis_price_radar",
-            "jarvis_price_sources", "jarvis_search",
+            "jarvis_price_sources", "jarvis_price_watch", "jarvis_search",
         ),
         "paths": (),
         "key_modules": ("jarvis_readpage", "jarvis_search", "jarvis_research",
