@@ -466,7 +466,14 @@ class Speaker(private val context: Context) {
         // Held where it is: the mouth closes and stays at this point of the clip.
         playback.refresh(running = false)
         _level.value = null
-        while (paused && !cancelled) delay(PAUSE_POLL_MS)
+        // Bounded (field test 2026-12-18, finding 4: "Stop talking" stayed up
+        // for over a minute and the next two questions were never heard). A
+        // pause is only ever a talk-over being checked, which resumes or
+        // stops within VoiceFlow.WAIT_MAX_MS; if neither comes, the reply
+        // carries on rather than holding the microphone shut for ever.
+        val holdUntil = System.currentTimeMillis() + PAUSE_HOLD_MAX_MS
+        while (paused && !cancelled && System.currentTimeMillis() < holdUntil) delay(PAUSE_POLL_MS)
+        paused = false
         if (!cancelled) {
             runCatching { out.play() }
             playback.started()
@@ -746,5 +753,8 @@ class Speaker(private val context: Context) {
 
         /** How often a paused reply looks again for resume or stop. */
         const val PAUSE_POLL_MS = 20L
+
+        /** The longest one pause may hold a reply before it carries on (finding 4, 2026-12-18). */
+        const val PAUSE_HOLD_MAX_MS = 15_000L
     }
 }
