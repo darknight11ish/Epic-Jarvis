@@ -60,3 +60,73 @@ enum class FloatingAvatarMode(val wire: String, val label: String) {
  */
 @Suppress("UNUSED_PARAMETER")
 fun floatingAvatarShowsContent(appLockOn: Boolean): Boolean = true
+
+/**
+ * How big the Overlay's small floating icon is ([FloatingAvatarMode.OVERLAY]).
+ * The owner's pick of 2026-12-16: "a small animated icon you can resize in
+ * chat". Four steps, the same count as the desktop's floating face
+ * (`windows.rs` FLOATING_SIZES), and Medium is the 56 dp the icon always was,
+ * so a phone that never chose looks exactly as before. Even Small stays a
+ * comfortable tap target.
+ *
+ * The wire names are the ones the PC sends for "make the floating icon
+ * bigger" (`jarvis_settings_registry.py` FLOATING_SIZE_CHOICES), so one word
+ * means the same size on both apps.
+ */
+enum class FloatingIconSize(val wire: String, val dp: Int, val label: String) {
+    SMALL("small", 40, "Small"),
+    MEDIUM("medium", 56, "Medium"),
+    LARGE("large", 72, "Large"),
+    HUGE("huge", 88, "Extra large"),
+    ;
+
+    /** One size up (`by = 1`) or down (`by = -1`); null past either end. */
+    fun step(by: Int): FloatingIconSize? = entries.getOrNull(ordinal + by)
+
+    companion object {
+        val DEFAULT = MEDIUM
+
+        fun fromWire(s: String?): FloatingIconSize = entries.firstOrNull { it.wire == s } ?: DEFAULT
+
+        /**
+         * The size a chat request asks for, from [now]: a named size, or one
+         * step "bigger" / "smaller". Null when it is already at that end, or
+         * the word is not one of the six.
+         */
+        fun forChat(value: String, now: FloatingIconSize): FloatingIconSize? = when (value) {
+            "bigger" -> now.step(1)
+            "smaller" -> now.step(-1)
+            else -> entries.firstOrNull { it.wire == value }
+        }
+    }
+}
+
+/**
+ * How the small floating icon moves: still, a slow breath while it listens,
+ * or a quicker pulse while it heard you or Atlas is working. It only ever
+ * shrinks a little from full size ([low]), never grows past it, so nothing
+ * is clipped by its own small window.
+ */
+enum class FloatingMotion(val low: Float, val periodMs: Long) {
+    STILL(1f, 0L),
+    BREATHE(0.92f, 2_400L),
+    PULSE(0.84f, 900L),
+}
+
+/**
+ * Which [FloatingMotion] the icon shows. Still when the owner turned motion
+ * off, or Android's own "Remove animations" is on ([animatorsOn] false) -
+ * that switch is for people who find movement hard, and it wins.
+ */
+fun floatingMotion(
+    motionOn: Boolean,
+    animatorsOn: Boolean,
+    listening: Boolean,
+    heard: Boolean,
+    working: Boolean,
+): FloatingMotion = when {
+    !motionOn || !animatorsOn -> FloatingMotion.STILL
+    heard || working -> FloatingMotion.PULSE
+    listening -> FloatingMotion.BREATHE
+    else -> FloatingMotion.STILL
+}

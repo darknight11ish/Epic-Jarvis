@@ -7809,6 +7809,33 @@ await check("follow-ups wait while an answer is held, go in order after it, and 
   assert.deepEqual(problems, []);
 });
 
+// Send now (2026-12-15): one waiting message goes straight away. The answer still
+// arriving is stopped, the picked message is sent next, and the rest keep
+// their place and go after it.
+await check("Send now stops the answer, sends that one message next, and the rest follow", async () => {
+  let open1; const gate1 = new Promise((r) => { open1 = r; });
+  const { page, problems, chats } = await openHud(browser,
+    { jarvis: false, ollama: true, proxy: false, chatGates: [gate1] });
+  const typeAndSend = (t) => page.evaluate((x) => {
+    const box = document.getElementById("input");
+    box.value = x; box.dispatchEvent(new InputEvent("input", { bubbles: true })); window.sendOrQueue();
+  }, t);
+  await typeAndSend("first");
+  await page.waitForTimeout(300);
+  await typeAndSend("second");
+  await typeAndSend("third");
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator("#followups button", { hasText: "Send now" }).count(), 2);
+  await page.locator("#followups .fq-row").nth(1).locator("button", { hasText: "Send now" }).click();
+  await page.waitForTimeout(1500);
+  assert.deepEqual(chats.map((c) => c.messages.at(-1).content), ["first", "third", "second"]);
+  assert.equal(await page.locator("#followups").isHidden(), true, "the rest did not follow");
+  assert.match(await page.locator("#log").textContent(), /Stopped that answer to send your waiting message now/);
+  open1();
+  await page.close();
+  assert.deepEqual(problems, []);
+});
+
 await browser.close();
 if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
