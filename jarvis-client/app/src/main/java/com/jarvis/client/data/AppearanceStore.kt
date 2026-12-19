@@ -565,6 +565,13 @@ class AppearanceStore(context: Context) {
         put("text_scale", l.textScale.toDouble())
         put("edges", l.edges.id)
         put("transitions", l.transitions)
+        put("glass", l.glass.id)
+        put("needs_you_card", l.needsYouCard)
+        put("tab_dots", l.tabDots)
+        put("answer_thumbs", l.answerThumbs)
+        put("answer_steps", l.answerSteps)
+        put("task_board", l.taskBoard)
+        put("job_card", l.jobCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -602,6 +609,13 @@ class AppearanceStore(context: Context) {
             textScale = f("text_scale", d.textScale),
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
+            glass = GlassPref.byId(o.optString("glass")),
+            needsYouCard = b("needs_you_card", d.needsYouCard),
+            tabDots = b("tab_dots", d.tabDots),
+            answerThumbs = b("answer_thumbs", d.answerThumbs),
+            answerSteps = b("answer_steps", d.answerSteps),
+            taskBoard = b("task_board", d.taskBoard),
+            jobCard = b("job_card", d.jobCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -749,6 +763,26 @@ enum class EdgePref(val id: String, val label: String) {
 }
 
 /**
+ * The glass look (2026-12-19, the owner: "I really like the glass widgets on
+ * ios. Can we integrate the full glass widgets as an option into atlas").
+ * Off by default. Full: see-through panels with a light edge over a softly
+ * blurred colour field. Lite: the same panels and edge, no blur, for a phone
+ * where the blur is slow. It also dresses the home screen widgets while on.
+ * High Contrast keeps solid panels whatever this says (`glassActive`).
+ */
+enum class GlassPref(val id: String, val label: String) {
+    OFF("off", "Off"),
+    FULL("full", "Full"),
+    LITE("lite", "Lite"),
+    ;
+
+    companion object {
+        /** Anything unknown, or a record saved before this existed, is Off. */
+        fun byId(id: String?): GlassPref = entries.firstOrNull { it.id == id } ?: OFF
+    }
+}
+
+/**
  * Everything about how this phone looks that is not the theme, the face,
  * the state colours or the face size - which each keep the key they always
  * had, so nothing an existing install chose moves.
@@ -816,6 +850,33 @@ data class Look(
      * the phone asks for less motion, whatever this says.
      */
     val transitions: Boolean = true,
+    /** The glass look. See [GlassPref]. Off unless the owner picks it. */
+    val glass: GlassPref = GlassPref.OFF,
+    /**
+     * The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt):
+     * off by default; while on, it takes the place of the "Open the card" line.
+     */
+    val needsYouCard: Boolean = false,
+    /**
+     * Dots on Home's tabs row (2026-12-19, ui/TabDots.kt): a small dot on a
+     * tab while something there waits for you. Off by default.
+     */
+    val tabDots: Boolean = false,
+    /**
+     * Thumbs under every answer (2026-12-19): the existing Right and Wrong
+     * marks as thumbs up and down right under the answer, not only in its
+     * menu. Off by default; the marks themselves are unchanged.
+     */
+    val answerThumbs: Boolean = false,
+    /**
+     * Steps under answers (2026-12-19, net/AnswerSteps.kt): a short
+     * checklist of the tools the answer used, by name. Off by default.
+     */
+    val answerSteps: Boolean = false,
+    /** The task board (2026-12-19, net/TaskBoard.kt): lanes over Jobs. Off by default. */
+    val taskBoard: Boolean = false,
+    /** Job cards under answers (2026-12-19, net/JobCard.kt). Off by default. */
+    val jobCard: Boolean = false,
 
     // Behaviour switches -----------------------------------------------------
     /**

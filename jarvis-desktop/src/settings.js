@@ -43,6 +43,7 @@ import {
   start as startLink,
   THEME_INFO,
   THEMES,
+  openCardInBar,
 } from "./jarvis-link.js";
 import { INTERRUPT_CHOICES_NOTE } from "./barge-in.js";
 import {
@@ -60,6 +61,11 @@ import {
   saveInterrupt,
 } from "./live-rules.js";
 import { mountCardLink } from "./card-link.js";
+import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
+import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
+import { saveSteps, stepsOn } from "./answer-steps.js";
+import { boardOn, saveBoard } from "./task-board.js";
+import { jobOn, saveJob } from "./job-card.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
 import {
   describeHeard,
@@ -117,6 +123,7 @@ import {
   SETTINGS_PLACE_EVENT,
 } from "./settings-place.js";
 import { withBudget } from "./invoke-budget.js";
+import { GLASS_INFO, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass, saveGlass } from "./glass-look.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
 // types unless a type-checked file calls them, and this file is far too big to
@@ -943,6 +950,10 @@ if (followSystem) {
 followTheme((theme) => {
   paintThemeRows(theme);
   readThemePrefs();
+  // The glass note says when High Contrast is holding it back. Runs after
+  // this module has finished loading (an event or an invoke answer), so the
+  // glass row below already exists.
+  paintGlassRow();
 });
 readThemePrefs();
 
@@ -984,6 +995,207 @@ if (textSize) {
 // - only the buttons need to show the new size.
 followZoom(() => paintTextSize());
 paintTextSize();
+
+/* The glass look (glass-look.js, 2026-12-19): Off, Full or Lite, this
+   computer's own. The page itself already follows other windows' changes
+   (the module script in settings.html); these buttons only show and save. */
+const glassBox = $("glass-look");
+const glassNote = $("glass-note");
+const GLASS_NOTE = glassNote ? glassNote.textContent.trim().replace(/\s+/g, " ") : "";
+
+function paintGlassRow() {
+  if (!glassBox) return;
+  const now = readGlass();
+  for (const b of glassBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.glass === now));
+  }
+  if (!glassNote) return;
+  const contrast = document.documentElement.getAttribute("data-theme") === "high-contrast";
+  glassNote.textContent = contrast && now !== "off"
+    ? HIGH_CONTRAST_NOTE
+    : (now === "off" ? GLASS_NOTE : GLASS_INFO[now].line);
+}
+
+if (glassBox) {
+  for (const mode of GLASS_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.glass = mode;
+    b.textContent = GLASS_INFO[mode].label;
+    b.title = GLASS_INFO[mode].line;
+    b.addEventListener("click", () => {
+      if (!saveGlass(mode)) {
+        if (glassNote) glassNote.textContent = "This computer would not save that. Nothing changed.";
+        return;
+      }
+      paintGlassRow();
+      announce(`Glass look ${GLASS_INFO[mode].label}.`);
+    });
+    glassBox.append(b);
+  }
+}
+
+/* The floating "Atlas needs you" card (needs-you-card.js): Off or On. Saving
+   tells this window's card and "Open the card" line at once - the browser's
+   own storage event only reaches the OTHER windows. */
+const needsYouBox = $("needs-you-choice");
+function paintNeedsYouRow() {
+  if (!needsYouBox) return;
+  const on = cardOn();
+  for (const b of needsYouBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (needsYouBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveCardSetting(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      window.dispatchEvent(new StorageEvent("storage", { key: CARD_KEY }));
+      paintNeedsYouRow();
+      announce(`Floating needs-you card ${label}.`);
+    });
+    needsYouBox.append(b);
+  }
+}
+window.addEventListener("storage", paintNeedsYouRow);
+window.addEventListener("focus", paintNeedsYouRow);
+paintNeedsYouRow();
+
+/* Thumbs under answers (answer-thumbs.js): Off or On, this computer's own. */
+const thumbsBox = $("thumbs-choice");
+function paintThumbsRow() {
+  if (!thumbsBox) return;
+  const on = thumbsOn();
+  for (const b of thumbsBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (thumbsBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveThumbs(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintThumbsRow();
+      announce(`Thumbs under answers ${label}.`);
+    });
+    thumbsBox.append(b);
+  }
+}
+window.addEventListener("storage", paintThumbsRow);
+window.addEventListener("focus", paintThumbsRow);
+paintThumbsRow();
+
+/* Steps under answers (answer-steps.js): Off or On, this computer's own. */
+const stepsBox = $("steps-choice");
+function paintStepsRow() {
+  if (!stepsBox) return;
+  const on = stepsOn();
+  for (const b of stepsBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (stepsBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveSteps(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintStepsRow();
+      announce(`Steps under answers ${label}.`);
+    });
+    stepsBox.append(b);
+  }
+}
+window.addEventListener("storage", paintStepsRow);
+window.addEventListener("focus", paintStepsRow);
+paintStepsRow();
+
+/* Job cards under answers (job-card.js): Off or On, this computer's own. */
+const jobCardBox = $("job-card-choice");
+function paintJobCardRow() {
+  if (!jobCardBox) return;
+  const on = jobOn();
+  for (const b of jobCardBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (jobCardBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveJob(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintJobCardRow();
+      announce(`Job cards under answers ${label}.`);
+    });
+    jobCardBox.append(b);
+  }
+}
+window.addEventListener("storage", paintJobCardRow);
+window.addEventListener("focus", paintJobCardRow);
+paintJobCardRow();
+
+/* The task board (task-board.js): Off or On, this computer's own. */
+const boardBox = $("board-choice");
+function paintBoardRow() {
+  if (!boardBox) return;
+  const on = boardOn();
+  for (const b of boardBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (boardBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveBoard(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintBoardRow();
+      announce(`Task board ${label}.`);
+    });
+    boardBox.append(b);
+  }
+}
+window.addEventListener("storage", paintBoardRow);
+window.addEventListener("focus", paintBoardRow);
+paintBoardRow();
+window.addEventListener("focus", paintGlassRow);
+window.addEventListener("storage", paintGlassRow);
+paintGlassRow();
 
 /* The face on THIS computer (face-tuning.js). Per computer, never sent to the
    phone. The face frames in the widget and the HUD read the same key. */
@@ -1336,6 +1548,8 @@ if (IS_TAURI && TAURI.event) {
 startLink();
 // "Open the card": one line while an approval card waits (card-link.js).
 mountCardLink(document.getElementById("card-link"));
+// The floating "Atlas needs you" card (needs-you-card.js), when it is on.
+mountNeedsYouCard(document, { onQueue, openCard: openCardInBar });
 
 onLink((link) => {
   // The same words every other window uses (jarvis-link.js linkWords), plus

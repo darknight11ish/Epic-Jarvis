@@ -14,6 +14,13 @@
  * PC never sends one to the PC app, and a route that did would change nothing.
  */
 
+import { saveGlass } from "./glass-look.js";
+import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
+import { saveThumbs } from "./answer-thumbs.js";
+import { saveSteps } from "./answer-steps.js";
+import { BOARD_KEY, saveBoard } from "./task-board.js";
+import { saveJob } from "./job-card.js";
+
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
   floating_face: ["on", "off"],
@@ -24,6 +31,15 @@ export const PC_KEYS = Object.freeze({
   heard_sound: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
+  // The glass look (2026-12-19): this computer's own, in glass-look.js.
+  glass: ["off", "full", "lite"],
+  // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
+  needs_you_card: ["on", "off"],
+  // Thumbs under answers (2026-12-19): answer-thumbs.js.
+  answer_thumbs: ["on", "off"],
+  answer_steps: ["on", "off"],
+  task_board: ["on", "off"],
+  job_card: ["on", "off"],
 });
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
@@ -87,6 +103,8 @@ export function failedLine(error) {
  * Applies one parsed change. `deps`:
  *   invoke(command, args) - a Tauri call that REJECTS on failure;
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
+ *   saveGlass(mode) - optional, glass-look.js's own by default; returns
+ *     whether it saved.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -134,6 +152,40 @@ export async function applyAppSetting(change, deps) {
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":
         return deps.saveOpenBarShown(on) ? "" : failedLine(new Error("this computer would not save it"));
+      case "needs_you_card": {
+        const save = typeof deps.saveCardSetting === "function" ? deps.saveCardSetting : saveCardSetting;
+        if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
+        // The bar's own window has no card; this tells any card in it anyway.
+        if (typeof globalThis.dispatchEvent === "function" && typeof StorageEvent === "function") {
+          globalThis.dispatchEvent(new StorageEvent("storage", { key: CARD_KEY }));
+        }
+        return "";
+      }
+      case "answer_thumbs": {
+        const save = typeof deps.saveThumbs === "function" ? deps.saveThumbs : saveThumbs;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "task_board": {
+        const save = typeof deps.saveBoard === "function" ? deps.saveBoard : saveBoard;
+        if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
+        // Brain's own window repaints its jobs from this.
+        if (typeof globalThis.dispatchEvent === "function" && typeof StorageEvent === "function") {
+          globalThis.dispatchEvent(new StorageEvent("storage", { key: BOARD_KEY }));
+        }
+        return "";
+      }
+      case "job_card": {
+        const save = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "answer_steps": {
+        const save = typeof deps.saveSteps === "function" ? deps.saveSteps : saveSteps;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "glass": {
+        const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
       default:
         return "";
     }

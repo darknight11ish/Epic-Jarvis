@@ -274,6 +274,9 @@ import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { markLabels, thumbsOn } from "./answer-thumbs.js";
+import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
+import { cardFor, jobOn, paintJobCard } from "./job-card.js";
 import { saveOpenBarShown } from "./hud-window.js";
 import {
   apply as applyMenuVisibility,
@@ -420,6 +423,8 @@ const dom = {
   answerUsedList: $("answer-used-list"),
   answerMemoryNote: $("answer-memory-note"),
   answerSources: $("answer-sources"),
+  answerSteps: $("answer-steps"),
+  jobCard: $("job-card"),
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
   answerCloudOffer: $("answer-cloud-offer"),
@@ -632,6 +637,10 @@ let clipboardDrawer = null;
 const state = {
   /** `idle` | `streaming` | `done` | `error` */
   phase: "idle",
+  /** Steps under answers (answer-steps.js): this answer's tool rows. */
+  answerSteps: [],
+  /** The job card (job-card.js): the last card seen for this answer, or null. */
+  jobCard: null,
   /** This turn was sent by voice, so its reply gets spoken back too - set
    *  right before `send()` from the push-to-talk flow, read once in
    *  `finishStream` and cleared there so a later TYPED turn stays silent. */
@@ -4588,6 +4597,12 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.turnId = null;
   state.turnMark = "none";
   paintAnswerMark();
+  // Steps under answers (answer-steps.js): a new question starts its own list.
+  state.answerSteps = [];
+  paintSteps(dom.answerSteps, [], false);
+  // The job card (job-card.js): a new question has none until the PC says.
+  state.jobCard = null;
+  paintJobCard(dom.jobCard, null);
   // A new question starts with no cloud offer until the route header (if
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
@@ -4796,6 +4811,16 @@ function paintAnswerMark() {
   const show = Boolean(state.turnId) && state.phase === "done" && !state.markUnavailable;
   dom.answerMark.hidden = !show;
   if (!show) return;
+  // Thumbs or words (answer-thumbs.js, 2026-12-19): the same two marks.
+  const labels = markLabels(thumbsOn());
+  const q = document.getElementById("answer-mark-q");
+  if (q) q.textContent = labels.question;
+  dom.markRight.textContent = labels.right;
+  dom.markWrong.textContent = labels.wrong;
+  for (const [button, name] of [[dom.markRight, labels.rightName], [dom.markWrong, labels.wrongName]]) {
+    if (name) button.setAttribute("aria-label", name);
+    else button.removeAttribute("aria-label");
+  }
   dom.markRight.setAttribute("aria-pressed", String(state.turnMark === "right"));
   dom.markWrong.setAttribute("aria-pressed", String(state.turnMark === "wrong"));
 }
@@ -5001,6 +5026,10 @@ function finishStream(phase, statusText) {
   updateStat();
   paint({ immediate: true });
   paintAnswerMark();
+  state.answerSteps = finishSteps(state.answerSteps);
+  paintSteps(dom.answerSteps, state.answerSteps, stepsOn());
+  // A long answer's job card closes to "Done · took 48 s".
+  paintJobCard(dom.jobCard, null, jobOn() ? state.jobCard : null);
   // "Used 2 memories" on an answer that came back, and whether a temporary
   // one was confirmed (answer-memory.js).
   answerMemory.finish(phase !== "error");
@@ -7119,6 +7148,16 @@ onLink((link) => {
   // Forget and Erase under "Used in this answer" are held on a stale link.
   answerMemory.linkChanged();
 });
+/* The job card (job-card.js): progress_box.rs sends the PC's own item for
+   the turn being worked on; it is drawn only while this bar's answer streams
+   and the owner turned job cards on. */
+listen("answer-work", (event) => {
+  if (state.phase !== "streaming" || !jobOn()) return;
+  const card = cardFor(event.payload);
+  if (!card) return;
+  state.jobCard = card;
+  paintJobCard(dom.jobCard, card);
+});
 onEvent((frame) => {
   toolWatch.event(frame);
   if (frame && frame.kind === "step") {
@@ -7131,6 +7170,9 @@ onEvent((frame) => {
     // shows the same words here, not a word of its own.
     if (state.phase === "streaming" && !dom.card.hidden) {
       dom.cardStatusText.textContent = stepText(frame.data);
+      // Steps under answers (answer-steps.js): kept only while this bar's
+      // own answer streams, since a step carries no turn id.
+      state.answerSteps = addStep(state.answerSteps, frame.data);
     }
   }
   // A timer going off, said aloud while "Hey Atlas" listening is on - the

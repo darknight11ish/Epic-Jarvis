@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
@@ -954,6 +955,21 @@ object JarvisRuntime {
     private val _steps = MutableStateFlow<List<com.jarvis.client.net.Steps.Line>>(emptyList())
     val steps: StateFlow<List<com.jarvis.client.net.Steps.Line>> = _steps.asStateFlow()
 
+    /**
+     * Steps under answers (2026-12-19, [com.jarvis.client.net.AnswerSteps]):
+     * the tool rows of THIS phone's current answer, kept while its own answer
+     * streams (a step carries no turn id), cleared when the next question
+     * starts. In memory only; tool names only.
+     */
+    private val _answerSteps = MutableStateFlow<List<com.jarvis.client.net.AnswerSteps.Row>>(emptyList())
+    val answerSteps: StateFlow<List<com.jarvis.client.net.AnswerSteps.Row>> = _answerSteps.asStateFlow()
+    private var answerStepsJob: Job? = null
+
+    /** The job card under this phone's answer (net/JobCard.kt), and whether the answer ended. */
+    data class JobShown(val card: com.jarvis.client.net.JobCard.Card, val done: Boolean)
+    private val _jobCard = MutableStateFlow<JobShown?>(null)
+    val jobCard: StateFlow<JobShown?> = _jobCard.asStateFlow()
+
     /** Mind's Clear on the steps list. Only this phone's copy; nothing is sent. */
     fun clearSteps() {
         _steps.value = emptyList()
@@ -1164,6 +1180,11 @@ object JarvisRuntime {
         _presetLoading.value = (got as? ApiResult.Ok)?.let { PresetLoading.parse(it.value) }
         // The live activity panel reads the whole list from the same answer.
         _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow((got as? ApiResult.Ok)?.value)
+        // The job card (net/JobCard.kt): kept only while this phone's own
+        // answer streams; the last one seen closes to "Done" when it ends.
+        if (::chat.isInitialized && chat.streaming.value) {
+            com.jarvis.client.net.JobCard.cardFor(_taskNow.value)?.let { _jobCard.value = JobShown(it, done = false) }
+        }
     }
 
     /**
@@ -1472,6 +1493,7 @@ object JarvisRuntime {
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
     private var habitsWidgetJob: Job? = null
+    private var glassWidgetJob: Job? = null
 
     /**
      * The queue's own safety net - [QueueBeat]'s collector.
@@ -2055,6 +2077,37 @@ object JarvisRuntime {
             combine(_link, _stale, _lifeLogTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
                 .collect { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+        }
+        // The glass look (2026-12-19, WidgetGlass): every widget reads it when
+        // it draws, and nothing else redraws them when it changes, so a change
+        // of the look - or of the theme, since High Contrast keeps them solid -
+        // redraws all of them once. The first value is what they already show.
+        // Steps under answers: a new question of this phone's starts its
+        // own list; the end of its answer shows anything still running as done.
+        answerStepsJob?.cancel()
+        answerStepsJob = scope.launch {
+            chat.streaming.drop(1).collect { on ->
+                if (on) {
+                    _answerSteps.value = emptyList()
+                    _jobCard.value = null
+                } else {
+                    _answerSteps.update { com.jarvis.client.net.AnswerSteps.finish(it) }
+                    _jobCard.update { it?.copy(done = true) }
+                }
+            }
+        }
+        glassWidgetJob?.cancel()
+        glassWidgetJob = scope.launch {
+            combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    runCatching { ApprovalWidget().updateAll(app) }
+                    runCatching { QuickLinkWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+                    com.jarvis.client.widget.JarvisBoardWidgets.updateAll(app)
+                }
         }
         // "Reading phone notifications": turning it off is immediate, so
         // whenever the switch reads as off - pressed here, or learned from
@@ -2835,6 +2888,9 @@ object JarvisRuntime {
                     com.jarvis.client.net.Steps.text(event.data),
                 )
                 _steps.update { com.jarvis.client.net.Steps.append(it, line) }
+                if (::chat.isInitialized && chat.streaming.value) {
+                    _answerSteps.update { com.jarvis.client.net.AnswerSteps.add(it, event.data) }
+                }
                 notePanel(com.jarvis.client.net.ActivityPanel.fromStep(event.data, System.currentTimeMillis()))
             }
             // A serious moment starts or ends (section 38.1): one boolean,

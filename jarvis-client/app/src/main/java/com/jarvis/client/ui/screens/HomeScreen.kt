@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -33,6 +34,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -462,6 +465,21 @@ data class HomeState(
      * place a reader looks.
      */
     val navAlwaysShown: Boolean = true,
+    /**
+     * The tabs that wear a dot (2026-12-19, [com.jarvis.client.ui.TabDots]);
+     * empty while "Dots on tabs" is off.
+     */
+    val tabDots: Set<String> = emptySet(),
+    /** Thumbs up and down right under the answer (2026-12-19), not only in its menu. */
+    val answerThumbs: Boolean = false,
+    /**
+     * Steps under answers (2026-12-19, net/AnswerSteps.kt): the lines to show
+     * under this answer, already worded and capped. Empty while the setting is
+     * off or no tool was used, and then nothing is drawn.
+     */
+    val answerSteps: List<String> = emptyList(),
+    /** The job card under this answer (net/JobCard.kt); null while off or for a quick answer. */
+    val jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     /**
      * Shrink the face to its smallest when the first approval arrives or one
      * is opened from a notification, and give the owner's split back once
@@ -1529,7 +1547,7 @@ fun HomeScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(LocalChrome.current.surface0)
+            .glassPage(LocalChrome.current)
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -2127,6 +2145,9 @@ private fun ConversationList(
                 // nothing is sent over a link that cannot be confirmed live.
                 canMark = state.link == LinkState.CONNECTED && !state.stale,
                 onMark = actions.onMarkAnswer,
+                answerThumbs = state.answerThumbs,
+                answerSteps = state.answerSteps,
+                jobCard = state.jobCard,
                 onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
                 onNewConversation = actions.onNewConversation,
@@ -2615,6 +2636,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
                             color = if (state.attention.pending > 0) chrome.warnInk else chrome.textMid,
                             onClick = actions.onOpenInbox,
                             modifier = Modifier.weight(1f),
+                            dot = if (tab in state.tabDots) com.jarvis.client.ui.TabDots.spoken(tab) else "",
                         )
                     }
                     com.jarvis.client.ui.NavTabs.LIVE -> {
@@ -2623,6 +2645,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
                             label = "Live",
                             onClick = actions.onOpenLive,
                             modifier = Modifier.weight(1f),
+                            dot = if (tab in state.tabDots) com.jarvis.client.ui.TabDots.spoken(tab) else "",
                         )
                     }
                     com.jarvis.client.ui.NavTabs.REMINDERS -> {
@@ -4173,6 +4196,9 @@ private fun NavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = LocalChrome.current.textMid,
+    // A small dot on the icon while something there waits (TabDots), and what
+    // a screen reader hears about it.
+    dot: String = "",
 ) {
     Column(
         modifier
@@ -4180,10 +4206,23 @@ private fun NavItem(
             .pressable(onClick = onClick)
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
-            .minimumInteractiveComponentSize(),
+            .minimumInteractiveComponentSize()
+            .then(if (dot.isNotEmpty()) Modifier.semantics { stateDescription = dot } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        icon()
+        Box {
+            icon()
+            if (dot.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-2).dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(LocalChrome.current.warnMark),
+                )
+            }
+        }
         Gap(2)
         Text(
             label,
@@ -4230,6 +4269,12 @@ private fun Reply(
     onMenuRequestServed: (Int) -> Unit = {},
     canMark: Boolean = false,
     onMark: (turnId: String, tapped: AnswerMark) -> Unit = { _, _ -> },
+    // Thumbs right under the answer (2026-12-19), when the owner turned them on.
+    answerThumbs: Boolean = false,
+    // Steps under answers (2026-12-19): worded lines, empty for none.
+    answerSteps: List<String> = emptyList(),
+    // The job card (2026-12-19): what the PC is doing for a long answer.
+    jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
@@ -4688,6 +4733,23 @@ private fun Reply(
                 // answer, tap again to take it back, never a change to memory -
                 // and now live in [MessageMenu], behind the chevron on this
                 // answer's own "Atlas" line above, beside Pin message.
+                //
+                // Thumbs (2026-12-19, the owner chose "thumbs on answers" from
+                // the Claude Duet ideas): the SAME two marks, as a small thumbs
+                // up and down under the answer - only when the owner turns
+                // "Thumbs under answers" on in Appearance, so the 2026-10-27
+                // request stands for everyone who leaves it off.
+                if (answerThumbs && !streaming && feedback != null && !feedback.unavailable) {
+                    AnswerThumbs(feedback = feedback, canMark = canMark, onMark = onMark)
+                }
+                // Steps under answers (2026-12-19, net/AnswerSteps.kt): the
+                // tools this answer used, by name, ticked off as they finish.
+                if (jobCard != null) {
+                    JobCardPlate(jobCard)
+                }
+                if (answerSteps.isNotEmpty()) {
+                    AnswerStepsList(answerSteps)
+                }
             }
             // Follow-ups carry the conversation so far, so there has to be a
             // plain way to start again without it. Not while an answer is
@@ -5218,6 +5280,110 @@ private fun MessageMenu(
                 Quiet(MoreMenuWords.CLOSE, color = chrome.textMid, onClick = onDismiss)
             }
         }
+        }
+    }
+}
+
+/**
+ * Thumbs up and down under one finished answer (2026-12-19, off unless the
+ * owner turns on "Thumbs under answers"). They ARE the Right and Wrong marks -
+ * the same [onMark], the same answer id, tap again to take it back - drawn
+ * small. A wrong mark's "why" and correction stay in the answer's menu.
+ */
+/** The job card (2026-12-19, net/JobCard.kt): the PC's own words for a long answer, then Done. */
+@Composable
+private fun JobCardPlate(shown: com.jarvis.client.JarvisRuntime.JobShown) {
+    val chrome = LocalChrome.current
+    val accent = com.jarvis.client.ui.theme.LocalAccent.current
+    val card = shown.card
+    val meta = if (shown.done) com.jarvis.client.net.JobCard.doneLine(card) else card.meta
+    Column(
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .border(1.dp, chrome.hairline, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(card.title, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+        val fraction = card.fraction
+        if (!shown.done && fraction != null) {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(chrome.hairline),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(4.dp)
+                        .background(accent),
+                )
+            }
+        }
+        Text(meta, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+}
+
+/** Steps under answers (2026-12-19): a small checklist of the tools used, by name. */
+@Composable
+private fun AnswerStepsList(lines: List<String>) {
+    val chrome = LocalChrome.current
+    Column(
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            com.jarvis.client.net.AnswerSteps.HEADING,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textLo,
+        )
+        for (line in lines) {
+            Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
+    }
+}
+
+@Composable
+private fun AnswerThumbs(
+    feedback: AnswerFeedback,
+    canMark: Boolean,
+    onMark: (turnId: String, tapped: AnswerMark) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    val enabled = canMark && !feedback.busy
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+        for ((mark, glyph, words) in listOf(
+            Triple(AnswerMark.RIGHT, "👍", "Mark this answer right"),
+            Triple(AnswerMark.WRONG, "👎", "Mark this answer wrong"),
+        )) {
+            val on = feedback.mark == mark
+            Box(
+                Modifier
+                    .clip(LocalRadii.current.chipShape)
+                    .background(if (on) chrome.surface2 else Color.Transparent)
+                    .pressable(enabled = enabled, onClick = { onMark(feedback.turnId, mark) })
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .semantics {
+                        contentDescription = words
+                        stateDescription = if (on) "marked" else "not marked"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(glyph, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (feedback.mark == AnswerMark.WRONG) {
+            Text(
+                "Open the menu to say why.",
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.padding(start = 6.dp),
+            )
         }
     }
 }

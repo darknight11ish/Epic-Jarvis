@@ -24,9 +24,23 @@
       } catch (e) {
         /* private mode, cleared site data - the default theme is correct */
       }
+      /* The glass look (glass-look.js): this computer's own choice, painted
+         before first paint like the theme. Off unless it says "full" or "lite". */
+      try {
+        document.documentElement.setAttribute("data-glass-ground", "");
+        var glassLook = localStorage.getItem("jarvis.glass");
+        if (glassLook === "full" || glassLook === "lite") {
+          document.documentElement.setAttribute("data-glass", glassLook);
+        }
+      } catch (e) {
+        /* private mode, cleared site data - solid panels are correct */
+      }
     </script>
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="needs-you-card.css" />
+    <link rel="stylesheet" href="glass.css" />
+    <script type="module" src="glass-follow.js"></script>
   </head>
   <body>
     <!--
@@ -883,6 +897,77 @@
           <p class="note" id="text-size-note">
             Or press Ctrl and + or − in any Atlas window. Ctrl and 0 goes back
             to 100%.
+          </p>
+        </div>
+
+        <!-- The glass look (2026-12-19, glass-look.js): this computer's own
+             choice, off to start. Buttons like Text size, built by settings.js
+             from GLASS_INFO so the words are glass-look.js's. -->
+        <div class="field">
+          <span class="label" id="glass-label">Glass look</span>
+          <div class="choices" id="glass-look" role="group" aria-labelledby="glass-label"></div>
+          <p class="note" id="glass-note">
+            See-through panels with a light edge, like iOS's glass widgets. Off
+            to start. Or ask Atlas: "turn on the glass look".
+          </p>
+        </div>
+
+        <!-- The floating "Atlas needs you" card (2026-12-19,
+             needs-you-card.js): this computer's own choice, off to start. -->
+        <div class="field">
+          <span class="label" id="needs-you-label">Floating needs-you card</span>
+          <div class="choices" id="needs-you-choice" role="group" aria-labelledby="needs-you-label"></div>
+          <p class="note" id="needs-you-note">
+            A small card in the corner of Settings and the Brain while approval
+            cards wait: a preview you can scroll and step through, and Answer to
+            open one. It never approves anything. Off to start. Or ask Atlas:
+            "turn on the floating card".
+          </p>
+        </div>
+
+        <!-- Thumbs under answers (2026-12-19, answer-thumbs.js). -->
+        <div class="field">
+          <span class="label" id="thumbs-label">Thumbs under answers</span>
+          <div class="choices" id="thumbs-choice" role="group" aria-labelledby="thumbs-label"></div>
+          <p class="note" id="thumbs-note">
+            Shows Right and Wrong under an answer in the Atlas bar as a thumbs up
+            and a thumbs down. Off keeps the words. Or ask Atlas: "turn on thumbs
+            under answers".
+          </p>
+        </div>
+
+        <!-- Job cards under answers (2026-12-19, job-card.js). -->
+        <div class="field">
+          <span class="label" id="job-card-label">Job cards under answers</span>
+          <div class="choices" id="job-card-choice" role="group" aria-labelledby="job-card-label"></div>
+          <p class="note" id="job-card-note">
+            While a long answer is being worked on, a small card under it in the Atlas
+            bar shows what your PC is doing for it, step by step, then "Done" with
+            how long it took. Stop stays the bar's own button. Or ask Atlas: "turn on
+            job cards".
+          </p>
+        </div>
+
+        <!-- The task board (2026-12-19, task-board.js). -->
+        <div class="field">
+          <span class="label" id="board-label">Task board</span>
+          <div class="choices" id="board-choice" role="group" aria-labelledby="board-label"></div>
+          <p class="note" id="board-note">
+            Puts four lanes over Brain, Work, Background jobs: Needs you, Working,
+            Stopped and Done, each with its count. Choose one to see only its jobs.
+            Or ask Atlas: "turn on the task board".
+          </p>
+        </div>
+
+        <!-- Steps under answers (2026-12-19, answer-steps.js). -->
+        <div class="field">
+          <span class="label" id="steps-label">Steps under answers</span>
+          <div class="choices" id="steps-choice" role="group" aria-labelledby="steps-label"></div>
+          <p class="note" id="steps-note">
+            Shows a short checklist of the tools Atlas used under an answer in the
+            Atlas bar, by name only, when it used any. If another window asks
+            Atlas something at the same moment, its steps can show here too. Or
+            ask Atlas: "turn on steps under answers".
           </p>
         </div>
 
