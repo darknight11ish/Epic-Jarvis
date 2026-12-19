@@ -209,8 +209,21 @@ internal fun WakeWordSwitchesCard(
         // counts only, kept here, never sent. Re-read whenever the listener
         // changes state, which is when they change.
         if (onPhone != null) {
-            val statsLine = remember(phone, statsReset) {
-                runCatching { com.jarvis.client.voice.WakeStats.decode(JarvisRuntime.settings.wakeStats).sentence() }.getOrNull()
+            // A minute's tick while listening, so the running session's time
+            // shows as it grows (field test 2026-12-18, finding 14).
+            var minuteTick by remember { mutableIntStateOf(0) }
+            androidx.compose.runtime.LaunchedEffect(phone.on) {
+                while (phone.on) {
+                    kotlinx.coroutines.delay(60_000L)
+                    minuteTick++
+                }
+            }
+            val statsLine = remember(phone, statsReset, minuteTick) {
+                val since = com.jarvis.client.service.WakeWordService.liveSinceMs
+                val liveMs = if (since > 0L) android.os.SystemClock.elapsedRealtime() - since else 0L
+                runCatching {
+                    com.jarvis.client.voice.WakeStats.decode(JarvisRuntime.settings.wakeStats).sentence(liveMs)
+                }.getOrNull()
             }
             if (statsLine != null) {
                 Gap(8)

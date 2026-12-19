@@ -2498,8 +2498,21 @@ class MainActivity : FragmentActivity() {
         // collected, so a send that failed looked exactly like a send that was
         // still thinking — for ever.
         LaunchedEffect(chat) {
+            // The chat error this collector last put on Home. Field test
+            // 2026-12-18, finding 15: "Atlas took too long to answer... restart
+            // Ollama" stayed on Home for a long stretch while the PC answered
+            // later questions fine, because the chat clears its own error when
+            // the next question starts and this collector skipped that null.
+            // Now the null takes that same line back down - only if it is
+            // still the one on Home, never another notice that replaced it.
+            var shownByChat: String? = null
             chat.error.collectLatest {
-                if (it == null) return@collectLatest
+                if (it == null) {
+                    shownByChat?.let { old -> JarvisRuntime.clearNoticeIf(old) }
+                    shownByChat = null
+                    return@collectLatest
+                }
+                shownByChat = it
                 // In plain words, with its fix button and Details, when the
                 // chat put it that way (it always does now); else as it is.
                 val p = chat.problem.value
@@ -4135,7 +4148,24 @@ class MainActivity : FragmentActivity() {
                         onBack = { nav.back() },
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
-                        onOpenCards = { nav.go(Screen.HOME) },
+                        //
+                        // Field test 2026-12-18, finding 7: it used to be only
+                        // `nav.go(Screen.HOME)`, with no card picked and no
+                        // re-read, so over a weak link Home showed the list it
+                        // had before the card was raised - no Approve, no
+                        // Deny. Now it re-reads the cards and scrolls to the
+                        // newest, the same path the activity panel's "Open
+                        // the card" takes; Back still comes back to Live.
+                        onOpenCards = {
+                            nav.go(Screen.HOME)
+                            focusApproval.value = pending.lastOrNull()?.id
+                            scope.launch {
+                                JarvisRuntime.refreshPending()
+                                if (focusApproval.value == null) {
+                                    focusApproval.value = JarvisRuntime.pending.value.lastOrNull()?.id
+                                }
+                            }
+                        },
                         // "Atlas Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
