@@ -60,6 +60,12 @@ require_shipped("jarvis_quick.py", "jarvis_settings_registry.py", "jarvis_asks_f
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_menus as M  # noqa: E402
 import jarvis_asks_first as AF  # noqa: E402
 import jarvis_auto_learn as AL  # noqa: E402
@@ -1856,8 +1862,10 @@ def t_every_setting_reads_back_and_never_guesses():
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.
-        check("seven number settings (Live's timings and switches joined 2026-12-12)",
-              len(R.NUMBER_SETTINGS) == 7,
+        # 2026-12-15: the last fourteen Limits rows joined, so every row of the
+        # Limits table can be changed by asking, 7 -> 21.
+        check("twenty-one number settings (every Limits row by asking, 2026-12-15)",
+              len(R.NUMBER_SETTINGS) == 21,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:
