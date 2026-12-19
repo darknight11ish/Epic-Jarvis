@@ -13712,9 +13712,9 @@ object JarvisRuntime {
         text: String? = null,
     ): com.jarvis.client.net.MessagePins.Result {
         val words = com.jarvis.client.net.MessagePins
-        actionBlocker()?.let { return words.Result(false, it) }
-        if (privateListsHidden) return words.Result(false, words.HIDDEN)
-        val bad = words.Result(false, words.errorSentence("bad_request", null), code = "bad_request")
+        actionBlocker()?.let { return com.jarvis.client.net.MessagePins.Result(false, it) }
+        if (privateListsHidden) return com.jarvis.client.net.MessagePins.Result(false, words.HIDDEN)
+        val bad = com.jarvis.client.net.MessagePins.Result(false, words.errorSentence("bad_request", null), code = "bad_request")
         if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) return bad
         val body = when {
             idx != null -> if (idx < 0) return bad else words.byNumber(chatId, idx, pinned)
@@ -13724,15 +13724,15 @@ object JarvisRuntime {
         return when (val r = api.messagePinPost(body)) {
             is ApiResult.Ok ->
                 if (r.value.first == 501) {
-                    words.Result(false, words.OLD_PC, code = "old_pc")
+                    com.jarvis.client.net.MessagePins.Result(false, words.OLD_PC, code = "old_pc")
                 } else {
                     words.result(r.value.second, pinned)
                 }
             is ApiResult.Failed ->
                 if (r.error == ApiError.NotFound) {
-                    words.Result(false, words.OLD_PC, code = "old_pc")
+                    com.jarvis.client.net.MessagePins.Result(false, words.OLD_PC, code = "old_pc")
                 } else {
-                    words.Result(false, "That message was not pinned. " + describe(r.error))
+                    com.jarvis.client.net.MessagePins.Result(false, "That message was not pinned. " + describe(r.error))
                 }
         }
     }
