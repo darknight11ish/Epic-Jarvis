@@ -44448,6 +44448,9 @@ named choices in chat (`live_cloud_brain`, `live_cloud_voice`,
 free models; a service that answered 429 is skipped until its retry time or
 the owner's next midnight), whether a card is needed, and what leaves the PC
 (the question's own words only). Private words, secrets, Lockdown and a
-tainted conversation always stay here. **Not yet wired:** no Live turn calls
-it, neither app draws the settings, and Gemini's voice relay and the speak-up
-listener are later pull requests. `"wired": false` says so in every answer.
+tainted conversation always stay here. The desktop draws the four groups in
+Settings -> Voice, under Atlas Live (`src-tauri/src/live_cloud.rs`
+get_live_cloud/set_live_cloud, `live-cloud-settings.js`); the phone changes
+them through chat until its own rows land. **Not yet wired:** no Live turn
+calls `plan_turn()`, and Gemini's voice relay and the speak-up listener are
+later pull requests. `"wired": false` says so in every answer.
