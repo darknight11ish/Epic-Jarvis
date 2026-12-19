@@ -202,14 +202,20 @@ check("an answer in another chat is not taken", F.answer("1", conversation="c2",
       and F.status()["open"] == "lights_without_card")
 
 # --- 4. the two hooks --------------------------------------------------------------
-agent_src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-quick_src = (HERE / "jarvis_quick.py").read_text(encoding="utf-8")
-check("the model turn ends with the question (jarvis_agent.run_local_turn)",
-      "_first_use.after_turn(" in agent_src and "tell_owner(_fu_line)" in agent_src)
-check("the fast path takes the owner's answer (jarvis_quick._answer_turn)",
-      "_first_use.answer(text, conversation=conversation, peer=peer," in quick_src)
-check("a waiting question rides on a fast-path reply",
-      "_first_use.announce(now" in quick_src)
+import ast  # noqa: E402
+
+agent_tree = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+turn = next((n for n in ast.walk(agent_tree)
+             if isinstance(n, ast.FunctionDef) and n.name == "run_local_turn"), None)
+calls = [n for n in ast.walk(turn)] if turn is not None else []
+asks = [n for n in calls if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+        and n.func.attr == "after_turn" and isinstance(n.func.value, ast.Name)
+        and n.func.value.id == "_first_use"]
+says = [n for n in calls if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+        and n.func.id == "tell_owner" and n.args and isinstance(n.args[0], ast.Name)
+        and n.args[0].id == "_fu_line"]
+check("the model turn ends with the question (run_local_turn calls after_turn and says it)",
+      len(asks) == 1 and len(says) == 1, (len(asks), len(says)))
 
 import jarvis_quick as Q  # noqa: E402
 
@@ -239,6 +245,12 @@ check("the fast path applies the owner's '2' with the request's own address",
       and CALLS[-1]["peer"] == "100.64.0.2"
       and CALLS[-1]["answers"] == {"lights_without_card": "off"},
       (getattr(res, "reply", None), CALLS))
+F.after_turn(["home_control"], None)
+reset()
+F.note_used(["home_control"], None)
+res = Q.answer_turn(body("what time is it"), peer="127.0.0.1", local="127.0.0.1")
+check("a waiting question rides on a fast-path reply",
+      res is not None and "for the first time" in res.reply, getattr(res, "reply", None))
 F.after_turn(["home_control"], None)
 priv = {"messages": [{"role": "user", "content": "1", "provenance": "typed"}],
         "private": True}
