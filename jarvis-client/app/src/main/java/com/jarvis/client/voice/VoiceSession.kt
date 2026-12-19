@@ -297,6 +297,13 @@ class VoiceSession(
 
     private val recentSpeech = RecentSpeech()
 
+    /**
+     * The last Atlas Live answer's timing line on this phone ([LiveTiming]):
+     * numbers only, null until a Live answer has made a sound (2026-12-19).
+     */
+    private val _liveTiming = MutableStateFlow<String?>(null)
+    val liveTiming: StateFlow<String?> = _liveTiming.asStateFlow()
+
     private val _liveChips = MutableStateFlow<List<String>>(emptyList())
 
     /**
@@ -631,6 +638,9 @@ class VoiceSession(
         /** "Stop" was said: nothing more of this turn's reply is spoken. See [stopSpeaking]. */
         @Volatile var silenced = false
 
+        /** Where this Live answer's seconds went, on this phone (LiveTiming). */
+        @Volatile var timing: LiveTiming? = null
+
         /** Said in Jarvis Live, and what was asked (a second thought joins it: LiveRules.fold). */
         @Volatile var live = false
         @Volatile var question = ""
@@ -810,8 +820,10 @@ class VoiceSession(
         // whatever a screen last read, so a voice changed on the PC still
         // played the old clip (the owner's report, 2026-11-01).
         scope.launch { runCatching { refreshFlow() } }
+        val clipAt = SystemClock.elapsedRealtime()
         val result = api.utterance(wav, JarvisApi.SOURCE_LIVE, waitedMs)
         val heard = (result as? ApiResult.Ok)?.value ?: return null
+        val heardAt = SystemClock.elapsedRealtime()
         if (LiveRules.reply(heard.liveIn()).action != LiveRules.Action.ANSWER) {
             onLive(heard)
             return heard
@@ -826,7 +838,11 @@ class VoiceSession(
             running.join()
         }
         _liveChips.value = emptyList()
-        val turn = Turn().also { it.live = true; it.failSay = heard.liveFailSay }
+        val turn = Turn().also {
+            it.live = true
+            it.failSay = heard.liveFailSay
+            it.timing = LiveTiming(waitedMs = waitedMs, clipAt = clipAt, heardAt = heardAt)
+        }
         current = turn
         _notice.value = null
         _transcript.value = null
@@ -1862,6 +1878,11 @@ class VoiceSession(
 
         try {
             val reply = chat(text, turn.live, { header -> route.set(PrivateAloud.route(header)) }, onStatus) onDelta@{ soFar ->
+                turn.timing?.let { t ->
+                    if (t.wordsAt == null && soFar.isNotEmpty()) {
+                        turn.timing = t.copy(wordsAt = SystemClock.elapsedRealtime())
+                    }
+                }
                 // Jarvis Live: nothing is said while the answer could still
                 // be the side-talk marker ("[not for me]"), never spoken.
                 if (turn.live && LiveRules.couldBeSideTalk(soFar)) return@onDelta
@@ -1943,7 +1964,15 @@ class VoiceSession(
         moment.replyStarted()
         momentJob?.join()
         if (turn.silenced) return
-        if (!turn.sounded && turn.live) onLiveSound()
+        if (!turn.sounded && turn.live) {
+            onLiveSound()
+            turn.timing?.let { t ->
+                val done = t.copy(soundAt = SystemClock.elapsedRealtime())
+                turn.timing = done
+                _liveTiming.value = done.line()
+                Log.i(TIMING_TAG, done.logLine())
+            }
+        }
         turn.sounded = true
         interrupt.replyStarted(SystemClock.elapsedRealtime())
         // Only the answer's own words count as where the owner cut it off -
@@ -2020,6 +2049,8 @@ class VoiceSession(
 
     private companion object {
         const val TAG = "JarvisVoice"
+        /** Live's timing line in the log (`adb logcat -s AtlasLiveTiming`): numbers only. */
+        const val TIMING_TAG = "AtlasLiveTiming"
 
         /** A Live answer with no sound after this says "One moment." (under its own switch). */
         const val LIVE_SLOW_MS = 2500L

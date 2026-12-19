@@ -23521,6 +23521,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if screen_read:
         ran = [SCREEN_TOOL] + ran
     final_answer = "".join(answer)
+    # A one-sentence answer ("93.") ends in a full stop with no space after it,
+    # so the first sentence was never marked and that step dropped out of the
+    # spoken-turn timings (2026-12-19, the field test's unexplained delay): the
+    # end of the answer is the end of its first sentence.
+    if voice.get("mark") is not None and voice["word"] and not voice["sentence"]:
+        try:
+            voice["sentence"] = True
+            voice["mark"].first_sentence()
+        except Exception:
+            pass
     # Not after a spending read: money stays out of every later prompt.
     if _seen_ok and not watch.spending_asked and not watch.crisis:
         try:
