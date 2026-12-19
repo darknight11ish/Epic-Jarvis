@@ -36,7 +36,7 @@ pub(crate) const USED_MISSING: &str =
     "Your PC's Jarvis cannot show which facts these were yet - run apply-patches.ps1 on the PC \
      to update it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The query string for these ids - `ids=12,15` - or an error when there

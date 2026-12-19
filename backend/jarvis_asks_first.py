@@ -1989,7 +1989,7 @@ FIXED = {
     "fixed:screen": ("Look at your screen (\"Look at this\") or watch with you (\"Watch with me\")",
                      SAYS_NO_CARD,
                      "Your own key or words, on this PC only. \"Watch with me\" shows a "
-                     "\"Jarvis is watching\" sign the whole time, pauses on password boxes and on apps "
+                     "\"Atlas is watching\" sign the whole time, pauses on password boxes and on apps "
                      "you exclude, and Stop or \"stop everything\" ends it at once. What it reads "
                      "counts as outside text and is never saved. Taking an app off the \"Never look "
                      "at\" list asks with a card."),

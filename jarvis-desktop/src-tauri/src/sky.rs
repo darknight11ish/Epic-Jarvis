@@ -41,7 +41,7 @@ pub(crate) const SKY_MISSING: &str = "Your PC's Jarvis cannot show the sun, moon
 const STALE: &str =
     "The connection to Jarvis is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
