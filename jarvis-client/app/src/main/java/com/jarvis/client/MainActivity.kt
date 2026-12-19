@@ -2310,6 +2310,11 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.answerThumbs == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(answerThumbs = on))
                 }
+                "task_board" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.taskBoard == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(taskBoard = on))
+                }
                 "answer_steps" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.answerSteps == on) JarvisRuntime.setNotice(already)
@@ -3614,6 +3619,7 @@ class MainActivity : FragmentActivity() {
                             notice = notice,
                             onDismissNotice = { JarvisRuntime.clearNotice() },
                             onRetry = { scope.launch { JarvisRuntime.refreshInbox() } },
+                            board = look.taskBoard,
                         )
                     }
 

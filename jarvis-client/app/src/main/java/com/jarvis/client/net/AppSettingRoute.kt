@@ -39,6 +39,7 @@ object AppSettingRoute {
         "tab_dots" to ON_OFF,
         "answer_thumbs" to ON_OFF,
         "answer_steps" to ON_OFF,
+        "task_board" to ON_OFF,
         "floating_bubble" to ON_OFF,
         // The Overlay's small floating icon, and its size (2026-12-16).
         "floating_icon" to ON_OFF,

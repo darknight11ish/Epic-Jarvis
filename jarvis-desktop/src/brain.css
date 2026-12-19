@@ -4298,3 +4298,9 @@ mark.find-current {
   gap: 8px 16px;
   margin: 6px 0;
 }
+
+/* The task board (task-board.js, 2026-12-19): lanes over Work's jobs. */
+.board-lanes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.board-lane { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text); font-size: var(--text-xs); }
+.board-lane[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.board-lane-needs { color: var(--warn); }

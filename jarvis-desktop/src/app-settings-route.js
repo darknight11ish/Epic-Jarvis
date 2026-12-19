@@ -18,6 +18,7 @@ import { saveGlass } from "./glass-look.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
 import { saveThumbs } from "./answer-thumbs.js";
 import { saveSteps } from "./answer-steps.js";
+import { BOARD_KEY, saveBoard } from "./task-board.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -36,6 +37,7 @@ export const PC_KEYS = Object.freeze({
   // Thumbs under answers (2026-12-19): answer-thumbs.js.
   answer_thumbs: ["on", "off"],
   answer_steps: ["on", "off"],
+  task_board: ["on", "off"],
 });
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
@@ -160,6 +162,15 @@ export async function applyAppSetting(change, deps) {
       case "answer_thumbs": {
         const save = typeof deps.saveThumbs === "function" ? deps.saveThumbs : saveThumbs;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "task_board": {
+        const save = typeof deps.saveBoard === "function" ? deps.saveBoard : saveBoard;
+        if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
+        // Brain's own window repaints its jobs from this.
+        if (typeof globalThis.dispatchEvent === "function" && typeof StorageEvent === "function") {
+          globalThis.dispatchEvent(new StorageEvent("storage", { key: BOARD_KEY }));
+        }
+        return "";
       }
       case "answer_steps": {
         const save = typeof deps.saveSteps === "function" ? deps.saveSteps : saveSteps;
