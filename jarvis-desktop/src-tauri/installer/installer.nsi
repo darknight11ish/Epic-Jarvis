@@ -338,7 +338,8 @@ Function PageLeaveReinstall
 
   ; If migrating from Wix, always uninstall
   ${If} $WixMode = 1
-    ; ATLAS CHANGE BEGIN (2026-12-19, the only change to this copy)
+    ; ATLAS CHANGE BEGIN
+    ; 2026-12-19, the only change to this copy.
     ; An UPDATE never removes an old all-users (MSI) copy of Atlas. Upstream runs
     ; that copy's uninstall line here, which is MsiExec /X with no switches, so
     ; Windows shows "Are you sure you want to uninstall this product?" in the
