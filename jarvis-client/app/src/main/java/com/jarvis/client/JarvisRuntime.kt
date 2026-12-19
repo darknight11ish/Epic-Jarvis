@@ -955,6 +955,16 @@ object JarvisRuntime {
     private val _steps = MutableStateFlow<List<com.jarvis.client.net.Steps.Line>>(emptyList())
     val steps: StateFlow<List<com.jarvis.client.net.Steps.Line>> = _steps.asStateFlow()
 
+    /**
+     * Steps under answers (2026-12-19, [com.jarvis.client.net.AnswerSteps]):
+     * the tool rows of THIS phone's current answer, kept while its own answer
+     * streams (a step carries no turn id), cleared when the next question
+     * starts. In memory only; tool names only.
+     */
+    private val _answerSteps = MutableStateFlow<List<com.jarvis.client.net.AnswerSteps.Row>>(emptyList())
+    val answerSteps: StateFlow<List<com.jarvis.client.net.AnswerSteps.Row>> = _answerSteps.asStateFlow()
+    private var answerStepsJob: Job? = null
+
     /** Mind's Clear on the steps list. Only this phone's copy; nothing is sent. */
     fun clearSteps() {
         _steps.value = emptyList()
@@ -2062,6 +2072,15 @@ object JarvisRuntime {
         // it draws, and nothing else redraws them when it changes, so a change
         // of the look - or of the theme, since High Contrast keeps them solid -
         // redraws all of them once. The first value is what they already show.
+        // Steps under answers: a new question of this phone's starts its
+        // own list; the end of its answer shows anything still running as done.
+        answerStepsJob?.cancel()
+        answerStepsJob = scope.launch {
+            chat.streaming.drop(1).collect { on ->
+                if (on) _answerSteps.value = emptyList()
+                else _answerSteps.update { com.jarvis.client.net.AnswerSteps.finish(it) }
+            }
+        }
         glassWidgetJob?.cancel()
         glassWidgetJob = scope.launch {
             combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
@@ -2854,6 +2873,9 @@ object JarvisRuntime {
                     com.jarvis.client.net.Steps.text(event.data),
                 )
                 _steps.update { com.jarvis.client.net.Steps.append(it, line) }
+                if (::chat.isInitialized && chat.streaming.value) {
+                    _answerSteps.update { com.jarvis.client.net.AnswerSteps.add(it, event.data) }
+                }
                 notePanel(com.jarvis.client.net.ActivityPanel.fromStep(event.data, System.currentTimeMillis()))
             }
             // A serious moment starts or ends (section 38.1): one boolean,

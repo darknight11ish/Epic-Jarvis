@@ -76,6 +76,8 @@ for said, key, value in (
     ("turn off the dots on the tabs", "tab_dots", False),
     ("turn on thumbs under answers", "answer_thumbs", True),
     ("turn the thumbs off", "answer_thumbs", False),
+    ("turn on steps under answers", "answer_steps", True),
+    ("turn off the step checklist", "answer_steps", False),
 ):
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",

@@ -569,6 +569,7 @@ class AppearanceStore(context: Context) {
         put("needs_you_card", l.needsYouCard)
         put("tab_dots", l.tabDots)
         put("answer_thumbs", l.answerThumbs)
+        put("answer_steps", l.answerSteps)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -610,6 +611,7 @@ class AppearanceStore(context: Context) {
             needsYouCard = b("needs_you_card", d.needsYouCard),
             tabDots = b("tab_dots", d.tabDots),
             answerThumbs = b("answer_thumbs", d.answerThumbs),
+            answerSteps = b("answer_steps", d.answerSteps),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -862,6 +864,11 @@ data class Look(
      * menu. Off by default; the marks themselves are unchanged.
      */
     val answerThumbs: Boolean = false,
+    /**
+     * Steps under answers (2026-12-19, net/AnswerSteps.kt): a short
+     * checklist of the tools the answer used, by name. Off by default.
+     */
+    val answerSteps: Boolean = false,
 
     // Behaviour switches -----------------------------------------------------
     /**

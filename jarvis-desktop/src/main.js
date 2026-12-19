@@ -275,6 +275,7 @@ import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
+import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
 import { saveOpenBarShown } from "./hud-window.js";
 import {
   apply as applyMenuVisibility,
@@ -421,6 +422,7 @@ const dom = {
   answerUsedList: $("answer-used-list"),
   answerMemoryNote: $("answer-memory-note"),
   answerSources: $("answer-sources"),
+  answerSteps: $("answer-steps"),
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
   answerCloudOffer: $("answer-cloud-offer"),
@@ -633,6 +635,8 @@ let clipboardDrawer = null;
 const state = {
   /** `idle` | `streaming` | `done` | `error` */
   phase: "idle",
+  /** Steps under answers (answer-steps.js): this answer's tool rows. */
+  answerSteps: [],
   /** This turn was sent by voice, so its reply gets spoken back too - set
    *  right before `send()` from the push-to-talk flow, read once in
    *  `finishStream` and cleared there so a later TYPED turn stays silent. */
@@ -4589,6 +4593,9 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.turnId = null;
   state.turnMark = "none";
   paintAnswerMark();
+  // Steps under answers (answer-steps.js): a new question starts its own list.
+  state.answerSteps = [];
+  paintSteps(dom.answerSteps, [], false);
   // A new question starts with no cloud offer until the route header (if
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
@@ -5012,6 +5019,8 @@ function finishStream(phase, statusText) {
   updateStat();
   paint({ immediate: true });
   paintAnswerMark();
+  state.answerSteps = finishSteps(state.answerSteps);
+  paintSteps(dom.answerSteps, state.answerSteps, stepsOn());
   // "Used 2 memories" on an answer that came back, and whether a temporary
   // one was confirmed (answer-memory.js).
   answerMemory.finish(phase !== "error");
@@ -7142,6 +7151,9 @@ onEvent((frame) => {
     // shows the same words here, not a word of its own.
     if (state.phase === "streaming" && !dom.card.hidden) {
       dom.cardStatusText.textContent = stepText(frame.data);
+      // Steps under answers (answer-steps.js): kept only while this bar's
+      // own answer streams, since a step carries no turn id.
+      state.answerSteps = addStep(state.answerSteps, frame.data);
     }
   }
   // A timer going off, said aloud while "Hey Atlas" listening is on - the

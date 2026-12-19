@@ -473,6 +473,12 @@ data class HomeState(
     /** Thumbs up and down right under the answer (2026-12-19), not only in its menu. */
     val answerThumbs: Boolean = false,
     /**
+     * Steps under answers (2026-12-19, net/AnswerSteps.kt): the lines to show
+     * under this answer, already worded and capped. Empty while the setting is
+     * off or no tool was used, and then nothing is drawn.
+     */
+    val answerSteps: List<String> = emptyList(),
+    /**
      * Shrink the face to its smallest when the first approval arrives or one
      * is opened from a notification, and give the owner's split back once
      * none are waiting. Layout only - it never decides anything.
@@ -2138,6 +2144,7 @@ private fun ConversationList(
                 canMark = state.link == LinkState.CONNECTED && !state.stale,
                 onMark = actions.onMarkAnswer,
                 answerThumbs = state.answerThumbs,
+                answerSteps = state.answerSteps,
                 onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
                 onNewConversation = actions.onNewConversation,
@@ -4261,6 +4268,8 @@ private fun Reply(
     onMark: (turnId: String, tapped: AnswerMark) -> Unit = { _, _ -> },
     // Thumbs right under the answer (2026-12-19), when the owner turned them on.
     answerThumbs: Boolean = false,
+    // Steps under answers (2026-12-19): worded lines, empty for none.
+    answerSteps: List<String> = emptyList(),
     onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
@@ -4727,6 +4736,11 @@ private fun Reply(
                 // request stands for everyone who leaves it off.
                 if (answerThumbs && !streaming && feedback != null && !feedback.unavailable) {
                     AnswerThumbs(feedback = feedback, canMark = canMark, onMark = onMark)
+                }
+                // Steps under answers (2026-12-19, net/AnswerSteps.kt): the
+                // tools this answer used, by name, ticked off as they finish.
+                if (answerSteps.isNotEmpty()) {
+                    AnswerStepsList(answerSteps)
                 }
             }
             // Follow-ups carry the conversation so far, so there has to be a
@@ -5268,6 +5282,26 @@ private fun MessageMenu(
  * the same [onMark], the same answer id, tap again to take it back - drawn
  * small. A wrong mark's "why" and correction stay in the answer's menu.
  */
+/** Steps under answers (2026-12-19): a small checklist of the tools used, by name. */
+@Composable
+private fun AnswerStepsList(lines: List<String>) {
+    val chrome = LocalChrome.current
+    Column(
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            com.jarvis.client.net.AnswerSteps.HEADING,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textLo,
+        )
+        for (line in lines) {
+            Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
+    }
+}
+
 @Composable
 private fun AnswerThumbs(
     feedback: AnswerFeedback,

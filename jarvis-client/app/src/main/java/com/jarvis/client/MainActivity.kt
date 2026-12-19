@@ -1941,6 +1941,7 @@ class MainActivity : FragmentActivity() {
         // drawn, which reserves nothing and changes no layout.
         var waitingLinePx by remember { mutableIntStateOf(0) }
         val pending by JarvisRuntime.pending.collectAsState()
+        val answerStepRows by JarvisRuntime.answerSteps.collectAsState()
         // The floating "Atlas needs you" card (net/NeedsYouCard.kt): the cards
         // the owner closed with its X. Forgotten once they stop waiting, so a
         // card that arrives later always shows.
@@ -2308,6 +2309,11 @@ class MainActivity : FragmentActivity() {
                     val nowLook = appearance.look.value
                     if (nowLook.answerThumbs == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(answerThumbs = on))
+                }
+                "answer_steps" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.answerSteps == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(answerSteps = on))
                 }
                 "needs_you_card" -> {
                     val nowLook = appearance.look.value
@@ -4575,6 +4581,11 @@ class MainActivity : FragmentActivity() {
                                     com.jarvis.client.voice.LiveRules.onHere(pipLiveStatus, "desktop"),
                             ),
                             answerThumbs = look.answerThumbs,
+                            answerSteps = if (look.answerSteps) {
+                                com.jarvis.client.net.AnswerSteps.lines(answerStepRows)
+                            } else {
+                                emptyList()
+                            },
                             makeRoomForApprovals = look.makeRoomForApprovals,
                             shrinkWhileTyping = look.shrinkWhileTyping,
                             followReply = look.followReply,

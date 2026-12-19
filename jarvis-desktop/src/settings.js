@@ -63,6 +63,7 @@ import {
 import { mountCardLink } from "./card-link.js";
 import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
 import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
+import { saveSteps, stepsOn } from "./answer-steps.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
 import {
   describeHeard,
@@ -1097,6 +1098,37 @@ if (thumbsBox) {
 window.addEventListener("storage", paintThumbsRow);
 window.addEventListener("focus", paintThumbsRow);
 paintThumbsRow();
+
+/* Steps under answers (answer-steps.js): Off or On, this computer's own. */
+const stepsBox = $("steps-choice");
+function paintStepsRow() {
+  if (!stepsBox) return;
+  const on = stepsOn();
+  for (const b of stepsBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (stepsBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveSteps(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintStepsRow();
+      announce(`Steps under answers ${label}.`);
+    });
+    stepsBox.append(b);
+  }
+}
+window.addEventListener("storage", paintStepsRow);
+window.addEventListener("focus", paintStepsRow);
+paintStepsRow();
 window.addEventListener("focus", paintGlassRow);
 window.addEventListener("storage", paintGlassRow);
 paintGlassRow();

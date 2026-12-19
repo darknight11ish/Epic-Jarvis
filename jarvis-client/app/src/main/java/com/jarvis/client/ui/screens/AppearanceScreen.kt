@@ -930,6 +930,18 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(answerThumbs = it)) },
                                 )
                             }
+                            // Steps under answers (2026-12-19, net/AnswerSteps.kt).
+                            Setting(
+                                title = com.jarvis.client.net.AnswerSteps.TITLE,
+                                caption = com.jarvis.client.net.AnswerSteps.CAPTION,
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.answerSteps },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(answerSteps = it)) },
+                                )
+                            }
                             // The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt).
                             Setting(
                                 title = "Floating needs-you card",

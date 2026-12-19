@@ -991,6 +991,15 @@ under every answer too; desktop: in the bar). The marks still go to
 `POST /api/feedback/mark` unchanged. Each app keeps its own (`Look.tabDots`,
 `Look.answerThumbs`; desktop localStorage `jarvis.answerThumbs`).
 
+**`answer_steps`** (2026-12-19, both apps): `"on"` or `"off"`. A short checklist of
+the tools an answer used ("✓ Used web_search", "✗ shell not allowed"), folded from
+the `step` events already on the event bus - tool names only, never an argument or a
+result. Shown only when a tool was used. A `step` carries no turn id, so each app
+keeps the steps that arrive while its own answer streams; another app's turn at the
+same moment can mix in. Each app keeps its own (`Look.answerSteps`; desktop
+localStorage `jarvis.answerSteps`); `answer-steps.js` and `net/AnswerSteps.kt` word
+the rows the same.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow

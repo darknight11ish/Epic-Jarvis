@@ -3889,6 +3889,14 @@ APP_SETTINGS: tuple = (
                 "the answer thumbs", "thumbs on answers", "the thumbs on answers",
                 "thumbs up and down", "the thumbs"),
                noun="thumbs under answers"),
+    # Steps under answers (2026-12-19, another of the owner's Duet picks): a
+    # short checklist of the tools an answer used, by name, folded from the
+    # same `step` events both apps already show one at a time.
+    AppSetting("answer_steps", "Steps under answers", (APP_PC, APP_PHONE),
+               ("steps under answers", "the steps under answers", "answer steps",
+                "the answer steps", "steps on answers", "the steps on answers",
+                "the step checklist", "step checklist", "the steps checklist"),
+               noun="steps under answers"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
