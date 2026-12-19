@@ -276,6 +276,9 @@ READ_ONLY_TOOLS = frozenset({
     # with the reads. Their calls are rewritten into the member's own before
     # they run, so a step is still recorded under the member's name.
     "github_pr_read", "read_web", "atlas_abilities",
+    # "picture_look" (2026-12-15): zooms into, finds on or compares the
+    # pictures already in the chat, and changes nothing.
+    "picture_look",
 })
 
 #: The other half of the same classification (audit H4): every tool that can
