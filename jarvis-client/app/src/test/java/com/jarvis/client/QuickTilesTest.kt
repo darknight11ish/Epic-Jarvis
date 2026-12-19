@@ -234,7 +234,7 @@ class QuickTilesTest {
 
     /**
      * The owner's own test of 2026-10-11, on his phone: the Quick Settings
-     * panel offered "Jarvis Live" beside three tiles literally named "Jarvis
+     * panel offered "Atlas Live" beside three tiles literally named "Jarvis
      * tile 1", "Jarvis tile 2" and "Jarvis tile 3". He could not tell what any
      * of them did before adding one, and no test in the repository could fail
      * on it, because "Jarvis tile 1" - a shape and a number - says nothing to

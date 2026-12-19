@@ -11,7 +11,7 @@ package com.jarvis.client
  * route already and simply had no field for it - and Jarvis only admitted it
  * when he asked a question, with the chat error `model_not_running`.
  *
- * IT IS ITS OWN STATE, not "Jarvis isn't connected" ([FaceShellRules.OFFLINE],
+ * IT IS ITS OWN STATE, not "Atlas isn't connected" ([FaceShellRules.OFFLINE],
  * [LinkWords]). The two mean opposite things about the PC: "isn't connected"
  * is this phone unable to reach the PC at all, so nothing on it can be
  * trusted, while this one is the PC answering perfectly and its own model

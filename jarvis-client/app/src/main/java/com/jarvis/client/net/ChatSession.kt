@@ -1312,7 +1312,7 @@ class ChatSession(
         // on `earlier`: a call that finished in the meantime has already
         // added its own pair, and this one goes after it.
         val answer = mine
-        // Jarvis Live's side talk: shown as "(not for Jarvis)", never kept.
+        // Jarvis Live's side talk: shown as "(not for Atlas)", never kept.
         if (live && com.jarvis.client.voice.LiveRules.isSideTalk(answer)) {
             // Only while no newer question has started.
             if (call == null) {

@@ -2607,6 +2607,7 @@ $SHIPPED = @(
     'jarvis_quiz_cloud.py'       # quiz-cloud.patch: ONE card per request (quiz_cloud_grade) listing exactly what leaves the PC, then one message to the cheapest set-up cloud service (jarvis_chatbot_api.py); never for a private quiz or after a crisis answer
     # --- "Read this page out loud" (2026-10-05, readpage.patch) ---
     'jarvis_readpage.py'         # readpage.patch: the model's read_web_page tool - ONE card per address (read_web_page, tier ask, risky: the PC contacts that one site), then ONE plain GET and the words a reader would see, handed back as outside text; never a link on the page, never a second page, no new dependency
+    'jarvis_shared_chat.py'      # shared AI chats: a Gemini, ChatGPT or Claude share link read once through the page reader's own card and GET, its turns shown so Atlas carries on from it (2026-12-15)
     'jarvis_readpages.py'        # the model's read_web_pages tool - up to three addresses behind ONE card (read_web_pages, tier ask, risky), the same guarded fetch as read_web_page; never a link on a page, never a fourth page, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card
@@ -3457,12 +3458,14 @@ $SHIPPED = @(
     'jarvis_workout.py'          # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
     'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     'jarvis_big_ask.py'          # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
+    'jarvis_first_use.py'        # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     'jarvis_pr_worker.py'        # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
+    'jarvis_ai_jobs.py'          # scheduled AI jobs: read-only, the local model, one card for a repeat (2026-12-12)
     'jarvis_bench.py'
 )
 

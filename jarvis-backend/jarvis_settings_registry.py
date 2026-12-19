@@ -5064,6 +5064,39 @@ def set_history_exchanges(value, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+#: The `jarvis_limits` row for the one total cap on remembered text.
+RECALL_LIMIT_KEY = "memory_total_chars"
+
+_RECALL_CHOICES = {
+    "2000": 2000, "two thousand": 2000, "4000": 4000, "four thousand": 4000,
+    "6000": 6000, "six thousand": 6000, "8000": 8000, "eight thousand": 8000,
+    "12000": 12000, "twelve thousand": 12000,
+}
+
+
+def set_recall_total(value, *, peer=None, local=None) -> Outcome:
+    """The most remembered text one question may carry (2026-12-13).
+
+    `jarvis_limits.change({"key": "memory_total_chars", ...})`, the same
+    function both apps' Limits screens POST to. No card either way: memory
+    only ever goes to this PC's own model, and the number only decides how
+    much of it one prompt carries."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the most remembered text in one question")
+    if JL.find(RECALL_LIMIT_KEY) is None:
+        return _missing("the most remembered text in one question")
+    try:
+        code, out = JL.change({"key": RECALL_LIMIT_KEY, "value": int(value)},
+                              peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "The most remembered text in one question could "
+                              f"not be saved ({type(exc).__name__}), so nothing "
+                              "was changed.")
+    return _say(code, out)
+
+
 CHOICE_SETTINGS: tuple = (
     ChoiceSetting(
         "handoff_mode",
@@ -5304,6 +5337,21 @@ CHOICE_SETTINGS: tuple = (
         "how many of a chat's earlier questions, with their answers, go with each "
         "new one (10, 20, 30, 40 or 60; the oldest still drop out when they do "
         "not fit the model)",
+    ),
+    # 2026-12-13: the one total cap on what a turn recalls - the About card,
+    # pinned facts and found facts together. A jarvis_limits row, like the
+    # chat history above.
+    ChoiceSetting(
+        "memory_total_chars",
+        ("remembered text", "the remembered text",
+         "most remembered text", "the most remembered text",
+         "most remembered text in one question",
+         "the most remembered text in one question",
+         "how much memory atlas uses", "how much memory jarvis uses"),
+        "limits", dict(_RECALL_CHOICES), set_recall_total,
+        "the most remembered text one question carries, in characters: the "
+        "About card, pinned facts and found facts together (2000, 4000, 6000, "
+        "8000 or 12000)",
     ),
 )
 
@@ -5891,6 +5939,10 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
         if key == "chat_history_exchanges":
             import jarvis_limits as JL
             row = JL.find(HISTORY_LIMIT_KEY)
+            return None if row is None else _option_words(setting, int(JL.value_of(row)))
+        if key == "memory_total_chars":
+            import jarvis_limits as JL
+            row = JL.find(RECALL_LIMIT_KEY)
             return None if row is None else _option_words(setting, int(JL.value_of(row)))
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM

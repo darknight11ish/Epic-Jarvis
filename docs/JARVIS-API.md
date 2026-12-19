@@ -24579,11 +24579,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-six of them (`jarvis_limits.LIMITS` holds these
-twenty-four written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-seven of them (`jarvis_limits.LIMITS` holds these
+twenty-seven written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-two rows long. Only the twenty-four are listed here; the eight are built from
+thirty-five rows long. Only the twenty-seven are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24608,6 +24608,7 @@ no-second-copy reason as the numbers below):
 | `study_run_cards` | cards in one study run before "Do 10 more" | neither direction asks | both |
 | `tag_suggest_age` | how long a chat must sit untouched before the overnight tag suggester may read it | neither direction asks | desktop |
 | `chat_history_exchanges` | how many of a chat's earlier questions, with their answers, the PC reads again with each new one - 10, 20, 30, 40 or 60, 30 by default (`[chat].history_exchanges`; also "set earlier questions to 40" in chat or Atlas Live). The oldest still drop out when they do not fit the loaded model's window | neither direction asks - a longer history only costs reading time | both |
+| `memory_total_chars` | the most remembered text one question carries, in characters - the About card's lines, the pinned facts and the searched facts together - 2000, 4000, 6000, 8000 or 12000, 6000 by default (`[memory].recall_total_chars`; also "set remembered text to 4000" in chat or Atlas Live). The card's core lines and the pinned facts always go; searched facts that do not fit, then the card's other lines, are left out of that prompt (`jarvis_memory.within_total`, `jarvis_about_card.chosen_lines`) | neither direction asks - memory only goes to the PC's own model | both |
 | `memory_people` | whether a model reads what the owner saves, looking for people and things | turning it ON | phone |
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
 | `trusted_actions` | how many times one action may run inside one trusted window (`[grants].max_actions`) | a BIGGER number (a bigger cap lets one window do more before it needs a new card) | both |
@@ -36483,6 +36484,32 @@ is generated, so no fixture or catalogue needed regenerating, and
 `docs/ARCHITECTURE.md` §8 carries the one-sided half: the settings receipt has no
 screen in either app, so "say undo in the same chat" is the only way back.
 
+**A CONVERSATION SHARED FROM ANOTHER AI (2026-12-15).** The owner asked: "If I
+were to share links to full conversations with other AI with atlas (like a Gemini
+conversation) could Atlas process it and continue off of it?" A share link from
+Gemini (`gemini.google.com/share/`, `g.co/gemini/share/`), ChatGPT
+(`chatgpt.com/share/`, `chat.openai.com/share/`), Claude (`claude.ai/share/`),
+Copilot (`copilot.microsoft.com/shares/`) or Grok (`grok.com/share/`) is
+recognised by its shape (`jarvis_shared_chat.service_of`, no network) and read
+through the same door as any page: `jarvis_readpage.prepare`, ONE card under
+`read_web_page` (the page reader's own card, with one line on top saying it is a
+shared conversation), and ONE guarded GET (`jarvis_shared_chat.fetch`, the page
+reader's own private-address check, transport, 2 MB cap and non-page refusal).
+The answer is the conversation's turns, read from the markup each service's page
+uses (`data-message-author-role`, `<user-query>`/`<model-response>`, Claude's
+test id and class) - the first question and the newest turns, each cut to 900
+characters and 6,000 in all, with a line saying how many were left out - and
+closes by asking what to do next. Because it is an ordinary chat answer, the
+owner's next message carries the transcript to the model as part of the
+conversation, which is how Atlas carries on from it. Besides the usual read verbs
+and a bare paste, a share link with handing-over words ("continue this Gemini
+chat <link>", "here is my ChatGPT conversation <link>") is a read; "continue"
+next to any other link is not. A share page that only draws its conversation in
+a browser gives no turns: the answer says so and asks for a paste, and its menus
+are never passed off as the conversation. The turn carries the `read_web_page`
+read mark, so the conversation is outside text everywhere that checks. No new
+route, tool, gate action or tier. Tests: `backend/test_shared_chat.py`.
+
 ## 184. What Jarvis knows about itself: the self portrait, opening a place, clearing ONE conversation, a storage self-scan and a refresh (added 2026-11-03)
 
 The owner's ask of 2026-11-03, in his own words: *"Jarvis must be as flexible and
@@ -44426,4 +44453,27 @@ going off, a finished job, "coming up soon", a website that needs you - but
 silently (`setSilent`). It never silences a ringing alarm or a decision waiting for
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
+
+## Add, move and cancel calendar events by chat (2026-12-12)
+
+No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
+
+- **Add:** "add dentist to my calendar Friday at 3", "put lunch with Mom on my calendar Saturday at noon", "schedule a meeting with Sam tomorrow at 2pm", "add a dentist appointment next Wednesday at 10am". Reads a length ("for an hour", "from 2 to 3pm"), a day with no time as all day, "every Monday"/"daily"/"weekly"/"monthly", a place after "at", and "remind me 15 minutes before" (`remind_minutes`). "Dinner at 7" is the evening, "breakfast at 8" the morning. A sentence with no time gets one question back; a time already gone today and an unsupported repeat add nothing.
+- **Move:** "move my dentist to 4pm" keeps the event's day; "move dentist to Thursday" keeps its time; both may be said. The event keeps its length. A name that only a reminder has moves that reminder.
+- **Cancel:** "cancel my dentist appointment", "delete lunch with Mom from my calendar". Never "all"/"every".
+- **One at a time:** several matches in a chat get numbered choices; outside a chat, nothing changes and the answer says so. A repeating event moves or is deleted as a whole series, and the answer says that too.
+- **Which calendar:** Google only when it can be written (the sign-in way, signed in) and `preferred` in `calendar-settings.json` is `google`; with no preference and Google writable, Atlas asks once. Otherwise the Atlas calendar, named in every answer. The calendar switched off: nothing changes and the answer says how to turn it on.
+- **No card**, the calendar's existing ruling. Not in a private chat. **Tests:** `backend/test_calendar_chat.py`. Not field-tested on a real PC or phone.
+
+## Scheduled AI jobs by chat (2026-12-12)
+
+A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, no patch, no new route, no new gate row). It is set up by chat and Atlas Live through `jarvis_quick.py`, and listed, paused, resumed and deleted under Coming up in both apps like every other repeating job (`GET /api/schedule`, `POST /api/schedule/act`). `X-Jarvis-Route` carries `quick: "ai_job_set"`, `"ai_job_list"`, `"ai_job_act"`, `"ai_job_last"` or `"ai_job_refuse"`.
+
+- **Set up:** "every Monday at 8 summarize my week", "recap my week every Friday at 5", "at 9 every Sunday tell me what's coming up next week", "tomorrow at 8 summarize my day", "schedule a job to list my overdue to-dos every weekday at 8". The request must ask for an answer (summarize, recap, review, list, check, give me, tell me, what's...). A time said last must repeat, so "tell me what's on my calendar tomorrow" is still a question now. A bare 1 to 6 is the afternoon. The same job twice is refused.
+- **The card:** a repeating job waits for the scheduler's one `schedule_repeat` card (`repeatable=True`, the same card a repeating briefing or quote raises); after that yes it runs without asking. A one-off needs no card.
+- **What it reads:** plain code gathers the Atlas calendar (a week back and a week ahead), reminders and alarms for the next week, the open to-do list and what was ticked off in the last week. The local model (the learner's model, `jarvis_auto_learn.check_local_model`) gets that text and the request, with no tools, so a job can only write words. A request that needs the weather, the news, email or the web is refused when it is set up, naming the feature that can do it.
+- **The answer:** the time's own `fired` event says `"notify": false`; when the model finishes, a second `schedule` event `{"id", "kind": "ai_job", "state": "fired", "notify": true, "text": answer, "fired_at"}` carries the answer, which both apps already show (the same `text` key a quote uses) and hide behind the lock-screen line while App lock or the hidden lists are on. The newest answer is kept in `ai-job-answers.json` beside the scheduler's files and shown as the job's `note` in Coming up. A job missed while the PC was asleep runs when it wakes and says so at the front. With no model, the owner still gets the plain list and the reason.
+- **Manage by chat:** "what AI jobs do I have", "pause / resume / delete the summarize my week job", "run the summarize job now", "what did the summarize job say". One job at a time; "all" is refused.
+- Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
+- **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
