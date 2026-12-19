@@ -36,7 +36,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
-require_shipped("jarvis_asks_first.py", "jarvis_card_words.py")
+require_shipped("jarvis_asks_first.py", "jarvis_card_words.py",
+                "jarvis_settings_registry.py", "jarvis_setup.py")
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_asks_first as AF  # noqa: E402
 
@@ -336,20 +337,34 @@ def t_lockdown_loosens_and_unblocks_nothing():
 
 def t_every_other_door_writes_the_same_line():
     """The owner's pick of 2026-12-19: one shared setting per action. The
-    chat's change, the setup quiz and the first-use question (jarvis_setup's
-    "asks_first" kind, which jarvis_first_use applies) all go through this
-    module's handle_tier() - read as source, so no second copy can appear."""
-    reg = (HERE / "jarvis_settings_registry.py").read_text(encoding="utf-8")
-    body = reg.split("def set_asks_first(", 1)[1].split("\ndef ", 1)[0]
-    check("the chat's change writes through jarvis_asks_first.handle_tier",
-          "AF.handle_tier(" in body, body[:300])
-    setup = (HERE / "jarvis_setup.py").read_text(encoding="utf-8")
-    check("the setup quiz (and so the first-use question) applies through that same change",
-          "R.set_asks_first(" in setup)
-    m = re.search(r"ASKS_FIRST_ACTIONS = \(([^)]*)\)", setup)
-    asked = set(re.findall(r'"([a-z_]+)"', m.group(1))) if m else set()
+    chat's change (jarvis_settings_registry.set_asks_first) and the setup quiz
+    and first-use question (jarvis_setup's "asks_first" change, which
+    jarvis_first_use applies) all reach this module's handle_tier() - proven by
+    calling them with handle_tier replaced by a spy, so no second copy of the
+    setting can appear unnoticed."""
+    import jarvis_settings_registry as R
+    import jarvis_setup as S
+    seen = []
+    real = AF.handle_tier
+
+    def spy(body, peer=None, local=None):
+        seen.append(dict(body))
+        return 200, {"ok": True, "changed": True, "message": "Done.", "view": {}}
+
+    AF.handle_tier = spy
+    try:
+        R.set_asks_first("calendar_read", True)
+        check("the chat's change writes through handle_tier",
+              seen == [{"action": "calendar_read", "ask": True}], seen)
+        seen.clear()
+        S._apply_change({"kind": "asks_first", "action": "email_read", "ask": False})
+        check("the setup quiz (and so the first-use question) applies through that same call",
+              seen == [{"action": "email_read", "ask": False}], seen)
+    finally:
+        AF.handle_tier = real
     check("every action the quiz can loosen is on the screen's Run-freely list",
-          asked and asked <= set(AF.LOOSE), sorted(asked - set(AF.LOOSE)))
+          set(S.ASKS_FIRST_ACTIONS) <= set(AF.LOOSE),
+          sorted(set(S.ASKS_FIRST_ACTIONS) - set(AF.LOOSE)))
 
 
 # ======================================================== 7. words
