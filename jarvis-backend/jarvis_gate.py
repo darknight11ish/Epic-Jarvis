@@ -4548,3 +4548,33 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Gemini's free Live voice (jarvis_live_gemini.py, 2026-12-19)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the cloud review block above:
+# no patch's hunk claims this region, so no new patch is needed and
+# `unknown-risk-approvable.patch` stays the last patch that writes this file.
+#
+# WHAT THE CARD IS. The owner's pick of 2026-12-19 made Gemini's own Live
+# voice one of Atlas Live's four free cloud routes. Before the relay opens,
+# ONE card says exactly what goes: everything the owner says in this Live
+# session, as sound, to generativelanguage.googleapis.com, until the session
+# ends; that on Google's free tier Google may use it and people may read it;
+# and that memory, email, files, passwords and settings are never sent (the
+# relay opens Gemini with no tools, and a private question is answered on
+# the PC). How often the card comes is the owner's own `approval` setting in
+# jarvis_live_cloud.py: every time, once per Live session, or standing.
+#
+# WHY "no" AND "outbound". Spoken words cannot be unsaid once they reach
+# Google, so the card is a risky approval (Windows Hello on the PC, the
+# phone's own signed approval).
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers this one session - "not now" -
+# and must not write a standing rule against ever offering the voice again.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "live_cloud_voice",  # jarvis_live_gemini.py acts only on this card: a denial answers that one Live session (2026-12-19)
+}
+_RISK.update({
+    "live_cloud_voice": ("no", "outbound", "sends everything you say in this one Live session, as sound, to Google's Gemini Live voice at generativelanguage.googleapis.com until the session ends, where on Google's free tier Google may use it and people may read it; memory, email, files, passwords and your settings are never sent, anything private you ask is answered on this PC instead, and what is said cannot be taken back"),
+})

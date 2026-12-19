@@ -1163,6 +1163,17 @@
        "windows_hello": false
       },
       {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -4390,6 +4401,17 @@
        "windows_hello": false
       },
       {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -7610,6 +7632,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
        "windows_hello": false
       },
       {
@@ -10845,6 +10878,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
        "windows_hello": false
       },
       {
@@ -14084,6 +14128,17 @@
        "windows_hello": false
       },
       {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -17316,6 +17371,17 @@
        "windows_hello": false
       },
       {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -20539,6 +20605,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
        "windows_hello": false
       },
       {
@@ -23770,6 +23847,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
        "windows_hello": false
       },
       {
@@ -27015,6 +27103,17 @@
        "windows_hello": false
       },
       {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -30244,6 +30343,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
        "windows_hello": false
       },
       {
@@ -33486,6 +33596,17 @@
        "windows_hello": false
       },
       {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -36715,6 +36836,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "live_cloud_voice",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "live_cloud_voice",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send what you say in this Live session to Google's Gemini",
        "windows_hello": false
       },
       {

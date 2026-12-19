@@ -870,6 +870,12 @@ SHIPPED = (
     # the one-shot hear() check -> the PC's own /api/chat over loopback ->
     # say() -> 16 kHz PCM frames out (whole-WAV hand-off for now).
     "jarvis_live_turn.py",
+    # Atlas Live's cloud and speak-up options (2026-12-19): the settings, the
+    # card rule, the free-brain service order and what leaves the PC. Routes
+    # installed by jarvis_live.install; Live turns do not call it yet.
+    "jarvis_live_cloud.py",
+    "jarvis_live_gemini.py",
+    "jarvis_live_speak_up.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",
