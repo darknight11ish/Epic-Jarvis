@@ -323,9 +323,19 @@ fun LocalAiScreen(
                                         speech.setEngine(
                                             if (on) choice else com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY,
                                         )
+                                        // Turning Atlas's speech model on is the owner's tap to get
+                                        // its files when they are not here yet (2026-12-19).
+                                        if (on && choice == com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL &&
+                                            !com.jarvis.client.modeldl.SpeechModelDownload.here(context)
+                                        ) {
+                                            com.jarvis.client.modeldl.SpeechModelDownload.download(context)
+                                        }
                                     },
                                 )
                             }
+                        }
+                        if (engine == com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL) {
+                            com.jarvis.client.modeldl.SpeechModelPart()
                         }
                     }
                 }

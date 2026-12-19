@@ -21,6 +21,7 @@ import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
@@ -101,7 +102,8 @@ object ModelDownloadAndroid {
         if (_state.value !is State.Downloading && _state.value != State.Checking) _state.value = State.Idle
     }
 
-    private fun networkProblem(context: Context): String? {
+    /** Why nothing may download right now (no internet, or not on Wi-Fi while that rule is on), or null. */
+    internal fun networkProblem(context: Context): String? {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return ModelDownloadWords.NO_NETWORK
         val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
             ?: return ModelDownloadWords.NO_NETWORK
@@ -199,6 +201,84 @@ object ModelDownloadAndroid {
             } finally {
                 call = null
             }
+        }
+    }
+
+    /** How [fetchPinned] ended. */
+    internal sealed interface Pinned {
+        data object Ok : Pinned
+        data class Refused(val words: String, val mismatch: Boolean = false) : Pinned
+    }
+
+    /**
+     * One fixed file whose size and SHA-256 are known before it starts (Atlas's
+     * speech model, [SpeechModelFiles]), through this same client: https only,
+     * public hosts only, nothing about the owner sent. It is written to
+     * "<name>.part" and given [target]'s name only after every byte arrived and
+     * the fingerprint matched; anything else deletes the half file. [register]
+     * is handed the running request so the caller can cancel it, then null.
+     * Blocking: call it off the main thread.
+     */
+    internal fun fetchPinned(
+        link: String,
+        sha256: String,
+        bytes: Long,
+        target: File,
+        register: (Call?) -> Unit,
+        onProgress: (Long) -> Unit,
+    ): Pinned {
+        val part = File(target.parentFile, target.name + ".part")
+        part.delete()
+        var stream: CheckedStream? = null
+        try {
+            val request = Request.Builder().url(link).get().header("User-Agent", AGENT).build()
+            val running = client.newCall(request)
+            register(running)
+            running.execute().use { response ->
+                if (!response.isSuccessful) return Pinned.Refused(ModelDownloadWords.siteRefused(response.code))
+                val body = response.body ?: return Pinned.Refused(ModelDownloadWords.failed())
+                val told = body.contentLength()
+                if (told > 0L && told != bytes) return Pinned.Refused(SpeechModelWords.WRONG_SIZE)
+                val checked = CheckedStream(body.byteStream(), bytes, sha256)
+                stream = checked
+                part.outputStream().use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    var shown = 0L
+                    while (true) {
+                        val got = checked.read(buffer, 0, buffer.size)
+                        if (got < 0) break
+                        out.write(buffer, 0, got)
+                        if (checked.count - shown >= 256 * 1024) {
+                            shown = checked.count
+                            onProgress(shown)
+                        }
+                    }
+                    out.fd.sync()
+                }
+                onProgress(checked.count)
+                if (checked.count != bytes) {
+                    part.delete()
+                    return Pinned.Refused(SpeechModelWords.WRONG_SIZE)
+                }
+                target.delete()
+                if (!part.renameTo(target)) {
+                    part.delete()
+                    return Pinned.Refused(ModelDownloadWords.failed())
+                }
+                return Pinned.Ok
+            }
+        } catch (failure: Throwable) {
+            part.delete()
+            val checked = stream
+            return when {
+                checked?.mismatch == true -> Pinned.Refused(SpeechModelWords.MISMATCH, mismatch = true)
+                checked?.overCap == true -> Pinned.Refused(SpeechModelWords.WRONG_SIZE)
+                failure.message == ModelDownloadWords.REDIRECT_REFUSED -> Pinned.Refused(ModelDownloadWords.REDIRECT_REFUSED)
+                failure is UnknownHostException -> Pinned.Refused(ModelDownloadWords.NO_NETWORK)
+                else -> Pinned.Refused(ModelDownloadWords.failed())
+            }
+        } finally {
+            register(null)
         }
     }
 

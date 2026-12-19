@@ -486,6 +486,18 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 
+    // ONNX Runtime for a desktop JVM, TEST ONLY, the same 1.22.0 as the phone's
+    // (2026-12-14). MoonshineSpeechTest runs the phone's port of Moonshine's
+    // decoding loop (offline/speech/MoonshineSpeech.kt) for real, on stand-in
+    // models and, when MOONSHINE_DIR names its files, on the real model (the app
+    // downloads those on a tap since 2026-12-19), instead of trusting it until a phone is
+    // in hand. The Android AAR above carries the same ai.onnxruntime classes
+    // but only Android's native library; this jar adds the desktop one. Checked
+    // with both on one classpath (the AAR's classes.jar first) before pushing.
+    // Never in the APK: test dependencies are not packaged. About 139 MB, one
+    // download per cold Gradle cache.
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.22.0")
+
     // The REAL org.json, for the JVM tests. `testOptions.unitTests
     // isReturnDefaultValues = true` (below) makes every method in android.jar's
     // stub return null/0 instead of throwing "not mocked". That is right for a
