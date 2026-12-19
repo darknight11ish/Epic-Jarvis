@@ -522,6 +522,13 @@ def _read_timeline(source):
     return M.switches().get(source) is True
 
 
+def _read_hands_off():
+    """"Hands off, you take over" (2026-12-19). OFF unless the file says true -
+    the module's own default, so this answer cannot disagree with a job."""
+    import jarvis_hands_off as M
+    return M.enabled()
+
+
 def _read_smart(key):
     """One smart-memory switch (2026-12-13, jarvis_smart_memory.py). Read from
     the module itself: a damaged file falls back to the switch's own default,
@@ -757,6 +764,7 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "hands_off_enabled": _read_hands_off,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -4035,6 +4043,9 @@ CARD_ON_LOOSENING = frozenset({
 #: semantic read caught: `set_humor` - "At once either way - it changes wording
 #: only." (registry:910-912).
 CARD_FREE_SWITCHES = frozenset({
+    # "Hands off, you take over" (2026-12-19): at once both ways, no card - ON
+    # only adds a way for the owner to stop a job, OFF puts jobs back as before.
+    "hands_off_enabled",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
     "write_like_me",  # "No card either way" registry:976-979

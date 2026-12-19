@@ -2176,7 +2176,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 19,
+    # 20 on 2026-12-19: Hands off, you take over joined (its switch is the
+    # registry row `hands_off_enabled`; at once both ways, the PC's card).
+    check("there are single-switch Switchable rows to check", len(single) == 20,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2685,7 +2687,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # registry, not chosen.
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
     # the phone) and the chat history row joined, so twenty-one -> twenty-three. Measured, not chosen.
-    check("twenty-three named-choice settings to answer (where Live opens apps, chat history, 2026-12-13)", len(real) == 23, len(real))
+    check("twenty-four named-choice settings to answer (where Live opens apps, chat history, 2026-12-13; hands off after a takeover, 2026-12-19)", len(real) == 24, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:
