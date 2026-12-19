@@ -220,6 +220,9 @@ export const KIND_TAGS = Object.freeze({
   review: "card review",
   // A quote (backend jarvis_quotes.KIND, 2026-11-05).
   quote: "quote",
+  // A scheduled AI job (backend jarvis_ai_jobs.KIND, 2026-12-12): the row's
+  // title is the owner's own request, so the tag only says what it is.
+  ai_job: "AI job",
 });
 
 /** A snoozed copy's tag ends with this ("alarm, snoozed"). */

@@ -412,6 +412,9 @@ object Schedule {
         // Review decks' own daily job (backend jarvis_decks.KIND): named plainly.
         "review" -> "card review"
         QUOTE -> "quote"
+        // A scheduled AI job (backend jarvis_ai_jobs.KIND): the row's title is
+        // the owner's own request, so the tag only says what it is.
+        "ai_job" -> "AI job"
         else -> kind
     }
 

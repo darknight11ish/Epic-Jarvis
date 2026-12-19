@@ -44451,3 +44451,26 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+## Add, move and cancel calendar events by chat (2026-12-12)
+
+No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
+
+- **Add:** "add dentist to my calendar Friday at 3", "put lunch with Mom on my calendar Saturday at noon", "schedule a meeting with Sam tomorrow at 2pm", "add a dentist appointment next Wednesday at 10am". Reads a length ("for an hour", "from 2 to 3pm"), a day with no time as all day, "every Monday"/"daily"/"weekly"/"monthly", a place after "at", and "remind me 15 minutes before" (`remind_minutes`). "Dinner at 7" is the evening, "breakfast at 8" the morning. A sentence with no time gets one question back; a time already gone today and an unsupported repeat add nothing.
+- **Move:** "move my dentist to 4pm" keeps the event's day; "move dentist to Thursday" keeps its time; both may be said. The event keeps its length. A name that only a reminder has moves that reminder.
+- **Cancel:** "cancel my dentist appointment", "delete lunch with Mom from my calendar". Never "all"/"every".
+- **One at a time:** several matches in a chat get numbered choices; outside a chat, nothing changes and the answer says so. A repeating event moves or is deleted as a whole series, and the answer says that too.
+- **Which calendar:** Google only when it can be written (the sign-in way, signed in) and `preferred` in `calendar-settings.json` is `google`; with no preference and Google writable, Atlas asks once. Otherwise the Atlas calendar, named in every answer. The calendar switched off: nothing changes and the answer says how to turn it on.
+- **No card**, the calendar's existing ruling. Not in a private chat. **Tests:** `backend/test_calendar_chat.py`. Not field-tested on a real PC or phone.
+
+## Scheduled AI jobs by chat (2026-12-12)
+
+A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, no patch, no new route, no new gate row). It is set up by chat and Atlas Live through `jarvis_quick.py`, and listed, paused, resumed and deleted under Coming up in both apps like every other repeating job (`GET /api/schedule`, `POST /api/schedule/act`). `X-Jarvis-Route` carries `quick: "ai_job_set"`, `"ai_job_list"`, `"ai_job_act"`, `"ai_job_last"` or `"ai_job_refuse"`.
+
+- **Set up:** "every Monday at 8 summarize my week", "recap my week every Friday at 5", "at 9 every Sunday tell me what's coming up next week", "tomorrow at 8 summarize my day", "schedule a job to list my overdue to-dos every weekday at 8". The request must ask for an answer (summarize, recap, review, list, check, give me, tell me, what's...). A time said last must repeat, so "tell me what's on my calendar tomorrow" is still a question now. A bare 1 to 6 is the afternoon. The same job twice is refused.
+- **The card:** a repeating job waits for the scheduler's one `schedule_repeat` card (`repeatable=True`, the same card a repeating briefing or quote raises); after that yes it runs without asking. A one-off needs no card.
+- **What it reads:** plain code gathers the Atlas calendar (a week back and a week ahead), reminders and alarms for the next week, the open to-do list and what was ticked off in the last week. The local model (the learner's model, `jarvis_auto_learn.check_local_model`) gets that text and the request, with no tools, so a job can only write words. A request that needs the weather, the news, email or the web is refused when it is set up, naming the feature that can do it.
+- **The answer:** the time's own `fired` event says `"notify": false`; when the model finishes, a second `schedule` event `{"id", "kind": "ai_job", "state": "fired", "notify": true, "text": answer, "fired_at"}` carries the answer, which both apps already show (the same `text` key a quote uses) and hide behind the lock-screen line while App lock or the hidden lists are on. The newest answer is kept in `ai-job-answers.json` beside the scheduler's files and shown as the job's `note` in Coming up. A job missed while the PC was asleep runs when it wakes and says so at the front. With no model, the owner still gets the plain list and the reason.
+- **Manage by chat:** "what AI jobs do I have", "pause / resume / delete the summarize my week job", "run the summarize job now", "what did the summarize job say". One job at a time; "all" is refused.
+- Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
+- **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
+
