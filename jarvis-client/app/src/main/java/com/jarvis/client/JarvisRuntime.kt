@@ -11093,7 +11093,7 @@ object JarvisRuntime {
         if (_liveFlash.value.thinking) _liveFlash.value = LiveFlash()
     }
 
-    /** A Live answer that was side talk: "(not for Jarvis)" on the sign for a moment. */
+    /** A Live answer that was side talk: "(not for Atlas)" on the sign for a moment. */
     fun liveSideTalk() {
         _liveFlash.value = LiveFlash(sideTalk = true, until = SystemClock.elapsedRealtime() + LIVE_FLASH_MS)
     }
@@ -11185,7 +11185,7 @@ object JarvisRuntime {
                 }
             }
             com.jarvis.client.voice.LiveRules.Action.REFUSED -> {
-                val why = heard.reason.ifBlank { "Jarvis Live could not start." }
+                val why = heard.reason.ifBlank { "Atlas Live could not start." }
                 liveNotice(why)
                 // Said aloud, in the PC's fixed words (the review's #7).
                 scope.launch { voice.sayLine(why) }

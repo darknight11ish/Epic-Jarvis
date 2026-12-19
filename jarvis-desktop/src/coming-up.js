@@ -142,7 +142,7 @@ export const TELLME_HINT =
   "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
   "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
   "working, Atlas tells you once.";
-export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about happened.";
+export const TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened.";
 /**
  * A "tell me when" that cannot look (2026-09-28): the PC says `"state":
  * "broken"` once (repeats held back for hours, cleared by itself at the next
@@ -150,7 +150,7 @@ export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about 
  * the job's `broken` sentence - or only these words while App lock or "Hide
  * memory lists and chat history" is on. Never rings. Both apps' words.
  */
-export const TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now.";
+export const TELLME_BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now.";
 
 /**
  * "Remind me next time I talk about ..." (backend jarvis_next_time.py,

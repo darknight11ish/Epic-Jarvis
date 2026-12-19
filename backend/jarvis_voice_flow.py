@@ -80,7 +80,7 @@ THE OWNER'S THREE DECISIONS (2026-09-24), in plain words:
 
 3. "ONE MOMENT." If no sound has started about a second after the owner
    finished, the apps may play a short clip: "One moment.", in the voice
-   Jarvis is speaking in now (custom voices too), made once and kept in
+   Atlas is speaking in now (custom voices too), made once and kept in
    memory until the voice changes (moment(), GET /api/voice/moment). The
    apps decide when to play it and must never play it over the reply.
    Since 2026-09-25 both play it when a tool starts during a spoken
