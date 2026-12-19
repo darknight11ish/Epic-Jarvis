@@ -1235,6 +1235,12 @@ PHONE_STATUSES = {"phone-only", "desktop-todo"}
 # When an app starts calling one of these, the check FAILS and says to remove
 # the entry: a backend-only reason that has stopped being true is a lie.
 BACKEND_ONLY = {
+    # Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py).
+    # Backend only on BOTH apps today: chat changes the four settings through the
+    # registry; both apps' Settings rows are the next pull request, and these
+    # rows go when they land.
+    "/api/live/cloud": "2026-12-19's Atlas Live cloud and speak-up settings (jarvis_live_cloud.py): where Live thinks, who hears and answers, how a cloud send is approved, and when Atlas may speak up. Changed by chat today; neither app has a Settings row for it yet - that is the next pull request.",
+    "/api/live/cloud/session-yes": "2026-12-19's \"yes for this Live session\" for a Live cloud send (jarvis_live_cloud.grant_session). No Live turn sends to the cloud yet, so no app has the card button that would call it; it lands with the Live turn wiring.",
     # The older uncarded delete (2026-12-08): the desktop moved to the carded
     # /api/conversations/clear, so no app calls this any more. The route stays
     # for old clients and the backend's own tests (backend/test_chat_log.py).
