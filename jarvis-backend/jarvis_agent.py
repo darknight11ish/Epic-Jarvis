@@ -1358,7 +1358,7 @@ def _prepare_github_merge_pr(args: dict):
 
 
 def _prepare_github_fix_and_push(args: dict):
-    """Plan one fix-and-push stage: prepare, read, write, check or push.
+    """Plan one fix-and-push stage: prepare, conflict, read, write, check or push.
 
     `read` is the wave-16B local read of the prepared copy: it sends nothing to
     GitHub and changes nothing, so it answers directly and raises NO card.
@@ -7551,7 +7551,14 @@ TOOLS: dict = {
         "github_fix_and_push",
         "Fix a failing pull request in an isolated scratch folder on this PC, then "
         "push the fix to its own branch. \"prepare\" copies the pull request there "
-        "and reads the failing checks; \"read\" shows one file (no card - nothing "
+        "and reads the failing checks; for a pull request that CONFLICTS with its "
+        "base, use \"conflict\" instead: it copies the pull request there, merges "
+        "the base into that LOCAL copy without committing, and leaves git's "
+        "conflict markers, listing the conflicted files (nothing is pushed). "
+        "Then \"read\" each conflicted file, resolve it with \"write\" or \"edit\" "
+        "on its own card (keep the intent of BOTH sides, leave no marker lines); "
+        "the merge commit is made when the last conflicted file is resolved. "
+        "\"read\" shows one file (no card - nothing "
         "is sent); \"write\" changes ONE file there and makes ONE commit on its own "
         "card, showing the exact change; \"edit\" does the same without the whole "
         "file - it replaces each `edits` anchor's exact `old_text` with "
@@ -7564,8 +7571,8 @@ TOOLS: dict = {
         "one copy, runs code only inside that copy, and refuses a credential file.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "read", "write", "edit", "check", "push"],
-                      "description": "prepare, read, write, edit, check or push"},
+                      "enum": ["prepare", "conflict", "read", "write", "edit", "check", "push"],
+                      "description": "prepare, conflict, read, write, edit, check or push"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
             "worktree": {"type": "string",
@@ -9762,6 +9769,15 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
             w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
         except (OverflowError, ValueError):
             return {"ok": False, "error": "when_iso is not a real date and time"}
+        # A time already past is a wrong date, not a reminder (2026-12-15: on
+        # Dec 14 Atlas set a reminder for 2026-11-13). Refused with today's
+        # date, so the model can correct it or ask the owner when.
+        _at = getattr(w, "at", None)
+        if isinstance(_at, (int, float)) and _at < now - 60:
+            return {"ok": False, "error": (
+                f"when_iso {when_iso} is already past; today is "
+                f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(now))}. "
+                "Use the right date, or ask the owner when")}
     m = None
     if w is None:
         m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
@@ -9993,6 +10009,22 @@ def _task_control():
         return jarvis_task_control
     except Exception:
         return None
+
+
+def _note_work_task(name, args) -> None:
+    """Name the tool's work on the activity line, just before its announce.
+
+    See jarvis_task_control.tool_task: a short fixed phrase (plus a checked
+    PR/issue number for GitHub tools), so the HUD's "Working now - ..." line
+    and the floating "Atlas is working" box can say what is really being done
+    instead of a generic state word. Fixed phrases only - never chat text,
+    a file name or a URL. Best-effort: never a reason for a tool to fail.
+    """
+    try:
+        import jarvis_task_control as _tc
+        _tc.note_tool_task(name, args)
+    except Exception:
+        pass
 
 
 #: "Stop everything" (jarvis_stop_all.py, the owner's decision of 2026-09-25).
@@ -11343,6 +11375,43 @@ TOOL_TURN_BUDGET_S = float(os.environ.get("JARVIS_TOOL_TURN_BUDGET_S") or 180.0)
 TOOL_BUDGET_ERROR = ("This answer has been working for a while, so no more tools will run "
                      "inside it. Answer with what you already have, and say plainly what "
                      "is still left to do.")
+
+
+#: A pull request fix or a new pull request is ONE job of several steps
+#: (prepare, read, write or edit, check, push or open), each its own call, and
+#: the copy and the check alone can take minutes on a large repository. Under
+#: the plain six rounds and 180 seconds the job stopped half-way (the owner,
+#: 2026-12-14: "Atlas can almost do the important task but drops the ball"), and
+#: the next message had to start the copy again. Once one of these tools runs
+#: in an answer, that answer gets LONG_FLOW_ROUNDS rounds and LONG_FLOW_BUDGET_S
+#: seconds instead. Every step still asks on its own card as before; this only
+#: lets the answer reach the steps it was asked for. Time a person spends on a
+#: card never counts against any budget (2026-12-15).
+LONG_FLOW_TOOLS = frozenset({"github_fix_and_push", "github_open_pr"})
+LONG_FLOW_ROUNDS = 16
+LONG_FLOW_BUDGET_S = float(os.environ.get("JARVIS_LONG_FLOW_BUDGET_S") or 900.0)
+
+
+def _turn_budget_s(watch) -> float:
+    """The tool budget for this answer, in seconds (0: no bound)."""
+    if TOOL_TURN_BUDGET_S <= 0:
+        return 0.0
+    if getattr(watch, "long_flow", False):
+        return max(TOOL_TURN_BUDGET_S, LONG_FLOW_BUDGET_S)
+    return TOOL_TURN_BUDGET_S
+
+
+def _tool_seconds_used(started: float, watch, now: Optional[float] = None) -> float:
+    """Seconds this answer has spent on tools, without a person's card time."""
+    now = time.monotonic() if now is None else now
+    return max(0.0, (now - started) - float(getattr(watch, "card_wait_s", 0.0) or 0.0))
+
+
+def _rounds_cap(max_rounds: int, watch) -> int:
+    """How many tool rounds this answer may use."""
+    if getattr(watch, "long_flow", False):
+        return max(int(max_rounds), LONG_FLOW_ROUNDS)
+    return int(max_rounds)
 
 
 def _turn_budget_refusal(call: dict, convo: list, steps: list, say_step) -> None:
@@ -12726,6 +12795,83 @@ def fit_messages_detailed(messages: list, budget: int) -> tuple:
     return kept, evicted, at
 
 
+#: How many earlier questions a chat re-reads when this PC has no limits table
+#: (an older backend) or the owner's file cannot be read: the
+#: `chat_history_exchanges` row's own default, said again only for that case.
+HISTORY_EXCHANGES_DEFAULT = 30
+
+
+def history_exchanges() -> int:
+    """How many earlier questions, with their answers, go to the model.
+
+    The owner's own number from `jarvis_limits` (`[chat] history_exchanges`,
+    Settings -> Limits, or "set earlier questions to 40" in chat or Atlas
+    Live). The default when that row or the file cannot be read."""
+    try:
+        import jarvis_limits as JL
+        row = JL.find("chat_history_exchanges")
+        if row is not None:
+            return max(1, int(JL.value_of(row)))
+    except Exception:
+        pass
+    return HISTORY_EXCHANGES_DEFAULT
+
+
+def cap_history(messages: list, most: int) -> list:
+    """`messages` with only the newest `most` earlier exchanges kept
+    (`cap_history_detailed`, without the dropped turns)."""
+    return cap_history_detailed(messages, most)[0]
+
+
+def cap_history_detailed(messages: list, most: int) -> tuple:
+    """(kept, dropped): `messages` with only the newest `most` earlier
+    exchanges kept, and the earlier turns that were left out, oldest first.
+
+    The dropped turns are not thrown away: `run_local_turn` hands them to
+    `compact_messages` (`also_folded`), so the digest still carries the
+    owner's rules from them and counts them among the exchanges folded away.
+
+    The apps send up to 60 earlier exchanges; the owner decides how many are
+    read again. An exchange starts at a user message that follows something
+    other than a user message, so a question sent with a share or a clipboard
+    note stays one exchange. Never dropped: any system message, and the newest
+    question with everything after it. Nothing is ever cut mid-message.
+
+    THE START MOVES IN STEPS, NOT ONE A TURN. Ollama reuses what it has already
+    read only up to the first difference, so dropping exactly one exchange a
+    turn would make the model re-read the whole prompt every time. Instead the
+    number dropped is rounded UP to a step of a third of `most`: the kept count
+    then sits between two thirds of `most` and `most`, and the start of the
+    prompt stays put for several turns (the same reason `fit_messages` drops to
+    three quarters of its budget).
+    """
+    msgs = list(messages or [])
+    most = int(most)
+    if most < 1:
+        return msgs, []
+    starts = []
+    prev = ""
+    for i, m in enumerate(msgs):
+        role = _role(m)
+        if role == "system":
+            continue
+        if role == "user" and prev != "user":
+            starts.append(i)
+        prev = role
+    if len(starts) < 2:
+        return msgs, []
+    earlier = len(starts) - 1          # the last start is the newest question
+    if earlier <= most:
+        return msgs, []
+    step = max(1, most // 3)
+    drop = -(-(earlier - most) // step) * step
+    drop = min(drop, earlier)
+    cut = starts[drop]
+    kept = [m for i, m in enumerate(msgs) if i >= cut or _role(m) == "system"]
+    dropped = [m for i, m in enumerate(msgs) if i < cut and _role(m) != "system"]
+    return kept, dropped
+
+
 def fit_messages(messages: list, budget: int) -> list:
     """`messages`, with the oldest earlier turns dropped until they fit in
     `budget` tokens.
@@ -12740,7 +12886,8 @@ def fit_messages(messages: list, budget: int) -> list:
     return fit_messages_detailed(messages, budget)[0]
 
 
-def compact_messages(messages: list, budget: int, *, question: str = "") -> list:
+def compact_messages(messages: list, budget: int, *, question: str = "",
+                     also_folded: list = None) -> list:
     """`fit_messages`, and the exact facts it would otherwise throw away.
 
     Two additions, and only when `fit_messages` really has to drop something:
@@ -12768,8 +12915,17 @@ def compact_messages(messages: list, budget: int, *, question: str = "") -> list
 
     A missing `jarvis_compaction`, or a missing scrubber inside it, leaves
     exactly today's behaviour: the trimmed list, no digest, no recall.
+
+    `also_folded` (2026-12-15): earlier turns already left out before this
+    call - the owner's "earlier questions Atlas re-reads" cap
+    (`cap_history_detailed`). They are older than anything in `messages`, so
+    they go first among the evicted turns, and the digest counts and keeps them
+    exactly as if the fit had dropped them. The cap moves in steps, so this set
+    - and the digest made from it - stays the same for several turns.
     """
+    folded = [m for m in (also_folded or []) if isinstance(m, dict)]
     kept, evicted, _at = fit_messages_detailed(messages, budget)
+    evicted = folded + list(evicted)
     if not evicted:
         return kept
     # An app's own system message is demoted to a labelled USER turn beside the
@@ -12787,6 +12943,7 @@ def compact_messages(messages: list, budget: int, *, question: str = "") -> list
         rest = [m for m in (messages or []) if not any(m is p for p in pinned)]
         pinned_room = sum(estimate_tokens(p) for p in pinned)
         kept, evicted, _at = fit_messages_detailed(rest, max(1, budget - pinned_room))
+        evicted = folded + list(evicted)
         newest = max((i for i, m in enumerate(kept)
                       if isinstance(m, dict) and m.get("role") == "user"),
                      default=len(kept))
@@ -13650,6 +13807,40 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
 _XML_CALL = re.compile(r"<function=([A-Za-z0-9_.:-]{1,64})>(.*?)</function>", re.S)
 _XML_PARAM = re.compile(r"<parameter=([A-Za-z0-9_.-]{1,64})>\s*(.*?)\s*</parameter>", re.S)
 _XML_CALLS_MAX = 4
+#: The same call written as JSON instead (2026-12-15). On Dec 14 Atlas wrote
+#: its `github_fix_and_push` calls into its answer and nothing ran (the owner's
+#: chat, 9:50 AM). A model that skips Ollama's tool format usually writes one of
+#: `{"name": ..., "arguments": {...}}` or `{"name": ..., "parameters": {...}}`,
+#: bare, in a ```json fence or inside <tool_call> tags. Read only as a JSON
+#: object whose "name" is an offered tool; anything else is left as text.
+_JSON_CALL_START = re.compile(r'\{\s*"name"\s*:')
+
+
+def _json_text_calls(text: str, names: set) -> list:
+    """Tool calls written as JSON objects in `text` (see _JSON_CALL_START)."""
+    out = []
+    dec = json.JSONDecoder()
+    for m in _JSON_CALL_START.finditer(text):
+        try:
+            obj, _end = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        name = obj.get("name")
+        args = obj.get("arguments", obj.get("parameters", {}))
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                continue
+        if not isinstance(name, str) or name not in names or not isinstance(args, dict):
+            continue
+        out.append({"id": "", "type": "function",
+                    "function": {"name": name, "arguments": args}})
+        if len(out) >= _XML_CALLS_MAX:
+            break
+    return out
 
 
 def text_tool_calls(text: str, allowed) -> list:
@@ -13661,9 +13852,11 @@ def text_tool_calls(text: str, allowed) -> list:
     touched. The calls then go through the same gate and approval cards as a
     call Ollama had read itself - this only fixes the READING.
     """
-    if not isinstance(text, str) or "<function=" not in text:
+    if not isinstance(text, str):
         return []
     names = set(allowed or ())
+    if "<function=" not in text:
+        return _json_text_calls(text, names) if '"name"' in text else []
     out = []
     for m in _XML_CALL.finditer(text):
         name = m.group(1)
@@ -14115,6 +14308,8 @@ class _TurnWatch:
         self.reasked = False         # a round was asked again (Ollama)
         self.cards = 0               # approval cards this turn (CARDS_PER_TURN)
         self.cards_browser = 0       # ...of which browser_control's own (_card_limit)
+        self.card_wait_s = 0.0       # seconds spent waiting for a person's card
+        self.long_flow = False       # a pull request fix or a new pull request ran
         # What earlier browser_control calls this turn DID on the form's site:
         # words typed, things chosen, clicks - listed on the Submit card so the
         # owner sees every page's words in one place (jarvis_form_review.py).
@@ -15301,6 +15496,16 @@ def looks_multi_step(question) -> bool:
         return True
     return actions >= 1 and _MULTI_LINK_RX.search(text) is not None
 
+#: A spoken sum (2026-12-13): a number - digits or words - then an operator
+#: word, then a number. "what times does it open" has no number before
+#: "times", so it stays out.
+_SPOKEN_NUMBER = (r"(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten|"
+                  r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
+                  r"nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
+                  r"hundred|thousand|million|point\s+\w+)")
+SPOKEN_SUM_HINT = (r"\b" + _SPOKEN_NUMBER + r"\s+(?:times|plus|minus|divided\s+by|multiplied\s+by|"
+                   r"over|to\s+the\s+power\s+of)\s+" + _SPOKEN_NUMBER)
+
 #: What each tool is ABOUT, as regular expressions matched against the owner's
 #: newest question. Written from the tool descriptions and the tool-eval cases,
 #: frozen before the holdout check, and deliberately deterministic: no model,
@@ -15310,10 +15515,17 @@ def looks_multi_step(question) -> bool:
 TOOL_HINTS = {
     "calculator": (r"\bcalculat", r"\barithmetic\b", r"\bpercent", r"\bmaths?\b", r"\btip\b",
                    r"\bdivid", r"\bmultipl", r"\bsum\b", r"\baverage\b", r"\bconvert\b",
-                   r"how much is", r"\d+\s*%"),
+                   r"how much is", r"\d+\s*%",
+                   # SPOKEN sums (2026-12-13, the Atlas Live tool review): speech
+                   # to text writes "eighteen times four point five plus twelve"
+                   # with words, so none of the patterns above saw it. A number,
+                   # in digits or words, next to an operator word is a sum.
+                   SPOKEN_SUM_HINT),
     "memory_search": (r"\bremember", r"\bmemor(y|ies)\b", r"\bmention", r"did i (say|tell)",
                       r"\bfacts?\b", r"\blearn(t|ed)\b", r"\bbirthday\b", r"\bsister\b",
-                      r"\bdog\b", r"\bfavou?rite\b", r"\bpreference\b", r"\bagain\b"),
+                      r"\bdog\b", r"\bfavou?rite\b", r"\bpreference\b", r"\bagain\b",
+                      # Spoken (2026-12-13): "do you know what car I drive?"
+                      r"\bdo\s+you\s+(?:know|recall)\b[\s\S]{0,40}\b(?:i|my|me)\b"),
     "file_read": (r"\bfile\b", r"\.txt\b", r"\bpath\b", r"\bdocument\b", r"\breadme\b",
                   r"\bfolder\b"),
     # The read half of taking over dev work (2026-11-09): one file of code,
@@ -15330,7 +15542,12 @@ TOOL_HINTS = {
     "control_computer": (r"\bclick\b", r"\btype\b", r"\bwindow\b", r"\bnotepad\b",
                          r"\bpaint\b", r"\bbutton\b", r"\bsave\b", r"\bkeyboard\b",
                          r"on-screen"),
-    "control_phone": (r"\bphone\b", r"\bandroid\b", r"\btap\b", r"\bswipe\b",
+    # The open-and-play line (2026-12-13) is the owner's own example for Live:
+    # "open YouTube Music and play The Weeknd" named no phone word, so Live
+    # was shown no phone tool for it.
+    "control_phone": (r"\bopen\b[\s\S]{1,40}\band\s+(?:play|search|find|look\s+up)\b",
+                      r"\bplay\b[\s\S]{1,60}\b(?:on|in)\s+(?:youtube|spotify|my\s+phone)\b",
+                      r"\bphone\b", r"\bandroid\b", r"\btap\b", r"\bswipe\b",
                       r"\bscreenshot\b"),
     # The Android app builder's way in (DEF-068, 2026-11-14). `android` alone is
     # already on control_phone, so the words that narrow this one are the words
@@ -15369,8 +15586,13 @@ TOOL_HINTS = {
                           r"\bfile\b[\s\S]{0,20}\bbug\b", r"\bnew issue\b"),
     "github_rerun_workflow": (r"\bgithub\b", r"\bre-?run\b", r"\bworkflow\b",
                               r"\bci\b", r"\bagain\b"),
-    "github_create_repo": (r"\bgithub\b", r"\brepos?(?:itory|itories)?\b",
-                           r"\bcreate\b", r"\bmake\b", r"\bnew\b", r"\bproject\b"),
+    # NARROWED 2026-12-13 (the Live end-to-end run of every voice tool): bare
+    # "make", "new", "create" and "project" summoned the repository maker to
+    # "make your voice faster", "add bought new tires to today's note" and
+    # "add buy soil to the garden project" - in Live it was the ONLY tool
+    # shown for the first. A new repository is still reached by "github" or
+    # "repo"/"repository", which every way of asking for one says.
+    "github_create_repo": (r"\bgithub\b", r"\brepos?(?:itory|itories)?\b"),
     # The wave-16 GitHub writes and the read-only PR cockpit (2026-11-10):
     # their own words so `tool_diet` can tell them apart. Every one keeps
     # `github`, because that word alone must not summon all ten to every
@@ -15414,13 +15636,20 @@ TOOL_HINTS = {
                            r"\b(?:issue|github)\b.*\b(?:closed?|reopened?)\b"),
     "web_search": (r"\bweb\b", r"\binternet\b", r"\bonline\b", r"\blatest\b", r"\bnews\b",
                    r"\bcurrent\b", r"\bweather\b", r"\bforecast\b", r"\brain\b", r"who is",
-                   r"\bgoogle\b"),
+                   r"\bgoogle\b",
+                   # Spoken (2026-12-13): "look up when the store closes".
+                   r"\blook\s+(?:it\s+|that\s+|this\s+)?up\b",
+                   r"\bsearch\s+for\b"),
     "read_web_page": (r"web ?page", r"\burl\b", r"https?://", r"\blink\b", r"\barticle\b"),
     "read_web_pages": (r"web ?pages", r"look into", r"research", r"\barticles\b"),
-    "calendar_read": (r"\bcalendar\b", r"\bschedule\b", r"\bmeeting\b", r"\bappointment\b",
+    # `meetings?`/`appointments?` (2026-12-13): the plural "any meetings this
+    # afternoon?" matched nothing, so a spoken calendar question got no calendar.
+    "calendar_read": (r"\bcalendar\b", r"\bschedule\b", r"\bmeetings?\b", r"\bappointments?\b",
                       r"\bfree\b", r"\bbusy\b", r"this week", r"\btomorrow\b",
                       r"\bfriday\b", r"\bevents?\b"),
-    "email_check": (r"\bemail\b", r"\bmail\b", r"\binbox\b", r"\bunread\b", r"\bmessages?\b",
+    # 2026-12-13, the Live end-to-end run: "do I have any new emails?" - the
+    # plural - matched no email word, so Live was shown no way to read mail.
+    "email_check": (r"\bemails?\b", r"\bmails?\b", r"\binbox\b", r"\bunread\b", r"\bmessages?\b",
                     r"\brepl(y|ies)\b", r"\breceived\b", r"written back", r"heard back"),
     "send_email": (r"\bemail\s+(?:\w+@|her|him|them|me|the)\b", r"\bsend\b.*\bemail\b",
                    r"\bemail\b.*\bto\b", r"\bmail\s+(?:her|him|them|me)\b", r"thank-you",
@@ -15442,7 +15671,10 @@ TOOL_HINTS = {
     # matched here, because email_check and the notes tools already own that
     # word and this tool SENDS.
     "send_text_message": (r"\btext\b", r"\btexts?\b.*\b(her|him|them|mum|mom|dad|"
-                          r"wife|husband|friend|contact)\b", r"\bsms\b"),
+                          r"wife|husband|friend|contact)\b", r"\bsms\b",
+                          # Spoken (2026-12-13): "send a message to mom saying ..."
+                          r"\bsend\s+(?:a\s+)?message\s+to\b",
+                          r"\bmessage\s+\w+\s+(?:that|saying)\b"),
     # Writing a message in Slack or a phone app (2026-12-10). "slack" is the
     # word the owner uses; a bare "message" is not matched (email and notes
     # own it, and this tool sends).
@@ -15480,6 +15712,9 @@ TOOL_HINTS = {
                             r"\brestrict", r"\bunrestrict", r"\brestriction",
                             r"\bfolder[- ]level\b",
                             r"\bstop jarvis\b",
+                            # Spoken (2026-12-13): "don't ever touch my taxes folder".
+                            r"\b(?:don.?t|do\s+not|never)\s+(?:ever\s+)?(?:touch|open|"
+                            r"read|go\s+(?:in|into))\b",
                             r"\bjarvis (?:may|must|should|can) not\b",
                             r"\blet jarvis\b.*\bagain\b",
                             r"\b(?:is|are) (?:jarvis|you) (?:blocked|restricted|"
@@ -15489,7 +15724,10 @@ TOOL_HINTS = {
                             r"blocked)\b"),
     "my_spending": (r"\bspending\b", r"\bspend\b", r"\bbank\b", r"\bbills?\b", r"\bmoney\b",
                     r"\btransactions?\b", r"\bexpenses?\b"),
-    "retirement_whatif": (r"\bretirement\b", r"\bpension\b", r"\bretire\b", r"what-if"),
+    "retirement_whatif": (r"\bretirement\b", r"\bpension\b", r"\bretire\b", r"what-if",
+                          # Spoken (2026-12-13): "if I save five hundred a month
+                          # from age thirty five, what do I have at sixty five?"
+                          r"\bsave\b[\s\S]{0,40}\ba\s+(?:month|year)\b"),
     "home_read": (r"\bhome\b", r"\blights?\b", r"\blamp\b", r"\bliving room\b",
                   r"\bdoor\b", r"\blocked\b", r"\bthermostat\b",
                   r"\bsensor\b", r"\bgarage\b", r"\bkitchen\b", r"\bhall\b", r"\bstate\b"),
@@ -15497,7 +15735,9 @@ TOOL_HINTS = {
                      r"\bbrightness\b", r"\bunlock\b", r"\block\b",
                      r"\bset\b.*\b(bedroom|light|lamp|brightness)\b"),
     "append_logseq_journal": (r"\blogseq\b", r"\bjournal\b"),
-    "append_obsidian_daily": (r"\bobsidian\b", r"\bdaily note\b"),
+    # 2026-12-13, the Live end-to-end run of every voice tool: "add bought new tires to today's note" was shown no way to add it.
+    "append_obsidian_daily": (r"\btoday'?s note\b", r"\bnote for today\b",
+                              r"\bobsidian\b", r"\bdaily note\b"),
     "create_joplin_note": (r"\bjoplin\b",),
     # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29; the
     # owner's ruling of 21:45 chose THREE). Plain words, so the notes tools
@@ -15519,8 +15759,13 @@ TOOL_HINTS = {
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),
     "todo_add": (r"\bto-?do\b", r"\btask\b", r"\bchecklist\b", r"\badd\b.*\blist\b"),
-    "todo_done": (r"mark done", r"\bcomplete", r"\bfinished\b", r"tick off", r"marked done"),
-    "coming_up": (r"coming up", r"what'?s next", r"my timers", r"my alarms", r"my reminders",
+    "todo_done": (r"mark done", r"\bcomplete", r"\bfinished\b", r"tick off", r"marked done",
+                  # 2026-12-13 (Atlas Live tool review): the spoken "mark buy
+                  # batteries as done" was offered no to-do tool.
+                  r"\bmark\b[\s\S]{1,50}\bas\s+(?:done|complete|finished)\b"),
+    # 2026-12-13, the Live end-to-end run of every voice tool: "what timers do I have?" was shown no tool at all.
+    "coming_up": (r"\b(?:what|which|any)\s+(?:timers|alarms|reminders)\b", r"\b(?:timers|alarms|reminders)\s+(?:do|have)\s+i\b",
+                  r"coming up", r"what'?s next", r"my timers", r"my alarms", r"my reminders",
                   r"to-?do list"),
     # Cancelling a scheduled thing (2026-11-24). Narrow on purpose, like every
     # hint here: "cancel" itself, "never mind" (the way this is said out loud
@@ -15557,7 +15802,9 @@ TOOL_HINTS = {
                       r"\blog\b.*\bgoal\b"),
     "goal_done": (r"\bgoal\b.*\b(?:done|finished|complete|reached)\b",
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
-    "change_setting": (r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
+    "change_setting": (r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
+                       r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
                        r"\bturn\b.*\b(?:on|off)\b"),
     # The standing cloud-escalation switch (2026-11-06): the one chat door to a
     # PRESETS row. "escalat" is the card's own word and "cloud" is the owner's;
@@ -15580,7 +15827,9 @@ TOOL_HINTS = {
     # pulled this settings tool in on "is the" + "on". A feature question ends
     # on the on/off ("is the prompt coach on?"), which is what this asks for;
     # the pronoun forms are separate alternatives and keep matching anywhere.
-    "feature_guide": (r"\bfeatures?\b", r"\bexplain\b", r"prompt coach",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "how does hands-free mode work?" was shown only the calendar.
+    "feature_guide": (r"\bhow does\b[\s\S]{1,40}\bwork\b",
+                      r"\bfeatures?\b", r"\bexplain\b", r"prompt coach",
                       r"what does .* do\b", r"how do i (?:turn|switch|enable|disable)",
                       r"\bis the .{1,40} (?:on|off)(?:\s+right now)?\s*[?.!]?\s*$",
                       r"\bis (?:it|that|this) (?:on|off)\b"),
@@ -15611,7 +15860,9 @@ TOOL_HINTS = {
     # list", "what is on the allow-list". Deliberately narrow: "open YouTube on
     # my phone" is control_phone's job, so each pattern here names the LIST, or
     # the adding/removing of an app rather than the opening of one.
-    "phone_apps": (r"\bphone apps?\b", r"\ballow[- ]?list\b", r"\bwhich apps\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "let Atlas open Spotify on my phone" was shown only phone control, which cannot add an app.
+    "phone_apps": (r"\blet (?:atlas|you|jarvis) open\b",
+                   r"\bphone apps?\b", r"\ballow[- ]?list\b", r"\bwhich apps\b",
                    r"\bapps?\b.*\b(?:add|remove|allow|approve|list)\b",
                    r"\b(?:add|remove|allow|approve)\b.*\bapps?\b"),
     "plugin_list": (r"\bplugins?\b", r"\bdrop[- ]?in\b", r"\bmodules?\b",
@@ -15666,7 +15917,9 @@ TOOL_HINTS = {
     # (2026-11-03, jarvis_self_portrait.py). Written from those tools' own
     # descriptions, so the diet list offers them exactly when the question is
     # about Jarvis itself or an old chat - and never for an unrelated request.
+    # 2026-12-13, the Live end-to-end run of every voice tool: "what are you made of right now?" was shown no tool.
     "self_portrait": (
+        r"\bwhat are you made of\b", r"\bwhat (?:model|models) (?:are you|do you)\b",
         r"\bwhat (?:can|do) you (?:do|have)\b", r"\byour (?:abilities|capabilit)",
         r"\bevery setting\b", r"\bwhat settings\b", r"\bwhat (?:is|are) (?:connected|set up)\b",
         r"\bwhat do you know how to\b", r"\byour (?:plugins?|stores?)\b",
@@ -15685,7 +15938,9 @@ TOOL_HINTS = {
         r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
         r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
         r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
+    # 2026-12-13, the Live end-to-end run of every voice tool: "read me that old chat" showed only the finder, so the chat could be found but not read.
     "conversation_open": (
+        r"\bread me (?:that|the|my) (?:old |older |earlier |last )?(?:chat|conversation)\b",
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         # 2026-12-12, the tool exam's coverage cases: "open my old conversation".
         r"\b(?:open|bring up|pull up) (?:that|the|my|one|an?) "
@@ -15708,7 +15963,9 @@ TOOL_HINTS = {
     "project_create": (r"\bnew project\b", r"\bcreate\b[\s\S]{0,20}\bproject\b",
                        r"\bstart\b[\s\S]{0,20}\bproject\b",
                        r"\bproject\b[\s\S]{0,20}\b(?:called|named)\b"),
-    "project_seed_plan": (r"\bimport\b", r"\bseed\b", r"\bfrom my goals\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "turn my goals into project plans" was shown the repository maker.
+    "project_seed_plan": (r"\bgoals? into (?:project )?plans?\b",
+                          r"\bimport\b", r"\bseed\b", r"\bfrom my goals\b",
                           r"\bmy work list\b", r"\bplan i already have\b",
                           r"\bput my goals\b", r"\bgoal steps?\b"),
     "project_decompose_plan": (r"\bbreak (?:it |that )?down\b", r"\bdecompose\b",
@@ -15717,7 +15974,9 @@ TOOL_HINTS = {
                                # 2026-12-12, the tool exam's coverage cases:
                                # "break the garage project down into steps".
                                r"\bbreak\b[\s\S]{0,30}\bproject\b[\s\S]{0,10}\bdown\b"),
-    "work_item_add": (r"\bwork items?\b", r"\badd\b[\s\S]{0,20}\b(?:step|task|item)\b",
+    # 2026-12-13, the Live end-to-end run of every voice tool: "add buy soil to the garden redesign project" was shown only the repository maker.
+    "work_item_add": (r"\badd\b[\s\S]{1,40}\bto (?:the|my) [\s\S]{0,30}\bproject\b",
+                      r"\bwork items?\b", r"\badd\b[\s\S]{0,20}\b(?:step|task|item)\b",
                       r"\bnew (?:step|task)\b", r"\bto the plan\b"),
     "work_item_update_status": (r"\bstatus\b", r"\bmark\b[\s\S]{0,20}\b(?:done|started)\b",
                                 # 2026-12-12, the tool exam's coverage cases:
@@ -15725,7 +15984,10 @@ TOOL_HINTS = {
                                 r"\bwork items?\b[\s\S]{0,20}\b(?:done|started|finished|"
                                 r"in progress|ready|backlog|cancell?ed)\b",
                                 r"\bstarted\b", r"\bfinished\b", r"\bcancell?ed\b",
-                                r"\bmove it to\b"),
+                                r"\bmove it to\b",
+                                # Spoken (2026-12-13): "move the wake word test to done".
+                                r"\bmove\b[\s\S]{1,50}\bto\s+(?:done|in\s+progress|"
+                                r"ready|backlog|cancell?ed)\b"),
     "work_item_link_dependency": (r"\bblocks?\b", r"\bblocked by\b",
                                   r"\bdepends? on\b", r"\bdependency\b",
                                   r"\blink\b[\s\S]{0,20}\b(?:items?|steps?)\b"),
@@ -16520,7 +16782,7 @@ def _reset_github_mode_grants() -> None:
         _GITHUB_MODE_GRANTS.clear()
 
 
-def _github_fix_write_grant(watch, name: str, action: str):
+def _github_fix_write_grant(watch, name: str, action: str, args=None):
     """The live per-file approval covering THIS call, or None.
 
     Reads, in order: the tool and the action it resolved to (only the fix tool's
@@ -16536,6 +16798,14 @@ def _github_fix_write_grant(watch, name: str, action: str):
     if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
         return None
     if _lockdown_on():
+        return None
+    # A change to a test that already exists is NEVER covered (the owner's
+    # "Only on a card", 2026-12-15): it always raises its own card.
+    try:
+        import jarvis_github
+        if jarvis_github.is_existing_test_write(args):
+            return None
+    except Exception:                                        # noqa: BLE001
         return None
     cid = getattr(watch, "conversation_id", "") if watch is not None else ""
     if not _usable_conversation_id(cid):
@@ -16676,6 +16946,27 @@ def reset_sticky_tools(conversation_id=None) -> None:
         jarvis_tool_router.reset_shown_tools(conversation_id)
     except Exception:                              # noqa: BLE001 - never a failed reset
         pass
+
+
+#: THE GITHUB FIX KIT (2026-12-15). On Dec 14 the owner asked Atlas to fix a
+#: failing pull request. Atlas found the cause, then said "I can't directly edit
+#: code files" and later that it could only propose a merge: the turn's diet
+#: had shown the PR list but not `github_fix_and_push` or `github_merge_pr`,
+#: because "yes, go ahead" names neither. Once any kit tool is shown, the rest
+#: of the kit that this turn ALLOWS is shown with it, added at the end so the
+#: list's earlier bytes stay the same. What a turn allows, and every card, is
+#: unchanged: a tool that is off stays off.
+GITHUB_FIX_KIT = ("github_pr_scan", "github_pr_read", "github_fix_and_push",
+                  "github_merge_pr")
+
+
+def with_github_fix_kit(shown, allowed) -> list:
+    """`shown` plus the rest of GITHUB_FIX_KIT when any kit tool is in it."""
+    shown = list(shown or [])
+    if not any(n in GITHUB_FIX_KIT for n in shown):
+        return shown
+    allowed = set(allowed or ())
+    return shown + [n for n in GITHUB_FIX_KIT if n in allowed and n not in shown]
 
 
 def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY_TOOLS) -> list:
@@ -21102,7 +21393,8 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         except Exception:                          # noqa: BLE001 - never a failed turn
             routed = None
     if mode == "on" and routed is not None:
-        shown = [n for n in routed["tools"] if n != MORE_TOOLS]
+        shown = with_github_fix_kit([n for n in routed["tools"] if n != MORE_TOOLS],
+                                    base + extra_names)
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
         # The router already applied the monotonic union (Decision 5, owner
         # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
@@ -21171,8 +21463,17 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
         # used - a narrower list by another route (2026-11-01).
         cap = MAX_STICKY_TOOLS
-        shown = sticky_tool_union(conversation_id,
-                                  [n for n in offer["shown"] if n != MORE_TOOLS],
+        # The GitHub fix kit counts as this turn's own pick, so it goes in
+        # BEFORE the union, and only into the room the cap leaves: it takes
+        # the place of older carried names, never growing the list past
+        # MAX_STICKY_TOOLS (2026-12-15: added after the union, it pushed four
+        # `within the cap` checks in test_kv_prefix.py to 10 and 11 names).
+        # Only this turn's own pick can bring it in; the tools it added are
+        # then carried like any other, so "yes, go ahead" keeps them on view.
+        own = [n for n in offer["shown"] if n != MORE_TOOLS]
+        kit = [n for n in with_github_fix_kit(own, base + extra_names) if n not in own]
+        chosen = own + kit[:max(0, cap - len(own))]
+        shown = sticky_tool_union(conversation_id, chosen,
                                   base + extra_names, cap=cap)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
         _remember_sticky_tools(conversation_id, shown)
@@ -21319,6 +21620,44 @@ def _counted_turn(fn):
             return fn(*args, **kw)
         finally:
             _turn_ends()
+    return turn
+
+
+def _with_work_source(fn):
+    """Tell the activity line whose turn this is (2026-12-18).
+
+    run_local_turn receives the app's request, which still carries the
+    conversation_id and device the app sent (chat-history.patch's
+    _chat_client_fields_off strips them from the messages the model reads,
+    not from the request). jarvis_events.begin_work remembers them only while
+    a busy state is showing, so the HUD's "Working now - ... - from Android"
+    line and the floating "Atlas is working" box can name the turn's
+    conversation and offer to open it. Best-effort and fully wrapped: an
+    older jarvis_events without these functions, or any error here, changes
+    nothing about the answer.
+    """
+    import functools
+
+    @functools.wraps(fn)
+    def turn(*args, **kw):
+        request = kw.get("request") if isinstance(kw.get("request"), dict) else {}
+        try:
+            import jarvis_events as _ev
+            begin = getattr(_ev, "begin_work", None)
+            if callable(begin):
+                begin(request.get("conversation_id"), request.get("device"))
+        except Exception:
+            pass
+        try:
+            return fn(*args, **kw)
+        finally:
+            try:
+                import jarvis_events as _ev
+                end = getattr(_ev, "end_work", None)
+                if callable(end):
+                    end()
+            except Exception:
+                pass
     return turn
 
 
@@ -21537,7 +21876,44 @@ def warm_after_learning(*, learner: Optional[Callable[[], tuple]] = None,
         return {"state": "failed", "why": type(exc).__name__}
 
 
+#: The stream line that names one receipt this answer made (2026-12-13) -
+#: jarvis_receipts.STREAM_MARK, kept here too so a backend without that module
+#: still imports this one.
+_UNDO_MARK = ": jarvis-undo "
+
+
+def _undo_watch_begin():
+    """Open this answer's receipt bag (jarvis_receipts.watch_begin), or None."""
+    try:
+        import jarvis_receipts
+        return jarvis_receipts.watch_begin()
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def _undo_watch_end(bag) -> None:
+    if bag is None:
+        return
+    try:
+        import jarvis_receipts
+        jarvis_receipts.watch_end(bag)
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+def _undo_offers(bag) -> list:
+    """The ids in the bag that can still be undone now; [] on any trouble."""
+    if not bag:
+        return []
+    try:
+        import jarvis_receipts
+        return list(jarvis_receipts.offers(list(bag)))
+    except Exception:                                      # noqa: BLE001
+        return []
+
+
 @_counted_turn
+@_with_work_source
 def run_local_turn(messages: list, model: str, *, ollama_url: str,
                    stream_out: Callable[[bytes], None],
                    enabled_tools: Optional[set] = None,
@@ -21733,6 +22109,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # own system turns (rules, recalled facts, OUTSIDE_NOTE) are kept.
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
+    # The owner's "earlier questions Atlas re-reads" (2026-12-13): the apps send
+    # up to 60 exchanges, the PC keeps this many, and the fit below still drops
+    # the oldest of those when they do not fit the loaded window.
+    # What the cap leaves out still reaches the digest (compact_messages'
+    # `also_folded`), so a rule the owner said 40 questions ago is not lost.
+    convo, history_folded = cap_history_detailed(convo, history_exchanges())
     _seen_id = (request or {}).get("conversation_id")
     try:
         import jarvis_surface as _surf
@@ -22099,11 +22481,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # is gone whatever the tool list is - so the next question starts the
         # conversation's tool list over from its own diet (reset_sticky_tools;
         # this turn's rounds keep the list they were given).
-        if prefix_compacted(prefix_messages, room) and _usable_conversation_id(conv_id):
+        if ((history_folded or prefix_compacted(prefix_messages, room))
+                and _usable_conversation_id(conv_id)):
             reset_sticky_tools(conv_id)
         sent_messages = dress_messages(
             compact_messages(prefix_messages, room,
-                             question=question_text),
+                             question=question_text, also_folded=history_folded),
             manner=manner, focus=focus_brief, next_time=next_time["note"],
             antislop=_antislop_prompt(question_text, watch.spoken, dash_exempt),
             spoken=watch.spoken, live=watch.live,
@@ -22606,6 +22989,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # faces go neutral before it; an ordinary question ends an earlier
     # crisis answer's moment. Ended in the `finally` below.
     serious_moment("begin" if watch.crisis else "calm")
+    # The Undo button under this answer (2026-12-13): every receipt a tool
+    # records on this thread from here on is this answer's (jarvis_receipts.
+    # watch_begin). Closed in the `finally` below; None without the module.
+    undo_bag = _undo_watch_begin()
     try:
         # Security audit H1: nothing is sent to a "local" model that is not on
         # this PC - the everyday model, or the second card's lane if one was
@@ -22828,8 +23215,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # refused and left no step): the no-call nudge is only for a turn where
         # it never asked for one.
         any_call_made = False
-        for _round in range(max_rounds + 1):
-            final = _round == max_rounds
+        _round = -1
+        while True:
+            _round += 1
+            _cap = _rounds_cap(max_rounds, watch)
+            if _round > _cap:
+                break
+            final = _round == _cap
             if final:
                 convo.append({"role": "system",
                               "content": "Too many tool calls in a row; answer with "
@@ -22861,9 +23253,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             calls = last.tool_calls()
             if not calls and not final and offer["schemas"]:
                 # The model wrote its call as XML text (see text_tool_calls).
+                # Any tool this turn ALLOWS, not only the shown ones: a call
+                # for an allowed tool the diet did not show was dropped, and
+                # Atlas then said nothing ran (2026-12-15). The call still
+                # goes through the same gate and cards (_one_call below).
                 calls = text_tool_calls("".join(last.text), [
                     str(((sc or {}).get("function") or {}).get("name") or "")
-                    for sc in offer["schemas"]])
+                    for sc in offer["schemas"]] + list(names or [])
+                    + list(offer.get("extra") or {}))
             if calls:
                 any_call_made = True
             if final or not calls:
@@ -22933,8 +23330,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # round continues.
                     _identical_call_refusal(call, convo, steps, say_step)
                     continue
-                if (TOOL_TURN_BUDGET_S > 0
-                        and (time.monotonic() - _tools_started) > TOOL_TURN_BUDGET_S):
+                if str(call_fn.get("name") or "") in LONG_FLOW_TOOLS:
+                    watch.long_flow = True
+                _budget = _turn_budget_s(watch)
+                if _budget > 0 and _tool_seconds_used(_tools_started, watch) > _budget:
                     # A turn-level bound: the rounds have a ceiling and every
                     # tool has its own timeout, but nothing bounded the ANSWER
                     # as a whole. Past the budget no further tool runs and the
@@ -23154,7 +23553,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 announce(dropped)
             except Exception:
                 pass
+        # The receipts this answer made that can still be put back, ids only:
+        # one `: jarvis-undo <id>` line each before the end (an SSE comment,
+        # skipped by an app that does not know it), or `jarvis_undo` in a
+        # whole body. The apps draw an Undo button for each (2026-12-13).
+        undo_ids = _undo_offers(undo_bag)
         if out.sse:
+            for _rid in undo_ids:
+                out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
                 out.send(_sse("[DONE]"))
@@ -23168,6 +23574,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if undo_ids:
+                body_out["jarvis_undo"] = undo_ids             # POST /api/receipts/<id>/undo
             out.send(json.dumps(body_out, ensure_ascii=False,
                                 separators=(",", ":")).encode("utf-8") + b"\n")
     except ClientGone:
@@ -23190,6 +23598,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         else:
             fail(str(exc))
     finally:
+        _undo_watch_end(undo_bag)
         if sa is not None:
             try:
                 sa.end_turn()
@@ -25376,6 +25785,44 @@ def _github_repo_call(call: dict, every: dict, watch) -> dict:
     return fixed
 
 
+#: The tools that act on the PC's own screen (2026-12-12, the owner's ruling
+#: "Both your picks"): clicking in a Windows program, and driving a browser on
+#: the PC. Asked from the phone, they still run on the PC - but Atlas says so
+#: FIRST, in the answer itself and on the approval card, because "my screen"
+#: from the phone is the phone's screen (jarvis_surface's own rule line).
+PC_SCREEN_TOOLS = frozenset({"control_computer", "browser_control"})
+
+#: The line said first in the answer, once per turn, before the card.
+ON_PC_FROM_PHONE_LINE = "You asked from the phone, so this happens on your PC, not on the phone."
+
+#: What the approval card's own words start with in that case.
+ON_PC_CARD_PREFIX = "On your PC (asked from the phone): "
+
+
+def _on_pc_from_phone(name: str) -> bool:
+    """Is this a PC-screen tool asked for from the phone? Never raises."""
+    return name in PC_SCREEN_TOOLS and _surface_now() == "phone"
+
+
+def _on_pc_card(text):
+    """The card's words with the PC named first. Unchanged when already so."""
+    if isinstance(text, str) and not text.startswith(ON_PC_CARD_PREFIX):
+        return ON_PC_CARD_PREFIX + text
+    return text
+
+
+def _say_on_pc_first(watch, tell_owner) -> None:
+    """Put ON_PC_FROM_PHONE_LINE in the answer, once per turn, BEFORE the card
+    is raised or the tool runs - so the owner reads where it will happen first.
+    Called only when `_on_pc_from_phone(name)` is true."""
+    if "(on the PC)" not in watch.told and tell_owner is not None:
+        watch.told.add("(on the PC)")
+        try:
+            tell_owner(ON_PC_FROM_PHONE_LINE)
+        except Exception:                    # noqa: BLE001 - a line is a courtesy
+            pass
+
+
 def _one_call(call: dict, names: list, convo: list, steps: list, checker,
               announce, out: "_Out", say_step, *, watch: Optional[_TurnWatch] = None,
               tell_owner: Optional[Callable[[str], None]] = None,
@@ -26188,13 +26635,19 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         plan_text = f"{plan_text}\n\n{sandbox_why}"
     if shaped:
         plan_text = f"{plan_text}\n\nWhat shaped this request:\n{shaped}"
+    # Asked from the phone, a PC-screen tool names the PC first on its card
+    # (2026-12-12, the owner's ruling). Before the length check, so the card is
+    # never cut short by it.
+    on_pc = _on_pc_from_phone(name)
+    if on_pc:
+        plan_text = _on_pc_card(plan_text)
     # THE CONVERSATION GRANT FOR THE FIX LOOP'S FILE WRITE (2026-11-25). Read
     # BEFORE the two card checks below on purpose: a covered write raises no
     # card, so neither a card-shaped length limit nor the per-answer card limit
     # may refuse it. None for every other tool, for every other stage of this
     # one, when Lockdown is on, when the mode is off, and when this chat has no
     # live approval - see _github_fix_write_grant.
-    github_fix_grant = _github_fix_write_grant(watch, name, action_name)
+    github_fix_grant = _github_fix_write_grant(watch, name, action_name, args)
     if (pre_approved is None and github_fix_grant is None
             and _card_would_be_cut(name, action_name, plan_text)):
         # Refused BEFORE a card is raised - see _card_would_be_cut.
@@ -26227,6 +26680,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             watch.told.add("(card limit)")
             tell_owner(CARD_LIMIT_LINE.format(n=_card_limit(watch, name)))
         return
+    if on_pc:
+        # ... and says so in the answer itself, before the card or the run.
+        _say_on_pc_first(watch, tell_owner)
     def _card_words():
         """The card's own words: (detail, prompt). One place, so the card a
         person approves and the replay's check (above) are built the same way.
@@ -26241,6 +26697,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                  else _gate_prompt(name, args))
         if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
             words = plan_text
+        if on_pc:
+            words = _on_pc_card(words)
         return _card_detail(name, plan_text, state), words
 
     card_fp = ""                         # set only when a card's words exist
@@ -26294,7 +26752,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # Kept with the step if the app goes away before it runs, so a replay
         # can prove it is still these exact words (2026-12-13).
         card_fp = _card_fingerprint(action_name, detail, prompt)
-        verdict = checker(action_name, detail, prompt)
+        _card_asked = time.monotonic()
+        try:
+            verdict = checker(action_name, detail, prompt)
+        finally:
+            # A person's time on the card is not Atlas's work: it is kept out
+            # of the turn's tool budget (_tool_seconds_used, 2026-12-15).
+            if watch is not None:
+                watch.card_wait_s = (getattr(watch, "card_wait_s", 0.0)
+                                     + max(0.0, time.monotonic() - _card_asked))
         out.card_answered(verdict)
         out.set_status("thinking")
         if _a_card_was_shown(verdict):
@@ -26411,6 +26877,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     else:
         say_step("tool_started", name)
         out.set_status("working")
+        _note_work_task(name, args)
         if announce:
             announce(f"Using {name}...")
         kwargs = {"announce": announce} if tool.needs_announce else {}
@@ -26737,6 +27204,7 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     steps.append(step)
     say_step("tool_started", name)
     out.set_status("working")
+    _note_work_task(name, args)
     if announce:
         try:
             announce(f"Using {name}...")

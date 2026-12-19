@@ -108,7 +108,7 @@ pub(crate) fn answer(status: u16, body: &str) -> Result<serde_json::Value, Strin
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|value| value.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if missing(status, body) {
         return Err(UPDATE_WORDS.to_string());

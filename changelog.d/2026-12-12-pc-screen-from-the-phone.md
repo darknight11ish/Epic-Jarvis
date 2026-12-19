@@ -1,0 +1,1 @@
+- **Asked from the phone, a PC screen action says it is the PC's first.** When you ask from the phone for something that clicks in a program or drives a browser on your PC, Atlas still does it on the PC, but first says so in the answer, and the approval card starts with "On your PC (asked from the phone)". From the desktop nothing changes.
