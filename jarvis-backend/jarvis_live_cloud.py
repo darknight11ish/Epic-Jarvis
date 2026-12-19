@@ -510,11 +510,20 @@ def plan_turn(question, *, session="", tainted: bool = False,
     return out
 
 
+#: The cloud-settings-by-kind module (jarvis_cloud_kinds, PR #2199), handed
+#: in by the Live turn wiring; None until then.
+PAID_KINDS = None
+
+
 def _paid_rule(question: str, session) -> dict:
     """The hard-question route of `jarvis_cloud_kinds` (PR #2199), or why not."""
-    try:
-        import jarvis_cloud_kinds as CK                         # noqa: PLC0415
-    except Exception:                                           # noqa: BLE001
+    # jarvis_cloud_kinds arrives with PR #2199, which is not merged yet, and
+    # backend/test_shipped_modules.py rightly refuses an import of a module
+    # this tree does not ship. So it is HANDED IN (`PAID_KINDS`) by the Live
+    # turn wiring once #2199 is in; until then this route says plainly that
+    # it is not on this PC.
+    CK = PAID_KINDS
+    if CK is None:
         return {"ok": False, "why": "the paid hard-question route needs the cloud "
                                     "settings by kind, which are not on this PC yet"}
     try:
