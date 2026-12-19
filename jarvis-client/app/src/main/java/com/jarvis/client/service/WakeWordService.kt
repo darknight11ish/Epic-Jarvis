@@ -153,6 +153,7 @@ class WakeWordService : Service() {
         if (loop == null && _state.value !is WakeListen.Failed) {
             running = true
             sessionStartMs = SystemClock.elapsedRealtime()
+            liveSinceMs = sessionStartMs
             sessionStartPct = batteryPct()
             sessionCharged = isCharging()
             _state.value = WakeListen.Starting
@@ -203,6 +204,7 @@ class WakeWordService : Service() {
         if (sessionStartMs == 0L) return
         val ms = SystemClock.elapsedRealtime() - sessionStartMs
         sessionStartMs = 0L
+        liveSinceMs = 0L
         val charged = sessionCharged || isCharging()
         val start = sessionStartPct
         val end = batteryPct()
@@ -1138,6 +1140,16 @@ class WakeWordService : Service() {
         private const val BUBBLE_SHORTCUT_ID = "jarvis_bubble_conversation"
 
         private val _state = MutableStateFlow<WakeListen>(WakeListen.Off)
+
+        /**
+         * When the listening session now running began (`elapsedRealtime`), or
+         * 0 while none is. The counters only add a session when it ends, so
+         * the Voice plate adds this one's time on top (field test 2026-12-18,
+         * finding 14: "Switched on for 0 min" while it had been on 39 min).
+         */
+        @Volatile
+        var liveSinceMs: Long = 0L
+            private set
 
         /** What this phone's listener is doing. The Checks screen reads it. */
         val state: StateFlow<WakeListen> = _state.asStateFlow()
