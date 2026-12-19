@@ -35,6 +35,12 @@ object AppSettingRoute {
         "glass" to listOf("off", "full", "lite"),
         // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
         "needs_you_card" to ON_OFF,
+        // Dots on the tabs row, and thumbs under every answer (2026-12-19).
+        "tab_dots" to ON_OFF,
+        "answer_thumbs" to ON_OFF,
+        "answer_steps" to ON_OFF,
+        "task_board" to ON_OFF,
+        "job_card" to ON_OFF,
         "floating_bubble" to ON_OFF,
         // The Overlay's small floating icon, and its size (2026-12-16).
         "floating_icon" to ON_OFF,

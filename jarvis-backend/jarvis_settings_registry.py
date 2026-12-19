@@ -3876,6 +3876,41 @@ APP_SETTINGS: tuple = (
                 "the preview card", "preview card", "the mini preview", "mini preview",
                 "the mini preview card", "mini preview card"),
                noun="the floating needs-you card"),
+    # Two of the Claude Duet ideas the owner chose (2026-12-19, "All of the
+    # above"). Dots on the phone's tabs row (TabDots.kt) - the PC app has no
+    # tabs row. Thumbs under answers: the existing Right/Wrong marks drawn as
+    # thumbs (phone: under every answer; PC app: the bar's marks as thumbs).
+    AppSetting("tab_dots", "Dots on tabs", (APP_PHONE,),
+               ("tab dots", "the tab dots", "dots on tabs", "dots on the tabs",
+                "the dots on the tabs", "tab badges", "the tab badges"),
+               noun="dots on the tabs"),
+    AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
+               ("thumbs under answers", "the thumbs under answers", "answer thumbs",
+                "the answer thumbs", "thumbs on answers", "the thumbs on answers",
+                "thumbs up and down", "the thumbs"),
+               noun="thumbs under answers"),
+    # Steps under answers (2026-12-19, another of the owner's Duet picks): a
+    # short checklist of the tools an answer used, by name, folded from the
+    # same `step` events both apps already show one at a time.
+    AppSetting("answer_steps", "Steps under answers", (APP_PC, APP_PHONE),
+               ("steps under answers", "the steps under answers", "answer steps",
+                "the answer steps", "steps on answers", "the steps on answers",
+                "the step checklist", "step checklist", "the steps checklist"),
+               noun="steps under answers"),
+    # The task board (2026-12-19, another Duet pick): lanes with counts over
+    # the background jobs - Needs you, Working, Stopped, Done. A view only.
+    AppSetting("task_board", "Task board", (APP_PC, APP_PHONE),
+               ("the task board", "task board", "the job board", "job board",
+                "the jobs board", "jobs board", "the board view", "board view",
+                "the kanban board", "kanban board", "kanban"),
+               noun="the task board"),
+    # Job cards under answers (2026-12-19, another Duet pick): what the PC is
+    # doing for a long answer, from `GET /api/task`'s own `answer` item.
+    AppSetting("job_card", "Job cards under answers", (APP_PC, APP_PHONE),
+               ("job cards", "the job cards", "job cards under answers",
+                "the job cards under answers", "job card", "the job card",
+                "progress cards", "the progress cards", "work cards", "the work cards"),
+               noun="job cards under answers"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),

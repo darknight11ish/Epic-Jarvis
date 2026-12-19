@@ -3081,6 +3081,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Dots on tabs are the phone's** (2026-12-19, one of the Claude Duet ideas
+  the owner chose). They mark Home's tabs row (`TabDots.kt`), and the desktop
+  has no tabs row to mark: its waiting cards already show in the bar, the HUD,
+  the "Open the card" line and, when on, the floating needs-you card. The
+  chat setting `tab_dots` is the phone app's only; asked on the PC it says so.
+  No route, so `tools/check_parity.py` has nothing new.
+
 - **The desktop's "Working now" strip and its Open conversation buttons are
   desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
   conversation it is"). The server's `activity` event and SSE `hello` snapshot
