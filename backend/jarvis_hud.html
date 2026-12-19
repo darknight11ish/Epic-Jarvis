@@ -7966,7 +7966,9 @@ function followWaitingNote(route, bubble, message, pollMs = 2000, giveUpMs = 200
 /** Called once per FINISHED answer, with that answer's own route. */
 function offerSpeakButton(bubble, text, route){
   if(!bubble) return;
-  ANSWER_SAID.set(bubble, { text: text || "", route: route || {} });
+  // The chat it was said in, too: "Pin message" in the answer's menu names
+  // that chat even after New chat has moved this window on.
+  ANSWER_SAID.set(bubble, { text: text || "", route: route || {}, conversationId: S.conversationId });
   paintSpeakButton(bubble);
 }
 
@@ -7982,6 +7984,16 @@ function offerSpeakButton(bubble, text, route){
  *  owner picked this one answer, one tap, and the speaker icons already work
  *  that way - the switch stops AUTOMATIC speech, never the owner's own tap.
  */
+/** "Pin message" in an answer's menu (hud_bootstrap.js; JARVIS-API.md
+ *  section 18.8): the chat this answer was said in and its own words, as the
+ *  PC kept them - not the drawn text, whose markdown is gone. Null for an
+ *  answer this page did not finish. */
+window.__jarvisAnswerPinTarget = function(bubble){
+  const said = bubble ? ANSWER_SAID.get(bubble) : null;
+  if(!said || !String(said.text || "").trim() || !said.conversationId) return null;
+  return { id: String(said.conversationId), text: String(said.text) };
+};
+
 window.__jarvisReadAnswer = function(bubble){
   const said = bubble ? ANSWER_SAID.get(bubble) : null;
   if(!said || !String(said.text || "").trim()){

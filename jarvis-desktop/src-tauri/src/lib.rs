@@ -1228,6 +1228,11 @@ pub fn run() {
             // own POST is still refused by hud_bootstrap.js, and nothing here
             // raises a card or loosens a rule. HUD window only.
             brain::history::hud_history_act,
+            // Pinned messages (the owner's ask of 2026-12-15; JARVIS-API
+            // section 18.8): the HUD's answer menu pins or unpins THE ANSWER
+            // ON SCREEN, by its words. No card; hidden lists and a stale link
+            // refuse it, like hud_history_act. HUD window only.
+            brain::history::hud_message_pin,
             // The HUD History sidebar's Export (2026-11-15, the owner: "i
             // also want an export and copy button on the sub menu of each
             // individual chat"). The transcript is the page's own read, so
@@ -1445,6 +1450,10 @@ pub fn run() {
             brain::history::brain_history_tags_edit,
             brain::history::brain_history_tag,
             brain::history::brain_history_mark,
+            // Pinned messages (2026-12-15, section 18.8): the one list of
+            // every pin, and pin/unpin ONE message. Brain only.
+            brain::history::brain_message_pins,
+            brain::history::brain_message_pin,
             brain::history::brain_history_tag_suggest,
             brain::history::brain_history_fork,
             brain::history::brain_continue_chat,

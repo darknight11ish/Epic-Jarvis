@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-hud-message-pin"
+description = "Enables the hud_message_pin command without any pre-configured scope."
+commands.allow = ["hud_message_pin"]
+
+[[permission]]
+identifier = "deny-hud-message-pin"
+description = "Denies the hud_message_pin command without any pre-configured scope."
+commands.deny = ["hud_message_pin"]

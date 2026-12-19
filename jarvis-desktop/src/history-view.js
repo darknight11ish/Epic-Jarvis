@@ -34,6 +34,7 @@ import { DELETE_STAYS, DELETE_STAYS_TICKED } from "./chat-history.js";
 // The words both windows say, in ONE place (Gemini ruling, 2026-10-27): the
 // HUD's History sidebar reads the same two exports.
 import { DELETE_KEEPS_FACTS, deleteWords } from "./history-actions.js";
+import { PIN, PIN_BUSY, PINNED_MARK, UNPIN, pinOffered, readPinnedTurns } from "./message-pins.js";
 
 export { DELETE_KEEPS_FACTS };
 
@@ -612,6 +613,9 @@ export function readConversation(answer) {
     marks: readMarks(a.marks),
     markable: a.markable === true,
     markWhy: typeof a.mark_why === "string" ? a.mark_why.trim() : "",
+    // Pinned messages (section 18.8): the turn numbers pinned in this chat.
+    // An older PC sends none, so nothing reads as pinned.
+    pinnedTurns: readPinnedTurns(a.pinned_turns),
     turns: turns
       .filter((t) => t && (t.role === "user" || t.role === "assistant" || t.role === "support"
         || t.role === "chatbot"))
@@ -998,7 +1002,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",
@@ -1101,7 +1105,25 @@ export function renderTranscript(box, conv, { el, onCopy = null, fork = null, ma
       mb.addEventListener("click", () => mark.onMark(t.idx, true));
       head.append(mb);
     }
+    // Pinned messages (section 18.8): "Pinned" beside a pinned turn, and one
+    // Pin / Unpin on every kept message - the owner's and Atlas's alike.
+    if (pin && pinOffered(t.role, t.idx)) {
+      const on = pin.pinned.includes(t.idx);
+      if (on) head.append(el("span", "history-mark history-mark-pinned", PINNED_MARK));
+      const busyHere = pin.busy && pin.busy.idx === t.idx;
+      const pb = el("button", "btn ghost small history-pin", busyHere ? PIN_BUSY : on ? UNPIN : PIN);
+      pb.type = "button";
+      pb.dataset.fkey = `${on ? "unpin" : "pin"}:${conv.id}:${t.idx}`;
+      pb.setAttribute("aria-pressed", on ? "true" : "false");
+      pb.setAttribute("aria-label", on ? "Unpin this message" : "Pin this message");
+      if (typeof pin.decorate === "function") pin.decorate(pb);
+      if (pin.busy) pb.disabled = true;
+      pb.addEventListener("click", () => pin.onPin(t.idx, !on));
+      head.append(pb);
+    }
     item.append(head);
+    // The turn's own number, so an opened pin can be scrolled to.
+    if (Number.isInteger(t.idx)) item.dataset.idx = String(t.idx);
     const mine = matches.filter((m) => m.turn === index);
     if ((answer || chatbot) && !mine.length && !(find && find.needle)) {
       const body = el("div", "history-text history-md");
