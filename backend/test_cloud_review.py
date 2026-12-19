@@ -87,6 +87,7 @@ sys.modules["jarvis_framework"] = fw
 import jarvis_token_store as TS  # noqa: E402
 import jarvis_chatbot_api as API  # noqa: E402
 import jarvis_cloud_review as CR  # noqa: E402
+CR._DEEPSEEK_SEND_FOR_TESTS = True   # the stop is checked on its own below
 
 PASSED, FAILED, SKIPPED = [], [], []
 
@@ -983,9 +984,33 @@ def t_gate_contract():
           and p["service"]["model"] == "deepseek-flash")
 
 
+# ------------------------------------------------------------------ code never to DeepSeek
+def t_code_route():
+    CR._DEEPSEEK_SEND_FOR_TESTS = False
+    try:
+        r = fresh()
+        p = CR.plan_cloud_review(make_request())
+        check("with the stop on, planning still works (plan-only runs stay possible)",
+              p["offer"] is True and p["state"] == "planned", str(p)[:200])
+        out = CR.run(p, gate=r.gate)
+        check("with the stop on, run raises no card and sends nothing",
+              r.cards == [] and r.reqs == [] and out["sent"] is False, str(out)[:300])
+        check("the refusal says code never goes to DeepSeek",
+              out["state"] == "refused" and out["error"] == "code_route"
+              and "never goes to DeepSeek" in out["message"], str(out)[:300])
+        r2 = fresh()
+        p2 = CR.plan_cloud_review(make_request())
+        out2 = CR.run(p2, approved=True, gate=r2.gate)
+        check("even an already-approved run sends nothing to DeepSeek",
+              r2.reqs == [] and out2["sent"] is False and out2["error"] == "code_route",
+              str(out2)[:300])
+    finally:
+        CR._DEEPSEEK_SEND_FOR_TESTS = True
+
+
 # ------------------------------------------------------------------ main
 def main():
-    tests = [t_triggers, t_redaction, t_card, t_gate, t_failures, t_parse, t_gate_contract]
+    tests = [t_triggers, t_redaction, t_card, t_gate, t_failures, t_parse, t_gate_contract, t_code_route]
     for t in tests:
         print(f"\n--- {t.__name__}")
         try:
