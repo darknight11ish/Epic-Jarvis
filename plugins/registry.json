@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 40,
-  "ready_count": 69,
+  "folder_count": 41,
+  "ready_count": 70,
   "folders": [
     {
       "name": "skill-hub",
@@ -328,6 +328,14 @@
       "install": "handler",
       "stack_order": 198,
       "summary": "the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "day-counters",
+      "module": "jarvis_day_counters",
+      "install": "handler",
+      "stack_order": 200,
+      "summary": "day counters: count up from a day (\"no soda: 12 days\") or down to one (\"trip: 30 days to go\"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

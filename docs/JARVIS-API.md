@@ -44425,3 +44425,46 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+## Day counters (added 2026-12-12)
+
+The owner, 2026-12-12: "can atlas keep track of days with a day counter?" Nothing did: habits keep no
+streak on purpose and the focus timer counts minutes. This is a small store of named counters, several
+at once, in `day_counters.json` in the settings folder (at most 50). Module `jarvis_day_counters.py`,
+installed by the ready plug-in `plugins/ready/day-counters` (no patch).
+
+- **Two kinds.** `since` counts up from a start day ("No soda: 12 days"); `until` counts down to a day
+  ("Trip to Japan: 30 days to go"), says "today" on the day and "N days ago" after it, and is never
+  removed by itself. The PC's own local date decides today, so a phone in another time zone never
+  moves a count. A counter on its start day is 0 days.
+- **`GET /api/counters`** answers `{ok, today, counters: [{id, name, mode, date, days, said,
+  milestones, runs}], file_unreadable, limits: {counters, name}}`. `days` is signed: for `until` it is
+  negative once the day has passed. `runs` are the earlier lengths of a count-up counter, newest last.
+- **`POST /api/counters`** `{name, mode: "since"|"until", date?: "YYYY-MM-DD", milestones?: bool}`
+  makes one. A `since` counter with no date starts today; an `until` counter needs its date. A repeated
+  name (case ignored) is a 400.
+- **`POST /api/counters/edit`** `{id, name?, date?, milestones?}`; **`POST /api/counters/reset`**
+  `{id, date?}` starts a `since` counter again (today, or the day given) and keeps the run that ended
+  in `runs` (a countdown cannot be reset: 400); **`POST /api/counters/remove`** `{id}`. An unknown id
+  is a 404 with `{"ok": false, "error"}`. `id` may also be the counter's name.
+- **Milestone notes**, optional per counter and on by default: `since` at 7, 30, 100, 200 and 365
+  days and every whole year after; `until` at 30, 7 and 1 day to go and on the day. At most one a day
+  per counter, after 10:00 and outside the PC's quiet hours, as a `counters` event
+  `{state: "milestone", id, days, text, at}`. A mark already passed is never sent late. The phone
+  shows it as one quiet notification (channel `jarvis_counters`, LOW), with the counter's name kept off
+  the lock screen while private things are hidden there.
+- **No score, no streak word, no judgement**: a counter says a number of days. **No approval card**:
+  a counter changes nothing Atlas can do. Never learned from; nothing leaves this PC. A file that cannot
+  be read is reported and never overwritten.
+- **Chat and Atlas Live:** "start a day counter for no soda", "start a day counter for no soda from
+  March 3", "count down to my trip on June 5", "count down to the wedding in 3 weeks", "how many days
+  since no soda", "reset my no soda counter", "remove my no soda counter", "my day counters". A month
+  and day with no year means the next one for a countdown and the last one for a count-up start. "How
+  many days until christmas" is answered by the counter only when a counter by that name exists.
+- **Apps:** phone Brain, Habits, Day counters (`net/DayCounters.kt`, `DayCountersPlate.kt`,
+  `CounterNotifier.kt`); desktop Brain, Work, Habits, Day counters (`day_counters.rs`,
+  `day-counters.js`). Both: the days, Start again, the milestone switch, Remove (asks first) and a new
+  counter. The milestone note shows on the phone only (ARCHITECTURE section 8). A phone home-screen
+  widget is not built yet.
+- **Tests:** `backend/test_day_counters.py`, `DayCountersTest.kt`, `jarvis-desktop/tests/day-counters.mjs`.
+  **Not field-tested on a real phone.**
+

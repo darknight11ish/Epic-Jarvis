@@ -2897,6 +2897,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- day counters (jarvis_day_counters.py, 2026-12-12) ---------------------
+    got = _day_counter(s)
+    if got is not None:
+        return got
+
     # --- web search: which one, and switching (jarvis_search.py) -----------------
     got = _web_search(s)
     if got is not None:
@@ -7478,6 +7483,33 @@ def _briefing(s: str, now: float) -> Optional[Intent]:
 #: can the quote CHECK in jarvis_sources.py, which is about an answer's words.
 _QUOTE = (r"(?:(?:a|an|the|one|another|today'?s)\s+)?(?:daily\s+|insightful\s+|good\s+"
           r"|public[- ]domain\s+)?quotes?")
+
+
+def _day_counter(s: str) -> Optional[Intent]:
+    """Day counters (jarvis_day_counters.py, 2026-12-12): "start a day counter
+    for no soda", "count down to my trip on June 5", "how many days since no
+    soda", "reset my no soda counter", "remove my no soda counter", "my day
+    counters". The module reads the sentence; each one needs the word counter,
+    countdown or "how many days", so nothing else reaches it."""
+    if not re.search(r"\bcounters?\b|\bcount ?down\b|\bhow (?:many days|long)\b", s):
+        return None
+    try:
+        import jarvis_day_counters as _D
+        got = _D.parse_phrase(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    if kind == "ask":
+        # "how many days until christmas" with no christmas counter is an
+        # ordinary question, not this feature's.
+        try:
+            if not _D.has(fields.get("name")):
+                return None
+        except Exception:                                       # noqa: BLE001
+            return None
+    return Intent("day_counter", {"kind": kind, **fields})
 
 
 def _quote(s: str, now: float) -> Optional[Intent]:
@@ -12891,6 +12923,7 @@ PLUGIN_CATALOGUE = (
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),
     ('chatbot-routes', 'the routes both apps use to have Jarvis talk to an AI chatbot for the owner.'),
     ('creator-mode', 'a waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card opens, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in this first slice.'),
+    ('day-counters', 'day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.'),
     ('decks', 'review decks.'),
     ('docker', "the containers on Jarvis's OWN list, and start/stop for them."),
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
@@ -44858,6 +44891,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_briefing(intent, sched, now)
     if n.startswith("quote_"):
         return _run_quote(intent, sched, now)
+    if n == "day_counter":
+        return _run_day_counter(intent)
     if n == "weather_now":
         return _run_weather(now)
     if n == "news_read":
@@ -46733,6 +46768,22 @@ def _briefing_without_repeats(text: str) -> str:
 
 QUOTE_MISSING = ("Your PC's Jarvis does not have the quote feature yet - run "
                  "apply-patches.ps1 on the PC.")
+
+
+DAY_COUNTERS_MISSING = ("Day counters are not installed on this PC. Add the "
+                        "day-counters plug-in to turn them on.")
+
+
+def _run_day_counter(intent: Intent) -> Result:
+    """A day counter, made, read, started again or removed from chat. No card:
+    a counter changes nothing Atlas can do. Nothing leaves this PC."""
+    try:
+        import jarvis_day_counters as D
+    except Exception:
+        return Result(DAY_COUNTERS_MISSING, intent.name)
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    return Result(D.run_phrase(kind, f), intent.name)
 
 
 def _run_quote(intent: Intent, sched, now: float) -> Result:

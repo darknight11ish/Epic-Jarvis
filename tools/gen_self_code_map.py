@@ -479,7 +479,7 @@ SUBSYSTEMS = (
                    "cards that show them.",
         "modules": (
             "jarvis_schedule", "jarvis_schedule_upcoming", "jarvis_goals",
-            "jarvis_projects", "jarvis_habits", "jarvis_trackers",
+            "jarvis_projects", "jarvis_habits", "jarvis_day_counters", "jarvis_trackers",
             "jarvis_tellme", "jarvis_watch", "jarvis_watch_ci",
             "jarvis_watch_notify", "jarvis_watch_policy", "jarvis_focus",
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",
