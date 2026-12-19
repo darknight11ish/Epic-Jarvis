@@ -385,7 +385,7 @@ ONNX Runtime 1.22.0 (Microsoft), MIT - https://github.com/microsoft/onnxruntime
   memory search's meaning model and re-ranker directly
   (backend/rebuilt/jarvis_memory.py, 2026-10-21).
 
-LiteRT-LM 0.20.2 (Google), Apache-2.0 - https://github.com/google-ai-edge/LiteRT-LM
+LiteRT-LM 0.20.1 (Google), Apache-2.0 - https://github.com/google-ai-edge/LiteRT-LM
   The Android library (com.google.ai.edge.litertlm:litertlm-android, from
   Google's Maven) runs `.litertlm` models such as Gemma 4 E2B on the phone's
   Local AI screen (jarvis-client/.../localai/LiteRtEngine.kt, 2026-12-19).

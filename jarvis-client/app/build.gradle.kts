@@ -470,12 +470,13 @@ dependencies {
 
     // Google's LiteRT-LM (Apache-2.0), for `.litertlm` models such as Gemma
     // 4 E2B on the Local AI screen (localai/LiteRtEngine.kt; the owner's
-    // pick of 2026-12-18, option 3). PINNED to 0.20.2, the newest release
-    // whose Kotlin API this code was written against (read from the v0.20.2
-    // tag's own sources on 2026-12-19). Before any bump, unzip the AAR and
+    // pick of 2026-12-18, option 3). PINNED to 0.20.1, the newest release
+    // published on Maven (Google tagged v0.20.2 on GitHub but published only up
+    // to 0.20.1; CI could not find 0.20.2, 2026-12-19). The Kotlin API is the
+    // same in both tags: v0.20.1..v0.20.2 changes only C and Metal files. Before any bump, unzip the AAR and
     // check its AndroidManifest adds no permission, provider or telemetry,
     // the same rule as ONNX Runtime above.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.2")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
     // Scanning the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
     // ui/screens/QrScanScreen.kt). CameraX (Apache-2.0) shows the camera
