@@ -471,6 +471,7 @@ class LocalAiController(
             contextTokens = lastLoad?.contextTokens ?: tier.contextTokens,
             replyTokens = replyBudget,
             systemPrompt = systemPrompt,
+            chatTemplate = chatTemplateOf(current.loadedModel, current.models),
         )
         val promptForModel = fitted.prompt
         val cutNotice = LocalAiWords.trimmed(fitted.droppedTurns, fitted.messageShortened)
@@ -610,6 +611,7 @@ class LocalAiController(
             modelName = name,
             history = emptyList(),
             message = BenchmarkWords.PROMPT,
+            chatTemplate = model?.info?.chatTemplate,
         )
 
         stopRequested = AtomicBoolean(false)
@@ -853,3 +855,11 @@ class LocalAiController(
             "Wait for that to finish, then turn it off. Nothing was unloaded."
     }
 }
+
+/**
+ * The chat template text the loaded model's own header carries, or null when
+ * the model is not in the list or its header named none. [LocalAiPrompt]
+ * reads the shape from it before falling back to the file name.
+ */
+internal fun chatTemplateOf(loaded: String?, models: List<LocalAiModel>): String? =
+    loaded?.let { name -> models.firstOrNull { it.name == name }?.info?.chatTemplate }
