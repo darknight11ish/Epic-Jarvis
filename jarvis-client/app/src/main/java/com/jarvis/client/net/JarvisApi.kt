@@ -529,9 +529,6 @@ class JarvisApi(
     suspend fun digest(): ApiResult<List<DigestItem>> =
         get("/api/digest", ListSerializer(DigestItem.serializer()), DIGEST_KEYS)
 
-    suspend fun undo(): ApiResult<List<UndoEntry>> =
-        get("/api/undo", ListSerializer(UndoEntry.serializer()), UNDO_KEYS)
-
     suspend fun jobs(): ApiResult<List<JobRecord>> =
         get("/api/jobs", ListSerializer(JobRecord.serializer()), JOB_KEYS)
 
@@ -706,6 +703,30 @@ class JarvisApi(
 
     /** `GET /api/models/measured` - the benchmark results already stored on the PC. */
     suspend fun modelMeasured(): ApiResult<JsonObject> = probe(ModelStatus.MEASURED_PATH)
+
+    /**
+     * One of the three model-advisor POSTs a paired phone may make since
+     * 2026-12-12 ([PresetAdvice]): the preset suggestions, the owner's opinion
+     * on them, or a benchmark of a model the PC already has. A benchmark can
+     * take minutes (the PC's own cap is 540 s), so all three ride [cardCall],
+     * which outlasts it. The raw answer is kept so the PC's own refusal words
+     * (a 409 "not installed", a 503 with no graphics card) reach the screen.
+     */
+    suspend fun presetAdvice(path: String, json: String): PresetAdvice.Reply = withContext(Dispatchers.IO) {
+        val target = url(path) ?: return@withContext PresetAdvice.Reply(0, null)
+        val req = Request.Builder()
+            .post(json.toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                PresetAdvice.Reply(resp.code, obj)
+            }
+        }.getOrElse { PresetAdvice.Reply(0, null) }
+    }
 
     /**
      * `POST /api/update/request` - ask for the update. The body is fixed and
@@ -891,6 +912,19 @@ class JarvisApi(
      */
     suspend fun requestLockChange(file: String, change: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(LockSettings.PATH, LockSettings.body(file, change))
+
+    // ---------------------------------------------------- Atlas's trash bin ----
+
+    /** `GET /api/trash`: what is in Atlas's trash, the keep times, whether a card waits. A read. */
+    suspend fun trashView(): ApiResult<JsonObject> = probe(TrashSettings.PATH)
+
+    /**
+     * ONE change to the trash, with a body built by [TrashSettings] only. Restore
+     * and a longer keep time happen at once; deleting for good, emptying and a
+     * shorter keep time raise ONE approval card (answer 202, waiting).
+     */
+    suspend fun trashChange(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(TrashSettings.PATH, body)
 
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
@@ -1527,6 +1561,13 @@ class JarvisApi(
     suspend fun mood(): ApiResult<JsonObject> = probe(LifeLog.MOOD_PATH)
 
     /**
+     * `GET /api/trackers` ([Trackers.parse]): every tracker, its newest entries
+     * and this month's plain sum. A 404 or 501 is a PC without the route
+     * ([LifeLog.missing]). A read; its one write goes through [goalsWrite].
+     */
+    suspend fun trackers(): ApiResult<JsonObject> = probe(Trackers.PATH)
+
+    /**
      * `GET /api/workout/profile` ([Workout.parse]): the owner's own training
      * style and the coach's settings. A 404 or 501 is a PC without the coach
      * ([Workout.missing]). A read; its writes go through [goalsWrite].
@@ -1855,6 +1896,43 @@ class JarvisApi(
                         ApiResult.Failed(ApiError.BadToken)
                     } else {
                         ApiResult.Ok(InboxTidy.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
+     * The Undo button under an answer ([UndoChange], 2026-12-13): a read of
+     * the receipts that answer named (`GET /api/receipts?ids=`), or ONE ask
+     * to put one back (`POST /api/receipts/<id>/undo`), which makes the PC
+     * raise its ONE `undo_action` approval card - this approves nothing. The
+     * path comes from [UndoChange.readPath] or [UndoChange.undoPath], and
+     * nothing outside `/api/receipts` is sent. The status and body come back
+     * whole: a 404 from a PC without the routes and the PC's own "no receipt
+     * with that id" read differently.
+     */
+    suspend fun receiptsCall(path: String, post: Boolean): ApiResult<UndoChange.Reply> =
+        withContext(Dispatchers.IO) {
+            if (!path.startsWith(UndoChange.LIST_PATH)) {
+                return@withContext ApiResult.Failed(ApiError.Malformed("not a receipts route"))
+            }
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val builder = Request.Builder().url(target)
+            if (post) {
+                builder.post("{}".toRequestBody("application/json".toMediaType()))
+            } else {
+                builder.get()
+            }
+            val req = builder.authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    if (resp.code == 401 || resp.code == 403) {
+                        ApiResult.Failed(ApiError.BadToken)
+                    } else {
+                        ApiResult.Ok(UndoChange.Reply(resp.code, obj))
                     }
                 }
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
@@ -2927,8 +3005,54 @@ class JarvisApi(
     suspend fun turnOffGithubMode(): ApiResult<DesktopWrite.Outcome> =
         postWrite(AsksFirst.TOOLS_PATH, AsksFirst.githubModeOffBody())
 
+    /**
+     * File history (2026-12-12, [FileHistory]; docs/JARVIS-API.md section
+     * 140): one READ of the guardian's snapshots or one diff, the status and
+     * body kept raw so an older PC's `not_this_pc` refusal reads as "update the
+     * PC" and not as a bad key. [query] comes from [FileHistory] only.
+     */
+    suspend fun fileHistoryRead(path: String, query: String): FileHistory.Reply =
+        guardianCall(Request.Builder().get(), path + query, shortCall)
+
+    /**
+     * `POST /api/guardian/restore {"path","sha_before"}` - "Put this version
+     * back". The PC raises the EXISTING `undo_action` card and answers only
+     * once a person has said yes or no (or the card timed out), so this rides
+     * [cardCall], which outlasts the card's own wait. Sending it approves
+     * nothing.
+     */
+    suspend fun fileHistoryRestore(json: String): FileHistory.Reply =
+        guardianCall(
+            Request.Builder().post(json.toRequestBody("application/json".toMediaType())),
+            FileHistory.RESTORE_PATH,
+            cardCall,
+        )
+
+    private suspend fun guardianCall(
+        builder: Request.Builder,
+        pathAndQuery: String,
+        call: OkHttpClient,
+    ): FileHistory.Reply = withContext(Dispatchers.IO) {
+        val target = url(pathAndQuery) ?: return@withContext FileHistory.Reply(0, null)
+        val req = builder.url(target).authed().build()
+        runCatching {
+            call.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                FileHistory.Reply(resp.code, obj)
+            }
+        }.getOrElse { FileHistory.Reply(0, null) }
+    }
+
     /** `GET /api/media` - what is playing on the PC, in its own sentence ([PcMedia]). */
     suspend fun pcMedia(): ApiResult<JsonObject> = probeKeeping503(PcMedia.PATH)
+
+    /**
+     * `GET /api/media-index` - "Searchable recordings and videos": the switch,
+     * the counts and the PC's disclosure (docs/JARVIS-API.md section 149).
+     * Read-only; the PC refuses this phone's POST, so there is no write here.
+     */
+    suspend fun mediaIndex(): ApiResult<JsonObject> = probe(MediaIndex.PATH)
 
     /**
      * `POST /api/media/control {"action"}` - ONE of play, pause, next,
@@ -3438,6 +3562,32 @@ class JarvisApi(
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
         }
 
+    // "Smart memory" (2026-12-13, jarvis_smart_memory.py): five yes/no
+    // switches under Settings -> Learning. No card either way. `probe` reads;
+    // the POST carries ONE switch ([SmartMemory.body]) and the PC sends its
+    // whole state back with its own sentence.
+
+    /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
+    suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)
+
+    /** `POST /api/memory/smart` with ONE change made by [SmartMemory.body]. */
+    suspend fun smartMemoryPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(SmartMemory.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /**
      * `POST /api/manner` with ONE change ([Manner.body]): at once, no card
      * either way - it changes only how answers are worded. Nothing but a
@@ -3749,6 +3899,12 @@ class JarvisApi(
     suspend fun faq(): ApiResult<JsonObject> = probe(Tutorials.FAQ_PATH)
 
     /**
+     * `GET /api/recent-changes` (section 206) - "What's new in Atlas", the
+     * PC's own record ([WhatsNew]). Reads only.
+     */
+    suspend fun recentChanges(): ApiResult<JsonObject> = probe(WhatsNew.PATH)
+
+    /**
      * `POST /api/tutorials/progress` (section 114) - record where the owner has
      * read to. NO card and NOT held while the event stream is stale: it is the
      * owner marking their own reading and it acts on nothing.
@@ -3839,6 +3995,27 @@ class JarvisApi(
                 ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it)))
             }
         }
+
+    /**
+     * Sets or clears the start-up preset ([StartupPreset]): `{"preset": id}`
+     * raises the PC's ONE card and waits on it, so this rides the long client;
+     * `{"clear": true}` is done at once. Returns (status, body); 0 when the PC
+     * could not be reached.
+     */
+    suspend fun startupPreset(id: String?): Pair<Int, JsonObject?> = withContext(Dispatchers.IO) {
+        val target = url(StartupPreset.PATH) ?: return@withContext 0 to null
+        val req = Request.Builder()
+            .post(StartupPreset.body(id).toString().toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                resp.code to runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            }
+        }.getOrElse { 0 to null }
+    }
 
     /**
      * The one work-setup POST: choosing a setup ([WorkSetups.CHOOSE_PATH]).
@@ -4012,12 +4189,6 @@ class JarvisApi(
         postJson("/api/deny", SignedApproval.denyBody(id))
 
     /**
-     * The one state-changing thing a phone may drive, because it only ever
-     * moves toward a state the owner already had.
-     */
-    suspend fun revert(id: String): ApiResult<Unit> = postId("/api/undo/revert", id)
-
-    /**
      * Keeps or discards ONE proposed fact from `/api/memory/pending` (the
      * same route [probe] reads that section from). One integer id, one
      * decision - the extractor fills this queue on its own and there is no
@@ -4135,11 +4306,10 @@ class JarvisApi(
      * unsend after that, and a client that reported success anyway would be
      * telling exactly the lie this feature exists to avoid.
      *
-     * The handle comes from the undo shelf (`GET /api/undo`), the same list
-     * the desktop's Brain window takes it from: an entry with `category:
-     * "hold"` and `detail.handle` - see [UndoEntry.holdHandle]. No
+     * The handle used to come from the undo shelf (`GET /api/undo`), which
+     * was retired on 2026-12-13 because nothing on the PC filled it. No
      * `GET /api/holds` was invented for it (an earlier draft did, and it was
-     * rightly removed).
+     * rightly removed), so nothing on the phone offers this today.
      */
     suspend fun cancelHold(handle: String): ApiResult<Unit> =
         postJson("/api/holds/cancel", """{"handle":${quote(handle)}}""")
@@ -4162,6 +4332,31 @@ class JarvisApi(
 
     private suspend fun postId(path: String, id: String): ApiResult<Unit> =
         postJson(path, """{"id":${quote(id)}}""")
+
+    /** `GET /api/big-coder` (section 126) - the big coding model's switch, as the PC reports it ([BigCoder]). */
+    suspend fun bigCoder(): ApiResult<JsonObject> = probe(BigCoder.PATH)
+
+    /**
+     * `POST /api/big-coder {"on"}` - ON raises ONE approval card on the PC and
+     * answers once it is decided, so this rides [cardCall]; OFF is immediate.
+     * The answer's body is kept whatever the status, because the PC's own
+     * sentence ("Not turned on - ...") is what the screen says. Code 0 is no
+     * answer at all.
+     */
+    suspend fun setBigCoder(on: Boolean): Pair<Int, JsonObject?> = withContext(Dispatchers.IO) {
+        val target = url(BigCoder.PATH) ?: return@withContext 0 to null
+        val req = Request.Builder()
+            .post(BigCoder.body(on).toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                resp.code to runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            }
+        }.getOrElse { 0 to null }
+    }
 
     /** [postJson] on the long client: this POST can raise a card and wait for it. */
     private suspend fun postCard(path: String, json: String): ApiResult<Unit> =
@@ -5000,7 +5195,6 @@ class JarvisApi(
          */
         val PENDING_KEYS = listOf("pending", "items")
         val DIGEST_KEYS = listOf("digest", "items", "entries")
-        val UNDO_KEYS = listOf("shelf", "undo", "items")
         val JOB_KEYS = listOf("jobs", "items")
 
         const val SOURCE_PUSH_TO_TALK = "push_to_talk"

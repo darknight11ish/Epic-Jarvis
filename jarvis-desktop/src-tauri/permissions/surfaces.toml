@@ -925,9 +925,28 @@ permissions = [
   "allow-devices-list",
   "allow-devices-remove",
   "allow-devices-label",
+  # The key button (the owner's choice of 2026-12-12): makes a browser/laptop
+  # key from the PC's own Settings, and changes which ways may make one. Both
+  # ask Windows Hello first, refuse on a satellite, and the PC answers them
+  # only for a request from the PC itself.
+  "allow-devices-mint",
+  "allow-devices-mint-methods",
   "allow-devices-abilities",
   "allow-devices-clip",
   "allow-devices-shared",
+  # Satellite mode (2026-12-12): this computer uses Atlas on the owner's PC
+  # instead of running it. The status and the check are READS (the check is
+  # GET /api/devices with this computer's own key). Turning the switch on only
+  # takes an ability away (it also turns supervision off, and is refused while
+  # this app runs an Atlas of its own); it widens nothing, because the address
+  # stays the one Connection saved under the own-networks rule.
+  "allow-satellite-status",
+  "allow-set-satellite",
+  "allow-satellite-check",
+  # Keep the PC awake (2026-12-12): only decides whether Windows may sleep the
+  # PC when idle, so it grants nothing and is never held.
+  "allow-get-keep-awake",
+  "allow-set-keep-awake",
   # "Clean up duplicate/inactive devices" (the owner's ruling 5.6, 2026-11-21).
   # The dry run is a READ: it answers what WOULD be removed (names and how long
   # since each was last seen), preserves anything active in the last 30 days,
@@ -958,6 +977,11 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Smart memory" (2026-12-13): the five yes/no switches inside the Learning
+  # card, on GET/POST /api/memory/smart. No card either way, and no switch
+  # removes a fact by itself. Settings window only.
+  "allow-get-smart-memory",
+  "allow-set-smart-memory",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
@@ -968,6 +992,17 @@ permissions = [
   # Settings window only.
   "allow-get-lock-settings",
   "allow-request-lock-change",
+  # "Quotes" (2026-12-12): the Settings card on /api/quotes. Two reads and one
+  # write to five fixed routes; no card, since a quote changes nothing Atlas can
+  # do. Settings window only.
+  "allow-get-quotes",
+  "allow-get-quote-favorites",
+  "allow-quotes-change",
+  # "Trash" (2026-12-13): Atlas's trash bin on GET/POST /api/trash - the list,
+  # restore, keep times, delete for good and empty. Deleting for good and a
+  # shorter keep time raise one approval card on the PC. Settings window only.
+  "allow-get-trash",
+  "allow-trash-change",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`
@@ -1148,7 +1183,7 @@ permissions = [
 # a GET that changes nothing.
 [[set]]
 identifier = "brain-read"
-description = "Read the memory graph, models, compute, skills, jobs, the undo shelf, the ledger, content risk and the watchlist. Read-only."
+description = "Read the memory graph, models, compute, skills, jobs, the ledger, content risk and the watchlist. Read-only."
 permissions = ["allow-brain-read"]
 
 # Reverting and cancelling. Every one of these moves toward a state the owner
@@ -1156,9 +1191,8 @@ permissions = ["allow-brain-read"]
 # together and apart from the set below.
 [[set]]
 identifier = "brain-act"
-description = "Start one Long Fuse job, answer one parked grant, revert an undo entry, cancel a Long Fuse job, steer the job list, stop a message inside its send window, and manage the GitHub watchlist. None of these approves anything it was not asked about: a started job carries no capabilities and parks when it needs one, a grant answer decides that one question and is spent on its next use, and resuming or retrying a job only puts it back in the queue, where every step still raises its own approval card."
+description = "Start one Long Fuse job, answer one parked grant, cancel a Long Fuse job, steer the job list, stop a message inside its send window, and manage the GitHub watchlist. None of these approves anything it was not asked about: a started job carries no capabilities and parks when it needs one, a grant answer decides that one question and is spent on its next use, and resuming or retrying a job only puts it back in the queue, where every step still raises its own approval card."
 permissions = [
-  "allow-brain-revert-undo",
   "allow-brain-cancel-job",
   # Long Fuse's way in and out (2026-10-30, jobs-routes.patch; JARVIS-API
   # section 21.10): start ONE job from the owner's own words, and answer ONE
@@ -1207,6 +1241,10 @@ permissions = [
   # (brain.rs brain_model_recommend); a lookup is not held, because a question
   # that fails says so plainly and nothing here acts on the answer.
   "allow-brain-model-recommend",
+  # The benchmark choices box (2026-12-16): the owner's picks become ONE chat
+  # sentence put in the chat box for them to read and send. It sends nothing and
+  # starts nothing; the PC's own chat door checks every size when it is sent.
+  "allow-brain-bench-in-chat",
 ]
 
 # Changing what Jarvis remembers about the owner.
@@ -1483,7 +1521,7 @@ permissions = [
 # blanked while the private lists are hidden.
 [[set]]
 identifier = "brain-life-log"
-description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read the habit list, the mood log and the trackers, add, tick, untick or stop a habit, log or clear today's mood, and make one tracker change - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
 permissions = [
   "allow-brain-habits",
   "allow-brain-habit-days",
@@ -1494,6 +1532,8 @@ permissions = [
   "allow-brain-mood",
   "allow-brain-mood-set",
   "allow-brain-mood-clear",
+  "allow-brain-trackers",
+  "allow-brain-trackers-act",
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
@@ -1837,6 +1877,21 @@ description = "Read whether an inbox tidy is open to Undo, and Undo it within 10
 permissions = [
   "allow-inbox-tidy-read",
   "allow-inbox-tidy-undo",
+]
+
+# The Undo button under an answer that changed something (jarvis_receipts.py;
+# JARVIS-API section 132; the owner's pick of 2026-12-13). Reading whether the
+# receipts that answer named can still be undone is a read (only ids, whether
+# each can be undone and the PC's sentence about the last Undo card reach the
+# page; the PC is not asked while Jarvis is locked or the private lists are
+# hidden). Undo asks the PC for ONE undo_action approval card - held on a
+# stale link and while the words are hidden. It cannot approve that card.
+[[set]]
+identifier = "undo-change"
+description = "Read whether a change an answer made can still be undone, and ask the PC for its one Undo approval card. Cannot approve the card."
+permissions = [
+  "allow-undo-change-read",
+  "allow-undo-change-undo",
 ]
 
 # "Spending summaries" (backend/spending.patch; JARVIS-API section 100; the
@@ -2750,6 +2805,20 @@ permissions = [
   "allow-get-progress-box-always",
   "allow-set-progress-box-always",
 ]
+
+# The floating progress box's ONE navigation control (2026-12-18): when the
+# PC's work list names the conversation a turn came from (a phone's chat, for
+# example), the item carries "Open conversation". That calls the SAME
+# `open_conversation_window` the HUD's chat-window buttons already use - it
+# cleans the id again in Rust, focuses a window already showing that chat,
+# and goes through the same App-lock check as every other window opener.
+# Deliberately NOT the whole `hud-nav` set: the progress box gets neither
+# `open_jarvis_area` nor `new_chat_window`, only this one conversation door.
+# Navigation only: no setting, no write, no card and no approval.
+[[set]]
+identifier = "progress-box-open"
+description = "The floating progress box: open ONE conversation window for the conversation the PC says is running. Navigation only - no setting change, no card, no approval, and App lock applies."
+permissions = ["allow-open-conversation-window"]
 
 # Whether the two model servers' windows show (model_windows.rs, 2026-12-14;
 # the owner: "two powershell windows always open when i restart my computer. i
