@@ -674,7 +674,7 @@ SUBSYSTEMS = (
                    "search, a price, a product check - and saying where the answer "
                    "came from.",
         "modules": (
-            "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage",
+            "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage", "jarvis_shared_chat",
             "jarvis_readpages", "jarvis_youtube", "jarvis_research", "jarvis_sources",
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",

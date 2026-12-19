@@ -7131,9 +7131,28 @@ def _read_link_intent(text, s: str,
         url = url[:-1].rstrip(".,;:!?]}")
     if not url or len(url) > 500:
         return None
-    if not _READ_LINK_VERB.search(low) and not _read_link_pasted(raw, url):
+    if (not _READ_LINK_VERB.search(low) and not _read_link_pasted(raw, url)
+            and not _shared_chat_wanted(url, low)):
         return None              # pasted to talk about, not to read
     return Intent("read_link", {"url": url, "words": low})
+
+
+#: Words that ask Atlas to take up a conversation shared from another AI
+#: (2026-12-15: "could Atlas process it and continue off of it?"). Only read
+#: for an address that IS a known share link (jarvis_shared_chat.service_of),
+#: so "continue" next to any other link is left alone.
+_SHARED_CHAT_GO = re.compile(
+    r"\b(?:continue|carry\s+on|pick\s+up|keep\s+going|take\s+(?:it\s+)?over|"
+    r"process|look\s+at|check\s+out|go\s+through|here(?:'s|\s+is)|this\s+is)\b")
+
+
+def _shared_chat_wanted(url: str, low: str) -> bool:
+    """A share link from another AI with words that hand it over."""
+    try:
+        import jarvis_shared_chat as SC
+    except Exception:
+        return False
+    return bool(SC.service_of(url)) and bool(_SHARED_CHAT_GO.search(low))
 
 
 def _run_repo_watch(intent: Intent, sched, now: float) -> Result:
@@ -39858,6 +39877,48 @@ def _read_web_link(url: str, *, gate, tier_of,
                   turn_id=turn_id or None)
 
 
+def _read_shared_chat(url: str, service: str, SC, *, gate, tier_of,
+                      conversation: Optional[str] = None) -> Result:
+    """A conversation shared from another AI (jarvis_shared_chat, 2026-12-15).
+
+    The page reader's own door, unchanged: its prepare() (shape, then the
+    private-address check), ONE card under its own action `read_web_page`
+    (its card text, with one line on top saying this is a shared
+    conversation), and ONE guarded GET. What is different is the answer: the
+    conversation's turns, the first question and the newest ones, so the
+    owner's next message carries them to the model and Atlas can carry on.
+    A page that only draws its turns in a browser says so and asks for a
+    paste - its menus are never passed off as the conversation.
+    """
+    n = "read_link"
+    try:
+        import jarvis_readpage as RP
+    except Exception:
+        return Result(READ_LINK_UNAVAILABLE, n)
+    try:
+        page = RP.prepare(url)
+    except RP.ReadError as exc:
+        return Result(str(exc), n)
+    except Exception:
+        return Result(READ_LINK_UNAVAILABLE, n)
+    detail = {"what": f"read a conversation shared from {service}", "url": page.url,
+              "to": page.url, "leaves_this_pc": True}
+    verdict, no = _read_link_ask(RP.ACTION, detail, SC.card(page, service), gate, tier_of)
+    if verdict is None:
+        return Result(no, n)
+    try:
+        got = SC.fetch(page)
+    except Exception:
+        return Result(READ_LINK_UNAVAILABLE, n)
+    if not got.get("ok"):
+        return Result(str(got.get("why") or READ_LINK_UNAVAILABLE), n)
+    said, kept, turns = SC.answer(page.url, service, got)
+    if kept:
+        # Kept like any page read: this chat only, 15 minutes, memory only.
+        _read_link_remember(conversation, page.url, str(got.get("title") or ""), kept)
+    return Result(said, n, read=["read_web_page"])
+
+
 def _read_link_needle(words: str) -> str:
     """The words a follow-up asks the kept page about, or "" for all of it."""
     m = re.search(r"\b(?:about|mention|mentions|say\s+on|says\s+about|say\s+about|"
@@ -39942,6 +40003,14 @@ def _run_read_link(f: dict, *, gate=None, tier_of=None,
         return Result(READ_LINK_NO_URL, n)
     gate = gate or _update_gate
     tier_of = tier_of or _update_tier
+    try:
+        import jarvis_shared_chat as SC
+        service = SC.service_of(url)
+    except Exception:
+        SC, service = None, ""
+    if service:
+        return _read_shared_chat(url, service, SC, gate=gate, tier_of=tier_of,
+                                 conversation=conversation)
     try:
         import jarvis_youtube as YT
     except Exception:
