@@ -57,10 +57,10 @@ header{padding-block:44px 22px;border-bottom:1px solid var(--line)}
 .chip .sw{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:-1px}
 .spacer{flex:1}
 
-/* The approval look (the owner, 2026-12-14). Outside Fine-tune, because it is
-   a choice the owner asked to make, not a colour to tinker with. */
-.look{margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
-      padding:11px 14px;border:1px solid var(--line);background:var(--plate)}
+/* The approval look (the owner, 2026-12-14). The first row inside Fine-tune,
+   so the faces still come first on the page (faces.mjs). */
+.look{margin-top:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+      padding:11px 14px;border-top:1px solid var(--line)}
 .look .mono{flex-basis:100%;font-size:12px}
 
 /* palette */
@@ -160,17 +160,17 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
   <p class="lede">Click a face to see it large, then press <b>Use this face</b>. It is saved at once, and <b>Undo</b> puts the old one back. A chosen face is worn by the widget's open panel and the HUD window on this PC, and by the phone. To change the colour and pattern Atlas shows for each thing it is doing, open <b>Fine-tune</b>; press <b>Save</b> after changing those.</p>
 </header>
 
+<details class="fine" id="fine-tune">
+<summary>Fine-tune <span>colours, patterns, quality and speed</span></summary>
 <!-- How the face shows "waiting for your yes" (the owner, 2026-12-14: "Can
-     you build all 3 options and I can choose which one I want"). Built from
+     you build all 3 options and I can choose which one I want"). First thing
+     inside Fine-tune, so the faces still come first on the page. Built from
      APPROVAL_LOOKS below; the phone's Appearance screen has the same three. -->
 <div class="look" id="approval-look">
   <span class="lbl" id="approval-look-lbl">When Atlas waits for your yes</span>
   <div class="chips" id="approval-looks" role="group" aria-labelledby="approval-look-lbl"></div>
   <span class="mono" id="approval-look-read">—</span>
 </div>
-
-<details class="fine" id="fine-tune">
-<summary>Fine-tune <span>colours, patterns, quality and speed</span></summary>
 <div class="deck">
   <div class="deck-row">
     <span class="lbl">State</span>
