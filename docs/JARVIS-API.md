@@ -44454,6 +44454,12 @@ reads the bytes it always did. A turn sent on a session yes has `gate:
 question for this session". The grants file keeps a hash of the conversation
 id, the kind and the end time - never a word of any message.
 
-**Not built yet.** The buttons and the per-kind list in the desktop and phone
-apps (the next pull request), and the code review card reading `route` and
-`amount` (after its card-size fix). Not field-tested.
+**In the apps.** The desktop HUD's Presets menu, under Cloud, lists every
+kind with its level, and for a code kind where code goes and how much
+(`hud_cloud_kinds`, `hud_cloud_kind`). The cloud card on the HUD, the Jarvis
+bar and the phone's answer gains "Send it, and yes for this session" when the
+route carries `session_ok` (`cloud_session_yes`; `JarvisApi.cloudSessionYes`).
+The per-kind list is PC-only on purpose (`docs/ARCHITECTURE.md` section 8).
+
+**Not built yet.** The code review card reading `route` and `amount` (after its
+card-size fix), and a button for `session-end`. Not field-tested.

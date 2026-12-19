@@ -83,6 +83,7 @@ const LONG = new Set([
   "restore_backup",    // rewrites them, and waits on an approval card first
   "delete_older_backups",
   "set_backup_folder", // a native folder picker: the owner may take minutes
+  "hud_cloud_kind",    // more cloud for one kind waits on the PC's approval card
 ]);
 
 /** A command whose wait is the network. */

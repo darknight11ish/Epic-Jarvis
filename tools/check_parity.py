@@ -220,6 +220,11 @@ CLASSIFICATION = {
     # PC-only. The desktop half is the `hud_cloud_escalate` command, which raises
     # the one change_own_config card; the phone reads `cloud.escalate` from
     # /api/presets and never writes it.
+    # Cloud help by kind (2026-12-19, backend/jarvis_cloud_kinds.py): the
+    # per-kind list is PC-only like the standing switch above; the session yes
+    # on a cloud offer is on both apps.
+    "/api/cloud/kinds": ("deliberate", "Cloud help by kind is set on the PC only, like the standing cloud-escalation switch: making a kind reach the cloud more is a loosening that needs the PC's one change_own_config card, answered on the PC it belongs to. The desktop's HUD Presets menu draws and changes it (hud_cloud_kinds, hud_cloud_kind); the phone has no cloud settings to put it beside (ARCHITECTURE section 8, JARVIS-API 'Cloud help by kind')."),
+    "/api/cloud/session-yes": ("ported", "The owner's yes for this session on a cloud offer: the HUD and the quickbar (cloud_session_yes) and the phone's answer card (JarvisApi.cloudSessionYes) send the same ONE conversation id and ONE of two kinds."),
     "/api/work/cloud-escalate": ("deliberate", "The standing cloud-escalation switch is PC-only: turning it ON is a loosening that needs the one change_own_config card, answered on the PC it belongs to. The phone reads `cloud.escalate` from /api/presets and never writes it (ARCHITECTURE section 8, JARVIS-API section 145)."),
     # The start-up preset (2026-11-22; on both apps since 2026-12-12). `GET
     # /api/work` carries it read-only as `startup_preset: {preset, why}`, and
@@ -1235,6 +1240,10 @@ PHONE_STATUSES = {"phone-only", "desktop-todo"}
 # When an app starts calling one of these, the check FAILS and says to remove
 # the entry: a backend-only reason that has stopped being true is a lie.
 BACKEND_ONLY = {
+    # Ending a session yes early (2026-12-19): no button yet; a session yes ends
+    # by itself after 120 minutes and when its kind is set to anything but
+    # "offer". The route is for a later "end it now" control and the suites.
+    "/api/cloud/session-end": "Ends every cloud session yes for one conversation at once (JARVIS-API 'Cloud help by kind'). No app has the button yet: a session yes already ends by itself after 120 minutes, and at once when its kind is set to anything but Offer. Kept for that later control and backend/test_cloud_kinds.py.",
     # The older uncarded delete (2026-12-08): the desktop moved to the carded
     # /api/conversations/clear, so no app calls this any more. The route stays
     # for old clients and the backend's own tests (backend/test_chat_log.py).

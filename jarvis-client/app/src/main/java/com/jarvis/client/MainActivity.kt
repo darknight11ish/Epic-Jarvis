@@ -5217,6 +5217,8 @@ class MainActivity : FragmentActivity() {
                                 // mid-answer already cancels an ordinary
                                 // question the same way.
                                 onTryCloud = { scope.launch { chat.tryCloudForLast() } },
+                                // "Send it, and yes for this session" (2026-12-19).
+                                onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
