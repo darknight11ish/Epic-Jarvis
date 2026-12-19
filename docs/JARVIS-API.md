@@ -43810,6 +43810,16 @@ Step 4 of 7, read from the same log. **Ideas only - the owner decides.** An idea
 - **Desktop:** an **Ideas for next time** part on the Workout coach card (`brain_workout_ideas` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** the same part on the phone's card (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both re-read it after a log entry is added or deleted, and neither can change anything from it.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, one more Rust unit test. **Not field-tested on the real PC or phone.**
 
+## Phone notification digest (2026-12-13)
+
+A phone-only count of the last day's notifications, by app. **No route**: the phone answers from what it already keeps (`data/CapturedNotifications.kt`), so nothing here reaches the PC.
+
+- **Chat, on the phone, with or without the PC:** "what did I miss on my phone", "show my notification digest" → "In the last day: 14 notifications from 4 apps. Mail 6, Slack 5, …". Counts and app names only, never a notification's words. Reading off → a line that says where to turn it on.
+- **Daily note:** "turn on/off the daily digest", "is the daily digest on", "send the daily digest in the morning/evening". Off by default; morning is 8 AM and evening 6 PM, phone time. One quiet note (channel `notification-digest`, low importance, never mirrored to a watch, lock screen shows the title only); no note when nothing came in.
+- **Settings:** Phone notifications → Notification digest: "Show the digest", the Daily digest switch, and When it comes.
+- **Not in v1:** Atlas Live (the spoken path is voice code). A spoken "what did I miss on my phone" goes to the PC as an ordinary question.
+- **Tests:** `NotificationDigestTest.kt`. **Not field-tested on a real phone.**
+
 ## Live activity panel on the phone (2026-12-14)
 
 The owner's request: a side panel on the phone, like the one in Claude's own app, to watch what Atlas is doing on his PC and phone while it drives them. His choices (2026-12-14): **inside Atlas, and also over other apps from the floating face**, and **the safe detail only** - the step, the tools used, whether each worked and how long it has run. File names and lines changed were offered and not chosen, because they would loosen security audit L4 (no screen or typed content leaves the PC in the activity sentence).

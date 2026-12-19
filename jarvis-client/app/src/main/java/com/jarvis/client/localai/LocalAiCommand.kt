@@ -150,6 +150,7 @@ object PhoneLocalCommands {
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
+            com.jarvis.client.data.NotificationDigestCommand.command(text) != null ||
             com.jarvis.client.offline.PhoneToolsCommand.command(text) != null ||
             (text != null && com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(text) != null) ||
             // A timer, alarm, reminder or note: the phone does it itself while
