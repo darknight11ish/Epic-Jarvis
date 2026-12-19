@@ -8245,6 +8245,33 @@ function offerCloud(node, route, question){
     send();
     $("input").value = draft;
   }));
+  // "Yes for this session" (2026-12-19, the owner's pick "a card with once,
+  // this session, or deny"): only when the PC says this offer may take it
+  // (`session_ok`, hard questions and second tries). The PC keeps the yes for
+  // 120 minutes for this conversation and kind; every privacy gate still runs
+  // on every turn. If the PC cannot keep it, this one question is still sent,
+  // and the owner is told the yes was not kept.
+  if(route.session_ok === true && (route.kind === "question" || route.kind === "second_try")){
+    cardRow.appendChild(mk("Send it, and yes for this session", async () => {
+      let kept = false;
+      try{
+        kept = Boolean(await cloudSessionYes(route.kind));
+      }catch(err){ kept = false; }
+      box.remove();
+      const draft = $("input").value;
+      $("input").value = question;
+      S.inputTag = "typed";
+      S.cloudYesOnce = true;
+      send();
+      $("input").value = draft;
+      if(!kept){
+        const note = document.createElement("p");
+        note.className = "answer-cloud-note";
+        note.textContent = "This question was sent, but the PC did not keep the yes for the session.";
+        bubble.appendChild(note);
+      }
+    }));
+  }
   cardRow.appendChild(mk("Cancel", () => { card.hidden = true; row.hidden = false; }));
   card.append(ask, words, never, cardRow);
   row.appendChild(mk("Try the cloud model", () => { row.hidden = true; card.hidden = false; }));
@@ -8254,6 +8281,26 @@ function offerCloud(node, route, question){
   box.append(label, row, card, micro);
   bubble.appendChild(box);
   $("log").scrollTop = $("log").scrollHeight;
+}
+/** The owner's "yes for this session" for one kind in this conversation
+ *  (`POST /api/cloud/session-yes`, 2026-12-19). In the shell the HUD's own
+ *  narrow `cloud_session_yes` command; served by the PC, the route itself.
+ *  True only when the PC kept it. */
+async function cloudSessionYes(kind){
+  const tauri = window.__TAURI__;
+  if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+    // Spelled `__TAURI__.core.invoke(` for tools/check_invoke_grants.py.
+    const v = await window.__TAURI__.core.invoke("cloud_session_yes", { conversationId: S.conversationId, kind });
+    return Boolean(v && v.ok);
+  }
+  const r = await jfetch("/api/cloud/session-yes", {
+    method: "POST",
+    headers: {"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+    body: JSON.stringify({conversation_id: S.conversationId, kind}),
+  });
+  if(!r.ok) return false;
+  const v = await r.json().catch(() => null);
+  return Boolean(v && v.ok);
 }
 /** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03).
  *  A tap sends the number, exactly as typing it would, and leaves a half

@@ -3503,7 +3503,12 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // changes no setting, raises no card and approves nothing, and every
       // window it opens is behind the same App lock as the tray row that
       // opens it. Appended at the end, where the capability file gained it.
-      "hud-nav"]);
+      "hud-nav",
+      // Cloud help by kind (2026-12-19, the owner's pick 1A): the Presets
+      // menu's per-kind list reads and sets each kind's level. A looser level
+      // raises the PC's own card; a tighter one is instant. It sends nothing
+      // to any cloud. Appended at the end, where the capability file gained it.
+      "hud-cloud-kinds"]);
   assert.equal(cap.permissions.includes("hud-layout-write"), true,
     "the HUD page's own Edit mode cannot save without the layout write grant");
   assert.equal(cap.permissions.includes("hud-layout-read"), true,

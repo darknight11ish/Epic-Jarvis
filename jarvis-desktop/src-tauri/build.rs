@@ -191,6 +191,12 @@ fn main() {
             // token; the PC raises its ONE card for ON, OFF is instant, and the
             // checkbox is drawn from a refetch of the PC's own answer.
             "hud_cloud_escalate",
+            // Cloud help by kind (2026-12-19): read every kind, change ONE kind
+            // (the PC cards a loosening), and the owner's session yes on a
+            // cloud offer. backend/jarvis_cloud_kinds.py.
+            "hud_cloud_kinds",
+            "hud_cloud_kind",
+            "cloud_session_yes",
             // The Settings page's "Startup preset" row (2026-11-22, the same
             // feature as `GET /api/work`'s `startup_preset` block): ONE preset
             // id, `POST /api/work/startup-preset`, the empty string clearing it.

@@ -1126,6 +1126,13 @@ data class HomeActions(
      * new turn, one tap, never a standing choice.
      */
     val onTryCloud: () -> Unit = {},
+    /**
+     * "Send it, and yes for this session" (2026-12-19): the same question, and
+     * the owner's yes kept by the PC for this kind in this conversation
+     * ([com.jarvis.client.net.ChatSession.tryCloudForSession]). The kind comes
+     * from the route, never from the screen.
+     */
+    val onTryCloudSession: (String) -> Unit = {},
     /** A tap on one of [HomeState.choices], and their five minutes running out. */
     val onPickChoice: (String) -> Unit = {},
     val onChoicesExpired: () -> Unit = {},
@@ -2157,6 +2164,7 @@ private fun ConversationList(
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
                 onTryCloud = actions.onTryCloud,
+                onTryCloudSession = actions.onTryCloudSession,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
                 used = UsedAnswer(
                     ids = state.usedIds,
@@ -4275,6 +4283,7 @@ private fun Reply(
     cloudOffer: String? = null,
     cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     onTryCloud: () -> Unit = {},
+    onTryCloudSession: (String) -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
@@ -4505,6 +4514,15 @@ private fun Reply(
                             Quiet(com.jarvis.client.net.CloudCheck.SEND, onClick = onTryCloud)
                             Spacer(Modifier.width(4.dp))
                             Quiet(com.jarvis.client.net.CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
+                        }
+                        // "Yes for this session": only when the PC said this
+                        // offer may take it (`session_ok`, 2026-12-19).
+                        val sessionKind = cloudCard?.sessionKind
+                        if (sessionKind != null) {
+                            Quiet(
+                                com.jarvis.client.net.CloudOffer.SESSION_BUTTON,
+                                onClick = { onTryCloudSession(sessionKind) },
+                            )
                         }
                     }
                 }

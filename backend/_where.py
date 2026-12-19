@@ -560,6 +560,8 @@ SHIPPED = (
     "jarvis_self_check.py",
     # The cloud answer check and "what leaves" preview (2026-12-11): pure functions, no socket, no file.
     "jarvis_cloud_check.py",
+    # A cloud setting for each kind of help, and "yes for this session" (2026-12-19).
+    "jarvis_cloud_kinds.py",
     "jarvis_job_check.py",
     "jarvis_repo_rating.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big

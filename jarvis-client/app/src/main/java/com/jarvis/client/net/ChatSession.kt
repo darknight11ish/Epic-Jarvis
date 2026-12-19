@@ -1074,7 +1074,11 @@ class ChatSession(
                         // above, off the same header.
                         _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
                         _cloudCard.value = if (_cloudOffer.value == null) null else
-                            CloudOffer.Card(lastAsked?.first.orEmpty(), CloudOffer.heldFromHeader(routeHeader))
+                            CloudOffer.Card(
+                                lastAsked?.first.orEmpty(),
+                                CloudOffer.heldFromHeader(routeHeader),
+                                CloudOffer.sessionKindFromHeader(routeHeader),
+                            )
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                         // A quick answer that changed something names its
                         // receipts here, for the Undo button.
@@ -1554,6 +1558,19 @@ class ChatSession(
         _cloudCard.value = null
         send(message, provenance = provenance, shared = shared, cloudYes = true)
         return true
+    }
+
+    /**
+     * "Send it, and yes for this session" (2026-12-19): asks the PC to keep the
+     * owner's yes for this kind in this conversation ([JarvisApi.cloudSessionYes]),
+     * then sends this one question exactly as [tryCloudForLast] does. The
+     * question is sent whether or not the PC kept the yes; returns whether it
+     * did, so the screen can say so.
+     */
+    suspend fun tryCloudForSession(kind: String): Boolean {
+        val kept = api.cloudSessionYes(conversationId, kind) is ApiResult.Ok
+        tryCloudForLast()
+        return kept
     }
 
     private companion object {

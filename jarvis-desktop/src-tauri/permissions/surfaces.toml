@@ -2680,6 +2680,26 @@ permissions = [
   "allow-hud-cloud-escalate",
 ]
 
+# Cloud help by kind (2026-12-19, the owner's picks 1A and 2A): the HUD
+# Presets menu's per-kind list, and the "yes for this session" answer on the
+# HUD's cloud card. Three narrow commands, one route each; the PC decides.
+[[set]]
+identifier = "hud-cloud-kinds"
+description = "Read the cloud help settings, change ONE kind at a time (`POST /api/cloud/kinds`: toward more cloud the PC raises its ONE approval card, toward less is instant), and send the owner's \"yes for this session\" on a cloud offer (`POST /api/cloud/session-yes`, hard questions and second tries only, kept 120 minutes on the PC). Both writes are held on a stale link; the page stores nothing."
+permissions = [
+  "allow-hud-cloud-kinds",
+  "allow-hud-cloud-kind",
+  "allow-cloud-session-yes",
+]
+
+# The quickbar's cloud card: the owner's "yes for this session" only.
+[[set]]
+identifier = "cloud-session-yes"
+description = "Send the owner's \"yes for this session\" on a cloud offer: ONE conversation id and ONE of two kinds (hard questions, second tries), `POST /api/cloud/session-yes`. The PC keeps it 120 minutes and every privacy gate still runs on every turn. Held on a stale link."
+permissions = [
+  "allow-cloud-session-yes",
+]
+
 # The HUD's own Live button (2026-10-27). The owner asked for "a live mode
 # button in the left column of the Jarvis HUD", and it has to be the BAR'S
 # control rather than a second idea of Live - so it sends the bar's own two

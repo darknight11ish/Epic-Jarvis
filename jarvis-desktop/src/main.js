@@ -430,6 +430,7 @@ const dom = {
   cloudConfirmWords: $("cloud-confirm-words"),
   cloudConfirmNotSent: $("cloud-confirm-notsent"),
   cloudConfirmSend: $("cloud-confirm-send"),
+  cloudConfirmSession: $("cloud-confirm-session"),
   cloudConfirmCancel: $("cloud-confirm-cancel"),
   approvalOptionsWhy: $("approval-options-why"),
   offlineRetry: $("offline-retry"),
@@ -823,6 +824,8 @@ const state = {
    *  shown (`show_words` on X-Jarvis-Route): the owner asked for the cloud, so
    *  the offer is shown whatever the local answer looked like. */
   cloudOfferHeld: false,
+  /** The kind a "yes for this session" would cover, or null (2026-12-19). */
+  cloudSessionKind: null,
   choices: [],
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
@@ -1970,6 +1973,10 @@ function cloudOfferFromRoute(route) {
       ? route.offer
       : null;
   state.cloudOfferHeld = Boolean(state.cloudOffer && route.show_words === true);
+  // "Yes for this session" (2026-12-19): the kind, only when the PC says this
+  // offer may take a session yes (hard questions and second tries).
+  state.cloudSessionKind = state.cloudOffer && route.session_ok === true
+    && (route.kind === "question" || route.kind === "second_try") ? route.kind : null;
 }
 
 /**
@@ -4894,8 +4901,20 @@ function tryCloudModel() {
   if (!state.lastPrompt || !dom.cloudConfirm) return;
   dom.cloudConfirmWords.textContent = state.lastPrompt;
   dom.cloudConfirmNotSent.textContent = "Not sent: " + NOT_SENT.join(", ") + ".";
+  if (dom.cloudConfirmSession) dom.cloudConfirmSession.hidden = !state.cloudSessionKind;
   dom.answerCloudOffer.hidden = true;
   dom.cloudConfirm.hidden = false;
+}
+
+/** "Send it, and yes for this session": the owner's yes for this question AND
+ *  for the next ones of the same kind in this conversation, kept by the PC for
+ *  120 minutes (`cloud_session_yes`, `POST /api/cloud/session-yes`). The
+ *  question is sent either way; if the PC did not keep the yes, the next one
+ *  simply asks again. */
+async function sendToCloudForSession() {
+  const kind = state.cloudSessionKind;
+  if (kind) await invoke("cloud_session_yes", { conversationId: state.conversationId, kind });
+  sendToCloud();
 }
 
 /** "Send it" on the card: the owner's yes for this one question. */
@@ -4923,6 +4942,7 @@ function dismissCloudOffer() {
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
 if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);
+if (dom.cloudConfirmSession) dom.cloudConfirmSession.addEventListener("click", sendToCloudForSession);
 if (dom.cloudConfirmCancel) dom.cloudConfirmCancel.addEventListener("click", cancelCloudSend);
 
 function finishStream(phase, statusText) {
