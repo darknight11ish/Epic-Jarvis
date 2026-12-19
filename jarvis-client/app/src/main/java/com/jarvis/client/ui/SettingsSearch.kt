@@ -278,9 +278,10 @@ object SettingsSearch {
         ),
         Row(
             key = "asks-first", title = "What asks first",
-            label = "Approval cards; ask me first; what needs your OK; lights without a card",
+            label = "Approval cards; ask me first; what needs your OK; lights without a card; " +
+                "allow, ask or block; run freely; never; block an action",
             quotes = listOf("What asks first"),
-            source = JUMP + listOf(PLATES + "AsksFirstPlate.kt"),
+            source = JUMP + listOf(PLATES + "AsksFirstPlate.kt", PLATES + "ActionRulesPlate.kt"),
         ),
         Row(
             key = "reach", title = "What Jarvis can reach",

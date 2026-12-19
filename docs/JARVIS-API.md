@@ -10513,6 +10513,56 @@ the change), so no restart is needed.
   owner chose "Every approval" in Security (the desktop's own check, then
   the backend's).
 
+### 32.6 Allow, ask or block (added 2026-12-19)
+
+The owner's "Start all 5" of 2026-12-19, item 5: **one simple screen to set
+each kind of action to run freely, ask first, or never, on top of the
+existing approval cards.** It is a screen, not a new permission model: every
+choice is the same one `[autonomy.tiers]` line this page already writes, and
+the gate reads that line on every action. No new route, no new gate action,
+no new card action, no new patch.
+
+Desktop: Settings, "Allow, ask or block" (`action-rules.js`,
+`action-rules-settings.js`; `asks_first.rs` `set_asks_first` takes an
+optional `choice`, built by `choice_body`). Phone: Settings, the same row as
+"What asks first", drawn above it (`ActionRulesPlate.kt`,
+`net/ActionRules.kt`). Both read the same fixture as 32.
+
+**The read.** `GET /api/asks_first` (32.2) gains, on every row,
+
+```
+"rule": {"now": "allow"|"ask"|"block", "off": {<choice>: <reason key>}, "card": [<choice>]}
+        or {"now": null, "fixed": "fixed"|"lights"}       a row Atlas's own code decides
+```
+
+and, on the page, `"rules": {"title", "detail", "choices": ["allow", "ask",
+"block"], "labels": {...}, "why": {<reason key>: <sentence>}, "card":
+{"allow", "ask"}}`. `off` lists only the locked choices; `card` lists the
+open ones that show ONE approval card first. The reason keys: `money`,
+`out` (it leaves this PC), `device`, `always` (MUST_ASK), `hard` (a hard
+limit), `file` (only the settings file can loosen it), `not_classified`,
+`no_block`, `shipped_never`, `lockdown`, `fixed`, `lights`.
+
+**The press.** `POST /api/asks_first/tier {"action", "choice"}`:
+
+| Choice | When | Answers |
+|---|---|---|
+| `"block"` | any row except `NEVER_BLOCK` (the actions that undo, stop, narrow or approve: `loosen_what_asks_first`, `enable_reading_tool`, `change_approval_policy`, `register_approval_key`, `undo_action`, `rollback_model`, `tool_update_undo`, `agent_kill`, `docker_service_stop`, `lower_api_limit`, `revoke_web_search_grant`) | 200 at once, never a card, never held: the line becomes `"never"`; also withdraws a waiting card for the same action; **403** for a `NEVER_BLOCK` action. Works during Lockdown. |
+| `"ask"` | the row is not blocked | 200 at once, never a card, for ANY row (it only asks more) - the short safe list goes through 32.1's stricter path unchanged. |
+| `"ask"` | the row is blocked (`never`) | **202** ONE card, action `loosen_what_asks_first`, its own words ("Let Atlas ... again?", "You blocked this"); only a person's "approved" writes `"ask"`. **403** `shipped_never` for the four lines the repository ships as `never` (`post_to_external_service`, `open_public_tunnel`, `delete_joplin_note`, `delete_logseq_page`): only a hand edit changes those. **409** during Lockdown. |
+| `"allow"` | the short safe list only | exactly 32.1's loosening (the same card and words); from `never`, the unblocking card above, writing the shipped tier. **403** with `why` for everything else - money, a way off this PC, a device, a hard limit, MUST_ASK, an unclassified action, or anything only the settings file can loosen. |
+
+**403 for anything that is not a row** of the page (Lockdown has its own
+switch; fixed rows have no line). The phone may press all three: blocking
+and asking need no card, and a card from the phone is approved with its own
+fingerprint or PIN (32.1, 2026-12-13).
+
+**Known gap, said plainly.** The gate's own refusal for a `never` action
+still says "changing it means editing that file, not asking here"
+(`jarvis_gate.py`); this screen can now unblock a line the owner blocked here,
+with one card. The gate file was left alone (CLAUDE.md, gate rows go through
+the base and the repair tool), so that sentence is now only half the story.
+
 ## 33. Lights, plugs and fans without a card (added 2026-09-26)
 
 The owner's decision of 2026-09-26, after the approvals audit: **"Lights,
