@@ -360,6 +360,26 @@ pub(crate) fn tier_body(action: &str, ask: bool) -> Result<serde_json::Value, St
     Ok(serde_json::json!({ "action": action, "ask": ask }))
 }
 
+/// The three choices of "Allow, ask or block" (2026-12-19), the PC's own
+/// words for them (`jarvis_asks_first.CHOICES`).
+pub(crate) const CHOICES: [&str; 3] = ["allow", "ask", "block"];
+
+/// The body of one "Allow, ask or block" press, or why not. "allow" is the
+/// same loosening as [`tier_body`] with `ask: false`, so it is refused HERE for
+/// an action off [`SWITCHABLE`], exactly as before. "ask" and "block" only make
+/// Atlas ask more or do less, so any well-formed action name is sent and the PC
+/// decides (it refuses anything that is not a row of its page, and the few
+/// actions that cannot be blocked).
+pub(crate) fn choice_body(action: &str, choice: &str) -> Result<serde_json::Value, String> {
+    if !CHOICES.contains(&choice) || action == LOCKDOWN || !plausible_tool_name(action) {
+        return Err(NOT_ON_LIST.to_string());
+    }
+    if choice == "allow" && !SWITCHABLE.contains(&action) {
+        return Err(NOT_ON_LIST.to_string());
+    }
+    Ok(serde_json::json!({ "action": action, "choice": choice }))
+}
+
 /// The body of one "offer this to the AI model" switch, or why not.
 ///
 /// ON is for any tool on [`TOOLS_SWITCHABLE`] - every tool the AI model can be
@@ -463,13 +483,22 @@ fn stale(app: &AppHandle) -> bool {
 /// "Ask me first" on ONE action of the short safe list. Stricter at once and
 /// never held; looser raises one card (Windows Hello on the PC) and is held
 /// on a stale link.
+///
+/// With `choice` ("Allow, ask or block", 2026-12-19) the body is
+/// [`choice_body`]'s instead, and `ask: false` then means "this press shows
+/// an approval card" (running freely, or unblocking), so it is held on a stale
+/// link the same way; "Never" and plain "Ask first" are never held.
 #[tauri::command]
 pub async fn set_asks_first(
     app: AppHandle,
     action: String,
     ask: bool,
+    choice: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let body = tier_body(&action, ask)?;
+    let body = match choice.as_deref() {
+        Some(c) => choice_body(&action, c)?,
+        None => tier_body(&action, ask)?,
+    };
     if held_on_stale(!ask) && stale(&app) {
         return Err(STALE.to_string());
     }
@@ -554,13 +583,45 @@ pub async fn set_vault_organizer_enabled(
 #[cfg(test)]
 mod tests {
     use super::{
-        asks_first_answer, change_answer, held_on_stale, tier_body, tool_body, tools_many_body,
-        ASKS_FIRST_MISSING, GITHUB_MODE, GITHUB_TOOLS_GROUP, LOCKDOWN, NOT_ON_LIST, SWITCHABLE,
-        TOOLS_NOT_ON_LIST, TOOLS_NO_SWITCH, TOOLS_SWITCHABLE,
+        asks_first_answer, change_answer, choice_body, held_on_stale, tier_body, tool_body,
+        tools_many_body, ASKS_FIRST_MISSING, CHOICES, GITHUB_MODE, GITHUB_TOOLS_GROUP, LOCKDOWN,
+        NOT_ON_LIST, SWITCHABLE, TOOLS_NOT_ON_LIST, TOOLS_NO_SWITCH, TOOLS_SWITCHABLE,
     };
 
     /// The real answers, made by `tools/gen_asks_first_cases.py`.
     const CASES: &str = include_str!("../../tests/fixtures/asks-first-cases.json");
+
+    #[test]
+    fn a_choice_goes_in_its_own_body_and_running_freely_keeps_the_short_list() {
+        assert_eq!(
+            choice_body("send_email", "block").unwrap(),
+            serde_json::json!({ "action": "send_email", "choice": "block" })
+        );
+        assert_eq!(choice_body("send_email", "ask").unwrap()["choice"], "ask");
+        assert_eq!(
+            choice_body("send_email", "allow").unwrap_err(),
+            NOT_ON_LIST,
+            "running freely is still only the short safe list"
+        );
+        assert_eq!(
+            choice_body(SWITCHABLE[0], "allow").unwrap()["choice"],
+            "allow"
+        );
+        assert!(choice_body("send_email", "maybe").is_err());
+        assert!(
+            choice_body(LOCKDOWN, "block").is_err(),
+            "Lockdown has its own switch"
+        );
+        assert!(choice_body("Not A Name", "block").is_err());
+        let doc: serde_json::Value = serde_json::from_str(CASES).expect("asks-first-cases.json");
+        let words: Vec<&str> = doc["cases"]["pc_shipped"]["rules"]["choices"]
+            .as_array()
+            .expect("the PC names its choices")
+            .iter()
+            .map(|x| x.as_str().unwrap())
+            .collect();
+        assert_eq!(words, CHOICES.to_vec());
+    }
 
     #[test]
     fn several_tools_go_in_one_body_and_one_bad_name_refuses_the_lot() {

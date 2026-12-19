@@ -241,6 +241,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">What Atlas may do</span>
             <a href="#asks-first">What asks first</a>
+            <a href="#action-rules">Allow, ask or block</a>
             <a href="#reach">What Jarvis can reach</a>
             <a href="#skills-menu">Skills</a>
             <a href="#limits">Limits and frequency</a>
@@ -4152,6 +4153,25 @@
         </div>
       </section>
 
+      <!-- ── Allow, ask or block ──────────────────────────────────────────
+           The owner's "Start all 5" of 2026-12-19, item 5 (action-rules.js,
+           action-rules-settings.js; asks_first.rs get_asks_first and
+           set_asks_first with a choice; backend jarvis_asks_first.py
+           rule_for and request_choice). One choice per action: Run freely,
+           Ask first or Never. Never and Ask first are at once and never
+           held; Run freely and unblocking show one approval card, held on a
+           stale link. A locked choice shows the PC's reason. The phone's Mind
+           shows the same screen. -->
+      <section class="card" id="action-rules">
+        <h2>Allow, ask or block</h2>
+        <p class="note">For each kind of action, choose whether Atlas runs it freely, asks you first, or never does it. Asking first and blocking happen at once. Running freely, or unblocking something, shows one approval card first. A greyed-out choice is not open here, and the line under it says why.</p>
+        <p class="state" id="ar-state" role="status">Asking Atlas…</p>
+        <div id="ar-body" hidden>
+          <span class="status" id="ar-status" role="status"></span>
+          <div id="ar-groups"></div>
+        </div>
+      </section>
+
       <!-- ── What Jarvis can reach ─────────────────────────────────────────
            The Muse audit, 2026-09-25 (reach-settings.js; reach.rs get_reach;
            backend jarvis_reach.py). Every way Jarvis can reach something
@@ -4543,6 +4563,7 @@
     <script type="module" src="reach-settings.js"></script>
 <script type="module" src="limits-settings.js"></script>
     <script type="module" src="asks-first-settings.js"></script>
+    <script type="module" src="action-rules-settings.js"></script>
     <script type="module" src="sky-settings.js"></script>
     <script type="module" src="animal-settings.js"></script>
     <script type="module" src="email-sending-settings.js"></script>
