@@ -884,11 +884,10 @@ object JarvisRuntime {
             return when (engine) {
                 com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.ANDROID_OFFLINE ->
                     com.jarvis.client.offline.speech.AndroidOfflineSpeech.words(app, wav)
-                // Atlas's own speech model is the next step; until it is on the
-                // phone, the owner is told how to use Android's instead.
-                else -> com.jarvis.client.offline.speech.PhoneHeard.No(
-                    com.jarvis.client.offline.speech.PhoneSpeechWords.NO_MODEL,
-                )
+                // Atlas's own speech model (Moonshine Tiny), from the files the
+                // owner downloaded on the Local AI screen; without them it says
+                // how to get them.
+                else -> com.jarvis.client.offline.speech.MoonshinePhone.words(app, wav)
             }
         }
 

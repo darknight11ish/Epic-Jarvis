@@ -103,6 +103,14 @@ Smart Turn v3.2 (smart-turn-v3.2-cpu.onnx, in assets/turn/) - by Daily (the
   Pipecat project), https://github.com/pipecat-ai/smart-turn. Unmodified,
   from the pipecat-ai 1.11.0 package. BSD 2-Clause License, full text below.
 
+Moonshine Tiny (tokens.txt in assets/speech/moonshine-tiny/, and
+  encoder_model.onnx and decoder_model_merged.onnx, which the app downloads
+  only when you tap Download on the Local AI screen) - by Useful Sensors,
+  https://github.com/usefulsensors/moonshine. The model files are unmodified,
+  from Useful Sensors' Hugging Face repository, and kept only if their SHA-256
+  fingerprints match; tokens.txt is the token list from their tokenizer.json.
+  MIT License, Copyright (c) 2024 Useful Sensors, full text below.
+
 
 CODE IDEAS RE-WRITTEN IN THE APP
 --------------------------------
