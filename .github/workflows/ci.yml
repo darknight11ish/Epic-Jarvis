@@ -95,6 +95,7 @@ jobs:
       windows: ${{ steps.pick.outputs.windows }}
       powershell: ${{ steps.pick.outputs.powershell }}
       phone: ${{ steps.pick.outputs.phone }}
+      windows_runner: ${{ steps.runner.outputs.json }}
     steps:
       - name: Which parts this change touches
         id: pick
@@ -129,6 +130,46 @@ jobs:
           pick windows '^(backend|jarvis-backend|scripts|tools|plugins|contract|server|\.github)/|\.(py|ps1|toml)$|^VERSION$'
           pick powershell '\.ps1$|^(scripts|backend|jarvis-backend|plugins|tools|\.github)/|^VERSION$'
           pick phone '^(jarvis-client|jarvis-android|backend|jarvis-backend|jarvis-desktop|contract|keystore|tools|\.github)/|^VERSION$'
+      # WHICH MACHINE RUNS THE WINDOWS SHARDS (2026-12-19). The owner's PC
+      # (a self-hosted runner labelled atlas-pc) only when ALL of these hold:
+      #   1. the repository variable ATLAS_PC_RUNNER is "true";
+      #   2. the run is a push to this repository, or a pull request whose
+      #      branch lives in this repository - never a fork's pull request,
+      #      because the repository is public and a self-hosted runner runs
+      #      the pull request's own code on the PC;
+      #   3. with the secret ATLAS_RUNNER_STATUS_TOKEN set (a fine-grained
+      #      token for this repository only, "Administration: read-only"),
+      #      GitHub says at least one atlas-pc runner is online right now.
+      # Anything else - the switch off, a fork, the PC off or asleep, the
+      # status unreadable - is GitHub's own windows-latest, so the shards
+      # never wait for a PC that is not there. Without the secret the switch
+      # alone decides, as before (no automatic fallback then).
+      - name: Which machine runs the Windows shards
+        id: runner
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_RUNNER_STATUS_TOKEN }}
+          PC_SWITCH: ${{ vars.ATLAS_PC_RUNNER }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          hosted='"windows-latest"'
+          pc='["self-hosted","Windows","atlas-pc"]'
+          say() { echo "json=$1" >> "$GITHUB_OUTPUT"; echo "Windows shards: $2"; exit 0; }
+          [ "${PC_SWITCH:-}" = "true" ] || say "$hosted" "GitHub's runners (the PC switch is off)"
+          case "$EVENT" in
+            push) ;;
+            pull_request) [ "${HEAD_REPO:-}" = "$REPO" ] || say "$hosted" "GitHub's runners (a fork's pull request never runs on the PC)" ;;
+            *) say "$hosted" "GitHub's runners (a $EVENT run never uses the PC)" ;;
+          esac
+          [ -n "${GH_TOKEN:-}" ] || say "$pc" "the PC (switch on, no status token, so the switch alone decides)"
+          online=$(gh api "repos/$REPO/actions/runners?per_page=100" \
+            --jq '[.runners[] | select(.status == "online") | select(any(.labels[]; .name == "atlas-pc"))] | length' 2>/dev/null) || online=""
+          case "$online" in ''|*[!0-9]*) say "$hosted" "GitHub's runners (the PC runner's status could not be read)" ;; esac
+          [ "$online" -gt 0 ] || say "$hosted" "GitHub's runners (no atlas-pc runner is online)"
+          say "$pc" "the PC ($online atlas-pc runner(s) online)"
 
   rust:
     # Gated by `changes` (above): skipped only when the pull request touches
@@ -1249,10 +1290,13 @@ jobs:
     # branch lives in this repository; a fork's pull request always gets
     # windows-latest, whatever the variable says.
     #
-    # NO AUTOMATIC FALLBACK. GitHub does not move a job to its own runners when
-    # a self-hosted one is offline: the shards would wait for the PC. Turn the
-    # variable off (or delete it) whenever the PC will be off for a while.
-    runs-on: ${{ (vars.ATLAS_PC_RUNNER == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "Windows", "atlas-pc"]') || 'windows-latest' }}
+    # FALLBACK (2026-12-19). GitHub does not move a queued job to its own
+    # runners when a self-hosted one is offline, so `changes` decides first:
+    # with the secret ATLAS_RUNNER_STATUS_TOKEN set it asks GitHub whether an
+    # atlas-pc runner is online, and picks windows-latest when none is (see
+    # its "Which machine runs the Windows shards" step). Without that secret
+    # the variable alone decides: turn it off when the PC will be off.
+    runs-on: ${{ fromJSON(needs.changes.outputs.windows_runner || '"windows-latest"') }}
     # 60 MINUTES PER SHARD, derived from the recorded whole-job measurement
     # rather than guessed. Measured on the owner's 24-core PC while another
     # audit was running: 31 minutes of suite time in repo mode with the live
