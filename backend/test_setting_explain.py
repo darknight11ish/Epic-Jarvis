@@ -189,12 +189,12 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     (ruling Q4), whose reader is `_read_wifi_auto_reconnect` in this table.
     Forty on 2026-11-27: `price_radar`, the price and flight radar's ONE
     `price_radar_enable` card, whose reader is `_read_price_radar`."""
-    check("46 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11)", len(R.BOOL_SETTINGS) == 46,
+    check("54 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker 2026-12-15)", len(R.BOOL_SETTINGS) == 54,
           len(R.BOOL_SETTINGS))
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("22 CHOICE_SETTINGS (ten voice-check rows joined 2026-12-02, wake_sensitivity 2026-12-12)", len(R.CHOICE_SETTINGS) == 22, len(R.CHOICE_SETTINGS))
+    check("24 CHOICE_SETTINGS (where Live opens apps and chat history joined 2026-12-13, wake_sensitivity)", len(R.CHOICE_SETTINGS) == 24, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
     check("7 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 7, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]

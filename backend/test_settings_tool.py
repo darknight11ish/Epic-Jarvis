@@ -822,15 +822,15 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 46: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 54: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11",
-          len(R.BOOL_SETTINGS) == 46, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15",
+          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1523,6 +1523,12 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-13: how many earlier questions Atlas re-reads, a
+            # `jarvis_limits` row; the stand-in keeps the row's own number.
+            "chat_history_exchanges": 30,
+            # 2026-12-13: where "open Spotify" opens from Live on the phone
+            # (the owner's pick 5A). Stored by jarvis_live's own one writer.
+            "live_phone_open_apps": "phone",
             # 2026-12-12: how easily "Hey Atlas" wakes. Read from the wake
             # module, not jarvis_voice, but staged through the same route.
             "wake_sensitivity": "normal",
@@ -1562,6 +1568,14 @@ class _Owners:
             return 400, {"ok": False, "message": "I do not have a preset called that."}
         self.state["focus_preset"] = pid
         return 200, {"ok": True, "said": f"Preset: {dict(self.PRESETS)[pid]}."}
+
+    def _history_limit(self, body, *, peer=None, local=None):
+        value = (body or {}).get("value")
+        self.calls.append(("chat_history_exchanges", value))
+        if (body or {}).get("key") != "chat_history_exchanges" or value not in (10, 20, 30, 40, 60):
+            return 400, {"ok": False, "error": "Choose 10, 20, 30, 40 or 60."}
+        self.state["chat_history_exchanges"] = value
+        return 200, {"ok": True, "said": f"Earlier questions Atlas re-reads is now {value} questions."}
 
     def _antislop_mode(self, mode):
         self.calls.append(("antislop_mode", mode))
@@ -1648,6 +1662,15 @@ class _Owners:
             raise ValueError("The to-do list mode is rollover or day.")
         self.state["todo_carryover"] = str(mode)
         return str(mode)
+
+    def _set_open_apps(self, value):
+        self.calls.append(("live_phone_open_apps", value))
+        value = str(value or "").strip().lower()
+        if value not in ("phone", "pc"):
+            return {"ok": False, "error": "say phone or PC"}
+        changed = value != self.state["live_phone_open_apps"]
+        self.state["live_phone_open_apps"] = value
+        return {"ok": True, "changed": changed, "on": value, "message": "Done."}
 
     def _todo_get(self):
         owner = self
@@ -1743,6 +1766,16 @@ class _Owners:
         vc.settings = self._voice_settings
         out["jarvis_voice"] = vc
 
+        # Live's "where apps open" row (2026-12-13): the REAL jarvis_live with
+        # only its one reader and one writer stood in, so nothing else the
+        # turn reads from Live changes.
+        import jarvis_live as _real_live
+        lv = types.ModuleType("jarvis_live")
+        lv.__dict__.update({k: v for k, v in vars(_real_live).items()
+                            if not k.startswith("__")})
+        lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
+        lv.set_open_apps_on = self._set_open_apps
+        out["jarvis_live"] = lv
         ww = types.ModuleType("jarvis_wakeword")
         ww.sensitivity = lambda: self.state["wake_sensitivity"]
         out["jarvis_wakeword"] = ww
@@ -1750,6 +1783,16 @@ class _Owners:
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
+
+        # The chat-history row (2026-12-13): read through `find` + `value_of`
+        # and written through `change`, the three functions the registry's
+        # row and its setter call. It accepts the row's own choices only.
+        jl = types.ModuleType("jarvis_limits")
+        jl.find = lambda key: (types.SimpleNamespace(key=key)
+                               if key == "chat_history_exchanges" else None)
+        jl.value_of = lambda row: self.state["chat_history_exchanges"]
+        jl.change = self._history_limit
+        out["jarvis_limits"] = jl
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}
@@ -1915,8 +1958,12 @@ def t_the_tool_never_passes_itself_off_as_this_pc():
               owners._approvals_mode() == "risky", owners._approvals_mode())
         check("...and is not reported as changed",
               out.get("changed") is False and out.get("ok") is False, repr(out))
-        check("...and says it cannot tell which device asked",
-              out.get("said") == AG.SETTINGS_PC_ONLY_WORDS, repr(out.get("said")))
+        # Since 2026-12-13 a device that is not this PC may ASK for this
+        # loosening through ONE always-checked card (the owner's ruling), so
+        # the answer is the setter's own: here no phone check is armed, so no
+        # card can be raised and it says so. Either way nothing changed above.
+        check("...and says why nothing was changed",
+              out.get("said") == R._SMALL_APPROVALS_NO_CHECK, repr(out.get("said")))
     finally:
         owners.restore()
 

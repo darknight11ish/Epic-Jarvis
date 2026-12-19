@@ -465,7 +465,7 @@ class ChatLogTest {
     fun `the wording is the contract's`() {
         assertEquals("Keep chat history on this PC", ChatLog.SWITCH)
         assertEquals(
-            "Your chats, including what you say to Jarvis by voice, are kept on this PC, encrypted. " +
+            "Your chats, including what you say to Atlas by voice, are kept on this PC, encrypted. " +
                 "Nothing is sent anywhere.",
             ChatLog.UNDER,
         )
@@ -519,7 +519,7 @@ class ChatLogTest {
         assertEquals("Delete the chat and forget 3 facts", ChatLog.deleteChatButton(3))
         assertTrue(
             ChatLog.chatFactsIntro(1)
-                .startsWith("Jarvis learned 1 fact from this chat. It is kept unless you tick it"),
+                .startsWith("Atlas learned 1 fact from this chat. It is kept unless you tick it"),
         )
         assertTrue(
             ChatLog.chatFactsIntro(2)

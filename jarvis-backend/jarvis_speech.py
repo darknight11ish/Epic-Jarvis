@@ -1338,11 +1338,36 @@ def _open_awake(mic: str = "") -> float:
     return secs
 
 
-def _take_awake(mic: Optional[str] = None) -> bool:
+#: Seconds allowed for a follow-up clip to travel from the phone and reach
+#: the window check, on top of its own length (see _take_awake).
+AWAKE_ARRIVAL_SLACK = 1.5
+#: The longest clip whose own length is counted back (a phone clip is cut at
+#: 15 s; a little over, for the recording that runs while the PC answers).
+AWAKE_LONGEST_CLIP = 20.0
+
+
+def _take_awake(mic: Optional[str] = None, spoke_for: float = 0.0) -> bool:
     """True, once, if `mic`'s window is open - and closes it. Another
     microphone's window is left as it is. `None` (tests, and nothing in
-    hear()): any window at all, and every one is closed."""
-    now = time.monotonic()
+    hear()): any window at all, and every one is closed.
+
+    `spoke_for` is the length of the clip being checked, in seconds. A
+    follow-up sentence that BEGAN inside the window counts, even when the
+    owner was still talking as the window closed: the clip only reaches the
+    PC once its speaker has finished, so judging by arrival alone dropped a
+    long question (field test 2026-12-13). Counted back at most
+    AWAKE_LONGEST_CLIP seconds, plus AWAKE_ARRIVAL_SLACK for the trip. The
+    owner check still runs on the clip as before."""
+    try:
+        back = float(spoke_for or 0.0)
+    except (TypeError, ValueError):
+        back = 0.0
+    if not math.isfinite(back):
+        back = 0.0
+    back = max(0.0, min(AWAKE_LONGEST_CLIP, back))
+    if back:
+        back += AWAKE_ARRIVAL_SLACK
+    now = time.monotonic() - back
     with _AWAKE_LOCK:
         if mic is None:
             live = any(now < until for until in _AWAKE_UNTIL.values())
@@ -3601,7 +3626,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                                          f"it again in {left} seconds, or press stop"))
                 return Heard(False, source=source, seconds=seconds, stop=True,
                              reason="stop")
-        if _take_awake(mic):
+        if _take_awake(mic, spoke_for=seconds):
             via_window = True
         elif _question_open(mic):
             # Jarvis's last sentence asked something (see _note_said): no

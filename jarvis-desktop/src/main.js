@@ -259,6 +259,8 @@ import { aloudFor } from "./coming-up.js";
 import { READING as PHOTO_READING, mountProposal } from "./photo-reminder.js";
 // "Inbox tidy by voice" (2026-09-28): the Undo strip under the input.
 import { mountInboxTidy } from "./inbox-tidy.js";
+// The Undo button under an answer that changed something (2026-12-13).
+import { idFromJob, idFromLine, idsFromBody, idsFromRoute, mountUndoChange } from "./undo-change.js";
 // "Coach this" - the prompt coach's button above the box and the panel its
 // critique opens (prompt-coach-panel.js; the owner's request of 2026-10-08).
 import { historyFor, mountPromptCoach, withClarification } from "./prompt-coach-panel.js";
@@ -553,6 +555,7 @@ const dom = {
   clipboardPrivacy: $("clipboard-privacy"),
   clipboardKeys: $("clipboard-keys"),
   spendingTable: $("spending-table"),
+  undoChange: $("undo-change"),
   approvalPicture: $("approval-picture"),
   clipboardChip: $("attachment-clipboard"),
   clipboardMeta: $("clipboard-meta"),
@@ -1021,6 +1024,25 @@ if (dom.spendingTable) {
 }
 
 /**
+ * The Undo button under an answer that changed something (undo-change.js;
+ * JARVIS-API.md section 132; the owner's pick of 2026-12-13). The answer
+ * names its receipts (route line `undo`, `: jarvis-undo <id>`, or a note
+ * job's `receipt`); the PC is asked whether each can still be undone, and
+ * Undo raises the PC's ONE approval card - nothing is put back before the
+ * owner's yes there. Held on a stale link and while Jarvis is locked.
+ */
+let undoChangeView = null;
+if (dom.undoChange) {
+  undoChangeView = mountUndoChange(dom.undoChange, {
+    invoke: (command, args) => invokeStrict(command, args),
+    isStale: () => Boolean(currentLink().stale),
+    announce,
+    onChange: () => syncWindowHeight(),
+  });
+  window.addEventListener("focus", () => undoChangeView.recheck());
+}
+
+/**
  * The picture of a filled-in web form on a "submit this form" card
  * (form-review.js; docs/FORM-REVIEW-DESIGN.md). Only this bar's full card
  * shows it - never the widget, a toast or the HUD page. Held in memory only
@@ -1319,6 +1341,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   dom.answer.innerHTML = "";
   dom.answer.classList.remove("wellbeing-crisis");
   if (spendingView) spendingView.clear();
+  if (undoChangeView) undoChangeView.clear();
   dom.cardStat.textContent = "";
   paintProblem(null, "");
   dom.cursor.hidden = true;
@@ -1631,7 +1654,7 @@ function showProblem(problem, details = problem.details || "", status = "Not ans
   openCard(status);
   dom.cursor.hidden = true;
   state.buffer = problem.kind === "pc_said"
-    ? `**Jarvis could not answer.**\n\n${problem.says}`
+    ? `**Atlas could not answer.**\n\n${problem.says}`
     : `**${problem.says}**\n\n${problem.fix}`;
   paintProblem(problem, details);
   paint({ immediate: true });
@@ -1806,6 +1829,9 @@ function applyHeaderRoute(route) {
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
   menuVisibilityFromRoute(state.turnRoute);
+  // A quick answer that changed something names its receipts here.
+  const undoIds = idsFromRoute(state.turnRoute);
+  if (undoIds.length && undoChangeView) undoChangeView.offer(undoIds);
   const next = routeFromHeader(route);
   if (!next) return;
   state.routeFromHeader = true;
@@ -2130,7 +2156,7 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
       label: "Offline",
       model: null,
       why: core.detail
-        ? `Jarvis is not answering: ${core.detail}`
+        ? `Atlas is not answering: ${core.detail}`
         : `Jarvis is not answering at ${currentLink().base || "the address set in Settings"}.`,
     });
   } else if (state.route.tier === "offline") {
@@ -2630,7 +2656,7 @@ function renderOptions(approval) {
   if (dom.approvalOptionsWhy) {
     dom.approvalOptionsWhy.hidden = !multiple;
     dom.approvalOptionsWhy.textContent = multiple
-      ? `Jarvis offered ${options.length} ways to do this. The desktop can't yet tell it which one you picked, so approving is off here. Deny still works.`
+      ? `Atlas offered ${options.length} ways to do this. The desktop can't yet tell it which one you picked, so approving is off here. Deny still works.`
       : "";
   }
   if (!multiple) return;
@@ -2857,8 +2883,8 @@ function syncAttention() {
     ? "Unmute"
     : "Mute until tomorrow";
   dom.attentionMute.title = a.muted
-    ? "Let Jarvis speak again today"
-    : "Jarvis stays silent until tomorrow. There is no mute without an end.";
+    ? "Let Atlas speak again today"
+    : "Atlas stays silent until tomorrow. There is no mute without an end.";
 
   if (wasHidden || state.digest === null) loadDigest();
   syncWindowHeight();
@@ -3385,7 +3411,7 @@ function paintApprovalClock() {
   const approval = state.approval;
   const parts = ["Nothing runs until you decide."];
   if (approval && approval.cutOff) {
-    parts.push("This request was cut off before it reached this card, so it cannot be approved here - deny it and ask Jarvis for a shorter plan.");
+    parts.push("This request was cut off before it reached this card, so it cannot be approved here - deny it and ask Atlas for a shorter plan.");
   } else if (isHeavy(approval) && !heavyGate.ok) {
     // Feasibility I110. Two conditions, said as one sentence rather than
     // two, since they clear together and the owner only needs to know
@@ -3566,7 +3592,7 @@ async function decideApproval(approved, optionId = null) {
       inboxTidyView.watchQuickly();
     }
     // The card's own title (card-words.js), not the code name.
-    let decisionLine = `${approved ? "Approved" : "Denied"} in the Jarvis bar: ${cardTitle(approval)}.`;
+    let decisionLine = `${approved ? "Approved" : "Denied"} in the Atlas bar: ${cardTitle(approval)}.`;
     if (approved) {
       const cue = desktopUndoNotice(approval);
       if (cue) decisionLine += `\n> ${cue}`;
@@ -3654,7 +3680,7 @@ function answerTypedDecision(approved) {
   if (approved && !quickActionable(approval)) {
     const why = approval.raised
       ? "Press Approve. Something in this card tried to rush you, so the decision takes the button, not a typed word."
-      : "Press Approve. This card is not one Jarvis marked safe to answer in a hurry, so it takes the button, not a typed word.";
+      : "Press Approve. This card is not one Atlas marked safe to answer in a hurry, so it takes the button, not a typed word.";
     dom.approvalHint.textContent = why;
     announce(why);
     return true;
@@ -3775,15 +3801,15 @@ async function sendTaskAction(kind) {
       await pauseTask();
       noteToFeed(
         "Pause requested — sent. This button will only say Resume once " +
-          "Jarvis itself reports it has actually paused."
+          "Atlas itself reports it has actually paused."
       );
     } else if (kind === "resume") {
       await resumeTask();
       // Resume only ASKS (task-control.patch) - see widget.js.
-      noteToFeed("Resume sent. Nothing runs yet: Jarvis shows an approval card listing the steps that are left, and continues only if you approve it.");
+      noteToFeed("Resume sent. Nothing runs yet: Atlas shows an approval card listing the steps that are left, and continues only if you approve it.");
     } else {
       await stopTask();
-      noteToFeed("Stop sent. Jarvis stops before its next step; steps already done stay done.");
+      noteToFeed("Stop sent. Atlas stops before its next step; steps already done stay done.");
     }
   } catch (error) {
     noteToFeed(String((error && error.message) || error));
@@ -3809,7 +3835,7 @@ async function sendTaskNote() {
     await injectTaskNote(note);
     dom.taskNoteInput.value = "";
     noteToFeed(
-      "Sent — applies to what Jarvis does next. Jarvis reads it when the " +
+      "Sent — applies to what Atlas does next. Atlas reads it when the " +
         "current step finishes; it changes no step you already approved."
     );
   } catch (error) {
@@ -3886,6 +3912,9 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
+    const undoId = idFromLine(line);
+    if (undoId && undoChangeView) undoChangeView.offer([undoId]);
     return false;
   }
 
@@ -3915,6 +3944,9 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  // ...and the changes it made, for the Undo button.
+  const bodyUndo = idsFromBody(chunk);
+  if (bodyUndo.length && undoChangeView) undoChangeView.offer(bodyUndo);
 
   if (chunk.error) {
     // The PC's own failure (jarvis_agent's plain sentence, with a `code`):
@@ -4565,6 +4597,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
+  // ...and its Undo button: an Undo belongs under the answer that made it.
+  if (undoChangeView) undoChangeView.clear();
   spokenUpTo = 0;
   // "Stop" silences one turn, not every turn after it: a new question is
   // allowed to be answered out loud again. Cleared only past the guard
@@ -5049,7 +5083,17 @@ function finishStream(phase, statusText) {
 async function followWaitingNote(jobId, question, waiting) {
   const settled = await followNoteAnswer(
     (id) => invokeStrict("capture_note_status", { id }),
-    jobId
+    jobId,
+    {
+      // Approved and done: the PC names the change's receipt, so it can be
+      // undone from under this same answer - unless a newer question came.
+      onFinal: (job) => {
+        const receipt = idFromJob(job);
+        if (receipt && undoChangeView && !state.inFlight && state.buffer === waiting) {
+          undoChangeView.offer([receipt]);
+        }
+      },
+    }
   );
   state.conversation = settleAnswer(state.conversation, question, waiting, settled);
   state.thread = settleAnswer(state.thread, question, waiting, settled);
@@ -6140,10 +6184,10 @@ async function setAutoListening(enabled) {
     state.autoListening = false;
     dom.voiceAuto.setAttribute("aria-pressed", "false");
     delete dom.mic.dataset.auto;
-    dom.mic.title = "Hold to talk to Jarvis";
+    dom.mic.title = "Hold to talk to Atlas";
     if (dom.micLabel) {
       dom.micLabel.textContent =
-        "Hold to talk to Jarvis - hold Space or Enter, speak, then let go";
+        "Hold to talk to Atlas - hold Space or Enter, speak, then let go";
     }
     await invoke("stop_automatic_listening");
   }
@@ -6157,10 +6201,10 @@ function listeningLine(info) {
   // "Interrupt Jarvis while it talks" is off in Settings: say so, rather
   // than promise a "stop" that will be ignored.
   if (!loadBargeIn()) {
-    return `Listening for "hey Atlas"${mic}. While Jarvis talks, what it hears is ignored (Settings, Voice).`;
+    return `Listening for "hey Atlas"${mic}. While Atlas talks, what it hears is ignored (Settings, Voice).`;
   }
   return info && info.echoCancelling
-    ? `Listening for "hey Atlas"${mic}. Say "stop" to interrupt Jarvis while it talks.`
+    ? `Listening for "hey Atlas"${mic}. Say "stop" to interrupt Atlas while it talks.`
     : `Listening for "hey Atlas"${mic}.`;
 }
 
@@ -6241,7 +6285,7 @@ async function setPinned(pinned, { silent = false } = {}) {
     if (!silent) {
       dom.pin.title = pinned
         ? "Unpin (auto-hide on focus loss)"
-        : "Keep Jarvis open when it loses focus";
+        : "Keep Atlas open when it loses focus";
     }
   }
   await invoke("set_quickbar_pinned", { pinned });
@@ -6839,6 +6883,7 @@ listen("focus-input", () => {
   // A spending table still on screen is asked for again: hidden if the PC
   // has been locked meanwhile, drawn again once it is unlocked.
   if (spendingView) spendingView.recheck();
+  if (undoChangeView) undoChangeView.recheck();
   // Rust sizes the bar back to its short height every time it is shown; the
   // height this window last reported would then look current and nothing
   // would grow it again - a chat still in memory sat invisible under the
@@ -6853,6 +6898,7 @@ listen("focus-input", () => {
 listen("private-hidden", () => {
   // The spending table goes at once, before anything else is decided.
   if (spendingView) spendingView.hide();
+  if (undoChangeView) undoChangeView.hide();
   // A highlighted-text chip is a piece of the screen: hidden with the rest.
   clearSelectionChip();
   if (state.threadHidden) return;
@@ -6958,7 +7004,7 @@ listen("quick-note-summon", (event) => {
 // notice, the same place a refused look speaks.
 listen("capture-failed", (event) => {
   const why = String(event.payload || "").trim();
-  screenNotice(why || "Jarvis could not attach a picture of your screen.");
+  screenNotice(why || "Atlas could not attach a picture of your screen.");
 });
 
 listen("health-report", (event) => applyHealth(event.payload));
@@ -7175,9 +7221,9 @@ onEvent(createReadAloudStop({
 const LIVE_TRAIN_PLACE = "voice";
 /** Shown once, the first time Live is on here, until the first answer. */
 const LIVE_EXPLAINED_KEY = "jarvis.live.explained";
-const LIVE_TYPE_HINT = "Type to Jarvis - typed answers stay on screen";
+const LIVE_TYPE_HINT = "Type to Atlas - typed answers stay on screen";
 const LIVE_EXPLAINER =
-  "Jarvis now listens after every answer - just talk, no \"Hey Atlas\" needed. Your voice is checked once for this Live session, not on every sentence.";
+  "Atlas now listens after every answer - just talk, no \"Hey Atlas\" needed. Your voice is checked once for this Live session, not on every sentence.";
 
 function liveOnHere() {
   return onHere(live.status, LIVE_ME);
@@ -7851,7 +7897,7 @@ function paintWatch() {
   dom.watchToggle.setAttribute("aria-pressed", String(on));
   dom.watchToggle.title = on
     ? "Watch with me is on - click to stop"
-    : "Watch with me: Jarvis looks at your screen when you ask, and pauses on passwords. A sign stays on screen.";
+    : "Watch with me: Atlas looks at your screen when you ask, and pauses on passwords. A sign stays on screen.";
   const endedAgo = now && now.state === "ended" ? Math.floor((Date.now() - screen.at) / 1000) : null;
   const sign = watchSign(now, { stale: screen.stale, endedAgo });
   const held = lookHeld(now);
@@ -8084,8 +8130,8 @@ onLink((link) => {
       `Core: ${link.connected ? "event stream live" : "not answering"}`
     );
     dot.title = link.connected
-      ? `Jarvis: event stream live${link.activity === "idle" ? "" : ` · ${link.activity}`}`
-      : `Jarvis: ${link.error || "no event stream"}`;
+      ? `Atlas: event stream live${link.activity === "idle" ? "" : ` · ${link.activity}`}`
+      : `Atlas: ${link.error || "no event stream"}`;
   }
   // The offline bar, and the one thing there is to do about it. Also shown
   // while connected but stale - the stream is up and the queue could not be

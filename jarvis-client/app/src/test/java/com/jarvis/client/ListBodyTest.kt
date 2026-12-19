@@ -6,7 +6,6 @@ import com.jarvis.client.net.DigestItem
 import com.jarvis.client.net.JarvisApi
 import com.jarvis.client.net.JobRecord
 import com.jarvis.client.net.PendingItem
-import com.jarvis.client.net.UndoEntry
 import com.jarvis.client.net.parseListBody
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
@@ -77,18 +76,12 @@ class ListBodyTest {
     }
 
     @Test
-    fun `the other three routes use three more keys`() {
+    fun `the other two routes use two more keys`() {
         val digest = parseListBody(
             """{"available": true, "digest": [{"id": "d1"}]}""",
             ListSerializer(DigestItem.serializer()), JarvisApi.DIGEST_KEYS,
         )
         assertEquals("d1", (digest as ApiResult.Ok).value[0].id)
-
-        val undo = parseListBody(
-            """{"available": true, "shelf": [{"id": "u1"}], "status": {"count": 1}}""",
-            ListSerializer(UndoEntry.serializer()), JarvisApi.UNDO_KEYS,
-        )
-        assertEquals("u1", (undo as ApiResult.Ok).value[0].id)
 
         val jobs = parseListBody(
             """{"available": true, "jobs": [{"id": "j1"}], "status": {"running": 1}}""",

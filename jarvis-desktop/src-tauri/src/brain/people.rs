@@ -42,7 +42,7 @@ pub(crate) const HIDDEN_WORDS: &str =
 pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the person dossier \
      yet. Run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The two flags that hide the dossier: App lock, and "Hide memory lists and

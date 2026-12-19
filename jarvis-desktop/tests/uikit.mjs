@@ -855,7 +855,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (args && args.private !== true && args.temporary === true &&
                 window.__temporaryOk !== true) {
-              throw new Error("Incognito isn't available on this PC's version of Jarvis, " +
+              throw new Error("Incognito isn't available on this PC's version of Atlas, " +
                 "so nothing was sent. Run apply-patches.ps1 on the PC to update it.");
             }
             const reply = (window.__chatReplies || []).shift();
@@ -1756,7 +1756,6 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_watch_add":
           case "brain_watch_remove":
           case "brain_watch_seen":
-          case "brain_revert_undo":
           case "brain_cancel_job":
           // Long Fuse's way in and out (2026-10-30): start one job, answer one
           // parked grant. Both are ordinary writes from this UI's point of
@@ -2230,6 +2229,26 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (cmd === "brain_mood_set") l.mood.unshift({ day: today, value: args.value, words: args.words || "" });
             return { ok: true };
           }
+          // brain/life_log.rs trackers (2026-12-15). `window.__trackers` is
+          // undefined - a PC without the trackers routes yet - unless the
+          // scenario names it; ONE change at a time is recorded in its calls.
+          case "brain_trackers": {
+            const t = window.__trackers;
+            if (!t) return { available: false, why: "Your PC's Atlas does not show trackers here yet - update the backend on the PC. You can still use them in chat." };
+            return JSON.parse(JSON.stringify({ ok: true, trackers: t.trackers, hidden: t.hidden || undefined,
+              limits: { trackers: 30, name: 30, note: 300 } }));
+          }
+          case "brain_trackers_act": {
+            const t = window.__trackers;
+            t.calls.push({ cmd, ...args });
+            if (state.stale) throw new Error("the event stream is stale");
+            const c = args.change;
+            if (c.do === "delete") t.trackers = t.trackers.filter((x) => x.key !== c.name);
+            if (c.do === "remove") {
+              for (const x of t.trackers) x.recent = x.recent.filter((r) => r.id !== c.id);
+            }
+            return { ok: true, trackers: t.trackers };
+          }
           // brain/goals.rs (Goals). `window.__goals` is null - a PC without
           // this feature yet, which Rust answers {available: false} for -
           // unless the scenario names `goals: {goals}`. Accepting pushes its
@@ -2420,7 +2439,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_retirement_defaults":
           case "brain_retirement_run": {
             const rt = window.__retirement;
-            if (!rt) throw new Error("Your PC's Jarvis cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
+            if (!rt) throw new Error("Your PC's Atlas cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
             rt.calls.push({ cmd, ...(cmd === "brain_retirement_run" ? { values: args.values } : {}) });
             if (cmd === "brain_retirement_run" && state.stale) throw new Error("the event stream is stale");
             if ((window.__security.hidden && !window.__security.revealed) || window.__appLock) {
@@ -2929,7 +2948,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             // the Jarvis bar (the owner, 2026-09-28).
             if (window.__appLock && !["stop_everything", "brief_me"].includes(args.action)) {
               window.__barOpened = (window.__barOpened || 0) + 1;
-              return "App lock is on, so this opens the Jarvis bar instead. Unlock it, then ask Jarvis there.";
+              return "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";
             }
             if (state.stale && !["stop_everything", "brief_me"].includes(args.action)) {
               throw new Error("the event stream is stale");
@@ -3566,7 +3585,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (h.searchFails) throw new Error(h.searchFails);
             if (h.searchMissing) {
-              return { available: false, why: "This PC's Jarvis can only search titles. To search " +
+              return { available: false, why: "This PC's Atlas can only search titles. To search " +
                 "what was said, update it by running apply-patches.ps1 on the PC." };
             }
             const words = String(args.query).trim().split(/\s+/).filter((w) => w.length >= 2);
@@ -3683,7 +3702,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "spending_categories_reset":
           case "spending_suggest": {
             const sp = window.__spending;
-            if (!sp) throw new Error("Your PC's Jarvis cannot add up spending yet - run apply-patches.ps1 on the PC.");
+            if (!sp) throw new Error("Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC.");
             sp.calls.push({ cmd, args: JSON.parse(JSON.stringify(args || {})) });
             if (sp.fails && sp.fails[cmd]) throw new Error(sp.fails[cmd]);
             const writes = cmd !== "chat_table" && cmd !== "get_spending" && cmd !== "spending_profile_read";
@@ -4122,6 +4141,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // names `life: {habits, mood}`. Every call is recorded in `calls`.
   window.__life = life ? JSON.parse(JSON.stringify({
     habits: [], mood: [], calls: [], hidden: false, ...life })) : null;
+  // Trackers ride on the same scenario key: `life: {trackers: [...]}`.
+  window.__trackers = life && life.trackers ? JSON.parse(JSON.stringify({
+    trackers: life.trackers, calls: [], hidden: !!life.hidden })) : undefined;
   window.__retirement = retirement ? JSON.parse(JSON.stringify({ calls: [], form: null, script: [], delayMs: 0, ...retirement })) : null;
   window.__progress = progress ? JSON.parse(JSON.stringify({ calls: [], ...progress })) : null;
   window.__quiz = quiz ? JSON.parse(JSON.stringify({ calls: [], quiz: null, ...quiz })) : null;

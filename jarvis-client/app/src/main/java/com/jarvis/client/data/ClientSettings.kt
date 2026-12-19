@@ -273,6 +273,36 @@ class ClientSettings(context: Context) : HostSource {
         _floatingAvatar.value = mode
     }
 
+    private val _floatingIconSize = MutableStateFlow(
+        FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),
+    )
+
+    /**
+     * The size of the Overlay's small floating icon ([FloatingIconSize]).
+     * Medium unless chosen - the size it always was. Settable in Settings or
+     * by chat ("make the floating icon smaller"). Saved on this phone only.
+     */
+    val floatingIconSize: StateFlow<FloatingIconSize> = _floatingIconSize.asStateFlow()
+
+    fun setFloatingIconSize(size: FloatingIconSize) {
+        prefs.edit { putString(KEY_FLOATING_ICON_SIZE, size.wire) }
+        _floatingIconSize.value = size
+    }
+
+    private val _floatingIconMotion = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_ICON_MOTION, true))
+
+    /**
+     * Whether the small floating icon moves ([floatingMotion]). On by default:
+     * the owner asked for an animated icon (2026-12-16). Android's own
+     * "Remove animations" still keeps it still. Saved on this phone only.
+     */
+    val floatingIconMotion: StateFlow<Boolean> = _floatingIconMotion.asStateFlow()
+
+    fun setFloatingIconMotion(value: Boolean) {
+        prefs.edit { putBoolean(KEY_FLOATING_ICON_MOTION, value) }
+        _floatingIconMotion.value = value
+    }
+
     private val _pipMode = MutableStateFlow(
         PipMode.fromWire(prefs.getString(KEY_PIP_MODE, null)),
     )
@@ -572,6 +602,8 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_KEEP_ALIVE_OFFERED = "keep_alive_offered"
         const val KEY_KEEP_ALIVE_PENDING = "keep_alive_pending"
         const val KEY_FLOATING_AVATAR = "floating_avatar"
+        const val KEY_FLOATING_ICON_SIZE = "floating_icon_size"
+        const val KEY_FLOATING_ICON_MOTION = "floating_icon_motion"
         const val KEY_PIP_MODE = "pip_mode"
         const val KEY_ACTIVITY_PANEL = "activity_panel"
         const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"

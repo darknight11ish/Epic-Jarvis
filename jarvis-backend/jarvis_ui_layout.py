@@ -126,7 +126,6 @@ PHONE_CARDS = {
     "brain.work.today": ("Today", ()),
     "brain.work.coming-up": ("Coming up", ()),
     "brain.work.jobs": ("Background jobs", ("jobs",)),
-    "brain.work.undo": ("Undo shelf", ("undo",)),
     "brain.work.focus": ("Focus session", ()),
     "brain.work.quiz": ("Quiz me on a text", ("quiz",)),
     "brain.work.decks": ("My study decks", ("study decks", "decks")),

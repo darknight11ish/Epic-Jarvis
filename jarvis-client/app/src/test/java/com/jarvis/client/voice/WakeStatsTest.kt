@@ -59,6 +59,20 @@ class WakeStatsTest {
     }
 
     @Test
+    fun nearMissesAreCountedKeptAndSaid() {
+        val s = WakeStats().onHeard().onNearMiss().onNearMiss()
+        assertEquals(2, s.nearMiss)
+        assertEquals(s, WakeStats.decode(s.encode()))
+        assertTrue(s.copy(listenMs = WakeStats.HOUR_MS).sentence()!!.contains("came close 2 more times"))
+        assertTrue(!WakeStats(heard = 1, listenMs = WakeStats.HOUR_MS).sentence()!!.contains("came close"))
+    }
+
+    @Test
+    fun eightNumberCountersStillRead() {
+        assertEquals(WakeStats(1, 2, 3, 4, 5L, 6, 7L, 8, 0), WakeStats.decode("1,2,3,4,5,6,7,8"))
+    }
+
+    @Test
     fun oldSevenNumberCountersStillRead() {
         assertEquals(WakeStats(1, 2, 3, 4, 5L, 6, 7L), WakeStats.decode("1,2,3,4,5,6,7"))
         val s = WakeStats(1, 2, 3, 4, 5L, 6, 7L, 8)
