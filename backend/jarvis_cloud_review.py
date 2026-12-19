@@ -152,6 +152,8 @@ ACTION = "cloud_review"
 #: jarvis_chatbot_api already owns (its key, price, cap and money file); this
 #: module builds no second provider and stores no key.
 SERVICE = "deepseek_api"
+# Off everywhere but this module's own test suite (fake network). See _run.
+_DEEPSEEK_SEND_FOR_TESTS = False
 SERVICE_SHORT = "deepseek"
 #: The one host and address this review uses. Kept here so the tests and the
 #: card read the same string; the real address is still `request_url(preset)`
@@ -1710,6 +1712,19 @@ def _run(plan, *, approved=False, gate=None, api=None, adapter=None,
                                 offered=True,
                                 message="This exact change has already had its one bounded "
                                         "cloud review. Nothing was sent.")
+
+    # --- Mario's rule: code never goes to DeepSeek. This module can only send
+    #     to DeepSeek's service, so a real send stops here, before any card is
+    #     raised, until it learns the code route that jarvis_cloud_kinds keeps
+    #     (OpenRouter keeping nothing, or OpenAI's API). Only this file's own
+    #     test suite, which never reaches the network, turns the stop off. ---
+    if not _DEEPSEEK_SEND_FOR_TESTS:
+        _audit("cloud_review.code_route", {"service": SERVICE})
+        return _base_result(stored, state="refused", error="code_route", offered=True,
+                            message="Code never goes to DeepSeek, and this cloud review can "
+                                    "only send to DeepSeek until it learns the code route "
+                                    "(OpenRouter keeping nothing, or OpenAI's API). No card "
+                                    "was raised and nothing was sent.")
 
     # --- the one approval: a person's real yes, or an explicit already-got-it ---
     verdict = approved if approved is not True and approved not in (False, None) else None

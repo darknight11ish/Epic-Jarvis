@@ -152,6 +152,8 @@ ACTION = "cloud_review"
 #: jarvis_chatbot_api already owns (its key, price, cap and money file); this
 #: module builds no second provider and stores no key.
 SERVICE = "deepseek_api"
+# Off everywhere but this module's own test suite (fake network). See _run.
+_DEEPSEEK_SEND_FOR_TESTS = False
 SERVICE_SHORT = "deepseek"
 #: The one host and address this review uses. Kept here so the tests and the
 #: card read the same string; the real address is still `request_url(preset)`
@@ -774,7 +776,7 @@ def _cap_text(text: str, cap: int) -> tuple:
     return text[:cap].rstrip(), True
 
 
-def _fair_alloc(lengths: list, k: int, costs=None) -> list:
+def _fair_alloc(lengths: list, k: int, costs=None, ranks=None) -> list:
     """Split k selected diff lines across files as evenly as their sizes allow.
 
     A covered file gets at least five lines (its `FILE:` header, a hunk
@@ -783,7 +785,9 @@ def _fair_alloc(lengths: list, k: int, costs=None) -> list:
     headers for all of them. Files with no allocation are still listed above
     with `[diff omitted]`. Order inside each file is kept.
 
-    Files are covered cheapest-first (`costs`: the size of a file's first
+    Files are covered in `ranks` order first (production code, then tests,
+    then docs/changelog, then mirrors), cheapest-first within one rank
+    (`costs`: the size of a file's first
     lines), so one huge changelog bullet or minified line cannot crowd every
     other file out of the budget; it is simply left `[diff omitted]`.
     """
@@ -795,8 +799,9 @@ def _fair_alloc(lengths: list, k: int, costs=None) -> list:
     nonempty = [i for i in range(n) if lengths[i] > 0]
     if not nonempty:
         return alloc
-    if costs is not None:
-        nonempty.sort(key=lambda i: (costs[i], i))
+    if costs is not None or ranks is not None:
+        nonempty.sort(key=lambda i: ((ranks[i] if ranks is not None else 0),
+                                     costs[i] if costs is not None else 0, i))
     covered = min(len(nonempty), max(1, k // 5))
     active = nonempty[:covered]
     remaining = k
@@ -946,8 +951,23 @@ def _fit_packet(*, red: dict, files: list, shown_names: dict, skipped: list,
         return (path.startswith("jarvis-backend/")
                 and ("backend/" + path[len("jarvis-backend/"):]) in all_paths)
 
-    costs = [sum(len(x) for x in (b.get("lines") or [])[:4])
-             + (10 ** 9 if _is_mirror(b.get("path") or "") else 0) for b in blocks]
+    def _rank(path: str) -> int:
+        # Review the change, not its paperwork: production code first, then
+        # tests, then docs/changelog, then the published-base mirror. A test
+        # file is useful evidence but must not displace the code it tests.
+        low = path.lower()
+        if _is_mirror(path):
+            return 4
+        if low.startswith(("changelog.d/", "decisions.d/", "docs/")) or low.endswith(".md"):
+            return 3
+        name = low.rsplit("/", 1)[-1]
+        if ("/test_" in low or low.startswith("test_") or "/tests/" in low
+                or name.endswith("_test.py") or name.startswith("test_")):
+            return 2
+        return 0
+
+    costs = [sum(len(x) for x in (b.get("lines") or [])[:4]) for b in blocks]
+    ranks = [_rank(b.get("path") or "") for b in blocks]
     total_lines = sum(lengths)
     block_by_path = {}
     for i, b in enumerate(blocks):
@@ -959,7 +979,7 @@ def _fit_packet(*, red: dict, files: list, shown_names: dict, skipped: list,
         return len(json.dumps(_detail(card, service))) <= CARD_DETAIL_LIMIT
 
     def make(k: int, profile: dict) -> dict:
-        alloc = _fair_alloc(lengths, k, costs)
+        alloc = _fair_alloc(lengths, k, costs, ranks)
         diff_text, shown, full_omitted = _selected_diff(blocks, alloc)
         task_txt, task_short = _cap_text(task_full, profile["task"])
         question_txt, q_short = _cap_text(question_full, profile["question"])
@@ -1692,6 +1712,19 @@ def _run(plan, *, approved=False, gate=None, api=None, adapter=None,
                                 offered=True,
                                 message="This exact change has already had its one bounded "
                                         "cloud review. Nothing was sent.")
+
+    # --- Mario's rule: code never goes to DeepSeek. This module can only send
+    #     to DeepSeek's service, so a real send stops here, before any card is
+    #     raised, until it learns the code route that jarvis_cloud_kinds keeps
+    #     (OpenRouter keeping nothing, or OpenAI's API). Only this file's own
+    #     test suite, which never reaches the network, turns the stop off. ---
+    if not _DEEPSEEK_SEND_FOR_TESTS:
+        _audit("cloud_review.code_route", {"service": SERVICE})
+        return _base_result(stored, state="refused", error="code_route", offered=True,
+                            message="Code never goes to DeepSeek, and this cloud review can "
+                                    "only send to DeepSeek until it learns the code route "
+                                    "(OpenRouter keeping nothing, or OpenAI's API). No card "
+                                    "was raised and nothing was sent.")
 
     # --- the one approval: a person's real yes, or an explicit already-got-it ---
     verdict = approved if approved is not True and approved not in (False, None) else None
