@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.DeviceCleanup
 import com.jarvis.client.net.Devices
 import com.jarvis.client.net.SignedApproval
 import com.jarvis.client.ui.parts.Gap
@@ -78,6 +79,7 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     var unpairing by remember { mutableStateOf(false) }
+    var cleanupPlan by remember { mutableStateOf<DeviceCleanup.Plan?>(null) }
     var local by remember { mutableStateOf(SignedApproval.Local.NONE) }
     var pcBattery by remember { mutableStateOf<String?>(null) }
 
@@ -377,6 +379,62 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
                     }
                 }
 
+            }
+
+            // "Clean up duplicate/inactive devices" (2026-12-12; the desktop's
+            // button since 2026-11-21). The dry run is a read and changes
+            // nothing; only the confirm asks the PC, which raises its ONE card
+            // and removes nothing before the yes. The PC never removes the
+            // device asking, so this phone cannot clean itself away.
+            if (view != null) {
+                Gap(14)
+                val plan = cleanupPlan
+                if (plan == null) {
+                    Secondary(DeviceCleanup.BUTTON, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        busy = true
+                        said = DeviceCleanup.ASKING
+                        scope.launch {
+                            try {
+                                val (got, why) = JarvisRuntime.deviceCleanupPlan()
+                                cleanupPlan = got
+                                said = why
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                } else {
+                    Text(DeviceCleanup.planWords(plan), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    plan.rows.forEach { row ->
+                        Text(
+                            "\u2022 " + DeviceCleanup.rowWords(row),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textHi,
+                        )
+                    }
+                    Gap(6)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Secondary(DeviceCleanup.CANCEL, modifier = Modifier.weight(1f)) {
+                            cleanupPlan = null
+                            said = null
+                        }
+                        if (plan.rows.isNotEmpty()) {
+                            Refuse(DeviceCleanup.applyButton(plan), enabled = !busy) {
+                                busy = true
+                                said = DeviceCleanup.asking(plan)
+                                scope.launch {
+                                    try {
+                                        said = JarvisRuntime.deviceCleanupApply()
+                                    } finally {
+                                        busy = false
+                                        cleanupPlan = null
+                                        reads += 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // M10: "Unpair & clear the token". Available even when the device

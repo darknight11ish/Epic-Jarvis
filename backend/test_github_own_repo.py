@@ -990,8 +990,8 @@ class _CappedFake(FakeGitHub):
         status, text = super().__call__(method, url, headers=headers,
                                         body=body, timeout=timeout)
         raw = str(text or "")
-        if len(raw) > GH.MAX_BYTES:
-            return status, raw[:GH.MAX_BYTES] + GH.CUT_MARKER
+        if len(raw) > GH.MAX_READ_BYTES:
+            return status, raw[:GH.MAX_READ_BYTES] + GH.CUT_MARKER
         return status, text
 
 
@@ -1005,10 +1005,10 @@ def t_a_list_over_the_read_cap_still_returns_every_row():
     """
     numbers = list(range(1390, 1400))
     rows = [{"number": n, "title": f"fix: thing {n}", "state": "open",
-             "user": {"login": "owner"}, "body": "x" * 24_000} for n in numbers]
+             "user": {"login": "owner"}, "body": "x" * 900_000} for n in numbers]
     whole = json.dumps(rows)
     check("the fixture list really is bigger than one read",
-          len(whole) > GH.MAX_BYTES, len(whole))
+          len(whole) > GH.MAX_READ_BYTES, len(whole))
     fetch = _CappedFake(routes=[
         ("per_page=5&page=1", (200, json.dumps(rows[:5]))),
         ("per_page=5&page=2", (200, json.dumps(rows[5:]))),
@@ -1069,14 +1069,14 @@ def t_ready_to_merge_on_the_owners_repository_reaches_the_fast_path():
     """
     numbers = list(range(1390, 1400))
     prs = [{"number": n, "title": f"fix: thing {n}", "state": "open",
-            "body": "x" * 24_000,
+            "body": "x" * 900_000,
             "mergeable": n == numbers[0],
             "mergeable_state": "clean" if n == numbers[0] else "blocked",
             "draft": False, "head": {"sha": f"{n:040x}", "ref": f"fix/{n}"},
             "base": {"ref": "main"}} for n in numbers]
     whole = json.dumps(prs)
     check("the fixture open list really is bigger than one read",
-          len(whole) > GH.MAX_BYTES, len(whole))
+          len(whole) > GH.MAX_READ_BYTES, len(whole))
     green = {"check_runs": [
         {"name": name, "status": "completed", "conclusion": "success"}
         for name in GH.REQUIRED_CHECKS]}

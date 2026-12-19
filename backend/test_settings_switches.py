@@ -457,15 +457,13 @@ def t_the_github_master_switch_writes_all_twenty_in_one_step():
     code, out = AF.request_tool_enable(
         {"tool": AF.GITHUB_TOOLS_GROUP, "enabled": True}, here=False,
         tier_of=ask_tier, gate=approve, spawn=lambda fn: fn(), armed=lambda: True)
-    check("group ON away from the PC: 403, the PC only, nothing written",
-          code == 403 and out.get("pc_only") is True
-          and enabled_in_file() == {AF.GITHUB_TOOLS[0], AF.GITHUB_TOOLS[1],
-                                    AF.GITHUB_TOOLS[2], "plugin_scan"}, (code, out))
-    code, out = route(AF.GITHUB_TOOLS_GROUP, True)
+    # Since 2026-12-13 the phone may ASK for the group too; the one card decides
+    # (approved here by the test's gate), and only the missing seventeen land.
     got = enabled_in_file()
-    check("group ON from a partial file adds only the missing seventeen",
-          code == 202 and set(AF.GITHUB_TOOLS) <= got and "plugin_scan" in got
-          and len(got) == len(AF.GITHUB_TOOLS) + 1, got)
+    check("group ON away from the PC raises the card, and adds only the missing seventeen",
+          code == 202 and out.get("waiting") is True and "pc_only" not in out
+          and set(AF.GITHUB_TOOLS) <= got and "plugin_scan" in got
+          and len(got) == len(AF.GITHUB_TOOLS) + 1, (code, got))
     code, out = route(AF.GITHUB_TOOLS_GROUP, True)
     check("... and asking again when all twenty are on changes nothing",
           code == 200 and out["changed"] is False, (code, out.get("changed")))

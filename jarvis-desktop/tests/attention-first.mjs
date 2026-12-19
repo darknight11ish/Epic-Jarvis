@@ -219,7 +219,7 @@ await check("the Needs-you section is CONDITIONAL, so an empty one is zero pixel
   assert.ok(body.length > 0, "renderNeedsYou is missing");
   assert.match(body, /attention-head/);
   const jobs = BRAIN_JS.slice(BRAIN_JS.indexOf("function renderJobs("));
-  const render = jobs.slice(0, jobs.indexOf("\nfunction renderUndo("));
+  const render = jobs.slice(0, jobs.indexOf("\n// The Undo shelf that stood here ("));
   assert.match(render, /if \(needs\.length\) dom\.jobs\.append\(renderNeedsYou\(/,
     "the section must only be created when it has a row");
   assert.ok(!/else\s*\{[^}]*renderNeedsYou/.test(render),

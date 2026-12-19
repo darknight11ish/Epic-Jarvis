@@ -386,6 +386,12 @@ object FocusPresets {
         val cloud: Cloud? = null,
         /** What the lane really holds; null on an older PC. */
         val answering: Answering? = null,
+        /**
+         * The preset the PC loads by itself when Atlas starts
+         * (`startup_preset`, 2026-11-22); null on a PC that sends none.
+         * Set and cleared through [StartupPreset].
+         */
+        val startup: StartupPreset.Saved? = null,
     ) {
         fun preset(id: String): Preset? = presets.firstOrNull { it.id == id }
         val current: Preset? get() = chosen?.let(::preset)
@@ -464,6 +470,7 @@ object FocusPresets {
             activeLane = parseActiveLane(root.obj("active_lane")),
             laneNow = parseLaneNow(root.obj("lane") ?: root.obj("lane_status")),
             applyPath = root.str("apply_path"),
+            startup = StartupPreset.parse(root.obj("startup_preset")),
             answering = root.obj("answering")?.let { a ->
                 Answering(a.bool("matches"), a.str("model").orEmpty())
             },

@@ -35,7 +35,9 @@ object PhoneFallbackWords {
             "out of reach. You have no memory of the owner, no files, no internet and no tools. " +
             "Answer briefly, in plain words. If asked to do something (set a reminder, send, open, " +
             "remember, search, change a setting), say you cannot do that until the PC is back, and " +
-            "never claim you did it. Nothing you say leaves this phone."
+            "never claim you did it. A timer, alarm, reminder or note can still be done on this " +
+            "phone if the owner asks plainly, for example \"set a timer for 10 minutes\" or " +
+            "\"take a note: buy milk\" - say so. Nothing you say leaves this phone."
 }
 
 object PhoneFallbackPolicy {
