@@ -595,7 +595,7 @@ def from_body(path: str, body) -> tuple:
         return set_option(body.get("setting"), body.get("choice"))
     if path == SESSION_YES_PATH:
         return grant_session(body.get("session"))
-    return 404, {"ok": False, "error": "not found"}
+    return 404, {"ok": False, "error": "Atlas has no Live cloud setting at that address"}
 
 
 def install(Handler, *, origin_ok, token_ok, read_body) -> str:
@@ -608,7 +608,7 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
         if path != STATE_PATH:
             if original_get is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "Atlas has nothing at that address"})
             return original_get(self)
         if not origin_ok(self):
             return self._send(403, {"error": "cross-origin request refused"})
@@ -620,7 +620,7 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
         if path not in (STATE_PATH, SESSION_YES_PATH):
             if original_post is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "Atlas has nothing at that address"})
             return original_post(self)
         if not origin_ok(self):
             return self._send(403, {"error": "cross-origin request refused"})
