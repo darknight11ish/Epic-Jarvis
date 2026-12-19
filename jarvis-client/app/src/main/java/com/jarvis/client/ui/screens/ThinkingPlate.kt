@@ -236,7 +236,7 @@ internal fun ThinkingSection(canAct: Boolean) {
                     }
                 }
                 else -> Text(
-                    "Asking Jarvis…",
+                    "Asking Atlas…",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )

@@ -81,12 +81,12 @@ pub(crate) const SCHEDULE_MISSING: &str =
 
 /// A change refused because the PC has no such route. Nothing changed.
 pub(crate) const SCHEDULE_TOO_OLD: &str =
-    "Not changed: your PC's Jarvis does not have timers and reminders yet.";
+    "Not changed: your PC's Atlas does not have timers and reminders yet.";
 
 /// The job is not on the list any more (a 404 that says so).
 pub(crate) const NO_SUCH_JOB: &str = "That is not on the list any more.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The only things one job can be asked to do. Never "all", never a list.

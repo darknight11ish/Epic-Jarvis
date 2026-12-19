@@ -29,7 +29,7 @@ pub(crate) const REACH_PATH: &str = "/api/reach";
 pub(crate) const REACH_MISSING: &str = "Your PC's Jarvis cannot list what it can reach yet - \
      run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

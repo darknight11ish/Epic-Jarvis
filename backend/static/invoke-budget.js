@@ -49,7 +49,7 @@
  * defined twice. It was defined twice before 2026-10-16, in two files that had
  * already stopped agreeing. */
 export const LATE_READ =
-  "Jarvis has not answered yet, so this part of Settings may be out of date. Try again in a moment.";
+  "Atlas has not answered yet, so this part of Settings may be out of date. Try again in a moment.";
 
 /** A late ACTION: it is not known whether it happened - never that it failed.
  *
@@ -59,7 +59,7 @@ export const LATE_READ =
  * `devices-words.js` - true of the Devices card, wrong on a backup card - and
  * "look again" is the part of that advice that is true everywhere. */
 export const LATE_ACTION =
-  "Jarvis has not answered yet, so it is not known whether it happened. Look again before pressing it a second time.";
+  "Atlas has not answered yet, so it is not known whether it happened. Look again before pressing it a second time.";
 
 /** One small backend call. The page's existing budget, unchanged. */
 export const READ_BUDGET_MS = 30_000;

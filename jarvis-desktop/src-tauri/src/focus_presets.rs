@@ -123,7 +123,7 @@ pub(crate) fn apply_answer(status: u16, body: &str) -> Result<serde_json::Value,
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if missing(status, body) {
         return Err(PRESETS_UPDATE.to_string());
@@ -196,7 +196,7 @@ pub(crate) fn cloud_escalate_answer(status: u16, body: &str) -> Result<serde_jso
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if missing(status, body) {
         return Err(CLOUD_ESCALATE_MISSING.to_string());
@@ -242,7 +242,7 @@ pub(crate) fn startup_preset_answer(status: u16, body: &str) -> Result<serde_jso
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if missing(status, body) {
         return Err(STARTUP_PRESET_MISSING.to_string());

@@ -234,7 +234,7 @@ def looks_like_our_phrase(phrase: str) -> bool:
         return False
     if phrase.startswith(":") or phrase.startswith("quick:") or phrase.startswith("gate:"):
         return False
-    if phrase.startswith("X-Jarvis-") or " <url>" in phrase or phrase.startswith("Done - answered"):
+    if phrase.startswith("X-Jarvis-") or " <url>" in phrase or phrase.startswith(("Done - answered", "Answered on this PC")):
         return False
     if len(phrase) > 90:
         return False

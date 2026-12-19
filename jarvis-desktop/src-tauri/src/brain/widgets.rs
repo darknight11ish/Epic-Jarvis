@@ -60,7 +60,7 @@ const DRAFT_TIMEOUT: Duration = Duration::from_secs(60);
 pub(crate) const WIDGETS_MISSING: &str =
     "Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The longest description the PC takes (`jarvis_widgets.MAX_WORDS`).
@@ -90,7 +90,7 @@ pub(crate) const TIMER_SET: &str = "10-minute timer set on your PC.";
 /// under App lock the widget's buttons open the locked app first and do not
 /// act on their own). widget-board.js `LOCKED_OPENS_BAR`, the same words.
 pub(crate) const LOCKED_OPENS_BAR: &str =
-    "App lock is on, so this opens the Jarvis bar instead. Unlock it, then ask Jarvis there.";
+    "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";
 /// The focus button's length - the Focus session's own default.
 const FOCUS_MINUTES: u32 = 25;
 

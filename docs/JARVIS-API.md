@@ -44463,3 +44463,21 @@ The per-kind list is PC-only on purpose (`docs/ARCHITECTURE.md` section 8).
 
 **Not built yet.** The code review card reading `route` and `amount` (after its
 card-size fix), and a button for `session-end`. Not field-tested.
+
+---
+
+## Phone quiet hours (added 2026-12-13)
+
+**No new route.** The phone follows the PC's own quiet-hours window - the
+`notif_quiet_enabled`, `notif_quiet_start` and `notif_quiet_end` rows of
+`GET /api/limits` - instead of keeping a second window of its own, so one switch,
+changed in either app or by chat, quiets both. The phone reads the table every five
+minutes while connected (and on every read the Settings card makes), keeps its last
+copy for when the PC cannot be reached, and is never quiet before it has heard one.
+
+During the window the phone still posts its everyday notices - a reminder or timer
+going off, a finished job, "coming up soon", a website that needs you - but
+silently (`setSilent`). It never silences a ringing alarm or a decision waiting for
+the owner's yes, the same promise the PC's own row makes. The rule lives in
+`jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
+
