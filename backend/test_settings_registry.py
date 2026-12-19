@@ -1855,9 +1855,10 @@ def t_every_setting_reads_back_and_never_guesses():
               "Live's where-apps-open row and chat history 2026-12-13)", len(R.CHOICE_SETTINGS) == 23,
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
-        # timeout (three lengths and three on/off rows), 1 -> 7.
-        check("seven number settings (Live's timings and switches joined 2026-12-12)",
-              len(R.NUMBER_SETTINGS) == 7,
+        # timeout (three lengths and three on/off rows), 1 -> 7. 2026-12-19:
+        # Live goes first and the end-of-sentence wait, 7 -> 9.
+        check("nine number settings (Live's speed rows joined 2026-12-19)",
+              len(R.NUMBER_SETTINGS) == 9,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:

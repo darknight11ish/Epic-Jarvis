@@ -324,4 +324,18 @@ class LiveRulesTest {
         assertEquals(500L, LiveRules.turnMaxPauseMs(status(10)))
         assertEquals(4000L, LiveRules.turnMaxPauseMs(status(99999)))
     }
+
+    /** 2026-12-19: 0.2 s cut "eighteen times four point five, plus twelve" in two. */
+    @Test
+    fun `the Live end-of-sentence wait is the PC's number, inside its bounds`() {
+        fun status(ms: Int?): JsonObject = JarvisJson.parseToJsonElement(
+            if (ms == null) "{\"limits\": {}}" else "{\"limits\": {\"ask_after_ms\": $ms}}",
+        ).jsonObject
+        // An older PC says nothing: the old 0.2 s.
+        assertEquals(LiveRules.TURN_ASK_AFTER_MS, LiveRules.turnAskAfterMs(null))
+        assertEquals(LiveRules.TURN_ASK_AFTER_MS, LiveRules.turnAskAfterMs(status(null)))
+        assertEquals(500L, LiveRules.turnAskAfterMs(status(500)))
+        assertEquals(200L, LiveRules.turnAskAfterMs(status(10)))
+        assertEquals(1500L, LiveRules.turnAskAfterMs(status(99999)))
+    }
 }

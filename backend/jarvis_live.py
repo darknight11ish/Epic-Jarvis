@@ -612,6 +612,9 @@ def live_limits() -> dict:
             "trust_spot_s": TRUST_SPOT_S,
             "context_tokens": _live_int("context_tokens", 16384, 4096, 65536),
             "max_pause_ms": _live_int("max_pause_ms", 1500, 500, 4000),
+            # How long a quiet moment after a sentence that sounds finished
+            # lasts before Live sends it (2026-12-19; both apps used 200 ms).
+            "ask_after_ms": _live_int("ask_after_ms", 500, 200, 1500),
             "tool_limit": live_tool_limit()}
 #: The route both apps use.
 ROUTE = "/api/voice/live"
@@ -650,17 +653,25 @@ _STREAM_SINK = None
 #:     learner's quiet wait starts again and the pass runs after Live ends;
 #:   * the background job queue, ticked by the 30-minute heartbeat. A tick
 #:     that comes while Live is on is skipped; the next one runs it.
-#: OFF by default and a missing key is OFF, like every Live switch: nothing
-#: here has been measured on the owner's PC yet.
+#: ON by default since 2026-12-19 (the owner's pick after the 2026-12-18 field
+#: test, where Live's delay ran 4.5 to 23 seconds), and a missing key is ON. It
+#: is the `live_goes_first` row in Settings (jarvis_limits), so either app, chat
+#: or Live can turn it off; `go_first = false` in the file still means off.
 GO_FIRST_SETTING = "go_first"
 
 
 def go_first_on() -> bool:
-    """`[live] go_first` - OFF unless it really says true."""
-    value = _live_cfg(GO_FIRST_SETTING, False)
+    """`[live] go_first` - ON unless it really says false."""
+    value = _live_cfg(GO_FIRST_SETTING, True)
     if value is True:
         return True
-    return isinstance(value, str) and value.strip().lower() in ("1", "true", "yes", "on")
+    if value is False:
+        return False
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() not in ("0", "false", "no", "off")
+    return True
 
 
 def background_waits(engine=None) -> bool:
@@ -2626,6 +2637,7 @@ class Live:
                            "trust_max_short_clips": int(live_limits()["trust_max_short_clips"]),
                            "context_tokens": int(live_limits()["context_tokens"]),
                            "max_pause_ms": int(live_limits()["max_pause_ms"]),
+                           "ask_after_ms": int(live_limits()["ask_after_ms"]),
                            "extend_minutes": EXTEND_DEFAULT_MIN, "quiet_s": quiet,
                            "quiet_warn_s": QUIET_WARN_S, "warn_s": WARN_BEFORE_S,
                            "resume_s": RESUME_S, "ended_show_s": ENDED_SHOW_S,

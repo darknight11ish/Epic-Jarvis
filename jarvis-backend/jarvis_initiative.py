@@ -268,7 +268,7 @@ def jobs_tick() -> None:
     FINDING and published to the apps, and job ids and labels are the owner's
     own material that never goes out that way.
     """
-    # Live goes first (`[live] go_first`, OFF by default): a tick that comes
+    # Live goes first (`[live] go_first`, ON by default since 2026-12-19): a tick that comes
     # while a Live session is on is skipped, so a job's model call never makes
     # the owner's spoken question wait. The next beat runs whatever was due.
     try:
