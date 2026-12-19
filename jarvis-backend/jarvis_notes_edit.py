@@ -175,6 +175,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import stat
 import tempfile
 import threading
@@ -3783,37 +3784,97 @@ def _write_new_file(full: Path, data: bytes) -> None:
         raise
 
 
-def _batch_restore_before(before: dict) -> None:
-    """Undo the whole batch from its own copies. Best effort, never raises."""
+#: Where the rename/move undo copies live (2026-12-13). They used to go in a
+#: `tempfile.mkdtemp` folder, which Windows' own clean-up may empty at any time;
+#: then Undo found no copies and quietly did nothing while the receipt said it
+#: worked. They now sit beside `receipts.db` - Atlas's own settings folder - so
+#: they last as long as the receipt that needs them. A copy is removed after the
+#: undo it served.
+UNDO_COPIES_DIR = "notes-undo-copies"
+
+
+def _undo_copy_dir() -> Path:
+    """A new, empty folder for one batch's undo copies, next to receipts.db."""
+    import jarvis_receipts as R
+    root = R.db_path().parent / UNDO_COPIES_DIR
+    root.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix="batch-", dir=str(root)))
+
+
+def _refuse_undo(words: str):
+    """Stop an undo before it changes anything, with a sentence for the owner.
+
+    `jarvis_receipts.UndoRefused` tells the receipt to stay unused and to show
+    these words as they are; an older receipts module without it still sees a
+    failure (RuntimeError), which also keeps the receipt unused."""
     try:
-        backup = Path(str(before.get("backup_dir") or ""))
-        source = str(before.get("source") or "")
-        target = str(before.get("target") or "")
-        vault = Path(str(before.get("vault") or ""))
-        if not backup.is_dir() or not source or not target:
-            return
-        target_full = vault.joinpath(*target.split("/"))
-        source_full = vault.joinpath(*source.split("/"))
-        if target_full.is_file():
-            try:
-                os.unlink(str(target_full))
-            except OSError:
-                return
-        for row in before.get("files") or []:
-            rel = str(row.get("rel") or "")
-            name = str(row.get("backup") or "")
-            if not rel or not name:
-                continue
-            data = (backup / name).read_bytes()
-            full = vault.joinpath(*rel.split("/"))
-            _write_note(full, data)
-        for rel in sorted((before.get("created_folders") or []), reverse=True):
-            full = vault.joinpath(*str(rel).split("/"))
-            try:
-                if full.is_dir() and not any(full.iterdir()):
-                    os.rmdir(str(full))
-            except OSError:
-                pass
+        import jarvis_receipts as R
+        kind = getattr(R, "UndoRefused", RuntimeError)
+    except Exception:                                       # noqa: BLE001
+        kind = RuntimeError
+    raise kind(words)
+
+
+def _batch_undo(before: dict) -> None:
+    """Undo one rename/move from its saved copies, or raise and change nothing.
+
+    Every check runs BEFORE the first file is touched: the copies must all
+    still be there, and the renamed note must be exactly as the rename left it
+    (`target_sha`). If the owner edited it since, putting the old copy back
+    would throw that edit away, so the undo is refused instead.
+    """
+    kind = str(before.get("kind") or "rename")
+    backup = Path(str(before.get("backup_dir") or ""))
+    source = str(before.get("source") or "")
+    target = str(before.get("target") or "")
+    vault = Path(str(before.get("vault") or ""))
+    rows = [r for r in (before.get("files") or [])
+            if str(r.get("rel") or "") and str(r.get("backup") or "")]
+    if not source or not target or not str(before.get("backup_dir") or ""):
+        _refuse_undo(f"This {kind} has no saved copies to undo from, so nothing "
+                     "was put back.")
+    if not backup.is_dir() or any(not (backup / str(r["backup"])).is_file()
+                                  for r in rows):
+        _refuse_undo(f"The copies saved for undoing this {kind} are gone, so "
+                     "nothing was put back and your notes are as they are now.")
+    target_full = vault.joinpath(*target.split("/"))
+    want = str(before.get("target_sha") or "")
+    if target_full.is_file() and want:
+        try:
+            now = _sha256(_read_bytes(target_full))
+        except OSError:
+            _refuse_undo(f"{target} could not be read, so nothing was put back.")
+        if now != want:
+            _refuse_undo(f"{target} was changed after the {kind}, so undoing it "
+                         "would lose those changes. Nothing was put back.")
+    copies = [(str(r["rel"]), (backup / str(r["backup"])).read_bytes()) for r in rows]
+    if target_full.is_file():
+        os.unlink(str(target_full))
+    for rel, data in copies:
+        _write_note(vault.joinpath(*rel.split("/")), data)
+    for rel in sorted((before.get("created_folders") or []), reverse=True):
+        full = vault.joinpath(*str(rel).split("/"))
+        try:
+            if full.is_dir() and not any(full.iterdir()):
+                os.rmdir(str(full))
+        except OSError:
+            pass
+    shutil.rmtree(str(backup), ignore_errors=True)
+
+
+def _batch_restore_before(before: dict) -> None:
+    """The receipt's undo for a rename/move: raises when it could not run."""
+    _batch_undo(before)
+
+
+def _batch_rollback(before: dict) -> None:
+    """Put a half-done rename/move back straight away. Best effort, never raises.
+
+    Used only inside the worker, when a write fails part way: the note was
+    just written by this same job, so there is nothing newer to protect.
+    """
+    try:
+        _batch_undo(dict(before, target_sha=""))
     except Exception:                                       # noqa: BLE001
         return
 
@@ -3854,7 +3915,7 @@ def _batch_worker(job_id: str, plan: dict, gate_check) -> None:
                 _audit(kind + "_failed", {"job": job_id, "why": "guardian"})
                 return
             snaps.append({"rel": rel, "snapshot": snap})
-        backup = Path(tempfile.mkdtemp(prefix="jarvis-notes-batch-"))
+        backup = _undo_copy_dir()
         backup_rows = []
         for i, (rel, full) in enumerate(snap_files):
             old = _read_bytes(full)
@@ -3901,7 +3962,7 @@ def _batch_worker(job_id: str, plan: dict, gate_check) -> None:
             _audit(kind + "d", {"job": job_id, "updates": plan["updates"],
                                 "notes": plan["notes"]})
         except Exception as exc:                            # noqa: BLE001
-            _batch_restore_before(before)
+            _batch_rollback(before)
             _finish(job_id, state="failed",
                     message=(f"The {kind} failed ({type(exc).__name__}), so the copies "
                              "that were saved first were put back."))
@@ -3991,8 +4052,9 @@ def handle_move(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
 # created when it is not there yet, and a name already in the trash gets
 # " (2)". Obsidian does not show or restore that folder, this editor cannot
 # read a hidden path (`note_parts` refuses any dot-prefixed component), and no
-# Undo receipt is recorded for a delete - so neither app can put one back. The
-# owner can, from Explorer: the reply names the folder and the notes, which is
+# Undo receipt is recorded for a delete. Atlas's trash bin (jarvis_trash.py,
+# 2026-12-13) records each move, so its Restore can put one back. The
+# owner can also, from Explorer: the reply names the folder and the notes, which is
 # why the honest card says "moved out of your vault", never "destroyed".
 #
 # WHAT IS REFUSED BEFORE ANY CARD: no paths at all, more than MAX_DELETE, the
@@ -4022,6 +4084,22 @@ def _delete_target(vault: Path, rel: str, taken=None) -> str:
         if not vault.joinpath(TRASH_DIR, *cand.split("/")).exists():
             return cand
     raise OSError("the trash folder already holds too many notes with that name")
+
+
+def _record_in_atlas_trash(rows, by: str) -> None:
+    """Tell Atlas's trash bin (jarvis_trash.py, 2026-12-13) which notes just moved
+    into `.trash`, so its list, its restore and its keep-time timer cover them.
+
+    The notes are ALREADY safe in `.trash` when this runs, so it never raises and
+    never changes the answer: a backend without jarvis_trash.py, or a record that
+    cannot be written, leaves the note in `.trash` exactly as before - listed as
+    "not put here by Atlas", which Atlas never deletes on its own."""
+    try:
+        import jarvis_trash as T
+        T.record_vault_moves([(r["rel"], r["target"], r.get("bytes", 0)) for r in rows],
+                             by=by)
+    except Exception:                                       # noqa: BLE001
+        pass
 
 
 def _delete_preview(plan: dict) -> str:
@@ -4138,10 +4216,10 @@ def _deleted_words(plan: dict) -> str:
                 "folder.")
     if n == 1:
         return (f'Moved "{plan["names"][0]}" into the vault\'s .trash folder. You can '
-                "put it back from Windows Explorer.")
+                "put it back from Trash (Settings on the PC, Brain on the phone), or from Windows Explorer.")
     return (f'Moved {n} notes into the vault\'s .trash folder: '
             + ", ".join(f'"{p}"' for p in plan["names"])
-            + ". You can put one back from Windows Explorer.")
+            + ". You can put one back from Trash (Settings on the PC, Brain on the phone), or from Windows Explorer.")
 
 
 def _delete_worker(job_id: str, plan: dict, gate_check) -> None:
@@ -4189,6 +4267,7 @@ def _delete_worker(job_id: str, plan: dict, gate_check) -> None:
                     paths=[] if plan["hidden"] else list(plan["names"]),
                     message=_deleted_words(plan))
             _audit("deleted", {"job": job_id, "count": plan["n"]})
+            _record_in_atlas_trash(moved, "notes-delete")
         except Exception as exc:                            # noqa: BLE001
             put_back, stuck = [], []
             for row in moved:
@@ -4370,7 +4449,7 @@ def handle_copy(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
 #
 #   * ONE card, under `delete_vault_notes` - not `edit_vault_note` - because a
 #     note really does leave the vault when the merge is done. Its row already
-#     says every byte is kept in the vault's .trash and that neither app can put
+#     says every byte is kept in the vault's .trash and that Atlas's Trash can put
 #     the note back, which is exactly true here, and its words are what title the
 #     Windows Hello prompt.
 #   * The card names the SURVIVOR and every note that goes, and how many lines
@@ -4636,6 +4715,7 @@ def _merge_worker(job_id: str, plan: dict, gate_check) -> None:
             _audit("merge_failed", {"job": job_id, "why": "write",
                                     "stuck": len(stuck)})
             return
+        _record_in_atlas_trash(moved, "notes-merge")
         _finish(job_id, state="saved", target=plan["into"], count=plan["n"],
                 paths=[] if plan["hidden"] else list(plan["names"]),
                 message=_merged_words(plan))

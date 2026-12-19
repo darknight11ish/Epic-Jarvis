@@ -1,0 +1,7 @@
+{
+  "name": "trash",
+  "summary": "Atlas's trash bin: GET/POST /api/trash, so both apps can list what Atlas deleted, restore it, delete it for good (one card listing every item) and set how long things are kept - a default, per type and per item; the hourly look on the scheduler deletes what is due after a heads-up the day before.",
+  "module": "jarvis_trash",
+  "install": "handler",
+  "stack_order": 196
+}
