@@ -44407,3 +44407,53 @@ keys, and its own activity panel/notification keep working. A later, optional
 phone change could show `task`/`device` in its activity panel without a new
 read. That makes the Open-conversation affordance desktop-only on purpose;
 see `docs/ARCHITECTURE.md` §8.
+
+## Cloud help by kind, and "yes for this session" (added 2026-12-19)
+
+**What it is.** Each kind of cloud help has its own setting, kept on the PC in
+`cloud-kinds.json` (`backend/jarvis_cloud_kinds.py`). The kinds: `question`
+(hard questions), `second_try` (after a failed local answer), `code_review`,
+`debugging`, `planning` (planning a code change), `research` and `writing`
+(long writing). `jarvis_router.choose()` reads the kind's setting at gate 4b,
+below every privacy gate and the complexity gate, so a setting can only keep a
+turn local or take the standing switches away from a kind; it cannot lift a
+gate.
+
+**Levels.** `never` (answered on the PC, no offer, even when asked in the
+message), `ask_me` (only the owner's own ask: the "Try the cloud model" yes or
+"ask the cloud" in the message; the Presets standing switch and full GitHub
+mode do not count), `offer` (the rule before this section). Defaults:
+`research` and `writing` are `ask_me`; every other kind is `offer`. A file that
+cannot be read makes every kind `ask_me` until it is saved again.
+
+**Code.** `code_review`, `debugging` and `planning` carry code and never go to
+DeepSeek. Each has a `route` - `openrouter_zdr` (OpenRouter; every OpenRouter
+request now carries `"provider": {"zdr": true}`) or `openai_direct` (OpenAI's
+own API) - and an `amount` - `slice` (only the failing test and the functions
+it touches) or `full` (the whole change, redacted). A code kind reaches the
+cloud only while the service chosen in the Presets menu IS its route's
+service; otherwise the route says `gate: "kind_route"` and gives the reason.
+`amount` is for the code senders (the cloud review card); chat only ever sends
+the newest question.
+
+**Routes** (origin and token checked like every other route; installed by
+`jarvis_presets.install`, no patch):
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/cloud/kinds` | - | `kinds` (id, label, level, level_words, default, session_ok, code, and for a code kind route, route_words, amount, amount_words, route_ready), `levels`, `routes`, `amounts`, `readable`, `why`, `file`, `session_minutes`, `service` |
+| `POST /api/cloud/kinds` | `{"kind", "level"?, "route"?, "amount"?}` | Tighter (toward `never`, or `amount: "slice"`) is instant. Looser (a level toward `offer`, any route change, `amount: "full"`) raises ONE `change_own_config` card and writes nothing before the yes. `{ok, changed, card, message, state}` |
+| `POST /api/cloud/session-yes` | `{"conversation_id", "kind"}` | "Yes for this session": only for `question` and `second_try` at level `offer`. Lasts 120 minutes for that conversation and kind. `{ok, kind, until, minutes, message}` |
+| `POST /api/cloud/session-end` | `{"conversation_id"}` | Ends every session yes for that conversation at once. `{ok, ended}` |
+
+**On the route header.** `X-Jarvis-Route` gains `kind` (once a turn has passed
+the privacy and complexity gates) and `session_ok: true` when the offer may be
+answered "yes for this session"; both are omitted otherwise, so an older app
+reads the bytes it always did. A turn sent on a session yes has `gate:
+"escalate"`, `auto: false`, and a reason ending "you said yes for this kind of
+question for this session". The grants file keeps a hash of the conversation
+id, the kind and the end time - never a word of any message.
+
+**Not built yet.** The buttons and the per-kind list in the desktop and phone
+apps (the next pull request), and the code review card reading `route` and
+`amount` (after its card-size fix). Not field-tested.
