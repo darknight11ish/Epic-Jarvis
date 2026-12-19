@@ -826,6 +826,14 @@ pub(crate) fn voice_setting(
         ("wake_confirm", "one") => Ok(("wake_confirm", "one", true)),
         ("voice_id_model", "titanet") => Ok(("voice_id_model", "titanet", false)),
         ("voice_id_model", "resnet221") => Ok(("voice_id_model", "resnet221", true)),
+        // How easily "Hey Atlas" wakes (2026-12-12). "Fewer false wakes" and
+        // "normal" only narrow (or keep) what wakes it, so they apply at once;
+        // "more sensitive" lets more sounds start a turn, so it is the card.
+        ("wake_sensitivity", "fewer_false_wakes") => {
+            Ok(("wake_sensitivity", "fewer_false_wakes", false))
+        }
+        ("wake_sensitivity", "normal") => Ok(("wake_sensitivity", "normal", false)),
+        ("wake_sensitivity", "more_sensitive") => Ok(("wake_sensitivity", "more_sensitive", true)),
         _ => Err("That is not one of the voice settings.".to_string()),
     }
 }
@@ -2057,6 +2065,20 @@ mod tests {
         );
         assert!(voice_setting("voice_id_model", "resnet293").is_err());
         assert!(voice_setting("wake_confirm", "on").is_err());
+        // Wake sensitivity (2026-12-12): only "more sensitive" is the card.
+        assert_eq!(
+            voice_setting("wake_sensitivity", "more_sensitive"),
+            Ok(("wake_sensitivity", "more_sensitive", true))
+        );
+        assert_eq!(
+            voice_setting("wake_sensitivity", "normal"),
+            Ok(("wake_sensitivity", "normal", false))
+        );
+        assert_eq!(
+            voice_setting("wake_sensitivity", "fewer_false_wakes"),
+            Ok(("wake_sensitivity", "fewer_false_wakes", false))
+        );
+        assert!(voice_setting("wake_sensitivity", "custom").is_err());
     }
 
     #[test]

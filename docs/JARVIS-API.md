@@ -44425,3 +44425,14 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+## 246. How easily "Hey Atlas" wakes (added 2026-12-12)
+
+One more voice setting on the route the others use (section 80); no new route or patch. In `backend/jarvis_wakeword.py` (`SensitivitySetting`) and `backend/jarvis_voice_enroll.py`.
+
+- **Choices:** `fewer_false_wakes` (bar 0.65), `normal` (0.5, the default and the bar the model was measured at), `more_sensitive` (0.35). Saved in `<config>/voice/wake_sensitivity.json`. A saved choice wins over `[voice] wake_threshold`; with no choice saved, the status names the choice that matches the threshold, or `custom` for a number set by hand.
+- **`GET /api/voice/status`** adds `wake.sensitivity`: one of the three, `custom`, or `""` from an older PC. `wake.threshold` is the bar in use, and the phone's own spotter reads that same field, so one choice moves both.
+- **`POST /api/voice/enroll`** `{"mode": "wake_sensitivity", "value": ...}`: `fewer_false_wakes` and `normal` 200 at once; `more_sensitive` 202, ONE card (`change_own_config`), withdrawn if a stricter choice is made while it waits. The answer's `gate.settings.wake_sensitivity` says the value.
+- **Chat and Live:** the choice setting `wake_sensitivity` ("how easily hey atlas wakes", "hey atlas sensitivity", ...) calls the same stage().
+- **Apps:** Settings -> Voice on the desktop and the phone, offered only when the PC reports one of the three (never over a `custom` number).
+- **Tests:** `backend/test_wake_sensitivity.py`, `jarvis-desktop/tests/voice-training.mjs`, `VoiceStrictTest.kt`. **Not field-tested on a real phone or PC.** No false-wake rate is measured for 0.35 or 0.65.
+
