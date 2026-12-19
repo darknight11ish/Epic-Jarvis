@@ -2001,7 +2001,11 @@ class ChatLog:
             # and per day rather than lost or scattered one per request.
             cid = "untagged-" + device + "-" + time.strftime("%Y%m%d", time.localtime(at))
         turn = turn if isinstance(turn, dict) else None
-        read_outside = bool(turn and turn.get("tools_ran"))
+        # `tools_read` (2026-12-19) names only the tools that read outside
+        # text; a turn summary without it (the fixed-command path, an older
+        # backend) still counts every tool that ran, as before.
+        read_outside = bool(turn and (turn.get("tools_read") if "tools_read" in turn
+                                      else turn.get("tools_ran")))
         answer = turn.get("answer") if turn else None
         answer_kept = bool(turn and turn.get("finish_reason") and not turn.get("client_gone")
                            and isinstance(answer, str) and answer.strip())
