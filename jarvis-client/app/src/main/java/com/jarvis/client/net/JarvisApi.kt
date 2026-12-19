@@ -318,6 +318,18 @@ class JarvisApi(
         .readTimeout(90, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * One sentence's sound from the PC ([say]). Bounded as a WHOLE call (field
+     * test 2026-12-18, finding 4): on a weak link one hung request held the
+     * phone in "talking" for over a minute, and Live drops what it hears
+     * while talking. 75 s outlasts the PC's own 60 s wait for the better
+     * voice before it falls back to the processor voice; a sentence that
+     * fails is skipped and the reply carries on.
+     */
+    private val sayClient: OkHttpClient = client.newBuilder()
+        .callTimeout(75, TimeUnit.SECONDS)
+        .build()
+
     private val shortCall: OkHttpClient = client.newBuilder()
         .readTimeout(15, TimeUnit.SECONDS)
         .callTimeout(20, TimeUnit.SECONDS)
@@ -4779,7 +4791,7 @@ class JarvisApi(
             .header("Accept", "audio/wav")
             .build()
         runCatching {
-            client.newCall(req).execute().use {
+            sayClient.newCall(req).execute().use {
                 when {
                     it.code == 503 -> {
                         // The permission, read rather than assumed. Absent is
