@@ -252,6 +252,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_on": {
@@ -345,6 +352,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_24_min": {
@@ -438,6 +452,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_card": {
@@ -531,6 +552,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_hint": {
@@ -624,6 +652,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_other_voices": {
@@ -717,6 +752,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_voice_trouble": {
@@ -810,6 +852,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_muted": {
@@ -903,6 +952,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_call": {
@@ -996,6 +1052,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_quiet_warn": {
@@ -1089,6 +1152,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_before_warn": {
@@ -1182,6 +1252,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_ending_soon": {
@@ -1275,6 +1352,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_time_up": {
@@ -1368,6 +1452,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_fresh": {
@@ -1461,6 +1552,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_quiet": {
@@ -1554,6 +1652,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_quiet_long_ago": {
@@ -1647,6 +1752,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_on": {
@@ -1740,6 +1852,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_4_min": {
@@ -1833,6 +1952,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_mic_in_use": {
@@ -1926,6 +2052,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_stopped": {
@@ -2019,6 +2152,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_stopped_long_ago": {
@@ -2112,6 +2252,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_cards_unknown": {
@@ -2205,6 +2352,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_app_lock": {
@@ -2298,6 +2452,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_before_crisis": {
@@ -2391,6 +2552,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_crisis_near_end": {
@@ -2484,6 +2652,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "phone_camera_ready": {
@@ -2577,6 +2752,13 @@
       "camera": {
         "ready": true,
         "why": ""
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_camera_ready": {
@@ -2670,6 +2852,13 @@
       "camera": {
         "ready": true,
         "why": ""
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     },
     "desktop_starting": {
@@ -2763,6 +2952,13 @@
       "camera": {
         "ready": false,
         "why": "The camera needs an extra graphics card with its Pictures switch on and a passed photo test on this PC. Until then it stays off."
+      },
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": [],
+        "max": 2
       }
     }
   },

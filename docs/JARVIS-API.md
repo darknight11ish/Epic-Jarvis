@@ -15438,6 +15438,61 @@ done", "all done", "we're done" - do NOT end it (the review of 2026-09-28:
 "that's it, thanks" to a question ended the session). Plain "stop" still
 only stops Jarvis talking. Stop everything ends Live.
 
+### 63.2a Live errands: a job that keeps running after you stop talking (added 2026-12-19)
+
+The owner's pick 4 of "build all 5" (2026-12-19): ask for a job during Live
+and it carries on after he stops talking, with a clear "listening / working /
+waiting for you" status on both apps. `backend/jarvis_live_errands.py`; no
+patch - `jarvis_live.install` answers these four `do` values on the same
+route, after the same origin and token checks.
+
+**How one starts.** A Live sentence that asks for an errand in so many words
+- "in the background, research budget 4K monitors", "errand: find three
+Saturday dentists", "compare these two phones and tell me when you're done"
+- comes back from `/api/voice/utterance?source=live` with `live_errand: true`
+and `text` = the job with the phrase taken off (63.3). The phrase is found by
+plain code (`jarvis_live_errands.match`), never a model, and only on a clip
+that passed the owner check. A trailing "in the background" counts only after
+a job verb, so "what's that noise in the background" stays a question. The app
+then sends:
+
+| Body | What it does | Held on a stale link? |
+|---|---|---|
+| `{"do": "errand", "device", "text", "conversation_id"?}` | Starts it - **only while Live is on, on that device** (409 `not_live` otherwise). Returns at once with `{ok, id, say}`; `say` is the fixed line ("On it. I'll keep working on that while we talk, and tell you when it's done.") and the app LISTENS AGAIN. At most 2 at once (`busy` and its line). The PC asks its own `/api/chat` over 127.0.0.1 with the request's token, the device and the Live chat's `conversation_id`, the question marked `provenance: "voice"` and NOT `live` (an errand gets a whole written answer). So every tool goes through the ONE gate and every card is decided by tapping, and History keeps the turn in the Live session's chat | Yes |
+| `{"do": "errand_answer", "id"}` | `{ok, id, state, device, question, text?, say?}` - the finished answer for the app that asked (`text` only when `done`). Works with Live off | **Never** |
+| `{"do": "errand_heard", "id"}` | The app has shown it: it no longer counts as `ready` | **Never** |
+| `{"do": "errand_stop", "id"?}` | Stops one (or every working one). The PC stops waiting for it and drops its answer; a tool step it had already started may still finish. No card - stopping is the safe direction | **Never** |
+
+**The status.** `GET /api/voice/live` (and every `live` event) carries
+`errands: {working, waiting, ready, items: [{id, state, device, age_s,
+heard}], max}` - ids, states and counts, **never the question or the
+answer**. `waiting` is a working errand that a card raised since it started is
+waiting on (cards that cannot be read claim nothing). Both apps word it with
+ONE rule (`jarvis_live_errands.work`; desktop `live-errands.js liveWork`,
+phone `LiveErrands.work`), held to `live-errand-cases.json`
+(tools/gen_live_errand_cases.py): "Listening", "Listening - working on 1
+errand", "Waiting for you: an errand needs your tap on its card", "Your
+errand is done - the answer is in the chat", and once Live has ended "Atlas
+is still working on 1 errand from Live" - shown only where Live's own sign
+says nothing else, with a "Stop errand" button beside a working one.
+
+**When it ends.** One `live_errand` event: `{id, state, device}` (`working`
+when it starts; `done`, `failed` or `stopped` when it ends) - no words. The
+app that asked fetches the answer, puts it in its chat under the question
+(and in what the next question re-sends), and says the fixed "Your errand is
+done. The answer is in the chat." while Live is on there - the answer itself
+is NOT read aloud, so no private-answer rule is stepped round. When Live is
+not on there, the desktop shows a toast and the phone a notification, with
+fixed words only (`NOTICE`; App lock and hidden lists show the kind of thing
+only).
+
+**Honest limits.** Errands live in the PC's memory: a backend restart forgets
+them (History still keeps the chat turn). The PC's model answers one call at a
+time, so a Live question asked while an errand's model call runs waits its
+turn. An errand is given up after 10 minutes. Not measured on the owner's PC
+or phone yet. The phone's persistent stream (63.7, switched off) does not
+start errands.
+
 ### 63.3 `POST /api/voice/utterance?source=live`
 
 Only while Live is on for the clip's `mic`. The order is the same as every

@@ -2560,6 +2560,7 @@ $SHIPPED = @(
     'jarvis_live_photo_test.py'  # the camera's photo test: run once, when the 12 GB card is in; a pass is what lets the camera switch appear on the phone
     'jarvis_live_stream.py'      # the phone's persistent Live stream (Slice G/G2): the minimal RFC 6455 transport behind `[live] stream` (OFF by default) on the frozen /api/live/stream route; no audio is read while the switch is off
     'jarvis_live_turn.py'        # one whole turn over that stream (Slice G/G2b): one WAV in -> the one-shot hear() check -> the PC's own /api/chat over 127.0.0.1 (message marked live) -> say() -> 16 kHz PCM frames out; the speech hand-off is whole-WAV for now (first-fragment TTS streaming is a later phase)
+    'jarvis_live_errands.py'     # Live errands (2026-12-19): "in the background, ..." in Live starts a job that keeps running after the owner stops talking - the PC's own /api/chat over 127.0.0.1 with the app's token, its status (working / waiting for your tap / done) in GET /api/voice/live; no patch, jarvis_live.install answers its `do` values
     # --- "Forget a time frame" (2026-09-28): a checked list, ONE card, 10 minutes to undo ---
     'jarvis_forget_range.py'     # forget-range.patch: GET/POST /api/memory/forget_range, /preview and /undo; jarvis_quick.py (already SHIPPED) calls it for "forget what you learned last week"
     # --- "Chat with customer support for me" (2026-09-28): Groupon first; the details card, an offer card per offer, identity checks and "are you a bot?" handed to the owner ---
