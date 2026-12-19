@@ -3081,6 +3081,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Cloud help by kind is set on the PC only** (2026-12-19; `docs/JARVIS-API.md`,
+  "Cloud help by kind"). The per-kind list (level, and for code its route and
+  amount) is drawn in the desktop HUD's Presets menu, beside the standing cloud
+  switch it refines: making a kind reach the cloud more raises the PC's ONE
+  `change_own_config` card, which is answered on the PC, and the phone has no
+  cloud settings to put it beside. The "yes for this session" button on a cloud
+  offer is on both apps (`/api/cloud/session-yes`).
 - **The desktop's "Working now" strip and its Open conversation buttons are
   desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
   conversation it is"). The server's `activity` event and SSE `hello` snapshot

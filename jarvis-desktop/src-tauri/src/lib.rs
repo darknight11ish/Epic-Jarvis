@@ -74,6 +74,7 @@ pub mod chat_windows;
 pub mod chatbot_money;
 pub mod clipboard_privacy;
 pub mod clipboard_time_machine;
+pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
@@ -1547,6 +1548,14 @@ pub fn run() {
             // token, so it calls this instead of posting; the PC raises its ONE
             // card for ON and decides, and OFF is instant.
             focus_presets::hud_cloud_escalate,
+            // Cloud help by kind and "yes for this session" (2026-12-19,
+            // backend/jarvis_cloud_kinds.py): the HUD Presets menu reads and
+            // changes ONE kind at a time (the PC raises its ONE card for more
+            // cloud, less is instant), and the HUD and the quickbar send the
+            // owner's session yes on a cloud offer. One route each.
+            cloud_kinds::hud_cloud_kinds,
+            cloud_kinds::hud_cloud_kind,
+            cloud_kinds::cloud_session_yes,
             // The Settings page's "Startup preset" row (2026-11-22): ONE preset
             // id, `POST /api/work/startup-preset`, empty to clear it. Setting one
             // is a standing change to what this PC does on its own every time it

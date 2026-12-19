@@ -656,6 +656,24 @@ class JarvisApi(
     suspend fun stopTask(): ApiResult<Unit> = postJson("/api/task/stop", "{}")
 
     /**
+     * The owner's "yes for this session" on a cloud offer (2026-12-19,
+     * `backend/jarvis_cloud_kinds.py`, JARVIS-API "Cloud help by kind"): ONE
+     * conversation id and ONE of the two kinds [CloudOffer.SESSION_KINDS]. The
+     * PC keeps it 120 minutes for that conversation and kind; every privacy
+     * gate still runs on every turn. No card: it is the owner's own tap.
+     */
+    suspend fun cloudSessionYes(conversationId: String, kind: String): ApiResult<Unit> =
+        postJson(
+            CloudOffer.SESSION_PATH,
+            JsonObject(
+                mapOf(
+                    "conversation_id" to JsonPrimitive(conversationId),
+                    "kind" to JsonPrimitive(kind),
+                ),
+            ).toString(),
+        )
+
+    /**
      * "Stop everything" - `backend/jarvis_stop_all.py`. The PC's answer is
      * `{"ok", "stopped": [sentences], "problems", "message"}`; see
      * [StopEverything]. Never a card, never gated on a stale link.
