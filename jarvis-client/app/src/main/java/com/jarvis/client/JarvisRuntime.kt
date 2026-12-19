@@ -704,6 +704,7 @@ object JarvisRuntime {
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { return connectedHelpCommand(it) }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
@@ -886,7 +887,7 @@ object JarvisRuntime {
                     ).enabled
                     if (!on) return null
                     // Already labelled as the phone's answer for the chat.
-                    runCatching { phoneFallback(app).answer(text) }.getOrNull()?.takeIf { it.isNotBlank() }
+                    runCatching { phoneFallback(app).answer(text, phoneSystem(app)) }.getOrNull()?.takeIf { it.isNotBlank() }
                 }
                 ?: return null
             chat.showPhoneAnswer(text, line)
@@ -1630,6 +1631,7 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            onConnectedHelpCommand = { asked -> connectedHelpCommand(asked) },
             phoneHearing = phoneHearing,
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
@@ -11337,8 +11339,135 @@ object JarvisRuntime {
             return null
         }
         setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
-        return runCatching { phoneFallback(app).answer(question) }.getOrNull()
+        return runCatching { phoneFallback(app).answer(question, phoneSystem(app)) }.getOrNull()
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
+    }
+
+    // ---- The phone's model helping while the PC IS connected (2026-12-19) ----
+    // Option 2 of the owner's on-phone model picks: both switches start off
+    // (localai/ConnectedHelp.kt).
+
+    private fun connectedHelp(app: Context) = com.jarvis.client.localai.ConnectedHelpSettings(
+        com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+    )
+
+    /** The phone model's instructions, with the owner's pinned facts when a copy is kept. */
+    private fun phoneSystem(app: Context): String {
+        val facts = if (connectedHelp(app).keyFacts) {
+            runCatching { com.jarvis.client.localai.KeyFactsStore(app).load() }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        return com.jarvis.client.localai.PhoneFallbackWords.system(facts)
+    }
+
+    /** How long this PC usually takes to start answering (in memory only). */
+    private val quickTiming = com.jarvis.client.localai.QuickAnswerTiming()
+
+    /**
+     * Copies the owner's "Always keep in mind" list to this phone, encrypted,
+     * when "Keep my key facts on this phone" is on and the PC is connected - at
+     * most every [com.jarvis.client.localai.KeyFactsStore.REFRESH_MILLIS]
+     * unless [force]. A read only; a failed read keeps the copy it had.
+     */
+    fun refreshKeyFacts(force: Boolean = false) {
+        val app = appContext ?: return
+        if (!connectedHelp(app).keyFacts) return
+        if (_link.value != LinkState.CONNECTED || _stale.value) return
+        val store = com.jarvis.client.localai.KeyFactsStore(app)
+        if (!force && System.currentTimeMillis() - store.savedAt() < com.jarvis.client.localai.KeyFactsStore.REFRESH_MILLIS) return
+        scope.launch {
+            val r = memoryProfile()
+            val profile = when (r) {
+                is ApiResult.Ok -> com.jarvis.client.net.MemoryProfile.parse(r.value)
+                is ApiResult.Failed -> null
+            } ?: return@launch
+            // Read the switch again: it may have been turned off while the PC answered.
+            if (!connectedHelp(app).keyFacts) return@launch
+            store.save(
+                com.jarvis.client.localai.KeyFacts.select(
+                    profile.facts.map { com.jarvis.client.localai.KeyFacts.Pinned(it.text, it.paused) },
+                ),
+            )
+        }
+    }
+
+    /** "Keep my key facts on this phone", from the Local AI screen. Off deletes the copy at once. */
+    fun setKeyFacts(on: Boolean) {
+        val app = appContext ?: return
+        connectedHelp(app).setKeyFacts(on)
+        if (on) refreshKeyFacts(force = true) else com.jarvis.client.localai.KeyFactsStore(app).clear()
+    }
+
+    /** "Quick answers while your PC is slow", from the Local AI screen. */
+    fun setQuickAnswers(on: Boolean) {
+        val app = appContext ?: return
+        connectedHelp(app).setQuickAnswers(on)
+    }
+
+    /** "turn on quick answers" / "keep my key facts on the phone" and the rest, typed or said. */
+    fun connectedHelpCommand(asked: com.jarvis.client.localai.ConnectedHelpCommand.Asked): String {
+        val c = com.jarvis.client.localai.ConnectedHelpCommand
+        val app = appContext ?: return c.stateLine(asked.which, false)
+        val settings = connectedHelp(app)
+        val on = when (asked.which) {
+            com.jarvis.client.localai.ConnectedHelpCommand.Which.FACTS -> settings.keyFacts
+            com.jarvis.client.localai.ConnectedHelpCommand.Which.QUICK -> settings.quickAnswers
+        }
+        return when (asked.change) {
+            com.jarvis.client.localai.ConnectedHelpCommand.Change.ASK -> c.stateLine(asked.which, on)
+            com.jarvis.client.localai.ConnectedHelpCommand.Change.ON -> when (asked.which) {
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.FACTS -> { setKeyFacts(true); c.SAID_FACTS_ON }
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.QUICK -> { setQuickAnswers(true); c.SAID_QUICK_ON }
+            }
+            com.jarvis.client.localai.ConnectedHelpCommand.Change.OFF -> when (asked.which) {
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.FACTS -> { setKeyFacts(false); c.SAID_FACTS_OFF }
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.QUICK -> { setQuickAnswers(false); c.SAID_QUICK_OFF }
+            }
+        }
+    }
+
+    /** True when the phone is warm or saving battery, so the model should not be started. */
+    private fun phoneShouldRest(app: Context): Pair<Boolean, Boolean> {
+        val power = app.getSystemService(android.os.PowerManager::class.java) ?: return false to false
+        val hot = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
+            power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE
+        return hot to power.isPowerSaveMode
+    }
+
+    /**
+     * Watches one typed question that went to the PC: records how long the PC
+     * took to start answering, and - when quick answers are on and the PC is
+     * slower than usual - shows the phone model's short answer in the notice
+     * line while the PC keeps working. The PC's answer is untouched.
+     */
+    private fun watchForQuickAnswer(question: String, quick: Boolean): kotlinx.coroutines.Job = scope.launch {
+        val sentAt = System.currentTimeMillis()
+        val firstWord = launch {
+            chat.reply.first { it.isNotEmpty() }
+            quickTiming.record(System.currentTimeMillis() - sentAt)
+        }
+        if (!quick) return@launch
+        val app = appContext ?: return@launch
+        kotlinx.coroutines.delay(quickTiming.waitMillis())
+        val (hot, saver) = phoneShouldRest(app)
+        val silent = chat.streaming.value && chat.reply.value.isEmpty()
+        if (!com.jarvis.client.localai.QuickAnswerPolicy.stepIn(silent, hot, saver)) return@launch
+        val words = runCatching {
+            phoneFallback(app).answerPlain(
+                question,
+                com.jarvis.client.localai.ConnectedHelpWords.QUICK_SYSTEM +
+                    com.jarvis.client.localai.KeyFacts.block(
+                        if (connectedHelp(app).keyFacts) com.jarvis.client.localai.KeyFactsStore(app).load() else emptyList(),
+                    ),
+            )
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@launch
+        // Shown only while the PC still has not answered: a quick answer that
+        // arrives after the real one would only get in the way.
+        if (chat.reply.value.isEmpty() && chat.streaming.value) {
+            setNotice(com.jarvis.client.localai.ConnectedHelpWords.quickLabel(words))
+        }
+        firstWord.join()
     }
 
     /** Frees the fallback's model; called as the Local AI screen opens, so two are never loaded. */
@@ -11522,14 +11651,37 @@ object JarvisRuntime {
         _readAloud.value = null
         val start = readAloudWatch()
         var header: String? = null
-        val answer = chat.send(
-            message,
-            picture = picture,
-            provenance = provenance,
-            shared = shared,
-            onRoute = { route -> header = route },
-            attachment = attachment,
-        )
+        // Help while the PC is connected (2026-12-19, both switches off by
+        // default): keep the pinned-facts copy fresh, and watch for a slow
+        // first word so the phone's model can give a quick labelled answer.
+        refreshKeyFacts()
+        val watch = if (!fromPcWait && _link.value == LinkState.CONNECTED) {
+            val app = appContext
+            val quick = app != null && com.jarvis.client.localai.QuickAnswerPolicy.eligible(
+                quickOn = connectedHelp(app).quickAnswers,
+                localAiOn = com.jarvis.client.localai.LocalAiSettings(
+                    com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+                ).enabled,
+                typed = provenance == com.jarvis.client.net.Provenance.TYPED,
+                hasPicture = picture != null,
+                hasFile = attachment != null,
+            )
+            watchForQuickAnswer(message, quick)
+        } else {
+            null
+        }
+        val answer = try {
+            chat.send(
+                message,
+                picture = picture,
+                provenance = provenance,
+                shared = shared,
+                onRoute = { route -> header = route },
+                attachment = attachment,
+            )
+        } finally {
+            watch?.cancel()
+        }
         // Does the question name one of the owner's projects? An offer only
         // (net/ProjectOffer.kt): a question with two buttons, never a switch.
         if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {
