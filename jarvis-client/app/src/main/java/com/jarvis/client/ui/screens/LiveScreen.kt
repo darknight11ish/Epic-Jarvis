@@ -237,6 +237,8 @@ fun LiveScreen(
     val notice by JarvisRuntime.liveNoticeText.collectAsState()
     val micBlocked by JarvisRuntime.liveMicBlocked.collectAsState()
     val chips by JarvisRuntime.voice.liveChips.collectAsState()
+    // Where the last answer's seconds went, on this phone (LiveTiming, 2026-12-19).
+    val timingLine by JarvisRuntime.voice.liveTiming.collectAsState()
     val phase by JarvisRuntime.voice.phase.collectAsState()
     val question by JarvisRuntime.chat.question.collectAsState()
     val reply by JarvisRuntime.chat.reply.collectAsState()
@@ -601,6 +603,10 @@ fun LiveScreen(
                                     Secondary(chip, onClick = { JarvisRuntime.liveTap(chip) })
                                 }
                             }
+                        }
+                        timingLine?.let { line ->
+                            Gap(8)
+                            Text(line, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                         }
                     }
                 }
