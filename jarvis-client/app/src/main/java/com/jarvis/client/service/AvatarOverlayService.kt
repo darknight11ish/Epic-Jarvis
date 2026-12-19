@@ -1,5 +1,6 @@
 package com.jarvis.client.service
 
+import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -18,6 +19,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -31,6 +33,9 @@ import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.data.ActivityPanelMode
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingIconSize
+import com.jarvis.client.data.FloatingMotion
+import com.jarvis.client.data.floatingMotion
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.floatingAvatarShowsContent
@@ -81,6 +86,15 @@ import kotlinx.coroutines.launch
  * With nothing running a tap opens the app exactly as before. With App lock
  * on the panel shows the status alone.
  *
+ * Size and motion (the owner's pick of 2026-12-16, "a small animated icon
+ * you can resize in chat"): the icon is one of four sizes
+ * ([FloatingIconSize], Medium is the 56 dp it always was), changed in
+ * Settings or by chat, and resized here in place. It breathes slowly while
+ * this phone listens and pulses while it heard you or Atlas is working
+ * ([floatingMotion]); it only shrinks a little from full size, so nothing
+ * clips, and it stays still when the owner turns motion off or Android's own
+ * "Remove animations" is on.
+ *
  * App lock: the same rule the class doc of [floatingAvatarShowsContent]
  * explains - App lock does not change what this badge shows, matching the
  * desktop's own floating face (owner's decision, 2026-09-27, cross-cutting
@@ -95,6 +109,11 @@ class AvatarOverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
     private var avatarView: View? = null
+    private var iconView: ImageView? = null
+    private var shownSize: FloatingIconSize? = null
+    private var shownMotion: FloatingMotion? = null
+    private var motion: ValueAnimator? = null
+    private var looker: Job? = null
     private var dot: View? = null
     private var avatarParams: WindowManager.LayoutParams? = null
 
@@ -154,6 +173,29 @@ class AvatarOverlayService : Service() {
                     updateAvatar(facts.link, facts.security, facts.listening, facts.pipUp)
                 }
         }
+        val settings = JarvisRuntime.settings
+        looker = scope.launch {
+            combine(
+                settings.floatingIconSize,
+                settings.floatingIconMotion,
+                WakeWordService.state,
+                JarvisRuntime.panelRun,
+                PipPresence.up,
+            ) { size, motionOn, listening, run, pipUp ->
+                val working = run != null && run.endedMs == null
+                val move = floatingMotion(
+                    motionOn = motionOn,
+                    animatorsOn = ValueAnimator.areAnimatorsEnabled(),
+                    listening = listening.on,
+                    heard = listening == WakeListen.Heard,
+                    working = working,
+                )
+                size to (if (pipUp) FloatingMotion.STILL else move)
+            }.collect { (size, move) ->
+                resizeAvatar(size)
+                animateAvatar(move)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -181,6 +223,9 @@ class AvatarOverlayService : Service() {
     override fun onDestroy() {
         _running.value = false
         watcher?.cancel()
+        looker?.cancel()
+        motion?.cancel()
+        motion = null
         closePanel()
         scope.cancel()
         removeAvatarView()
@@ -195,7 +240,8 @@ class AvatarOverlayService : Service() {
         // under this app's `minSdk` 33, and `WindowManager` is one of the
         // standard services it resolves.
         windowManager = getSystemService(WindowManager::class.java) ?: return false
-        val sizePx = dp(AVATAR_SIZE_DP)
+        val size = JarvisRuntime.settings.floatingIconSize.value
+        val sizePx = dp(size.dp)
         val icon = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher_round)
             background = GradientDrawable().apply {
@@ -220,6 +266,8 @@ class AvatarOverlayService : Service() {
             )
         }
         dot = badge
+        iconView = icon
+        shownSize = size
 
         val layoutParams = WindowManager.LayoutParams(
             sizePx,
@@ -244,7 +292,12 @@ class AvatarOverlayService : Service() {
             .onFailure { Log.w(TAG, "could not add the overlay window", it) }
             .isSuccess
         // Only a window that was really added is remembered (and removed later).
-        if (added) avatarView = root else dot = null
+        if (added) {
+            avatarView = root
+        } else {
+            dot = null
+            iconView = null
+        }
         return added
     }
 
@@ -252,6 +305,7 @@ class AvatarOverlayService : Service() {
         val view = avatarView ?: return
         avatarView = null
         dot = null
+        iconView = null
         runCatching { windowManager.removeView(view) }
             .onFailure { Log.w(TAG, "could not remove the overlay window", it) }
     }
@@ -306,6 +360,56 @@ class AvatarOverlayService : Service() {
                 bg.setColor(BAD_COLOR)
                 badge.visibility = View.VISIBLE
             }
+        }
+    }
+
+    /**
+     * A new size from Settings or chat: the window and the icon grow or shrink
+     * in place, keeping the top-left corner where the owner dragged it. An
+     * open panel closes, since it was placed for the old size.
+     */
+    private fun resizeAvatar(size: FloatingIconSize) {
+        if (size == shownSize) return
+        val view = avatarView ?: return
+        val icon = iconView ?: return
+        val lp = avatarParams ?: return
+        val px = dp(size.dp)
+        closePanel()
+        icon.layoutParams = (icon.layoutParams as FrameLayout.LayoutParams).apply {
+            width = px
+            height = px
+        }
+        lp.width = px
+        lp.height = px
+        val done = runCatching { windowManager.updateViewLayout(view, lp) }
+            .onFailure { Log.w(TAG, "could not resize the overlay window", it) }
+            .isSuccess
+        if (done) shownSize = size
+    }
+
+    /** Starts, changes or stops the icon's motion ([FloatingMotion]). */
+    private fun animateAvatar(move: FloatingMotion) {
+        if (move == shownMotion) return
+        shownMotion = move
+        motion?.cancel()
+        motion = null
+        val icon = iconView ?: return
+        if (move == FloatingMotion.STILL) {
+            icon.scaleX = 1f
+            icon.scaleY = 1f
+            return
+        }
+        motion = ValueAnimator.ofFloat(1f, move.low).apply {
+            duration = move.periodMs / 2
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                val f = it.animatedValue as Float
+                icon.scaleX = f
+                icon.scaleY = f
+            }
+            start()
         }
     }
 
@@ -422,7 +526,7 @@ class AvatarOverlayService : Service() {
             gravity = if (below) Gravity.TOP or Gravity.START else Gravity.BOTTOM or Gravity.START
             x = anchor.x.coerceIn(dp(8), maxOf(dp(8), metrics.widthPixels - width - dp(8)))
             y = if (below) {
-                anchor.y + dp(AVATAR_SIZE_DP) + dp(8)
+                anchor.y + anchor.height + dp(8)
             } else {
                 metrics.heightPixels - anchor.y + dp(8)
             }
@@ -603,7 +707,6 @@ class AvatarOverlayService : Service() {
         const val CHANNEL_ID = "jarvis_avatar_overlay"
         private const val NOTIFICATION_ID = NotificationIds.AVATAR_OVERLAY
         private const val ACTION_STOP = "com.jarvis.client.STOP_AVATAR_OVERLAY"
-        private const val AVATAR_SIZE_DP = 56
         private const val BADGE_SIZE_DP = 16
         private const val TAP_SLOP_PX = 24
         private const val TAP_MAX_MS = 300L

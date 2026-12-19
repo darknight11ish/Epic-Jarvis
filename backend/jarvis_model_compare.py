@@ -42,9 +42,11 @@ from __future__ import annotations
 import datetime
 import json
 import os
+import re
 import statistics
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -211,14 +213,56 @@ def rates(reply: dict) -> dict:
 #   The four parts
 # --------------------------------------------------------------------------
 
+# A THINKING model (2026-12-16). Ollama lets a model that can "think" write
+# its reasoning before the answer, and that reasoning is paid for out of the
+# same `num_predict` budget. With the short budgets below a thinking model
+# spent every token thinking and handed back an EMPTY answer, so it scored 0
+# on the memory and general tests however good it was. Three guards, because
+# not every Ollama or model honours the first: ask it not to think, give it a
+# bigger budget, and score only the answer, never the reasoning.
+THINKING_BUDGET = 512
+_THINK_BLOCK = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
+
+
+def can_think(show: Optional[dict]) -> bool:
+    """True when /api/show lists the "thinking" capability."""
+    caps = (show or {}).get("capabilities") or []
+    return isinstance(caps, list) and any(str(c).lower() == "thinking" for c in caps)
+
+
+def answer_text(reply: dict) -> str:
+    """The model's ANSWER, with any reasoning left out: Ollama's separate
+    `message.thinking` is never read, and a `<think>...</think>` block that a
+    model wrote into the answer itself is cut (an unclosed one to the end)."""
+    text = str(((reply or {}).get("message") or {}).get("content") or "")
+    return _THINK_BLOCK.sub("", text).strip()
+
+
 def _chat(base, model, prompt, *, num_ctx=None, num_predict=128, post=_post,
-          timeout=900) -> dict:
+          timeout=900, think=None) -> dict:
     opts = {"temperature": 0, "num_predict": num_predict}
     if num_ctx:
         opts["num_ctx"] = num_ctx
-    return post(base, "/api/chat", {
-        "model": model, "stream": False, "options": opts, "keep_alive": "10m",
-        "messages": [{"role": "user", "content": prompt}]}, timeout)
+    body = {"model": model, "stream": False, "options": opts, "keep_alive": "10m",
+            "messages": [{"role": "user", "content": prompt}]}
+    if think is not None:
+        body["think"] = bool(think)
+    try:
+        return post(base, "/api/chat", body, timeout)
+    except urllib.error.HTTPError as exc:
+        # An older Ollama, or a model that cannot switch thinking off, answers
+        # 400. The bigger budget and `answer_text` still cover it.
+        if "think" in body and getattr(exc, "code", None) == 400:
+            body.pop("think")
+            return post(base, "/api/chat", body, timeout)
+        raise
+
+
+def _thinking(base, model, post) -> bool:
+    try:
+        return can_think(post(base, "/api/show", {"model": model}, 30))
+    except Exception:                                           # noqa: BLE001
+        return False
 
 
 def part_speed(base, model, *, post=_post) -> dict:
@@ -235,9 +279,11 @@ def part_speed(base, model, *, post=_post) -> dict:
 
 def part_general(base, model, *, post=_post) -> dict:
     rows = []
+    thinks = _thinking(base, model, post)
     for q, accept in GENERAL_CASES:
-        reply = _chat(base, model, q, num_predict=64, post=post)
-        text = str((reply.get("message") or {}).get("content") or "")
+        reply = _chat(base, model, q, num_predict=THINKING_BUDGET if thinks else 64,
+                      post=post, think=False if thinks else None)
+        text = answer_text(reply)
         rows.append({"q": q, "answer": text[:120], "pass": score_general(text, accept)})
     return {"status": "ok", "pass": sum(1 for r in rows if r["pass"]), "of": len(rows),
             "rows": rows}
@@ -245,9 +291,11 @@ def part_general(base, model, *, post=_post) -> dict:
 
 def part_context(base, model, *, max_ctx=None, post=_post, get=_get) -> dict:
     try:
-        trained = trained_context(post(base, "/api/show", {"model": model}, 30))
+        show = post(base, "/api/show", {"model": model}, 30)
     except Exception:                                           # noqa: BLE001
-        trained = None
+        show = None
+    trained = trained_context(show)
+    thinks = can_think(show)
     rungs, out = ladder(max_ctx, trained), []
     for ctx in rungs:
         codes = make_codes(f"{model}/{ctx}")
@@ -257,13 +305,15 @@ def part_context(base, model, *, max_ctx=None, post=_post, get=_get) -> dict:
         t0 = time.time()
         row = {"ctx": ctx}
         try:
-            reply = _chat(base, model, prompt, num_ctx=ctx, num_predict=60, post=post)
+            reply = _chat(base, model, prompt, num_ctx=ctx,
+                          num_predict=THINKING_BUDGET if thinks else 60, post=post,
+                          think=False if thinks else None)
         except Exception as exc:                                # noqa: BLE001
             row.update(status="error", error=f"{type(exc).__name__}: {str(exc)[:160]}")
             out.append(row)
             break                       # a bigger rung will not do better
         r = rates(reply)
-        text = str((reply.get("message") or {}).get("content") or "")
+        text = answer_text(reply)
         sent = int(ctx * 0.7)
         cut = isinstance(r["prompt_tokens"], int) and r["prompt_tokens"] < sent * 0.6
         row.update(status="ok", found=score_codes(text, codes), of=3,
@@ -277,6 +327,7 @@ def part_context(base, model, *, max_ctx=None, post=_post, get=_get) -> dict:
     ok = [r for r in out if r.get("status") == "ok" and not r.get("truncated")]
     perfect = [r["ctx"] for r in ok if r["found"] == r["of"]]
     return {"status": "ok" if ok else "error", "trained_context": trained,
+            "thinking_model": thinks,
             "rows": out, "best_perfect_ctx": max(perfect) if perfect else None}
 
 

@@ -1,0 +1,1 @@
+- **Phone Limits: the new chat and memory rows sit under "Memory, chats and study".** The earlier-questions count, the total cap on remembered text and the full-tool-list switch now show under that heading on the phone's Limits card instead of "Other".

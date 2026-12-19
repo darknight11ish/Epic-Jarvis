@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.Tutorials
+import com.jarvis.client.net.WhatsNew
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Kicker
 import com.jarvis.client.ui.parts.Plate
@@ -193,6 +194,8 @@ internal fun TutorialsSection() {
             }
 
             FaqList()
+
+            WhatsNewList()
         }
     }
 }
@@ -220,5 +223,36 @@ private fun FaqList() {
             Gap(2)
             Text(item.where, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         }
+    }
+}
+
+/**
+ * "What's new in Atlas" (2026-12-12): the PC's own record of what changed, the
+ * same bullets the desktop's Tutorials tab lists. Read once when first shown;
+ * no card and no control - the phone does not update the PC.
+ */
+@Composable
+private fun WhatsNewList() {
+    val chrome = LocalChrome.current
+    var shown by remember { mutableStateOf<WhatsNew.Shown?>(null) }
+
+    LaunchedEffect(Unit) { shown = JarvisRuntime.whatsNew() }
+
+    Gap(10)
+    Rule()
+    Gap(8)
+    Kicker(WhatsNew.HEADING, Modifier.semantics { heading() })
+    val now = shown ?: return
+    if (now.versionLine.isNotEmpty()) {
+        Gap(4)
+        Text(now.versionLine, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    }
+    for (words in now.bullets) {
+        Gap(6)
+        Text("\u2022 $words", style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+    }
+    if (now.words.isNotEmpty()) {
+        Gap(4)
+        Text(now.words, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     }
 }
