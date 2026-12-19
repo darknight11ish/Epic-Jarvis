@@ -735,6 +735,9 @@ def register_job() -> bool:
         # its own database, and there is no path by which it can widen that
         # while it runs.
         topic = (params or {}).get("topic")
+        # Says what it is on before the search, so "how's it going?" has more
+        # than a name to say (2026-12-15). A fixed phrase: never the topic.
+        ctx.progress(note="searching GitHub")
         out = check(topic, fetcher=(params or {}).get("fetcher"))
         # The sentence is a NOTE, not a fraction: `progress(fraction, note)`
         # swallows a string in the first position (float() raises inside it),
@@ -768,6 +771,7 @@ def register_job() -> bool:
     # grant - never a standing rule - exactly like `watch_github` above.
     def repo_handler(ctx, params):
         ctx.require("github_read")
+        ctx.progress(note="reading your watched repositories")
         out = poll_repos()
         out["digest"] = deliver_digest()
         ctx.progress(note=f"checked {out['checked']} repository watch(es), "

@@ -390,17 +390,10 @@ export const HOME_CARDS = Object.freeze([
     opens: "settings:jobs",
     feature: "jobs",
   },
-  {
-    key: "undo",
-    label: "Undo shelf",
-    about: "What can still be undone, in one tap.",
-    apps: ["desktop", "phone"],
-    default_on: false,
-    size: "S",
-    min_size: "S",
-    opens: "settings:undo",
-    feature: "undo",
-  },
+  // The "Undo shelf" card that stood here was retired on 2026-12-13 with the
+  // shelf it opened (nothing on the PC ever filled it). Undo now sits under
+  // the answer that made the change. A saved layout that still names "undo"
+  // simply drops it, like any key this build does not know.
   // ---- voice
   {
     key: "voice-check",

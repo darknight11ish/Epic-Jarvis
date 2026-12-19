@@ -224,6 +224,11 @@ UNDO_REMEMBER = 30 * 60.0
 #: Named lists ("shopping", "packing"). None is the to-do list itself.
 MAX_LISTS = 20
 MAX_LIST_NAME = 30
+#: The owner's own note on ONE list item - why it is there ("add MKBHD to the
+#: list of channels I like because his reviews are honest", 2026-12-13). It
+#: rides the item's existing `extra` column, so no new storage, and an item
+#: without one is byte for byte what it was.
+MAX_NOTE = 300
 DEFAULT_LIST_TITLE = "To-do list"
 
 #: The approval action for anything that repeats.
@@ -948,10 +953,14 @@ KINDS: dict = {}
 #: "Suggest tags overnight" (once a night, 01:00-06:00 local, only while the owner's
 #: switch is on). Not listed in Coming up, tells nobody; it only raises cards and
 #: files nothing by itself.
+#: jarvis_trash (2026-12-13): Atlas's trash bin - the quiet hourly `trash_sweep`
+#: (not listed in Coming up, tells nobody) that deletes what the owner's keep
+#: time says is due, and the one-off `trash_notice` that carries the day-before
+#: heads-up as a count, never a name.
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
-                "jarvis_watch")
+                "jarvis_watch", "jarvis_trash")
 
 
 def register_kind(name: str, noun: str, lock_screen: str, *, has_text: bool = False,
@@ -2132,7 +2141,41 @@ def list_title(key: Optional[str]) -> str:
     """"Shopping list", or "To-do list" for the to-do list - both apps' words."""
     if not key:
         return DEFAULT_LIST_TITLE
-    return key[0].upper() + key[1:] + " list"
+    # "channels i like" -> "Channels I like list" (2026-12-13): a list named in
+    # the owner's own words may hold the word "I", which is always a capital.
+    title = re.sub(r"\bi\b", "I", key)
+    return title[0].upper() + title[1:] + " list"
+
+
+def clean_note(note) -> str:
+    """The owner's note on a list item, as it is kept: one line, spaces
+    collapsed, control characters gone. "" means no note. ValueError, with a
+    sentence, when it is too long."""
+    if note is None:
+        return ""
+    if not isinstance(note, str):
+        raise ValueError("a note is words")
+    t = " ".join("".join(ch if ch.isprintable() else " " for ch in note).split())
+    if len(t) > MAX_NOTE:
+        raise ValueError(f"that note is longer than {MAX_NOTE} characters - say it more briefly")
+    return t
+
+
+def _with_note(extra_json, note: str):
+    """The `extra` column with its note set (or removed, for ""), every other
+    key kept. None when nothing is left, so an item without a note stays
+    exactly what it was."""
+    try:
+        extra = json.loads(extra_json) if extra_json else {}
+    except Exception:
+        extra = {}
+    if not isinstance(extra, dict):
+        extra = {}
+    if note:
+        extra["note"] = note
+    else:
+        extra.pop("note", None)
+    return json.dumps(extra) if extra else None
 
 
 def _lower_first(s: str) -> str:
@@ -2610,14 +2653,21 @@ class Scheduler:
         return out
 
     def add_todo(self, text: str, source: str = "app", list_name=None,
-                 due=None, priority=None) -> dict:
+                 due=None, priority=None, note=None) -> dict:
         """One to-do item - on the to-do list, or on a named list ("shopping").
         The same words twice on one list are one item.
 
         `due` (YYYY-MM-DD) and `priority` (low|normal|high) are optional and
         ride the `extra` JSON column that already exists - no new storage, no
-        new column, and a to-do with neither is byte for byte what it was."""
+        new column, and a to-do with neither is byte for byte what it was.
+
+        `note` (2026-12-13) is the owner's own reason or detail for the item
+        ("because his reviews are honest"), in the same `extra` column. When
+        the item is already on the list, a note given now is saved on it (the
+        answer still says `already`), so saying the reason again is how it is
+        added to an item that had none."""
         key = list_key(list_name)
+        note = clean_note(note)
         extra = {}
         if due is not None:
             due = str(due).strip()
@@ -2646,11 +2696,28 @@ class Scheduler:
                 if key not in names and len(names) >= MAX_LISTS:
                     raise OverflowError(f"there are already {MAX_LISTS} lists - finish one first")
         if dup is not None:
+            if note:
+                self._set_note(dup["id"], note)
             return dict(self.job(dup["id"]), already=True)
+        if note:
+            extra["note"] = note
         jid = self._insert("todo", text=text, state="active", due=None, rule=None,
                            duration=None, source=source, list_name=key,
                            extra=extra or None)
         return self.job(jid)
+
+    def _set_note(self, jid: str, note: str) -> None:
+        """Write (or, with "", clear) ONE to-do item's note in its `extra`
+        column, keeping every other key there. The audit line names the field,
+        never its words."""
+        with self._lock, self._db() as c:
+            row = c.execute("SELECT extra FROM jobs WHERE id = ?", (jid,)).fetchone()
+            if row is None:
+                return
+            c.execute("UPDATE jobs SET extra = ?, changed = ? WHERE id = ?",
+                      (_with_note(row["extra"], note), self.now(), jid))
+        _audit("schedule.act", {"id": jid, "kind": "todo", "do": "edit", "fields": ["note"]})
+        self._changed(jid, "todo")
 
     def add_repeat(self, kind: str, rule, text: str = "", source: str = "app",
                    action: Optional[dict] = None,
@@ -3483,7 +3550,7 @@ class Scheduler:
     #: both stay cardless: neither changes what the owner is allowed to do, and
     #: the buttons were already cardless. A `repeat` change keeps its ONE card.
     EDIT_KEYS = ("text", "when", "date", "time", "at", "repeat", "list", "seconds",
-                 "action", "steps")
+                 "action", "steps", "note")
 
     def act(self, jid: str, do: str, seconds: Optional[float] = None,
             fields: Optional[dict] = None) -> tuple:
@@ -3659,7 +3726,7 @@ class Scheduler:
         if unknown:
             return 400, {"ok": False,
                          "error": "edit changes only text, when, date/time, at, "
-                                  "repeat, list, seconds, action and steps"}
+                                  "repeat, list, seconds, action, steps and note"}
         if not fields:
             return 400, {"ok": False, "error": "an edit needs at least one field to change"}
         has_text = "text" in fields
@@ -3667,6 +3734,7 @@ class Scheduler:
         has_list = "list" in fields
         has_action = "action" in fields
         has_steps = "steps" in fields
+        has_note = "note" in fields
         timed = [key for key in ("when", "at", "date", "time", "seconds") if key in fields]
         if len(timed) > 1 and set(timed) != {"date", "time"}:
             return 400, {"ok": False,
@@ -3680,6 +3748,14 @@ class Scheduler:
                          "error": "A timer's length is changed in seconds, not a time."}
         if has_list and kind != "todo":
             return 409, {"ok": False, "error": "Only a to-do item can move between lists."}
+        if has_note and kind != "todo":
+            return 409, {"ok": False, "error": "Only a list item carries a note."}
+        new_note = ""
+        if has_note:
+            try:
+                new_note = clean_note(fields.get("note"))
+            except ValueError as exc:
+                return 400, {"ok": False, "error": _sentence(exc)}
         if (has_action or has_steps) and kind != "reminder":
             # The same one-line guard `add_at` keeps: an action or parts belong
             # to a reminder, and a timer or a to-do carrying one would be a
@@ -3809,6 +3885,10 @@ class Scheduler:
         if new_duration is not None:
             sets.append("duration = ?")
             args.append(new_duration)
+        if has_note:
+            # "" or null clears it; every other `extra` key (due, priority) is kept.
+            sets.append("extra = ?")
+            args.append(_with_note(row["extra"], new_note))
         if has_action:
             # `None` clears it, exactly as it does on a new reminder: an edit
             # with no action is how the owner takes a wrong one away.
@@ -3848,7 +3928,7 @@ class Scheduler:
             self._move_in_tx(c, row, target_key, now)
         named = [name for name, present in
                  (("repeat", False), ("text", has_text), ("when", bool(timed)),
-                  ("action", has_action), ("steps", has_steps))
+                  ("action", has_action), ("steps", has_steps), ("note", has_note))
                  if present]
         audit = {"fields": named}
         if has_list:
@@ -4579,6 +4659,8 @@ class Scheduler:
                 v["priority"] = str(extra["priority"])
             if extra.get("due"):
                 v["due_date"] = str(extra["due"])
+            if extra.get("note"):
+                v["note"] = str(extra["note"])
         k = KINDS.get(kind)
         if row["state"] == "active" and row["due"] is not None:
             if k is not None and k.ends:
@@ -5347,7 +5429,8 @@ def wall_at(date, hhmm) -> float:
 
 def handle_add(body: dict) -> tuple:
     """POST /api/schedule/add - one job.
-      {"kind": "todo", "text", "list"?}            a to-do item (on a named list)
+      {"kind": "todo", "text", "list"?, "note"?}   a to-do item (on a named list),
+                                                   with the owner's own note
       {"kind": "timer", "seconds", "text"?}        a timer
       {"kind": "alarm"|"reminder", "at", "text"?}  once, at an epoch time
       {"kind": "alarm"|"reminder", "date": "YYYY-MM-DD", "time": "HH:MM", "text"?}
@@ -5370,7 +5453,8 @@ def handle_add(body: dict) -> tuple:
         return KINDS[kind].add(body)
     try:
         if kind == "todo":
-            job = s.add_todo(body.get("text"), source="app", list_name=body.get("list"))
+            job = s.add_todo(body.get("text"), source="app", list_name=body.get("list"),
+                             note=body.get("note"))
         elif kind == "timer":
             job = s.add_timer(_num(body.get("seconds")), body.get("text") or "", source="app")
         elif _repeatable(kind):
@@ -5437,7 +5521,7 @@ def handle_act(body: dict) -> tuple:
     {"id", "do", "seconds"?}: pause, resume, delete, done, add_time, snooze.
     Phase 2 (2026-10-22) adds three verbs, each ONE job with the same checks:
     {"id", "do": "edit", "text"?, "when"?, "date"?+"time"?, "at"?,
-     "repeat"?, "list"?, "seconds"?} - change the words / a one-off's own time
+     "repeat"?, "list"?, "seconds"?, "note"?} - change the words / a one-off's own time
      (cardless) / repeat (ONE card, old rule active until approved) / a to-do's
     list; {"id", "do": "move", "list"?} - a to-do to a named list or null for
     the to-do list; {"id", "do": "reorder", "rank"?|"before"?|"after"?} - a
@@ -6516,6 +6600,32 @@ def habit_phrase_run(kind: str, fields: dict) -> str:
     if not callable(fn):
         return HABIT_NOT_SET_UP
     return fn(kind, fields)
+
+
+def tracker_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a tracker command ("log 40
+    dollars of gas", "I slept 7 hours"), else None. Through the scheduler for
+    the same reason as the mood phrases: the fast path can learn facts and
+    must not be able to reach a tracker's numbers by name."""
+    trackers = _optional_module("jarvis_trackers")
+    fn = getattr(trackers, "parse_phrase", None) if trackers is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def tracker_phrase_run(sched, kind: str, fields: dict, now=None):
+    """Do what a parsed tracker sentence says, in schedule.db beside the named
+    lists, and answer in plain words. None when the sentence needed a tracker
+    that does not exist after all, so the turn goes on to the model."""
+    trackers = _optional_module("jarvis_trackers")
+    if trackers is None:
+        return None
+    db = sched._db
+    known = {t["key"] for t in trackers.all_trackers(db)}
+    if not trackers.still_known(fields, known):
+        if fields.get("said_tracker"):
+            return f"You have no {trackers._title(fields.get('name') or '')} tracker."
+        return None
+    return trackers.run_phrase(db, kind, fields, now=now)
 
 
 def mood_phrase_parse(sentence: str):

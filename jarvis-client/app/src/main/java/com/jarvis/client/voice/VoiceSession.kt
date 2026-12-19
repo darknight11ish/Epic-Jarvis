@@ -17,6 +17,7 @@ import com.jarvis.client.net.VoiceStrict
 import com.jarvis.client.net.WakeWord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,6 +137,13 @@ class VoiceSession(
      * before. A model ANSWER never reaches this.
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /**
+     * Hearing the owner on THIS phone while the PC is off (2026-12-14,
+     * `offline/speech`). Null: a clip with the PC away fails as before.
+     * Only the talk button on an unlocked phone ever reaches it
+     * ([com.jarvis.client.offline.speech.PhoneSpeechRules]).
+     */
+    private val phoneHearing: com.jarvis.client.offline.speech.PhoneHearing? = null,
     /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
      * reply pauses it or LOWERS it, as [bargeStyle] says, and talking over the
@@ -856,17 +864,68 @@ class VoiceSession(
         lineSpeaking = true
         try {
             if (_phase.value == Phase.OFF) speaker.arm()
-            when (val said = api.say(text)) {
-                is ApiResult.Ok -> when (val out = said.value) {
-                    is SaidAloud.Audio -> speaker.play(out.wav)
-                    is SaidAloud.NoEngine -> if (out.fallbackOk) runCatching { speaker.speakOnDevice(text) }
-                }
-                is ApiResult.Failed -> Unit
-            }
+            playLine(text, api.say(text))
         } finally {
             lineSpeaking = false
         }
         return true
+    }
+
+    /**
+     * [sayLine], but the PC starts making the sound straight away while
+     * [ready] runs (Jarvis Live starting its microphone), so the line plays
+     * as soon as Live is listening instead of one more PC round trip later.
+     * Nothing is played when [ready] says no; false then. [onPlaying] runs
+     * just before the sound starts (the wake timing log). Like [sayLine],
+     * false too when a reply is being spoken.
+     *
+     * [lineSpeaking] goes up only once [ready] said yes, exactly where
+     * [sayLine] would have raised it, so the Live microphone treats the line
+     * the same way it always did.
+     */
+    suspend fun sayLineAfter(
+        text: String,
+        ready: suspend () -> Boolean,
+        onPlaying: () -> Unit = {},
+    ): Boolean {
+        // On the session's own scope, so a Live start that is refused never
+        // waits for a slow PC to finish making a sound nobody will hear.
+        val sound = if (text.isBlank()) null else scope.async { api.say(text) }
+        val ok = try {
+            ready()
+        } catch (e: Throwable) {
+            sound?.cancel()
+            throw e
+        }
+        if (!ok || sound == null) {
+            sound?.cancel()
+            return ok
+        }
+        if (_phase.value == Phase.SPEAKING) {
+            sound.cancel()
+            return false
+        }
+        lineSpeaking = true
+        try {
+            if (_phase.value == Phase.OFF) speaker.arm()
+            val said = sound.await()
+            onPlaying()
+            playLine(text, said)
+        } finally {
+            sound.cancel()
+            lineSpeaking = false
+        }
+        return true
+    }
+
+    private suspend fun playLine(text: String, said: ApiResult<SaidAloud>) {
+        when (said) {
+            is ApiResult.Ok -> when (val out = said.value) {
+                is SaidAloud.Audio -> speaker.play(out.wav)
+                is SaidAloud.NoEngine -> if (out.fallbackOk) runCatching { speaker.speakOnDevice(text) }
+            }
+            is ApiResult.Failed -> Unit
+        }
     }
 
     /** Jarvis Live: stop the answer being spoken and the one being written (End, a card). */
@@ -1437,8 +1496,25 @@ class VoiceSession(
         moment.turnEnded()
         lastPlayed = null
         scope.launch { runCatching { refreshFlow() } }
+        // The PC is away and the owner chose to be heard on this phone: the
+        // clip never goes anywhere (offline/speech/PhoneSpeech.kt).
+        phoneHearing?.let { phone ->
+            if (!phone.linkUp()) awayTurn(turn, wav, source, phone)?.let { return it.heard }
+        }
         val result = api.utterance(wav, source, waitedMs)
+        if (source == JarvisApi.SOURCE_WAKE_WORD) {
+            // The field test's delay log (`adb logcat -s AtlasWake`): numbers only.
+            if (WakeTiming.shared.answered(SystemClock.elapsedRealtime())) {
+                WakeTiming.shared.summary()?.let { Log.i(WakeTiming.TAG, it) }
+            }
+        }
         if (result is ApiResult.Failed) {
+            phoneHearing?.let { phone ->
+                val kind = com.jarvis.client.net.PlainErrors.forApiError(result.error).kind
+                if (com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(kind)) {
+                    awayTurn(turn, wav, source, phone)?.let { return it.heard }
+                }
+            }
             setPhase(turn, Phase.OFF)
             setNotice(turn, "Could not reach the desktop to hear that.")
             return null
@@ -1471,9 +1547,11 @@ class VoiceSession(
             when (WakeRules.verdict(heard)) {
                 // Not addressed to Jarvis (the desktop did not hear "hey
                 // Jarvis" in it, or not from the owner): dropped without a
-                // word, the way the desktop dropped it.
+                // spoken word, the way the desktop dropped it - but the
+                // screen says why (WakeIgnored; field test 2026-12-13).
                 WakeRules.Verdict.IGNORE -> {
                     setPhase(turn, Phase.OFF)
+                    WakeIgnored.notice(heard)?.let { setNotice(turn, it) }
                     return heard
                 }
                 // "Hey Jarvis." and nothing after it: the listener records
@@ -1528,6 +1606,68 @@ class VoiceSession(
         }
 
         return answer(turn, heard, text)
+    }
+
+    /** A turn the phone handled itself while the PC was away; [heard] is always null. */
+    private class Away(val heard: Heard? = null)
+
+    /**
+     * The PC cannot be reached: hear the clip on this phone, answer it with
+     * the phone's own commands, tools and model, and say the answer in the
+     * phone's offline voice. Null when this turn is not the phone's to take
+     * ([com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PC]).
+     */
+    private suspend fun awayTurn(
+        turn: Turn,
+        wav: ByteArray,
+        source: String,
+        phone: com.jarvis.client.offline.speech.PhoneHearing,
+    ): Away? {
+        val rules = com.jarvis.client.offline.speech.PhoneSpeechRules
+        val words = com.jarvis.client.offline.speech.PhoneSpeechWords
+        when (rules.verdict(phone.engine, source == JarvisApi.SOURCE_PUSH_TO_TALK, turn.unlockedAtPress, pcAway = true)) {
+            com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PC -> return null
+            com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.LOCKED -> {
+                setPhase(turn, Phase.OFF)
+                setNotice(turn, words.LOCKED)
+                return Away()
+            }
+            com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PHONE -> Unit
+        }
+        setNotice(turn, words.HEARING)
+        val heard = runCatching { phone.words(wav) }
+            .getOrElse { com.jarvis.client.offline.speech.PhoneHeard.No(words.failed(-1)) }
+        val text = when (heard) {
+            is com.jarvis.client.offline.speech.PhoneHeard.No -> {
+                setPhase(turn, Phase.OFF)
+                setNotice(turn, heard.why)
+                return Away()
+            }
+            is com.jarvis.client.offline.speech.PhoneHeard.Words -> heard.text
+        }
+        turn.question = text
+        setTranscript(turn, words.HEARD_PREFIX + text)
+        setNotice(turn, null)
+        setPhase(turn, Phase.THINKING)
+        val line = runCatching { phone.answer(text) }.getOrNull()
+        if (line.isNullOrBlank()) {
+            setPhase(turn, Phase.OFF)
+            setNotice(turn, words.NOTHING_TO_DO)
+            return Away()
+        }
+        if (turn.silenced) {
+            setPhase(turn, Phase.OFF)
+            return Away()
+        }
+        setPhase(turn, Phase.SPEAKING)
+        // The phone's own voice, offline voices only ([Speaker.speakOnDevice]):
+        // the owner asked for the answer read aloud with the PC off, and no
+        // text leaves the phone to make the sound.
+        val spoke = runCatching { speaker.speakOnDevice(line) }.getOrDefault(false)
+        _voiceNow.value = if (spoke) VoiceNow.Source.PHONE else VoiceNow.Source.NONE
+        SpokenNotice.afterOnDevice(spoke, stoppedThisTurn = turn.silenced)?.let { setNotice(turn, it) }
+        setPhase(turn, Phase.OFF)
+        return Away()
     }
 
     /** The owner's words, checked and transcribed: to the model, and the answer spoken. */

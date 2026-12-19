@@ -319,10 +319,53 @@ await check("widget row: nothing shows for a PC without habits, or with the priv
   assert.ok(hidHidden);
 });
 
+await check("trackers: the month's total, Log, Remove one entry, and Delete asks first", async () => {
+  const gas = { key: "gas", title: "Gas", unit: "$", entries: 2, month_count: 2, month_total: 50.5,
+    month_said: "$50.50", recent: [
+      { id: 2, value: 10.5, unit: "$", day: "2026-12-14", note: "" },
+      { id: 1, value: 40, unit: "$", day: "2026-12-13", note: "road trip" }] };
+  const page = await workTab({ life: { trackers: [gas] } });
+  const text = await page.locator("#trackers-body").innerText();
+  const row = page.locator('#trackers-body [data-tracker="gas"]');
+  await row.locator('[data-field="amount"]').fill("12");
+  await row.locator('[data-field="note"]').fill("weekend");
+  await row.getByRole("button", { name: "Log" }).click();
+  await page.waitForTimeout(300);
+  await row.getByRole("button", { name: "Remove" }).first().click();
+  await page.waitForTimeout(300);
+  let asked = "";
+  page.once("dialog", async (d) => { asked = d.message(); await d.dismiss(); });
+  await page.locator('#trackers-body [data-tracker="gas"]').getByRole("button", { name: "Delete" }).click();
+  await page.waitForTimeout(300);
+  const sent = await page.evaluate(() => window.__trackers.calls.map((c) => c.change));
+  await page.close();
+  assert.match(text, /This month: \$50\.50 over 2 entries\./);
+  assert.match(text, /2026-12-13: \$40 - road trip/);
+  assert.doesNotMatch(text, /streak|%|score|too much/i);
+  assert.deepEqual(sent, [
+    { do: "log", name: "gas", value: 12, note: "weekend" },
+    { do: "remove", id: 2 },
+  ], "a dismissed are-you-sure sends no delete");
+  assert.match(asked, /Delete your Gas tracker and its 2 entries\?/);
+});
+
+await check("trackers: a PC without the routes says so, and the notes hide with the private lists", async () => {
+  const none = await workTab({});
+  const missing = await none.locator("#trackers-body").innerText();
+  await none.close();
+  const hid = await workTab({ life: { hidden: true, trackers: [{ key: "gas", title: "Gas", unit: "$",
+    entries: 1, month_count: 1, month_total: 40, month_said: "$40",
+    recent: [{ id: 1, value: 40, unit: "$", day: "2026-12-13", note: "" }] }] } });
+  const noteBoxes = await hid.locator('#trackers-body [data-field="note"]').count();
+  await hid.close();
+  assert.match(missing, /does not show trackers here yet/);
+  assert.equal(noteBoxes, 0);
+});
+
 await check("CONTROL: every write is held on a stale link, the reads are redacted, and the wiring agrees", async () => {
   const rs = read("src-tauri/src/brain/life_log.rs");
   const writes = ["brain_habits_create", "brain_habits_tick", "brain_habits_untick", "brain_habits_stop",
-    "brain_mood_set", "brain_mood_clear"];
+    "brain_mood_set", "brain_mood_clear", "brain_trackers_act"];
   for (const cmd of writes) {
     const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
     const body = f.slice(0, f.indexOf("\n}\n"));
@@ -330,13 +373,13 @@ await check("CONTROL: every write is held on a stale link, the reads are redacte
       && body.indexOf("require_link_live") < body.indexOf("post("),
       `${cmd} is not held on a stale link`);
   }
-  for (const cmd of ["brain_habits", "brain_habit_days", "brain_mood"]) {
+  for (const cmd of ["brain_habits", "brain_habit_days", "brain_mood", "brain_trackers"]) {
     const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
     assert.match(f.slice(0, f.indexOf("\n}\n")), /private_hidden/, `${cmd} is not redacted`);
   }
   const caps = JSON.parse(read("src-tauri/capabilities/brain.json")).permissions;
   assert.ok(caps.includes("brain-life-log"));
-  for (const cmd of [...writes, "brain_habits", "brain_habit_days", "brain_mood"]) {
+  for (const cmd of [...writes, "brain_habits", "brain_habit_days", "brain_mood", "brain_trackers"]) {
     assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
     assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::life_log::${cmd},`));
     const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);

@@ -181,6 +181,18 @@ class ChatSession(
      */
     val tableId: StateFlow<String?> = _tableId.asStateFlow()
 
+    private val _undoIds = MutableStateFlow<List<String>>(emptyList())
+
+    /**
+     * The receipts of the changes the answer on screen made, for its Undo
+     * button ([UndoChange], 2026-12-13): `undo` in `X-Jarvis-Route` for a
+     * quick answer, `: jarvis-undo <id>` lines in a model turn's stream, or
+     * the `receipt` a note change's follow names once its card was approved
+     * ([offerUndo]). Ids only, at most five. Cleared with the answer, like
+     * [tableId]: an Undo belongs under the answer that made the change.
+     */
+    val undoIds: StateFlow<List<String>> = _undoIds.asStateFlow()
+
     private val _waiting = MutableStateFlow<String?>(null)
 
     /**
@@ -802,6 +814,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _undoIds.value = emptyList()
         _waiting.value = null
         _answerNote.value = null
         _usedIds.value = emptyList()
@@ -1063,6 +1076,9 @@ class ChatSession(
                         _cloudCard.value = if (_cloudOffer.value == null) null else
                             CloudOffer.Card(lastAsked?.first.orEmpty(), CloudOffer.heldFromHeader(routeHeader))
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
+                        // A quick answer that changed something names its
+                        // receipts here, for the Undo button.
+                        _undoIds.value = UndoChange.idsFromRoute(routeHeader)
                     }
                     val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader, sentPrivate = asPrivate)
                     // Said only when the PC's own header names the project it used.
@@ -1176,6 +1192,12 @@ class ChatSession(
                                 // Only the id, and only for the call that is
                                 // still current (same guard as `failWith`).
                                 if (call === c) _tableId.value = result.id
+                                false
+                            }
+                            is ChatChunkParser.Result.Undo -> {
+                                // A change this answer made: its Undo button
+                                // reads the receipt. Same guard as above.
+                                if (call === c) _undoIds.update { UndoChange.checkIds(it + result.id) }
                                 false
                             }
                             ChatChunkParser.Result.Ignored -> false
@@ -1347,6 +1369,18 @@ class ChatSession(
     }
 
     /**
+     * A note change approved after its answer went out names its receipt on
+     * the follow ([UndoChange.idFromJob]); [com.jarvis.client.JarvisRuntime]
+     * hands it here so the Undo button shows under that same answer.
+     */
+    fun offerUndo(answerShown: String, id: String) {
+        // Only under the answer it belongs to: a newer question has already
+        // replaced it, and an Undo must never land under another answer.
+        if (answerShown.isBlank() || _reply.value != answerShown) return
+        _undoIds.update { UndoChange.checkIds(it + id) }
+    }
+
+    /**
      * One finished answer replaced with what really happened, or nothing at
      * all - the one way a chat line changes after it has been shown
      * (2026-11-02).
@@ -1413,6 +1447,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _undoIds.value = emptyList()
         _error.value = null
         _problem.value = null
         lastAsked = null

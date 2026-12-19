@@ -99,7 +99,7 @@ export const HIDDEN_LIST_TITLE = "(hidden) list";
 export const HIDDEN_TEXT = "(hidden)";
 
 /** Under an answer made without the model (X-Jarvis-Route `quick`). */
-export const DONE_LINE = "Done - answered on this PC without the AI model.";
+export const DONE_LINE = "Answered on this PC without the AI model.";
 
 /**
  * The standby schedule (backend jarvis_standby_schedule.py): Standby - the

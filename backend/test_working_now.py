@@ -239,6 +239,43 @@ check("a row that never ran is named, timed from when it was made, and called st
       and got[0]["seconds"] == 27 * 86400 and got[0].get("stuck") is True
       and "27 days" in got[0]["note"], got)
 
+# How far along a job is, and what it is on (2026-12-15, the owner's
+# screenshot: "this provides no insight on the progress of the background task").
+_rows[:] = [{"handler": "watch_pr_checks", "started": _NOW - 20, "heartbeat": _NOW - 2,
+             "created": _NOW - 20, "progress": 0.4,
+             "note": "checking pull request 3 of 5", "tainted": 0}]
+got = TC.now_items(_NOW)
+check("a job that reports a fraction shows its percent",
+      got and got[0]["percent"] == 40, got)
+check("... and what it is on, for the floating box",
+      got and got[0].get("note") == "checking pull request 3 of 5", got)
+said = Q._run_working_now().reply
+check("... and chat says both",
+      "40% done" in said and "Now: checking pull request 3 of 5" in said, said)
+_rows[0]["progress"] = 1.0
+check("a running job is never shown as finished",
+      TC.now_items(_NOW)[0]["percent"] == 99, TC.now_items(_NOW))
+_rows[0]["progress"] = 0.0
+check("a job that has not said how far along shows no made-up percent",
+      TC.now_items(_NOW)[0]["percent"] is None, TC.now_items(_NOW))
+_rows[0]["tainted"] = 1
+got = TC.now_items(_NOW)
+check("a job that read private data does not show its note",
+      got and "note" not in got[0] and "doing" not in got[0], got)
+_rows[:] = [{"handler": "send_weekly_report", "started": _NOW - 5, "heartbeat": _NOW - 1,
+             "created": _NOW - 5, "progress": 0.0, "note": "writing to Sam", "tainted": 0}]
+got = TC.now_items(_NOW)
+check("another job's note stays out of the floating box",
+      got and "note" not in got[0] and got[0].get("doing") == "writing to Sam", got)
+check("... but the owner's chat still says it",
+      "Now: writing to Sam" in Q._run_working_now().reply, Q._run_working_now().reply)
+_rows[:] = [{"handler": "watch_repos", "started": _NOW - 7200, "heartbeat": _NOW - 3600,
+             "created": _NOW - 7300, "progress": 0.0,
+             "note": "reading your watched repositories", "tainted": 0}]
+got = TC.now_items(_NOW)
+check("a stuck job says it may be stuck, not its old note",
+      got and "may be stuck" in got[0]["note"], got)
+
 _rows[:] = [{"handler": "duet_plan_steps", "started": _NOW - 5, "heartbeat": _NOW - 5,
              "created": _NOW - 5}]
 check("a plan is still left to the task list", TC.now_items(_NOW) == [], TC.now_items(_NOW))

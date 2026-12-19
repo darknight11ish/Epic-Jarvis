@@ -928,13 +928,19 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         }
 
         // A background job changed (backend jarvis_jobs.py's `_emit`): `{"id",
-        // "state", "progress", "label", "note", "tainted"}` and nothing else -
+        // "state", "progress", "label", "note", "tainted", "surface"}` and nothing else -
         // a label and a state, never the result and never the params. Every
         // state is fanned out below, where the Brain's Work tab re-reads the
         // list on it; on `done` or `failed` the owner is also TOLD, on its own
         // task, because a job usually ends while he is in another app and a
         // Work tab he has to open is not a notification (toast_job_done).
-        "job" if matches!(event.data["state"].as_str(), Some("done" | "failed")) => {
+        // A job the owner asked for from the phone is told on the phone, not
+        // here (2026-12-12): the PC marks each job's `surface`, and an
+        // unmarked one ("" or missing - an older PC, a script) is still told.
+        "job"
+            if matches!(event.data["state"].as_str(), Some("done" | "failed"))
+                && event.data["surface"].as_str() != Some("phone") =>
+        {
             tauri::async_runtime::spawn(toast_job_done(app.clone(), event.data.clone()));
         }
 
@@ -2409,12 +2415,22 @@ mod hud_raise_tests {
     fn a_finished_job_event_spawns_the_toast_and_a_progress_tick_does_not() {
         let source = include_str!("stream.rs");
         let arm = concat!(
-            "\"job\" if matches!(event.data[\"state\"].as_str(), ",
-            "Some(\"done\" | \"failed\")) => {"
+            "if matches!(event.data[\"state\"].as_str(), ",
+            "Some(\"done\" | \"failed\"))"
         );
         assert!(
             source.contains(arm),
             "the job event does not spawn the toast"
+        );
+        // 2026-12-12: a job asked from the phone is told on the phone only,
+        // and an unmarked one is still told here.
+        let phone_only = concat!(
+            "&& event.data[\"surface\"].as_str() ",
+            "!= Some(\"phone\") =>"
+        );
+        assert!(
+            source.contains(phone_only),
+            "a job asked from the phone would toast on the PC too"
         );
         let spawn = ["toast_job_done(app.clone(), ", "event.data.clone())"].concat();
         assert!(
