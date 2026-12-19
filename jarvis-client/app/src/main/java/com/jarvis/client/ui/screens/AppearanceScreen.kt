@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -394,7 +395,7 @@ fun AppearanceScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
         TopBar("Appearance", onBack)
 
         LazyColumn(
@@ -883,6 +884,25 @@ fun AppearanceScreen(
                                     isSelected = { it == look.edges },
                                     label = { it.label },
                                     onPick = { onLookChange(look.copy(edges = it)) },
+                                )
+                            }
+                            // The glass look (2026-12-19, Glass.kt and WidgetGlass.kt).
+                            Setting(
+                                title = com.jarvis.client.ui.theme.GlassWords.TITLE,
+                                caption = if (
+                                    look.glass != com.jarvis.client.data.GlassPref.OFF &&
+                                    LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
+                                ) {
+                                    com.jarvis.client.ui.theme.GlassWords.CONTRAST_NOTE
+                                } else {
+                                    com.jarvis.client.ui.theme.GlassWords.CAPTION
+                                },
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.GlassPref.entries,
+                                    isSelected = { it == look.glass },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(glass = it)) },
                                 )
                             }
                             Setting(
