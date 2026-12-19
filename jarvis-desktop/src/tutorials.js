@@ -35,7 +35,7 @@ const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 /** The words this page adds. The phone's Tutorials.kt has the same ones. */
 export const LABELS = {
   heading: "Tutorials",
-  introOffer: "New here? Start with what Jarvis is",
+  introOffer: "New here? Start with what Atlas is",
   faqHeading: "Questions and answers",
   next: "Next",
   back: "Back",
@@ -118,7 +118,7 @@ export const CONTROL_POINTS = {
 
   // Other windows - pointed at by naming the window, which is all that is
   // honest from here.
-  "prompt-field": { file: "index.html", id: "prompt-field", label: "The Jarvis bar's own prompt field" },
+  "prompt-field": { file: "index.html", id: "prompt-field", label: "The Atlas bar's own prompt field" },
   "approval-card": { file: "index.html", id: "approval", label: "The approval card in the Jarvis bar" },
   "hotkeys": { file: "settings.html", id: "hotkey-rows", label: "Settings → Hotkeys" },
   "asks-first": { file: "settings.html", id: "asks-first", label: "Settings → What asks first" },

@@ -665,6 +665,16 @@ def deliver(source: str, title: str, body: str = "", *,
                       " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                       row + (channel, state, now if state != "queued" else None))
 
+    if want == DIGEST:
+        # Straight to the daily list, by the producer's own choice: it never
+        # wants a sound or a pop-up, so it spends nothing and asks nothing.
+        # Added 2026-12-13 for the checks between briefings (jarvis_initiative
+        # `gap_watch`), which must never interrupt anyone.
+        record(DIGEST, "queued")
+        _publish_state(budget(now), now)
+        return Decision(iid, DIGEST, "it asked for the daily list, not an "
+                        "interruption", False, budget(now))
+
     if want != SPEAK:
         record(NOTIFY, "delivered")
         return Decision(iid, NOTIFY, "a badge costs nothing until you look",
@@ -692,6 +702,57 @@ def deliver(source: str, title: str, body: str = "", *,
     return Decision(iid, DIGEST,
                     (b["blocked_by"] or "today's interruptions are spent")
                     + "; it is in the digest", False, b)
+
+
+def sent_before(source: str, ref: str) -> bool:
+    """Has `source` already handed over an item with this `ref`, in any state?
+
+    The once-only memory for a producer that must never say the same thing
+    twice (the checks between briefings, 2026-12-13). Kept rows are deleted
+    after `keep_delivered_days` (14), so "said once" means once a fortnight at
+    most for a gap that never closes."""
+    _init()
+    if not ref:
+        return False
+    with closing(_connect()) as c:
+        row = c.execute("SELECT 1 FROM intents WHERE source=? AND ref=? LIMIT 1",
+                        (str(source)[:120], str(ref)[:120])).fetchone()
+    return row is not None
+
+
+def withdraw(source: str, keep=()) -> int:
+    """Take back `source`'s waiting lines whose `ref` is not in `keep`.
+
+    A producer whose item stopped being true (the to-do was ticked off) calls
+    this so the daily list never shows something that is already done. Only
+    QUEUED lines move, to 'expired' - nothing already shown is touched."""
+    _init()
+    keep = [str(k)[:120] for k in (keep or ())]
+    with closing(_connect()) as c:
+        if keep:
+            qs = ",".join("?" * len(keep))
+            cur = c.execute(f"UPDATE intents SET state='expired' WHERE source=? "
+                            f"AND state='queued' AND ifnull(ref,'') NOT IN ({qs})",
+                            [str(source)[:120], *keep])
+        else:
+            cur = c.execute("UPDATE intents SET state='expired' WHERE source=? "
+                            "AND state='queued'", (str(source)[:120],))
+        n = cur.rowcount
+    if n:
+        _publish_state()
+    return n
+
+
+def sent_today(source: str, now: Optional[float] = None) -> int:
+    """How many items `source` has handed over since this PC's midnight."""
+    _init()
+    now = time.time() if now is None else now
+    lt = time.localtime(now)
+    midnight = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+    with closing(_connect()) as c:
+        row = c.execute("SELECT COUNT(*) n FROM intents WHERE source=? AND created>=?",
+                        (str(source)[:120], midnight)).fetchone()
+    return int(row["n"]) if row else 0
 
 
 # --------------------------------------------------------------------------

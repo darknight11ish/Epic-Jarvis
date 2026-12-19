@@ -1294,7 +1294,7 @@ def t_a_finished_job_announces_itself_and_never_its_words():
           frame.get("label") == ANNOUNCE_LABEL and frame.get("state") == "done",
           frame)
     check("and nothing wider: a label and a state, never the result or the params",
-          set(frame) == {"id", "state", "progress", "label", "note", "tainted"},
+          set(frame) == {"id", "state", "progress", "label", "note", "tainted", "surface"},
           sorted(frame))
     check("no published frame carries the result or the param words",
           ANNOUNCE_RESULT not in json.dumps(frames)
@@ -1310,7 +1310,7 @@ def t_a_finished_job_announces_itself_and_never_its_words():
           len(broke) == 1 and broke[0].get("label") == ANNOUNCE_LABEL
           and broke[0].get("state") == "failed", broke)
     check("a failed job's announcement names no error text of its own beyond `note`",
-          broke and set(broke[0]) == {"id", "state", "progress", "label", "note", "tainted"},
+          broke and set(broke[0]) == {"id", "state", "progress", "label", "note", "tainted", "surface"},
           sorted(broke[0]) if broke else broke)
 
 
@@ -1719,6 +1719,61 @@ def t_no_model_tool_can_move_a_job_in_the_queue():
 
 
 # --------------------------------------------------------------------------
+
+def t_a_job_remembers_which_app_asked_and_says_only_that():
+    """2026-12-12: a job's finish notice goes to the app that asked.
+
+    The owner mainly uses the Android app and asked Atlas to know which device
+    a message came from. `create()` writes "phone"/"desktop" onto the row,
+    from its own argument or the request's `X-Jarvis-Surface`; every `job`
+    frame carries it, so each app tells the owner only about its own jobs and
+    unmarked ones. A row with no surface is "" and both apps are told, which
+    is the old behaviour. The surface is never a permission: caps, taint and
+    state are untouched.
+    """
+    fresh()
+    real = sys.modules.get("jarvis_events")
+    fake = _recording_bus()
+    sys.modules["jarvis_events"] = fake
+    J.register("surface_a_job", lambda ctx, params: {"ok": True})
+    try:
+        import jarvis_surface as SURF
+        on_phone = J.create("surface_a_job", {}, label="phone job", caps=[], surface="phone")
+        on_pc = J.create("surface_a_job", {}, label="pc job", caps=[], surface="Desktop")
+        nothing = J.create("surface_a_job", {}, label="no app", caps=[], surface="tablet")
+        SURF.set_current("phone")
+        try:
+            from_header = J.create("surface_a_job", {}, label="header job", caps=[])
+        finally:
+            SURF.set_current("unknown")
+        unknown = J.create("surface_a_job", {}, label="older job", caps=[])
+        J.run_due(limit=10)
+    finally:
+        if real is None:
+            sys.modules.pop("jarvis_events", None)
+        else:
+            sys.modules["jarvis_events"] = real
+    done = {p.get("id"): p for kind, p in fake.BUS.frames
+            if kind == "job" and p.get("state") == "done"}
+    check("a job asked from the phone says phone when it ends",
+          done.get(on_phone, {}).get("surface") == "phone", done.get(on_phone))
+    check("a job asked from the PC says desktop (case does not matter)",
+          done.get(on_pc, {}).get("surface") == "desktop", done.get(on_pc))
+    check("a name that is not one of the two apps is not stored",
+          done.get(nothing, {}).get("surface") == "", done.get(nothing))
+    check("with no argument the request's own header is read",
+          done.get(from_header, {}).get("surface") == "phone", done.get(from_header))
+    check("with no header the frame says nothing, so both apps are told",
+          done.get(unknown, {}).get("surface") == "", done.get(unknown))
+    check("the row keeps it", (J.get(on_phone) or {}).get("surface") == "phone",
+          J.get(on_phone))
+    check("the surface never touches the frozen capability set",
+          (J.get(on_phone) or {}).get("caps") in ([], "[]"), J.get(on_phone))
+    collected = {c["id"]: c for c in J.collect(limit=50)}
+    check("collect() hands the arbiter the same mark",
+          collected.get(on_phone, {}).get("surface") == "phone"
+          and collected.get(unknown, {}).get("surface") == "", collected)
+
 
 def main() -> int:
     # DISCOVERED, never a hand-written list at the bottom of the file: a

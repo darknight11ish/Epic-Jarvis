@@ -47,6 +47,7 @@ WHAT WENT WRONG HERE BEFORE, so it is not reintroduced:
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 import time
@@ -374,7 +375,11 @@ BUS = Bus()
 # --------------------------------------------------------------------------
 
 _ACTIVITY = {"state": "idle", "detail": "", "at": time.time(),
-             "updated_at_mono": time.monotonic()}
+             "updated_at_mono": time.monotonic(),
+             # What the work is and whose turn it is (2026-12-18). Empty on a
+             # resting PC and on any non-busy state; set only while a turn is
+             # really running (begin_work / set_work_task below).
+             "task": "", "conversation_id": "", "device": ""}
 
 #: The states that mean something is being answered or done. The same three
 #: words `jarvis_power._BUSY_ACTIVITY` holds; this module is where the stale
@@ -404,10 +409,38 @@ ACTIVITY_STALE_SECONDS = 300.0
 #:     what Jarvis is doing; only the sentence is lost.
 ACTIVITY_DETAIL_MAX = 160
 
+#: The short label of the work itself, e.g. "GitHub: merging pull request
+#: #2191". It is a FIXED phrase chosen by the code running the tool (see
+#: jarvis_task_control.TOOL_TASKS), never chat text, a file name, a URL or a
+#: tool argument. Still scrubbed and capped here, where every caller meets,
+#: because it rides the same event as `detail`.
+ACTIVITY_TASK_MAX = 80
 
-def _safe_activity_detail(detail) -> str:
-    """"detail", scrubbed and capped - or "" when that cannot be guaranteed."""
-    text = " ".join(str(detail or "").split())
+#: The apps' names for where a turn came from (jarvis_chat_log.DEVICES, plus
+#: the desktop's own word). "phone" is the only one a desktop decorates
+#: ("from Android"); "android" and "pc" are accepted as aliases. Anything else
+#: is dropped, never echoed.
+ACTIVITY_DEVICES = ("phone", "desktop", "hud")
+_ACTIVITY_DEVICE_ALIASES = {"android": "phone", "pc": "desktop"}
+
+#: The shape jarvis_chat_log accepts as a conversation id (8-64 of A-Z a-z
+#: 0-9 _ -). An id that does not match is never put on the line: an activity
+#: event can reach a paired phone, and this is the ONE value a client uses to
+#: open that conversation, so it must be a real id or nothing.
+_CONVERSATION_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
+#: What the current turn's work belongs to, as the code running it said
+#: (begin_work / set_work_task below). Kept OFF `_ACTIVITY` until a busy state
+#: is written and cleared by the next non-busy write: a resting PC carries no
+#: source and no label at all.
+_WORK = {"task": "", "conversation_id": "", "device": ""}
+_WORK_LOCK = threading.Lock()
+
+
+def _safe_activity_text(value, limit: int) -> str:
+    """"value" scrubbed and capped at `limit` - or "" when that cannot be
+    guaranteed (the scrubber is missing or raised: fail closed)."""
+    text = " ".join(str(value or "").split())
     if not text:
         return ""
     try:
@@ -416,9 +449,112 @@ def _safe_activity_detail(detail) -> str:
     except Exception:
         return ""
     text = " ".join(str(text or "").split())
-    if len(text) > ACTIVITY_DETAIL_MAX:
-        text = text[:ACTIVITY_DETAIL_MAX - 1].rstrip() + "\u2026"
+    if len(text) > limit:
+        text = text[:limit - 1].rstrip() + "\u2026"
     return text
+
+
+def _safe_activity_detail(detail) -> str:
+    """"detail", scrubbed and capped - or "" when that cannot be guaranteed."""
+    return _safe_activity_text(detail, ACTIVITY_DETAIL_MAX)
+
+
+def _safe_activity_task(task) -> str:
+    """The short task label, scrubbed and capped the same way as `detail`."""
+    return _safe_activity_text(task, ACTIVITY_TASK_MAX)
+
+
+def _safe_conversation_id(cid) -> str:
+    """A conversation id the chat log would accept, or ""."""
+    return cid if isinstance(cid, str) and _CONVERSATION_ID.fullmatch(cid) else ""
+
+
+def _safe_activity_device(device) -> str:
+    """One of ACTIVITY_DEVICES, or "" for anything else."""
+    word = str(device or "").strip().lower()
+    word = _ACTIVITY_DEVICE_ALIASES.get(word, word)
+    return word if word in ACTIVITY_DEVICES else ""
+
+
+def _work_snapshot() -> dict:
+    with _WORK_LOCK:
+        return dict(_WORK)
+
+
+def activity_values() -> dict:
+    """The fields that say what Jarvis is doing, for the activity event, the
+    SSE hello snapshot and jarvis_task_control.now_items. No timestamps, so
+    this is safe to hand a client as a snapshot.
+
+    Always all five keys, empty when not busy: an older client reads `state`
+    and `detail` exactly as it did, and a new one can tell "no task known"
+    ("") from a made-up one. An empty `conversation_id`/`device` is a turn
+    the server cannot place (a call without a conversation, or an older app).
+    """
+    return {"state": str(_ACTIVITY.get("state") or "idle"),
+            "detail": str(_ACTIVITY.get("detail") or ""),
+            "task": str(_ACTIVITY.get("task") or ""),
+            "conversation_id": str(_ACTIVITY.get("conversation_id") or ""),
+            "device": str(_ACTIVITY.get("device") or "")}
+
+
+def _publish_activity() -> None:
+    """Publish the current activity values through the one event bus."""
+    BUS.note("activity", activity_values(), "activity", announce_first=True)
+
+
+def begin_work(conversation_id="", device="") -> None:
+    """The turn that is starting belongs to `conversation_id`, from `device`.
+
+    Called by jarvis_agent.run_local_turn with the request as the app sent
+    it. The source rides the activity line ONLY while a busy state is showing
+    (the HUD reports "speaking" before it calls the agent, which is exactly
+    the window this fills): when a busy state is already showing, ONE fresh
+    frame is published so the source reaches every client without waiting
+    for the next tool. No other state changes. When the request names
+    nothing usable this is a calm no-op.
+    """
+    cid = _safe_conversation_id(conversation_id)
+    dev = _safe_activity_device(device)
+    with _WORK_LOCK:
+        changed = (cid != _WORK["conversation_id"] or dev != _WORK["device"]
+                   or bool(_WORK["task"]))
+        _WORK.update({"task": "", "conversation_id": cid, "device": dev})
+    if changed and str(_ACTIVITY.get("state") or "") in _ACTIVITY_BUSY:
+        # Put the source on the live snapshot TOO: _publish_activity reads
+        # _ACTIVITY, and this turn is already busy (the HUD said "speaking"
+        # before it called us), so the fresh frame must carry the source and
+        # the cleared task.
+        _ACTIVITY.update({"task": "", "conversation_id": cid, "device": dev})
+        _publish_activity()
+
+
+def set_work_task(task="") -> None:
+    """Name the work the current turn is doing, e.g. "GitHub: merging pull
+    request #2191". Called by jarvis_agent just before the announce() that
+    says "Using ...", so that announce's own set_activity carries the label in
+    the SAME frame. Stored only: it announces nothing itself. Cleared when the
+    turn ends (end_work, or the next non-busy set_activity)."""
+    text = _safe_activity_task(task)
+    with _WORK_LOCK:
+        _WORK["task"] = text
+    # Keep the in-memory snapshot in step for a reader between this call and
+    # the announce that follows (jarvis_task_control.now_items reads it). The
+    # event clients get the label on that announce's own set_activity frame;
+    # this deliberately publishes nothing, so one tool is one event.
+    if str(_ACTIVITY.get("state") or "") in _ACTIVITY_BUSY:
+        _ACTIVITY["task"] = text
+
+
+def end_work() -> None:
+    """That turn is over: forget its source and its label. Silent - the
+    caller's next set_activity (normally "idle") is the event clients get."""
+    with _WORK_LOCK:
+        _WORK.update({"task": "", "conversation_id": "", "device": ""})
+    # Never leave a finished turn's source on a busy snapshot either: /api/task
+    # is polled by the progress box, and its next poll can beat the idle write.
+    if str(_ACTIVITY.get("state") or "") in _ACTIVITY_BUSY:
+        _ACTIVITY.update({"task": "", "conversation_id": "", "device": ""})
 
 
 def set_activity(state: str, detail: str = "") -> None:
@@ -437,16 +573,31 @@ def set_activity(state: str, detail: str = "") -> None:
     stored, because this line leaves the PC over the event bus (audit DATA D7,
     2026-10-18). A scrubber that cannot run means no detail, never raw text.
 
+    Since 2026-12-18 the line also says WHICH work and WHOSE turn it is: a
+    short fixed `task` label ("GitHub: merging pull request #2191"), the
+    `conversation_id` it came from and that turn's `device` ("phone", "hud"
+    or "desktop"). They come from begin_work/set_work_task, are scrubbed and
+    validated the same way, and exist ONLY while the state is busy: a
+    non-busy write clears all four (and the queued work), so a resting PC
+    carries no source and no label at all.
+
     Two stamps are kept: `at` (wall clock, what a person reads) and
     `updated_at_mono` (monotonic, what the stale-mark lease below measures).
     Monotonic because a clock correction must never make a live mark look
     five minutes old.
     """
-    _ACTIVITY.update({"state": str(state), "detail": _safe_activity_detail(detail),
+    word = str(state)
+    if word in _ACTIVITY_BUSY:
+        work = _work_snapshot()
+        task, cid, device = work["task"], work["conversation_id"], work["device"]
+    else:
+        task = cid = device = ""
+        with _WORK_LOCK:
+            _WORK.update({"task": "", "conversation_id": "", "device": ""})
+    _ACTIVITY.update({"state": word, "detail": _safe_activity_detail(detail),
+                      "task": task, "conversation_id": cid, "device": device,
                       "at": time.time(), "updated_at_mono": time.monotonic()})
-    BUS.note("activity", {"state": _ACTIVITY["state"],
-                          "detail": _ACTIVITY["detail"]}, "activity",
-             announce_first=True)
+    _publish_activity()
 
 
 def activity() -> dict:
@@ -875,6 +1026,13 @@ def stream(last_id: object = 0, bus: Optional[Bus] = None) -> Iterator[bytes]:
         "stale": stale,
         "latest": latest,
         "retry_ms": RETRY_MS,
+        # What the PC is doing right now, in the same shape as an `activity`
+        # event's `value` (2026-12-18). A HUD that opens or reconnects in the
+        # middle of a phone's turn used to show nothing until the turn's next
+        # state change; this lets it draw "Working now - ..." at once. All
+        # five keys are always present, empty on a resting PC. Additive: a
+        # client that ignores it behaves exactly as before.
+        "activity": activity_values(),
     })
     yield hello_ev.frame()
 

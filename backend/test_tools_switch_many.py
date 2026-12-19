@@ -177,12 +177,15 @@ def t_already_on_dropped():
     assert code == 200 and out["changed"] is False and r2.cards == []
 
 
-def t_phone_cannot_request():
+def t_phone_may_request_with_one_card():
+    # Since 2026-12-13 (the owner's ruling) the phone may ASK: it raises the
+    # same ONE card, approved with that phone's fingerprint or PIN.
     a, b, _ = _two_off()
     r = Rig()
     code, out = r.run({"tools": [a, b], "enabled": True}, here=False)
-    assert code == 403 and out.get("pc_only") is True, (code, out)
-    assert r.cards == []
+    assert code == 202 and out.get("waiting") is True, (code, out)
+    assert out.get("tools_named") == [a, b], out
+    assert len(r.cards) == 1, r.cards
 
 
 def t_off_many_refused():
@@ -230,7 +233,7 @@ def main() -> int:
         ("nothing is written before a person says yes", t_nothing_written_before_yes),
         ("an unswitchable name refuses the whole request", t_bad_name_refuses_everything),
         ("tools already on are dropped; all on = no card", t_already_on_dropped),
-        ("the phone cannot request it", t_phone_cannot_request),
+        ("the phone may request it, with one card", t_phone_may_request_with_one_card),
         ("several OFF at once is refused (OFF is per tool)", t_off_many_refused),
         ("a no writes nothing", t_no_writes_nothing),
         ("rows read waiting; one turned off withdraws the card", t_waiting_rows_and_withdraw),
