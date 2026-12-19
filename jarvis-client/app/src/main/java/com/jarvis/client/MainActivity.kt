@@ -1323,6 +1323,7 @@ class MainActivity : FragmentActivity() {
         val bargeStyleChoice by JarvisRuntime.settings.liveBargeStyle.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
         val wakeAwayOn by JarvisRuntime.settings.wakeAway.collectAsState()
+        val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Stop speaking when I press the mic" - this phone's own switch, ON by
@@ -1457,6 +1458,9 @@ class MainActivity : FragmentActivity() {
             wakeAway = wakeAwayOn,
             onWakeAway = { on -> JarvisRuntime.settings.setWakeAway(on) },
             wakeLastOn = remember(voiceStatus, wakeAwayOn) { JarvisRuntime.settings.wakeLastOn },
+            // Quick phrase "Stop" for a ringing alarm (2026-12-15): off by default.
+            quickStop = quickStopOn,
+            onQuickStop = { on -> JarvisRuntime.settings.setQuickStop(on) },
         )
         // Call recording (2026-11-04), beside the other voice settings: the one
         // place to arm and disarm it, and the line that says what it is doing.

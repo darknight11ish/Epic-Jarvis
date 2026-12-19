@@ -43,6 +43,7 @@ import com.jarvis.client.voice.SpeechRun
 import com.jarvis.client.voice.VoiceFlow
 import com.jarvis.client.voice.OrtTurnModel
 import com.jarvis.client.voice.OrtWakeModels
+import com.jarvis.client.voice.QuickStopListener
 import com.jarvis.client.voice.SmartTurn
 import com.jarvis.client.voice.StopHead
 import com.jarvis.client.voice.TurnEnd
@@ -255,6 +256,13 @@ class WakeWordService : Service() {
         }.onFailure {
             Log.w(TAG, "the stop word did not load", it)
         }.getOrNull()
+        // Quick phrase "Stop" (voice/QuickStop.kt): off by default; armed only
+        // while an Atlas alarm is ringing, and then does only what its Stop
+        // button does.
+        val quickStop = QuickStopListener(
+            enabled = { st.quickStop.value },
+            ringingNow = { ScheduleNotifier.ringingTags(this@WakeWordService).isNotEmpty() },
+        )
         try {
             val spotter = WakeSpotter(models)
             // Scores that came close without waking, counted (NearMiss).
@@ -307,10 +315,14 @@ class WakeWordService : Service() {
                     ) {
                         if (!readFully(rec, buf)) return fail("The microphone stopped.")
                         ring.push(buf)
+                        val stopWindow = quickStop.begin(SystemClock.elapsedRealtime(), stopHead?.let { h -> h::score })
                         val workFrom = System.nanoTime()
-                        val scores = spotter.feed(buf)
+                        val scores = spotter.feed(buf, buf.size, stopWindow)
                         cost.add(System.nanoTime() - workFrom, scores.size, SystemClock.elapsedRealtime())
                             ?.let { Log.i(WAKE_LOG, it) }
+                        if (quickStop.end(SystemClock.elapsedRealtime(), scores, threshold)) {
+                            ScheduleNotifier.stopAllRinging(this@WakeWordService)
+                        }
                         if (scores.none { it >= threshold }) {
                             for (score in scores) {
                                 near.step(score, threshold)?.let { best -> noteNearMiss(best, threshold) }
