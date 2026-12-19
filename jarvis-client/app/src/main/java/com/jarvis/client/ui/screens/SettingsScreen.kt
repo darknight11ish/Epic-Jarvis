@@ -683,6 +683,11 @@ fun SettingsScreen(
                     // screen or classic. Kept on this phone (LiveLookStore).
                     Gap(12)
                     LiveLookSetting()
+                    // Atlas Live and the cloud (2026-12-19, the owner's picks):
+                    // where Live thinks, who hears and answers, how a cloud
+                    // question is approved, and when Atlas may speak up.
+                    Gap(12)
+                    LiveCloudSection(canAct = canAct)
                 }
             }
 
