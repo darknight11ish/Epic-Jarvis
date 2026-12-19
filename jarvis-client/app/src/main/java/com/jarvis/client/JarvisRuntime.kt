@@ -11670,18 +11670,19 @@ object JarvisRuntime {
         } else {
             null
         }
-        val answer = try {
-            chat.send(
-                message,
-                picture = picture,
-                provenance = provenance,
-                shared = shared,
-                onRoute = { route -> header = route },
-                attachment = attachment,
-            )
-        } finally {
-            watch?.cancel()
+        // The watch ends with the answer, and also if this send is cancelled
+        // or throws, so no quick answer appears for a question that is gone.
+        val watchEnd = watch?.let { w ->
+            kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { w.cancel() }
         }
+        val answer = chat.send(
+            message,
+            picture = picture,
+            provenance = provenance,
+            shared = shared,
+            onRoute = { route -> header = route },
+            attachment = attachment,
+        ).also { watch?.cancel(); watchEnd?.dispose() }
         // Does the question name one of the owner's projects? An offer only
         // (net/ProjectOffer.kt): a question with two buttons, never a switch.
         if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {
