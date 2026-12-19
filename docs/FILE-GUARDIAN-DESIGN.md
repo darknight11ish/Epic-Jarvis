@@ -29,11 +29,13 @@ restore in one click.
 | `GET /api/guardian/diff?path=&sha_before=` | the module's own bounded unified diff, passed back unchanged |
 | `POST /api/guardian/restore` | the ONE write: the module raises the EXISTING `undo_action` card through the real `jarvis_gate.check()`, saves the current version and a new receipt, then writes |
 
-No restore happens without a person's yes, no gate can be named over the wire,
-and a request from another device is refused before the body is read
-(`jarvis_owner_check.from_this_pc`). The routes are PC-only by design: the
-copies are files on the PC, and the phone has no PC folder to show
-(ARCHITECTURE section 8; `tools/check_parity.py` carries them `deliberate`).
+No restore happens without a person's yes, and no gate can be named over the
+wire. Until 2026-12-12 the routes were PC-only (a request from another device
+was refused before the body was read). The owner ruled that day that file
+history comes to the phone with Restore behind the usual approval card, so the
+paired phone may now read the list and the diff and ask for a restore; the
+card still decides (JARVIS-API section 140.6; `tools/check_parity.py` carries
+the routes `ported`).
 
 ## The desktop drawer (LM-2C)
 
@@ -71,8 +73,9 @@ fifteen). No HUD page, no new window, and no change to `commands.rs`.
 
 ## What this slice deliberately does not do
 
-* **No phone page.** It is not a gap: the copies are PC files, and the PC
-  refuses another device before it reads.
+* **A phone page since 2026-12-12.** This line used to say there was none,
+  by design; the owner's ruling that day replaced it (JARVIS-API section 140.6).
+  The copies themselves still stay on the PC.
 * **No pin, prune, usage or quota screen.** Those functions exist in the module
   and stay unexposed until someone asks for them; the drawer only lists, diffs
   and restores.

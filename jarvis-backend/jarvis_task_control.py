@@ -380,6 +380,125 @@ _BUSY_WORDS = {"thinking": "Thinking about your message",
                "working": "Working on your message",
                "speaking": "Reading an answer aloud"}
 
+#: Short, fixed task labels for the activity/work line (2026-12-18). The
+#: floating "Atlas is working" box and the HUD's "Working now" line show one
+#: of these instead of a generic state word when a tool is running. They are
+#: phrases from THIS table - never chat text, a file name, a URL or a model's
+#: argument - so they are safe on a lock screen. A GitHub tool's number, when
+#: it has one, is the only argument ever added, and only after it has been
+#: checked to be 1-8 ASCII digits. `{n}` becomes " #123" or nothing at all.
+TOOL_TASKS = {
+    "github_search": "GitHub: searching for a project",
+    "github_list": "GitHub: listing your repositories and pull requests",
+    "github_read_file": "GitHub: reading a repository file",
+    "github_ci_status": "GitHub: checking CI{n}",
+    "github_comment": "GitHub: posting a comment{n}",
+    "github_open_issue": "GitHub: opening an issue",
+    "github_rerun_workflow": "GitHub: re-running a workflow",
+    "github_create_repo": "GitHub: creating a repository",
+    "github_pr_scan": "GitHub: checking your open pull requests",
+    "github_merge_pr": "GitHub: merging pull request{n}",
+    "github_fix_and_push": "GitHub: fixing pull request{n}",
+    "github_pr_detail": "GitHub: reading pull request{n}",
+    "github_open_pr": "GitHub: opening a pull request",
+    "github_workflow": "GitHub: changing a workflow run",
+    "github_issue_labels": "GitHub: changing labels{n}",
+    "github_edit_pr": "GitHub: editing pull request{n}",
+    "github_pr_review": "GitHub: reviewing pull request{n}",
+    "github_issue_state": "GitHub: closing or reopening an issue{n}",
+    # The combined names are rewritten into their members before dispatch;
+    # they are listed only so a caller that names one still gets plain words.
+    "github_pr_read": "GitHub: reading pull requests",
+    "github_issue_edit": "GitHub: changing an issue{n}",
+}
+
+#: The longest task label a generic tool's own plain words are cut to. The
+#: backend's activity line caps at jarvis_events.ACTIVITY_TASK_MAX (80); this
+#: keeps the floating box's one-line title shorter still.
+TOOL_TASK_MAX = 64
+
+
+def _task_reference(args) -> str:
+    """" #123" for a tool's pull/issue number when it really is one, else "".
+
+    The only argument that ever reaches a task label. A model can put
+    anything in the `number` field, so it must be digits and nothing else
+    (confirmed integer, or 1-8 ASCII digits in a string); a sentence, a URL or
+    a 20-digit blob is dropped rather than truncated onto a lock screen.
+    """
+    if not isinstance(args, dict):
+        return ""
+    for key in ("number", "pr"):
+        value = args.get(key)
+        if value is None or isinstance(value, bool):
+            continue
+        if isinstance(value, int):
+            if 0 < value < 100_000_000:
+                return f" #{value}"
+            continue
+        text = str(value).strip()
+        if text and len(text) <= 8 and text.isascii() and text.isdigit():
+            return f" #{int(text)}"
+    return ""
+
+
+def _generic_tool_task(tool: str) -> str:
+    """A tool's own plain words, shortened - or "" when the PC has none.
+
+    jarvis_reach.TOOL_NAMES is the one table of fixed, safe phrases for what a
+    tool does; the trailing "(one card each)" asides are dropped so the label
+    fits the floating box, and the whole thing is capped. Never data from a
+    tool's arguments."""
+    try:
+        import jarvis_reach
+        words = str(jarvis_reach.TOOL_NAMES.get(tool) or "").strip()
+    except Exception:
+        return ""
+    if not words:
+        return ""
+    words = words.split(" (", 1)[0].strip()
+    if len(words) > TOOL_TASK_MAX:
+        words = words[:TOOL_TASK_MAX - 1].rstrip() + "\u2026"
+    return words
+
+
+def tool_task(tool: str, args=None) -> str:
+    """The short, safe task label for `tool` about to run, or "".
+
+    Pure: it stores nothing. jarvis_agent calls note_tool_task() with this just
+    before its "Using <tool>..." announce, so that announce's activity frame
+    carries the label. GitHub tools get their own table; other tools get the
+    first plain clause of jarvis_reach.TOOL_NAMES; a tool neither table knows
+    gets "" (the caller falls back to the generic state words)."""
+    name = str(tool or "").strip()
+    if not name:
+        return ""
+    template = TOOL_TASKS.get(name)
+    if template is None:
+        if name.startswith("github_"):
+            return "GitHub: working on GitHub"
+        return _generic_tool_task(name)
+    text = template.replace("{n}", _task_reference(args))
+    return text[:80]
+
+
+def note_tool_task(tool: str, args=None) -> str:
+    """Publish a tool's short task label on the current activity line.
+
+    Called by jarvis_agent before announce("Using ...") so the label rides
+    the SAME activity frame; best-effort, and a no-op without a label. An
+    older jarvis_events without set_work_task is left untouched."""
+    label = tool_task(tool, args)
+    if label:
+        try:
+            import jarvis_events
+            setter = getattr(jarvis_events, "set_work_task", None)
+            if callable(setter):
+                setter(label)
+        except Exception:
+            pass
+    return label
+
 
 def _item(kind: str, title: str, *, step=None, of=None, elapsed=None,
           percent=None, left=None, estimated: bool = False) -> dict:
@@ -397,9 +516,36 @@ def _tool_words(tool: str) -> str:
         return "A task with several steps"
 
 
+def _busy_source() -> dict:
+    """conversation_id / device for an item, while that turn is really busy.
+
+    2026-12-18: the progress box and the HUD can turn a worked-on item into
+    "Open conversation" only when the server knows which phone/desktop
+    conversation the work came from. Attached to the turn's own items (its
+    plan task, its long-running tool, itself) - never to a background job,
+    benchmark, preset load or download, which can be running beside a turn
+    and does not belong to it. Empty while idle, paused or unknown."""
+    try:
+        import jarvis_events
+        act = jarvis_events.activity() or {}
+        if str(act.get("state") or "").lower() not in _BUSY_WORDS:
+            return {}
+        out = {}
+        cid = str(act.get("conversation_id") or "").strip()
+        if cid:
+            out["conversation_id"] = cid
+        device = str(act.get("device") or "").strip()
+        if device:
+            out["device"] = device
+        return out
+    except Exception:
+        return {}
+
+
 def _task_items(now: float) -> list:
-    return [_item("task", _tool_words(str(t.get("tool") or "")),
-                  elapsed=max(0, now - float(t.get("started") or now)))
+    source = _busy_source()
+    return [{**_item("task", _tool_words(str(t.get("tool") or "")),
+                     elapsed=max(0, now - float(t.get("started") or now))), **source}
             for t in running()]
 
 
@@ -480,7 +626,13 @@ def _busy_items(now: float) -> list:
     for r in runs:
         age = max(0.0, now - r["started"])
         if age >= r["after"]:
-            out.append(_item(r["kind"], r["title"], elapsed=age))
+            item = _item(r["kind"], r["title"], elapsed=age)
+            if r["kind"] == "tool":
+                # A tool that has run 3 s or more belongs to the turn that
+                # called it (jarvis_agent's "Running: ..." busy run), so it
+                # can lead back to that turn's conversation too.
+                item.update(_busy_source())
+            out.append(item)
     return out
 
 
@@ -596,17 +748,29 @@ def _card_items(now: float) -> list:
 
 def _turn_items() -> list:
     import jarvis_events
-    state = str((jarvis_events.activity() or {}).get("state") or "").lower()
+    act = jarvis_events.activity() or {}
+    state = str(act.get("state") or "").lower()
     age = getattr(jarvis_events, "activity_age", lambda: None)()
     stale = getattr(jarvis_events, "ACTIVITY_STALE_SECONDS", None)
     if state not in _BUSY_WORDS or (age is not None and stale and age > stale):
         return []
+    task = str(act.get("task") or "").strip()
+    source = _busy_source()
     try:
         if _gate_if_loaded() is not None and _pending_ids():
             return []        # _card_items says what it is waiting for
     except Exception:
         pass
-    return [_item("answer", _BUSY_WORDS[state])]
+    # 2026-12-18: the real task label and whose turn it is, when the PC knows
+    # them. `task` is a fixed phrase from TOOL_TASKS (never chat text, and a
+    # tool argument appears only as a checked PR/issue number). The generic
+    # state word is only the fallback when no task is known yet. The raw
+    # `detail` deliberately stays OFF this list: /api/task is read by an
+    # always-on-top box and by chat, and test_working_now pins that private
+    # words in `detail` never appear in it.
+    item = _item("answer", task or _BUSY_WORDS[state])
+    item.update(source)
+    return [item]
 
 
 def now_items(now: Optional[float] = None) -> list:

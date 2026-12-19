@@ -164,6 +164,37 @@ object Schedule {
         return HELP_PREFIX + text.take(HELP_MAX_CHARS)
     }
 
+    /**
+     * The owner's reason on ONE list item (2026-12-15, Mark's ask to adjust
+     * everything in the apps): "because Sam liked it". The same ONE `edit`
+     * with `note` the desktop's Coming up editor sends (brain/schedule.rs
+     * `note_body`); an emptied box sends "" and the PC clears the note.
+     */
+    const val NOTE_LABEL = "Note"
+    const val NOTE_TITLE = "Why is this on the list?"
+    const val NOTE_HINT = "Your reason. Empty clears it."
+    const val NOTE_SAVE = "Save"
+    const val NOTE_CANCEL = "Cancel"
+    const val MAX_NOTE = 300
+
+    /** Can this row's note be changed here? A to-do item the owner can see. */
+    fun canNote(job: Job): Boolean = job.kind == "todo" && !job.hidden && job.state != "done"
+
+    /** A note as the PC keeps it: one line, spaces collapsed, or null when too long. */
+    fun tidyNote(raw: String): String? {
+        val t = raw.map { if (it.isISOControl()) ' ' else it }.joinToString("")
+            .split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+        return if (t.length > MAX_NOTE) null else t
+    }
+
+    /** The body of ONE note change - or null when it cannot be one. */
+    fun noteBody(id: String, note: String): String? {
+        if (!validId(id)) return null
+        val t = tidyNote(note) ?: return null
+        val words = JarvisJson.encodeToString(kotlinx.serialization.serializer<String>(), t)
+        return "{\"id\":\"$id\",\"do\":\"edit\",\"note\":$words}"
+    }
+
     const val ADD = "Add"
     const val ADD_HINT = "Add to the to-do list"
 
@@ -1044,6 +1075,9 @@ object Schedule {
             alert = "",
             broken = "",
             about = "",
+            // A list item's note is the owner's reason for it (2026-12-15);
+            // another kind's note is the PC's own line and stays.
+            note = if (job.kind == "todo") "" else job.note,
             hidden = true,
             steps = job.steps.map { part -> part.copy(label = "", ask = null) },
         )
