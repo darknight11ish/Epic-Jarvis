@@ -2323,6 +2323,7 @@ $SHIPPED = @(
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
     'jarvis_playbook.py'         # the Trigger, Instruction, Pitfall playbook (2026-12-12): proposed by the overnight tidy, off unless [learning] playbook is on; live only after the owner keeps a note and a regression run passes
+    'jarvis_private_addons.py'   # private add-ons (2026-12-15): where the owner's own skills, plug-ins and files live, backed up and never on GitHub; a read-only listing and the chat answer; jarvis_plugins.py and jarvis_backup.py ask it, so no patch
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
     'jarvis_tutor_prefs.py'      # the teaching choices (2026-12-09): piece size, hints, depth in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(), called by plugins/ready/tutor-settings, so no patch. Shipped whole and in backend/_where.SHIPPED
     'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet

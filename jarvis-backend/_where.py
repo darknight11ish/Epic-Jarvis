@@ -382,6 +382,10 @@ SHIPPED = (
     # playbook` (off), live only after the owner keeps one and a regression run
     # passes; its notes live in corrections.db - no patch
     "jarvis_playbook.py",
+    # Private add-ons (2026-12-15): where the owner's own skills, plug-ins and
+    # files live, backed up and never on GitHub; a read-only listing and the
+    # chat answer; jarvis_plugins.py and jarvis_backup.py ask it - no patch
+    "jarvis_private_addons.py",
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
