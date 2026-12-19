@@ -677,11 +677,40 @@ def _stuck_words(quiet: float) -> str:
             "You can cancel it in Work.")
 
 
-def _job_items(now: float) -> list:
-    """Background jobs the job queue is running (not plan tasks: those are above).
+def _job_percent(row) -> Optional[int]:
+    """How far along a running job says it is, as a whole percent, or None.
 
-    Each one says which job it is and how long it has run. When the job has not
-    reported in for longer than the queue itself allows
+    0 is "has not said" (every row starts there), and a running job is never
+    shown as 100: it has not finished until its row says done."""
+    try:
+        v = float(row["progress"] if "progress" in row.keys() else 0.0)
+    except (TypeError, ValueError):
+        return None
+    if not 0.0 < v <= 1.0:
+        return None
+    return max(1, min(99, int(v * 100)))
+
+
+def _job_doing(row) -> str:
+    """What a running job last said it was on (its own progress note), or "".
+
+    Never for a job that read private data (`tainted`): the note is shown in
+    an always-on-top box anyone near the screen can see."""
+    keys = row.keys()
+    if "tainted" in keys and row["tainted"]:
+        return ""
+    words = " ".join(str(row["note"] or "").split()) if "note" in keys else ""
+    return words[:120]
+
+
+def _job_items(now: float) -> list:
+    """Background jobs the job queue is running (plans are on the task list).
+
+    Each one says which job it is and how long it has run, and - where the job
+    itself reports it (`JobContext.progress`) - how far along it is and what it
+    is on now (2026-12-15, the owner's screenshot: "this provides no insight on
+    the progress of the background task").
+    When the job has not reported in for longer than the queue itself allows
     (`[jobs] stale_running_seconds`, the line `jarvis_jobs` uses to decide a run
     died), it says it may be stuck - the same judgement, said out loud, instead
     of a box that sits there with nothing in it.
@@ -690,7 +719,8 @@ def _job_items(now: float) -> list:
     if jarvis_jobs is None:
         return []        # not open in this process: reading would create its database
     rows = jarvis_jobs._read(
-        "SELECT handler, started, heartbeat, created FROM jobs WHERE state='running'")
+        "SELECT handler, started, heartbeat, created, progress, note, tainted "
+        "FROM jobs WHERE state='running'")
     try:
         stale = float(jarvis_jobs._stale_seconds())
     except Exception:
@@ -698,7 +728,7 @@ def _job_items(now: float) -> list:
     out = []
     for r in rows:
         if r["handler"] == getattr(jarvis_jobs, "PLAN_HANDLER", None):
-            continue
+            continue     # a plan's steps are on the task list already
         keys = r.keys()
 
         def stamp(name):
@@ -712,8 +742,16 @@ def _job_items(now: float) -> list:
         # the next best start is its last sign of life, then when it was made -
         # an honest lower bound beats a blank line.
         began = stamp("started") or stamp("heartbeat") or stamp("created")
-        item = _item("job", job_name(r["handler"]),
+        item = _item("job", job_name(r["handler"]), percent=_job_percent(r),
                      elapsed=None if began is None else max(0.0, now - began))
+        doing = _job_doing(r)
+        if doing and r["handler"] in JOB_NAMES:
+            # A built-in job writes its notes in fixed phrases ("checking pull
+            # request 2 of 5"), so the floating box may show them.
+            item["note"] = doing
+        elif doing:
+            # Another job's note could say anything: the owner's chat only.
+            item["doing"] = doing
         # A row that never beat and never started is judged from when it was
         # made: one like that sat in the box for four weeks (2026-12-13).
         last = stamp("heartbeat") or stamp("started") or stamp("created")

@@ -3444,7 +3444,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenModelChoices)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis model" }
+                .semantics { contentDescription = "Atlas model" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
