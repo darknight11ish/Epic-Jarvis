@@ -11109,6 +11109,25 @@
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
     },
     {
+      "key": "model_switch_every_time",
+      "names": [
+        "switching every time",
+        "switch every time",
+        "swap every time",
+        "swapping every time",
+        "model switching every time",
+        "switching models every time"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on switching every time",
+      "turn_off": "turn off switching every time",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [model_pick] row, not as a generated Settings toggle row"
+    },
+    {
       "key": "full_tool_list",
       "names": [
         "the full tool list",
@@ -13787,6 +13806,34 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_mode",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-19); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_pin",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_idle",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_move_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-14); both apps draw it on the Limits screen as a [model_pick] row"
     }
   ],
   "settings_only": [
@@ -14649,6 +14696,148 @@
   ],
   "label_legend": "Exactly five labels (owner + Gemini Q8, 2026-10-22): Switchable / Adjustable (Typed & Settings) [{'enforced': 15, 'planned': 28}] · Settings-Only (By Design — Security Boundary) [{'open-only': 2}] · PC-Only Setting (Honest Refusal on Phone) [{'pc-only': 18}] · Command-Only (Runs When You Ask — No Switch Needed) [{'not-a-setting': 107}] · Always On (Core Safety Rule — Cannot Be Turned Off) [{'not-a-setting': 12}]",
   "choice_settings": [
+    {
+      "key": "model_pick_mode",
+      "names": [
+        "model suggestions",
+        "the model suggestions",
+        "auto-pick",
+        "auto pick",
+        "model auto-pick",
+        "model auto pick",
+        "automatic model picking",
+        "auto model switching",
+        "automatic model switching",
+        "model picking",
+        "how atlas picks the model",
+        "how atlas picks a model",
+        "suggest the big model",
+        "big model suggestions"
+      ],
+      "section": null,
+      "options": {
+        "never": 0,
+        "off": 0,
+        "never ask": 0,
+        "i pick": 0,
+        "by hand": 0,
+        "always ask": 1,
+        "ask every time": 1,
+        "ask me every time": 1,
+        "suggest only": 2,
+        "suggest": 2,
+        "suggestions": 2,
+        "on": 2,
+        "pick by itself": 3,
+        "by itself": 3,
+        "auto": 3,
+        "automatic": 3,
+        "auto-pick": 3,
+        "let atlas pick": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_mode",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-19); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_pin",
+      "names": [
+        "the auto-pick pin",
+        "auto-pick's pin",
+        "the model auto-pick pin",
+        "which model auto-pick uses"
+      ],
+      "section": null,
+      "options": {
+        "let atlas choose": 0,
+        "atlas chooses": 0,
+        "no pin": 0,
+        "unpinned": 0,
+        "the quick model": 9,
+        "quick model": 9,
+        "always the quick model": 9,
+        "the 9b": 9,
+        "9b": 9,
+        "always the 9b": 9,
+        "everyday": 9,
+        "the big model": 26,
+        "big model": 26,
+        "always the big model": 26,
+        "the 26b": 26,
+        "26b": 26,
+        "always the 26b": 26,
+        "general": 26
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_pin",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_idle",
+      "names": [
+        "the auto-pick return time",
+        "auto-pick's return time",
+        "how long auto-pick keeps the big model"
+      ],
+      "section": null,
+      "options": {
+        "the next quick request": 0,
+        "next request": 0,
+        "straight away": 0,
+        "every time": 0,
+        "5 minutes": 5,
+        "five minutes": 5,
+        "10 minutes": 10,
+        "ten minutes": 10,
+        "30 minutes": 30,
+        "thirty minutes": 30,
+        "an hour": 60,
+        "1 hour": 60,
+        "60 minutes": 60
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_idle",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_move_up",
+      "names": [
+        "the auto-pick move-up rule",
+        "auto-pick's move-up rule",
+        "what moves auto-pick up",
+        "when auto-pick moves up"
+      ],
+      "section": null,
+      "options": {
+        "only clear multi-step tasks": 1,
+        "only clear tasks": 1,
+        "only clear ones": 1,
+        "fewer tasks": 1,
+        "less often": 1,
+        "the usual": 2,
+        "usual": 2,
+        "the usual tasks": 2,
+        "normal": 2,
+        "more often": 3,
+        "more tasks": 3,
+        "longer writing too": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_move_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-14); both apps draw it on the Limits screen as a [model_pick] row"
+    },
     {
       "key": "handoff_mode",
       "names": [

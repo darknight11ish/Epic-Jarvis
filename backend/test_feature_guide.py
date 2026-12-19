@@ -2684,8 +2684,10 @@ def t_a_named_choice_answers_state_and_how_to():
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
-    # the phone) and the chat history row joined, so twenty-one -> twenty-three. Measured, not chosen.
-    check("twenty-three named-choice settings to answer (where Live opens apps, chat history, 2026-12-13)", len(real) == 23, len(real))
+    # the phone) and the chat history row joined, so twenty-one -> twenty-three.
+    # 2026-12-13/14/19: the auto-pick pin, its return time, its move-up rule and
+    # the one model-pick setting joined, 23 -> 27. Measured, not chosen.
+    check("twenty-seven named-choice settings to answer (where Live opens apps, chat history, 2026-12-13; the auto-pick pin, return time, move-up rule and model-pick setting, 2026-12-13 to 2026-12-19)", len(real) == 27, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

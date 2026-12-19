@@ -226,7 +226,7 @@ SUBSYSTEMS = (
             "jarvis_model_recommendations", "jarvis_model_resources",
             "jarvis_presets", "jarvis_reversible_ui", "jarvis_second_card",
             "jarvis_big_model", "jarvis_big_coder", "jarvis_bench", "jarvis_bakeoff",
-            "jarvis_model_recommender", "jarvis_preset_advisor",
+            "jarvis_model_recommender", "jarvis_preset_advisor", "jarvis_model_pick",
             "jarvis_speed", "jarvis_energy", "jarvis_hardware", "jarvis_profiles",
             "jarvis_ollama_contract", "jarvis_work", "jarvis_auto_router",
             "jarvis_thinking", "jarvis_hf_inspect", "jarvis_tripwire",

@@ -1304,6 +1304,63 @@ def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
                                   "every tool, which is slower." if on else
                                   "Done. A question that matches no tool gets the "
                                   "short list again."))
+# --- model auto-pick (jarvis_model_pick.py, 2026-12-13) --------------------
+#
+# The owner's ask: the quick model (Everyday's, the 9B when built) for quick
+# requests, the big model (General's, the 26B) for multi-step tasks, as
+# a suggestion or by itself, with an override. All four values are rows in
+# jarvis_limits (`[model_pick]`), so these setters call `jarvis_limits.change`
+# - the same function both apps' Limits screens POST to. That function decides
+# every card: turning auto-pick ON is its loosening and raises ONE
+# `raise_a_limit` card; everything else is at once.
+
+def _set_model_pick(key: str, value, what: str, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing(what)
+    if LIM.find(key) is None:
+        return _missing(what)
+    try:
+        code, out = LIM.change({"key": key, "value": value}, peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, f"The {what} could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out)
+
+
+def set_model_pick_mode(value, *, peer=None, local=None) -> Outcome:
+    """The ONE model-pick setting (2026-12-19): 0 never ask or switch, 1 always
+    ask, 2 suggest only, 3 pick by itself. Only choosing 3 asks one card."""
+    return _set_model_pick("model_pick_mode", int(value), "model pick setting",
+                           peer=peer, local=local)
+
+
+def set_model_switch_every_time(on: bool, *, peer=None, local=None) -> Outcome:
+    """Auto-pick's "switch every time" mode. No card either way: the one card
+    that turned auto-pick on already approved its switches."""
+    return _set_model_pick("model_pick_every_time", bool(on),
+                           "switch-every-time setting", peer=peer, local=local)
+
+
+def set_model_pick_pin(value, *, peer=None, local=None) -> Outcome:
+    """Auto-pick's pin: 0 (let Atlas choose), 9 or 26. No card: it narrows."""
+    return _set_model_pick("model_pick_pin", int(value), "auto-pick pin",
+                           peer=peer, local=local)
+
+
+def set_model_pick_idle(value, *, peer=None, local=None) -> Outcome:
+    """When auto-pick goes back to the quick model, in minutes (0 = next quick request)."""
+    return _set_model_pick("model_pick_idle_minutes", int(value),
+                           "auto-pick return time", peer=peer, local=local)
+
+
+def set_model_pick_move_up(value, *, peer=None, local=None) -> Outcome:
+    """What moves auto-pick up: 1 only clear multi-step tasks, 2 the usual,
+    3 more often. No card either way: it only picks which messages use the
+    switch that auto-pick's own card already approved."""
+    return _set_model_pick("model_pick_move_up", int(value),
+                           "auto-pick move-up rule", peer=peer, local=local)
 
 
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3130,6 +3187,13 @@ BOOL_SETTINGS: tuple = (
                ("the full tool list", "full tool list", "every tool",
                 "all the tools", "the whole tool list", "full tool list fallback"),
                None, set_full_tool_list),
+    # Model auto-pick (2026-12-13): both rows on the Limits screen of both apps.
+    # Auto-pick's "switch every time" mode (the owner's pick, 2026-12-14).
+    BoolSetting("model_switch_every_time",
+               ("switching every time", "switch every time", "swap every time",
+                "swapping every time", "model switching every time",
+                "switching models every time"),
+               None, set_model_switch_every_time),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -5043,6 +5107,56 @@ def set_history_exchanges(value, *, peer=None, local=None) -> Outcome:
 
 
 CHOICE_SETTINGS: tuple = (
+    # Model auto-pick's override and its return time (2026-12-13). The values
+    # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
+    # The ONE model-pick setting (the owner's pick, 2026-12-19).
+    ChoiceSetting(
+        "model_pick_mode",
+        ("model suggestions", "the model suggestions", "auto-pick", "auto pick",
+         "model auto-pick", "model auto pick", "automatic model picking",
+         "auto model switching", "automatic model switching", "model picking",
+         "how atlas picks the model", "how atlas picks a model",
+         "suggest the big model", "big model suggestions"),
+        None, {"never": 0, "off": 0, "never ask": 0, "i pick": 0, "by hand": 0,
+               "always ask": 1, "ask every time": 1, "ask me every time": 1,
+               "suggest only": 2, "suggest": 2, "suggestions": 2, "on": 2,
+               "pick by itself": 3, "by itself": 3, "auto": 3, "automatic": 3,
+               "auto-pick": 3, "let atlas pick": 3},
+        set_model_pick_mode,
+        "how Atlas picks between the quick model and the big model: never ask or "
+        "switch, always ask, suggest only (the starting choice), or pick by itself"),
+    ChoiceSetting(
+        "model_pick_pin",
+        ("the auto-pick pin", "auto-pick's pin", "the model auto-pick pin",
+         "which model auto-pick uses"),
+        None, {"let atlas choose": 0, "atlas chooses": 0, "no pin": 0, "unpinned": 0,
+               "the quick model": 9, "quick model": 9, "always the quick model": 9,
+               "the 9b": 9, "9b": 9, "always the 9b": 9, "everyday": 9,
+               "the big model": 26, "big model": 26, "always the big model": 26,
+               "the 26b": 26, "26b": 26, "always the 26b": 26, "general": 26},
+        set_model_pick_pin,
+        "whether auto-pick chooses, or always uses the quick model (Everyday) or "
+        "the big model (General)"),
+    ChoiceSetting(
+        "model_pick_idle",
+        ("the auto-pick return time", "auto-pick's return time",
+         "how long auto-pick keeps the big model"),
+        None, {"the next quick request": 0, "next request": 0, "straight away": 0,
+               "every time": 0, "5 minutes": 5, "five minutes": 5,
+               "10 minutes": 10, "ten minutes": 10, "30 minutes": 30,
+               "thirty minutes": 30, "an hour": 60, "1 hour": 60, "60 minutes": 60},
+        set_model_pick_idle,
+        "how long auto-pick keeps the big model before going back to the quick model"),
+    ChoiceSetting(
+        "model_pick_move_up",
+        ("the auto-pick move-up rule", "auto-pick's move-up rule",
+         "what moves auto-pick up", "when auto-pick moves up"),
+        None, {"only clear multi-step tasks": 1, "only clear tasks": 1,
+               "only clear ones": 1, "fewer tasks": 1, "less often": 1,
+               "the usual": 2, "usual": 2, "the usual tasks": 2, "normal": 2,
+               "more often": 3, "more tasks": 3, "longer writing too": 3},
+        set_model_pick_move_up,
+        "which requests are hard enough for auto-pick to move up to the big model"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
@@ -5870,6 +5984,17 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_limits as JL
             row = JL.find(HISTORY_LIMIT_KEY)
             return None if row is None else _option_words(setting, int(JL.value_of(row)))
+        if key in ("model_pick_mode", "model_pick_pin", "model_pick_idle",
+                   "model_pick_move_up"):
+            import jarvis_limits as LIM
+            row = LIM.find({"model_pick_mode": "model_pick_mode",
+                            "model_pick_pin": "model_pick_pin",
+                            "model_pick_idle": "model_pick_idle_minutes",
+                            "model_pick_move_up": "model_pick_move_up"}[key])
+            # The row's OWN word (`_option_words`), never the Limits
+            # sentence: the word he hears is the word he may say back, and
+            # "undo" resolves it through `choice_from_words`.
+            return None if row is None else _option_words(setting, LIM.value_of(row))
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
