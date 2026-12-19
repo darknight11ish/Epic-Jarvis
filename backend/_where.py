@@ -410,6 +410,9 @@ SHIPPED = (
     # Deep research (2026-12-12): a report with sources behind TWO approval cards (search words, then
     # pages); the local model writes it and every quote is checked; reached by the chat door - no patch
     "jarvis_deep_research.py",
+    # Helpers (2026-12-19): Atlas splits one long job into a few pieces behind ONE approval card;
+    # each helper only reads, runs one after another on the loaded model; reached by the chat door - no patch
+    "jarvis_helpers.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",

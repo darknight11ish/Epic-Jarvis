@@ -44425,3 +44425,15 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+## Helpers by chat (added 2026-12-19)
+
+No new route, and no new field in any answer. `jarvis_helpers.py`, reached by the chat door in `jarvis_quick.py` (`quick: "helpers"`).
+
+- **Start:** "use helpers: <job>", "use helpers to <job>", "helpers: <job>", or "split this job into helpers: <job>". Jobs are 10 to 600 characters.
+- **One card, tier "ask":** `helpers_start` prints every piece (at most `max_helpers`, each at most 100 characters) with its kind, and what each kind may read, before any helper starts. A no starts nothing.
+- **Kinds:** `web` (web search and page reads - each still raises its own card), `github` (pull requests, checks, files and lists - card-free reads, as in chat) and `files` (files on this PC where Atlas may already read - card-free). A helper's own gate refuses every other action before the real gate is asked. Web pieces are not planned while the web search switch is off.
+- **How they run:** one after another on the model the applied chat preset is serving; no second model is loaded. Each helper sees only its own piece, has `helper_rounds` tool rounds and `helper_minutes` minutes, and cannot start helpers.
+- **The answer:** the local model puts the helpers' reports together, with no tools. It lists what each helper did and what was not checked. Kept in memory until Atlas restarts, never written to disk.
+- **Show and stop:** "how are the helpers doing?", "are my helpers done?", "show the helpers' answer", "what did the helpers find"; "stop the helpers" (no card) or Stop everything. Showing an answer that used web pages counts as having read outside text (`read_web_page`).
+- **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[helpers] enabled = "off"` turns it off; it is on when the line is missing. `max_helpers` (3; 2 to 5), `helper_minutes` (5; 1 to 15), `helper_rounds` (4; 2 to 8).
+- **Tests:** `backend/test_helpers.py`. **Not field-tested on a real PC or phone.**

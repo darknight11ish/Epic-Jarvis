@@ -164,6 +164,10 @@ job_page_read              = "ask"
 # `[deep_research] enabled` below.
 deep_research_search       = "ask"
 deep_research_read         = "ask"
+# HELPERS (jarvis_helpers.py, 2026-12-19): ONE card per job. It prints every
+# piece and what each helper may read before any helper starts. Must stay
+# "ask". The switch and the numbers are `[helpers]` below.
+helpers_start              = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
@@ -2896,6 +2900,28 @@ enabled = "off"
 # ------------------------------------------------------------------------
 [deep_research]
 enabled = "on"
+
+# ------------------------------------------------------------------------
+# HELPERS (jarvis_helpers.py, 2026-12-19)
+#
+# "use helpers: <job>" has your local model split one long job into a few
+# pieces. ONE approval card lists every piece and what each helper may read
+# before any starts. Each helper sees only its own piece (not your chats,
+# memory or email) and only reads: web searches and page reads still ask on
+# their own cards, GitHub and file reads need no card, as today. Helpers run
+# one after another on the model you already have loaded - no second model is
+# ever loaded. It stops while Lockdown is on or a chat is private. ON by
+# default (every job waits on its card); set enabled to "off" to turn it off.
+#
+#   max_helpers     how many pieces one job may be split into (2 to 5)
+#   helper_minutes  how long one helper may work (1 to 15)
+#   helper_rounds   how many tool rounds one helper may take (2 to 8)
+# ------------------------------------------------------------------------
+[helpers]
+enabled = "on"
+max_helpers = 3
+helper_minutes = 5
+helper_rounds = 4
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)

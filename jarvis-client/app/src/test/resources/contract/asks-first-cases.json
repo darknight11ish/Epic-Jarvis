@@ -872,6 +872,17 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -4099,6 +4110,17 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -7319,6 +7341,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
        "windows_hello": false
       },
       {
@@ -10553,6 +10586,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
        "windows_hello": false
       },
       {
@@ -13792,6 +13836,17 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -17025,6 +17080,17 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -20248,6 +20314,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
        "windows_hello": false
       },
       {
@@ -23479,6 +23556,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
        "windows_hello": false
       },
       {
@@ -26724,6 +26812,17 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -29953,6 +30052,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
        "windows_hello": false
       },
       {
@@ -33194,6 +33304,17 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -36424,6 +36545,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
        "windows_hello": false
       },
       {

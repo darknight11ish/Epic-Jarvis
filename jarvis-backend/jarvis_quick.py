@@ -2266,6 +2266,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _deep_research_phrase(text)
     if got is not None:
         return got
+    # Helpers (2026-12-19): strict phrases; ONE approval card inside jarvis_helpers lists every piece.
+    got = _helpers_phrase(text)
+    if got is not None:
+        return got
     # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
     got = _phone_updates_phrase(text)
     if got is not None:
@@ -44624,6 +44628,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_phone_updates(intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
+    if n == "helpers":
+        return _run_helpers(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -46204,6 +46210,9 @@ READ_ONLY_INTENTS = frozenset({
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
+    # Helpers by chat (2026-12-19): ONE card inside jarvis_helpers lists every piece before any
+    # helper starts; helpers only read, and the answer is kept in memory only - nothing to take back.
+    "helpers",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -50989,6 +50998,64 @@ def _run_deep_research(f: dict) -> Result:
         return Result(said, "deep_research", private=True,
                       read=["read_web_page"] if said.startswith("Research report:") else [])
     return Result(DR.chat_start(f.get("question")), "deep_research", private=True)
+
+
+# Helpers (2026-12-19): Atlas splits one long job into a few pieces, each done by a helper that
+# sees only its own piece and only reads. ONE approval card lists every piece before any starts.
+# Strict, whole-sentence phrases; the job is carried to jarvis_helpers as typed.
+_HL_JOB = r"(.{10,600}?)"
+_HL_START = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:use|send|start|get)\s+(?:some\s+|a\s+few\s+|your\s+)?helpers\s*(?::|-|to|for|on)\s*" + _HL_JOB +
+    r"|helpers\s*:\s*" + _HL_JOB +
+    r"|split\s+(?:this|the|that|my)?\s*(?:job|work|task)?\s*(?:up\s+)?(?:into|between|across|among)\s+"
+    r"(?:some\s+|a\s+few\s+)?helpers\s*[:,-]\s*" + _HL_JOB +
+    r")\s*$", re.I | re.S)
+_HL_STATUS = re.compile(
+    r"^\W*(?:how\s+are\s+(?:the\s+|my\s+)?helpers\s+(?:doing|going|getting\s+on|coming\s+along)"
+    r"|are\s+(?:the\s+|my\s+)?helpers\s+(?:done|finished|ready)(?:\s+yet)?"
+    r"|(?:show|give|read)\s+(?:me\s+)?(?:the\s+|my\s+)?helpers'?\s+(?:answer|report|results?)"
+    r"|what\s+did\s+(?:the\s+|my\s+)?helpers\s+find(?:\s+out)?)\s*[?.!]*$", re.I)
+_HL_STOP = re.compile(
+    r"^\W*(?:please\s+)?(?:stop|cancel|call\s+off)\s+(?:the\s+|my\s+|all\s+(?:the\s+)?)?helpers"
+    r"(?:\s+now)?\s*[.!]*$", re.I)
+
+
+def _helpers_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 700:
+            return None
+        if _HL_STOP.match(head):
+            return Intent("helpers", {"do": "stop"})
+        if _HL_STATUS.match(head):
+            return Intent("helpers", {"do": "show"})
+        m = _HL_START.match(head)
+        if m:
+            job = next((g for g in m.groups() if g), "").strip()
+            if job:
+                return Intent("helpers", {"do": "start", "job": job})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_helpers(f: dict) -> Result:
+    """Start helpers on a job (one approval card first), show how they stand, or stop them."""
+    try:
+        import jarvis_helpers as HL
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Helpers are not on this backend yet, so nothing was started.", "helpers",
+                      private=True)
+    f = f or {}
+    if f.get("do") == "stop":
+        return Result(HL.chat_stop(), "helpers", private=True)
+    if f.get("do") == "show":
+        said = HL.chat_status()
+        return Result(said, "helpers", private=True,
+                      read=["read_web_page"] if said.startswith("Helpers' answer:") and HL.last_read_web()
+                      else [])
+    return Result(HL.chat_start(f.get("job")), "helpers", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"
