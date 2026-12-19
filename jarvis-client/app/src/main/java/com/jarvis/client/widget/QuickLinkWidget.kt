@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -85,12 +86,13 @@ class QuickLinkWidget : GlanceAppWidget() {
             reconnecting = ready && link == LinkState.RECONNECTING,
         )
 
+        // The glass look (WidgetGlass), read when the card is drawn.
+        val glass = WidgetGlass.on()
         provideContent {
             Row(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(QuickLinkPalette.Background)
-                    .cornerRadius(24.dp)
+                    .widgetGround(QuickLinkPalette.Background, glass, 24.dp, round = true)
                     .padding(horizontal = 14.dp, vertical = 6.dp)
                     .clickable(actionStartActivity<MainActivity>()),
                 verticalAlignment = Alignment.CenterVertically,

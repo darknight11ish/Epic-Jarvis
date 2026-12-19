@@ -967,6 +967,22 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
+glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
+`"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`
+(`glass-look.js`, painted as `data-glass` on every window that wears it), the phone in
+its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
+only: no card, nothing leaves the device.
+
+**`needs_you_card`** (2026-12-19), on both apps: `"on"` or `"off"` - the optional
+floating "Atlas needs you" card ("turn on the floating card"). While approval cards
+wait it previews them one at a time in a corner (title and the PC's own notice words,
+never `detail`, `prompt` or a `raised` quote), with arrows or a swipe, a count, a close
+and Answer, which only OPENS the card (`openCardInBar` on the desktop, Home on the
+phone); it decides nothing. It takes the place of the "Open the card" line while on.
+Each app keeps its own: the desktop in localStorage `jarvis.needsYouCard`
+(`needs-you-card.js`, in Settings and the Brain), the phone in `Look.needsYouCard`
+(`NeedsYouCard.kt`, every screen but Home).
 
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
