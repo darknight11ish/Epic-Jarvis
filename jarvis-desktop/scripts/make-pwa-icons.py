@@ -2,7 +2,7 @@
 """Draw the PWA's own icons from the HUD's monochrome emblem.
 
 The PWA icons are NOT the Windows `src-tauri/icons/` set: those are cut from
-the emblem artwork (a scene with a circular bezel, `make-icons.py`) and are
+the owner's Atlas tile picture (`tools/make_app_icons.py`) and are
 device-window icons. A home-screen/manifest icon is a small square tile, and
 the PWA needs three of them, under the names the static whitelist serves
 (`/icons/jarvis-180.png`, `-192.png`, `-512.png`). So the same MARK is redrawn

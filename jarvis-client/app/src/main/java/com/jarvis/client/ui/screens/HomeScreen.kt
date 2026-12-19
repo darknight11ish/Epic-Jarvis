@@ -351,6 +351,15 @@ data class HomeState(
     val laneAutoFailure: String? = null,
     /** Messages typed while Atlas was answering, waiting their turn. */
     val followUps: com.jarvis.client.net.FollowUpQueue.State = com.jarvis.client.net.FollowUpQueue.State(),
+    /** Typed messages kept on this phone for the PC while it was off (offline/PcWait.kt). */
+    val pcWait: com.jarvis.client.offline.PcWaitList.State = com.jarvis.client.offline.PcWaitList.State(),
+    /**
+     * "Keep my messages while my PC is off" is on, so Send stays usable with
+     * the link down ([com.jarvis.client.offline.PcWaitRules.sendsWithoutLink]):
+     * the message really goes to the PC first and is kept only when it surely
+     * did not arrive.
+     */
+    val pcWaitKeepOn: Boolean = false,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -767,6 +776,13 @@ data class HomeState(
      */
     val answerTableId: String? = null,
     /**
+     * The changes the answer on screen made that may be undone - receipt ids
+     * from the route key `undo`, the `: jarvis-undo` stream lines or a filed
+     * note's follow (docs/JARVIS-API.md section 132). Ids only: whether each
+     * can still be undone is read by [UndoAnswerBlock].
+     */
+    val answerUndoIds: List<String> = emptyList(),
+    /**
      * Security's "Hide memory lists and chat history" is hiding the memory
      * lists now - the facts under "Used 2 memories" are one of them, and so
      * is "Where this came from" (the same gate, not a second one).
@@ -919,6 +935,11 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
+    /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
+    val onSendNowQueued: (Long) -> Unit = {},
+    /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
+    val onSendKept: (Long) -> Unit = {},
+    val onRemoveKept: (Long) -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -1243,6 +1264,15 @@ data class HomeActions(
     /** The spending table under an answer ([com.jarvis.client.JarvisRuntime.spendingTable]). A read. */
     val onLoadSpendingTable: suspend (String?) -> com.jarvis.client.net.Spending.Read =
         { com.jarvis.client.net.Spending.Read.Gone(com.jarvis.client.net.Spending.TABLE_GONE) },
+    /** Reads the answer's changes ([com.jarvis.client.JarvisRuntime.undoChangeRead]). A read. */
+    val onReadUndo: suspend (List<String>) -> com.jarvis.client.net.UndoChange.Read =
+        { com.jarvis.client.net.UndoChange.Read(available = false) },
+    /**
+     * Undo one change ([com.jarvis.client.JarvisRuntime.undoChangeUndo]): the
+     * PC raises its approval card; this answers nothing on it.
+     */
+    val onUndoChange: suspend (String) -> com.jarvis.client.net.UndoChange.Press =
+        { com.jarvis.client.net.UndoChange.Press(false, com.jarvis.client.net.UndoChange.w("missing"), false) },
     /** Show a hidden memory list, after the phone's lock says it is the owner. */
     val onShowPrivate: () -> Unit = {},
     /** "Try again" under a failed question: ask the same question again. */
@@ -2155,6 +2185,14 @@ private fun ConversationList(
                     tableId = state.answerTableId,
                     hidden = state.memoryHidden,
                     load = actions.onLoadSpendingTable,
+                ),
+                // Undo for each change this answer made that can still be
+                // undone; the PC's approval card decides.
+                undoChange = UndoAnswer(
+                    ids = state.answerUndoIds,
+                    hidden = state.memoryHidden,
+                    read = actions.onReadUndo,
+                    undo = actions.onUndoChange,
                 ),
             )
         }
@@ -3404,7 +3442,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenModelChoices)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis model" }
+                .semantics { contentDescription = "Atlas model" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -4215,6 +4253,9 @@ private fun Reply(
     // The spending table under this answer (docs/JARVIS-API.md section 100):
     // drawn as sent, memory only, never copied, shared or read aloud.
     spending: SpendingAnswer? = null,
+    // The Undo button for the changes this answer made (docs/JARVIS-API.md
+    // section 132). Null for a caller that offers none.
+    undoChange: UndoAnswer? = null,
     // The crisis help line (jarvis_wellbeing.py, 2026-09-27): draws this
     // answer as a calm, plain panel instead of an ordinary bubble. Wording,
     // the word check and never learning from it all happen on the PC;
@@ -4379,6 +4420,7 @@ private fun Reply(
                 // The spending table, right under the checked sentence. It is
                 // not part of `text`, so Copy and Share below never carry it.
                 if (spending != null) SpendingAnswerBlock(spending)
+                if (undoChange != null) UndoAnswerBlock(undoChange)
                 if (note != null) {
                     Gap(6)
                     Text(
@@ -5573,6 +5615,7 @@ private fun Composer(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
@@ -5688,6 +5731,14 @@ private fun Composer(
         onEdit = actions.onEditQueued,
         onRemove = actions.onRemoveQueued,
         onSendNext = actions.onSendNextQueued,
+        onSendNow = actions.onSendNowQueued,
+    )
+    com.jarvis.client.ui.parts.KeptForPcList(
+        state = state.pcWait,
+        canSend = state.link == LinkState.CONNECTED && !state.stale && !busy,
+        isStale = { com.jarvis.client.offline.PcWaitList.isStale(it, System.currentTimeMillis()) },
+        onSend = actions.onSendKept,
+        onRemove = actions.onRemoveKept,
     )
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
@@ -6095,6 +6146,7 @@ private fun VoiceBar(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy &&
         !state.streaming

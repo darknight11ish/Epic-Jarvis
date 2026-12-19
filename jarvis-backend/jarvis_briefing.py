@@ -1404,6 +1404,21 @@ def _todo_section(sched, now: float) -> dict:
     return _section("todo", "To-do list", "ok", summary, items)
 
 
+def _lessons_section(now: float) -> Optional[dict]:
+    """"Lessons from your corrections" (jarvis_learn_mistakes, 2026-12-14): how
+    many new playbook lessons wait for the owner's Keep, and what last night's
+    automatic check found. Counts only, never the lessons' words. None when
+    there is nothing to say or the module is missing."""
+    try:
+        import jarvis_learn_mistakes as LM
+        got = LM.briefing_section(now)
+    except Exception:
+        return None
+    if not got:
+        return None
+    return _section(got["key"], got["title"], "ok", got["summary"], got["items"])
+
+
 MAX_GOAL_ITEMS = 3
 
 
@@ -1453,6 +1468,23 @@ def _habit_offers_section(now: float) -> Optional[dict]:
         return None
     return _section("habit_offers", sec.get("title") or "Ideas from your habits", "ok",
                     _clean(sec.get("summary") or "", 400),
+                    [_clean(x) for x in (sec.get("items") or [])])
+
+
+def _learned_week_section(now: float) -> Optional[dict]:
+    """"Learned this week" (jarvis_learned_week.py, 2026-12-14): once a week, on
+    the day the owner chose, what Atlas learned about him in the last seven
+    days, with the sentence that keeps or forgets each. None on every other
+    day, when it is switched off, when nothing is new, or when the module is
+    absent - so the briefing is exactly as before."""
+    try:
+        import jarvis_learned_week as LW
+        sec = LW.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("learned_week", LW.TITLE, "ok", _clean(sec.get("summary") or "", 400),
                     [_clean(x) for x in (sec.get("items") or [])])
 
 
@@ -1606,6 +1638,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     offers = _habit_offers_section(now)
     if offers is not None:
         sections.append(offers)
+    learned = _learned_week_section(now)
+    if learned is not None:
+        sections.append(learned)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
@@ -1617,6 +1652,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     quiet = _quiet_section(quiet_rows)
     if quiet is not None:
         sections.append(quiet)
+    lessons = _lessons_section(now)
+    if lessons is not None:
+        sections.append(lessons)
     approvals_n = 0
     for s in sections:
         if s.get("key") == "approvals" and s.get("state") == "ok":

@@ -9,7 +9,14 @@
   </head>
   <body>
     <main class="box" data-tauri-drag-region aria-label="Atlas is working">
-      <ul id="list" data-tauri-drag-region></ul>
+      <ul id="list" data-tauri-drag-region>
+        <!-- Shown only until the first list arrives, so the box is never blank. -->
+        <li><span class="title">Atlas is working</span><span class="line">Reading what it is doing…</span></li>
+      </ul>
+      <!-- One plain sentence when "Open conversation" could not be done (the
+           PC is unreachable, or the chat is not saved yet). The buttons
+           themselves live inside the list items, outside the drag region. -->
+      <p id="say" class="line say" role="status" hidden></p>
     </main>
     <script type="module" src="progress-box.js"></script>
   </body>

@@ -96,7 +96,7 @@ jarvis-desktop/
     ├── Cargo.toml
     ├── build.rs
     ├── capabilities/default.json
-    ├── icons/                # generated reactor icon set
+    ├── icons/                # app icon set (tools/make_app_icons.py)
     └── src/
         ├── main.rs           # shim over the library
         ├── lib.rs            # plugins, hotkeys, tray + window setup

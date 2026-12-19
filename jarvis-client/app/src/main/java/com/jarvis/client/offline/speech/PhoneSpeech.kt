@@ -88,8 +88,7 @@ object PhoneSpeechWords {
             "With your PC off, the microphone waits for it. Your PC writes down everything you say."
         PhoneSpeechSettings.Engine.PHONE_MODEL ->
             "With your PC off, Atlas's own small speech model on this phone writes down what you " +
-                "say. It understands English only. Nothing leaves the phone. With your PC on, your " +
-                "PC still does it."
+                "say. Nothing leaves the phone. With your PC on, your PC still does it."
         PhoneSpeechSettings.Engine.ANDROID_OFFLINE ->
             "With your PC off, Android's speech writes down what you say, on this phone only: it is " +
                 "never allowed to send your voice to Google. It needs Android's offline language " +
@@ -120,12 +119,8 @@ object PhoneSpeechWords {
             "it and press the microphone again."
 
     const val NO_MODEL =
-        "Your PC is off, and Atlas's speech model would not start on this phone. Say or type " +
-            "\"use Android speech when my PC is off\" to use Android's offline speech instead."
-
-    const val MODEL_FAILED =
-        "Your PC is off, and Atlas's speech model on this phone stopped before it finished. " +
-            "Nothing was sent. Try again, or type your question."
+        "Your PC is off, and Atlas's speech model is not on this phone yet. Say or type \"use " +
+            "Android speech when my PC is off\" to use Android's offline speech instead."
 
     const val ANDROID_UNAVAILABLE =
         "Your PC is off, and this phone has no Android offline speech. Type your question instead."

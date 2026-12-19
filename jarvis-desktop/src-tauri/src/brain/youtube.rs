@@ -42,7 +42,7 @@ pub(crate) const YOUTUBE_MISSING: &str =
     "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
 
 /// The backend answered, but not in a shape this app can read.
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The PC's own words for a request it no longer has (JARVIS-API 112.2).

@@ -96,7 +96,9 @@ SETTINGS_HTML = REPO / "jarvis-desktop" / "src" / "settings.html"
 #: - the phone's own hands-free row is the Android lane's separate change.
 # 35 since 2026-12-03: "Hide Atlas from screen capture", one more bare toggle.
 # 36 since 2026-12-04: "Floating progress box", one more bare toggle.
-EXPECTED_ROWS = 36
+# 38 since 2026-12-14: "Keep the progress box on screen when nothing is
+# running" and "Show the model servers' windows", two more bare toggles.
+EXPECTED_ROWS = 38
 
 #: The rows that are not settings switches, with the reason. These are in
 #: SETTINGS_ROWS (so the page and the table still agree) but carry
@@ -176,8 +178,10 @@ def t_the_count_is_what_it_is():
     # 2026-11-03: the setup row carries a label id too, so 25 bare + 8 with id.
     # 2026-11-04: hands-free mode's `hf-enabled` is one more BARE toggle
     # (`<label class="toggle">` with no id), so 26 bare + 8 with id.
-    check("28 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
-          bare == 28 and len(page) - bare == 8,
+    # 2026-12-14: two more bare rows (the progress box's "keep on screen" and
+    # the model servers' windows), so 30 bare + 8 with id.
+    check("30 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
+          bare == 30 and len(page) - bare == 8,
           f"bare={bare}, with-id={len(page) - bare} - this is the trap that "
           f"produced the wrong '19'")
     check(f"all {EXPECTED_ROWS} desktop rows are described",
@@ -274,16 +278,18 @@ def t_setting_links_are_real():
     # typed switch is real, but neither app draws a Settings control for it yet
     # (the contract records that gap with owner setup-ui), so it is eighteen.
     orphans = sorted(keys - {r.setting for r in R.DESKTOP_ROWS if r.setting})
-    check("...and the BoolSettings with no desktop row are the known twenty-four (the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
+    check("...and the BoolSettings with no desktop row are the known thirty-two (the full tool list switch and gap_watch joined 2026-12-13: full_tool_list's control is the Limits screen's row, gap_watch's is the generated Limits row; the pull request worker joined 2026-12-15, typed switch real, no Settings control yet; the five smart memory switches joined 2026-12-13: their desktop control is the Smart memory block's own card, not a generated toggle row; the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
           orphans == ["antislop", "big_coder", "big_model",
                       "big_model_deep_questions", "big_model_wiki", "chat_history",
-                      "jarvis_calendar", "lights_without_card", "media_index",
-                      "phone_notifications", "price_radar", "product_check",
-                      "second_card_combined",
+                      "fade_unused", "full_tool_list", "gap_watch", "jarvis_calendar", "lights_without_card",
+                      "media_index",
+                      "merge_repeats", "phone_notifications", "pr_worker", "price_radar",
+                      "product_check", "quiet_recall", "second_card_combined",
                       "second_card_suggest_correction", "second_card_suggest_struggle",
-                      "smartwatch_notifications", "talk_to_type", "timeline_chats",
+                      "skip_questions", "smartwatch_notifications", "talk_to_type", "timeline_chats",
                       "timeline_habits", "timeline_mood", "vault_organizer",
-                      "voice_check_locked", "wifi_auto_reconnect", "write_like_me"], str(orphans))
+                      "voice_check_locked", "wifi_auto_reconnect", "worth_cards",
+                      "write_like_me"], str(orphans))
     phone_linked = sorted(r.setting for r in R.SETTINGS_ROWS
                           if r.owner == "phone" and r.setting)
     check("the three phone rows name the three phone-side spoken settings",
@@ -413,8 +419,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its forty-six spoken settings (vault_organizer and the three timeline sources joined 2026-12-11)",
-          len(R.BOOL_SETTINGS) == 46, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its fifty-four spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15)",
+          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

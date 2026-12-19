@@ -82,6 +82,8 @@ class ChatStreamContractTest {
                 }
                 // A spending table's id (`: jarvis-table <id>`): not text, not a stop.
                 is ChatChunkParser.Result.Table -> false
+                // A change the answer made (`: jarvis-undo <id>`): not text, not a stop.
+                is ChatChunkParser.Result.Undo -> false
                 ChatChunkParser.Result.Ignored -> false
             }
             if (stop) break

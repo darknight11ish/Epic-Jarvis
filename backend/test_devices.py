@@ -2289,6 +2289,104 @@ def t_bite1a_the_pc_can_mint_a_browser_key():
     D._ARMED = False
 
 
+def t_the_settings_button_mints_a_key_only_on_the_pc():
+    """The owner's choice of 2026-12-12: a key button in the PC's own Settings,
+    behind Windows Hello in the desktop, beside the terminal way. The backend's
+    half: POST /api/devices/mint answers ONLY this PC, returns the key once,
+    stores only its hash, and the methods switch keeps at least one way on."""
+    H, orig = _installed()
+    body = json.dumps({"name": "Work laptop", "kind": "laptop"}).encode()
+    far = H(D.MINT_ROUTE, token=SHARED, peer=MESH, body=body)
+    far.do_POST()
+    check("a key cannot be made from the mesh, not even with this PC's own key",
+          far.sent[-1][0] == 403 and not D.load()[0]["devices"], far.sent)
+    with Clock():
+        h = H(D.MINT_ROUTE, token=SHARED, peer="127.0.0.1", body=body)
+        h.do_POST()
+    code, out = h.sent[-1][0], h.sent[-1][1]
+    token = out.get("token", "")
+    check("from this PC it makes a laptop key and hands it over once",
+          code == 200 and re.fullmatch(D.KEY_PATTERN, token) is not None, out)
+    doc = json.loads(D.registry_path().read_text(encoding="utf-8"))
+    row = next((r for r in doc["devices"] if r["id"] == out.get("device_id")), {})
+    text = D.registry_path().read_text(encoding="utf-8")
+    check("it is a named laptop, and only the key's SHA-256 is written",
+          row.get("name") == "Work laptop" and row.get("kind") == "laptop"
+          and token not in text and hashlib.sha256(token.encode()).hexdigest() in text, row)
+    bad = H(D.MINT_ROUTE, token=SHARED, peer="127.0.0.1",
+            body=json.dumps({"name": "", "kind": "laptop"}).encode())
+    bad.do_POST()
+    check("a refused name says why and adds nothing",
+          bad.sent[-1][0] == 400 and "Nothing was added" in bad.sent[-1][1]["error"], bad.sent)
+    pc = H(D.MINT_ROUTE, token=SHARED, peer="127.0.0.1",
+           body=json.dumps({"name": "Odd", "kind": "pc"}).encode())
+    pc.do_POST()
+    check("this PC is not a kind the button may make", pc.sent[-1][0] == 400, pc.sent)
+
+    check("both ways are on by default, and the device list says so",
+          D.devices_view(you="pc", here=True)["mint"] == {"button": True, "terminal": True})
+    # The laptop's own key, from the mesh: a device key cannot change it either.
+    far = H(D.MINT_METHODS_ROUTE, token=token, peer=MESH,
+            body=json.dumps({"button": False}).encode())
+    far.do_POST()
+    check("the switch cannot be changed from the mesh, even with a device's own key",
+          far.sent[-1][0] == 403 and D.mint_methods()["button"] is True, far.sent)
+    off = H(D.MINT_METHODS_ROUTE, token=SHARED, peer="127.0.0.1",
+            body=json.dumps({"button": False}).encode())
+    off.do_POST()
+    check("from this PC the button can be switched off",
+          off.sent[-1][0] == 200 and off.sent[-1][1]["mint"] == {"button": False, "terminal": True},
+          off.sent)
+    again = H(D.MINT_ROUTE, token=SHARED, peer="127.0.0.1", body=body)
+    again.do_POST()
+    check("... and then the button makes nothing",
+          again.sent[-1][0] == 403 and again.sent[-1][1]["error"] == D.MINT_ROUTE_WORDS["button_off"],
+          again.sent)
+    none = H(D.MINT_METHODS_ROUTE, token=SHARED, peer="127.0.0.1",
+             body=json.dumps({"terminal": False}).encode())
+    none.do_POST()
+    check("at least one way stays on",
+          none.sent[-1][0] == 400 and D.mint_methods() == {"button": False, "terminal": True},
+          none.sent)
+    junk = H(D.MINT_METHODS_ROUTE, token=SHARED, peer="127.0.0.1",
+             body=json.dumps({"button": "yes"}).encode())
+    junk.do_POST()
+    check("a switch that is not a yes or no is refused", junk.sent[-1][0] == 400, junk.sent)
+    # Swap: button on, terminal off - then the terminal says so and adds nothing.
+    swap = H(D.MINT_METHODS_ROUTE, token=SHARED, peer="127.0.0.1",
+             body=json.dumps({"button": True, "terminal": False}).encode())
+    swap.do_POST()
+    before = json.loads(D.registry_path().read_text(encoding="utf-8"))["devices"]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        code = D.main(["--add-device", "Tablet", "--kind", "tablet"])
+    check("with the terminal way off, the command says where to turn it on and adds nothing",
+          code == 2 and "Settings, Devices" in buf.getvalue()
+          and json.loads(D.registry_path().read_text(encoding="utf-8"))["devices"] == before,
+          buf.getvalue())
+    check("the switch is in the audit, the key never is",
+          ("devices.mint_methods", {"button": True, "terminal": False}) in AUDIT
+          and token not in json.dumps(AUDIT))
+    D._ARMED = False
+
+
+def t_a_registry_with_a_bad_mint_block_counts_as_broken():
+    """A hand-edited `mint` block that is not two yes/no switches must not be
+    read as "both on" silently: the registry counts as unreadable, as for any
+    other bad shape, and nothing writes over it."""
+    fresh()
+    p = D.registry_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    doc = D._empty()
+    doc["mint"] = {"button": "on"}
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    check("a bad mint block makes the registry unreadable", bool(D.load()[1]))
+    doc["mint"] = {"button": False}
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    check("a good one reads, and an absent switch is on",
+          not D.load()[1] and D.mint_methods() == {"button": False, "terminal": True})
+
+
 # ==========================================================================
 #   7. Backups, scrubbing, the log
 # ==========================================================================
@@ -3082,10 +3180,9 @@ def t_the_cleanup_route_is_installed_and_documented_in_parity_and_the_api():
     entry = parity.CLASSIFICATION.get("/api/devices/cleanup")
     check("check_parity.py classifies POST /api/devices/cleanup", entry is not None,
           entry)
-    check("... as deliberate: the desktop's Settings button calls it, the phone's "
-          "Devices screen gains no clean-up button in this slice (the phone half is "
-          "its own follow-up, so the phone never calls it)",
-          bool(entry) and entry[0] == "deliberate" and len(entry) > 1
+    check("... as ported: the desktop's Settings button and, since the owner's "
+          "yes of 2026-12-13, the phone's Settings -> Devices both call it",
+          bool(entry) and entry[0] == "ported" and len(entry) > 1
           and bool(entry[1].strip()), entry)
     pending = parity.PENDING_CLIENTS.get("/api/devices/cleanup")
     check("... and main's PENDING_CLIENTS line for it is gone: a backend-first "

@@ -32,6 +32,9 @@ pub mod read_aloud;
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
+// /api/memory/smart). Settings window only; cardless both ways.
+pub mod smart_memory;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -39,6 +42,13 @@ pub mod tutor_settings;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
+// Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes): the Settings
+// card. Two reads and ONE write to five fixed routes; cardless.
+pub mod quotes_settings;
+// Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash): the list,
+// restore, keep times and delete for good. Deleting for good and a shorter keep
+// time raise ONE approval card on the PC.
+pub mod trash_settings;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -83,10 +93,12 @@ pub mod hud_nav;
 pub mod hud_proxy;
 pub mod hud_schedule;
 pub mod hud_secret_handoff;
+pub mod keep_awake;
 pub mod limits;
 pub mod live;
 pub mod lock;
 pub mod logfile;
+pub mod machine_install;
 // Best-effort scrubbing for the lines this app writes to its own log
 // (R4, 2026-10-21; README section 8 bullet 15). Pure, no dependency.
 pub mod log_scrub;
@@ -118,9 +130,11 @@ pub mod pyfind;
 pub mod reach;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
+pub mod model_windows;
 pub mod progress_box;
 pub mod reminder_open;
 pub mod sandbox_exec;
+pub mod satellite;
 pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
@@ -1264,7 +1278,6 @@ pub fn run() {
             stream::refresh_link,
             attention::get_digest,
             brain::brain_read,
-            brain::brain_revert_undo,
             brain::brain_cancel_job,
             // Long Fuse's way in and the way out of a parked grant (2026-10-30,
             // jobs-routes.patch): start ONE job from the owner's words, and
@@ -1335,6 +1348,8 @@ pub fn run() {
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,
+            brain::life_log::brain_trackers,
+            brain::life_log::brain_trackers_act,
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
@@ -1453,12 +1468,17 @@ pub fn run() {
             brain::forget_range::forget_range_write,
             brain::inbox_tidy::inbox_tidy_read,
             brain::inbox_tidy::inbox_tidy_undo,
+            brain::undo_change::undo_change_read,
+            brain::undo_change::undo_change_undo,
             brain::form_review::form_review_picture,
             brain::brain_model,
             // The model advisor (2026-10-28): a lookup, a local benchmark and two
             // questions about preset changes. It downloads nothing and applies
             // nothing - those are the two carded commands above and below.
             brain::brain_model_recommend,
+            // The benchmark choices box (2026-12-16): one sentence into the chat
+            // box. Sends nothing.
+            brain::brain_bench_in_chat,
             attention::mark_digest_seen,
             attention::set_attention_muted,
             attention::set_attention_limits,
@@ -1599,10 +1619,17 @@ pub fn run() {
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            smart_memory::get_smart_memory,
+            smart_memory::set_smart_memory,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
+            quotes_settings::get_quotes,
+            quotes_settings::get_quote_favorites,
+            quotes_settings::quotes_change,
+            trash_settings::get_trash,
+            trash_settings::trash_change,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at
@@ -1681,6 +1708,13 @@ pub fn run() {
             devices::devices_list,
             devices::devices_remove,
             devices::devices_label,
+            devices::devices_mint,
+            devices::devices_mint_methods,
+            satellite::satellite_status,
+            satellite::set_satellite,
+            satellite::satellite_check,
+            keep_awake::get_keep_awake,
+            keep_awake::set_keep_awake,
             devices::devices_abilities,
             devices::devices_clip,
             devices::devices_shared,
@@ -1814,6 +1848,10 @@ pub fn run() {
             // one verb on it, and the Never look at list.
             progress_box::get_progress_box,
             progress_box::set_progress_box,
+            progress_box::get_progress_box_always,
+            progress_box::set_progress_box_always,
+            model_windows::get_model_windows,
+            model_windows::set_model_windows,
             look::screen_status,
             look::screen_watch,
             look::screen_never,
@@ -2152,6 +2190,14 @@ pub fn run() {
             // update and changes nothing.
             backend_self::spawn_startup_handshake(&handle);
 
+            // The two model servers' windows (2026-12-16, the owner: "why does
+            // Atlas keep opening two powershell windows every time I restart
+            // my PC?"): bring his two `Jarvis Ollama*` logon tasks to the saved
+            // choice once per start, hidden, in the background. Before this
+            // only a fully successful backend update or a press of the Settings
+            // switch did it - see model_windows.rs.
+            model_windows::spawn_startup_apply(&handle);
+
             // Vibrancy (Acrylic on the quickbar, Mica on the HUD) plus the
             // focus-loss auto-hide listener for the spotlight bar.
             if let Err(err) = windows::setup_windows(&handle) {
@@ -2237,6 +2283,10 @@ pub fn run() {
             // the tray colour, the approval queue in all three windows, the
             // online pill — is fed from here and nowhere else.
             stream::spawn(handle.clone());
+
+            // Keep the PC awake so Atlas answers the owner's other devices
+            // (keep_awake.rs). Holds nothing on a satellite.
+            keep_awake::spawn(handle.clone());
 
             // A Watch with me session that was on when this app started gets
             // its sign back (look.rs).
