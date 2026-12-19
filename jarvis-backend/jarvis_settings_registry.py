@@ -3876,6 +3876,19 @@ APP_SETTINGS: tuple = (
                 "the preview card", "preview card", "the mini preview", "mini preview",
                 "the mini preview card", "mini preview card"),
                noun="the floating needs-you card"),
+    # Two of the Claude Duet ideas the owner chose (2026-12-19, "All of the
+    # above"). Dots on the phone's tabs row (TabDots.kt) - the PC app has no
+    # tabs row. Thumbs under answers: the existing Right/Wrong marks drawn as
+    # thumbs (phone: under every answer; PC app: the bar's marks as thumbs).
+    AppSetting("tab_dots", "Dots on tabs", (APP_PHONE,),
+               ("tab dots", "the tab dots", "dots on tabs", "dots on the tabs",
+                "the dots on the tabs", "tab badges", "the tab badges"),
+               noun="dots on the tabs"),
+    AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
+               ("thumbs under answers", "the thumbs under answers", "answer thumbs",
+                "the answer thumbs", "thumbs on answers", "the thumbs on answers",
+                "thumbs up and down", "the thumbs"),
+               noun="thumbs under answers"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),

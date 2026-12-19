@@ -984,6 +984,13 @@ Each app keeps its own: the desktop in localStorage `jarvis.needsYouCard`
 (`needs-you-card.js`, in Settings and the Brain), the phone in `Look.needsYouCard`
 (`NeedsYouCard.kt`, every screen but Home).
 
+**`tab_dots`** (2026-12-19, phone only) and **`answer_thumbs`** (2026-12-19, both
+apps): `"on"` or `"off"`. Dots on the phone's tabs row (Jobs while a card or digest
+item waits, Live while Live is on), and the Right/Wrong marks drawn as thumbs (phone:
+under every answer too; desktop: in the bar). The marks still go to
+`POST /api/feedback/mark` unchanged. Each app keeps its own (`Look.tabDots`,
+`Look.answerThumbs`; desktop localStorage `jarvis.answerThumbs`).
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow

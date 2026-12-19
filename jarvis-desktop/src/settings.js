@@ -62,6 +62,7 @@ import {
 } from "./live-rules.js";
 import { mountCardLink } from "./card-link.js";
 import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
+import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
 import {
   describeHeard,
@@ -1065,6 +1066,37 @@ if (needsYouBox) {
 window.addEventListener("storage", paintNeedsYouRow);
 window.addEventListener("focus", paintNeedsYouRow);
 paintNeedsYouRow();
+
+/* Thumbs under answers (answer-thumbs.js): Off or On, this computer's own. */
+const thumbsBox = $("thumbs-choice");
+function paintThumbsRow() {
+  if (!thumbsBox) return;
+  const on = thumbsOn();
+  for (const b of thumbsBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (thumbsBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveThumbs(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintThumbsRow();
+      announce(`Thumbs under answers ${label}.`);
+    });
+    thumbsBox.append(b);
+  }
+}
+window.addEventListener("storage", paintThumbsRow);
+window.addEventListener("focus", paintThumbsRow);
+paintThumbsRow();
 window.addEventListener("focus", paintGlassRow);
 window.addEventListener("storage", paintGlassRow);
 paintGlassRow();

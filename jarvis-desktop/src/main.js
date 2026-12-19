@@ -274,6 +274,7 @@ import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { saveOpenBarShown } from "./hud-window.js";
 import {
   apply as applyMenuVisibility,
@@ -4796,6 +4797,16 @@ function paintAnswerMark() {
   const show = Boolean(state.turnId) && state.phase === "done" && !state.markUnavailable;
   dom.answerMark.hidden = !show;
   if (!show) return;
+  // Thumbs or words (answer-thumbs.js, 2026-12-19): the same two marks.
+  const labels = markLabels(thumbsOn());
+  const q = document.getElementById("answer-mark-q");
+  if (q) q.textContent = labels.question;
+  dom.markRight.textContent = labels.right;
+  dom.markWrong.textContent = labels.wrong;
+  for (const [button, name] of [[dom.markRight, labels.rightName], [dom.markWrong, labels.wrongName]]) {
+    if (name) button.setAttribute("aria-label", name);
+    else button.removeAttribute("aria-label");
+  }
   dom.markRight.setAttribute("aria-pressed", String(state.turnMark === "right"));
   dom.markWrong.setAttribute("aria-pressed", String(state.turnMark === "wrong"));
 }

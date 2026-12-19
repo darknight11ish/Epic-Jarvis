@@ -2298,6 +2298,17 @@ class MainActivity : FragmentActivity() {
                 }
                 // The floating "Atlas needs you" card (2026-12-19): a choice
                 // in the Look record, the same save the Appearance switch makes.
+                // Dots on the tabs row and thumbs under answers (2026-12-19).
+                "tab_dots" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.tabDots == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(tabDots = on))
+                }
+                "answer_thumbs" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.answerThumbs == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(answerThumbs = on))
+                }
                 "needs_you_card" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.needsYouCard == on) JarvisRuntime.setNotice(already)
@@ -4555,6 +4566,15 @@ class MainActivity : FragmentActivity() {
                             faceSize = faceSize,
                             faceFraction = look.faceFraction,
                             navAlwaysShown = look.navAlwaysShown,
+                            // Dots on the tabs row and thumbs under answers (2026-12-19).
+                            tabDots = com.jarvis.client.ui.TabDots.dotted(
+                                enabled = look.tabDots,
+                                pendingCards = pending.size,
+                                attention = attention.pending,
+                                liveOn = com.jarvis.client.voice.LiveRules.onHere(pipLiveStatus, "phone") ||
+                                    com.jarvis.client.voice.LiveRules.onHere(pipLiveStatus, "desktop"),
+                            ),
+                            answerThumbs = look.answerThumbs,
                             makeRoomForApprovals = look.makeRoomForApprovals,
                             shrinkWhileTyping = look.shrinkWhileTyping,
                             followReply = look.followReply,

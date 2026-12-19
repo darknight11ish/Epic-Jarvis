@@ -567,6 +567,8 @@ class AppearanceStore(context: Context) {
         put("transitions", l.transitions)
         put("glass", l.glass.id)
         put("needs_you_card", l.needsYouCard)
+        put("tab_dots", l.tabDots)
+        put("answer_thumbs", l.answerThumbs)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -606,6 +608,8 @@ class AppearanceStore(context: Context) {
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
+            tabDots = b("tab_dots", d.tabDots),
+            answerThumbs = b("answer_thumbs", d.answerThumbs),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -847,6 +851,17 @@ data class Look(
      * off by default; while on, it takes the place of the "Open the card" line.
      */
     val needsYouCard: Boolean = false,
+    /**
+     * Dots on Home's tabs row (2026-12-19, ui/TabDots.kt): a small dot on a
+     * tab while something there waits for you. Off by default.
+     */
+    val tabDots: Boolean = false,
+    /**
+     * Thumbs under every answer (2026-12-19): the existing Right and Wrong
+     * marks as thumbs up and down right under the answer, not only in its
+     * menu. Off by default; the marks themselves are unchanged.
+     */
+    val answerThumbs: Boolean = false,
 
     // Behaviour switches -----------------------------------------------------
     /**

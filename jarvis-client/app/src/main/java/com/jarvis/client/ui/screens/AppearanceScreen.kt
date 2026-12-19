@@ -905,6 +905,31 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(glass = it)) },
                                 )
                             }
+                            // Dots on the tabs row (2026-12-19, ui/TabDots.kt).
+                            Setting(
+                                title = com.jarvis.client.ui.TabDots.TITLE,
+                                caption = com.jarvis.client.ui.TabDots.CAPTION,
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.tabDots },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(tabDots = it)) },
+                                )
+                            }
+                            // Thumbs under every answer (2026-12-19).
+                            Setting(
+                                title = "Thumbs under answers",
+                                caption = "Thumbs up and down right under each answer, the same as Right " +
+                                    "and Wrong in the answer's menu. Off keeps them in the menu only.",
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.answerThumbs },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(answerThumbs = it)) },
+                                )
+                            }
                             // The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt).
                             Setting(
                                 title = "Floating needs-you card",
