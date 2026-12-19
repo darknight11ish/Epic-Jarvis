@@ -13793,28 +13793,28 @@
       "id": "live_cloud_brain",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     },
     {
       "kind": "choice-setting",
       "id": "live_cloud_voice",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     },
     {
       "kind": "choice-setting",
       "id": "live_cloud_approval",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     },
     {
       "kind": "choice-setting",
       "id": "live_speak_up",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     }
   ],
   "settings_only": [
@@ -15375,12 +15375,12 @@
         "free plus cents": "free_plus_paid",
         "paid hard questions": "free_plus_paid"
       },
-      "desktop_found": false,
-      "phone_found": false,
+      "desktop_found": true,
+      "phone_found": true,
       "handler": "jarvis_settings_registry.set_live_cloud_brain",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     },
     {
       "key": "live_cloud_voice",
@@ -15400,12 +15400,12 @@
         "gemini free": "gemini_free",
         "gemini's free voice": "gemini_free"
       },
-      "desktop_found": false,
-      "phone_found": false,
+      "desktop_found": true,
+      "phone_found": true,
       "handler": "jarvis_settings_registry.set_live_cloud_voice",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     },
     {
       "key": "live_cloud_approval",
@@ -15427,12 +15427,12 @@
         "no tap": "standing",
         "never ask": "standing"
       },
-      "desktop_found": false,
-      "phone_found": false,
+      "desktop_found": true,
+      "phone_found": true,
       "handler": "jarvis_settings_registry.set_live_cloud_approval",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     },
     {
       "key": "live_speak_up",
@@ -15453,12 +15453,12 @@
         "mid-sentence": "urgent",
         "mid sentence": "urgent"
       },
-      "desktop_found": false,
-      "phone_found": false,
+      "desktop_found": true,
+      "phone_found": true,
       "handler": "jarvis_settings_registry.set_live_speak_up",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); neither app draws it yet, and Live turns do not use it yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
