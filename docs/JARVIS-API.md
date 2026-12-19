@@ -44027,7 +44027,11 @@ card prints that list (from `NOT_SENT`).
    user names and phone numbers (its `identifiers=True` mode).
 3. `jarvis_secrets` runs line by line over what is left (gitleaks rules + PII
    rules). A line it cannot check fails closed; running it per line avoids its
-   cross-line hiding of innocent neighbouring words.
+   cross-line hiding of innocent neighbouring words, and the wrapper keeps the
+   line's own whitespace: when nothing was hidden the original line is
+   untouched, and when something was hidden the diff marker (`+`/`-`/space),
+   indentation and spacing are kept around the `[hidden]` markers (before the
+   2026-12-18 fix jarvis_secrets replaced the whole line's spacing).
 4. `jarvis_cloud_review`'s own token shapes catch bare provider keys and
    tokens that the shared rules may not name (`sk-...`, `rk-...`, `sk_live_...`,
    `ghp_...`, `github_pat_...`, `xoxb-...`, `AKIA...`/`ASIA...`, `AIza...`,
@@ -44040,7 +44044,9 @@ card prints that list (from `NOT_SENT`).
 
 The report (`plan["redactions"]`) counts what was redacted by kind and by
 stage, and lists skipped files; it never holds a secret value. The card says
-"Redacted before sending: ..." and "Credential-looking files not sent: ...".
+(inside the shown packet) `REDACTIONS: ...; markers show where.`, marks each
+credential-looking file `[diff not sent: credential file]` in the changed-file
+list and repeats it under `OMITTED` as "Credential-looking files not sent".
 `plan["excluded"]` is the `NOT_SENT` list.
 
 ### The plan, and the card
@@ -44094,16 +44100,24 @@ plan = jarvis_cloud_review.plan_cloud_review({
   `service` (`id`, `name`, `company`, `host`, `model`, `url`, `money`, `why`),
   `triggers`, `why`, `excluded`.
 
-The card's words: why the change was offered; DeepSeek's name, host and model;
-what was redacted and which files were skipped; the review scope (full or
-bounded, with exact omitted counts); the packet's exact size and SHA-256; the
-complete exact packet; the "NOT sent" list; that DeepSeek returns findings only
-and the local model edits and tests; that approving sends this one packet once
-to `api.deepseek.com` with the saved DeepSeek key only and cannot be taken
-back; that once reviewed the same change is not sent again; and "If you did
-not ask for this, say no." The gate's own cloud-cost line comes from
-`detail["costs_money"]`. Every changed file is listed inside the shown packet
-with its diff status (below); there is no separate capped file list.
+The card is deliberately terse so the 4,000-character gate budget goes to the
+packet rather than to repeated prose. Its own header is: title; `Why: ...` (the
+plain reason, compacted - e.g. `Complex/risky: 4 files; 1451 lines changed;
+security/architecture path: backend/jarvis_pr_worker.py (+1).`); DeepSeek's
+name, host and model; the packet's exact size in chars/bytes and SHA-256; and
+"Every byte sent is below; nothing else leaves this PC:". Then comes the
+complete exact packet between `----- exact packet -----` and `----- end exact
+packet -----`, followed by the `NOT sent:` line and one footer: DeepSeek
+returns findings only (no tools, edits/runs nothing), the local model applies
+every edit and runs every test; approving sends this one packet once to
+`api.deepseek.com` with the saved DeepSeek key only; it costs a little and
+cannot be taken back; once reviewed, not sent again; "If you did not ask, say
+no." The **packet itself** (shown word for word on the card) carries the review
+scope and omitted counts (`REVIEW SCOPE`, `OMITTED`), the redaction report,
+each file's diff status, the skipped-file notice, and the full "not sent"
+exclusions stay on the card. The gate's own cloud-cost line comes from
+`detail["costs_money"]`. There is no separate capped file list: every changed
+file is listed inside the shown packet with its diff status.
 
 ### Large changes: a bounded packet, every byte shown
 
@@ -44113,28 +44127,35 @@ the card."** The card is the approval, so a packet that does not fit is never
 approved by preview. Instead `plan_cloud_review` builds the packet **to fit**:
 
 1. **All changed files are listed** in `CHANGED FILES (N)`, each with a
-   bracketed status: `[diff shown: all 7 lines]`, `[diff shown: 24 of 100
-   lines]`, `[diff omitted: all 100 lines]`, `[diff NOT sent:
-   credential-looking path]` or `[no diff text supplied]`. A file's diff is
-   shown as a `FILE: <name>` line followed by its redacted hunks (the three
-   `diff --git`/`---`/`+++` header lines are dropped because the list above
-   already names the file).
+   compact status: untagged = its full diff is shown; `[diff 24/100]` = 24 of
+   its 100 diff lines shown; `[diff omitted]` = none of its diff is shown;
+   `[diff not sent: credential file]` = credential-looking file, diff skipped;
+   `[no diff supplied]` = the caller supplied no diff for it. A covered file's
+   diff is shown as a `FILE: <name>` line followed by its redacted hunks. All
+   metadata lines before the first hunk (`diff --git`, `index`, `---`, `+++`,
+   `new file mode`, rename lines, ...) are dropped: the `FILE:` line already
+   names the file and the hunks are the real diff content.
 2. The fitter chooses the **largest number of redacted diff lines** whose
    complete payload, embedded in the card, keeps `len(json.dumps(detail)) <=
-   3,960`. Lines are shared across files: a covered file gets at least its
-   `FILE:` line, a hunk header and one content line before another file is
-   covered, so a tight budget shows real content for fewer files rather than
-   headers for all. A cut file ends with `... [N more lines of this file's
-   diff omitted] ...`.
-3. The packet opens with `REVIEW SCOPE: BOUNDED - X of Y diff lines shown; Z
-   omitted. All N files are listed. NOT a review of the full diff; see
-   OMITTED.` and ends with an `OMITTED` section giving the exact diff counts,
-   any shortened field (with first/of characters), skipped files and files
-   with no supplied diff. When the full diff fits: `REVIEW SCOPE: FULL - all
-   Y diff lines and all N files are shown.` and `OMITTED` says "Nothing: the
-   full redacted diff and every field are shown."
-4. The card repeats the scope line, then shows **every byte** of the packet
-   between `----- exact packet -----` and `----- end exact packet -----`. The
+   3,960`. Lines are shared across files: a covered file gets at least five
+   lines (its `FILE:` header, a hunk header and **three content lines**)
+   before another file is covered, so a tight budget shows real content for
+   fewer files rather than headers for all. Files are covered **cheapest
+   first** (the size of their first lines), so one huge changelog bullet or
+   minified line cannot crowd out real code files; it is left `[diff
+   omitted]`. A `jarvis-backend/` mirror is covered last when its `backend/`
+   twin is in the change, so the same lines are not paid for twice. A cut
+   file ends with `... [N more lines of this file's diff omitted] ...`.
+3. The packet opens with `REVIEW SCOPE: BOUNDED - X/Y diff lines shown; Z
+   omitted; all N files listed. NOT a review of the full diff; see OMITTED.`
+   and ends with an `OMITTED` section giving the exact diff counts, any
+   shortened field (with first/of characters), skipped files and files with
+   no supplied diff. When the full diff fits: `REVIEW SCOPE: FULL - all Y diff
+   lines and all N files shown.` and `OMITTED` says "Nothing: the full redacted
+   diff and every field are shown."
+4. The card shows **every byte** of the packet between `----- exact packet
+   -----` and `----- end exact packet -----` (the scope and redaction lines
+   are the packet's own first lines, so they are not repeated above it). The
    fingerprint is SHA-256 of exactly that bounded payload; `run` sends exactly
    that payload. The suite asserts `plan["payload"] in plan["card"]` for
    every offered plan, small and bounded, single- and multi-file.
@@ -44146,8 +44167,10 @@ approved by preview. Instead `plan_cloud_review` builds the packet **to fit**:
 6. **If even the tightest profile cannot hold all file names plus 6 diff
    lines, the plan is refused `card_too_big` and nothing is sent** - never a
    partly cut file list or a header-only "review". A change with very many
-   changed files (80 in the suite) is refused this way: split it, or review
-   it on the PC. A full diff that fits is accepted at any length.
+   changed files is refused this way: 80 changed files in the suite, and a
+   real 27-file change whose list alone is about 1,500 characters of a
+   4,449-character zero-diff card. Split it or review it on the PC. A full
+   diff that fits is accepted at any length.
 
 The bounded packet is a review of **the selected subset only**. The packet and
 card say so; the cloud is told to read `REVIEW SCOPE` and `OMITTED` and never
@@ -44314,6 +44337,32 @@ added here.
   alone leaves no room for at least 6 diff lines is refused `card_too_big`;
   it is not chunked or split across calls. The local model still has the full
   diff and applies every edit and runs every test.
+- **Measured on the real recent diffs after the 2026-12-18 compaction** (a
+  scratch check, not committed fixtures; same request shape: repo/PR/title,
+  the PR's own diff and file list, a check-stage summary and the default
+  question):
+  - `#2192` (4 files, 209,559-char diff) - offered: **14 diff lines shown**
+    from the worker module (7: FILE + hunk header + 5 real lines) and its test
+    (7) of 4,321, i.e. 11 actual +/-/context lines; changelog and mirror
+    `[diff omitted]`; detail 3,845.
+  - `#2193` (5 files, 162,608) - offered: **14 lines** from the GitHub module
+    (7) and the test-speed suite (7), i.e. 11 actual +/-/context lines, of
+    3,121; the authoring test, changelog and mirror are `[diff omitted]`;
+    detail 3,800.
+  - `#2195` (4 files, 54,663) - offered: **13 lines** (quick matcher 6, its
+    test 7; 10 actual +/-/context lines) of 1,061; detail 3,913.
+  - `#2196` (4 files, 111,143) - offered: **12 lines** (PR worker 6, its test
+    6; 9 actual +/-/context lines) of 2,098; detail 3,921.
+  - `#2194` (27 files, 192,229) - **still refused `card_too_big`**: its
+    changed-file list alone is 1,509 characters and the zero-diff card is
+    4,449, over the 3,960 limit before any diff line. It is listed honestly
+    and not sent; no names are dropped or shortened.
+  The +/-/context lines keep their original indentation and diff marker (the
+  `jarvis_secrets` pass now preserves whitespace; before that fix every line
+  had its leading spaces collapsed).
+  Before the compaction every one of these five was refused `card_too_big`
+  (the fixed instruction was 1,007 characters and the old card repeated the
+  scope and redaction lines outside the packet).
 - **The existing master switch still applies.** Any cloud send needs the
   standing cloud switch ON and Lockdown off (the one egress gate). The
   per-review card is on top of that, not a replacement. If the owner wants
