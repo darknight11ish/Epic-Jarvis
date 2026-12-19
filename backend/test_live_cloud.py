@@ -126,8 +126,9 @@ def t_set_option():
     gate = Gate(True)
     LC.set_option("speak_up", "pauses", gate_check=gate)
     check("letting Atlas speak up unasked raises the card too", len(gate.calls) == 1)
-    check("... and the status says it can't speak up yet",
-          not LC.speak_up_status()["ready"] and "later update" in LC.speak_up_status()["why"])
+    check("... and the status says Live turns don't use it yet",
+          LC.speak_up_status()["wired"] is False
+          and "Live turns don't use this yet" in LC.speak_up_status()["why"])
     clean()
 
 

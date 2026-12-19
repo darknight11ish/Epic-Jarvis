@@ -44491,3 +44491,31 @@ model, host, `ready`, `wired`, and a plain `why`; never the key).
 **Not yet wired:** no Live turn opens the relay yet. Plugging it into the
 phone's Live stream is the same seam as the free cloud brain and lands with
 the Live turn wiring. Tests: `backend/test_live_gemini.py`.
+
+## Atlas speaking up on its own in Live (added 2026-12-19)
+
+`jarvis_live_speak_up.py`. No new route: the state rides on
+`GET /api/live/cloud`'s `speak_up` (the choice, `ready`, `wired`, and a plain
+`why`).
+
+- **never** (default): Atlas only answers when the owner finishes.
+- **pauses**: at a pause in the middle of a thought (Smart Turn says "only
+  paused", at least 700 ms), Atlas may say ONE short thing: a plain fact put
+  right, a missed step, the answer to a question the owner just asked
+  themselves. The PC's own urgent things wait for that pause too.
+- **urgent**: the same at pauses, and Atlas may cut in mid-sentence, but only
+  for the PC's own urgent things (`timer`, `alarm`, `reminder_due`,
+  `card_expiring`), in the PC's own words, never for an opinion.
+
+The "should I say something?" judge is one call to the model the PC already
+has loaded (`jarvis_sensitive.learner_model()`): the last 1,200 characters of
+what was said, a JSON answer `{"say": ""}` or one sentence of at most 25
+words, a 2.5 s deadline (a late answer is dropped), asked only with at least
+12 new words since the last ask. At most once every 45 seconds and four times
+in ten minutes. It never uses the cloud. Quiet, Standby and a locked session
+(the arbiter's "not now") silence it; it spends none of the daily attention
+budget, because the owner is in the conversation and turned it on. When Live's
+voice is Gemini's, Gemini's own proactive audio is used and this stays quiet.
+
+**Not yet wired:** no Live turn calls it yet; it lands with the Live turn
+wiring. Tests: `backend/test_live_speak_up.py`.

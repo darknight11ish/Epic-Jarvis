@@ -560,14 +560,19 @@ def gemini_voice_status() -> dict:
 
 
 def speak_up_status() -> dict:
-    choice = setting("speak_up")
-    if choice == "never":
-        return {"choice": choice, "ready": True,
-                "why": "Atlas only answers when you finish."}
-    return {"choice": choice, "ready": False,
-            "why": ("Saved, but Atlas can't speak up on its own yet: that comes "
-                    "in a later update, so for now it only answers when you "
-                    "finish.")}
+    """When Atlas may speak up on its own (jarvis_live_speak_up.status())."""
+    try:
+        import jarvis_live_speak_up as SU                       # noqa: PLC0415
+        return SU.status(setting)
+    except Exception:                                           # noqa: BLE001
+        choice = setting("speak_up")
+        if choice == "never":
+            return {"choice": choice, "ready": True,
+                    "why": "Atlas only answers when you finish."}
+        return {"choice": choice, "ready": False,
+                "why": ("Saved, but Atlas can't speak up on its own yet: that comes "
+                        "in a later update, so for now it only answers when you "
+                        "finish.")}
 
 
 def state(now: Optional[float] = None, key_saved=None) -> dict:
