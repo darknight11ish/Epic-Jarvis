@@ -1851,7 +1851,9 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-five named-choice settings (ten voice-check rows joined 2026-12-02; the auto-pick pin and return time and Live's where-apps-open row 2026-12-13; its move-up rule 2026-12-14)", len(R.CHOICE_SETTINGS) == 25,
+        check("twenty-seven named-choice settings (ten voice-check rows joined 2026-12-02, "
+              "Live's where-apps-open row and chat history 2026-12-13, the auto-pick pin, "
+              "return time, move-up rule and model-pick setting 2026-12-13 to 2026-12-19)", len(R.CHOICE_SETTINGS) == 27,
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.

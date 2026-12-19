@@ -110,7 +110,7 @@ async function closeBadge() {
 function render() {
   const now = Date.now();
   const sign = watchSign(current(), { stale: last.stale, endedAgo: endedAgo() });
-  el.title.textContent = sign.title || "Jarvis is watching";
+  el.title.textContent = sign.title || "Atlas is watching";
   let detail = sign.detail;
   if (now < failed.until) detail = failed.words;
   el.detail.textContent = detail;

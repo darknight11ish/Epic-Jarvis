@@ -382,7 +382,8 @@ def t_every_entry_says_which_direction_loosens():
 
     `model_pick_auto` joined them on 2026-12-13: ON lets Atlas switch between
     the 9B and the 26B by itself, without a card each time, so ON asks one card
-    and OFF is immediate (jarvis_model_pick.py)."""
+    and OFF is immediate (jarvis_model_pick.py). On 2026-12-19 it became one
+    choice of `model_pick_mode`: only "pick by itself" (3) asks."""
     directions = {limit.key: limit.loosening for limit in L.LIMITS}
     check("every entry names a direction this module understands",
           bool(directions) and set(directions.values()) <= {"up", "down", "none"},
@@ -393,7 +394,7 @@ def t_every_entry_says_which_direction_loosens():
           directions)
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
-          == ["approval_wait", "memory_people", "model_pick_auto", "trusted_actions",
+          == ["approval_wait", "memory_people", "model_pick_mode", "trusted_actions",
               "undo_window", "voice_on_graphics_card"], directions)
     check("the voice check's bar is the one that goes down",
           directions.get("voice_bar") == "down", directions)

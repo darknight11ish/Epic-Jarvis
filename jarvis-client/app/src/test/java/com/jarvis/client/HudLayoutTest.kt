@@ -425,12 +425,15 @@ class HudLayoutTest {
     }
 
     @Test
-    fun `a new install shows the Default 14 cards and offers the rest`() {
+    fun `a new install shows the Default 13 cards and offers the rest`() {
         // The owner's choice 4A, 2026-11-30.
         val fresh = HudLayout.firstLayout(isNewInstall = true, hidden = MenuState())
         assertEquals(HudLayout.preset("default")!!.layout, fresh)
         val shown = fresh.visibleCards()
-        assertEquals(14, shown.size)
+        // 13, not 14, since 2026-12-13: the "Undo shelf" card was retired with
+        // the shelf it opened (Undo now sits under the answer that made the
+        // change), so the Default preset holds one card fewer.
+        assertEquals(13, shown.size)
         for (id in listOf(HudLayout.APPROVALS, HudLayout.LIVE, HudLayout.EMERGENCY_STOP)) {
             assertTrue("$id is on a new install", id in shown)
         }

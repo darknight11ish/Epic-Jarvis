@@ -54,6 +54,17 @@ class Verdict:
 def settings(**over):
     """The shipped file, with `[model_pick]` values replaced."""
     text = SHIPPED.read_text(encoding="utf-8")
+    # 2026-12-19: suggest and auto became ONE setting, `mode` (0 never, 1 always
+    # ask, 2 suggest only, 3 pick by itself). The old flags still read well in
+    # a test, so they are turned into the mode here.
+    if "suggest" in over or "auto" in over:
+        sug, auto = over.pop("suggest", None), over.pop("auto", None)
+        if auto:
+            over["mode"] = MP.MODE_AUTO
+        elif sug:
+            over["mode"] = MP.MODE_SUGGEST
+        elif sug is False:
+            over["mode"] = MP.MODE_OFF
     for key, value in over.items():
         lines = text.split("\n")
         start = lines.index("[model_pick]")
@@ -101,15 +112,26 @@ def t_classify():
 def t_shipped_defaults():
     settings()
     o = MP.overview()
-    check("both modes ship OFF, so nothing changes until he turns one on",
-          o["auto"] is False and o["suggest"] is False, o)
+    check("one setting ships at suggest only (the owner's pick, 2026-12-19)",
+          o["mode"] == MP.MODE_SUGGEST and o["suggest"] is True and o["auto"] is False, o)
     check("no pin, and back to the 9B after 10 quiet minutes",
           o["pin"] == 0 and o["idle_minutes"] == 10, o)
-    check("the status line says both are off", "both off" in o["said"], o["said"])
+    check("the status line says Atlas asks now and then", "now and then" in o["said"],
+          o["said"])
     check("switch every time ships OFF", o["every_time"] is False, o)
-    for key in (MP.KEY_SUGGEST, MP.KEY_AUTO, MP.KEY_EVERY, MP.KEY_PIN, MP.KEY_IDLE):
+    for key in (MP.KEY_MODE, MP.KEY_EVERY, MP.KEY_PIN, MP.KEY_IDLE, MP.KEY_MOVE_UP):
         row = L.find(key)
         check(f"{key} is a Limits row on BOTH apps", row is not None and row.app == "both", row)
+    check("the old two switches are gone", L.find("model_pick_suggest") is None
+          and L.find("model_pick_auto") is None)
+    settings(mode=MP.MODE_OFF)
+    check("never: no suggestions, no switching, and the status line says so",
+          MP.suggest_on() is False and MP.auto_on() is False
+          and "both off" in MP.overview()["said"], MP.overview())
+    settings(mode=MP.MODE_ASK)
+    check("always ask: suggestions on, the status line says every time",
+          MP.always_ask_on() and MP.suggest_on() and "every time" in MP.overview()["said"],
+          MP.overview())
 
 
 def t_turning_auto_on_is_one_card_and_off_is_at_once():
@@ -122,25 +144,28 @@ def t_turning_auto_on_is_one_card_and_off_is_at_once():
 
     L.configure(gate=gate, tier_of=lambda action: "ask")
     try:
-        code, out = L.change({"key": MP.KEY_AUTO, "value": True})
-        check("auto-pick ON goes through with his yes", code == 200 and out.get("ok"), (code, out))
+        code, out = L.change({"key": MP.KEY_MODE, "value": MP.MODE_AUTO})
+        check("pick by itself goes through with his yes", code == 200 and out.get("ok"), (code, out))
         check("...and that took exactly one card", len(cards) == 1, cards)
         check("the card says the answer pauses while the model loads",
               cards and "pauses the answer while the model loads" in cards[0][1],
               cards)
         check("auto-pick reads as on", MP.auto_on() is True)
-        code, out = L.change({"key": MP.KEY_AUTO, "value": False})
-        check("auto-pick OFF is at once, with no card", code == 200 and len(cards) == 1,
+        code, out = L.change({"key": MP.KEY_MODE, "value": MP.MODE_SUGGEST})
+        check("back to suggest only is at once, with no card", code == 200 and len(cards) == 1,
               (code, out, cards))
         code, out = L.change({"key": MP.KEY_EVERY, "value": True})
         check("switch every time needs no card (auto-pick's card covers its switches)",
               code == 200 and len(cards) == 1 and MP.every_time_on(), (code, out, cards))
-        code, out = L.change({"key": MP.KEY_SUGGEST, "value": True})
-        check("suggestions ON need no card (they only ask)", code == 200 and len(cards) == 1,
-              (code, out, cards))
+        for v in (MP.MODE_ASK, MP.MODE_OFF, MP.MODE_SUGGEST):
+            code, out = L.change({"key": MP.KEY_MODE, "value": v})
+            check(f"choosing {v} needs no card (it only asks, or does nothing)",
+                  code == 200 and len(cards) == 1, (code, out, cards))
+        code, out = L.change({"key": MP.KEY_MODE, "value": 7})
+        check("a value outside the four choices is refused", code != 200, (code, out))
         cards.clear()
         L.configure(gate=lambda a, d, p: Verdict(False, "denied"), tier_of=lambda a: "ask")
-        code, out = L.change({"key": MP.KEY_AUTO, "value": True})
+        code, out = L.change({"key": MP.KEY_MODE, "value": MP.MODE_AUTO})
         check("a no on the card leaves auto-pick off", code != 200 and MP.auto_on() is False,
               (code, out))
     finally:
@@ -287,6 +312,11 @@ def t_suggest_gating():
     MP.arm_replay("c1", now=150, stay=True)
     check("after 'answer on the 9B', that conversation is not asked again for a while",
           MP.should_suggest(MULTI, "c1", now=150 + MP.SPACING_SECONDS) is None)
+    settings(mode=MP.MODE_ASK)
+    MP.asked("c3", {"role": "user", "content": MULTI}, now=100)
+    check("always ask: asked again at once, with no spacing",
+          MP.should_suggest(MULTI, "c4", now=101) is not None)
+    settings(suggest=True)
     labels = [label for label, _d in MP.options_text()]
     check("three plain answers", labels == ["Switch to the 26B", "Answer on the 9B",
                                              "Stop suggesting this"], labels)

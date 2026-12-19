@@ -73,8 +73,13 @@ PAIR = (EVERYDAY, BIG)
 
 #: The rows in jarvis_limits.LIMITS. The file's table is `[model_pick]`.
 SECTION = "model_pick"
-KEY_SUGGEST = "model_pick_suggest"
-KEY_AUTO = "model_pick_auto"
+#: ONE setting for how Atlas picks (the owner's pick, 2026-12-19): 0 never ask
+#: or switch (you pick by hand), 1 always ask before a multi-step task, 2
+#: suggest only (the starting choice), 3 pick by itself.
+KEY_MODE = "model_pick_mode"
+MODE_OFF, MODE_ASK, MODE_SUGGEST, MODE_AUTO = 0, 1, 2, 3
+MODE_CHOICES = (MODE_OFF, MODE_ASK, MODE_SUGGEST, MODE_AUTO)
+MODE_DEFAULT = MODE_SUGGEST
 KEY_EVERY = "model_pick_every_time"
 KEY_PIN = "model_pick_pin"
 KEY_IDLE = "model_pick_idle_minutes"
@@ -192,12 +197,38 @@ def _value(key: str, default):
         return default
 
 
+def mode() -> int:
+    try:
+        v = int(_value(KEY_MODE, MODE_DEFAULT))
+    except (TypeError, ValueError):
+        return MODE_DEFAULT
+    return v if v in MODE_CHOICES else MODE_DEFAULT
+
+
+def mode_words(v) -> str:
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        v = MODE_DEFAULT
+    return {MODE_OFF: "never ask or switch - you pick the model",
+            MODE_ASK: "always ask before a multi-step task",
+            MODE_SUGGEST: "suggest the big model, switch only if you say so",
+            MODE_AUTO: "pick the model by itself"}.get(v, "suggest the big model, "
+                                                         "switch only if you say so")
+
+
 def suggest_on() -> bool:
-    return _value(KEY_SUGGEST, False) is True
+    """Atlas asks before a multi-step task (always ask, or suggest only)."""
+    return mode() in (MODE_ASK, MODE_SUGGEST)
+
+
+def always_ask_on() -> bool:
+    """"Always ask": every multi-step task is asked about, with no spacing."""
+    return mode() == MODE_ASK
 
 
 def auto_on() -> bool:
-    return _value(KEY_AUTO, False) is True
+    return mode() == MODE_AUTO
 
 
 def every_time_on() -> bool:
@@ -424,7 +455,8 @@ def should_suggest(text, conversation, *, now: Optional[float] = None,
     if conversation and now - float(_STAY.get(conversation, -1e18)) < STAY_SECONDS:
         return None
     asked = _STATE["asked_at"]
-    if asked is not None and 0 <= now - asked < SPACING_SECONDS:
+    if (not always_ask_on() and asked is not None
+            and 0 <= now - asked < SPACING_SECONDS):
         return None
     verdict = classify(text)
     return verdict if verdict.kind == "multi_step" else None
@@ -523,14 +555,15 @@ def status_words() -> str:
         return (f"Auto-pick is on: {what} move up to {big_name()}, and "
                 f"Atlas goes {back}.")
     if sug:
-        return (f"Auto-pick is off. Suggestions are on: on {quick_name()}, Atlas asks "
-                f"before a multi-step task whether to switch to {big_name()}.")
+        how = "every time" if always_ask_on() else "now and then"
+        return (f"Auto-pick is off. Atlas asks {how}: on {quick_name()}, before a "
+                f"multi-step task, whether to switch to {big_name()}.")
     return "Auto-pick and its suggestions are both off. Atlas keeps the model you chose."
 
 
 def overview() -> dict:
     """What the settings say now, for a test, a status line or an app."""
-    return {"suggest": suggest_on(), "auto": auto_on(), "pin": pin(),
+    return {"mode": mode(), "suggest": suggest_on(), "auto": auto_on(), "pin": pin(),
             "idle_minutes": idle_minutes(), "every_time": every_time_on(),
             "move_up": move_up(),
             "active": active_preset(),

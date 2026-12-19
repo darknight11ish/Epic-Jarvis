@@ -380,6 +380,11 @@ class Limit:
     #: every older row. A failure here never undoes the write: the value is in
     #: the file and is read at the latest when Atlas restarts.
     after: Optional[Callable[[], None]] = None
+    #: When set, the ONE value whose choosing is the loosening, whatever
+    #: direction the change comes from (2026-12-19, the model-pick mode:
+    #: only "pick by itself" lets Atlas do more; the other choices only ask
+    #: or stay quiet). None on every other row.
+    loosens_at: object = None
 
     @property
     def loosen_up(self) -> bool:
@@ -414,6 +419,12 @@ def _pick_pin_says(v) -> str:
     The sizes are the presets' own models now, so they follow a model change."""
     import jarvis_model_pick as MP
     return MP.pin_words(v)
+
+
+def _pick_mode_says(v) -> str:
+    """The model-pick mode in the owner's words (jarvis_model_pick, 2026-12-19)."""
+    import jarvis_model_pick as MP
+    return MP.mode_words(v)
 
 
 def _pick_every_says(v) -> str:
@@ -567,8 +578,9 @@ _NOTIFY_ROWS: tuple = (
      "is still unfinished. Quiet hours hold it, and it stops for good once the "
      "quiz is finished."),
     ("quiet_enabled", "bool", "Be quiet during quiet hours (on your PC)",
-     "Silences the PC's non-urgent notifications during the hours below. It "
-     "never silences an alarm, an urgent alert or a decision waiting for you."),
+     "Silences the PC's non-urgent notifications during the hours below, and "
+     "your paired phone follows the same hours. It never silences an alarm, an "
+     "urgent alert or a decision waiting for you."),
     ("quiet_start", KIND_TIME, "Quiet hours start (on your PC)",
      "The hour the PC's quiet window begins, on the PC's own clock."),
     ("quiet_end", KIND_TIME, "Quiet hours end (on your PC)",
@@ -765,6 +777,17 @@ LIMITS: tuple = (
     # keys `jarvis_live.py` already reads from `[live]`; the two switches are OFF
     # by default and, like `live_idle_seconds`, loosen nothing: Live must already
     # be running, and none of them opens a microphone, reads or sends anything.
+    # The shorter tool list (#2053, 2026-12-13): a question that matches no
+    # tool hint gets a small list (jarvis_agent.small_fallback) instead of every
+    # allowed tool. Mark: "make sure I can adjust everything properly in
+    # settings or in chat or atlas live". `loosening="none"`: the gate reads the
+    # allowed list either way, so showing more tools lets nothing new through.
+    Limit("tools_full_list_fallback", "tools", "full_list_fallback",
+          "Show Atlas every tool when it can't tell which one you need", "bool", False,
+          app="both",
+          note="Off by default: a question that matches no tool gets a short list, "
+               "which answers faster. On sends every allowed tool, which is slower "
+               "but finds an unusual tool more often."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",
@@ -825,39 +848,52 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+
+    # `[initiative].gap_watch` - the checks between briefings (2026-12-13,
+    # Boss's pick from the noticing-gaps review). ON by default because it is
+    # silent: a late to-do becomes one line in the daily list, never a sound or
+    # a pop-up, at most three a day. Neither direction loosens anything - it
+    # reads only this PC's own to-do list and sends nothing anywhere.
+    Limit("gap_watch", "initiative", "gap_watch",
+          "Check for things running late between briefings", "bool", True,
+          app="both",
+          note="A few times a day Atlas looks for dated to-dos still open after "
+               "their time and adds one quiet line to your daily list. No sound, "
+               "no pop-up, at most 3 a day, each said once."),
     # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
     # Everyday preset's, the 9B when this was built) for quick requests, the
     # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).
     # The words below say "the quick model" and "the big model", and the `says`
     # lines name the sizes from the presets' own models, so a model change in
     # either preset (the owner picked Gemma 4 12B for Everyday) needs no edit.
-    # Five rows,
-    # `[model_pick]`, all off or neutral by default:
-    #   * `suggest` asks before a multi-step task on the quick model whether to switch.
-    #     It only asks a question, so neither direction raises a card.
-    #   * `auto` lets Atlas switch between the two presets by itself. ON is a
-    #     loosening (it moves the model without a card each time), so it asks
-    #     ONE card under `raise_a_limit`; OFF is at once. That card is the
-    #     approval for the switches it makes (jarvis_presets.apply_for_model_pick
-    #     reads this row again before each one).
+    # `[model_pick]`:
+    #   * `mode` is ONE setting (the owner's pick, 2026-12-19): 0 never ask or
+    #     switch, 1 always ask, 2 suggest only (the default), 3 pick by itself.
+    #     Only choosing 3 is a loosening (it moves the model without a card each
+    #     time), so only that asks ONE card under `raise_a_limit`; every other
+    #     change is at once. That card is the approval for the switches it
+    #     makes (jarvis_presets.apply_for_model_pick reads this row again
+    #     before each one).
     #   * `pin` holds auto-pick on one model; `idle_minutes` says when it goes
     #     back to the quick model (0 = on the next quick request). Neither loosens
     #     anything: both only narrow or time what the approved switch does.
-    Limit("model_pick_suggest", "model_pick", "suggest",
-          "Suggest the big model for multi-step tasks", "bool", False, app="both",
-          note="Off by default. On the quick model, Atlas asks before a multi-step task "
-               "whether to switch to the big model, then answers your message either "
-               "way. It only asks; nothing switches without your tap."),
-    Limit("model_pick_auto", "model_pick", "auto",
-          "Let Atlas pick the quick model or the big model for each task", "bool", False,
-          loosening="up", app="both",
-          note="Off by default. On: multi-step tasks move up to the big model (the "
-               "General preset's) and quick requests go back to the quick model (the "
-               "Everyday preset's), without a card each time. A switch "
-               "reloads the model, about 50 seconds for the 26B. Never during "
-               "Atlas Live. Turning it on asks one card.",
+    Limit("model_pick_mode", "model_pick", "mode",
+          "How Atlas picks between the quick model and the big model", "int", 2,
+          low=0, high=3, choices=(0, 1, 2, 3), loosening="up", loosens_at=3,
+          app="both",
+          note="One setting (the owner's pick, 2026-12-19). 2, suggest only (the "
+               "starting choice): before a multi-step task on the quick model Atlas "
+               "suggests the big model and switches only if you say so. 1, always "
+               "ask: it asks before every multi-step task. 3, pick by itself: "
+               "multi-step tasks move up to the big model (the General preset's) "
+               "and quick requests go back to the quick model (the Everyday "
+               "preset's) without a card each time; a switch reloads the model, "
+               "about 50 seconds for the 26B, and never during Atlas Live. 0: "
+               "Atlas never asks or switches, you pick by hand. Choosing 3 asks "
+               "one card.",
           card_more="Atlas may then switch between the quick model and the big model by itself. "
-                    "Each switch pauses the answer while the model loads."),
+                    "Each switch pauses the answer while the model loads.",
+          says=_pick_mode_says),
     Limit("model_pick_every_time", "model_pick", "every_time",
           "Auto-pick: switch every time", "bool", False, app="both",
           note="Off by default: the big model stays until the return time below has "
@@ -919,6 +955,19 @@ LIMITS: tuple = (
           "int", 30, low=0, high=1440, app="desktop", unit="minutes",
           note="The overnight job may read a chat this old to suggest a tag. "
                "0 means no waiting."),
+    # `[chat].history_exchanges` (2026-12-13): how many of this chat's earlier
+    # questions, with their answers, go to the model with each new one. Both
+    # apps now send up to 60 and the PC keeps this many; whatever still does
+    # not fit the loaded window is dropped (and folded into the digest) by
+    # `jarvis_agent.fit_messages`, so a bigger number never overflows a small
+    # model. Neither direction asks: nothing new leaves the PC, it only decides
+    # how much of a chat the owner already had is read again.
+    Limit("chat_history_exchanges", "chat", "history_exchanges",
+          "Earlier questions Atlas re-reads",
+          "int", 30, choices=(10, 20, 30, 40, 60), app="both", unit="questions",
+          note="How many of this chat's earlier questions, with their answers, "
+               "go with each new one. The oldest still drop out when they do "
+               "not fit what the model can read at once."),
     # NOT HERE, and said plainly rather than half-done: the "new conversation
     # after 30 quiet minutes" window is CLIENT-SIDE (`chat-history.js`'s
     # `IDLE_NEW_MS`, `ChatSession.kt`) - nothing in the backend reads or serves
@@ -1077,6 +1126,8 @@ def _is_loosening(limit: Limit, now, want) -> bool:
     number IN FORCE, never from anything the caller sends."""
     if limit.loosening == "none":
         return False
+    if limit.loosens_at is not None:
+        return want == limit.loosens_at and now != limit.loosens_at
     if limit.kind == KIND_TIME:
         # Neither direction loosens anything: which hours the PC is quiet in
         # does not let Jarvis do more, spend more or reach further. `none`

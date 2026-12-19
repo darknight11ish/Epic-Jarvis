@@ -30,7 +30,7 @@ pub(crate) const FACT_HISTORY_MISSING: &str =
     "Your PC's Jarvis cannot show a fact's history yet - run apply-patches.ps1 on the PC to \
      update it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The query for one fact, or why not: one whole number above 0.

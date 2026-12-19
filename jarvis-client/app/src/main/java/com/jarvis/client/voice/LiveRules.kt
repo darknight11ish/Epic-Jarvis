@@ -65,7 +65,7 @@ object LiveRules {
      * Jarvis notifier on this phone already replaces state with a fixed line
      * when the lock is on (`ScheduleNotifier.locked`). This is the same shape.
      */
-    const val LOCKED_LINE = "Jarvis is on."
+    const val LOCKED_LINE = "Atlas is on."
 
     /**
      * What a Live notice says: [title] and [text] as the session built them, or

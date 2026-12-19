@@ -44,7 +44,7 @@ pub(crate) const ANIMAL_MISSING: &str = "Your PC's Jarvis cannot share the anima
 const STALE: &str =
     "The connection to Jarvis is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The switches the PC knows (jarvis_animal.SWITCHES). Anything else is

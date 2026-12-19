@@ -493,6 +493,34 @@ class BackgroundJobsTest {
     }
 
     @Test
+    fun `a job asked from the desktop is told on the desktop, everything else here`() {
+        // 2026-12-12: the PC marks which app the owner asked from.
+        val pc = Jobs.ended(event("""{"id":"j2","state":"done","label":"x","surface":"desktop"}"""))!!
+        val phone = Jobs.ended(event("""{"id":"j3","state":"failed","label":"x","surface":"phone"}"""))!!
+        val older = Jobs.ended(event("""{"id":"j4","state":"done","label":"x"}"""))!!
+        val shouted = Jobs.ended(event("""{"id":"j5","state":"done","label":"x","surface":"DESKTOP"}"""))!!
+        assertEquals("desktop", pc.surface)
+        assertFalse("a desktop job must not be told on the phone", Jobs.forThisPhone(pc))
+        assertTrue(Jobs.forThisPhone(phone))
+        assertTrue("an unmarked job (an older PC) is told, as before", Jobs.forThisPhone(older))
+        assertFalse(Jobs.forThisPhone(shouted))
+        val runtime = java.io.File(repoRoot(), "app/src/main/java/com/jarvis/client/JarvisRuntime.kt").readText()
+        assertTrue(
+            "onJobEvent must ask Jobs.forThisPhone before posting a notice",
+            runtime.contains("if (!com.jarvis.client.net.Jobs.forThisPhone(ended)) return"),
+        )
+    }
+
+    private fun repoRoot(): java.io.File {
+        var dir: java.io.File? = java.io.File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null) {
+            if (java.io.File(dir, "app/src/main/java/com/jarvis/client/JarvisRuntime.kt").isFile) return dir
+            dir = dir.parentFile
+        }
+        error("jarvis-client not found above ${System.getProperty("user.dir")}")
+    }
+
+    @Test
     fun `the notice says the label and the state, and never the result`() {
         assertEquals(
             "Read the repo" to Jobs.FINISHED,

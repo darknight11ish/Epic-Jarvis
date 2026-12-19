@@ -989,12 +989,16 @@ def the_two_settings_numbers_reconcile():
     # switch joined, 63 -> 64.
     # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
     # 2026-12-12: Live's other timings and switches joined the number rows, 68 -> 74.
-    # 2026-12-13/14: model suggestions, model auto-pick, its pin, its return
-    # time and its "switch every time" switch joined (three switches, two named
-    # choices), 74 -> 79.
-    # 2026-12-14: auto-pick's move-up rule, one more named choice, 79 -> 80.
-    # 2026-12-13: `live_phone_open_apps` (where Live opens apps) joined CHOICE_SETTINGS on main, 80 -> 81.
-    check("the registry's own row count is 81", registry_rows == 81,
+    # 2026-12-13: the full tool list switch, `live_phone_open_apps` (where
+    # Live opens apps) and how many earlier questions Atlas re-reads joined,
+    # 74 -> 77.
+    # 2026-12-13: the five smart memory switches joined, 77 -> 82.
+    # 2026-12-16: the checks between briefings joined, 82 -> 83.
+    # 2026-12-15: the pull request worker's switch joined, 83 -> 84.
+    # 2026-12-16: the checks between briefings joined, 82 -> 83.
+    # 2026-12-13/14/19: model-pick's "switch every time" switch and its four
+    # named choices (pin, return time, move-up rule, the one mode setting), 84 -> 89.
+    check("the registry's own row count is 89", registry_rows == 89,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

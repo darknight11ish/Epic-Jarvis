@@ -311,7 +311,7 @@ class VoiceStrictTest {
             StrictVoice.PRIVACY[0].detail,
         )
         assertEquals(
-            "Jarvis reads those answers aloud when your voice passes the very strict check. Anyone " +
+            "Atlas reads those answers aloud when your voice passes the very strict check. Anyone " +
                 "near the speaker will hear them.",
             StrictVoice.PRIVACY[1].detail,
         )
@@ -835,7 +835,7 @@ class VoiceStrictTest {
             StrictVoice.HANDS_FREE[0].detail,
         )
         assertEquals(
-            "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or private " +
+            "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or private " +
                 "answers stay on screen. Safer if a recording of your voice could be played near the microphone.",
             StrictVoice.HANDS_FREE[1].detail,
         )

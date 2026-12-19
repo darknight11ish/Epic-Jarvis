@@ -1372,6 +1372,23 @@ def self_code_refusal(path: str, change: str = "M") -> str:
     return ""
 
 
+def only_an_existing_test(path: str, change: str = "M") -> bool:
+    """True when the ONE thing wrong with this change is that it CHANGES a test
+    that already exists.
+
+    The owner's answer of 2026-12-15 ("Only on a card"): Atlas may change an
+    existing test in its own repository, but only after the owner approves the
+    exact change on its own card. So this is True for a plain change ("M") to a
+    test file that is not sealed, protected or a tier table, and False for
+    everything else: a delete or a rename of a test stays refused, and so does
+    every file `self_code_refusal` refuses whatever the change.
+    """
+    letter = str(change or "M").strip().upper()[:1] or "M"
+    if letter != "M":
+        return False
+    return bool(self_code_refusal(path, "M")) and not self_code_refusal(path, "A")
+
+
 def draft(question: str, *, roots: Optional[Sequence[Path]] = None,
           model: Optional[str] = None, ask: Optional[Callable[[str], str]] = None,
           limit: int = MAX_EVIDENCE) -> Proposal:

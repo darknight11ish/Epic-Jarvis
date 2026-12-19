@@ -953,10 +953,14 @@ KINDS: dict = {}
 #: "Suggest tags overnight" (once a night, 01:00-06:00 local, only while the owner's
 #: switch is on). Not listed in Coming up, tells nobody; it only raises cards and
 #: files nothing by itself.
+#: jarvis_trash (2026-12-13): Atlas's trash bin - the quiet hourly `trash_sweep`
+#: (not listed in Coming up, tells nobody) that deletes what the owner's keep
+#: time says is due, and the one-off `trash_notice` that carries the day-before
+#: heads-up as a count, never a name.
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
-                "jarvis_watch")
+                "jarvis_watch", "jarvis_trash")
 
 
 def register_kind(name: str, noun: str, lock_screen: str, *, has_text: bool = False,
@@ -6596,6 +6600,32 @@ def habit_phrase_run(kind: str, fields: dict) -> str:
     if not callable(fn):
         return HABIT_NOT_SET_UP
     return fn(kind, fields)
+
+
+def tracker_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a tracker command ("log 40
+    dollars of gas", "I slept 7 hours"), else None. Through the scheduler for
+    the same reason as the mood phrases: the fast path can learn facts and
+    must not be able to reach a tracker's numbers by name."""
+    trackers = _optional_module("jarvis_trackers")
+    fn = getattr(trackers, "parse_phrase", None) if trackers is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def tracker_phrase_run(sched, kind: str, fields: dict, now=None):
+    """Do what a parsed tracker sentence says, in schedule.db beside the named
+    lists, and answer in plain words. None when the sentence needed a tracker
+    that does not exist after all, so the turn goes on to the model."""
+    trackers = _optional_module("jarvis_trackers")
+    if trackers is None:
+        return None
+    db = sched._db
+    known = {t["key"] for t in trackers.all_trackers(db)}
+    if not trackers.still_known(fields, known):
+        if fields.get("said_tracker"):
+            return f"You have no {trackers._title(fields.get('name') or '')} tracker."
+        return None
+    return trackers.run_phrase(db, kind, fields, now=now)
 
 
 def mood_phrase_parse(sentence: str):
