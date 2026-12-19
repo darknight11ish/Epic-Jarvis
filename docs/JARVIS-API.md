@@ -44425,3 +44425,69 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+
+## Atlas Live's cloud and speak-up options (added 2026-12-19)
+
+`jarvis_live_cloud.py`, routes installed by `jarvis_live.install`, behind the
+same origin and token checks as `/api/voice/live`.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/live/cloud` | none | `{"settings": [...], "free_services": [...], "gemini_voice", "speak_up", "wired": false, "readable", "why", "file", "session_minutes"}` |
+| `POST /api/live/cloud` | `{"setting": "brain" \| "voice" \| "approval" \| "speak_up", "choice": "..."}` | `{"ok", "changed", "card", "said", "state"}`. Toward more cloud (or letting Atlas speak up unasked) raises ONE `change_own_config` card first; toward less is instant. |
+| `POST /api/live/cloud/session-yes` | `{"session": "<Live session id>"}` | The owner's "yes for this Live session", 120 minutes, only while `approval` is `once_per_session`; 409 otherwise. Kept as a hash, never the id. |
+
+The choices: `brain` local / free / free_plus_paid; `voice` local /
+gemini_free; `approval` each_time / once_per_session / standing; `speak_up`
+never / pauses / urgent. Defaults are the first of each. The same four are
+named choices in chat (`live_cloud_brain`, `live_cloud_voice`,
+`live_cloud_approval`, `live_speak_up`).
+
+`plan_turn(question, ...)` is the decision a Live turn will ask: the route
+(local, free or paid), which free service is next (Groq, then OpenRouter's
+free models; a service that answered 429 is skipped until its retry time or
+the owner's next midnight), whether a card is needed, and what leaves the PC
+(the question's own words only). Private words, secrets, Lockdown and a
+tainted conversation always stay here. The desktop draws the four groups in
+Settings -> Voice, under Atlas Live (`src-tauri/src/live_cloud.rs`
+get_live_cloud/set_live_cloud, `live-cloud-settings.js`), and the phone draws
+the same four under Atlas Live in its Settings (`net/LiveCloud.kt`,
+`ui/screens/LiveCloudPlate.kt`, with `LiveCloudTest`), holding a step toward
+more cloud on a stale link. **Not yet wired:** no Live turn
+calls `plan_turn()`, and Gemini's voice relay and the speak-up listener are
+later pull requests. `"wired": false` says so in every answer.
+
+## Gemini's free Live voice, relayed through the PC (added 2026-12-19)
+
+`jarvis_live_gemini.py`. No new route: the state rides on
+`GET /api/live/cloud`'s `gemini_voice` (chosen, `key_saved`, `relay_built`,
+model, host, `ready`, `wired`, and a plain `why`; never the key).
+
+- **The relay.** A stdlib TLS WebSocket client to the one pinned host,
+  `generativelanguage.googleapis.com:443`, path
+  `/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`.
+  The key goes only in the `x-goog-api-key` header, never in the address.
+  The setup asks for audio answers and both transcripts, carries a fixed
+  instruction and NO tools, and asks for proactive audio only when the Live
+  speak-up setting is not "never". Microphone audio goes as 16 kHz PCM;
+  Google's 24 kHz PCM, its transcripts, interruptions and `goAway` come back
+  as plain events.
+- **The card.** `live_cloud_voice` (tier "ask", a risky approval, no standing
+  rule from a denial). How often is the Live `approval` setting: every time
+  the voice opens, once per Live session, or standing. Lockdown always
+  refuses.
+- **The privacy guard.** The PC reads Google's transcript of what it heard;
+  the moment its own privacy check trips, it ends the microphone stream for
+  that turn, drops Google's reply for that turn and tells the caller to
+  answer on the PC.
+- **Free tier out.** A 429 at the handshake, or a close whose reason names a
+  quota, marks it used up until its Retry-After or the owner's next midnight,
+  and Live keeps the PC's own voice.
+- **The key.** The owner's own, from https://aistudio.google.com/apikey, in
+  Windows Credential Manager (`Jarvis Backend/Google Gemini API key`), saved
+  and removed from the command line only: `py -3 jarvis_live_gemini.py
+  save-key | forget-key | status`.
+
+**Not yet wired:** no Live turn opens the relay yet. Plugging it into the
+phone's Live stream is the same seam as the free cloud brain and lands with
+the Live turn wiring. Tests: `backend/test_live_gemini.py`.

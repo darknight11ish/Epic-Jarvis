@@ -1208,6 +1208,19 @@
               <div class="choices" id="vt-live-end" role="group" aria-label="When Atlas Live ends on this PC, with App lock on"></div>
               <p class="note" id="vt-live-end-note"></p>
             </div>
+            <!-- Atlas Live's cloud and speak-up options (2026-12-19;
+                 live-cloud-settings.js, src-tauri/src/live_cloud.rs
+                 get_live_cloud/set_live_cloud; backend jarvis_live_cloud.py,
+                 GET/POST /api/live/cloud). Four PC settings, everything
+                 private to start. Toward more cloud the PC raises its ONE
+                 card; toward less is instant. The labels and the choices are
+                 the PC's own. Live turns do not use them yet, and the PC's
+                 own sentence under them says so. -->
+            <h3 class="subhead" id="lc-title">Atlas Live and the cloud</h3>
+            <p class="note" id="lc-detail">Where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. Memory, email, files and passwords never leave this PC.</p>
+            <div id="lc-groups"></div>
+            <p class="note" id="lc-wired"></p>
+            <p class="status" id="lc-status" role="status"></p>
             <!-- Talk-to-type on this PC (talk_type.rs; docs/JARVIS-API.md
                  section 72). This PC only: it types into this PC's programs,
                  so the phone has no such switch (ARCHITECTURE section 8). -->
@@ -4559,6 +4572,7 @@
     <script type="module" src="tool-updates-settings.js"></script>
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
+    <script type="module" src="live-cloud-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
     <script type="module" src="quotes-settings.js"></script>
