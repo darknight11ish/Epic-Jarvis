@@ -133,6 +133,8 @@ object LocalAiPrompt {
         val prompt: String,
         val droppedTurns: Int,
         val messageShortened: Boolean,
+        /** The new message as it went into [prompt], cut at a word when it alone was too long. */
+        val message: String = "",
     ) {
         val anythingCut: Boolean get() = droppedTurns > 0 || messageShortened
     }
@@ -191,6 +193,7 @@ object LocalAiPrompt {
             prompt = build(modelName, kept, asked, systemPrompt, chatTemplate),
             droppedTurns = recent.size - keep,
             messageShortened = shortened,
+            message = asked,
         )
     }
 
@@ -251,6 +254,6 @@ object LocalAiPrompt {
         return out.toString()
     }
 
-    private fun truncate(text: String): String =
+    internal fun truncate(text: String): String =
         if (text.length > MAX_TURN_CHARS) text.take(MAX_TURN_CHARS) + "..." else text
 }

@@ -468,6 +468,15 @@ dependencies {
     // Its AAR ships no R8 rules; proguard-rules.pro keeps ai.onnxruntime.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 
+    // Google's LiteRT-LM (Apache-2.0), for `.litertlm` models such as Gemma
+    // 4 E2B on the Local AI screen (localai/LiteRtEngine.kt; the owner's
+    // pick of 2026-12-18, option 3). PINNED to 0.20.2, the newest release
+    // whose Kotlin API this code was written against (read from the v0.20.2
+    // tag's own sources on 2026-12-19). Before any bump, unzip the AAR and
+    // check its AndroidManifest adds no permission, provider or telemetry,
+    // the same rule as ONNX Runtime above.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.2")
+
     // Scanning the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
     // ui/screens/QrScanScreen.kt). CameraX (Apache-2.0) shows the camera
     // and hands over frames; it does not need Google Play Services. 1.4.2,

@@ -23,7 +23,7 @@ class RecommendedModelsTest {
             assertEquals(entry.fileName, ModelDownloadRules.fileName(entry.link))
             assertEquals(entry.sha256, ModelDownloadRules.fingerprint(entry.sha256))
             assertNotNull(ModelStore.modelName(entry.fileName))
-            assertTrue(entry.link.startsWith("https://huggingface.co/LiquidAI/"))
+            assertTrue(entry.link.startsWith("https://huggingface.co/"))
             assertTrue(entry.bytes > 0L)
         }
     }
@@ -35,6 +35,9 @@ class RecommendedModelsTest {
         assertEquals(1_674_455_040L, RecommendedModels.LFM25_2_6B.bytes)
         assertEquals("b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5", RecommendedModels.LFM25_1_2B.sha256)
         assertEquals(730_895_168L, RecommendedModels.LFM25_1_2B.bytes)
+        assertEquals("181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c", RecommendedModels.GEMMA4_E2B.sha256)
+        assertEquals(2_588_147_712L, RecommendedModels.GEMMA4_E2B.bytes)
+        assertTrue(RecommendedModels.GEMMA4_E2B.fileName.endsWith(".litertlm"))
     }
 
     @Test
@@ -45,7 +48,7 @@ class RecommendedModelsTest {
     @Test
     fun aPhoneSeesOnlyWhatItCanRun() {
         val gib = DeviceTiers.GIB
-        // An 8 GB phone (45% budget, less the 400 MB base) takes both.
+        // An 8 GB phone (45% budget, less the 400 MB base) takes all three.
         val eight = DeviceTiers.of(totalRamBytes = 8 * gib, memoryClassMb = 256, cores = 8)
         assertEquals(RecommendedModels.ALL, RecommendedModels.fitting(eight.maxModelBytes))
         // A budget of one gigabyte takes only the small one.
@@ -58,6 +61,7 @@ class RecommendedModelsTest {
         val rows = RecommendedModels.rows(DeviceTiers.GIB, onPhone = listOf("lfm2.5-1.2b-instruct-q4_k_m.gguf"))
         assertTrue(rows[0] is RecommendedModels.Row.TooBig)
         assertTrue(rows[1] is RecommendedModels.Row.Here)
+        assertTrue(rows[2] is RecommendedModels.Row.TooBig)
         val fresh = RecommendedModels.rows(10 * DeviceTiers.GIB, onPhone = emptyList())
         assertTrue(fresh.all { it is RecommendedModels.Row.Get })
     }
