@@ -1723,7 +1723,7 @@ def _run(plan, *, approved=False, gate=None, api=None, adapter=None,
         return _base_result(stored, state="refused", error="code_route", offered=True,
                             message="Code never goes to DeepSeek, and this cloud review can "
                                     "only send to DeepSeek until it learns the code route "
-                                    "(OpenRouter keeping nothing, or OpenAI's API). No card "
+                                    "(OpenRouter keeping nothing, or OpenAI's own service). No card "
                                     "was raised and nothing was sent.")
 
     # --- the one approval: a person's real yes, or an explicit already-got-it ---

@@ -395,7 +395,7 @@ def grant_session(conversation, kind, now: Optional[float] = None) -> tuple:
     """Record "yes for this session". Returns (http status, body)."""
     key = _conv_key(conversation)
     if not key:
-        return 400, {"ok": False, "error": "a conversation_id is needed"}
+        return 400, {"ok": False, "error": "Say which conversation this is for; nothing was changed."}
     if kind not in SESSION_KINDS:
         return 400, {"ok": False, "error": (
             f"\"yes for this session\" is only for "
@@ -425,7 +425,7 @@ def end_session(conversation, now: Optional[float] = None) -> tuple:
     """End every session yes for this conversation, at once."""
     key = _conv_key(conversation)
     if not key:
-        return 400, {"ok": False, "error": "a conversation_id is needed"}
+        return 400, {"ok": False, "error": "Say which conversation this is for; nothing was changed."}
     t = time.time() if now is None else float(now)
     with _LOCK:
         rows = _read_grants(t)
@@ -610,7 +610,7 @@ def from_body(path: str, body) -> tuple:
         return grant_session(body.get("conversation_id"), body.get("kind"))
     if path == SESSION_END_PATH:
         return end_session(body.get("conversation_id"))
-    return 404, {"ok": False, "error": "not found"}
+    return 404, {"ok": False, "error": "There is no cloud kinds page at that address; nothing was changed."}
 
 
 def install(Handler, *, origin_ok, token_ok, read_body) -> str:
@@ -622,7 +622,7 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
         if path != KINDS_PATH:
             if original_get is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "There is no page at that address; nothing was changed."})
             return original_get(self)
         if not origin_ok(self):
             return self._send(403, {"error": "cross-origin request refused"})
@@ -634,7 +634,7 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
         if path not in (KINDS_PATH, SESSION_YES_PATH, SESSION_END_PATH):
             if original_post is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "There is no page at that address; nothing was changed."})
             return original_post(self)
         if not origin_ok(self):
             return self._send(403, {"error": "cross-origin request refused"})
