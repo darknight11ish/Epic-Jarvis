@@ -91,7 +91,7 @@ pub(crate) fn hardware_answer(status: u16, body: &str) -> Result<serde_json::Val
                     && v.get("cards").is_some_and(|c| c.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -110,7 +110,7 @@ pub(crate) fn pc_help_answer(status: u16, body: &str) -> Result<serde_json::Valu
             .ok()
             .filter(|v| v.get("sections").is_some_and(|s| s.is_array()))
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -128,7 +128,7 @@ pub(crate) fn hardware_post_answer(status: u16, body: &str) -> Result<serde_json
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if missing(status, body) {
         return Err(HARDWARE_UPDATE.to_string());

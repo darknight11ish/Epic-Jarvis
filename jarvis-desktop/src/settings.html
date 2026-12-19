@@ -1689,7 +1689,7 @@
            on through ONE approval card on the PC, held on a stale link. -->
       <section class="card" id="briefing-settings">
         <h2>Morning briefing</h2>
-        <p class="note">Choose when your briefing arrives. It repeats, so Jarvis asks you once with an approval card that lists the next three times; nothing is set up until you approve the card. Stopping it is immediate. You can also say "brief me every weekday at 7", or "brief me now" at any time.</p>
+        <p class="note">Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval card that lists the next three times; nothing is set up until you approve the card. Stopping it is immediate. You can also say "brief me every weekday at 7", or "brief me now" at any time.</p>
 
         <p class="state" id="br-state" role="status">Checking your briefing…</p>
 
@@ -1835,7 +1835,7 @@
 
         <h3 class="subhead">Quiet hours</h3>
         <p class="note">
-          Silences non-urgent notifications during these hours. Quiet hours never silence urgent alerts or decisions waiting for you.
+          Silences non-urgent notifications during these hours, and your paired phone follows the same hours. Quiet hours never silence urgent alerts or decisions waiting for you.
         </p>
         <label class="toggle" id="notif-quiet-row">
           <input id="notif-quiet-enabled" type="checkbox" />
@@ -2317,6 +2317,26 @@
 
           <span class="status" id="learning-status" role="status"></span>
         </div>
+
+        <!-- ── Smart memory (2026-12-13; smart-memory-settings.js,
+             src-tauri/src/smart_memory.rs get_smart_memory/set_smart_memory;
+             backend jarvis_smart_memory.py, GET/POST /api/memory/smart).
+             Five yes/no switches, drawn from the PC's own titles and details.
+             No card either way, and no switch removes a fact by itself: a
+             tidy question still asks first. A chat or Atlas Live sentence
+             changes the same values. -->
+        <div id="smart-memory">
+          <h3>Smart memory</h3>
+          <p class="note">
+            Keeps memory about you, not about what you asked. A passing
+            question like "what is 2+2?" is not saved, and the nightly tidy
+            can ask before old trivia or unused facts stay. Nothing is removed
+            without your tap.
+          </p>
+          <div id="sm-switches"></div>
+          <p class="note" id="sm-tidy-note" data-tone="warn" hidden></p>
+          <span class="status" id="sm-status" role="status"></span>
+        </div>
       </section>
 
       <!-- The auto Wi-Fi reconnect (2026-11-08; the owner's words: "add a
@@ -2584,7 +2604,7 @@
            key box at all. -->
       <section class="card" id="web-search">
         <h2>Web search</h2>
-        <p class="note">Choose where Jarvis searches the web. Only the search words are sent, to the search you choose, and never quietly to another one: if it is not working, Jarvis says so and offers to switch.</p>
+        <p class="note">Choose where Atlas searches the web. Only the search words are sent, to the search you choose, and never quietly to another one: if it is not working, Atlas says so and offers to switch.</p>
 
         <p class="state" id="ws-state" role="status">Checking web search…</p>
 
@@ -4563,6 +4583,7 @@
 <script type="module" src="big-coder-settings.js"></script>
 <script type="module" src="chat-history-settings.js"></script>
     <script type="module" src="learning-settings.js"></script>
+    <script type="module" src="smart-memory-settings.js"></script>
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
   </body>

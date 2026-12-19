@@ -40,7 +40,7 @@ use crate::commands;
 pub(crate) const SUPPORT_MISSING: &str =
     "Your PC's Jarvis cannot chat with customer support yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The PC's own limits (`jarvis_support.py`); the PC checks them again.
@@ -151,7 +151,7 @@ pub(crate) fn start_body(
     }
     let goal = goal.trim();
     if goal.is_empty() {
-        return Err("Say what Jarvis should get done.".to_string());
+        return Err("Say what Atlas should get done.".to_string());
     }
     if goal.chars().count() > MAX_GOAL_CHARS {
         return Err(format!(

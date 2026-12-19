@@ -55,6 +55,7 @@ import androidx.lifecycle.lifecycleScope
 import com.jarvis.client.data.CheckMethod
 import com.jarvis.client.data.CheckOutcome
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.LockSession
 import com.jarvis.client.data.NothingToBackUpException
 import com.jarvis.client.data.PipLayout
@@ -2296,6 +2297,37 @@ class MainActivity : FragmentActivity() {
                         else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
                     }
                 }
+                // The Overlay's small floating icon (2026-12-16). Turning it on
+                // needs Android's "draw over other apps" once; without it the
+                // setting is still saved, and the notice says where to allow it.
+                "floating_icon" -> {
+                    val now = settings.floatingAvatar.value
+                    when {
+                        on && now == FloatingAvatarMode.OVERLAY &&
+                            Settings.canDrawOverlays(this@MainActivity) -> JarvisRuntime.setNotice(already)
+                        on -> {
+                            settings.setFloatingAvatar(FloatingAvatarMode.OVERLAY)
+                            if (!Settings.canDrawOverlays(this@MainActivity)) {
+                                JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.FLOATING_ICON_NEEDS_OVERLAY)
+                            }
+                        }
+                        now != FloatingAvatarMode.OVERLAY -> JarvisRuntime.setNotice(already)
+                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
+                    }
+                }
+                "floating_size" -> {
+                    val now = settings.floatingIconSize.value
+                    val want = FloatingIconSize.forChat(change.value, now)
+                    when {
+                        want == null || want == now -> JarvisRuntime.setNotice(already)
+                        else -> {
+                            settings.setFloatingIconSize(want)
+                            if (settings.floatingAvatar.value != FloatingAvatarMode.OVERLAY) {
+                                JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.FLOATING_SIZE_SAVED_ONLY)
+                            }
+                        }
+                    }
+                }
                 "pip" -> {
                     val want = PipMode.entries.firstOrNull { it.wire == change.value }
                     when {
@@ -3831,6 +3863,14 @@ class MainActivity : FragmentActivity() {
                             // "Jarvis Calendar" (the owner's ask of 2026-10-29):
                             // the row beside Coming up opens the calendar screen.
                             onOpenCalendar = { nav.go(Screen.CALENDAR) },
+                            // "Benchmark choices" (2026-12-16): the sentence
+                            // goes in the chat box and Home opens, the same as
+                            // Reminders' "Help with this". Nothing is sent.
+                            onBenchInChat = { words ->
+                                draftPasted = false
+                                draft = words
+                                nav.resetTo(Screen.HOME)
+                            },
                         )
                     }
 
@@ -4820,6 +4860,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onRemoveQueued = { id -> JarvisRuntime.followUps.remove(id) },
                                 onSendNextQueued = { JarvisRuntime.resumeFollowUps() },
+                                onSendNowQueued = { id -> JarvisRuntime.sendFollowUpNow(id) },
                                 onSendKept = { id -> JarvisRuntime.kickPcWait(id) },
                                 onRemoveKept = { id -> JarvisRuntime.pcWait.remove(id) },
                                 onRemovePicture = { picture.value = null },
@@ -4844,7 +4885,11 @@ class MainActivity : FragmentActivity() {
                                         ?.let { sharedHeld = Provenance.joinShared(sharedHeld, it) }
                                 },
                                 onFindDateInPicture = ::findDateInPicture,
-                                onInterrupt = { chat.cancel() },
+                                onInterrupt = {
+                                    // The owner's Stop also calls off a "Send now" not yet gone.
+                                    JarvisRuntime.followUps.dropJump()
+                                    chat.cancel()
+                                },
                                 // Said on Home, and read out by TalkBack (the chat audit).
                                 onNewConversation = {
                                     // A fresh conversation takes its waiting messages with it.

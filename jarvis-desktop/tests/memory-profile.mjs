@@ -65,7 +65,7 @@ const PINNED_11 = { facts: [{ id: 11, text: "Owner is vegetarian", added: NOW - 
 
 await check("the section's words are both apps' words, word for word", async () => {
   assert.equal(PROFILE_TITLE, "Always keep in mind");
-  assert.equal(PROFILE_DETAIL, "Jarvis reads these with every question, word for word. Keep it short.");
+  assert.equal(PROFILE_DETAIL, "Atlas reads these with every question, word for word. Keep it short.");
   assert.equal(PIN_LABEL, "Pin");
   assert.equal(UNPIN_LABEL, "Unpin");
   assert.equal(usedLine(19, 1200), "19 of 1,200 characters used");

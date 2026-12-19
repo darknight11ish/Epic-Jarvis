@@ -935,6 +935,8 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
+    /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
+    val onSendNowQueued: (Long) -> Unit = {},
     /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
     val onSendKept: (Long) -> Unit = {},
     val onRemoveKept: (Long) -> Unit = {},
@@ -3444,7 +3446,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenModelChoices)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis model" }
+                .semantics { contentDescription = "Atlas model" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -5750,6 +5752,7 @@ private fun Composer(
         onEdit = actions.onEditQueued,
         onRemove = actions.onRemoveQueued,
         onSendNext = actions.onSendNextQueued,
+        onSendNow = actions.onSendNowQueued,
     )
     // Questions asked on the side while a task runs (net/SideQuestions.kt):
     // each with its answer, marked "Side question", never part of the chat.
