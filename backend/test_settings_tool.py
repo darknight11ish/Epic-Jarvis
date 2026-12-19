@@ -1535,6 +1535,7 @@ class _Owners:
             "live_cloud_voice": "local",
             "live_cloud_approval": "each_time",
             "live_speak_up": "never",
+            "live_cloud_tools": "on_pc",
         }
         self.calls = []
         self._saved = {}
@@ -1664,7 +1665,8 @@ class _Owners:
     LIVE_CLOUD = {"brain": ("live_cloud_brain", ("local", "free", "free_plus_paid")),
                   "voice": ("live_cloud_voice", ("local", "gemini_free")),
                   "approval": ("live_cloud_approval", ("each_time", "once_per_session", "standing")),
-                  "speak_up": ("live_speak_up", ("never", "pauses", "urgent"))}
+                  "speak_up": ("live_speak_up", ("never", "pauses", "urgent")),
+                  "tools": ("live_cloud_tools", ("on_pc", "cloud_asks"))}
 
     def _live_cloud_set(self, name, choice, *, gate_check=None):
         key, allowed = self.LIVE_CLOUD.get(name, ("", ()))

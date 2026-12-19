@@ -113,7 +113,15 @@ def t_set_option():
     code, out = LC.set_option("brain", "free", gate_check=yes)
     check("an approved card saves the choice", code == 200 and out.get("changed")
           and LC.setting("brain") == "free", out)
-    check("a saved cloud choice says Live doesn't use it yet", LC.NOT_WIRED in out.get("said", ""), out)
+    check("the cloud brain is used by Live turns now, so saving it says nothing about later",
+          LC.NOT_WIRED not in out.get("said", ""), out)
+    code, out = LC.set_option("voice", "gemini_free", gate_check=Gate(True))
+    check("a saved choice Live does not use yet says so", LC.NOT_WIRED in out.get("said", ""), out)
+    code, out = LC.set_option("tools", "cloud_asks", gate_check=Gate(True))
+    check("'the cloud asks' says tools still stay on this PC until it is connected",
+          "tools still stay on this PC" in out.get("said", ""), out)
+    LC.set_option("voice", "local")
+    LC.set_option("tools", "on_pc")
     gate = Gate(True)
     code, out = LC.set_option("brain", "local", gate_check=gate)
     check("toward less cloud is instant, with no card", not gate.calls and LC.setting("brain") == "local", out)

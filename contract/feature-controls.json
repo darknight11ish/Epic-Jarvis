@@ -13815,6 +13815,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_tools",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns keep tools on this PC; \"the cloud asks, this PC runs\" is saved but not used yet"
     }
   ],
   "settings_only": [
@@ -15459,6 +15466,18 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_tools",
+      "names": ["where live's tools run", "the live tools setting", "live's tools", "where live tools run", "tools in live"],
+      "section": null,
+      "options": {"on pc": "on_pc", "on this pc": "on_pc", "stay on pc": "on_pc", "tools stay on this pc": "on_pc", "local": "on_pc", "cloud asks": "cloud_asks", "cloud asks pc runs": "cloud_asks", "the cloud asks": "cloud_asks"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_tools",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns keep tools on this PC; \"the cloud asks, this PC runs\" is saved but not used yet"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",

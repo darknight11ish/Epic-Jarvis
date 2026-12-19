@@ -778,7 +778,8 @@ def _missing(name: str) -> Outcome:
 # --- Atlas Live's cloud and speak-up options (jarvis_live_cloud.py, 2026-12-19)
 #: ChoiceSetting key -> the jarvis_live_cloud setting it changes.
 _LIVE_CLOUD_KEYS = {"live_cloud_brain": "brain", "live_cloud_voice": "voice",
-                    "live_cloud_approval": "approval", "live_speak_up": "speak_up"}
+                    "live_cloud_approval": "approval", "live_speak_up": "speak_up",
+                    "live_cloud_tools": "tools"}
 
 
 def _live_cloud_setter(name: str, plain: str) -> Callable[..., Outcome]:
@@ -803,6 +804,7 @@ set_live_cloud_brain = _live_cloud_setter("brain", "Live's cloud brain")
 set_live_cloud_voice = _live_cloud_setter("voice", "Live's voice choice")
 set_live_cloud_approval = _live_cloud_setter("approval", "the Live cloud approval setting")
 set_live_speak_up = _live_cloud_setter("speak_up", "the Live speak-up setting")
+set_live_cloud_tools = _live_cloud_setter("tools", "where Live's tools run")
 
 
 
@@ -5332,6 +5334,17 @@ CHOICE_SETTINGS: tuple = (
         set_live_speak_up,
         "when Atlas may speak up on its own in Live: never, only at your pauses, "
         "or mid-sentence for something urgent"),
+    ChoiceSetting(
+        "live_cloud_tools",
+        ("where live's tools run", "the live tools setting", "live's tools",
+         "where live tools run", "tools in live"),
+        None, {"on pc": "on_pc", "on this pc": "on_pc", "stay on pc": "on_pc",
+               "tools stay on this pc": "on_pc", "local": "on_pc",
+               "cloud asks": "cloud_asks", "cloud asks pc runs": "cloud_asks",
+               "the cloud asks": "cloud_asks"},
+        set_live_cloud_tools,
+        "where Atlas's tools run while the free cloud brain answers Live: they stay "
+        "on this PC, or the cloud asks and this PC runs the tool"),
     ChoiceSetting(
         "todo_carryover",
         ("the to-do carry-over", "the todo carry-over", "the to-do list carry-over",

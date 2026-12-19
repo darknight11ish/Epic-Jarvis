@@ -44519,3 +44519,39 @@ voice is Gemini's, Gemini's own proactive audio is used and this stays quiet.
 
 **Not yet wired:** no Live turn calls it yet; it lands with the Live turn
 wiring. Tests: `backend/test_live_speak_up.py`.
+
+## Atlas Live's free cloud brain in the Live turn (added 2026-12-19)
+
+No new route. A spoken Live question (the newest user message carries
+`"live": true`) now follows the Live settings in `jarvis_live_cloud.py`:
+
+- **The seam.** `jarvis_private_chat.is_private(body)`, read at the top of
+  every `/api/chat` turn before the router, hands the body to
+  `jarvis_live_cloud.note_turn()`, which remembers for that request's thread
+  whether it is a Live turn and its `conversation_id`. No HUD patch.
+- **The lane.** `jarvis_presets.cloud_lanes()` offers `jarvis-live-free`
+  (`LIVE_LANE`), and only it, during a Live turn whose `brain` is not
+  `local`. A typed turn, a Live turn with `brain: local` and a private Live
+  turn are unchanged. `jarvis_chatbot_api.lane_service()` resolves the lane
+  to the next ready free service (Groq's `openai/gpt-oss-20b`, then
+  OpenRouter's `openrouter/free`), never to the Presets provider and never
+  DeepSeek, and it is not held back for having no price.
+- **The decision.** `jarvis_router.choose()` gate 3c, after Lockdown, taint,
+  pictures, files, the screen, private words, secrets and questions about the
+  PC itself: a question that needs Atlas's tools stays here (`live_tools`);
+  `approval: each_time` returns `offer` (the apps' existing "Try the cloud
+  model" tap answers it as `cloud_yes`); `once_per_session` offers once per
+  conversation and the yes is kept as that session's grant; `standing` sends
+  with no tap. The complexity gate and the cloud budget do not apply to this
+  free lane. As on every cloud lane, only the newest user turn goes, never
+  memory or earlier answers.
+- **The `tools` setting** (fifth Live setting, also a chat choice,
+  `live_cloud_tools`): `on_pc` (default) keeps any question that needs a tool
+  on this PC; `cloud_asks` is saved and shown, but until its wiring lands it
+  behaves as `on_pc`, and saving it says so.
+
+**Not yet:** a free service that runs out mid-day is answered on the PC for
+that turn by the relay's own fallback, but is not marked used up from this
+path (the HUD's error path is in its patch stack); Gemini's voice and
+speaking up are not yet called from the Live stream. Tests:
+`backend/test_live_cloud_turn.py`.

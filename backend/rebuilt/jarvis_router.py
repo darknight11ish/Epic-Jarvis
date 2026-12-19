@@ -969,7 +969,18 @@ def cloud_lanes(lanes) -> list:
     into gate "unavailable" - which is what stops the removal of the two old
     names from silently killing escalation everywhere.
     """
-    return [CLOUD_LANE] if CLOUD_LANE in [str(n or "") for n in (lanes or [])] else []
+    names = [str(n or "") for n in (lanes or [])]
+    # Atlas Live's free cloud lane (2026-12-19; jarvis_live_cloud.LIVE_LANE),
+    # offered by jarvis_presets.cloud_lanes() ALONE during a Live turn whose
+    # brain is not "local". It is decided at gate 3c, never by gate 6.
+    if LIVE_LANE in names:
+        return [LIVE_LANE]
+    return [CLOUD_LANE] if CLOUD_LANE in names else []
+
+
+#: Atlas Live's free cloud lane, the same name as jarvis_live_cloud.LIVE_LANE
+#: and jarvis_chatbot_api.LIVE_LANE (test_live_cloud_turn.py proves all three).
+LIVE_LANE = "jarvis-live-free"
 
 
 def standing_escalation() -> bool:
@@ -1634,6 +1645,38 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             "the question is about this PC's own repository, its pull requests, "
             "CI or defects, or the tools it has here, so it is answered on this "
             "machine where those tools are")
+    # GATE 3c - ATLAS LIVE'S FREE CLOUD BRAIN (2026-12-19, the owner's picks).
+    # `jarvis_presets.cloud_lanes()` offers Live's own lane, and only it, during
+    # a spoken Live turn whose brain setting is not "local". Every gate above
+    # has already had its chance to keep the turn here; this one replaces the
+    # complexity gate, the budget and the standing switch for that lane,
+    # because the owner chose a cloud brain for ALL of Live and it is free -
+    # and jarvis_live_cloud.route() keeps a question that needs Atlas's tools
+    # here and applies the owner's Live approval setting (a tap each time, one
+    # per Live session, or standing). Anything it cannot read keeps the turn
+    # here.
+    _live_lane = None
+    try:
+        import jarvis_live_cloud as _lc
+        if lanes and lanes[0] == _lc.LIVE_LANE:
+            _live_lane = _lc
+    except Exception:
+        _live_lane = None
+    if lanes and _live_lane is None and lanes[0] == LIVE_LANE:
+        return local_decision("live_local", "the Live cloud settings could not be read")
+    if _live_lane is not None:
+        r = _live_lane.route(query, owner_said_yes=owner_said_yes is True,
+                             local_failed=bool(local_finish))
+        if r.get("offer"):
+            d = local_decision("offer", str(r.get("why") or ""))
+            d.offer = lanes[0]
+            return d
+        if not r.get("go"):
+            return local_decision(str(r.get("gate") or "live_local"),
+                                  str(r.get("why") or "it stays on this PC"))
+        return Decision(lanes[0], str(r.get("why") or ""), "escalate", c,
+                        inject_memory=False, tainted=conversation_tainted,
+                        auto=owner_said_yes is not True)
     # GATE 4 - STAGE 1, the deterministic complexity pre-gate (ruling 6.1 keeps
     # it), PAIRED with the 2-strike fallback for coding turns. The fallback can
     # only turn a would-be local answer into "carry on to gate 5", and only for
