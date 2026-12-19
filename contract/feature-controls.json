@@ -8669,7 +8669,7 @@
       "name": "Hands off, you take over",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "Off by default; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+      "where": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -8683,7 +8683,7 @@
       },
       "desktop": {
         "section": "hands-off",
-        "location": "Off by default; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+        "location": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
         "search": [
           "Hands off, you take over"
         ],

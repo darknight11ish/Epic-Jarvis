@@ -3,7 +3,7 @@
 The owner's feature list, as data: 188 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 81994cbd2eb863eb09815509fd6ea398404602f4dd659ddcb3b5d5d8a86fea9e); the apps' Features pages read their own
+`features/features.json` (sha256 2411b321061927240416d58d5ae1dc10959b8eef40957df1b987d06f7dba936e); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "81994cbd2eb863eb09815509fd6ea398404602f4dd659ddcb3b5d5d8a86fea9e"
+SOURCE_SHA256 = "2411b321061927240416d58d5ae1dc10959b8eef40957df1b987d06f7dba936e"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1918,7 +1918,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Hands off, you take over",
         "what": "While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say stop, to end the job.",
-        "where": "Off by default; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+        "where": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
         "asks": "No card: the switch goes on or off at once, because it only adds a way to stop Atlas. Carrying on after a takeover never starts anything new - it is the same job you approved, and each step looks at the window again first.",
         "limit": "PC only. It listens to the mouse and keyboard only while a job runs, and keeps nothing it hears. A step already running (one click, or typing one box) finishes before it stops. Your Esc also reaches the program in front.",
         "surface": "desktop",
