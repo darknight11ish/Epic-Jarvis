@@ -704,11 +704,24 @@ object JarvisRuntime {
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
         if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
         return null
+    }
+
+    /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
+    fun cloudBackupCommand(change: com.jarvis.client.cloud.CloudBackupCommand.Change): String {
+        val w = com.jarvis.client.cloud.CloudWords
+        val app = appContext ?: return w.stateLine(false)
+        val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
+        return when (change) {
+            com.jarvis.client.cloud.CloudBackupCommand.Change.ASK -> w.stateLine(cloud.settings(app).enabled)
+            com.jarvis.client.cloud.CloudBackupCommand.Change.ON -> { cloud.setEnabled(app, true); w.SAID_ON }
+            com.jarvis.client.cloud.CloudBackupCommand.Change.OFF -> { cloud.setEnabled(app, false); w.SAID_OFF }
+        }
     }
 
     /** "turn on/off phone tools" / "are phone tools on?" ([com.jarvis.client.offline.PhoneToolsCommand]). */
@@ -11341,6 +11354,101 @@ object JarvisRuntime {
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
     }
 
+    /** The free cloud service a card would name for [question], or null when none may be offered. */
+    private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): com.jarvis.client.cloud.CloudRoute? {
+        val app = appContext ?: return null
+        val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
+        val route = cloud.firstUsable(app)
+        val ok = com.jarvis.client.cloud.PhoneCloudPolicy.offer(
+            on = cloud.settings(app).enabled,
+            pcUnreachable = com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind),
+            hasPicture = hasPicture,
+            hasFile = hasFile,
+            question = question,
+            anyUsable = route != null,
+        )
+        return route.takeIf { ok }
+    }
+
+    /**
+     * With "Yes for this session" still holding, asks the free cloud now;
+     * otherwise puts the card up and a line in the chat that its answer will
+     * replace. Never sends without one of the owner's taps.
+     */
+    private suspend fun cloudOfferOrAnswer(
+        question: String,
+        route: com.jarvis.client.cloud.CloudRoute,
+        kept: String?,
+    ): String {
+        val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
+        if (cloud.sessionGranted) {
+            val line = cloudAnswerLine(question, kept)
+            chat.showPhoneAnswer(question, line)
+            return line
+        }
+        val waiting = com.jarvis.client.cloud.CloudWords.WAITING_CARD
+        val shown = kept?.let { "$waiting\n\n$it" } ?: waiting
+        chat.showPhoneAnswer(question, shown)
+        cloud.showCard(question, route, shown, kept)
+        return shown
+    }
+
+    /** One approved question to the free cloud, as the line the chat shows. */
+    private suspend fun cloudAnswerLine(question: String, kept: String?): String {
+        val app = appContext ?: return com.jarvis.client.cloud.CloudWords.ALL_FAILED
+        setNotice(com.jarvis.client.cloud.CloudWords.WORKING)
+        val result = runCatching { com.jarvis.client.cloud.PhoneCloudAndroid.answer(app, question) }.getOrNull()
+        if (_notice.value == com.jarvis.client.cloud.CloudWords.WORKING) _notice.value = null
+        val line = when (result) {
+            is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered ->
+                "${com.jarvis.client.cloud.CloudWords.answered(result.route)}\n\n${result.text}"
+            is com.jarvis.client.cloud.PhoneCloudBackup.Result.NoAnswer -> result.line
+            null -> com.jarvis.client.cloud.CloudWords.ALL_FAILED
+        }
+        return kept?.let { "$line\n\n$it" } ?: line
+    }
+
+    /**
+     * The owner tapped "Send once" or "Yes for this session" on the free
+     * cloud card ([com.jarvis.client.cloud.PhoneCloudAndroid.ask]).
+     */
+    fun acceptCloudAsk(forSession: Boolean) {
+        val answer = if (forSession) com.jarvis.client.cloud.CloudGrant.Answer.SESSION
+        else com.jarvis.client.cloud.CloudGrant.Answer.ONCE
+        val held = com.jarvis.client.cloud.PhoneCloudAndroid.answerCard(answer) ?: return
+        scope.launch {
+            val line = cloudAnswerLine(held.question, held.kept)
+            chat.settleAnswer(held.question, held.shown, line)
+        }
+    }
+
+    /**
+     * The owner tapped "No": nothing is sent. When the cloud was offered
+     * first, the phone's own model answers instead, if it can.
+     */
+    fun declineCloudAsk() {
+        val held = com.jarvis.client.cloud.PhoneCloudAndroid.answerCard(com.jarvis.client.cloud.CloudGrant.Answer.NO)
+            ?: return
+        scope.launch {
+            // The PC was unreachable when the card went up; the chat's problem
+            // line is gone by now, so the phone's switch is asked directly.
+            val app = appContext
+            val phoneOn = app != null && com.jarvis.client.localai.LocalAiSettings(
+                com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+            ).enabled
+            // Only when the cloud was offered FIRST: otherwise the phone's
+            // model already had its turn before the card went up.
+            val phone = if (phoneOn && app != null && com.jarvis.client.cloud.PhoneCloudAndroid.settings(app).cloudFirst) {
+                runCatching { phoneFallback(app).answer(held.question) }.getOrNull()?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+            val base = phone ?: com.jarvis.client.cloud.CloudWords.DECLINED
+            val line = held.kept?.let { "$base\n\n$it" } ?: base
+            chat.settleAnswer(held.question, held.shown, line)
+        }
+    }
+
     /** Frees the fallback's model; called as the Local AI screen opens, so two are never loaded. */
     fun releasePhoneFallback() {
         val held = phoneFallbackHolder ?: return
@@ -11553,11 +11661,21 @@ object JarvisRuntime {
             // it. The phone's own model may still give a quick answer now; the
             // PC answers the kept message properly when it is back.
             val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
+            // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
+            // not-private question with the backup on and a key saved, and
+            // sent only after the owner's tap (or their "Yes for this
+            // session"). First or after the phone's own model, as they chose.
+            val cloudOffer = cloudMayOffer(message, picture != null, attachment != null)
+            val cloudFirst = cloudOffer != null && appContext?.let {
+                com.jarvis.client.cloud.PhoneCloudAndroid.settings(it).cloudFirst
+            } == true
+            if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
             phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
                 val shown = kept?.let { "$labelled\n\n$it" } ?: labelled
                 chat.showPhoneAnswer(message, shown)
                 return shown
             }
+            if (cloudOffer != null) return cloudOfferOrAnswer(message, cloudOffer, kept)
             kept?.let { line ->
                 chat.showPhoneAnswer(message, line)
                 return line
