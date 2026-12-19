@@ -485,7 +485,9 @@ def _chat_log_route(how: str, path: str, arg) -> tuple:
     try:
         import jarvis_chat_log
     except Exception:
-        return 503, {"ok": False, "error": "unavailable",
+        return 503, {"ok": False,
+                     "error": "Chat history is not installed on this PC, so no "
+                              "message can be pinned.",
                      "message": "Chat history is not installed on this PC, so no "
                                 "message can be pinned."}
     if getattr(jarvis_chat_log, "MESSAGE_PIN_PATH", None) != MESSAGE_PIN_PATH:
