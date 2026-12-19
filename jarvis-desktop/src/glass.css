@@ -11,7 +11,7 @@
    data-glass="lite"  the same panels and edge, no blur - the cheap version.
    High Contrast is left alone in both: that theme is for flat, strong panels.
 
-   The numbers (72% of the panel kept, a ground no stronger than 12% accent
+   The numbers (72% of the panel kept, a ground no stronger than 10% accent
    and 10% info, a 16px blur) are GLASS_NUMBERS in glass-look.js, and
    tests/glass-look.mjs measures text contrast on the result and checks the
    two files agree.
@@ -34,7 +34,7 @@ html[data-glass][data-theme="paper"] {
    ground would show as a rectangle. */
 html[data-glass][data-glass-ground]:not([data-theme="high-contrast"]) body {
   background-image:
-    radial-gradient(60vmax 45vmax at 12% 8%, rgb(var(--accent-rgb) / 0.12), transparent 70%),
+    radial-gradient(60vmax 45vmax at 12% 8%, rgb(var(--accent-rgb) / 0.1), transparent 70%),
     radial-gradient(55vmax 40vmax at 92% 88%, rgb(var(--info-rgb) / 0.1), transparent 70%);
   background-attachment: fixed;
 }
