@@ -8422,6 +8422,59 @@ object JarvisRuntime {
         return chat.setProject(pick)
     }
 
+    // ------------------------------------------- reminders for promises ----
+    // "I'll send Sam the file Friday" (2026-12-13; net/PromiseOffer.kt): the
+    // PC reads ONE typed line with plain code and proposes a reminder. Only
+    // the owner's tap sets one up - ONE reminder through /api/schedule/add,
+    // held on a stale link like "Photo to reminder".
+
+    private val _promiseOffer = MutableStateFlow<com.jarvis.client.net.PromiseOffer.Offer?>(null)
+
+    /** The reminder Atlas offers for the owner's last typed promise, or null. */
+    val promiseOffer: StateFlow<com.jarvis.client.net.PromiseOffer.Offer?> = _promiseOffer.asStateFlow()
+
+    /** After a typed question: does it promise something on a day? Never an error. */
+    suspend fun considerPromise(message: String) {
+        _promiseOffer.value = null
+        if (chat.temporary.value) return
+        val body = com.jarvis.client.net.PromiseOffer.askBody(message) ?: return
+        val r = api.promise(body) as? ApiResult.Ok ?: return
+        _promiseOffer.value = com.jarvis.client.net.PromiseOffer.parseOffer(r.value)
+    }
+
+    /** "Remind me": ONE reminder, no card, held on a stale link. The sentence is shown as a notice. */
+    fun acceptPromiseOffer() {
+        val offer = _promiseOffer.value ?: return
+        _promiseOffer.value = null
+        scope.launch {
+            val (ok, said) = addPhotoReminder(offer.title, offer.date, offer.time)
+            if (ok) runCatching { api.promise(com.jarvis.client.net.PromiseOffer.answerBody(true)) }
+            setNotice(said)
+        }
+    }
+
+    /** "Not now": every promise offer is quiet for 1, 7, then 30 days. */
+    fun declinePromiseOffer() {
+        if (_promiseOffer.value == null) return
+        _promiseOffer.value = null
+        scope.launch {
+            val r = api.promise(com.jarvis.client.net.PromiseOffer.answerBody(false)) as? ApiResult.Ok ?: return@launch
+            com.jarvis.client.net.PromiseOffer.said(r.value).takeIf { it.isNotEmpty() }?.let { setNotice(it) }
+        }
+    }
+
+    /** The switch, for Coming up: null when the PC has no such route or cannot be read. */
+    suspend fun promiseStatus(): com.jarvis.client.net.PromiseOffer.Status? =
+        (api.promiseStatus() as? ApiResult.Ok)?.let { com.jarvis.client.net.PromiseOffer.parseStatus(it.value) }
+
+    /** Turn the offers on or off. Immediate, no card, not held on a stale link. */
+    suspend fun setPromiseOffers(on: Boolean): String =
+        when (val r = api.promise(com.jarvis.client.net.PromiseOffer.switchBody(on))) {
+            is ApiResult.Ok -> com.jarvis.client.net.PromiseOffer.said(r.value)
+            is ApiResult.Failed ->
+                if (r.error == ApiError.NotFound) com.jarvis.client.net.PromiseOffer.MISSING else describe(r.error)
+        }
+
     /** The owner tapped "Chat inside it" on a project offer ([com.jarvis.client.net.ProjectOffer]). */
     fun acceptProjectOffer(): String? = chat.acceptProjectOffer()
 
@@ -11534,6 +11587,14 @@ object JarvisRuntime {
         // (net/ProjectOffer.kt): a question with two buttons, never a switch.
         if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {
             runCatching { chat.considerProject(message) }
+        }
+        // Does the question promise something on a day? An offer only
+        // (net/PromiseOffer.kt): only the owner's tap sets a reminder up.
+        // A typed line with no picture, file or shared text only.
+        if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank() &&
+            picture == null && attachment == null && shared == null
+        ) {
+            runCatching { considerPromise(message) }
         }
         // The PC could not be reached and the owner has Local AI on: answer
         // with the phone's own small model, labelled as such. Never kept in
