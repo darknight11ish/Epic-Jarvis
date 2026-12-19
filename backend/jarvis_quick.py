@@ -820,6 +820,17 @@ def _tracker_phrase(s: str, late: bool = False) -> Optional[Intent]:
     early = not fields.get("check") or fields.get("said_tracker")
     if early == late:
         return None
+    # "stop tracking the kettle" (2026-12-19): a price watch's stop sentence
+    # goes to the price watch first; when no watch has that name, its runner
+    # hands the same sentence back to the tracker (_run_price_watch), so a
+    # tracker called "kettle" is still stopped.
+    if not late and kind == "delete" and not fields.get("said_tracker"):
+        try:
+            import jarvis_price_watch as PW
+            if (PW.match(s, s) or {}).get("do") == "stop":
+                return None
+        except Exception:                                       # noqa: BLE001
+            pass
     # An exercise sentence is the workout coach's ("log 5 rounds on the bag",
     # "log 20 push ups"): the tracker grammar would read it as a new "bag"
     # tracker because it carries a unit. Unless it says "tracker" itself, the
@@ -7315,13 +7326,26 @@ def _price_watch(s: str, original) -> Optional[Intent]:
     return Intent("price_watch_read" if f["do"] in ("list", "status") else "price_watch", f)
 
 
-def _run_price_watch(intent: Intent, sched) -> Optional[Result]:
+def _run_price_watch(intent: Intent, sched, now: Optional[float] = None) -> Optional[Result]:
     try:
         import jarvis_price_watch as PW
         got = PW.chat(intent.f, sched)
     except Exception as exc:
         return Result(f"The price watch could not answer ({type(exc).__name__}).", intent.name)
     if got is None:
+        # "stop tracking <name>" with no price watch of that name: it may be a
+        # tracker's (jarvis_schedule trackers, 2026-12-15), so the tracker
+        # gets the same sentence before the turn goes on.
+        if intent.f.get("do") == "stop" and intent.f.get("only_if_known"):
+            try:
+                import jarvis_schedule as S
+                parsed = S.tracker_phrase_parse("stop tracking " + str(intent.f.get("name") or ""))
+            except Exception:                                   # noqa: BLE001
+                parsed = None
+            if parsed and parsed[0] == "delete":
+                return _run_tracker_phrase(
+                    Intent("tracker_phrase", {"kind": "delete", **parsed[1]}), sched,
+                    time.time() if now is None else now)
         return None
     reply, ids, private = got
     return Result(reply, intent.name, list(ids), private=private)
@@ -45300,7 +45324,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n.startswith("screen_"):
         return _run_screen(intent, peer, local)
     if n.startswith("price_watch"):
-        return _run_price_watch(intent, sched)
+        return _run_price_watch(intent, sched, now)
     if n.startswith("tellme_"):
         return _run_tellme(intent, sched, now, conversation)
     if n.startswith("repo_watch"):
