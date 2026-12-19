@@ -1008,6 +1008,14 @@ shows only its jobs. A view over `GET /api/jobs` and the pending list, no new ro
 every job's own buttons are unchanged. Each app keeps its own (`Look.taskBoard`;
 desktop localStorage `jarvis.taskBoard`).
 
+**`job_card`** (2026-12-19, both apps): `"on"` or `"off"`. While an answer of this
+app's streams and has run 5 s or more, a small card under it shows the `answer` item
+of `GET /api/task`'s `now` list (title, step of, percent, seconds, stuck note), then
+"Done · took N s". The desktop gets the item from `progress_box.rs` as the quickbar
+event `answer-work` (never one marked `device: "phone"`); the phone from its own
+poll (only `device` phone or unmarked). No buttons. `Look.jobCard`; desktop
+localStorage `jarvis.jobCard`.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow

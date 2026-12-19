@@ -478,6 +478,8 @@ data class HomeState(
      * off or no tool was used, and then nothing is drawn.
      */
     val answerSteps: List<String> = emptyList(),
+    /** The job card under this answer (net/JobCard.kt); null while off or for a quick answer. */
+    val jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     /**
      * Shrink the face to its smallest when the first approval arrives or one
      * is opened from a notification, and give the owner's split back once
@@ -2145,6 +2147,7 @@ private fun ConversationList(
                 onMark = actions.onMarkAnswer,
                 answerThumbs = state.answerThumbs,
                 answerSteps = state.answerSteps,
+                jobCard = state.jobCard,
                 onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
                 onNewConversation = actions.onNewConversation,
@@ -4270,6 +4273,8 @@ private fun Reply(
     answerThumbs: Boolean = false,
     // Steps under answers (2026-12-19): worded lines, empty for none.
     answerSteps: List<String> = emptyList(),
+    // The job card (2026-12-19): what the PC is doing for a long answer.
+    jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
@@ -4739,6 +4744,9 @@ private fun Reply(
                 }
                 // Steps under answers (2026-12-19, net/AnswerSteps.kt): the
                 // tools this answer used, by name, ticked off as they finish.
+                if (jobCard != null) {
+                    JobCardPlate(jobCard)
+                }
                 if (answerSteps.isNotEmpty()) {
                     AnswerStepsList(answerSteps)
                 }
@@ -5282,6 +5290,44 @@ private fun MessageMenu(
  * the same [onMark], the same answer id, tap again to take it back - drawn
  * small. A wrong mark's "why" and correction stay in the answer's menu.
  */
+/** The job card (2026-12-19, net/JobCard.kt): the PC's own words for a long answer, then Done. */
+@Composable
+private fun JobCardPlate(shown: com.jarvis.client.JarvisRuntime.JobShown) {
+    val chrome = LocalChrome.current
+    val accent = com.jarvis.client.ui.theme.LocalAccent.current
+    val card = shown.card
+    val meta = if (shown.done) com.jarvis.client.net.JobCard.doneLine(card) else card.meta
+    Column(
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .border(1.dp, chrome.hairline, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(card.title, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+        val fraction = card.fraction
+        if (!shown.done && fraction != null) {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(chrome.hairline),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(4.dp)
+                        .background(accent),
+                )
+            }
+        }
+        Text(meta, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+}
+
 /** Steps under answers (2026-12-19): a small checklist of the tools used, by name. */
 @Composable
 private fun AnswerStepsList(lines: List<String>) {

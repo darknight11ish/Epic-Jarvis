@@ -281,6 +281,13 @@ pub mod events {
     /// appears and clears with the PC's own load. It carries a preset's name
     /// and times and nothing else; nothing that receives it acts on anything.
     pub const PRESET_LOADING: &str = "preset-loading";
+    /// Payload: the PC's own `now` item for the chat turn being worked on
+    /// (`{kind: "answer", title, step?, of?, percent?, seconds, ...}`), unless
+    /// it is marked as the phone's, or null. Sent to the quickbar only, on
+    /// every beat of the progress reader, for the job card under its answer
+    /// (job-card.js, off by default). Words and times only; nothing that
+    /// receives it acts on anything.
+    pub const ANSWER_WORK: &str = "answer-work";
     /// Payload: none. Open the daily brief. Sent by the tray's waiting row and
     /// by the widget — the panel itself lives in the quickbar, because the HUD
     /// window is the backend's own page and not ours to add sections to.

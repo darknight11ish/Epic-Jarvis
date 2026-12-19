@@ -930,6 +930,18 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(answerThumbs = it)) },
                                 )
                             }
+                            // Job cards under answers (2026-12-19, net/JobCard.kt).
+                            Setting(
+                                title = com.jarvis.client.net.JobCard.TITLE,
+                                caption = com.jarvis.client.net.JobCard.CAPTION,
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.jobCard },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(jobCard = it)) },
+                                )
+                            }
                             // The task board (2026-12-19, net/TaskBoard.kt).
                             Setting(
                                 title = com.jarvis.client.net.TaskBoard.TITLE,

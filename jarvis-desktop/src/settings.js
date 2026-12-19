@@ -65,6 +65,7 @@ import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-yo
 import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
 import { saveSteps, stepsOn } from "./answer-steps.js";
 import { boardOn, saveBoard } from "./task-board.js";
+import { jobOn, saveJob } from "./job-card.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
 import {
   describeHeard,
@@ -1130,6 +1131,37 @@ if (stepsBox) {
 window.addEventListener("storage", paintStepsRow);
 window.addEventListener("focus", paintStepsRow);
 paintStepsRow();
+
+/* Job cards under answers (job-card.js): Off or On, this computer's own. */
+const jobCardBox = $("job-card-choice");
+function paintJobCardRow() {
+  if (!jobCardBox) return;
+  const on = jobOn();
+  for (const b of jobCardBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (jobCardBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveJob(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintJobCardRow();
+      announce(`Job cards under answers ${label}.`);
+    });
+    jobCardBox.append(b);
+  }
+}
+window.addEventListener("storage", paintJobCardRow);
+window.addEventListener("focus", paintJobCardRow);
+paintJobCardRow();
 
 /* The task board (task-board.js): Off or On, this computer's own. */
 const boardBox = $("board-choice");
