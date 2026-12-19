@@ -156,6 +156,11 @@ HOSTS = (
     "nominatim.openstreetmap.org",
     "www.youtube.com",
     "www.google.com",
+    # one skill from an outside skill market (jarvis_skill_import.py,
+    # 2026-12-19): ClawHub's API, and GitHub's raw file host for the official
+    # Hermes skills (its API host is already above)
+    "clawhub.ai",
+    "raw.githubusercontent.com",
 )
 
 #: What a wired sender names. Kept as one constant so this file and its own
@@ -225,6 +230,25 @@ ALLOWED = {
         " jarvis_egress_gate.check_egress - the catalogue pass does not either -"
         " so it is listed for the egress lane. It opens no download socket: the"
         " pull is jarvis_models.install's own carded request",
+    "backend/jarvis_privacy_removal.py":
+        "the data-broker directory reader (one public JSON file on GitHub's raw"
+        " host) - found when raw.githubusercontent.com joined this census on"
+        " 2026-12-19; NOT wired by that change; listed for the next egress lane",
+    "tools/gen_secret_rules.py":
+        "a desk-side generator a developer runs by hand to rebuild"
+        " backend/jarvis_secret_rules.py from gitleaks' public rules file; it is"
+        " not part of Atlas and never runs on the owner's PC (found when"
+        " raw.githubusercontent.com joined this census on 2026-12-19)",
+    "backend/jarvis_skill_import.py":
+        "the outside skill-market reader (2026-12-19): every GET is made only after"
+        " its OWN carded action, skill_market_fetch (tier ask, refused at any other"
+        " tier), through jarvis_gate.check in code; it sends only a skill's public"
+        " name and version and no key, but it does not ask"
+        " jarvis_egress_gate.check_egress (that gate decides the cloud AI lanes"
+        " and their money caps), so it is listed for the egress lane",
+    "backend/test_skill_import.py":
+        "a suite; its addresses are fixture strings and every GET goes through a"
+        " replaced seam, so no socket is opened",
     "backend/jarvis_parking.py":
         "the parking reader (three map services) - NOT wired by this round; listed"
         " for the next egress lane",
