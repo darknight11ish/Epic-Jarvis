@@ -1,0 +1,153 @@
+/* ==========================================================================
+   The floating "Atlas needs you" card (needs-you-card.js, 2026-12-19).
+   Off unless this computer turned it on; shown only while a card waits.
+   Every colour is a token (scripts/check-tokens.py). With the glass look on
+   it wears the same see-through panel, edge and blur as every other panel.
+   ========================================================================== */
+
+.needs-you {
+  position: fixed;
+  right: 18px;
+  bottom: 22px;
+  z-index: 50;
+  width: 260px;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--warn-rgb) / 0.55);
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 14px 34px -12px rgb(var(--shade-rgb) / 0.7);
+  font-size: var(--text-sm);
+}
+.needs-you[hidden] { display: none; }
+
+/* The pile behind it when more than one card waits. */
+.needs-you.needs-you-stacked::before,
+.needs-you.needs-you-stacked::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -6px;
+  height: 12px;
+  border-radius: 0 0 12px 12px;
+  border: 1px solid rgb(var(--warn-rgb) / 0.4);
+  border-top: none;
+  background: var(--surface-1);
+  z-index: -1;
+}
+.needs-you.needs-you-stacked::after {
+  left: 16px;
+  right: 16px;
+  bottom: -11px;
+  opacity: 0.8;
+}
+
+.needs-you-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 14px 14px 0 0;
+  background: rgb(var(--warn-rgb) / 0.16);
+}
+.needs-you-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.needs-you-kicker { font-weight: 650; }
+.needs-you-answer {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--warn);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.needs-you-body {
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 8px 40px 8px 40px;
+}
+.needs-you-title { margin: 0 0 4px; font-weight: 600; }
+.needs-you-words { margin: 0; color: var(--text-muted); white-space: pre-wrap; }
+
+.needs-you-arrow {
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+.needs-you-prev { left: 6px; }
+.needs-you-next { right: 6px; }
+.needs-you-arrow[hidden] { display: none; }
+
+.needs-you-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+.needs-you-chip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--text-xs);
+}
+.needs-you-where { color: var(--text-muted); font-size: var(--text-xs); }
+
+.needs-you-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--warn);
+  color: var(--surface-sunken);
+  font-weight: 700;
+  font-size: var(--text-xs);
+  line-height: 24px;
+  text-align: center;
+}
+.needs-you-badge[hidden] { display: none; }
+
+.needs-you-said { margin: 0; padding: 0 12px 8px; color: var(--bad); }
+.needs-you-said:empty { display: none; }
+
+/* The glass look (glass.css): the same see-through panel and blur. */
+html[data-glass]:not([data-theme="high-contrast"]) .needs-you,
+html[data-glass]:not([data-theme="high-contrast"]) .needs-you.needs-you-stacked::before,
+html[data-glass]:not([data-theme="high-contrast"]) .needs-you.needs-you-stacked::after {
+  background-color: color-mix(in srgb, var(--surface-1) 72%, transparent);
+}
+html[data-glass="full"]:not([data-theme="high-contrast"]) .needs-you {
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-glass="full"] .needs-you {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

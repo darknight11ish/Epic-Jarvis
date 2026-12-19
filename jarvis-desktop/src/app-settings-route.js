@@ -15,6 +15,7 @@
  */
 
 import { saveGlass } from "./glass-look.js";
+import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -28,6 +29,8 @@ export const PC_KEYS = Object.freeze({
   theme: ["reactor", "daylight", "contrast"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
   glass: ["off", "full", "lite"],
+  // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
+  needs_you_card: ["on", "off"],
 });
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
@@ -140,6 +143,15 @@ export async function applyAppSetting(change, deps) {
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":
         return deps.saveOpenBarShown(on) ? "" : failedLine(new Error("this computer would not save it"));
+      case "needs_you_card": {
+        const save = typeof deps.saveCardSetting === "function" ? deps.saveCardSetting : saveCardSetting;
+        if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
+        // The bar's own window has no card; this tells any card in it anyway.
+        if (typeof globalThis.dispatchEvent === "function" && typeof StorageEvent === "function") {
+          globalThis.dispatchEvent(new StorageEvent("storage", { key: CARD_KEY }));
+        }
+        return "";
+      }
       case "glass": {
         const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));

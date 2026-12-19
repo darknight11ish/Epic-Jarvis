@@ -3862,6 +3862,20 @@ APP_SETTINGS: tuple = (
                         ("without blur", "lite")),
                on_value="full", off_value="off",
                noun="the glass look"),
+    # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
+    # Duet's floating "Claude needs you" card: "I like this mini screen
+    # preview that's interactive ... Can you integrate it into atlas for
+    # android and the desktop app?"). Off by default; each app keeps its own
+    # (phone: Look.needsYouCard; desktop: needs-you-card.js). It previews
+    # waiting approval cards and only OPENS one - it decides nothing - so no
+    # card is needed to turn it on or off.
+    AppSetting("needs_you_card", "Floating needs-you card", (APP_PC, APP_PHONE),
+               ("the floating needs you card", "floating needs you card",
+                "the needs you card", "needs you card", "the floating card",
+                "floating card", "the floating preview card", "floating preview card",
+                "the preview card", "preview card", "the mini preview", "mini preview",
+                "the mini preview card", "mini preview card"),
+               noun="the floating needs-you card"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
@@ -3967,6 +3981,9 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "or PIN first - nothing changes unless you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
+    if setting.key == "needs_you_card" and value:
+        lead += (" It shows while an approval card waits, on every screen but the "
+                 "main one, and only opens the card - Approve and Deny stay on the card.")
     if setting.key == "glass" and value == "full":
         lead += (" If it feels slow, say \"set the glass look to lite\" - it keeps the "
                  "see-through panels and drops the blur.")

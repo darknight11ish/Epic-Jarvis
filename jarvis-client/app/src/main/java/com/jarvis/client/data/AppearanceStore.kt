@@ -566,6 +566,7 @@ class AppearanceStore(context: Context) {
         put("edges", l.edges.id)
         put("transitions", l.transitions)
         put("glass", l.glass.id)
+        put("needs_you_card", l.needsYouCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -604,6 +605,7 @@ class AppearanceStore(context: Context) {
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
+            needsYouCard = b("needs_you_card", d.needsYouCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -840,6 +842,11 @@ data class Look(
     val transitions: Boolean = true,
     /** The glass look. See [GlassPref]. Off unless the owner picks it. */
     val glass: GlassPref = GlassPref.OFF,
+    /**
+     * The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt):
+     * off by default; while on, it takes the place of the "Open the card" line.
+     */
+    val needsYouCard: Boolean = false,
 
     // Behaviour switches -----------------------------------------------------
     /**
