@@ -403,6 +403,11 @@ SECTIONS: tuple = (
                               "starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
+    # "Allow, ask or block" (2026-12-19, jarvis_asks_first.rule_for): its own
+    # card on the desktop; on the phone it is drawn inside the "asks-first"
+    # row, so OpenPlace.kt sends it there.
+    Section("action-rules", ("allow ask or block", "allow, ask or block",
+                             "run freely or block", "block an action")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until

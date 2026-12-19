@@ -98,6 +98,9 @@ object OpenPlace {
         // docs/JARVIS-API.md section 119): its own row on Settings.
         "prompt-coach" to Where.Go(Screen.SETTINGS, "prompt-coach"),
         "asks-first" to Where.Go(Screen.SETTINGS, "asks-first"),
+        // "Allow, ask or block" (2026-12-19): drawn at the top of the
+        // "What asks first" row on the phone (ActionRulesPlate.kt).
+        "action-rules" to Where.Go(Screen.SETTINGS, "asks-first"),
         "reach" to Where.Go(Screen.SETTINGS, "reach"),
         "email-sending" to Where.Go(Screen.SETTINGS, "email-sending"),
         "folders" to Where.Go(Screen.SETTINGS, "folders"),

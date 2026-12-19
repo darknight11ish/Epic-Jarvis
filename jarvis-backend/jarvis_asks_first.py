@@ -4759,6 +4759,16 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
 #     (NEVER_BLOCK) - blocking one would make Atlas harder to rein in, and
 #     blocking the loosening card's own action would leave no way back.
 #
+# ONE SHARED SETTING PER ACTION (the owner's pick of 2026-12-19, relayed with
+# the roadmap thread: "one shared setting per action, used by both the
+# allow/ask/block screen and the first-use question"). That setting is the
+# action's own [autonomy.tiers] line, and nothing else holds a copy of it:
+# this screen, the "What asks first" rows, a chat change
+# (jarvis_settings_registry.set_asks_first), the setup quiz and the first-use
+# question (jarvis_setup.apply, which PR #2200's jarvis_first_use calls) all
+# read the tier and write it through handle_tier() here - so an answer given
+# anywhere shows on the screen at once, and every loosening meets the same card.
+#
 # No new route, no new gate action, no new tier, no new card action: the body
 # of POST /api/asks_first/tier gains "choice", and GET /api/asks_first gains a
 # "rule" on every row plus the screen's words under "rules".

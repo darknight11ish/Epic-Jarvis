@@ -332,7 +332,27 @@ def t_lockdown_loosens_and_unblocks_nothing():
         AF.set_lockdown(False)
 
 
-# ======================================================== 6. words
+# ======================================================== 6. one shared setting
+
+def t_every_other_door_writes_the_same_line():
+    """The owner's pick of 2026-12-19: one shared setting per action. The
+    chat's change, the setup quiz and the first-use question (jarvis_setup's
+    "asks_first" kind, which jarvis_first_use applies) all go through this
+    module's handle_tier() - read as source, so no second copy can appear."""
+    reg = (HERE / "jarvis_settings_registry.py").read_text(encoding="utf-8")
+    body = reg.split("def set_asks_first(", 1)[1].split("\ndef ", 1)[0]
+    check("the chat's change writes through jarvis_asks_first.handle_tier",
+          "AF.handle_tier(" in body, body[:300])
+    setup = (HERE / "jarvis_setup.py").read_text(encoding="utf-8")
+    check("the setup quiz (and so the first-use question) applies through that same change",
+          "R.set_asks_first(" in setup)
+    m = re.search(r"ASKS_FIRST_ACTIONS = \(([^)]*)\)", setup)
+    asked = set(re.findall(r'"([a-z_]+)"', m.group(1))) if m else set()
+    check("every action the quiz can loosen is on the screen's Run-freely list",
+          asked and asked <= set(AF.LOOSE), sorted(asked - set(AF.LOOSE)))
+
+
+# ======================================================== 7. words
 
 def _published_gate_names() -> list:
     """jarvis_gate.py's own `_PROTECTED` list, read with `ast` from the
