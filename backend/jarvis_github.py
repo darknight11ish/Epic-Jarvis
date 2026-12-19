@@ -277,13 +277,21 @@ GITHUB_API = "https://api.github.com"
 #: does not hold a turn until the owner gives up waiting.
 TIMEOUT = 20.0
 
-#: A hard cap on how much of any answer is read. GitHub can return a lot more
-#: than a person needs, and a read that streams forever is a hang with a nicer
-#: name. The marker says plainly when it was cut.
+#: The model-facing answer cap: how many characters one rendered GitHub answer
+#: may put in front of a model. This is about what is readable in one prompt,
+#: not about memory. `MAX_READ_BYTES` below is the separate raw-read cap.
 MAX_BYTES = 200_000
+#: The raw HTTP read cap. 200 KB was never a hardware number; it was the
+#: model-answer limit doing double duty at the socket. On this PC (32 GB RAM,
+#: 24 logical processors) the real open list of 55 pull requests measured
+#: 1,062,790 bytes at GitHub's maximum page size of 100, and 20 per page was
+#: 389,574. Eight MiB leaves about 7.9x headroom for that list; the 20-second
+#: timeout, not this number, is what stops a hung read. The worker may parse a
+#: full list locally while the 200 KB limit still governs what a model reads.
+MAX_READ_BYTES = 8 * 1024 * 1024
 CUT_MARKER = "\n(GitHub's answer was longer than Atlas reads, so it was cut here.)"
 
-#: What the owner/model reads when an answer really was cut at `MAX_BYTES`. ONE
+#: What the owner/model reads when an answer really was cut at `MAX_READ_BYTES`. ONE
 #: home, because `_said` and `_ci_result` both have to refuse that answer in the
 #: same words rather than guessing at half of it (Q-G, 2026-11-11).
 CUT_ANSWER = ("GitHub's answer was longer than Atlas reads in one go, so "
@@ -312,7 +320,7 @@ MAX_READ_LINES = 400
 # NOT the repository, and it says so in its own words.
 #
 # The file list is walked through the contents API, not the recursive git tree:
-# a tree answer for this repository would be over `MAX_BYTES` and could never be
+# a tree answer for this repository would be over `MAX_READ_BYTES` and could never be
 # parsed, and a walk is what "with an explicit cap" means. The caps are on the
 # folder listings, the entries walked, the file reads and the characters read,
 # so one call is bounded on every axis.
@@ -372,14 +380,14 @@ MAX_TEXT = 2_000
 PER_PAGE = 20
 
 #: The runs LIST asks for fewer, because one workflow run carries its whole head
-#: commit and its actor: twenty of them is a 273,833-character answer against a
-#: `MAX_BYTES` of 200,000, so the scope could never answer at all. Measured on
+#: commit and its actor: twenty of them is a 273,833-character answer against the
+#: 200,000 read cap in use then, so the scope could never answer at all. Measured on
 #: the owner's own repository, 2026-11-15. Five is the same page `CI_PER_PAGE`
 #: already reads, and the answer says how many of how many it is showing.
 RUNS_PER_PAGE = 5
 
 #: How many rows ONE PAGE of a pull-request / issue / repository list read asks
-#: for when the single `PER_PAGE` read was CUT at `MAX_BYTES`. A pull request row
+#: for when the single `PER_PAGE` read was CUT at the read cap (200,000 then). A pull request row
 #: carries its whole body and both repositories' objects, so the cap is reached by
 #: COUNT, not by one huge row: a ten-row open pull request list measured
 #: 227,073 characters against a 200,000 cap on 2026-11-18 (and the field run's
@@ -498,7 +506,7 @@ OWN_REPO_NAME = OWN_REPO.split("/", 1)[1]
 #: How many workflow runs one `github_ci_status` read asks for. It is
 #: deliberately SMALLER than `PER_PAGE` (the 2026-11-11 Q-G ruling): a run list
 #: carries a lot of JSON per run, and the read layer caps any answer at
-#: `MAX_BYTES` and marks a genuinely oversized one as cut (`_capped_text`), so
+#: `MAX_READ_BYTES` and marks a genuinely oversized one as cut (`_capped_text`), so
 #: the CI read asks for the newest 5 and says plainly when GitHub still sends
 #: too much, rather than showing half an answer.
 CI_PER_PAGE = 5
@@ -531,12 +539,25 @@ MAX_SCAN_NAMES = 3
 #: so a card or a tool result can always be shown, and so one noisy log cannot
 #: hide the other failing checks.
 MAX_ANNOTATION_CHARS = 1_200
-MAX_LOG_CHARS = 2_000
+#: 2026-12-17 coding-preset field test: #2041's zero-jargon finding was
+#: 3,320 characters after the first `FAIL` in the backend shard log. A 2,000
+#: cap cut the list off just before the one new bare refusal ("unavailable"),
+#: so the fix model saw only a list of older occurrences and changed the
+#: wrong allowlist word. 4,000 covers that measured failure with margin.
+MAX_LOG_CHARS = 4_000
 
 #: Where the fix-and-push stage's scratch folders live. Overridable for tests
 #: and for an owner who keeps D: for this kind of thing. Read on every call, not
 #: at import, so a test can point it somewhere else.
 SCRATCH_ENV = "JARVIS_GITHUB_SCRATCH_ROOT"
+
+#: Where Atlas keeps its persistent bare repository caches (2026-12-18). The
+#: default sits INSIDE the scratch root as `.mirrors`, so a test that redirects
+#: `SCRATCH_ENV` gets its own cache and can never touch the owner's. An owner
+#: who already keeps a mirror area can point this at it instead; each mirror is
+#: `<owner>__<name>.git` below that folder. Read on every call, never cached.
+MIRROR_ENV = "JARVIS_GITHUB_MIRROR_ROOT"
+MIRROR_DIRNAME = ".mirrors"
 
 #: The largest file the code-authoring stage will read from (or write into) the
 #: prepared copy. A file bigger than this is not one a card can show a change
@@ -870,12 +891,16 @@ CAPABILITIES = (
                        "auto_merge", "bypass_required_checks", "approve_pr"),
      "two_stage_kind": None},
     {"tool": "github_fix_and_push", "kind": "write", "gate": ACTION_FIX_PUSH,
-     "short": "copy a failing PR, write one file, check it, push to its own branch",
+     "short": "copy a failing or conflicting PR, write one file, check it, push to its own branch",
      "extra_gates": (ACTION_FIX_WRITE,),
      "words": "copy a failing pull request into an isolated scratch folder on "
               "this PC, write ONE file of the fix there on its own card, RUN "
               "that copy's own checks there on their own card, then push those "
-              "commits to that pull request's OWN branch on a further card",
+              "commits to that pull request's OWN branch on a further card; or, "
+              "for a conflicting pull request, copy it and merge its base into "
+              "that LOCAL copy to expose the conflict markers on a first card, "
+              "resolve each conflicted file on its own card, run the checks, "
+              "then push the one ordinary merge commit",
      "card_fields": ("prepare: the repository, the number and the scratch folder "
                      "it will copy into",
                      "write: the file's path, its exact before/after change and "
@@ -884,7 +909,10 @@ CAPABILITIES = (
                      "that nothing is pushed in that stage",
                      "push: the failing checks, the checks Atlas ran on the "
                      "copy, every changed file, every commit and the exact git "
-                     "command"),
+                     "command",
+                     "conflict: the repository, the number, the base branch and "
+                     "the scratch folder; only the conflicted files are changed, "
+                     "and nothing is pushed in that stage"),
      "limit": "prepare only reads and copies; write changes ONE file inside that "
               "copy and makes ONE commit there - never delete, rename, move or "
               "change permissions, never a path outside the prepared copy for "
@@ -896,7 +924,10 @@ CAPABILITIES = (
               "not the pull request's own, main/master/release/*/hotfix/*, a "
               "fork's branch, a dirty tree, a changed credential file, any "
               "force/delete/mirror flag, a copy whose checks were never run, "
-              "were run for a different commit, or had a check FAIL",
+              "were run for a different commit, or had a check FAIL; a conflict "
+              "push is one ordinary merge commit, is refused while any conflict "
+              "marker or unmerged file remains, and never force-pushes or "
+              "rewrites history",
      "default_state": "off",
      "absolute_bans": ("force_push", "delete_branch", "push_to_main"),
      "two_stage_kind": "prepare_write_check_then_push"},
@@ -1367,6 +1398,7 @@ class Request:
     file_before: str = ""
     file_after: str = ""
     commit_message: str = ""
+    test_change: bool = False     # fix write: an existing test, on its own card
     detail: bool = False          # github_pr_detail: the five reads, composed
     workflow_op: str = ""         # github_workflow: "cancel" | "rerun_failed"
     open_stage: str = ""          # github_open_pr: "prepare" | "open"
@@ -2303,6 +2335,31 @@ def _check_draft(value) -> bool:
                       'true or false for "draft", or leave it out.')
 
 
+def _check_failed_only(value) -> bool:
+    """Whether a re-run is for the FAILED jobs only - one plain yes or no.
+
+    2026-12-18: GitHub has two re-run endpoints. `/rerun` repeats the whole
+    workflow run; `/rerun-failed-jobs` repeats only the jobs that failed. A
+    model or caller that did not ask for the narrower one must keep the old
+    whole-run behaviour, so anything other than an explicit yes is refused or
+    treated as no, never guessed.
+    """
+    if value is None or value is False or value == "":
+        return False
+    if value is True:
+        return True
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "yes", "failed", "failed-only", "failed_only",
+                    "failed-jobs", "failed_jobs"):
+            return True
+        if text in ("false", "no", "whole", "all", "whole-run", "whole_run"):
+            return False
+    raise GitHubError('"failed_only" is either true (re-run only the failed '
+                      'jobs) or false (re-run the whole workflow): give true or '
+                      'false, or leave it out. Nothing was sent.')
+
+
 def _check_private(value) -> bool:
     """The `private` flag as a real bool. Absent means a public repository."""
     if value is None or value == "":
@@ -2343,7 +2400,7 @@ def _check_sha(value, what: str = "head commit") -> str:
 
 
 def _check_stage(value) -> str:
-    """Which half of the fix flow this call is: prepare, read, write, edit, check or push.
+    """Which half of the fix flow this call is: prepare, conflict, read, write, edit, check or push.
 
     `read` sends nothing and is answered without a card; `write` and `edit` are
     carded under `ACTION_FIX_WRITE` (`edit` is the surgical form: it replaces
@@ -2352,9 +2409,11 @@ def _check_stage(value) -> str:
     is run). Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "read", "write", "edit", "check", "push"):
-        raise GitHubError('Atlas fixes a pull request in five stages: "prepare" '
+    if stage not in ("prepare", "conflict", "read", "write", "edit", "check", "push"):
+        raise GitHubError('Atlas fixes a pull request in these stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
+                          '"conflict" (2026-12-18) copies it and merges its base '
+                          'into that local copy to expose the conflict markers, '
                           '"read" shows one file in that copy, "write" changes '
                           'ONE file there on its own card, "check" runs the '
                           'repository\'s own checks inside that copy on its own '
@@ -2495,26 +2554,109 @@ def _is_atlas_own_repo(repo: str, worktree: str = "") -> bool:
     return False
 
 
-def _self_code_refusal(repo: str, worktree: str, changes) -> str:
+def _self_code_refusal(repo: str, worktree: str, changes,
+                       allow_test: Optional[Callable] = None) -> str:
     """A plain sentence when a change breaks the self-code rule, else "".
 
     `changes` is a list of (git letter, path): "A" added, "M" changed, "D"
     deleted, "R" renamed away. A repository that is not Atlas's own is never
     refused here. If the shared rule cannot be loaded, the answer is a refusal,
     never a silent pass.
+
+    `allow_test(path)` (2026-12-15, the owner's "Only on a card") is asked ONLY
+    for a plain change to a test that already exists, and only a True from it
+    lets that one change through. With no `allow_test` it is refused as before.
+    Nothing else the rule refuses can be let through this way.
     """
     if not _is_atlas_own_repo(repo, worktree):
         return ""
     try:
         import jarvis_self_improve as SI
         rule = SI.self_code_refusal
+        only_test = SI.only_an_existing_test
     except Exception:                        # noqa: BLE001 - missing means refuse
         return SELF_CODE_UNREADABLE
     for letter, path in changes or ():
         why = rule(str(path), str(letter or "M"))
+        if why and allow_test is not None and only_test(str(path),
+                                                         str(letter or "M")):
+            try:
+                if allow_test(str(path)) is True:
+                    continue
+            except Exception:                # noqa: BLE001 - unsure means refuse
+                pass
         if why:
             return f"Atlas will not do that in its own repository: {why}."
     return ""
+
+
+#: What the write card says when the change is to a test that already exists.
+TEST_CHANGE_WORDS = (
+    "THIS CHANGES A TEST THAT ALREADY EXISTS. Atlas changes an existing test "
+    "only when you approve the exact change on this card, because a wrong change "
+    "to a test could make a broken fix look like it passes. No standing "
+    "approval covers it.")
+
+
+def _test_approval_file(worktree: str) -> str:
+    """The record of approved test changes, BESIDE the copy, never inside it.
+
+    It sits next to the scratch folder, so the fix tool (which writes only
+    inside the folder) can never write it.
+    """
+    return os.path.normpath(str(worktree)).rstrip("/\\") + ".approved-tests.json"
+
+
+def _approved_test_blobs(worktree: str) -> dict:
+    try:
+        with open(_test_approval_file(worktree), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _record_test_approval(worktree: str, rel: str, blob: str) -> None:
+    data = _approved_test_blobs(worktree)
+    blobs = [b for b in (data.get(rel) or []) if isinstance(b, str)]
+    if blob and blob not in blobs:
+        blobs.append(blob)
+    data[rel] = blobs
+    _write_atomic(_test_approval_file(worktree), json.dumps(data, indent=1))
+
+
+def _head_blob(git: Callable, worktree: str, rel: str) -> str:
+    code, out, _err = _git(git, ["rev-parse", f"HEAD:{rel}"], cwd=worktree)
+    out = str(out or "").strip()
+    return out if code == 0 and re.fullmatch(r"[0-9a-f]{40,64}", out) else ""
+
+
+def is_existing_test_write(args: Optional[dict]) -> bool:
+    """True when a fix-tool write or edit would change an existing test of
+    Atlas's own repository - or when that cannot be told.
+
+    The agent reads this so no standing approval (full GitHub mode, the PR
+    worker) ever covers such a write: it always gets its own card. Unsure
+    answers True, the side that asks.
+    """
+    try:
+        args = args or {}
+        worktree = _copy_worktree(args)
+        target, rel = _copy_file(worktree, args.get("path"))
+        repo = str(_copy_marker(worktree).get("repo") or "")
+        if not _is_atlas_own_repo(repo, worktree) or not os.path.exists(target):
+            return False
+        import jarvis_self_improve as SI
+        return bool(SI.only_an_existing_test(rel, "M"))
+    except Exception:                        # noqa: BLE001 - unsure: by its name
+        # The folder or path could not be read, so the planner refuses this
+        # write anyway. Still, a path that LOOKS like a test answers True.
+        try:
+            import jarvis_self_improve as SI
+            return bool(SI.TEST_FILE_RE.search(
+                str((args or {}).get("path") or "").replace("\\", "/")))
+        except Exception:                    # noqa: BLE001
+            return True
 
 
 def _name_status_changes(text: str) -> list:
@@ -2539,7 +2681,7 @@ def _name_status_changes(text: str) -> list:
 
 
 def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
-                            names=()) -> str:
+                            names=(), conflict_files=None) -> str:
     """The self-code rule for a PUSH: every file the commits change, re-read.
 
     Checked on the folder's own git record, not on what the write step saw,
@@ -2552,6 +2694,23 @@ def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
     """
     if not _is_atlas_own_repo(repo, worktree):
         return ""
+    if conflict_files is not None:
+        # 2026-12-18 (#2180): a conflict-resolution merge commit also brings in
+        # every file main gained since the branch was cut. Those files are
+        # already on main and were NOT changed by this resolution, so checking
+        # the full `base..HEAD` diff refused every conflict push on Atlas's own
+        # repository as soon as main had touched a protected file (measured:
+        # backend/_where.py). The only files this resolution changes are the
+        # conflicted ones; the merge's second parent is checked against the
+        # recorded base by the planner and again immediately before pushing.
+        changes = [("M", str(n)) for n in (conflict_files or ()) if n]
+        approved = _approved_test_blobs(worktree)
+
+        def allow_test(path: str) -> bool:
+            blob = _head_blob(git, worktree, path)
+            return bool(blob) and blob in (approved.get(path) or [])
+
+        return _self_code_refusal(repo, worktree, changes, allow_test=allow_test)
     code, status_text, _err = _git(git, ["diff", "--name-status", "-M", base],
                                    cwd=worktree)
     if code != 0:
@@ -2571,7 +2730,13 @@ def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
     # files only; whether a TEST was changed is decided by the net read above.
     changes += [("A", line.strip()) for line in str(log_text or "").splitlines()
                 if line.strip()]
-    return _self_code_refusal(repo, worktree, changes)
+    approved = _approved_test_blobs(worktree)
+
+    def allow_test(path: str) -> bool:
+        # Only a test whose content at HEAD is exactly what a card approved.
+        blob = _head_blob(git, worktree, path)
+        return bool(blob) and blob in (approved.get(path) or [])
+    return _self_code_refusal(repo, worktree, changes, allow_test=allow_test)
 
 
 #: The file the prepare stage leaves in its scratch checkout's `.git` folder, so
@@ -2701,6 +2866,24 @@ def _copy_marker(worktree: str) -> dict:
     return {}
 
 
+def _default_fix_worktree(repo: str, number) -> str:
+    """The one fix/conflict folder for a PR when the caller did not name one.
+
+    A conflict copy lives beside the normal fix copy as `<folder>-conflict`.
+    If the normal folder does not exist and the conflict one does, the read,
+    write, check and push stages use the conflict copy - so a new chat message
+    that forgets the folder path still reaches the work it just prepared
+    (2026-12-18; the same lost-folder problem as 2026-12-15). If both exist the
+    normal one is used and the caller must name the conflict folder.
+    """
+    number = _check_number(number, "pull request")
+    base = os.path.join(scratch_root(), scratch_folder_name(repo, number))
+    conflict = base + "-conflict"
+    if os.path.isdir(conflict) and not os.path.isdir(base):
+        return conflict
+    return base
+
+
 def _copy_worktree(args: dict) -> str:
     """The prepared scratch folder, resolved and checked - fix OR open copy.
 
@@ -2721,9 +2904,7 @@ def _copy_worktree(args: dict) -> str:
                 "letter (the one the prepare stage printed).")
         worktree = os.path.abspath(given)
     elif number:
-        worktree = os.path.join(scratch_root(),
-                                scratch_folder_name(repo, _check_number(
-                                    number, "pull request")))
+        worktree = _default_fix_worktree(repo, number)
     elif str((args or {}).get("branch") or "").strip():
         # A new-branch copy has no pull request number: its canonical folder is
         # the one github_open_pr's prepare stage names for that branch, so the
@@ -3022,6 +3203,16 @@ def _check_base_branch(value) -> str:
     return _check_ref(value)
 
 
+def _conflict_markers_left(text: str) -> bool:
+    """True when a file still contains a git conflict marker line.
+
+    Only the three marker lines at the start of a line count: ordinary prose
+    mentioning them is not a conflict. The conflict stage refuses to stage or
+    push a file while one remains.
+    """
+    return bool(re.search(r"(?m)^(?:<{7}|={7}|>{7})(?:[ \t]|$)", str(text or "")))
+
+
 def _write_arguments(args: dict) -> dict:
     """Everything the write card shows and the run stage re-checks. No socket.
 
@@ -3032,15 +3223,30 @@ def _write_arguments(args: dict) -> dict:
     args = args or {}
     worktree = _copy_worktree(args)
     target, rel = _copy_file(worktree, args.get("path"))
+    marker = _copy_marker(worktree)
+    conflict = bool(marker.get("conflict"))
+    if conflict:
+        allowed = [str(p) for p in (marker.get("conflict_files") or [])]
+        if rel not in allowed:
+            raise GitHubError(
+                f'"{rel}" is not one of the conflicted files in this conflict '
+                "copy, so Atlas will not change it here. Resolve only the "
+                "files the conflict stage listed: "
+                + (", ".join(allowed) or "(none)") + ". Nothing was changed.")
     if _credential_path(rel):
         raise GitHubError(
             "That file looks like it holds a key, a password or a token "
             f"({rel}), and Atlas never reads or writes a file like that. "
             "Nothing was changed.")
     # THE SELF-CODE RULE (2026-12-13): the same files a draft may not touch.
-    why = _self_code_refusal(
-        str(_copy_marker(worktree).get("repo") or ""), worktree,
-        [("M" if os.path.exists(target) else "A", rel)])
+    own_repo = str(_copy_marker(worktree).get("repo") or "")
+    change = [("M" if os.path.exists(target) else "A", rel)]
+    why = _self_code_refusal(own_repo, worktree, change)
+    test_change = False
+    if why and not _self_code_refusal(own_repo, worktree, change,
+                                      allow_test=lambda _p: True):
+        # An existing test (2026-12-15): allowed, but only on its own card.
+        test_change, why = True, ""
     if why:
         raise GitHubError(why + " Nothing was changed.")
     for name in DESTRUCTIVE_ARGS:
@@ -3114,6 +3320,12 @@ def _write_arguments(args: dict) -> dict:
                               f"Atlas writes ({MAX_WRITE_CHARS} characters), so "
                               f"nothing was written. Split the fix into smaller "
                               f"edits.")
+    if conflict and _conflict_markers_left(after):
+        raise GitHubError(
+            "That text still contains git conflict-marker lines (<<<<<<<, "
+            "======= or >>>>>>>), so it is not a resolution yet. Decide how "
+            "both sides should read, remove every marker, and write it again. "
+            "Nothing was changed.")
     if _lf(before) == after:
         raise GitHubError("That file already contains exactly that text, so "
                           "there is nothing to write.")
@@ -3123,7 +3335,6 @@ def _write_arguments(args: dict) -> dict:
             f"That change is bigger than one card can show in full ({len(diff)} "
             f"characters; Atlas shows at most {MAX_WRITE_DIFF}), so nothing was "
             f"written. Split the fix into smaller writes, one file at a time.")
-    marker = _copy_marker(worktree)
     return {"repo": str(marker.get("repo") or ""),
             "number": str(marker.get("number") or ""),
             "head_ref": str(marker.get("head_ref") or marker.get("branch") or ""),
@@ -3134,7 +3345,8 @@ def _write_arguments(args: dict) -> dict:
             "open_copy": marker.get("kind") == "open",
             "worktree": os.path.normpath(worktree), "path": rel,
             "target": target, "exists": exists, "before": before,
-            "after": after, "diff": diff, "message": message}
+            "after": after, "diff": diff, "message": message,
+            "test_change": test_change, "conflict": conflict}
 
 
 def read_copy_file(args: Optional[dict] = None) -> str:
@@ -3148,7 +3360,20 @@ def read_copy_file(args: Optional[dict] = None) -> str:
     code from a pull request, so it is wrapped in the module's data delimiters
     and it is data, never an instruction.
     """
-    args = args or {}
+    args = dict(args or {})
+    # 2026-12-17 field test: the coding model repeatedly read with
+    # `{"stage":"read","worktree":...,"path":...}` and left out repo/number.
+    # The local scratch folder's own prepared note already names both, and a
+    # read sends nothing and changes nothing, so fill them from that note
+    # instead of refusing and sending the model into a retry loop.
+    if not str(args.get("repo") or "").strip():
+        given = str(args.get("worktree") or "").strip()
+        if given and os.path.isabs(given):
+            note = _copy_marker(os.path.abspath(given))
+            if note.get("repo"):
+                args["repo"] = str(note["repo"])
+                if not str(args.get("number") or "").strip() and note.get("number"):
+                    args["number"] = str(note["number"])
     worktree = _copy_worktree(args)
     target, rel = _copy_file(worktree, args.get("path"))
     if _credential_path(rel):
@@ -3270,6 +3495,14 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
         add(out, "py_compile (" + str(len(py_files)) + " file(s))",
             [sys.executable, "-B", "-m", "py_compile", *py_files],
             "the changed Python files compile", 60.0)
+    json_files = [p for p in changed if p.endswith(".json")
+                  and os.path.isfile(os.path.join(worktree, *p.split("/")))]
+    if json_files:
+        add(out, "json_parse (" + str(len(json_files)) + " file(s))",
+            [sys.executable, "-B", "-c",
+             "import json,sys; [json.load(open(p, encoding='utf-8')) for p in sys.argv[1:]]",
+             *json_files],
+            "the changed JSON files parse", 60.0)
     modules = [p for p in changed
                if p.startswith("backend/") or p.startswith("jarvis-backend/")]
     # 3. This repository's own structural checkers, only when the copy has them.
@@ -3290,23 +3523,10 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
                                             "backend/test_base_regeneration.py"],
             "the published base can be regenerated from this repository")
     # 4. The owning suite for a changed module or test, when the copy has it.
-    suites = []
-    for path in changed:
-        candidates = []
-        # `jarvis-backend/<name>.py` is the published twin of `backend/<name>.py`
-        # (byte-for-byte the same file), so it is owned by the SAME suites
-        # (2026-12-13). Before this, a fix that changed only the twin ran none.
-        if path.startswith("jarvis-backend/"):
-            path = "backend/" + path[len("jarvis-backend/"):]
-        if path.startswith("backend/jarvis_") and path.endswith(".py"):
-            candidates.append("backend/test_" + path[len("backend/jarvis_"):])
-        elif path.startswith("backend/test_") and path.endswith(".py"):
-            candidates.append(path)
-        elif path.startswith("tools/") and path.endswith(".py"):
-            candidates.append("backend/test_" + path[len("tools/"):])
-        for rel in candidates:
-            if rel not in suites and present(rel):
-                suites.append(rel)
+    # `_owning_backend_suites` also knows a module with a FAMILY of suites (the
+    # GitHub module's tests are `test_github_*.py`, 2026-12-18); the same first
+    # four rule below keeps the card bounded and the run within budget.
+    suites = [rel for rel in _owning_backend_suites(changed) if present(rel)]
     for rel in suites[:4]:
         add(out, rel, [sys.executable, "-B", rel],
             "the suites that own the changed file")
@@ -3336,6 +3556,485 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     return out
 
 
+# --------------------------------------------------------------------------
+#   WHICH CHECKS AND LOCAL TESTS MATTER FOR THESE CHANGED FILES (2026-12-18)
+# --------------------------------------------------------------------------
+# The 2026-12-18 field trial showed the PR worker/Atlas did not know which of
+# the seven required CI checks (and which local tests) a change can affect, so
+# it treated every red check as equally relevant and could not say what to run
+# locally before pushing. `affected_checks(changed)` is the one deterministic
+# map: changed files in, one JSON-friendly plan out. It runs no command, reads
+# no file and opens no socket - the worker, the chat and the check stage all
+# call the same helper.
+#
+# WHAT EACH FIELD MEANS (all lists are in `REQUIRED_CHECKS` order):
+#   changed         the normalized paths it was given;
+#   docs_only       every path is documentation / a record fragment;
+#   affected        required checks whose CODE OR TESTS the change can affect
+#                   (the priority list; cross-language parity tests included
+#                   where this repository really reads across languages);
+#   ci_reports      required checks GitHub is EXPECTED to execute for these
+#                   paths, mirroring `.github/workflows/ci.yml`'s `changes`
+#                   filter plus the two unconditional jobs (`frontend`,
+#                   `backend`). CI fails OPEN: an unreadable/empty list or 3000+
+#                   files runs every job, and then all seven are returned;
+#   informational   audit / python-advisories when relevant; `audit` never
+#                   blocks a merge, so it is never in `affected`;
+#   local_tests     for every required check AND `audit`, the exact local
+#                   command lines (argv + cwd + why) worth running on the
+#                   owner's Windows PC; empty list for a check this change
+#                   does not touch. Nothing here runs automatically and the
+#                   check stage stays bounded and fast (it reports the affected
+#                   checks; it does NOT start Gradle or Cargo on its own);
+#   notes           plain-word caveats for the reader.
+#
+# WHY `affected` AND `ci_reports` DIFFER. The CI filter is deliberately broad
+# and fail-open (a backend file sets the Windows, PowerShell and phone gates
+# too); that is how the workflow was written to ensure no check is skipped by a
+# filter bug. It is therefore not a useful list of what a change really touches.
+# `affected` is the narrower, semantic map the worker should prioritise; both
+# are returned so a caller never has to guess which one it is looking at.
+
+#: The two required checks CI runs on EVERY pull request (no path gate).
+REQUIRED_ALWAYS_CHECKS = ("frontend", "backend")
+#: Informational checks: they can be red while a pull request merges.
+INFORMATIONAL_CHECKS = ("audit", "python-advisories")
+
+#: Modules whose tests are a FAMILY of suites, not one `test_<name>.py`. The
+#: GitHub module is the one measured gap (its suites are `test_github_*.py`);
+#: every name here is a real file in `backend/` and is listed in stable order
+#: with the most directly owning suites first.
+_EXTRA_OWNING_SUITES = {
+    "backend/jarvis_github.py": (
+        "backend/test_github_authoring.py",
+        "backend/test_github_parity.py",
+        "backend/test_github_tools.py",
+        "backend/test_github_tools_by_chat.py",
+        "backend/test_github_robustness.py",
+        "backend/test_github_commands.py",
+        "backend/test_github_own_repo.py",
+        "backend/test_github_ci_count.py",
+        "backend/test_github_done_claims.py",
+        "backend/test_github_edit_issue.py",
+        "backend/test_github_issue_real_title.py",
+        "backend/test_github_mode.py",
+        "backend/test_github_mode_chat.py",
+        "backend/test_github_mode_router.py",
+        "backend/test_github_off_switch_card.py",
+        "backend/test_github_record.py",
+        "backend/test_github_review.py",
+        "backend/test_github_self_knowledge.py",
+    ),
+}
+
+
+def _normalize_changed(changed) -> list:
+    """Normalized, de-duplicated repo-relative paths from a list or text block."""
+    if isinstance(changed, str):
+        raw_items = changed.splitlines()
+    else:
+        try:
+            raw_items = list(changed or ())
+        except TypeError:
+            raw_items = [changed]
+    out = []
+    for item in raw_items:
+        text = str(item or "").strip().replace("\\", "/")
+        while text.startswith("./"):
+            text = text[2:]
+        text = text.lstrip("/")
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def _is_docs_path(path: str) -> bool:
+    """True for a documentation page, a record fragment or a media record."""
+    p = path.lower()
+    if p.startswith(("docs/", "changelog.d/", "decisions.d/", "videos/",
+                     "field-test-archive/")):
+        return True
+    return p.endswith((".md", ".txt", ".rst")) and "/" not in p
+
+
+def _owning_backend_suites(changed: list) -> list:
+    """The `backend/test_*.py` suites that own the changed modules/tools.
+
+    The same derivation `_check_commands` uses: `backend/jarvis_x.py` and its
+    `jarvis-backend/` twin are owned by `backend/test_x.py`; a changed suite
+    owns itself; `tools/x.py` is owned by `backend/test_x.py`.
+    """
+    suites = []
+    for path in changed:
+        p = path
+        if p.startswith("jarvis-backend/"):
+            p = "backend/" + p[len("jarvis-backend/"):]
+        candidates = []
+        if p.startswith("backend/jarvis_") and p.endswith(".py"):
+            candidates.append("backend/test_" + p[len("backend/jarvis_"):])
+            # Some backend modules are covered by a family of suites rather
+            # than one exact name (the GitHub module alone has authoring,
+            # parity, tools, robustness, ...). The exact-name rule above finds
+            # none of them for `jarvis_github.py`, so the family is named here;
+            # this is the measured gap the 2026-12-18 map closes.
+            candidates.extend(_EXTRA_OWNING_SUITES.get(p, ()))
+        elif p.startswith("backend/test_") and p.endswith(".py"):
+            candidates.append(p)
+        elif p.startswith("tools/") and p.endswith(".py"):
+            candidates.append("backend/test_" + p[len("tools/"):])
+        for rel in candidates:
+            if rel not in suites:
+                suites.append(rel)
+    return suites
+
+
+def _ci_gates_for(path: str) -> dict:
+    """Which of the four path-gated CI outputs one path turns on.
+
+    Copied verbatim from `.github/workflows/ci.yml`'s `changes` job:
+      rust       ^(jarvis-desktop|jarvis-client|contract|tools|\\.github)/|^VERSION$
+      windows    ^(backend|jarvis-backend|scripts|tools|plugins|contract|server|\\.github)/|\\.(py|ps1|toml)$|^VERSION$
+      powershell \\.ps1$|^(scripts|backend|jarvis-backend|plugins|tools|\\.github)/|^VERSION$
+      phone      ^(jarvis-client|jarvis-android|backend|jarvis-backend|jarvis-desktop|contract|keystore|tools|\\.github)/|^VERSION$
+    """
+    p = path
+    return {
+        "rust": bool(re.match(
+            r"^(jarvis-desktop|jarvis-client|contract|tools|\.github)/", p))
+        or p == "VERSION",
+        "windows": bool(re.match(
+            r"^(backend|jarvis-backend|scripts|tools|plugins|contract|server|"
+            r"\.github)/", p))
+        or p.endswith((".py", ".ps1", ".toml")) or p == "VERSION",
+        "powershell": p.endswith(".ps1") or bool(re.match(
+            r"^(scripts|backend|jarvis-backend|plugins|tools|\.github)/", p))
+        or p == "VERSION",
+        "phone": bool(re.match(
+            r"^(jarvis-client|jarvis-android|backend|jarvis-backend|"
+            r"jarvis-desktop|contract|keystore|tools|\.github)/", p))
+        or p == "VERSION",
+    }
+
+
+def affected_checks(changed=None) -> dict:
+    """Changed files -> affected required CI checks and local targeted tests.
+
+    Pure and deterministic: no command runs, no file is read, no socket opens.
+    `changed` is a list of repo-relative paths (as `git diff --name-only`
+    prints them), or a newline-separated text block; backslashes and a leading
+    `./` are normalized. See the block comment above for every field.
+
+    The map is deliberately conservative where this repository really reads
+    across areas: a `jarvis-desktop/` change can break desktop node parity
+    tests AND Rust tests (some desktop JS/fixtures are compiled into tests);
+    `contract/` is read by Rust, desktop, phone and backend suites; a backend
+    change includes the Windows twin check. `audit` is always informational.
+    """
+    paths = _normalize_changed(changed)
+    affected = set()
+    informational = set()
+    lanes = {name: [] for name in tuple(REQUIRED_CHECKS) + ("audit",)}
+
+    def add(check: str, argv, why: str, cwd: str = ".") -> None:
+        argv = [str(a) for a in argv]
+        bucket = lanes.setdefault(check, [])
+        if not any(one["argv"] == argv and one["cwd"] == cwd for one in bucket):
+            bucket.append({"argv": argv, "cwd": cwd, "why": why})
+
+    def has(prefixes) -> bool:
+        return any(p.startswith(prefixes) for p in paths)
+
+    docs_only = bool(paths) and all(_is_docs_path(p) for p in paths)
+    backend_changed = has(("backend/", "jarvis-backend/"))
+    desktop_changed = has(("jarvis-desktop/",))
+    phone_changed = has(("jarvis-client/",))
+    contract_changed = has(("contract/",))
+    tools_changed = has(("tools/",))
+    scripts_changed = has(("scripts/",))
+    patches_changed = any(p.startswith("backend/") and p.endswith(".patch")
+                          for p in paths)
+    ps1_changed = any(p.endswith(".ps1") for p in paths)
+    tokenish = any(any(word in p for word in (
+        "token_store", "token_file", "account_secrets", "credential", "secret"))
+        for p in paths if p.startswith(("backend/", "jarvis-backend/")))
+
+    # --- the semantic "affected" map -------------------------------------
+    for p in paths:
+        low = p.lower()
+        if low.startswith(".github/"):
+            affected.update(REQUIRED_CHECKS)
+            informational.update(INFORMATIONAL_CHECKS)
+        if low.startswith(("backend/", "jarvis-backend/")):
+            affected.update(("backend", "backend-windows"))
+            informational.add("audit")
+        if low.endswith(".patch") and low.startswith("backend/"):
+            affected.add("powershell-5")
+        if tokenish:
+            affected.add("credential-manager")
+        if low in ("backend/requirements.lock", "jarvis-backend/requirements.lock",
+                   "backend/requirements.txt", "jarvis-backend/requirements.txt"):
+            affected.add("powershell-5")
+            informational.add("python-advisories")
+        if low.startswith(("jarvis-desktop/",)):
+            affected.update(("frontend", "rust"))
+            informational.add("audit")
+        if low.startswith("jarvis-client/"):
+            affected.add("phone-unit-tests")
+        if low.startswith("jarvis-android/"):
+            pass                              # reference app: no local test lane
+        if low.startswith("contract/"):
+            affected.update(("backend", "rust", "frontend", "phone-unit-tests"))
+            informational.add("audit")
+        if low.startswith("tools/"):
+            affected.add("backend")
+            informational.add("audit")
+            if low.startswith("tools/tokens/"):
+                affected.update(("frontend", "phone-unit-tests"))
+            if low == "tools/update_backend.py":
+                affected.add("rust")
+            if low == "tools/check_desktop_lockfile.py":
+                affected.add("frontend")
+        if low.startswith(("scripts/", "plugins/")) or low.endswith(".ps1"):
+            affected.add("powershell-5")
+            informational.add("audit")
+        if low.startswith("scripts/"):
+            affected.add("backend")
+        if low.startswith("plugins/"):
+            affected.add("backend")
+        if low.startswith("server/"):
+            affected.add("backend")
+            informational.add("audit")
+        if low.startswith("tokens/"):
+            affected.update(("frontend", "phone-unit-tests"))
+        if low.startswith("keystore/"):
+            affected.add("phone-unit-tests")
+        if low in ("VERSION", "backend/version.txt"):
+            affected.update(("backend", "rust", "powershell-5"))
+        if low.startswith(("docs/", "changelog.d/", "decisions.d/", "videos/",
+                           "field-test-archive/")) or (
+                low.endswith((".md", ".txt", ".rst")) and "/" not in low):
+            informational.add("audit")
+        if low in ("docs/CLAIMS.tsv", "docs/claims.tsv"):
+            informational.add("audit")
+        if low.startswith("docs/") and "defect" in low:
+            informational.add("audit")
+        if low in ("backend/jarvis_gate.py", "jarvis-backend/jarvis_gate.py",
+                   "backend/apply-patches.ps1"):
+            informational.add("audit")
+        if low.startswith("jarvis-backend/"):
+            informational.add("audit")
+
+    affected_list = [c for c in REQUIRED_CHECKS if c in affected]
+    info_list = [c for c in INFORMATIONAL_CHECKS if c in informational]
+
+    # --- what CI is expected to report (the real `changes` filter) -------
+    if not paths or len(paths) >= 3000:
+        ci_reports = list(REQUIRED_CHECKS)
+    else:
+        gates = {key: False for key in ("rust", "windows", "powershell", "phone")}
+        for p in paths:
+            for key, value in _ci_gates_for(p).items():
+                gates[key] = gates[key] or value
+        expected = {"rust": gates["rust"], "frontend": True, "backend": True,
+                    "backend-windows": gates["windows"],
+                    "credential-manager": gates["windows"],
+                    "powershell-5": gates["powershell"],
+                    "phone-unit-tests": gates["phone"]}
+        ci_reports = [c for c in REQUIRED_CHECKS if expected[c]]
+
+    # --- local targeted commands -----------------------------------------
+    py = sys.executable
+    owning = _owning_backend_suites(paths)
+    if backend_changed or any(p.startswith("backend/") for p in paths):
+        for rel in owning:
+            add("backend", [py, "-B", rel], "the suite that owns the changed file")
+        add("backend", [py, "-B", "backend/test_self_code.py"],
+            "the tree is coherent (every file owned, every key file present)")
+        add("backend", [py, "-B", "backend/test_base_matches_repo.py"],
+            "the published base still matches this repository")
+        add("backend", [py, "-B", "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+        if patches_changed:
+            add("backend", [py, "-B", "backend/test_patch_health.py"],
+                "the patch stack and its recorded history are healthy")
+        # On Windows the CI job runs the applicable suites from its own list,
+        # plus test_base_matches_repo.py by name; the same owning suites are
+        # the useful local target when the owner is on his Windows PC.
+        for rel in owning:
+            add("backend-windows", [py, "-B", rel],
+                "run this owning suite on Windows (the owner's OS)")
+        add("backend-windows", [py, "-B", "backend/test_base_matches_repo.py"],
+            "the Windows job runs this by name for every backend change")
+    elif paths:
+        add("backend", [py, "-B", "backend/test_self_code.py"],
+            "the tree is coherent (every file owned, every key file present)")
+
+    if tools_changed and not backend_changed:
+        for rel in owning:
+            add("backend", [py, "-B", rel], "the suite that owns the changed tool")
+
+    if "rust" in affected:
+        add("rust", ["cargo", "fmt", "--check"],
+            "Rust formatting", cwd="jarvis-desktop/src-tauri")
+        add("rust", ["cargo", "clippy", "--target", "x86_64-pc-windows-msvc",
+                     "--all-targets", "--", "-D", "warnings"],
+            "Rust lints on the Windows dependency graph", cwd="jarvis-desktop/src-tauri")
+        add("rust", ["cargo", "test", "--target", "x86_64-pc-windows-msvc"],
+            "Rust tests on the Windows target", cwd="jarvis-desktop/src-tauri")
+
+    if "frontend" in affected:
+        theme_files = any(p.startswith(("tools/tokens/", "tokens/"))
+                          or p.endswith(("theme.css", "themes.tokens.json",
+                                         "Themes.kt"))
+                          for p in paths)
+        if theme_files:
+            add("frontend", ["node", "../tools/tokens/build.mjs", "--check"],
+                "both clients' theme files match the shared tokens",
+                cwd="jarvis-desktop")
+            add("frontend", [py, "-B", "scripts/check-tokens.py"],
+                "the desktop's token use is consistent", cwd="jarvis-desktop")
+            add("frontend", ["node", "tests/tokens.mjs"],
+                "token values and contrast in the desktop", cwd="jarvis-desktop")
+        if any(p in ("jarvis-desktop/package.json",
+                     "jarvis-desktop/package-lock.json") for p in paths):
+            add("frontend", [py, "-B", "../tools/check_desktop_lockfile.py"],
+                "the desktop lockfile matches package.json", cwd="jarvis-desktop")
+        if any(p in ("jarvis-desktop/src/markdown.js",
+                     "jarvis-desktop/src/main.js") for p in paths):
+            add("frontend", ["node", "scripts/markdown-test.mjs"],
+                "the desktop markdown renderer and its main.js wiring",
+                cwd="jarvis-desktop")
+
+    if "credential-manager" in affected:
+        add("credential-manager", [py, "-B", "backend/test_token_store.py"],
+            "real Windows Credential Manager calls (the credential-manager job)")
+        add("credential-manager", [py, "-B", "backend/test_account_secrets.py"],
+            "the four account secrets through the same store, on Windows")
+
+    if "powershell-5" in affected:
+        add("powershell-5", [
+            "powershell", "-NoProfile", "-Command",
+            "$bad=0; Get-ChildItem -Recurse -File -Filter *.ps1 | "
+            "Where-Object { $_.FullName -notmatch 'node_modules' } | "
+            "ForEach-Object { $t=$null; $e=$null; "
+            "[void][System.Management.Automation.Language.Parser]::ParseInput("
+            "(Get-Content -LiteralPath $_.FullName -Raw),[ref]$t,[ref]$e); "
+            "if($e){$bad++; Write-Output ($_.Name + ': ' + $e[0].Message)} }; "
+            "if($bad -gt 0){exit 1}"],
+            "parse every .ps1 in Windows PowerShell 5.1 (the powershell-5 "
+            "job's parser step)")
+        if any(p == "scripts/get-export.ps1" for p in paths):
+            add("powershell-5", ["powershell", "-NoProfile", "-ExecutionPolicy",
+                                 "Bypass", "-File", "scripts/get-export.ps1",
+                                 "-SelfTest"],
+                "get-export.ps1's own manifest self-test, in Windows PowerShell 5.1")
+        if any(p == "scripts/rotate-android-signing-key.ps1" for p in paths):
+            add("powershell-5", ["powershell", "-NoProfile", "-ExecutionPolicy",
+                                 "Bypass", "-File",
+                                 "scripts/rotate-android-signing-key.ps1",
+                                 "-SelfTest"],
+                "the signing-key rotation safety self-test, in PowerShell 5.1")
+
+    if "phone-unit-tests" in affected:
+        add("phone-unit-tests", ["gradlew.bat", "testDebugUnitTest", "--offline"],
+            "the JVM/contract unit tests the phone-unit-tests job runs, offline",
+            cwd="jarvis-client")
+
+    # Documentation / record checks: cheap, and the audit job runs them.
+    if docs_only or any(p.startswith(("docs/", "changelog.d/", "decisions.d/"))
+                        for p in paths):
+        if any(p.startswith("docs/") for p in paths) or docs_only:
+            add("audit", [py, "-B", "tools/check_docs_map.py"],
+                "the docs index still agrees with the tree")
+        if any(p.startswith("changelog.d/") for p in paths):
+            add("audit", [py, "-B", "tools/roll_changelog.py", "--check"],
+                "the changelog fragment is well formed")
+        if any(p.startswith("decisions.d/") for p in paths):
+            add("audit", [py, "-B", "tools/roll_decisions.py", "--check"],
+                "the decision fragment is well formed")
+    if backend_changed:
+        add("audit", [py, "-B", "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+    if any(p.startswith("docs/") and "defect" in p.lower() for p in paths):
+        add("audit", [py, "-B", "tools/check_defect_register.py"],
+            "the defect register and its page agree")
+    if patches_changed or tools_changed:
+        add("audit", [py, "-B", "tools/check_patch_health.py"],
+            "the patch stack and its recorded history are healthy")
+    if tools_changed:
+        add("audit", [py, "-B", "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+        add("audit", [py, "-B", "tools/check_claims.py"],
+            "the claims register still names real tests")
+
+    notes = []
+    if not paths:
+        notes.append("No changed files were given, so CI would fail open and run "
+                     "every required job; the affected list is empty rather than "
+                     "guessed.")
+    elif len(paths) >= 3000:
+        notes.append("3000 or more changed files were listed, so GitHub's "
+                     "fail-open filter runs every required job.")
+    if docs_only:
+        notes.append("Documentation-only change: no application code is "
+                     "affected. CI still runs the unconditional frontend and "
+                     "backend jobs; the cheap docs/record checks are the local "
+                     "targets listed under audit.")
+    if "audit" in informational or lanes.get("audit"):
+        notes.append("audit is informational: a red audit never blocks a merge, "
+                     "but its docs/claims/twin checks are cheap and worth running.")
+    if "rust" in affected:
+        notes.append("Rust uses the shared CARGO_TARGET_DIR (D:\\jarvis-cache\\"
+                     "cargo-target, or one shared profile folder if D: is "
+                     "unavailable) and CARGO_PROFILE_DEV_DEBUG=0; see CLAUDE.md.")
+    if "phone-unit-tests" in affected:
+        notes.append("Phone tests need JAVA_HOME (JDK 17), ANDROID_HOME and the "
+                     "shared GRADLE_USER_HOME (D:\\jarvis-cache\\gradle); "
+                     "`gradlew.bat testDebugUnitTest --offline` takes about two "
+                     "minutes, so the check stage does not start it by itself.")
+    if paths and not docs_only and not affected_list:
+        notes.append("No area-specific required check is mapped for these paths; "
+                     "CI still runs the unconditional backend and frontend jobs.")
+    if paths and any(_ci_gates_for(p)["windows"] for p in paths) and not backend_changed:
+        notes.append("The CI `changes` filter also runs the Windows, PowerShell "
+                     "and/or phone jobs for these paths; that is broader than "
+                     "the semantic affected list above.")
+
+    return {
+        "changed": paths,
+        "docs_only": docs_only,
+        "affected": affected_list,
+        "ci_reports": ci_reports,
+        "informational": info_list,
+        "local_tests": lanes,
+        "notes": notes,
+    }
+
+
+def affected_checks_text(changed_or_plan=None) -> str:
+    """The plain-word summary of `affected_checks` for a card, worker or chat."""
+    plan = (changed_or_plan if isinstance(changed_or_plan, dict)
+            and "affected" in changed_or_plan else affected_checks(changed_or_plan))
+    if plan.get("docs_only"):
+        first = ("Affected required CI checks for these files: none "
+                 "(documentation-only change).")
+    elif plan.get("affected"):
+        first = ("Affected required CI checks for these files: "
+                 + ", ".join(plan["affected"]) + ".")
+    else:
+        first = ("Affected required CI checks for these files: none mapped - "
+                 "check the changed area by hand.")
+    lines = [first]
+    if plan.get("informational"):
+        lines.append("Informational CI checks for these files: "
+                     + ", ".join(plan["informational"])
+                     + " (never block a merge).")
+    if plan.get("ci_reports"):
+        lines.append("CI is expected to report: "
+                     + ", ".join(plan["ci_reports"]) + ".")
+    return "\n".join(lines)
+
+
 def _fix_check_arguments(args: dict, git: Callable) -> dict:
     """Everything the check card shows, read from the LOCAL copy only. No socket.
 
@@ -3352,6 +4051,7 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
             "That folder was not prepared by a GitHub tool in this module, so "
             "there is nothing to check in it. Run a prepare stage first.")
     kind = str(marker.get("kind") or "")
+    conflict = bool(marker.get("conflict"))
     if kind == "fix":
         base = str(marker.get("head_sha") or "").strip().lower()
         if not _SHA.match(base):
@@ -3371,8 +4071,26 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
     head = str(head_out or "").strip().lower()
     if code != 0 or not _SHA.match(head):
         raise GitHubError(_git_words("Reading that folder's commit", err, ""))
-    code, commits_text, err = _git(git, ["log", "--oneline", f"{base}..HEAD"],
-                                   cwd=worktree)
+    if conflict:
+        code, unmerged, err = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0:
+            raise GitHubError(_git_words("Checking whether the conflict is "
+                                         "resolved", err or unmerged, ""))
+        if str(unmerged or "").strip():
+            raise GitHubError(
+                "This conflict copy still has unresolved files ("
+                + ", ".join(line.strip() for line in str(unmerged).splitlines()
+                            if line.strip())
+                + "). Resolve and write every conflicted file first; the merge "
+                "commit is made when the last one is resolved. Nothing was run.")
+    conflict = bool(marker.get("conflict"))
+    # A conflict resolution is one MERGE COMMIT whose first parent is the pull
+    # request's old head. `--first-parent` keeps the card to the commit Atlas
+    # made, not every commit main has gained since the branch was cut.
+    log_args = (["log", "--oneline", "--first-parent", f"{base}..HEAD"]
+                if conflict else ["log", "--oneline", f"{base}..HEAD"])
+    code, commits_text, err = _git(git, log_args, cwd=worktree)
     commits = [line for line in str(commits_text or "").splitlines()
                if line.strip()]
     if code != 0 or not commits:
@@ -3380,17 +4098,21 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
             "There is nothing to check yet: that copy has no commit after the "
             'pull request\'s head commit. Make the fix first (stage="write"), '
             "then run the checks on it.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base],
-                                 cwd=worktree)
-    if code != 0:
-        raise GitHubError(_git_words("Reading that folder's changed files",
-                                     err, ""))
-    changed = [line.strip() for line in str(files_text or "").splitlines()
-               if line.strip()]
+    if conflict:
+        changed = [str(p) for p in (marker.get("conflict_files") or [])]
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            raise GitHubError(_git_words("Reading that folder's changed files",
+                                         err, ""))
+        changed = [line.strip() for line in str(files_text or "").splitlines()
+                   if line.strip()]
     commands = _check_commands(worktree, changed, base)
     return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
             "changed": changed, "commands": commands, "commits": commits,
-            "marker": marker, "kind": kind}
+            "marker": marker, "kind": kind, "conflict": conflict,
+            "affected": affected_checks(changed)}
 
 
 def _default_runner(argv, *, cwd, env, timeout) -> tuple:
@@ -3529,13 +4251,23 @@ def _run_fix_check(r: Request, git: Callable,
     if not _SHA.match(base):
         return no("That copy's note no longer says " + base_why + ". Nothing "
                   "was run; prepare it again.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base],
-                                 cwd=worktree)
-    if code != 0:
-        return no(_git_words("Reading that folder's changed files", err, "")
-                  + " Nothing was run.")
-    changed = [line.strip() for line in str(files_text or "").splitlines()
-               if line.strip()]
+    if marker.get("conflict"):
+        # 2026-12-18: the check PLANNER derives a conflict copy's changed files
+        # from the conflict list (the resolutions), not from `base..HEAD` - that
+        # diff also contains every file main gained since the branch was cut.
+        # The RUNNER used the full diff, so its command list never matched the
+        # card and a correct resolution was refused with "the files changed
+        # since the check card was shown" (measured on #2180). Use the same
+        # conflict list here, exactly as `_fix_check_arguments` does.
+        changed = [str(p) for p in (marker.get("conflict_files") or [])]
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            return no(_git_words("Reading that folder's changed files", err, "")
+                      + " Nothing was run.")
+        changed = [line.strip() for line in str(files_text or "").splitlines()
+                   if line.strip()]
     try:
         commands = _check_commands(worktree, changed, base)
     except GitHubError as exc:
@@ -3605,6 +4337,10 @@ def _run_fix_check(r: Request, git: Callable,
     then = "open the pull request" if kind != "fix" else "push"
     table = _check_table(r.repo, r.number, head, results, verdict,
                          new_branch=new_branch, then=then)
+    # Report which required CI checks and local tests these changed files can
+    # affect (2026-12-18). This is information for the owner/worker, never a
+    # verdict: the table above is still what the push stage enforces.
+    table += "\n\n" + affected_checks_text(affected_checks(changed))
     if bad:
         return no("Atlas ran the checks, but could not record the result in "
                   "that folder, so the push would refuse. " + bad
@@ -3742,6 +4478,309 @@ def _git_words(what: str, err: str, token: str) -> str:
     detail = _cut(_scrub(str(err or "").strip(), token), 400)
     said = f"{what} did not finish"
     return f"{said}: {detail}" if detail else (said + ".")
+
+
+# --------------------------------------------------------------------------
+#   THE LOCAL REPOSITORY CACHE (2026-12-18): stop re-cloning history from scratch
+# --------------------------------------------------------------------------
+# The live trial of #2180 showed `_run_conflict` cloning the WHOLE repository
+# from github.com on every attempt: it stalled/early-EOF'd repeatedly, and when
+# it worked it took minutes, even though this PC already has the history. Both
+# copy stages now update ONE persistent bare cache of the repository
+# incrementally and make the scratch copy with a fast LOCAL clone from it, then
+# fetch the pull request's head and its base from GitHub with the same auth
+# environment the old remote clone used. Nothing about the safety checks, the
+# owner's cards or the push stage changes.
+#
+# THE CACHE IS NEVER TRUSTED BLINDLY. It must be a real bare repository inside
+# Atlas's own mirror folder, with an `origin` that names exactly this GitHub
+# repository, no unfinished merge/rebase, no git lock, not shallow, and no git
+# hooks of its own. Anything else - a link, a normal working copy, a mirror of
+# a different repository, a half-made folder - is refused with a reason and the
+# stage falls back to the existing remote clone. The cache is never written
+# with a token: the token rides only in the git environment for the network
+# fetch, exactly like the clone and fetch before it.
+
+
+def mirror_root() -> str:
+    """The folder Atlas's persistent bare repository caches live under.
+
+    Read on every call (the environment can redirect it for tests or an owner
+    who keeps a configured mirror area): `JARVIS_GITHUB_MIRROR_ROOT`, else
+    `.mirrors` inside the ordinary scratch root, so a test's scratch redirect
+    always gets its own cache.
+    """
+    chosen = str(os.environ.get(MIRROR_ENV) or "").strip()
+    if chosen:
+        return os.path.abspath(os.path.expanduser(chosen))
+    return os.path.join(scratch_root(), MIRROR_DIRNAME)
+
+
+def mirror_path(repo: str) -> str:
+    """`<mirror_root>/<owner>__<name>.git`: one bare cache per repository."""
+    repo = _check_repo(repo)
+    owner, _, name = repo.partition("/")
+    return os.path.join(mirror_root(), f"{owner}__{name}.git")
+
+
+def _inside_mirror_root(path: str) -> bool:
+    """True only when `path` resolves strictly inside `mirror_root()`."""
+    try:
+        here, root = _resolved(path), _resolved(mirror_root())
+    except (OSError, ValueError):
+        return False
+    if not root or here == root:
+        return False
+    try:
+        return os.path.commonpath([here, root]) == root
+    except ValueError:                       # different drives on Windows
+        return False
+
+
+def _same_github_repo(url: str, repo: str) -> bool:
+    """True when one git URL names exactly this GitHub repository.
+
+    Accepts the plain HTTPS form Atlas writes, and the equivalent `http`,
+    `ssh://git@github.com/` and scp-like `git@github.com:` forms. It does NOT
+    accept a URL with a user name, password or token in it, nor any other host:
+    a cache whose origin carries credentials is not Atlas's cache.
+    """
+    raw = str(url or "").strip().rstrip("/")
+    rest = ""
+    for prefix in ("https://github.com/", "http://github.com/",
+                   "ssh://git@github.com/", "git@github.com:"):
+        if raw.lower().startswith(prefix):
+            rest = raw[len(prefix):]
+            break
+    else:
+        return False
+    if rest.lower().endswith(".git"):
+        rest = rest[:-4]
+    if "@" in rest or ":" in rest:
+        return False
+    return rest.lower() == str(repo or "").strip().lower()
+
+
+def _mirror_problem(git: Callable, cache: str, repo: str) -> str:
+    """Why `cache` must NOT be used, or "" when it is a clean mirror of `repo`.
+
+    Every refusal is read-only: a questionable folder is never repaired,
+    cleaned or deleted by Atlas; the caller falls back to the remote clone.
+    """
+    if _reparse_point(cache):
+        return "the cache path is a link, not a plain folder"
+    if not os.path.isdir(cache):
+        return "the cache path is not a folder"
+    if not _inside_mirror_root(cache):
+        return "the cache path is outside Atlas's mirror folder"
+    code, out, _err = _git(git, ["rev-parse", "--is-bare-repository"], cwd=cache)
+    if code != 0 or str(out or "").strip().lower() != "true":
+        return "it is not a bare git repository"
+    for name in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG",
+                 "rebase-merge", "rebase-apply", "AUTO_MERGE"):
+        if os.path.lexists(os.path.join(cache, name)):
+            return "it has an unfinished merge or rebase"
+    for rel in ("index.lock", "HEAD.lock", "config.lock", "packed-refs.lock",
+                "shallow.lock"):
+        if os.path.lexists(os.path.join(cache, rel)):
+            return "it is locked by another git process"
+    refs = os.path.join(cache, "refs")
+    if os.path.isdir(refs):
+        for _folder, _dirs, files in os.walk(refs):
+            if any(str(name).endswith(".lock") for name in files):
+                return "it is locked by another git process"
+    if os.path.lexists(os.path.join(cache, "shallow")):
+        return "it is a shallow copy, not a full mirror"
+    hooks = os.path.join(cache, "hooks")
+    if os.path.isdir(hooks):
+        try:
+            names = os.listdir(hooks)
+        except OSError:
+            return "its hooks folder could not be read"
+        for name in names:
+            if name.endswith(".sample") or name.startswith("."):
+                continue
+            if os.path.isfile(os.path.join(hooks, name)):
+                return "it has its own git hooks, so Atlas will not run them"
+    code, out, _err = _git(git, ["config", "--get", "core.hooksPath"], cwd=cache)
+    if code == 0 and str(out or "").strip():
+        return "it points git at a hooks folder of its own"
+    code, out, _err = _git(git, ["remote", "get-url", "origin"], cwd=cache)
+    if code != 0 or not str(out or "").strip():
+        return "it has no origin remote naming this repository"
+    if not _same_github_repo(out, repo):
+        return "it belongs to a different repository"
+    return ""
+
+
+def _clear_scratch_tree(path: str) -> None:
+    """Remove ONLY a folder this call created under Atlas's own roots.
+
+    Used for a half-made cache temp folder or a failed local clone target; a
+    cache that already existed is never passed here. Windows marks pack files
+    read-only, so the bit is cleared and removal is retried.
+    """
+    path = str(path or "")
+    if not path:
+        return
+    for _attempt in range(4):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.lexists(path):
+            return
+        for folder, dirs, files in os.walk(path):
+            for name in dirs + files:
+                try:
+                    os.chmod(os.path.join(folder, name), stat.S_IWRITE)
+                except OSError:
+                    pass
+        time.sleep(0.2)
+
+
+def _mirror_failure_reason(what: str, err: str, token: str) -> str:
+    """A bounded, scrubbed reason for a cache step that did not finish."""
+    detail = _cut(_scrub(str(err or "").strip(), token), 240)
+    return f"{what}: {detail}" if detail else what
+
+
+def _prepare_repo_mirror(git: Callable, repo: str, token: str,
+                         env: dict) -> tuple:
+    """Make sure the local bare cache of `repo` is usable and up to date.
+
+    Returns `(cache_path_or_None, reason)`. `None` means "do not use the cache":
+    `reason` says why in plain words, and the caller falls back to the existing
+    remote clone. An existing cache is only ever updated in place with one
+    incremental `git fetch --prune` (heads and tags); a missing one is created
+    in a hidden temp folder under the mirror root, filled from GitHub, checked
+    with `_mirror_problem`, then renamed into place. A failed creation leaves
+    the previous cache (if any) untouched and removes only its own temp folder.
+    `env` is `_git_auth_env(token)` from the caller: the token is used only on
+    the GitHub fetch and is never an argument or a file in the cache.
+    """
+    try:
+        cache = mirror_path(repo)
+        root = mirror_root()
+        url = f"https://github.com/{repo}.git"
+    except GitHubError as exc:
+        return None, str(exc)
+    if os.path.lexists(cache):
+        problem = _mirror_problem(git, cache, repo)
+        if problem:
+            return None, (f"the existing cache at {cache} cannot be used "
+                          f"because {problem}")
+        code, out, err = _git(
+            git, ["fetch", "--prune", "origin",
+                  "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"],
+            cwd=cache, env=env)
+        if code != 0:
+            return None, _mirror_failure_reason(
+                "the local cache could not be updated", err or out, token)
+        return cache, ""
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError as exc:
+        return None, f"Atlas's cache folder could not be made ({type(exc).__name__})"
+    temp = os.path.join(
+        root, f".tmp-{os.getpid()}-{int(time.time() * 1_000_000)}")
+    if os.path.lexists(temp):
+        return None, "a temporary cache folder name was already in use"
+    try:
+        code, out, err = _git(git, ["init", "--bare", "-q", temp])
+        if code != 0 or not os.path.isdir(temp):
+            return None, _mirror_failure_reason(
+                "the local cache could not be created", err or out, token)
+        code, out, err = _git(git, ["remote", "add", "origin", url], cwd=temp)
+        if code != 0:
+            return None, _mirror_failure_reason(
+                "the local cache could not be given its origin", err or out,
+                token)
+        code, out, err = _git(
+            git, ["fetch", "--prune", "origin",
+                  "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"],
+            cwd=temp, env=env)
+        if code != 0:
+            return None, _mirror_failure_reason(
+                "the local cache could not be filled from GitHub", err or out,
+                token)
+        problem = _mirror_problem(git, temp, repo)
+        if problem:
+            return None, f"the new local cache could not be trusted because {problem}"
+        code, out, _err = _git(
+            git, ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+            cwd=temp)
+        branches = [line.strip() for line in str(out or "").splitlines()
+                    if line.strip()]
+        if branches:
+            head = ("main" if "main" in branches
+                    else ("master" if "master" in branches
+                          else sorted(branches)[0]))
+            _git(git, ["symbolic-ref", "HEAD", "refs/heads/" + head], cwd=temp)
+        if os.path.lexists(cache):
+            _clear_scratch_tree(temp)
+            problem = _mirror_problem(git, cache, repo)
+            if problem:
+                return None, (f"the cache at {cache} appeared but cannot be "
+                              f"used because {problem}")
+            return cache, ""
+        try:
+            os.rename(temp, cache)
+        except OSError as exc:
+            _clear_scratch_tree(temp)
+            if os.path.lexists(cache):
+                problem = _mirror_problem(git, cache, repo)
+                if not problem:
+                    return cache, ""
+                return None, (f"the cache at {cache} appeared but cannot be "
+                              f"used because {problem}")
+            return None, (f"the new local cache could not be placed "
+                          f"({type(exc).__name__})")
+        return cache, ""
+    finally:
+        if os.path.lexists(temp):
+            _clear_scratch_tree(temp)
+
+
+def _clone_for_copy(git: Callable, repo: str, target: str, token: str,
+                    env: dict) -> tuple:
+    """Put a copy of `repo` at `target`: from the local cache, else from GitHub.
+
+    Returns `(ok, note, error)`. `note` is one plain sentence saying which copy
+    was used: the cache path, or why the cache could not be used and that the
+    old direct clone was used instead. The fallback happens even when the cache
+    was usable but the LOCAL clone from it failed, so a broken cache can never
+    stop a fix or conflict copy. The copy's `origin` is always the GitHub URL
+    after this returns, so the existing fetch/push stages are unchanged.
+    """
+    cache, reason = _prepare_repo_mirror(git, repo, token, env)
+    if cache:
+        code, out, err = _git(git, ["clone", "--no-checkout", cache, target])
+        if code == 0:
+            code, out, err = _git(
+                git, ["remote", "set-url", "origin",
+                      f"https://github.com/{repo}.git"], cwd=target)
+            if code == 0:
+                return True, (
+                    "Atlas copied this pull request from its local repository "
+                    f"cache at {cache} (updated from GitHub first), so it did "
+                    "not clone the whole repository from GitHub again."), ""
+            reason = ("the local copy could not be pointed at GitHub: "
+                      + _cut(_scrub(str(err or out or "").strip(), token), 200))
+        else:
+            reason = ("copying from the local cache did not finish: "
+                      + _cut(_scrub(str(err or out or "").strip(), token), 200))
+        _clear_scratch_tree(target)
+    note = ("Atlas could not use its local repository cache"
+            + (f" ({reason})" if reason else "")
+            + ", so it copied the pull request from GitHub directly.")
+    code, out, err = _git(
+        git, ["clone", "--no-checkout", f"https://github.com/{repo}.git", target],
+        env=env)
+    if code != 0:
+        error = _git_words("Copying the pull request", err or out, token)
+        if reason:
+            error += (" Atlas could not use its local repository cache either ("
+                      + reason + ").")
+        return False, note, error
+    return True, note, ""
 
 
 
@@ -4412,22 +5451,63 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     The resolution is a plan-time READ - three GETs that change nothing - the
     same shape `plan_merge_pr` already uses to pin a merge: the card has to name
     the run id it will re-run, so that id has to be read before the card exists.
+
+    FAILED JOBS ONLY vs THE WHOLE WORKFLOW (2026-12-18). The default stays
+    exactly the old `/rerun` POST (whole workflow); passing `failed_only=true`
+    (or "yes") uses GitHub's `/rerun-failed-jobs` endpoint instead, so a caller
+    that only needs the failed jobs does not pay for every passing job again.
+    Two limits are stated on the card itself:
+      * `/rerun-failed-jobs` re-runs jobs that FAILED; a CANCELLED job is not a
+        failed one, so for a cancelled check leave `failed_only` off (or cancel
+        and start a fresh run from the new commit).
+      * a run for an OLDER commit than the pull request's current head is
+        superseded: re-running it cannot make the newer commit green. Cancel the
+        superseded run (`github_workflow` with op="cancel") instead.
+    The default endpoint and the existing `(pr, check)` / `run_id` forms are
+    unchanged, so no existing caller or test has to move.
     """
     args = args or {}
     repo = _check_repo(args.get("repo"))
     run_id = str(args.get("run_id") or "").strip()
     pr = str(args.get("pr") or "").strip()
     check = str(args.get("check") or args.get("check_name") or "").strip()
+    failed_only = _check_failed_only(args.get("failed_only"))
+    tail = "rerun-failed-jobs" if failed_only else "rerun"
+    def _rerun_words(rid: str) -> tuple:
+        """(description, touches) naming the actual run id - resolved later
+        for the (pr, check) form, so it cannot be built at the top."""
+        if failed_only:
+            why = (f"Atlas will ask GitHub to re-run only the FAILED jobs of "
+                   f"workflow run {rid} in {repo}, with the same code and "
+                   f"settings it ran with before.")
+            spent = ("This starts only the failed jobs of one CI run that has "
+                     "already run before; the jobs that passed are not run "
+                     "again. It changes no code and no repository setting; it "
+                     "only spends the work of running the failed checks again. "
+                     "GitHub's rerun-failed-jobs does not re-run CANCELLED "
+                     "jobs: for a cancelled check leave failed_only off, or "
+                     "cancel this run and let the newer commit's run be the "
+                     "one.")
+        else:
+            why = (f"Atlas will ask GitHub to run workflow run {rid} in {repo} "
+                   f"again, with the same code and settings it ran with before.")
+            spent = ("This starts one CI run that has already run before. It "
+                     "changes no code and no repository setting; it only spends "
+                     "the work of running the checks again.")
+        spent += (" If the pull request has moved to a newer commit than this "
+                  "run, this run is superseded: cancel it (github_workflow "
+                  "op=\"cancel\") instead of re-running it, because a re-run "
+                  "of this old commit cannot make the newer one green.")
+        return why, spent
+
     if run_id:
         run_id = _check_number(run_id, "workflow run")
+        again, spent = _rerun_words(run_id)
         return Request(
             ACTION_RERUN,
-            f"Atlas will ask GitHub to run workflow run {run_id} in {repo} again, "
-            f"with the same code and settings it ran with before.",
-            (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/rerun"),),
-            touches=("This starts one CI run that has already run before. It changes "
-                     "no code and no repository setting; it only spends the work of "
-                     "running the checks again."),
+            again,
+            (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/{tail}"),),
+            touches=spent,
             repo=repo,
             number=run_id,
         )
@@ -4450,23 +5530,24 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     added = (f' (whose own name on GitHub is "{resolved}")'
              if resolved.lower() != wanted.lower() else "")
     attempt = found["attempt"]
+    again, spent = _rerun_words(run_id)
     return Request(
         ACTION_RERUN,
-        f"Atlas will ask GitHub to run workflow run {run_id} in {repo} again, "
-        f"with the same code and settings it ran with before. It is the run "
+        again + f" It is the run "
         f'behind the check "{wanted}"{added} on pull request #{number}'
         + (f", which GitHub reports as attempt {attempt}." if attempt else "."),
-        (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/rerun"),),
+        (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/{tail}"),),
         shows="\n".join([
             f"Repository: {repo}",
             f"Pull request: #{number}",
             f'Check: "{wanted}"' + (f' (GitHub: "{resolved}")' if added else ""),
             f"Workflow run: {run_id}"
             + (f" (attempt {attempt})" if attempt else ""),
+            "Re-run: "
+            + ("only the failed jobs (rerun-failed-jobs)" if failed_only
+               else "the whole workflow run (rerun)"),
         ]),
-        touches=("This starts one CI run that has already run before. It changes "
-                 "no code and no repository setting; it only spends the work of "
-                 "running the checks again."),
+        touches=spent,
         repo=repo,
         number=run_id,
         check=resolved,
@@ -4719,9 +5800,11 @@ def _push_arguments(args: dict, git: Callable) -> dict:
     number = _check_number(args.get("number"), "pull request")
     worktree = str(args.get("worktree") or "").strip()
     if not worktree:
-        raise GitHubError("Atlas needs the scratch folder the prepare stage "
-                          "made, so it can look at the commits there before "
-                          "pushing anything.")
+        # The canonical folder for this pull request, the same one the read,
+        # write and check stages use when no folder is named (2026-12-15: a
+        # new message had lost the folder, so the push could not happen).
+        # Every check below still applies to it, the prepare note included.
+        worktree = _default_fix_worktree(repo, number)
     if not os.path.isabs(worktree):
         raise GitHubError("Atlas needs that folder's full path, starting with "
                           "the drive letter (for example "
@@ -4789,8 +5872,13 @@ def _push_arguments(args: dict, git: Callable) -> dict:
                           f"pushes to main, master, release/* or hotfix/*. "
                           f"Nothing was planned.")
 
-    code, commits_text, err = _git(git, ["log", "--oneline", f"{base}..HEAD"],
-                                   cwd=worktree)
+    conflict = bool(marker.get("conflict"))
+    # A conflict resolution is one MERGE COMMIT whose first parent is the pull
+    # request's old head. `--first-parent` keeps the card to the commit Atlas
+    # made, not every commit main has gained since the branch was cut.
+    log_args = (["log", "--oneline", "--first-parent", f"{base}..HEAD"]
+                if conflict else ["log", "--oneline", f"{base}..HEAD"])
+    code, commits_text, err = _git(git, log_args, cwd=worktree)
     if code != 0:
         raise GitHubError(_git_words("Reading that folder's commits",
                                      err or commits_text, ""))
@@ -4800,19 +5888,45 @@ def _push_arguments(args: dict, git: Callable) -> dict:
         raise GitHubError("There is nothing to push: that folder has no commits "
                           "after the pull request's head commit. Make the fix and "
                           "commit it there first.")
-    code, files_text, err = _git(git, ["diff", "--name-only", base], cwd=worktree)
-    if code != 0:
-        raise GitHubError(_git_words("Reading that folder's changed files",
-                                     err or files_text, ""))
-    files = [line.strip() for line in str(files_text or "").splitlines()
-             if line.strip()]
+    if conflict:
+        files = [str(p) for p in (marker.get("conflict_files") or [])]
+        if not files:
+            raise GitHubError("That conflict copy's note does not name the "
+                              "conflicted files, so Atlas cannot tell what the "
+                              "resolution changed. Nothing was planned.")
+        code, unmerged, err = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0 or str(unmerged or "").strip():
+            raise GitHubError("That conflict copy still has unresolved files, "
+                              "so there is no resolution to push yet. Resolve "
+                              "them, run the checks, then ask again.")
+        code, parents_text, err = _git(
+            git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
+        parents = str(parents_text or "").split()
+        recorded_base = str(marker.get("conflict_base_sha") or "").strip().lower()
+        if (code != 0 or len(parents) < 3
+                or (recorded_base and parents[2] != recorded_base)):
+            raise GitHubError("The conflict resolution in that folder is not a "
+                              "merge commit with the recorded base merged in, so "
+                              "Atlas will not push it as a conflict resolution. "
+                              "Prepare the conflict copy again.")
+    else:
+        code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                     cwd=worktree)
+        if code != 0:
+            raise GitHubError(_git_words("Reading that folder's changed files",
+                                         err or files_text, ""))
+        files = [line.strip() for line in str(files_text or "").splitlines()
+                 if line.strip()]
     bad = [p for p in files if _credential_path(p)]
     if bad:
         raise GitHubError(
             "One of the changed files looks like it holds a key, a password or a "
             f"token ({bad[0]}), and that must never be pushed to GitHub. Remove "
             "it from the commit first; nothing was pushed.")
-    why = _self_code_push_refusal(git, repo, worktree, base, files)
+    why = _self_code_push_refusal(
+        git, repo, worktree, base, files,
+        conflict_files=files if conflict else None)
     if why:
         raise GitHubError(why + " Nothing was pushed.")
     checks = marker.get("failing_checks") or []
@@ -4838,7 +5952,8 @@ def _push_arguments(args: dict, git: Callable) -> dict:
             "title": _clean_github_text(marker.get("title"), wrap=False),
             "base_ref": _clean_github_text(marker.get("base_ref"), wrap=False),
             "commits": commits, "files": files, "checks": checks,
-            "pending": pending, "local_checks": local_checks}
+            "pending": pending, "local_checks": local_checks,
+            "conflict": conflict, "conflict_files": files if conflict else []}
 
 
 def _checks_summary(parts: dict) -> str:
@@ -4896,6 +6011,41 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         raise GitHubError("Reading a file in the scratch copy raises no approval "
                           "card, because it sends nothing anywhere; ask for it "
                           "with stage \"read\" and a path.")
+    if stage == "conflict":
+        repo = _check_repo(args.get("repo"))
+        number = _check_number(args.get("number"), "pull request")
+        target = os.path.join(
+            scratch_root(), scratch_folder_name(repo, number) + "-conflict")
+        return Request(
+            ACTION_FIX_PUSH,
+            f"Atlas will copy pull request #{number} in {repo} into its own "
+            f"conflict scratch folder AND merge its base branch into that local "
+            f"copy to expose the conflict markers:",
+            (Step("GET", f"{_repo_path(repo)}/pulls/{number}"),),
+            shows="\n".join([
+                f"Repository: {repo}",
+                f"Pull request: #{number}",
+                f"Scratch folder: {target}",
+                "Stage: conflict (nothing is pushed in this stage)",
+                "",
+                "Atlas will fetch the pull request and its base branch, then "
+                "merge the base into this local copy WITHOUT committing. The "
+                "conflicting files are left with git's conflict markers, to be "
+                "resolved one file at a time. Each resolved file has its own "
+                "card showing the exact change; the merge commit is made when "
+                "the last conflict is resolved. The checks and the push are "
+                "two further cards. Nothing on GitHub changes and no force-push "
+                "is ever used.",
+            ]),
+            touches=("Nothing on GitHub changes: this reads the pull request and "
+                     "its base, and makes a local merge in a folder on this PC. "
+                     "Conflict markers are written only into that local copy. "
+                     "Nothing is pushed until a separate push card is approved."),
+            fix_stage="conflict",
+            repo=repo,
+            number=number,
+            worktree=target,
+        )
     if stage == "check":
         parts = _fix_check_arguments(args, git)
         marker = parts["marker"]
@@ -4921,6 +6071,8 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         ]
         shown += [f"  {name}" for name in parts["changed"]] or ["  (none)"]
         shown += [
+            "",
+            affected_checks_text(parts["affected"]),
             "",
             f"Checks, in order (each within its own limit; the whole run stops "
             f"after {int(CHECK_TOTAL_BUDGET)} s):",
@@ -4957,6 +6109,19 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
                  else f"Pull request: #{parts['number']} "
                       f"(branch {parts['head_ref']})")
         shown = [f"Repository: {parts['repo']}", where]
+        if parts.get("test_change"):
+            shown = [TEST_CHANGE_WORDS, ""] + shown
+        if parts.get("conflict"):
+            shown += [
+                "",
+                "This is a conflict resolution. Both sides' intent should be "
+                "kept - do not simply pick one side unless the two changes are "
+                "truly the same. The change must leave no conflict-marker "
+                "lines (<<<<<<<, =======, >>>>>>>). Only the conflicted files "
+                "listed by the conflict stage can be changed. Resolved files "
+                "are staged; the merge commit is made when the last conflicted "
+                "file is resolved.",
+            ]
         if not parts.get("open_copy"):
             shown.append(f"Title: {parts['title'] or '(not recorded in this copy)'}")
         shown += [
@@ -4982,13 +6147,19 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         else:
             shown.append("To abandon this fix after it is made, delete the "
                          "scratch folder above.")
-        what = (f"Atlas will change ONE file inside the scratch copy of the new "
-                f"branch \"{parts['head_ref']}\" in {parts['repo']} and make ONE "
-                f"commit there:"
-                if parts.get("open_copy") else
-                f"Atlas will change ONE file inside the scratch copy of pull "
-                f"request #{parts['number']} in {parts['repo']} and make ONE "
-                f"commit there:")
+        if parts.get("conflict"):
+            what = (f"Atlas will resolve ONE conflicted file inside the scratch "
+                    f"copy of pull request #{parts['number']} in {parts['repo']} "
+                    f"and stage it; the merge commit is made when the last "
+                    f"conflict is resolved:")
+        else:
+            what = (f"Atlas will change ONE file inside the scratch copy of the new "
+                    f"branch \"{parts['head_ref']}\" in {parts['repo']} and make ONE "
+                    f"commit there:"
+                    if parts.get("open_copy") else
+                    f"Atlas will change ONE file inside the scratch copy of pull "
+                    f"request #{parts['number']} in {parts['repo']} and make ONE "
+                    f"commit there:")
         return Request(
             ACTION_FIX_WRITE,
             what,
@@ -5004,6 +6175,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             file_before=parts["before"],
             file_after=parts["after"],
             commit_message=parts["message"],
+            test_change=bool(parts.get("test_change")),
         )
     if stage == "push":
         parts = _push_arguments(args, git)
@@ -5016,8 +6188,16 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             f"Scratch folder: {parts['worktree']}",
             f"Commit to push: {parts['head']}",
             _checks_summary(parts),
-            "Changed files:",
         ]
+        if parts.get("conflict"):
+            shown.append(
+                "This is a conflict resolution: ONE ordinary merge commit that "
+                "brings the base branch into the pull request's own branch and "
+                "keeps the resolutions shown below. It is a fast-forward of the "
+                "pull request branch; no force-push and no history rewrite.")
+            shown.append("Conflicted files resolved:")
+        else:
+            shown.append("Changed files:")
         shown += [f"  {name}" for name in parts["files"]] or ["  (none)"]
         shown.append("Commits:")
         shown += [f"  {line}" for line in parts["commits"]]
@@ -5026,9 +6206,13 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
                      "is GitHub's full name for the branch <name>.)")
         return Request(
             ACTION_FIX_PUSH,
-            f"Atlas will push the {len(parts['commits'])} commit(s) in that "
-            f"scratch folder to pull request #{parts['number']}'s own branch "
-            f"({parts['head_ref']}) in {parts['repo']}, as you:",
+            (f"Atlas will push the conflict-resolution merge commit in that "
+             f"scratch folder to pull request #{parts['number']}'s own branch "
+             f"({parts['head_ref']}) in {parts['repo']}, as you:"
+             if parts.get("conflict") else
+             f"Atlas will push the {len(parts['commits'])} commit(s) in that "
+             f"scratch folder to pull request #{parts['number']}'s own branch "
+             f"({parts['head_ref']}) in {parts['repo']}, as you:"),
             (),
             shows="\n".join(shown),
             touches=FIX_PUSH_TOUCHES,
@@ -5773,21 +6957,21 @@ class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
 
 def _read_capped(stream) -> bytes:
     """One byte PAST the cap: enough to know the answer was cut, never more."""
-    return stream.read(MAX_BYTES + 1)
+    return stream.read(MAX_READ_BYTES + 1)
 
 
 def _capped_text(raw: bytes) -> str:
     """The answer's text, with `CUT_MARKER` when the READ itself cut it.
 
-    `MAX_BYTES` is applied here, at the one place a socket is read, so an answer
+    `MAX_READ_BYTES` is applied here, at the one place a socket is read, so an answer
     GitHub really sent larger than the cap carries the marker into every parser
     and every words-builder that sees it. Before 2026-11-11 the read stopped at
     the cap and returned an unparseable prefix with NO marker - so a genuinely
     oversized `github_ci_status` answer came out as "GitHub answered without
     saying anything about CI" about an answer Atlas had cut itself.
     """
-    if len(raw) > MAX_BYTES:
-        return raw[:MAX_BYTES].decode("utf-8", "replace") + CUT_MARKER
+    if len(raw) > MAX_READ_BYTES:
+        return raw[:MAX_READ_BYTES].decode("utf-8", "replace") + CUT_MARKER
     return raw.decode("utf-8", "replace")
 
 
@@ -6185,9 +7369,10 @@ def _writes_at_run(r: Request) -> bool:
     """Whether approving THIS request would change something on GitHub."""
     if r.action not in ACTIONS or r.action == ACTION_FIX_WRITE:
         return False
-    # The fix flow's prepare stage only copies the repository; the push has its
-    # own card, so prepare is a read here.
-    if r.action == ACTION_FIX_PUSH and r.fix_stage in ("prepare", "check"):
+    # The fix flow's prepare and conflict stages only copy the repository (the
+    # conflict stage also merges the base into that local copy); the push has
+    # its own card, so both are reads here.
+    if r.action == ACTION_FIX_PUSH and r.fix_stage in ("prepare", "conflict", "check"):
         return False
     return True
 
@@ -6444,7 +7629,7 @@ def _read_full(fetch: Callable, path: str, headers: dict,
 
     A CUT answer is an ERROR here, never a silent `None` (fixed 2026-11-14, and
     the reason the reading half is `_read_part`). The read layer stops at
-    `MAX_BYTES` and appends `CUT_MARKER`, which leaves text that cannot be
+`MAX_READ_BYTES` and appends `CUT_MARKER`, which leaves text that cannot be
     parsed - and returning that as "no document, no error" is how
     `github_pr_detail` printed "Changed files (0)" for a pull request with 61
     files (481 KB). Every caller either retries smaller (the changed-files read)
@@ -7300,7 +8485,13 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
                       "can be merged, so nothing was sent. Try again in a moment.")
         return no("GitHub says that pull request cannot be merged: " +
                   _state_words(state) + ".")
-    if state != "clean":
+    # "unstable" means a NON-required check failed (for example the
+    # informational audit job) while GitHub still says the pull request is
+    # mergeable. The seven required checks are checked below, by name; a
+    # required failure there still refuses. Refusing every unstable pull
+    # request made #2182 unmergeable on 2026-12-17 even though all seven
+    # required checks passed and only `audit` was red.
+    if state not in ("clean", "unstable"):
         return no("GitHub says that pull request is not ready to merge: " +
                   _state_words(state) + ".")
     runs, run_err = _check_runs(fetch, headers, token, r.repo, live)
@@ -7380,11 +8571,17 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
 #   Failing-check evidence: annotations, and a job log that is never followed
 # --------------------------------------------------------------------------
 
-#: `*.githubusercontent.com` plus GitHub's own two hosts. The job log's signed
-#: address lives on one of these; any other host is refused in plain words
-#: rather than fetched without the token (and never WITH it).
+#: GitHub's own hosts. A job log's signed address lives on one of these; any
+#: other host is refused in plain words rather than fetched without the token
+#: (and never WITH it). GitHub's Actions results storage is the
+#: `productionresultssa<N>.blob.core.windows.net` family (measured 2026-12-17:
+#: the failing job log for #2041 redirected to productionresultssa6...); the
+#: allowlist was missing it, so every real job log was refused even though the
+#: redirect and the no-token fetch were handled correctly.
 LOG_HOSTS = ("api.github.com", "github.com")
 LOG_SUFFIX = ".githubusercontent.com"
+LOG_RESULTS_HOST = re.compile(
+    r"^productionresultssa\d+\.blob\.core\.windows\.net$")
 
 #: `/actions/runs/<run>/job/<job_id>` - where a check run's own `details_url`
 #: names the job whose log belongs to it.
@@ -7400,7 +8597,8 @@ def _log_url_allowed(url: str) -> bool:
     if parts.scheme != "https":
         return False
     host = str(parts.hostname or "").lower()
-    return host in LOG_HOSTS or host.endswith(LOG_SUFFIX)
+    return (host in LOG_HOSTS or host.endswith(LOG_SUFFIX)
+            or bool(LOG_RESULTS_HOST.fullmatch(host)))
 
 
 def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tuple:
@@ -7421,8 +8619,8 @@ def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tu
         location = str((got or {}).get("location") or (got or {}).get("Location") or "")
         if not _log_url_allowed(location):
             return "", ("GitHub sent the job log to an address Atlas will not "
-                        "fetch (it is not api.github.com, github.com or "
-                        "githubusercontent.com), so the log is not shown")
+                        "fetch (it is not a GitHub-owned host), so the log is "
+                        "not shown")
         try:
             status, text, _ = open_url(
                 "GET", location,
@@ -7436,10 +8634,52 @@ def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tu
     return _cut_log(text), ""
 
 
+_LOG_TIMESTAMP = re.compile(r"^\s*\d{4}-\d\d-\d\dT[0-9:.]+Z\s*")
+_LOG_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_LOG_FAILURE_LINE = re.compile(
+    r"^(?:FAIL(?:ED)?\b|failed:\s|AssertionError\b|"
+    r"Traceback \(most recent call last\)|"
+    r"[A-Za-z_][A-Za-z0-9_]*Error:|error(?:\[[^\]]+\])?:)")
+
+
 def _cut_log(text: str, limit: int = MAX_LOG_CHARS) -> str:
-    """The TAIL of a log is the part that says why it failed."""
+    """A bounded excerpt that keeps the FAILURE, not only the cleanup tail.
+
+    The tail used to be treated as the part that says why a job failed. A
+    GitHub Actions log has minutes of post-job cleanup after the failure, so
+    on a real log the last 2,000 characters can be all git cleanup: measured
+    2026-12-17 on PR #2041's frontend shard, the AssertionError was **120,091
+    characters from the end** and the old tail showed none of it. That left
+    the fix model with an annotation summary only.
+
+    Now the first failure-looking line (a FAIL, failed:, AssertionError, a
+    traceback, an Error, or a compiler error) anchors the excerpt, with a few
+    lines before it. If no such line exists it is still the tail. The answer
+    stays inside `limit` characters plus the one ellipsis marker.
+    """
     text = str(text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-    return text if len(text) <= limit else "..." + text[-limit:]
+    if len(text) <= limit:
+        return text
+    lines = text.splitlines()
+    starts = []
+    at = 0
+    for line in lines:
+        starts.append(at)
+        at += len(line) + 1
+    hit = None
+    for i, line in enumerate(lines):
+        plain = _LOG_TIMESTAMP.sub("", _LOG_ANSI.sub("", line)).strip()
+        if "0 failed" in plain:
+            continue
+        if _LOG_FAILURE_LINE.match(plain):
+            hit = i
+            break
+    if hit is None:
+        return "..." + text[-limit:]
+    start = max(0, starts[hit] - 700)
+    if start == 0:
+        return text[:limit]
+    return "...\n" + text[start:start + limit - 4]
 
 
 def _failing_evidence(fetch: Callable, headers: dict, token: str, repo: str,
@@ -7610,6 +8850,22 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
             f"master, release/* or hotfix/*, so nothing was copied.")}
 
     target = os.path.join(scratch_root(), scratch_folder_name(r.repo, r.number))
+    _old = _read_marker(target) if os.path.isdir(target) else {}
+    if (_old.get("repo") == r.repo and str(_old.get("number")) == str(r.number)
+            and _old.get("head_sha") == head_sha):
+        # CARRY ON, don't start over (2026-12-15). A new message lost the
+        # folder, prepared again and was refused here, so the fix stopped
+        # ("the tool for fixing and pushing changes is not working", the
+        # owner's Dec 14 chat). This folder is the one an earlier prepare made
+        # for this same pull request, and the pull request has not moved since,
+        # so it is reused as it is: any commits made there are kept, and
+        # nothing is copied again.
+        return {"ok": True, "text": "\n".join([
+            f'Pull request #{r.number} "{title}" in {r.repo}, head commit {head_sha}.',
+            "Its scratch folder from earlier is still ready, so Atlas carries on there:",
+            f"  {os.path.normpath(target)}",
+            "Any commits already made there are kept. Nothing was copied again "
+            "and nothing has been pushed."])}
     if os.path.lexists(target):
         # Refused BEFORE anything is created. The folder may hold last time's
         # work, or be all a failed prepare left behind; either way it is not this
@@ -7656,16 +8912,18 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
                       f"again.")
         return {"ok": False, "error": error}
 
-    clone = ["clone", "--no-checkout", f"https://github.com/{r.repo}.git", target]
     # The token travels in git's own ENVIRONMENT configuration, exactly like the
     # push: it is not in the argument list, so it cannot be read from this
     # process's command line (`Get-CimInstance Win32_Process` / ps), and it is
     # not written into the scratch folder's config either.
     env = _git_auth_env(token)
-    code, out, err_text = _git(git, clone, env=env)
-    if code != 0:
-        return failed(_git_words("Copying the pull request",
-                                 err_text or out, token))
+    # The copy comes from Atlas's persistent bare cache when it is usable
+    # (updated incrementally first), else from the existing direct GitHub clone.
+    # The note says which happened and why; it is never a gate or a card change.
+    ok, copy_note, copy_error = _clone_for_copy(
+        git, r.repo, target, token, env)
+    if not ok:
+        return failed(copy_error)
     local = f"fix-pr-{r.number}"
     # The SAME credential environment the clone was just given, from the one
     # builder: fetching `pull/<n>/head` is an authenticated READ on a private
@@ -7712,6 +8970,8 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         f"Its own scratch folder is ready at:",
         f"  {os.path.normpath(target)}",
     ]
+    if copy_note:
+        said.append(copy_note)
     if why:
         said.append(f"Atlas could not read the failing checks: {why}")
     else:
@@ -7754,13 +9014,35 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
     if code != 0 or str(out or "").strip():
         return ("That folder has changes that are not committed, so nothing was "
                 "pushed. Commit your fix first.", "")
-    code, files_text, err_text = _git(git, ["diff", "--name-only", parts["base"]],
-                                      cwd=worktree)
-    if code != 0:
-        return ("Atlas could not re-read the changed files, so nothing was "
-                "pushed.", "")
-    files = [line.strip() for line in str(files_text or "").splitlines()
-             if line.strip()]
+    if parts.get("conflict"):
+        files = [str(p) for p in (parts.get("conflict_files") or [])]
+        if not files:
+            return ("That conflict copy's note does not name the conflicted "
+                    "files, so Atlas cannot tell what the resolution changed. "
+                    "Nothing was pushed.", "")
+        code, unmerged, err_text = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0 or str(unmerged or "").strip():
+            return ("That conflict copy still has unresolved files, so there "
+                    "is no resolution to push yet. Nothing was pushed.", "")
+        code, parents_text, err_text = _git(
+            git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
+        parents = str(parents_text or "").split()
+        recorded_base = str(
+            parts.get("conflict_base_sha") or "").strip().lower()
+        if (code != 0 or len(parents) < 3
+                or (recorded_base and parents[2] != recorded_base)):
+            return ("The resolution in that folder is not a merge commit with "
+                    "the recorded base merged in, so Atlas will not push it as a "
+                    "conflict resolution. Nothing was pushed.", "")
+    else:
+        code, files_text, err_text = _git(
+            git, ["diff", "--name-only", parts["base"]], cwd=worktree)
+        if code != 0:
+            return ("Atlas could not re-read the changed files, so nothing was "
+                    "pushed.", "")
+        files = [line.strip() for line in str(files_text or "").splitlines()
+                 if line.strip()]
     if not files:
         return ("There is nothing to push: no file changed since the pull "
                 "request's head commit. Nothing was pushed.", "")
@@ -7769,8 +9051,9 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
         return ("One of the changed files looks like it holds a key, a password or "
                 f"a token ({bad[0]}), and that must never be pushed to GitHub. "
                 f"Nothing was pushed.", "")
-    why = _self_code_push_refusal(git, parts.get("repo", ""), worktree,
-                                  parts["base"], files)
+    why = _self_code_push_refusal(
+        git, parts.get("repo", ""), worktree, parts["base"], files,
+        conflict_files=files if parts.get("conflict") else None)
     if why:
         return (why + " Nothing was pushed.", "")
     command = ["push", "origin", f"HEAD:refs/heads/{parts['head_ref']}"]
@@ -7830,9 +9113,14 @@ def _run_push(r: Request, fetch: Callable, token: str, headers: dict,
         return no("That pull request is closed, so there is nothing to push into.")
 
     worktree = os.path.abspath(r.worktree)
+    push_marker = _read_marker(worktree)
     parts = {"repo": r.repo, "number": r.number, "worktree": worktree,
              "branch": r.head_ref, "head_ref": r.head_ref,
-             "base": str(_read_marker(worktree).get("head_sha") or "")}
+             "base": str(push_marker.get("head_sha") or ""),
+             "conflict": bool(push_marker.get("conflict")),
+             "conflict_files": list(push_marker.get("conflict_files") or []),
+             "conflict_base_sha": str(
+                 push_marker.get("conflict_base_sha") or "")}
     if not _SHA.match(parts["base"]):
         return no("That scratch folder's note does not say which pull request head "
                   "the fix started from, so Atlas cannot tell what a push would "
@@ -7945,7 +9233,8 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
     # planner, because full GitHub mode's per-file grant skips the card, not
     # this stage.
     why = _self_code_refusal(r.repo, worktree,
-                             [("M" if os.path.exists(target) else "A", rel)])
+                             [("M" if os.path.exists(target) else "A", rel)],
+                             allow_test=lambda _p: r.test_change is True)
     if why:
         return no(why)
     if _reparse_point(target):
@@ -7976,6 +9265,37 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
                 "error": _git_words("Adding the file to its commit",
                                     err_text or out, "") +
                          " The file was put back as it was, so nothing changed."}
+    conflict = bool(marker.get("conflict"))
+    if conflict and _conflict_markers_left(r.file_after):
+        _git(git, ["reset", "--quiet", "--", rel], cwd=worktree)
+        _restore_copy_file(target, before, existed)
+        return no("That file still contains git conflict-marker lines, so it "
+                  "is not resolved. Decide both sides, remove every marker, "
+                  "and write it again.")
+    if conflict:
+        # A git merge cannot be committed until EVERY unmerged path is
+        # resolved. Stage this file, and only make the merge commit when the
+        # last conflicted file is written. Nothing is lost on the way: the
+        # resolved files stay staged in the scratch folder.
+        code, unmerged, err_text = _git(
+            git, ["diff", "--name-only", "--diff-filter=U"], cwd=worktree)
+        if code != 0:
+            _git(git, ["reset", "--quiet", "--", rel], cwd=worktree)
+            _restore_copy_file(target, before, existed)
+            return {"ok": False,
+                    "error": _git_words("Checking the remaining conflicts",
+                                        err_text or unmerged, "") +
+                             " The change was undone, so nothing changed."}
+        remaining = [line.strip() for line in str(unmerged or "").splitlines()
+                     if line.strip()]
+        if remaining:
+            return {"ok": True, "text": (
+                f'Resolved and staged ONE conflicted file, "{rel}", inside the '
+                f"prepared copy of pull request #{r.number} in {r.repo}. No "
+                f"commit is made yet: {len(remaining)} conflicted file(s) still "
+                "need resolving: " + ", ".join(remaining) + ". The merge commit "
+                "is made when the last conflict is resolved. Nothing was "
+                "pushed.")}
     # The identity is passed for THIS commit only, in git's own environment
     # variables: a fresh scratch clone may have no git identity at all, and a
     # commit that fails for that reason would make the whole flow unusable. It
@@ -7991,14 +9311,38 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
         return {"ok": False,
                 "error": _git_words("Making the commit", err_text or out, "") +
                          " The change was undone, so nothing changed."}
+    if conflict:
+        code, parents_text, err_text = _git(
+            git, ["rev-list", "--parents", "-n", "1", "HEAD"], cwd=worktree)
+        if code != 0 or len(str(parents_text or "").split()) < 3:
+            return {"ok": False, "error": (
+                "Atlas resolved the last conflict and made a commit, but the "
+                "result is not a merge commit with the base merged in, so it "
+                "will not be pushed as a conflict resolution. Inspect the "
+                "scratch folder; nothing was pushed.")}
+    if r.test_change:
+        # The approved test change is recorded by its git blob, so the push
+        # check lets THIS content through and nothing else.
+        blob = _head_blob(git, worktree, rel)
+        try:
+            _record_test_approval(worktree, rel, blob)
+        except OSError:
+            pass                             # the push then refuses it: safe side
     if marker.get("kind") == "open":
         where = (f'the new branch "{marker.get("branch")}" in '
                  f'{marker.get("repo")}')
     else:
         where = f'pull request #{r.number} in {r.repo}'
-    said = (f'Wrote ONE file, "{rel}", inside the prepared copy of {where}, and '
-            f"made ONE commit there "
-            f'("{_clean_github_text(r.commit_message, wrap=False)}").')
+    if conflict:
+        said = (f'Resolved ONE conflicted file, "{rel}", inside the prepared '
+                f"copy of {where}, and made the merge commit "
+                f'("{_clean_github_text(r.commit_message, wrap=False)}") with '
+                "the base merged in. Both sides of the conflict stay in the "
+                "history; no force-push is involved.")
+    else:
+        said = (f'Wrote ONE file, "{rel}", inside the prepared copy of {where}, '
+                f"and made ONE commit there "
+                f'("{_clean_github_text(r.commit_message, wrap=False)}").')
     said += (" This used no GitHub token and sent nothing anywhere; nothing on "
              "GitHub changed. Nothing is pushed until you approve the separate "
              "push card, which shows the exact commits, files and command.")
@@ -8706,11 +10050,228 @@ def _run_issue_state(r: Request, fetch: Callable, token: str,
     return {"ok": True, "text": said}
 
 
+def _run_conflict(r: Request, fetch: Callable, token: str, headers: dict,
+                  git: Callable, log: Optional[Callable] = None) -> dict:
+    """Copy a conflicting pull request and merge its base into the LOCAL copy.
+
+    Only this locally-made merge exposes git's conflict markers. Nothing is
+    committed, pushed, forced or deleted on GitHub. The copy's note records the
+    base commit and the exact conflicted files; the write, check and push stages
+    then work on that one copy, and the push refuses until every conflict is
+    resolved and the checks pass for the resulting merge commit.
+    """
+    target = os.path.abspath(str(r.worktree or "").strip() or os.path.join(
+        scratch_root(), scratch_folder_name(r.repo, r.number) + "-conflict"))
+    if not _inside_scratch_root(target):
+        return {"ok": False, "error": (
+            "That conflict folder is not inside Atlas's own scratch root, so "
+            "nothing was copied or merged.")}
+
+    def drop() -> None:
+        for folder, dirs, files in os.walk(target):
+            for name in dirs + files:
+                try:
+                    os.chmod(os.path.join(folder, name), stat.S_IWRITE)
+                except OSError:
+                    pass
+        shutil.rmtree(target, ignore_errors=True)
+
+    def failed(why: str) -> dict:
+        if os.path.lexists(target):
+            _git(git, ["merge", "--abort"], cwd=target)
+            drop()
+        return {"ok": False, "error": why}
+
+    doc, err = _read(fetch, f"{_repo_path(r.repo)}/pulls/{r.number}",
+                     headers, token)
+    if err:
+        return {"ok": False, "error": err}
+    if not isinstance(doc, dict):
+        return {"ok": False, "error": "GitHub answered without the pull request, "
+                                      "so nothing was copied or merged."}
+    state = str(doc.get("state") or "").strip().lower()
+    if doc.get("merged") or doc.get("merged_at") or state == "closed":
+        what = ("already merged" if (doc.get("merged") or doc.get("merged_at"))
+                else "closed")
+        return {"ok": False, "error": (
+            f"Pull request #{r.number} in {r.repo} is {what}, so there is no "
+            "conflict to resolve. Nothing was copied.")}
+    head = doc.get("head") or {}
+    head_repo = str((head.get("repo") or {}).get("full_name") or "")
+    head_ref = str(head.get("ref") or "").strip()
+    head_sha = str(head.get("sha") or "").strip()
+    title = _clean_github_text(doc.get("title"), wrap=False)
+    base_ref = _clean_github_text((doc.get("base") or {}).get("ref"), wrap=False)
+    if not head_ref or not _SHA.match(head_sha) or not base_ref:
+        return {"ok": False, "error": (
+            "GitHub did not say which branch, commit and base that pull request "
+            "has, so nothing was copied or merged.")}
+    if head_repo and head_repo != r.repo:
+        return {"ok": False, "error": (
+            "That pull request comes from a fork (" + _clean_github_text(
+                head_repo, wrap=False) + "), and Atlas pushes only to a branch "
+            "of the repository the pull request is in. Nothing was copied.")}
+    if _protected_branch(head_ref):
+        return {"ok": False, "error": (
+            f'That pull request is from "{_clean_github_text(head_ref, wrap=False)}", '
+            "which is a protected branch. Atlas never pushes to main, master, "
+            "release/* or hotfix/*, so nothing was copied.")}
+    try:
+        _check_ref(base_ref)
+    except GitHubError:
+        return {"ok": False, "error": (
+            "That pull request's base branch name is not a valid branch name, "
+            "so nothing was copied or merged.")}
+
+    if os.path.lexists(target):
+        old = _read_marker(target)
+        if (old and str(old.get("repo") or "") == r.repo
+                and str(old.get("number") or "") == str(r.number)
+                and old.get("head_sha") == head_sha
+                and old.get("conflict")):
+            code, unmerged, _err = _git(
+                git, ["diff", "--name-only", "--diff-filter=U"], cwd=target)
+            remaining = ([line.strip() for line in str(unmerged or "").splitlines()
+                          if line.strip()] if code == 0 else [])
+            return {"ok": True, "text": (
+                f"The conflict copy for pull request #{r.number} already exists "
+                f'at "{os.path.normpath(target)}" from an earlier conflict stage. '
+                "Atlas carries on there and does not copy it again or delete it. "
+                + ("Conflicted files still to resolve: "
+                   + ", ".join(remaining) + ". " if remaining else
+                   "No unmerged files remain in it. ")
+                + "Nothing has been pushed.")}
+        return {"ok": False, "error": (
+            f"A folder already exists at {target}, and it may hold work from "
+            "last time. Atlas does not delete or overwrite a scratch folder it "
+            "did not just prepare. Remove or rename that folder, then prepare "
+            "the conflict again. Nothing was copied.")}
+
+    try:
+        os.makedirs(scratch_root(), exist_ok=True)
+        os.makedirs(target)
+    except OSError as exc:
+        return {"ok": False, "error": (
+            f"Atlas could not make its conflict scratch folder "
+            f"({type(exc).__name__}), so nothing was copied.")}
+
+    # 2026-12-18 (#2180): a whole clone of the repository from github.com on
+    # every conflict attempt is what stalled and early-EOF'd. Use Atlas's
+    # persistent bare cache (updated incrementally) for the local copy, and
+    # fall back to the existing direct clone - with the reason in the answer -
+    # whenever the cache cannot be used. The token still rides only in git's
+    # environment for the GitHub fetches below, never in an argument or a file.
+    env = _git_auth_env(token)
+    ok, copy_note, copy_error = _clone_for_copy(
+        git, r.repo, target, token, env)
+    if not ok:
+        return failed(copy_error)
+    local = f"conflict-pr-{r.number}"
+    code, out, err_text = _git(
+        git, ["fetch", "origin", f"pull/{r.number}/head:refs/heads/{local}"],
+        cwd=target, env=_git_auth_env(token))
+    if code != 0:
+        return failed(_git_words("Fetching the pull request", err_text or out, token))
+    code, out, err_text = _git(git, ["checkout", local], cwd=target)
+    if code != 0:
+        return failed(_git_words("Checking the pull request out", err_text or out, token))
+    if head_ref != local:
+        code, out, err_text = _git(git, ["branch", "-m", local, head_ref], cwd=target)
+        if code != 0:
+            return failed(_git_words("Naming the local branch", err_text or out, token))
+    code, got_head, err_text = _git(git, ["rev-parse", "HEAD"], cwd=target)
+    if code != 0 or str(got_head or "").strip().lower() != head_sha.lower():
+        return failed(
+            "GitHub says the pull request's head is " + head_sha[:12] + " but "
+            "the copy could not be checked out at exactly that commit, so no "
+            "merge was attempted. Nothing was pushed.")
+
+    code, out, err_text = _git(
+        git, ["fetch", "origin", base_ref], cwd=target, env=_git_auth_env(token))
+    if code != 0:
+        return failed(_git_words("Fetching the base branch", err_text or out, token))
+    code, base_out, err_text = _git(git, ["rev-parse", "FETCH_HEAD"], cwd=target)
+    base_sha = str(base_out or "").strip().lower()
+    if code != 0 or not _SHA.match(base_sha):
+        return failed("Atlas could not read the base branch's commit after "
+                      "fetching it, so nothing was merged or pushed.")
+    code, mb_out, err_text = _git(git, ["merge-base", "HEAD", base_sha], cwd=target)
+    merge_base = str(mb_out or "").strip().lower()
+    if code != 0 or not _SHA.match(merge_base):
+        return failed("Atlas could not find the commit where this branch left "
+                      f"{base_ref}, so nothing was merged or pushed.")
+    if merge_base == base_sha:
+        return failed(f"Pull request #{r.number} is already up to date with "
+                      f"{base_ref}; there is no conflict to resolve. Nothing "
+                      "was pushed.")
+
+    # The merge is left uncommitted, but git still wants a committer identity to
+    # record the in-progress merge: on the Linux CI runner (no global git
+    # identity) this stopped every conflict copy with "Committer identity
+    # unknown" before any conflict marker was written (measured in #2193).
+    # Use the same environment-only identity the write stage commits with; it
+    # is never argv and carries no token.
+    merge_identity = {
+        "GIT_AUTHOR_NAME": COMMIT_NAME, "GIT_AUTHOR_EMAIL": COMMIT_EMAIL,
+        "GIT_COMMITTER_NAME": COMMIT_NAME,
+        "GIT_COMMITTER_EMAIL": COMMIT_EMAIL}
+    code, out, err_text = _git(
+        git, ["merge", "--no-ff", "--no-commit", base_sha], cwd=target,
+        env=merge_identity)
+    code_u, unmerged, _err_u = _git(
+        git, ["diff", "--name-only", "--diff-filter=U"], cwd=target)
+    paths = [line.strip() for line in str(unmerged or "").splitlines()
+             if line.strip()] if code_u == 0 else []
+    if not paths:
+        _git(git, ["merge", "--abort"], cwd=target)
+        if code == 0:
+            return failed(f"Pull request #{r.number} merged cleanly with "
+                          f"{base_ref} right now, so there is no conflict to "
+                          "resolve. Nothing was pushed. Use the normal prepare "
+                          "stage if you want to make a change to it.")
+        return failed(_git_words("Merging the base branch locally",
+                                 err_text or out, token))
+
+    note = {"repo": r.repo, "number": r.number, "head_ref": head_ref,
+            "head_sha": head_sha, "title": title, "base_ref": base_ref,
+            "failing_checks": [], "pending_checks": [],
+            "conflict": True, "conflict_files": paths,
+            "conflict_base_sha": base_sha, "merge_base": merge_base}
+    bad = _write_marker(target, note)
+    if bad:
+        return failed(bad)
+    said = [
+        f'Pull request #{r.number} "{title}" in {r.repo}, head commit {head_sha}.',
+        f"Its branch conflicts with {base_ref} (base commit {base_sha}). Atlas "
+        "copied the pull request into its own conflict scratch folder and merged "
+        "the base into that LOCAL copy without committing:",
+        f"  {os.path.normpath(target)}",
+    ]
+    if copy_note:
+        said.append(copy_note)
+    said += [
+        "",
+        f"Conflicted files ({len(paths)}):",
+    ] + [f"  {p}" for p in paths] + [
+        "",
+        "Nothing has been pushed and nothing on GitHub changed. The conflict "
+        "markers exist only in that scratch copy.",
+        "Resolve them one file at a time: read the file with stage=\"read\" "
+        "(path=...), then call stage=\"write\" or \"edit\" with the resolved "
+        "text - keep the intent of BOTH sides, and remove every marker line. "
+        "The merge commit is made when the last conflicted file is resolved. "
+        "Then run stage=\"check\" and, only after it passes, stage=\"push\".",
+    ]
+    return {"ok": True, "text": "\n".join(said)}
+
+
 def _run_fix(r: Request, fetch: Callable, token: str, headers: dict,
              git: Callable, log: Optional[Callable]) -> dict:
     """Which half of fix-and-push this request is - each ends in plain words."""
     if r.fix_stage == "prepare":
         return _run_prepare(r, fetch, token, headers, git, log)
+    if r.fix_stage == "conflict":
+        return _run_conflict(r, fetch, token, headers, git, log)
     if r.fix_stage == "push":
         return _run_push(r, fetch, token, headers, git)
     return {"ok": False, "error": "Atlas does not know which half of the fix to "
@@ -8767,7 +10328,7 @@ def _said(r: Request, answers: list) -> str:
     if r.runs_list:
         return _runs_list_words(text)
     if CUT_MARKER in str(text or ""):
-        # Q-G (2026-11-11): an answer over MAX_BYTES cannot be parsed at all.
+# Q-G (2026-11-11): an answer over MAX_READ_BYTES cannot be parsed at all.
         # Say that in words rather than showing half of it as if it were whole.
         return CUT_ANSWER
     doc = _payload(text)
@@ -9514,7 +11075,7 @@ def _list_pages(fetch: Callable, path: str, headers: dict, token: str, *,
     """(rows, error, incomplete) for one LIST read, read again page by page.
 
     WHY THIS EXISTS (2026-11-18). A list read asks for `PER_PAGE` rows in ONE
-    answer, and the read layer applies a hard byte cut (`MAX_BYTES`) to that one
+answer, and the read layer applies a hard byte cut (`MAX_READ_BYTES`) to that one
     answer. A pull request row carries its whole body and both repositories'
     objects, so the cap is reached by COUNT, not by one huge row: a ten-row
     open pull request list measured 227,073 characters against the 200,000 cap

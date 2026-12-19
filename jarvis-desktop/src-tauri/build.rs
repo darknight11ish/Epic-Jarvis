@@ -278,6 +278,10 @@ fn main() {
             // granted beside brain_model, because asking what to change is not
             // the power to change it.
             "brain_model_recommend",
+            // The benchmark choices box (2026-12-16): puts ONE benchmark
+            // sentence built from fixed words in the chat box. Sends nothing,
+            // starts nothing, no card. Brain only.
+            "brain_bench_in_chat",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",
@@ -648,6 +652,11 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
+            // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
+            // write of one yes/no value for Settings; no switch removes a fact.
+            "get_smart_memory",
+            "set_smart_memory",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;
@@ -1042,6 +1051,10 @@ fn main() {
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",
+            // The owner's trackers (2026-12-15, backend jarvis_trackers.py): read
+            // them, and ONE change at a time. No card; held on a stale link.
+            "brain_trackers",
+            "brain_trackers_act",
             // The workout coach, step 1 (2026-12-12, brain/workout.rs;
             // JARVIS-API.md section 243): read the style profile, save fields,
             // clear it. No card; every write held on a stale link. Brain only.

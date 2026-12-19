@@ -184,7 +184,7 @@ export function errorWords(refusal) {
   const r = refusal && typeof refusal === "object" ? refusal : {};
   return ERROR_WORDS[r.error]
     || (typeof r.message === "string" && r.message ? r.message : "")
-    || "Jarvis could not do that.";
+    || "Atlas could not do that.";
 }
 
 const LEVELS = Object.keys(LEVEL_LABELS);

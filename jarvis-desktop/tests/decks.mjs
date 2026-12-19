@@ -377,7 +377,7 @@ await check("a new deck is named after the quiz, cut to 60 characters", async ()
 await check("a refusal shows the PC's own message word for word", async () => {
   assert.equal(D.refusalWords({ ok: false, error: "duplicate_card", message: "Question 2 is already in that deck." }),
     "Question 2 is already in that deck.");
-  assert.equal(D.refusalWords({ ok: false, error: "x" }), "Jarvis could not do that.");
+  assert.equal(D.refusalWords({ ok: false, error: "x" }), "Atlas could not do that.");
   assert.equal(D.isRefusal({ ok: false }), true);
   assert.equal(D.isRefusal({ ok: true }), false);
 });

@@ -36,6 +36,12 @@ class FollowUpQueue {
         val pause: Pause = Pause.NONE,
         /** True from the moment an answer ends until the list has handed over its next message or stopped. */
         val running: Boolean = false,
+        /**
+         * The owner's "Send now" (2026-12-15): the FIRST item was moved there by
+         * their tap and goes next, even through a hold. Only that one item - a
+         * list that was held stays held after it.
+         */
+        val jump: Boolean = false,
     )
 
     private val lock = Any()
@@ -62,21 +68,41 @@ class FollowUpQueue {
         val s = _state.value
         val hit = s.items.firstOrNull { it.id == id } ?: return null
         val left = s.items - hit
-        _state.value = s.copy(items = left, pause = if (left.isEmpty()) Pause.NONE else s.pause)
+        _state.value = s.copy(
+            items = left,
+            pause = if (left.isEmpty()) Pause.NONE else s.pause,
+            // The message picked to go now is gone, so nothing jumps.
+            jump = s.jump && s.items.first().id != id,
+        )
         hit
+    }
+
+    /** The owner's "Send now": this message moves to the front and goes next. False if it already went. */
+    fun jumpTo(id: Long): Boolean = synchronized(lock) {
+        val s = _state.value
+        val hit = s.items.firstOrNull { it.id == id } ?: return false
+        _state.value = s.copy(items = listOf(hit) + (s.items - hit), jump = true)
+        true
     }
 
     fun clear() = synchronized(lock) { _state.value = State() }
 
-    /** Pausing an empty list does nothing: there is nothing waiting to be held back. */
+    /**
+     * Pausing an empty list does nothing: there is nothing waiting to be held back.
+     * The answer that "Send now" itself cut off ends as [Pause.STOPPED]; that is
+     * not the owner's Stop, so it does not hold the message they just picked.
+     */
     fun pause(why: Pause) = synchronized(lock) {
         val s = _state.value
-        if (why == Pause.NONE || s.items.isEmpty()) {
-            _state.value = s.copy(running = false)
-        } else {
-            _state.value = s.copy(pause = why, running = false)
+        when {
+            s.jump && why == Pause.STOPPED -> _state.value = s.copy(running = false)
+            why == Pause.NONE || s.items.isEmpty() -> _state.value = s.copy(running = false, jump = false)
+            else -> _state.value = s.copy(pause = why, running = false, jump = false)
         }
     }
+
+    /** The owner's Stop: a "Send now" still waiting to go is called off too. */
+    fun dropJump() = synchronized(lock) { _state.value = _state.value.copy(jump = false) }
 
     /** The owner's "Send next". */
     fun resume() = synchronized(lock) { _state.value = _state.value.copy(pause = Pause.NONE) }
@@ -84,7 +110,7 @@ class FollowUpQueue {
     /** An answer just finished well: if there is something to send and the list is not paused, we are running. */
     fun beginRun(): Boolean = synchronized(lock) {
         val s = _state.value
-        if (s.running || s.items.isEmpty() || s.pause != Pause.NONE) return false
+        if (s.running || s.items.isEmpty() || (s.pause != Pause.NONE && !s.jump)) return false
         _state.value = s.copy(running = true)
         true
     }
@@ -92,9 +118,9 @@ class FollowUpQueue {
     /** The next message, removed as it is returned; null when the list is empty or paused. */
     fun takeNext(): Item? = synchronized(lock) {
         val s = _state.value
-        if (s.pause != Pause.NONE) return null
+        if (s.pause != Pause.NONE && !s.jump) return null
         val first = s.items.firstOrNull() ?: return null
-        _state.value = s.copy(items = s.items.drop(1))
+        _state.value = s.copy(items = s.items.drop(1), jump = false)
         first
     }
 
@@ -110,6 +136,8 @@ class FollowUpQueue {
         const val TOO_LONG = "That message is too long to wait in line. Send it when Atlas is done."
         const val ONLY_WORDS = "Only typed words can wait in line. Photos, files, shared text, notes and commands go when Atlas is done."
         const val LINK = "Atlas is not connected, so the waiting messages were held. Nothing was sent."
+        const val SEND_NOW = "Send now"
+        const val SENDING_NOW = "Stopped that answer to send your waiting message now."
 
         /** One plain sentence for why the list is held, or null when it is not. */
         fun pausedLine(p: Pause): String? = when (p) {

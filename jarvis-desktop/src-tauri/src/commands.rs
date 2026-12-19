@@ -4492,7 +4492,7 @@ pub fn note_floating_hit_mask(app: AppHandle, grid: String) {
 }
 
 /// Whether App lock is on - all the widget needs to know to show an approval
-/// card's title only and turn its Approve into "Approve in the Jarvis bar"
+/// card's title only and turn its Approve into "Approve in the Atlas bar"
 /// (apps security audit M3). A yes or no, nothing else from the settings.
 /// Changes arrive as the `security-changed` event every window hears.
 #[tauri::command]
@@ -4912,7 +4912,7 @@ pub(crate) fn second_card_answer(status: u16, body: &str) -> Result<serde_json::
                     && v.get("features").is_some_and(|f| f.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -4936,7 +4936,7 @@ pub(crate) fn second_card_change_answer(
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if second_card_missing(status, body) {
         return Err(SECOND_CARD_UPDATE.to_string());
@@ -5236,7 +5236,7 @@ pub(crate) fn capabilities_answer(status: u16, body: &str) -> Result<serde_json:
     let version = serde_json::from_str::<serde_json::Value>(body)
         .ok()
         .filter(|v| v.is_object())
-        .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string())?;
+        .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string())?;
     let mut on = Vec::new();
     let mut off = Vec::new();
     if let Some(caps) = version.get("capabilities").and_then(|c| c.as_object()) {
@@ -6539,7 +6539,7 @@ pub(crate) fn big_model_answer(status: u16, body: &str) -> Result<serde_json::Va
                     && v.get("switches").is_some_and(|s| s.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -6563,7 +6563,7 @@ pub(crate) fn big_model_change_answer(
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if second_card_missing(status, body) {
         return Err(BIG_MODEL_UPDATE.to_string());
@@ -6593,7 +6593,7 @@ pub(crate) fn deep_answer(status: u16, body: &str) -> Result<serde_json::Value, 
                     && v.get("jobs").is_some_and(|j| j.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -6623,7 +6623,7 @@ pub(crate) fn deep_ask_answer(status: u16, body: &str) -> Result<serde_json::Val
         return Err(BIG_MODEL_UPDATE.to_string());
     }
     if (200..300).contains(&status) {
-        return Err("Jarvis answered, but not in a way this app can read.".to_string());
+        return Err("Atlas answered, but not in a way this app can read.".to_string());
     }
     Err(second_card_refusal(status, body))
 }

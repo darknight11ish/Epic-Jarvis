@@ -313,7 +313,7 @@ export function liveLine(started, updated, nowMs = Date.now(), opts = {}) {
 /** Section 5's words. The phone says the same (JARVIS-API.md section 18). */
 export const SWITCH_LABEL = "Keep chat history on this PC";
 export const SWITCH_DETAIL =
-  "Your chats, including what you say to Jarvis by voice, are kept on this PC, " +
+  "Your chats, including what you say to Atlas by voice, are kept on this PC, " +
   "encrypted. Nothing is sent anywhere.";
 export const OFF_REPLY =
   "Chat history is off. Nothing new is kept. What is already kept stays until you delete it.";
@@ -383,7 +383,7 @@ export const TAINT_TITLE =
  *  a cloud model's answer, or one that did not finish. The PC does not say
  *  which, so neither does this. The phone's ChatLog.NOT_KEPT_LINE. */
 export const NOT_KEPT_LINE =
-  "Jarvis's answer to this was not kept: it came from a cloud model, or it did not finish.";
+  "Atlas's answer to this was not kept: it came from a cloud model, or it did not finish.";
 
 /* Said with Delete, in both apps (ease-of-use audit 2026-09-27, #7), when
  * there is nothing to offer: the chat taught no fact still in use, or this PC
@@ -406,7 +406,7 @@ export const NOT_KEPT_LINE =
 /** Above the list, with how many facts the chat taught. */
 export function chatFactsIntro(n) {
   return n === 1
-    ? "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
+    ? "Atlas learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
     : `Jarvis learned ${n} facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.`;
 }
 
@@ -432,7 +432,7 @@ export function deleteAndForgetQuestion(c, facts) {
   const list = facts.map((f) => `- ${f.text}`).join("\n");
   return `Delete this conversation and forget ${n} ${n === 1 ? "fact" : "facts"}?\n\n`
     + `${c.title || "(no title)"}\n\nForget:\n${list}\n\n`
-    + "The chat is removed from this PC and cannot be brought back. A forgotten fact is not used again; it stays in Jarvis's history until you erase its words. "
+    + "The chat is removed from this PC and cannot be brought back. A forgotten fact is not used again; it stays in Atlas's history until you erase its words. "
     + DELETE_STAYS_TICKED;
 }
 
@@ -822,7 +822,7 @@ export const SEARCH_NONE = "No kept conversation has all of those words.";
 /** An older PC: the box narrows the loaded list by title, and says so. The
  *  Rust sends this sentence (brain/history.rs SEARCH_UPDATE). */
 export const TITLES_ONLY =
-  "This PC's Jarvis can only search titles. To search what was said, update it by running " +
+  "This PC's Atlas can only search titles. To search what was said, update it by running " +
   "apply-patches.ps1 on the PC.";
 /** The shortest search sent to the PC; a shorter one filters titles only. */
 export const SEARCH_MIN = 2;

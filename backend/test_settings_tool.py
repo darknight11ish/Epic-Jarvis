@@ -822,15 +822,15 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 46: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 54: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11",
-          len(R.BOOL_SETTINGS) == 46, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15",
+          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1526,6 +1526,9 @@ class _Owners:
             # 2026-12-12: how many suggestions Atlas makes on its own - the
             # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
             "nudges_per_day": 3,
+            # 2026-12-13: how many earlier questions Atlas re-reads, a
+            # `jarvis_limits` row; the stand-in keeps the row's own number.
+            "chat_history_exchanges": 30,
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
@@ -1565,6 +1568,14 @@ class _Owners:
             return 400, {"ok": False, "message": "I do not have a preset called that."}
         self.state["focus_preset"] = pid
         return 200, {"ok": True, "said": f"Preset: {dict(self.PRESETS)[pid]}."}
+
+    def _history_limit(self, body, *, peer=None, local=None):
+        value = (body or {}).get("value")
+        self.calls.append(("chat_history_exchanges", value))
+        if (body or {}).get("key") != "chat_history_exchanges" or value not in (10, 20, 30, 40, 60):
+            return 400, {"ok": False, "error": "Choose 10, 20, 30, 40 or 60."}
+        self.state["chat_history_exchanges"] = value
+        return 200, {"ok": True, "said": f"Earlier questions Atlas re-reads is now {value} questions."}
 
     def _antislop_mode(self, mode):
         self.calls.append(("antislop_mode", mode))
@@ -1774,13 +1785,18 @@ class _Owners:
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
 
-        # The nudges row: written through jarvis_limits.change (the Limits
-        # route both apps POST to) and read back through
-        # jarvis_backoff.daily_cap, the reader the offers themselves use.
-        lim = types.ModuleType("jarvis_limits")
-        lim.find = lambda key: object() if key == "nudges_per_day" else None
-        lim.change = self._limits_change
-        out["jarvis_limits"] = lim
+        # The two limits rows - nudges_per_day (read back through
+        # jarvis_backoff.daily_cap) and chat history (read through `find` +
+        # `value_of`) - are written through jarvis_limits.change.
+        jl = types.ModuleType("jarvis_limits")
+        jl.find = lambda key: (types.SimpleNamespace(key=key)
+                               if key in ("nudges_per_day",
+                                          "chat_history_exchanges") else None)
+        jl.value_of = lambda row: self.state[row.key]
+        jl.change = lambda body, **kw: (
+            self._limits_change if (body or {}).get("key") == "nudges_per_day"
+            else self._history_limit)(body, **kw)
+        out["jarvis_limits"] = jl
         bo = types.ModuleType("jarvis_backoff")
         bo.daily_cap = lambda: self.state["nudges_per_day"]
         out["jarvis_backoff"] = bo
