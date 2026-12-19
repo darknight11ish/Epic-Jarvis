@@ -106,7 +106,7 @@ fun LocalAiScreen(
         // The phone's automatic fallback may hold a model; free it first.
         com.jarvis.client.JarvisRuntime.releasePhoneFallback()
         LocalAiController(
-            engineFactory = { LlamaEngine() },
+            engineFactory = { PhoneEngine(llama = LlamaEngine(), litert = LiteRtEngine(context.cacheDir.path)) },
             store = ModelStoreAndroid.forApp(context),
             tier = DeviceTiersAndroid.read(context),
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),
@@ -448,6 +448,16 @@ fun LocalAiScreen(
                             color = chrome.textMid,
                         )
                     }
+                }
+
+                item(key = "recommended-models") {
+                    // Two fixed suggestions with one Download tap each
+                    // (2026-12-19): the same check, fingerprint and store as
+                    // a pasted link, so the backup can be set up in one tap.
+                    com.jarvis.client.modeldl.RecommendedModelsPlate(
+                        enabled = !state.busy && !state.generating,
+                        refresh = state.models.size.toLong(),
+                    )
                 }
 
                 item(key = "model-from-link") {

@@ -112,8 +112,18 @@ object ModelDownloadAndroid {
         return null
     }
 
+    /**
+     * The owner's one tap on a recommended model: the same size and fit check
+     * as a pasted link, with the suggestion's own fingerprint, and the
+     * download starts straight after only when that check says it fits.
+     * Nothing else is different: the same Wi-Fi rule, the same plain request.
+     */
+    fun getRecommended(context: Context, entry: RecommendedModels.Entry) {
+        check(context, entry.link, entry.sha256, thenDownload = true)
+    }
+
     /** The size and fit check: one HEAD request, nothing kept. */
-    fun check(context: Context, link: String, fingerprintText: String) {
+    fun check(context: Context, link: String, fingerprintText: String, thenDownload: Boolean = false) {
         if (_state.value is State.Downloading || _state.value == State.Checking) return
         val app = context.applicationContext
         val clean = link.trim()
@@ -153,6 +163,7 @@ object ModelDownloadAndroid {
                 },
                 onFailure = { State.Failed(plain(it)) },
             )
+            if (thenDownload && _state.value is State.Checked) download(app)
         }
     }
 
