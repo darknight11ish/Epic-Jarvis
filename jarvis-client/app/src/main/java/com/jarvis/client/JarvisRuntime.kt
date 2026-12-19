@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.update
 import com.jarvis.client.net.CustomVoices
 import com.jarvis.client.net.VoiceStrict
 import com.jarvis.client.net.Tutorials
+import com.jarvis.client.net.WhatsNew
 import com.jarvis.client.voice.StrictVoice
 import com.jarvis.client.voice.VoiceRounds
 import com.jarvis.client.voice.VoiceSession
@@ -2686,6 +2687,9 @@ object JarvisRuntime {
             // reads the route again, and nothing is fetched while that plate
             // is not open.
             com.jarvis.client.net.Antislop.EVENT -> _antislopTick.update { it + 1 }
+            // A smart memory switch was changed somewhere else - chat, Live,
+            // the desktop's Learning card. A doorbell: the plate re-reads.
+            com.jarvis.client.net.SmartMemory.EVENT -> _smartMemoryTick.update { it + 1 }
             // How Jarvis talks was changed somewhere else: a personality
             // switched from the PC's Settings page, the HUD's Presets menu or
             // the chat sentence, the manner word, humour, the voice-sync
@@ -3493,6 +3497,27 @@ object JarvisRuntime {
         return api.taskAnswer(id, answer)
     }
 
+    // ------------------------------------------------- big coding model ----
+
+    /** Reads `/api/big-coder` ([com.jarvis.client.net.BigCoder]). A read, so not held on a stale link. */
+    suspend fun bigCoder(): ApiResult<JsonObject> = api.bigCoder()
+
+    /**
+     * Asks the PC to turn the big coding model ON (ONE approval card there,
+     * nothing changes before a yes) or OFF (at once). ON is held on a stale
+     * link ([actionBlocker]) because it raises a card; OFF only ever tightens,
+     * so it is never held - the desktop's rule too. Answers the PC's own
+     * sentence.
+     */
+    suspend fun setBigCoder(on: Boolean): String {
+        if (on) actionBlocker()?.let { return it }
+        val (code, body) = api.setBigCoder(on)
+        if (code == 0) return com.jarvis.client.net.BigCoder.NOT_NOW
+        if (code == 404) return com.jarvis.client.net.BigCoder.OLD_PC
+        if (code == 401 || code == 403) return noticeFor(com.jarvis.client.net.ApiError.BadToken)
+        return com.jarvis.client.net.BigCoder.said(body, on)
+    }
+
     // -------------------------------------------------------- tutorials ----
 
     /**
@@ -3510,6 +3535,16 @@ object JarvisRuntime {
         when (val answer = api.faq()) {
             is ApiResult.Ok -> Tutorials.parseFaq(answer.value)
             is ApiResult.Failed -> null
+        }
+
+    /**
+     * Reads `/api/recent-changes` once ([WhatsNew]): what changed in the PC's
+     * Atlas, in the PC's own words. A read, so not held on a stale link.
+     */
+    suspend fun whatsNew(): WhatsNew.Shown =
+        when (val answer = api.recentChanges()) {
+            is ApiResult.Ok -> WhatsNew.parse(answer.value)
+            is ApiResult.Failed -> WhatsNew.failed(answer.error)
         }
 
     /**
@@ -3746,6 +3781,50 @@ object JarvisRuntime {
      */
     fun useFocusPresetNow(id: String, context: Int? = null): Job =
         scope.launch { applyFocusPreset(id, context) }
+
+    /**
+     * Sets the preset the PC loads when Atlas starts, or clears it when [id] is
+     * null ([StartupPreset]). Setting raises the PC's one card, so it is held on
+     * a stale link (rule 4); clearing is a tightening and never is. The preset
+     * list is read again afterwards so the "Now:" line shows the PC's value.
+     */
+    /**
+     * The start-up preset press, held here for the same reason as
+     * [presetApplying]: setting one raises the PC's card, and the plate's own
+     * `remember` would forget the press if the owner moved to another screen
+     * (the rule PresetApplyTest pins on the whole plate). [startupPresetBusy]
+     * is true for the whole press; [startupPresetNotice] keeps its sentence.
+     */
+    private val _startupPresetBusy = MutableStateFlow(false)
+    val startupPresetBusy: StateFlow<Boolean> = _startupPresetBusy.asStateFlow()
+    private val _startupPresetNotice = MutableStateFlow<String?>(null)
+    val startupPresetNotice: StateFlow<String?> = _startupPresetNotice.asStateFlow()
+
+    /** [setStartupPreset] on [scope], so leaving the screen does not cancel it. */
+    fun setStartupPresetNow(id: String?) {
+        if (_startupPresetBusy.value) return
+        _startupPresetBusy.value = true
+        _startupPresetNotice.value = if (id != null) com.jarvis.client.net.StartupPreset.ASKED else null
+        scope.launch {
+            try {
+                _startupPresetNotice.value = setStartupPreset(id)
+            } finally {
+                _startupPresetBusy.value = false
+            }
+        }
+    }
+
+    suspend fun setStartupPreset(id: String?): String {
+        if (id != null) actionBlocker()?.let { return it }
+        val (code, body) = api.startupPreset(id)
+        val said = if (code == 401 || code == 403) {
+            noticeFor(com.jarvis.client.net.ApiError.BadToken)
+        } else {
+            com.jarvis.client.net.StartupPreset.said(code, body)
+        }
+        if (code != 0) runCatching { readPresetsNow() }
+        return said
+    }
 
     /**
      * [useFocusPresetNow] for a caller that has its own coroutine: the same
@@ -4185,6 +4264,25 @@ object JarvisRuntime {
      * sentence ("Paused: ..."), or null when it could not be read. A read:
      * never held. What is playing is only shown - never saved or sent on.
      */
+    /** File history, one read (net/FileHistory.kt); [query] from [FileHistory] only. */
+    suspend fun fileHistoryRead(path: String, query: String): com.jarvis.client.net.FileHistory.Reply =
+        api.fileHistoryRead(path, query)
+
+    /**
+     * "Put this version back" (net/FileHistory.kt). Held on a stale link like
+     * every change (rule 4): the blocker's sentence comes back as a reply with
+     * no status, so nothing was sent. Otherwise the PC raises the approval card
+     * and this waits for the answer.
+     */
+    suspend fun fileHistoryRestore(json: String): Pair<String?, com.jarvis.client.net.FileHistory.Reply?> {
+        actionBlocker()?.let { return it to null }
+        return null to api.fileHistoryRestore(json)
+    }
+
+    /** "Searchable recordings and videos", read-only (net/MediaIndex.kt). */
+    suspend fun mediaIndex(): ApiResult<JsonObject> = api.mediaIndex()
+
+
     suspend fun pcMedia(): String? = when (val r = api.pcMedia()) {
         is ApiResult.Ok -> com.jarvis.client.net.PcMedia.said(r.value)
         is ApiResult.Failed ->
@@ -4829,6 +4927,29 @@ object JarvisRuntime {
 
     /** Read by `AntislopPlate`'s `LaunchedEffect` beside its own re-reads. */
     val antislopTick: StateFlow<Int> = _antislopTick.asStateFlow()
+
+    // "Smart memory" (2026-12-13): five yes/no switches under Settings ->
+    // Learning, drawn by ui/screens/SmartMemoryPlate.kt from
+    // [com.jarvis.client.net.SmartMemory]. No card either way.
+
+    /** `GET /api/memory/smart`. A read: never held. */
+    suspend fun smartMemory(): ApiResult<JsonObject> = api.smartMemory()
+
+    private val _smartMemoryTick = MutableStateFlow(0)
+
+    /** Goes up by one on every `smart_memory` event; read by the plate. */
+    val smartMemoryTick: StateFlow<Int> = _smartMemoryTick.asStateFlow()
+
+    /**
+     * ONE smart memory switch, on or off. Held on a stale link
+     * ([actionBlocker]). @return the sentence to show under the switches.
+     */
+    suspend fun setSmartMemory(id: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return com.jarvis.client.net.SmartMemory.replyLine(
+            api.smartMemoryPost(com.jarvis.client.net.SmartMemory.body(id, on)),
+        )
+    }
 
     /**
      * The master switch, on or off. Held on a stale link ([actionBlocker]).
@@ -6963,6 +7084,44 @@ object JarvisRuntime {
     suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 
     /**
+     * "Preset suggestions" ([com.jarvis.client.net.PresetAdvice]): what the PC
+     * would change in its focus presets, from models it has ALREADY measured.
+     * Changes nothing, so not held on a stale link.
+     */
+    suspend fun presetSuggestions(): com.jarvis.client.net.PresetAdvice.Advice =
+        com.jarvis.client.net.PresetAdvice.adviceOf(
+            api.presetAdvice(com.jarvis.client.net.PresetAdvice.ADVICE_PATH, "{}"),
+        )
+
+    /**
+     * The owner's opinion on the suggestions ("keep these", "prefer less video
+     * memory"): kept on the PC and the suggestions come back revised. It
+     * applies nothing, so not held on a stale link.
+     */
+    suspend fun presetOpinion(text: String): com.jarvis.client.net.PresetAdvice.Advice =
+        com.jarvis.client.net.PresetAdvice.adviceOf(
+            api.presetAdvice(
+                com.jarvis.client.net.PresetAdvice.OPINION_PATH,
+                com.jarvis.client.net.PresetAdvice.opinionBody(text),
+            ),
+        )
+
+    /**
+     * Measure ONE model the PC already has. It LOADS that model on the PC for
+     * a moment, so a stale link holds it ([actionBlocker]) rather than looking
+     * like it worked.
+     */
+    suspend fun benchmarkModel(ref: String): com.jarvis.client.net.PresetAdvice.Measured {
+        actionBlocker()?.let { return com.jarvis.client.net.PresetAdvice.Measured(false, it, "") }
+        return com.jarvis.client.net.PresetAdvice.measuredOf(
+            api.presetAdvice(
+                com.jarvis.client.net.PresetAdvice.BENCHMARK_PATH,
+                com.jarvis.client.net.PresetAdvice.benchmarkBody(ref),
+            ),
+        )
+    }
+
+    /**
      * Ask the PC for the update. ONE approval card is raised there; nothing is
      * downloaded or changed before the owner approves it. A stale link is held
      * ([actionBlocker]) so a tap never looks like it worked.
@@ -7742,6 +7901,37 @@ object JarvisRuntime {
             }
             is ApiResult.Failed -> ("Not removed. " + describe(r.error)) to false
         }
+
+    /**
+     * The clean-up's dry run ([com.jarvis.client.net.DeviceCleanup]): what the
+     * PC WOULD remove. A read - no card, no write - so never held. Returns the
+     * plan, or the sentence that says why there is none.
+     */
+    suspend fun deviceCleanupPlan(): Pair<com.jarvis.client.net.DeviceCleanup.Plan?, String?> =
+        when (val r = api.devicesPost(com.jarvis.client.net.DeviceCleanup.PATH, com.jarvis.client.net.DeviceCleanup.DRY_BODY)) {
+            is ApiResult.Ok -> {
+                val (code, body) = r.value
+                val plan = if (code == 200) com.jarvis.client.net.DeviceCleanup.plan(body) else null
+                plan to (if (plan != null) null else com.jarvis.client.net.DeviceCleanup.applied(code, body))
+            }
+            is ApiResult.Failed -> null to describe(r.error)
+        }
+
+    /**
+     * The clean-up's confirm: the PC raises its ONE `devices_cleanup` card and
+     * removes nothing before the yes. Held on a stale link (rule 4), the same
+     * as the desktop's confirm. @return the sentence to show.
+     */
+    suspend fun deviceCleanupApply(): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.devicesPost(com.jarvis.client.net.DeviceCleanup.PATH, com.jarvis.client.net.DeviceCleanup.RUN_BODY)) {
+            is ApiResult.Ok -> {
+                if (r.value.first == 202) refreshPending()
+                com.jarvis.client.net.DeviceCleanup.applied(r.value.first, r.value.second)
+            }
+            is ApiResult.Failed -> "Nothing was removed. " + describe(r.error)
+        }
+    }
 
     /**
      * M10: "Unpair & clear the token" in Settings -> Devices. Reuses the
@@ -9260,6 +9450,26 @@ object JarvisRuntime {
             "Removed.",
         )
 
+    // ----------------------------------------------------------- Trackers ----
+    // See [com.jarvis.client.net.Trackers] and ui/screens/TrackersPlate.kt. The
+    // same store chat writes ("log 40 dollars of gas"). Cardless, like Mood:
+    // an entry is personal logging. Every change is held on a stale link, and
+    // the screen asks "are you sure" before a whole tracker is deleted.
+
+    /** `GET /api/trackers`. A read: never held. */
+    suspend fun trackers(): ApiResult<JsonObject> = api.trackers()
+
+    /** ONE tracker change ([com.jarvis.client.net.Trackers]'s bodies), held on a stale link. */
+    suspend fun trackerChange(json: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Trackers.PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Trackers.said(r.value)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _lifeLogTick.update { n -> n + 1 }
+        return result
+    }
+
     // ------------------------------------------------------ Workout coach ----
     // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
     // of seven: the owner's own training style and the coach's settings.
@@ -10317,6 +10527,9 @@ object JarvisRuntime {
             }
         }
         val ended = com.jarvis.client.net.Jobs.ended(data) ?: return
+        // A job the owner asked for on the desktop is told there, not here
+        // (2026-12-12, Jobs.forThisPhone). The row above still updates.
+        if (!com.jarvis.client.net.Jobs.forThisPhone(ended)) return
         val context = appContext ?: return
         // Once per job and state: a replayed event after a reconnect must not
         // post a second notice. The tag is the same key, so even across a
@@ -11157,6 +11370,13 @@ object JarvisRuntime {
     /** A typed answer just ended: hold the list if it did not end well, else start handing messages over. */
     private fun afterTypedAnswer(answer: String?) {
         if (answer.isNullOrBlank()) {
+            // "Send now" cut this answer off: start the list (or leave it to the
+            // run [sendFollowUpNow]'s own look already started).
+            val s = followUps.state.value
+            if ((s.jump && chat.error.value == null) || s.running) {
+                kickFollowUps()
+                return
+            }
             followUps.pause(
                 if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
                 else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
@@ -11178,6 +11398,32 @@ object JarvisRuntime {
     }
 
     /**
+     * The owner's "Send now" on one waiting message (2026-12-15). It goes NEXT:
+     * an answer still arriving is stopped (as Stop would) and this message is
+     * sent in its place. The others keep their place; a held list stays held
+     * after it. One tap, one message.
+     */
+    private const val SEND_NOW_SETTLE_MS = 500L
+
+    fun sendFollowUpNow(id: Long) {
+        if (!followUps.jumpTo(id)) return
+        if (!chat.streaming.value) {
+            kickFollowUps()
+            return
+        }
+        setNotice(com.jarvis.client.net.FollowUpQueue.SENDING_NOW)
+        chat.cancel()
+        // A typed turn's own ending picks the message up (afterTypedAnswer or
+        // drainFollowUps). A turn started another way (Live typing) does not
+        // drain the list, so look once more after it has settled; beginRun lets
+        // only one run start.
+        scope.launch {
+            kotlinx.coroutines.delay(SEND_NOW_SETTLE_MS)
+            if (followUps.state.value.jump) kickFollowUps()
+        }
+    }
+
+    /**
      * One message at a time, each only after the one before it came back with
      * a real answer. Each message leaves the list as it is handed over and is
      * never put back or sent a second time.
@@ -11192,6 +11438,8 @@ object JarvisRuntime {
                 val next = followUps.takeNext() ?: return
                 val answer = sendTypedChatNow(next.text, provenance = next.provenance)
                 if (answer.isNullOrBlank()) {
+                    // "Send now" cut this answer off: the picked message goes straight away.
+                    if (followUps.state.value.jump && chat.error.value == null) continue
                     followUps.pause(
                         if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
                         else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,

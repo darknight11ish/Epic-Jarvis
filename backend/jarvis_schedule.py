@@ -6602,6 +6602,32 @@ def habit_phrase_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def tracker_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a tracker command ("log 40
+    dollars of gas", "I slept 7 hours"), else None. Through the scheduler for
+    the same reason as the mood phrases: the fast path can learn facts and
+    must not be able to reach a tracker's numbers by name."""
+    trackers = _optional_module("jarvis_trackers")
+    fn = getattr(trackers, "parse_phrase", None) if trackers is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def tracker_phrase_run(sched, kind: str, fields: dict, now=None):
+    """Do what a parsed tracker sentence says, in schedule.db beside the named
+    lists, and answer in plain words. None when the sentence needed a tracker
+    that does not exist after all, so the turn goes on to the model."""
+    trackers = _optional_module("jarvis_trackers")
+    if trackers is None:
+        return None
+    db = sched._db
+    known = {t["key"] for t in trackers.all_trackers(db)}
+    if not trackers.still_known(fields, known):
+        if fields.get("said_tracker"):
+            return f"You have no {trackers._title(fields.get('name') or '')} tracker."
+        return None
+    return trackers.run_phrase(db, kind, fields, now=now)
+
+
 def mood_phrase_parse(sentence: str):
     """(kind, fields) when a whole chat sentence is a mood-log command, else
     None. Reached here rather than by name for the same reason as the habit

@@ -396,6 +396,7 @@
                 the stored result; nothing here starts a run.
               </p>
               <div id="measured"></div>
+              <div id="bench-choices" class="bench-choices"></div>
             </div>
             <div class="card" id="compute-card" data-menu-id="brain.model.compute">
               <h2>Compute</h2>
@@ -844,6 +845,16 @@
               <h2>Mood</h2>
               <p class="note" id="mood-note"></p>
               <div id="mood-body"></div>
+            </div>
+            <!-- Trackers (2026-12-15; backend jarvis_trackers.py, brain/life_log.rs
+                 brain_trackers / brain_trackers_act). The owner's own numbers: gas
+                 money, sleep, anything. The newest entries and this month's plain
+                 total, never a score. Start, log, remove one entry, rename, and
+                 delete a whole tracker after an "are you sure?". No card. -->
+            <div class="card card-wide" id="trackers-card">
+              <h2>Trackers</h2>
+              <p class="note" id="trackers-note"></p>
+              <div id="trackers-body"></div>
             </div>
             <!-- The workout coach, step 1 (2026-12-12; JARVIS-API.md section 243;
                  workout.js, brain.js paintWorkout, brain/workout.rs). The owner's
