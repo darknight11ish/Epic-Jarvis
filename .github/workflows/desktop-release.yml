@@ -238,9 +238,10 @@ jobs:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
           set -euo pipefail
-          msi="dist/jarvis-desktop_${VERSION}_x64_en-US.msi"
-          msi_args=()
-          if [ -f "$msi" ] && [ -f "$msi.sig" ]; then msi_args=(--msi "$msi"); fi
+          # No MSI in latest.json (2026-12-19): updates always use the per-user
+          # NSIS installer, so no update can bring back an all-users copy, the
+          # thing the installer offered to uninstall mid-update
+          # (jarvis-desktop/src-tauri/src/machine_install.rs).
           # "What changed?", from the repository's own changelog (2026-10-26).
           # This is the SAME text the chat answers read back through
           # jarvis_quick.py, so the two cannot say different things.
@@ -252,7 +253,6 @@ jobs:
             --commit "$GITHUB_SHA" \
             --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}" \
             --nsis "dist/jarvis-desktop_${VERSION}_x64-setup.exe" \
-            ${msi_args[@]+"${msi_args[@]}"} \
             --notes "$notes" \
             --out dist/latest.json
           cat dist/latest.json
