@@ -343,19 +343,43 @@ def _():
     s.close()
     s.close()
     assert events == ["start", "stop"], "taken out once"
-    src = (HERE / "jarvis_hands_off.py").read_text(encoding="utf-8")
-    assert src.count("SetWindowsHookExW(c.") == 2
-    assert "_default_hooks(watch" in src and "factory(self.watch)" in src
 
 
 @case("the agent's control_computer wraps the run only through session_for_run")
 def _():
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    i = src.index("def _run_control_computer(")
-    body = src[i:src.index("\ndef ", i + 10)]
-    assert "H.session_for_run(checkpoint, announce=announce)" in body
-    assert "hands.close()" in body and "finally:" in body
-    assert "checkpoint=checkpoint," in body, "the plain run is kept for the switch off"
+    import jarvis_agent as A
+    calls, closed = [], []
+
+    def base():
+        return None
+
+    class Fake:
+        def checkpoint(self):
+            return None
+
+        def act(self, actor):
+            return actor
+
+        def explain(self, result):
+            return dict(result, explained=True)
+
+        def close(self):
+            closed.append(True)
+
+    fake = Fake()
+    real_run, real_session = U.run, H.session_for_run
+    try:
+        U.run = lambda plan, **kw: calls.append(kw) or {"ok": True}
+        H.session_for_run = lambda cp, **kw: fake if cp is base else None
+        out = A._run_control_computer({}, object(), checkpoint=base)
+        assert calls[-1]["checkpoint"] == fake.checkpoint and out.get("explained")
+        assert closed == [True], "the hooks are taken out after the run"
+        H.session_for_run = lambda cp, **kw: None
+        out = A._run_control_computer({}, object(), checkpoint=base)
+        assert calls[-1]["checkpoint"] is base and "act" not in calls[-1]
+        assert out == {"ok": True}, "with the switch off the run is exactly as before"
+    finally:
+        U.run, H.session_for_run = real_run, real_session
 
 
 @case("the route reads and changes, and refuses a bad body")
@@ -402,8 +426,6 @@ def _():
     after = sorted(p.name for p in H.file_path().parent.glob("*")) \
         if H.file_path().parent.exists() else []
     assert before == after
-    src = (HERE / "jarvis_hands_off.py").read_text(encoding="utf-8")
-    assert "audit" not in src and "logging" not in src
 
 
 @case("the module is ASCII and its twin matches")

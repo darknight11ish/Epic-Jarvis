@@ -70,11 +70,11 @@ function els() {
   const $ = (id) => document.getElementById(id);
   return {
     section: $("hands-off"),
-    state: $("ho-state"),
-    body: $("ho-body"),
-    switchBox: $("ho-switch"),
-    after: $("ho-after"),
-    status: $("ho-status"),
+    state: $("hof-state"),
+    body: $("hof-body"),
+    switchBox: $("hof-switch"),
+    after: $("hof-after"),
+    status: $("hof-status"),
   };
 }
 
