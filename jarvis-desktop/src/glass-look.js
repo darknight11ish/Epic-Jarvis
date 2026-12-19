@@ -135,7 +135,7 @@ export function followGlass(win = globalThis.window, storage = globalThis.localS
  */
 export const GLASS_NUMBERS = Object.freeze({
   panelMix: 0.72,
-  groundAccent: 0.12,
+  groundAccent: 0.1,
   groundInfo: 0.1,
   blurPx: 16,
 });

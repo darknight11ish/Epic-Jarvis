@@ -51,7 +51,7 @@ val LocalGlass: ProvidableCompositionLocal<GlassMode> = staticCompositionLocalOf
 const val PANEL_ALPHA = 0.72f
 
 /** The colour field at its strongest: the accent, and a violet second. */
-const val GROUND_ACCENT_ALPHA = 0.12f
+const val GROUND_ACCENT_ALPHA = 0.10f
 const val GROUND_SECOND_ALPHA = 0.10f
 
 /** Full's blur on the colour field. */
