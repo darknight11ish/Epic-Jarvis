@@ -2687,7 +2687,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # the phone) and the chat history row joined, so twenty-one -> twenty-three. Measured, not chosen.
     # 2026-12-19: Atlas Live's four cloud and speak-up choices joined, so
     # twenty-three -> twenty-seven. Measured, not chosen.
-    check("twenty-eight named-choice settings to answer (Atlas Live's cloud, speak-up and tools choices, 2026-12-19)", len(real) == 28, len(real))
+    check("twenty-nine named-choice settings to answer (Atlas Live's cloud, speak-up, tools and results choices, 2026-12-19)", len(real) == 29, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

@@ -18,7 +18,8 @@ tools staying on this PC to start, never DeepSeek):
   4. jarvis_chatbot_api: Live's lane resolves to the next ready FREE service
      (Groq, then OpenRouter's free models), never the Presets provider and
      never DeepSeek, and it is not held back for having no price;
-  5. the tools sentence: "the cloud asks" says tools still stay here;
+  5. "the cloud asks, this PC runs" is used by Live turns now, so saving it
+     says nothing about later;
   6. the twins are identical.
 
 Hermetic: a scratch settings folder; no socket, no model, no key.
@@ -190,8 +191,9 @@ def test_names():
 
 
 def test_tools_words():
-    check("5. 'the cloud asks' says tools still stay here",
-          "tools still stay on this PC" in LC.not_wired_words("tools", "cloud_asks"))
+    check("5. 'the cloud asks' is used now: no 'later' sentence",
+          LC.not_wired_words("tools", "cloud_asks") == ""
+          and LC.not_wired_words("results", "any_with_card") == "")
     check("5. the brain is used now: no 'later' sentence", LC.not_wired_words("brain", "free") == "")
 
 

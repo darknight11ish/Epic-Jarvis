@@ -876,6 +876,7 @@ SHIPPED = (
     "jarvis_live_cloud.py",
     "jarvis_live_gemini.py",
     "jarvis_live_speak_up.py",
+    "jarvis_live_cloud_tools.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",

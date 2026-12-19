@@ -118,8 +118,8 @@ def t_set_option():
     code, out = LC.set_option("voice", "gemini_free", gate_check=Gate(True))
     check("a saved choice Live does not use yet says so", LC.NOT_WIRED in out.get("said", ""), out)
     code, out = LC.set_option("tools", "cloud_asks", gate_check=Gate(True))
-    check("'the cloud asks' says tools still stay on this PC until it is connected",
-          "tools still stay on this PC" in out.get("said", ""), out)
+    check("'the cloud asks' is used by Live turns now: no 'later' sentence",
+          LC.NOT_WIRED not in out.get("said", "") and out.get("changed"), out)
     LC.set_option("voice", "local")
     LC.set_option("tools", "on_pc")
     gate = Gate(True)

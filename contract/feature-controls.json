@@ -13821,7 +13821,14 @@
       "id": "live_cloud_tools",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns keep tools on this PC; \"the cloud asks, this PC runs\" is saved but not used yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_results",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     }
   ],
   "settings_only": [
@@ -15477,7 +15484,19 @@
       "handler": "jarvis_settings_registry.set_live_cloud_tools",
       "status": "planned",
       "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns keep tools on this PC; \"the cloud asks, this PC runs\" is saved but not used yet"
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it"
+    },
+    {
+      "key": "live_cloud_results",
+      "names": ["live's tool results", "the live tool results setting", "which tool results live sends", "live's cloud tool results"],
+      "section": null,
+      "options": {"private safe": "private_safe", "not private": "private_safe", "only results that aren't private": "private_safe", "only non-private results": "private_safe", "any result": "any_with_card", "any with a card": "any_with_card", "any result after a card": "any_with_card"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_results",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",

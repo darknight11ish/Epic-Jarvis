@@ -44555,3 +44555,33 @@ that turn by the relay's own fallback, but is not marked used up from this
 path (the HUD's error path is in its patch stack); Gemini's voice and
 speaking up are not yet called from the Live stream. Tests:
 `backend/test_live_cloud_turn.py`.
+
+## "The cloud asks, this PC runs" in Atlas Live (added 2026-12-19)
+
+`jarvis_live_cloud_tools.py`. No new route; two Live settings (both also chat
+choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
+`any_with_card`, the owner's "Both, as a setting", private-safe first).
+
+- **When.** A Live question that needs one of Atlas's tools, with `tools:
+  cloud_asks`, after every privacy gate and the Live approval setting:
+  `jarvis_router.choose()` keeps it on this PC with gate `live_cloud_tools`
+  and `jarvis_live_cloud` marks the turn.
+- **How.** `jarvis_agent.run_local_turn` runs the turn as always (every tool
+  runs here, through the gate), but each round's request goes through
+  `Relay`: a clean request to Live's free service with a fixed instruction,
+  the owner's newest question as said, and this turn's tool calls and
+  results only - never the PC's rules, recalled facts or earlier answers.
+  The free service's address and key come from
+  `jarvis_chatbot_api.lane_state("jarvis-live-free")`; the request passes the
+  egress gate first. Anything that stops it (no ready service, a refusal, a
+  429 - which marks the service used up - or a failure) sends that round to
+  the local model.
+- **private_safe.** Only `SAFE_TOOLS` are offered (web search and reading,
+  the calculator, timers, reminders, product check, Atlas's own help) and
+  only their results go. Email, files, passwords and memory never do.
+- **any_with_card.** Any tool may be offered; each result goes only after one
+  `live_cloud_tool_result` card (tier "ask", risky) showing exactly the text
+  that would leave, cut to 4,000 characters. A refusal sends a fixed sentence.
+- In both, a result that looks like a password, key or card number never goes.
+
+Tests: `backend/test_live_cloud_tools.py`.

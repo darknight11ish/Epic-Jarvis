@@ -2563,6 +2563,7 @@ $SHIPPED = @(
     'jarvis_live_cloud.py'       # Atlas Live's cloud and speak-up options (2026-12-19): four settings, the one card toward more cloud, the free-brain service order, what leaves the PC; routes via jarvis_live.install; Live turns do not call it yet
     'jarvis_live_gemini.py'      # Gemini's free Live voice relayed through the PC (2026-12-19): the hand-rolled TLS WebSocket client to the one pinned Google host, the key in Credential Manager (command line only), the one live_cloud_voice card, the privacy guard on what Google heard; Live turns do not open it yet
     'jarvis_live_speak_up.py'    # Atlas speaking up on its own in Live (2026-12-19): one short JSON judge on the PC's loaded model at a mid-thought pause, cooldown and per-window cap, the PC's own urgent things only for cutting in; Live turns do not call it yet
+    'jarvis_live_cloud_tools.py' # "the cloud asks, this PC runs" for Live (2026-12-19): the clean round request to Live's free service, the tools its results setting allows, the per-result card in "any result, after a card"
     # --- "Forget a time frame" (2026-09-28): a checked list, ONE card, 10 minutes to undo ---
     'jarvis_forget_range.py'     # forget-range.patch: GET/POST /api/memory/forget_range, /preview and /undo; jarvis_quick.py (already SHIPPED) calls it for "forget what you learned last week"
     # --- "Chat with customer support for me" (2026-09-28): Groupon first; the details card, an offer card per offer, identity checks and "are you a bot?" handed to the owner ---

@@ -779,7 +779,7 @@ def _missing(name: str) -> Outcome:
 #: ChoiceSetting key -> the jarvis_live_cloud setting it changes.
 _LIVE_CLOUD_KEYS = {"live_cloud_brain": "brain", "live_cloud_voice": "voice",
                     "live_cloud_approval": "approval", "live_speak_up": "speak_up",
-                    "live_cloud_tools": "tools"}
+                    "live_cloud_tools": "tools", "live_cloud_results": "results"}
 
 
 def _live_cloud_setter(name: str, plain: str) -> Callable[..., Outcome]:
@@ -805,6 +805,7 @@ set_live_cloud_voice = _live_cloud_setter("voice", "Live's voice choice")
 set_live_cloud_approval = _live_cloud_setter("approval", "the Live cloud approval setting")
 set_live_speak_up = _live_cloud_setter("speak_up", "the Live speak-up setting")
 set_live_cloud_tools = _live_cloud_setter("tools", "where Live's tools run")
+set_live_cloud_results = _live_cloud_setter("results", "which tool results may go to Live's cloud brain")
 
 
 
@@ -5345,6 +5346,19 @@ CHOICE_SETTINGS: tuple = (
         set_live_cloud_tools,
         "where Atlas's tools run while the free cloud brain answers Live: they stay "
         "on this PC, or the cloud asks and this PC runs the tool"),
+    ChoiceSetting(
+        "live_cloud_results",
+        ("live's tool results", "the live tool results setting",
+         "which tool results live sends", "live's cloud tool results"),
+        None, {"private safe": "private_safe", "not private": "private_safe",
+               "only results that aren't private": "private_safe",
+               "only non-private results": "private_safe",
+               "any result": "any_with_card", "any with a card": "any_with_card",
+               "any result after a card": "any_with_card"},
+        set_live_cloud_results,
+        "which tool results may go to Live's free cloud brain when the cloud asks "
+        "and this PC runs the tool: only results that aren't private, or any "
+        "result after a card showing exactly what leaves"),
     ChoiceSetting(
         "todo_carryover",
         ("the to-do carry-over", "the todo carry-over", "the to-do list carry-over",

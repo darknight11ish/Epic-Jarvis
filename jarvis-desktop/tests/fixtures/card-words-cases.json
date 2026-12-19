@@ -363,6 +363,10 @@
       "title": "Atlas wants to also learn sensitive topics automatically"
     },
     {
+      "action": "live_cloud_tool_result",
+      "title": "Atlas wants to send one tool's result to Live's free cloud brain"
+    },
+    {
       "action": "live_cloud_voice",
       "title": "Atlas wants to send what you say in this Live session to Google's Gemini"
     },
@@ -1748,6 +1752,18 @@
         "full": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "body": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "live_cloud_tool_result",
+      "notice": {
+        "title": "Atlas wants to send one tool's result to Live's free cloud brain",
+        "summary": "Atlas wants to send a tool's result to the cloud.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

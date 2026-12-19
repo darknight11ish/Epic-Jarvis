@@ -36,7 +36,7 @@ object LiveCloud {
 
     /** The settings whose later choices send more off the PC: a change toward
      *  them waits on a fresh link and the PC's card. */
-    val LOOSENS = setOf("brain", "voice", "approval", "speak_up", "tools")
+    val LOOSENS = setOf("brain", "voice", "approval", "speak_up", "tools", "results")
 
     data class Choice(val id: String, val words: String)
 

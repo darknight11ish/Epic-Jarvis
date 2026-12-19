@@ -4578,3 +4578,28 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "live_cloud_voice": ("no", "outbound", "sends everything you say in this one Live session, as sound, to Google's Gemini Live voice at generativelanguage.googleapis.com until the session ends, where on Google's free tier Google may use it and people may read it; memory, email, files, passwords and your settings are never sent, anything private you ask is answered on this PC instead, and what is said cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   A tool's result for Live's free cloud brain (jarvis_live_cloud_tools.py,
+#   2026-12-19)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+#
+# WHAT THE CARD IS. With Live's `tools` setting on "the cloud asks, this PC
+# runs" and its `results` setting on "any result, after a card" (the owner's
+# own picks of 2026-12-19), the result of a tool that is not on the
+# not-private list goes to the free cloud service only after ONE card per
+# result that shows exactly the text that would leave this PC - a file's text
+# or an email included. This bends Atlas's first rule one result at a time,
+# by the owner's choice; the private-safe choice, which is the starting one,
+# never raises this card because it never sends such a result.
+#
+# WHY "no" AND "outbound". What is sent cannot be taken back.
+# WHY `_NO_RULE_FROM_DENIAL`. A denial keeps that one result here; the cloud is
+# told one fixed sentence instead, and no standing rule is written.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "live_cloud_tool_result",  # jarvis_live_cloud_tools.py acts only on this card: a denial keeps that one result on this PC (2026-12-19)
+}
+_RISK.update({
+    "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 4,000 characters, which can be a file's text, an email or anything else that tool read - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
+})

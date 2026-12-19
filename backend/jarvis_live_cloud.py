@@ -104,6 +104,13 @@ SETTINGS = {
         ("on_pc", "Tools stay on this PC"),
         ("cloud_asks", "The cloud asks, this PC runs the tool"),
     ),
+    # The owner's pick of 2026-12-19 for "the cloud asks, this PC runs" ("Both,
+    # as a setting", private-safe first): which tool results may go back to
+    # the cloud brain. jarvis_live_cloud_tools.py does what it says.
+    "results": (
+        ("private_safe", "Only results that aren't private"),
+        ("any_with_card", "Any result, after a card showing exactly what leaves"),
+    ),
 }
 
 #: What each setting is called in the apps and in a sentence.
@@ -113,11 +120,12 @@ LABELS = {
     "approval": "Approving cloud help in Live",
     "speak_up": "When Atlas may speak up in Live",
     "tools": "Where Live's tools run with the cloud brain",
+    "results": "Which tool results may go to Live's cloud brain",
 }
 
 #: Everything private and quiet until the owner chooses otherwise.
 DEFAULTS = {"brain": "local", "voice": "local", "approval": "each_time",
-            "speak_up": "never", "tools": "on_pc"}
+            "speak_up": "never", "tools": "on_pc", "results": "private_safe"}
 
 #: Settings where a later choice sends more off the PC, or lets Atlas act more
 #: on its own: a change toward the later choice raises the card. speak_up is
@@ -164,7 +172,9 @@ NOT_WIRED = ("Saved. Live turns don't use this yet: the next Atlas update "
 WIRED_NOW = frozenset({("brain", "local"), ("brain", "free"),
                        ("brain", "free_plus_paid"), ("approval", "each_time"),
                        ("approval", "once_per_session"), ("approval", "standing"),
-                       ("tools", "on_pc"), ("voice", "local"), ("speak_up", "never")})
+                       ("tools", "on_pc"), ("tools", "cloud_asks"),
+                       ("results", "private_safe"), ("results", "any_with_card"),
+                       ("voice", "local"), ("speak_up", "never")})
 
 #: The cloud lane a Live question goes to when the free cloud brain answers it.
 #: `jarvis_presets.cloud_lanes()` offers it only during a Live turn with the
@@ -173,9 +183,8 @@ WIRED_NOW = frozenset({("brain", "local"), ("brain", "free"),
 #: next ready free service here, never to the owner's paid provider.
 LIVE_LANE = "jarvis-live-free"
 
-WIRED_WORDS = ("Live questions use the cloud brain and approval settings now, "
-               "and Atlas's tools stay on this PC. Gemini's voice, speaking up "
-               "on its own and \"the cloud asks, this PC runs\" are saved but "
+WIRED_WORDS = ("Live questions use the cloud brain, approval and tools settings "
+               "now. Gemini's voice and speaking up on its own are saved but "
                "not used yet: the next Atlas updates connect them.")
 
 
@@ -183,9 +192,6 @@ def not_wired_words(name: str, choice: str) -> str:
     """"" when a Live turn uses this choice today, else the sentence saying so."""
     if (name, choice) in WIRED_NOW:
         return ""
-    if (name, choice) == ("tools", "cloud_asks"):
-        return ("Saved. Until the next Atlas update connects it, tools still stay "
-                "on this PC: a question that needs one is answered here.")
     return NOT_WIRED
 
 _LOCK = threading.RLock()
@@ -298,9 +304,17 @@ def _card_words(name: str, now: str, want: str) -> str:
                 "Private questions still never go.")
     if name == "tools":
         return (base + " When the free cloud brain answers Live and a question "
-                "needs one of Atlas's tools, this PC runs the tool and only its "
-                "result goes to the cloud service. Email, files, passwords and "
-                "memory never go: those questions are answered on this PC.")
+                "needs one of Atlas's tools, the cloud asks for the tool, this PC "
+                "runs it behind its usual cards, and the result goes to the cloud "
+                "service as your results setting allows (to start, only results "
+                "that aren't private: email, files, passwords and memory stay "
+                "here).")
+    if name == "results":
+        return (base + " With \"the cloud asks, this PC runs\", the result of any "
+                "tool may go to the free cloud service, a file's text or an email "
+                "included, but each one only after a card shows you exactly the "
+                "text that would leave and you say yes. Anything that looks like a "
+                "password, key or card number never goes.")
     return (base + " Atlas may start talking without being asked, at the moments "
             "this choice allows.")
 
@@ -605,6 +619,19 @@ def _paid_rule(question: str, session) -> dict:
 
 _LIVE_TURN: "contextvars.ContextVar[tuple]" = contextvars.ContextVar(
     "jarvis_live_cloud_turn", default=(False, ""))
+#: Set by `route()` when the router keeps a Live question on this PC so that
+#: "the cloud asks, this PC runs" can answer it (gate "live_cloud_tools");
+#: read by jarvis_agent through jarvis_live_cloud_tools.for_turn().
+_CLOUD_TOOLS: "contextvars.ContextVar[bool]" = contextvars.ContextVar(
+    "jarvis_live_cloud_tools_turn", default=False)
+
+
+def cloud_tools_turn() -> bool:
+    """Does "the cloud asks, this PC runs" answer the turn being served now?"""
+    try:
+        return bool(_CLOUD_TOOLS.get())
+    except Exception:                                           # noqa: BLE001
+        return False
 
 
 def note_turn(body) -> None:
@@ -623,6 +650,7 @@ def note_turn(body) -> None:
     session = str(body.get("conversation_id") or "")[:200] if live else ""
     try:
         _LIVE_TURN.set((live, session))
+        _CLOUD_TOOLS.set(False)
     except Exception:                                           # noqa: BLE001
         pass
 
@@ -698,7 +726,8 @@ def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
     out = {"go": False, "offer": False, "gate": "live_local", "why": ""}
     try:
         tools_why = needs_pc_tools(query)
-        if tools_why:
+        cloud_asks = bool(tools_why) and setting("tools") == "cloud_asks"
+        if tools_why and not cloud_asks:
             out.update(gate="live_tools", why=f"this Live question stays here: {tools_why}")
             return out
         session = turn_session()
@@ -706,8 +735,26 @@ def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
                          now=now, key_saved=key_saved)
         if plan.get("route") != "free":
             out["why"] = plan.get("why") or "the cloud brain is off for Live"
+            if tools_why:
+                out.update(gate="live_tools",
+                           why=f"this Live question stays here: {tools_why}")
             return out
         name = (plan.get("service") or {}).get("name") or "a free cloud service"
+        if cloud_asks:
+            if plan.get("needs_card") and not owner_said_yes:
+                out.update(offer=True, gate="offer",
+                           why=(f"{name} could answer this Live question with Atlas's "
+                                "tools running on this PC, but only when you say yes "
+                                "for it"))
+                return out
+            if owner_said_yes and setting("approval") == "once_per_session" and session:
+                grant_session(session, now)
+            _CLOUD_TOOLS.set(True)
+            out.update(gate="live_cloud_tools",
+                       why=(f"Live's free cloud brain ({name}) asks for the tools and "
+                            "this PC runs them; only the question's words and the "
+                            "results your setting allows leave this PC"))
+            return out
         if plan.get("needs_card") and not owner_said_yes:
             out.update(offer=True, gate="offer",
                        why=(f"{name} could answer this Live question, but only its "

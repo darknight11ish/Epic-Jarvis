@@ -1406,7 +1406,7 @@ HARD_LIMITS = frozenset({
     # yes. It is a one-off action the owner starts from Settings, Devices.
     "devices_cleanup",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "cloud_review", "live_cloud_voice",
+    "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
     "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
@@ -1466,7 +1466,7 @@ MUST_ASK = frozenset({
     "devices_cleanup",
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "cloud_review", "live_cloud_voice",
+    "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
     "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
@@ -1717,7 +1717,7 @@ GROUPS = (
                       "github_search_run", "github_search_run_authenticated",
                       "review_changes", "check_records",
                       "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-                      "cloud_review", "live_cloud_voice",
+                      "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
                       # The hand-off's own setting (jarvis_handoff_mode.py, the owner's
                       # decision of 2026-10-08): keeping the live picture of one of the
                       # owner's own browser windows on offer for 15 minutes instead of

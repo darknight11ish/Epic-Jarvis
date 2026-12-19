@@ -146,6 +146,9 @@ TITLES = {
     # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
     # voice hears a Live session; the card says what goes and to whom.
     "live_cloud_voice": "send what you say in this Live session to Google's Gemini",
+    # jarvis_live_cloud_tools.py (2026-12-19): ONE card per tool result that
+    # would go to Live's free cloud brain; the card shows exactly that text.
+    "live_cloud_tool_result": "send one tool's result to Live's free cloud brain",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -519,6 +522,7 @@ SUMMARY = {
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
     "live_cloud_voice": "use Gemini's voice for this Live session",
+    "live_cloud_tool_result": "send a tool's result to the cloud",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
