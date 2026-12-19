@@ -841,6 +841,14 @@ jobs:
       # are worked out twice - season.js on the desktop, Season.kt on the
       # phone - and the phone's SeasonTest checks its copy against a fixture
       # the JavaScript writes.
+      # The "Even" palette (2026-12-14, the owner's pick 5A): the spec's 50
+      # colours redone in OKLCH, written by one tool into PaletteEven.kt and the
+      # three faces.html copies. --check proves both are what the recipe gives;
+      # oklch-palette.mjs re-checks the result with its own colour maths.
+      - name: Even palette - the OKLCH redo matches its recipe on both apps
+        run: |
+          python tools/gen_oklch_palette.py --check
+          node jarvis-desktop/tests/oklch-palette.mjs
       - name: Seasonal touches - the phone's golden fixture matches season.js
         run: |
           python tools/gen_season.py --check
