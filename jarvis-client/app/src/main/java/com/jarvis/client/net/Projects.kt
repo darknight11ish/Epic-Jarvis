@@ -625,7 +625,7 @@ object Projects {
         "app_tasks" to "Open tasks",
         "app_no_tasks" to "No open tasks.",
         "app_start_on_pc" to "Starting a task, and pasting a change into one, is done on your PC.",
-        "app_create_on_pc" to "An app Jarvis builds is made on your PC: New project, then \"An app Jarvis builds\".",
+        "app_create_on_pc" to "An app Atlas builds is made on your PC: New project, then \"An app Atlas builds\".",
         "app_older" to "Made before another change - may not fit.",
         "app_waiting" to "Waiting for your card.",
         "app_open" to "Open",

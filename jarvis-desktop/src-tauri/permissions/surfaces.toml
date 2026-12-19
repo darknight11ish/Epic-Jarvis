@@ -118,7 +118,7 @@ permissions = [
   # earning a set of its own.
   "allow-amend-approval",
   # App lock and the widget (apps security audit M3): whether the lock is on
-  # (a yes or no), and "Approve in the Jarvis bar", which only opens the bar
+  # (a yes or no), and "Approve in the Atlas bar", which only opens the bar
   # - behind the lock - on the waiting card. Neither decides anything.
   "allow-get-app-lock",
   "allow-open-approval-in-quickbar",

@@ -43,7 +43,7 @@ export const NOW_BUSY = "Putting it together…";
 export const BUILDING = "Putting your briefing together…";
 export const BRIEFING_MISSING =
   "Your PC's Jarvis does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
-export const KEPT = "Kept on your PC until Jarvis restarts. Nothing of it is written to disk.";
+export const KEPT = "Kept on your PC until Atlas restarts. Nothing of it is written to disk.";
 
 /**
  * "What did I miss?" (jarvis_briefing.build_missed, 2026-09-25): the same
@@ -77,7 +77,7 @@ export function outsideLine(briefing) {
 
 /** Settings. */
 export const SETUP_DETAIL =
-  "Choose when your briefing arrives. It repeats, so Jarvis asks you once with an approval " +
+  "Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval " +
   "card that lists the next three times; nothing is set up until you approve the card. Stopping it is " +
   "immediate. You can also say \"brief me every weekday at 7\", or \"brief me now\" at any time.";
 export const SETUP_NONE = "No briefing is set up.";

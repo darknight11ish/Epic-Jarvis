@@ -59,7 +59,7 @@ const ERASED_ROW = { id: 5, text: "[erased]", source: "auto", valid_from: NOW - 
 
 await check("the question is both apps' words, word for word, and names the fact", async () => {
   assert.equal(ERASE_LABEL, "Erase the words");
-  assert.equal(ERASE_CONFIRM, "Erase the words of this fact from your PC for good? Jarvis keeps " +
+  assert.equal(ERASE_CONFIRM, "Erase the words of this fact from your PC for good? Atlas keeps " +
     "only the date it was saved, so its history shows something was erased here. This cannot be undone.");
   assert.equal(eraseQuestion({ text: "Prefers tea." }), `${ERASE_CONFIRM}\n\nPrefers tea.`);
   assert.equal(ERASED, "Erased.");
