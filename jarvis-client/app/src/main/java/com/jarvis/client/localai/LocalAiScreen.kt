@@ -460,6 +460,16 @@ fun LocalAiScreen(
                     }
                 }
 
+                item(key = "recommended-models") {
+                    // Two fixed suggestions with one Download tap each
+                    // (2026-12-19): the same check, fingerprint and store as
+                    // a pasted link, so the backup can be set up in one tap.
+                    com.jarvis.client.modeldl.RecommendedModelsPlate(
+                        enabled = !state.busy && !state.generating,
+                        refresh = state.models.size.toLong(),
+                    )
+                }
+
                 item(key = "model-from-link") {
                     // A model fetched from a link the owner pastes (2026-12-14):
                     // checked for size and fit first, fetched only on a tap,
