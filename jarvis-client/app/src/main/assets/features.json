@@ -1068,7 +1068,7 @@
     "what": "A live look at your screen that you start and stop.",
     "where": "Settings, Look at this and Watch with me, or the Watch button in the Jarvis bar. A key can be picked for it (Alt+Shift+V is free).",
     "asks": "Starting is held while the connection is catching up or App lock would ask; stopping never is.",
-    "limit": "A visible \"Jarvis is watching\" sign shows the whole time. It pauses on password fields and on the apps you exclude (banking), and nothing is saved.",
+    "limit": "A visible \"Atlas is watching\" sign shows the whole time. It pauses on password fields and on the apps you exclude (banking), and nothing is saved.",
     "surface": "both",
     "covers": [
       "screens-and-pictures"

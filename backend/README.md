@@ -10111,7 +10111,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPat
 ```
 
 Then type "set a timer for 1 minute" in the Jarvis bar. The answer should
-say "Timer set for 1 minute." with "Done - answered on this PC without the
+say "Timer set for 1 minute." with "Answered on this PC without the
 AI model." under it, and a minute later a Windows toast should say "Timer
 done".
 
@@ -10590,8 +10590,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPat
 ```
 
 Then type "brief me now" in the Jarvis bar. The answer should start "Your
-briefing for" and end with the weather-and-news line, with "Done -
-answered on this PC without the AI model." under it. If email is set up,
+briefing for" and end with the weather-and-news line, with "Answered
+on this PC without the AI model." under it. If email is set up,
 the Email line should name who your newest unread emails are from - and
 those emails should still show as unread in your mail app afterwards.
 
@@ -11240,7 +11240,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPat
 ```
 
 Then type "what can you reach?" in the Jarvis bar. The answer should start
-"Right now Jarvis can reach:" with "Done - answered on this PC without the
+"Right now Jarvis can reach:" with "Answered on this PC without the
 AI model." under it, and match Settings, "What Jarvis can reach". Nothing
 needs switching on: all three are on by themselves.
 
@@ -11695,7 +11695,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPat
 
 Then type "set a timer for 1 minute", wait for it to go off, and type
 "snooze". The answer should be "Snoozed the 1 minute timer for 10 minutes -
-until ..." with "Done - answered on this PC without the AI model." under it.
+until ..." with "Answered on this PC without the AI model." under it.
 
 ## Test it
 
