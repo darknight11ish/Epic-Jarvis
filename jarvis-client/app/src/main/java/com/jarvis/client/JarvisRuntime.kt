@@ -2160,6 +2160,17 @@ object JarvisRuntime {
 
     fun clearNotice() { _notice.value = null }
 
+    /**
+     * Takes the notice down only if it still reads [text] (and its plain-words
+     * problem with it), so a stale chat failure goes once a later question
+     * starts while any newer notice stays (field test 2026-12-18, finding 15).
+     */
+    fun clearNoticeIf(text: String) {
+        if (_notice.value != text) return
+        _notice.value = null
+        if (_problem.value?.text == text) _problem.value = null
+    }
+
     /** For failures the UI has no other place to put. */
     fun setNotice(text: String) { _notice.value = text }
 
@@ -2923,6 +2934,10 @@ object JarvisRuntime {
         // off on the PC stops this phone's service at the next reconnect rather
         // than at the next time the Settings row is opened.
         runCatching { refreshHandsfree() }
+        // Atlas Live's session too (field test 2026-12-18, finding 9): a
+        // "live" event sent while the link was down is lost, so the phone kept
+        // an old "off" and offered Start while the PC had Live on.
+        runCatching { liveRead() }
     }
 
     /** Reads whether the PC is watching its screen. A PC without the route changes nothing. */
@@ -10822,7 +10837,30 @@ object JarvisRuntime {
                     }
                 }
             }
-            is ApiResult.Failed -> liveFailed(r.error).also { liveNotice(it) }
+            is ApiResult.Failed -> {
+                // Field test 2026-12-18, finding 9: over a weak link the
+                // start's ANSWER was lost, but the PC had started the session
+                // for this phone. The phone said "Could not reach your PC" and
+                // offered Start again while the PC said Live was on. Read the
+                // PC's Live status (a few tries while the link comes back); if
+                // the session is on here, carry on with it instead.
+                var on = false
+                for (attempt in 0 until LIVE_START_CATCH_UP_TRIES) {
+                    if (attempt > 0) kotlinx.coroutines.delay(LIVE_START_CATCH_UP_GAP_MS)
+                    val read = api.liveStatus()
+                    if (read is ApiResult.Ok) {
+                        takeLiveStatus(read.value)
+                        on = liveOnHere()
+                        break
+                    }
+                }
+                if (on && beginLiveHere() && awaitLiveListening()) {
+                    clearLiveMove()
+                    null
+                } else {
+                    liveFailed(r.error).also { liveNotice(it) }
+                }
+            }
         }
     }
 
@@ -11893,6 +11931,11 @@ object JarvisRuntime {
                 if (!down && wasDown && here) {
                     // Back: listening again (the service may have stopped).
                     appContext?.let { com.jarvis.client.service.LiveService.start(it) }
+                    // The PC's quiet clock kept running through the drop, so
+                    // after a 20-30 s gap Live could end "because it's quiet"
+                    // with the owner never heard (field test 2026-12-18,
+                    // finding 1). The drop was not quiet: start it again.
+                    runCatching { api.liveWrite(com.jarvis.client.voice.LiveRules.ACTIVE_BODY) }
                     voice.sayLine(com.jarvis.client.voice.LiveRules.LINK_BACK_SAID)
                 }
                 wasDown = down
@@ -12005,6 +12048,9 @@ object JarvisRuntime {
     private const val LIVE_CALL_ASK_MS = 3000L
     private const val LIVE_FLASH_MS = 6000L
     private const val LIVE_NOTICE_MS = 30_000L
+    /** Status reads after a Live start whose answer was lost (finding 9, 2026-12-18). */
+    private const val LIVE_START_CATCH_UP_TRIES = 3
+    private const val LIVE_START_CATCH_UP_GAP_MS = 2_000L
     private const val LIVE_MOVE_MS = 30_000L
     private const val LIVE_STOP_RETRIES = 12
     private const val LIVE_STOP_RETRY_MS = 5000L
