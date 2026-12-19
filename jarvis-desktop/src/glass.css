@@ -1,0 +1,71 @@
+/* ==========================================================================
+   The glass look (2026-12-19) - OFF unless <html> carries data-glass.
+
+   glass-look.js says what it is and where the choice is kept. This sheet only
+   paints it, and every colour is a token from theme.css (the same rule
+   scripts/check-tokens.py holds every sheet to): panels keep their own
+   colour, mixed toward see-through, so all three themes move it.
+
+   data-glass="full"  see-through panels, a light top edge, and a soft blur of
+                      what is behind them.
+   data-glass="lite"  the same panels and edge, no blur - the cheap version.
+   High Contrast is left alone in both: that theme is for flat, strong panels.
+
+   The numbers (72% of the panel kept, a ground no stronger than 12% accent
+   and 10% info, a 16px blur) are GLASS_NUMBERS in glass-look.js, and
+   tests/glass-look.mjs measures text contrast on the result and checks the
+   two files agree.
+   ========================================================================== */
+
+html[data-glass]:not([data-theme="high-contrast"]) {
+  --glass-edge: color-mix(in srgb, var(--text) 16%, transparent);
+  --glass-catch: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+/* On Daylight the light catch is the white card colour itself: a line of ink
+   along the top would read as a crease, not as light. */
+html[data-glass][data-theme="paper"] {
+  --glass-catch: var(--surface-1);
+}
+
+/* The coloured ground, only on the two windows with a solid page behind the
+   panels (Settings and the Brain set data-glass-ground). The bar and the
+   widget are see-through windows over the Windows desktop, where a painted
+   ground would show as a rectangle. */
+html[data-glass][data-glass-ground]:not([data-theme="high-contrast"]) body {
+  background-image:
+    radial-gradient(60vmax 45vmax at 12% 8%, rgb(var(--accent-rgb) / 0.12), transparent 70%),
+    radial-gradient(55vmax 40vmax at 92% 88%, rgb(var(--info-rgb) / 0.1), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* The panels: Settings and Brain cards, the widget's board, the bar's pane. */
+html[data-glass]:not([data-theme="high-contrast"]) .card,
+html[data-glass]:not([data-theme="high-contrast"]) .board {
+  background-color: color-mix(in srgb, var(--bg-raised, var(--surface-1)) 72%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-catch);
+}
+
+html[data-glass]:not([data-theme="high-contrast"]) .shell {
+  border-color: var(--glass-edge);
+}
+
+/* Full: the blur. Lite never reaches these lines. */
+html[data-glass="full"]:not([data-theme="high-contrast"]) .card,
+html[data-glass="full"]:not([data-theme="high-contrast"]) .board,
+html[data-glass="full"]:not([data-theme="high-contrast"]) .shell {
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+/* A PC that asks for less motion also asks for less work: the blur is the
+   expensive part, so it falls back to Lite there by itself. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-glass="full"] .card,
+  html[data-glass="full"] .board,
+  html[data-glass="full"] .shell {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

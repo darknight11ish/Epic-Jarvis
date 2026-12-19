@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,7 @@ fun PinnedScreen(
     // as the screen is open. The same 15s beat Home's own freshness lines use.
     val now = rememberTickingNow(pins.size)
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().glassPage(chrome)) {
         TopBar(
             ChatPins.TITLE,
             onBack,
