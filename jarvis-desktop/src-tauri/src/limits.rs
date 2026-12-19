@@ -34,7 +34,7 @@ pub(crate) const LIMITS_SET_PATH: &str = "/api/limits/settings";
 pub(crate) const LIMITS_MISSING: &str = "Your PC's Jarvis does not have this setting yet - \
      run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const TIMEOUT: Duration = Duration::from_secs(15);

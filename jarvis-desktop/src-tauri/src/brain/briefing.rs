@@ -67,7 +67,7 @@ pub(crate) const TOAST_TITLE: &str = "Morning briefing";
 /// them 25 seconds together (jarvis_briefing.READ_DEADLINE).
 const NOW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The repeats a briefing can be set up with - the scheduler's own rules.

@@ -351,7 +351,13 @@ def request_enabled(on, *, gate: Optional[Callable] = None,
     if enabled():
         return 200, {"ok": True, "enabled": True, "changed": False,
                      "message": "Hands-free mode was already on."}
-    gate = gate or _gate
+    # `_gate()` is the MODULE (the read-out loop calls its pending() and
+    # decide()), so the default here is its check() (2026-12-13, the Atlas
+    # Live tool review): calling the module itself raised TypeError, and
+    # every real "turn on hands-free" - the Settings switch, chat, Live and
+    # the quick grammar - answered "the approval gate: TypeError" with no
+    # card. The tests passed their own gate, so none of them saw it.
+    gate = gate or _gate().check
     try:
         verdict = gate(ACTION_ENABLE, {"text": _ON_CARD}, _ON_CARD)
     except Exception as exc:

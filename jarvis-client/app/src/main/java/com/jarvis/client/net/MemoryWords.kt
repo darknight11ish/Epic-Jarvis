@@ -51,7 +51,7 @@ object MemoryWords {
 
     /** What turning the overnight tidy on and off says - the desktop's brain.js
      *  OVERNIGHT_ON_SAID / OVERNIGHT_OFF_SAID, word for word. */
-    const val OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Jarvis may ask about facts that " +
+    const val OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Atlas may ask about facts that " +
         "look out of date, with review cards. Nothing changes without your yes."
     const val OVERNIGHT_OFF_SAID = "Overnight tidying is off. No more cards from it."
     const val OVERNIGHT_TURN_OFF = "Turn off overnight tidying"

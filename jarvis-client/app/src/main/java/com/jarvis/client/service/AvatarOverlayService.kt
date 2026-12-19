@@ -1,5 +1,6 @@
 package com.jarvis.client.service
 
+import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -18,8 +19,11 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -27,10 +31,16 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
+import com.jarvis.client.data.ActivityPanelMode
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingIconSize
+import com.jarvis.client.data.FloatingMotion
+import com.jarvis.client.data.floatingMotion
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.floatingAvatarShowsContent
+import com.jarvis.client.net.ActivityPanel
+import com.jarvis.client.net.Steps
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -64,6 +75,26 @@ import kotlinx.coroutines.launch
  * settings) - this service re-checks it too, on principle, since nothing
  * stops it being started some other way (`adb`, a stale PendingIntent).
  *
+ * The live activity panel (the owner's request of 2026-12-14, his choice
+ * "inside Atlas, and also over other apps when you tap the floating circle"):
+ * while Atlas is working, or for a minute after, a tap shows a small panel
+ * under the face instead of opening the app - the status, the step it is on
+ * and the last few things it did ([ActivityPanel.overlayLines]), with Open
+ * Atlas, and Pause and Stop when the owner keeps them on. Those two only ever
+ * make Atlas do less; nothing here approves or answers a card - a waiting
+ * card is only named, and Open Atlas goes to the app where it is answered.
+ * With nothing running a tap opens the app exactly as before. With App lock
+ * on the panel shows the status alone.
+ *
+ * Size and motion (the owner's pick of 2026-12-16, "a small animated icon
+ * you can resize in chat"): the icon is one of four sizes
+ * ([FloatingIconSize], Medium is the 56 dp it always was), changed in
+ * Settings or by chat, and resized here in place. It breathes slowly while
+ * this phone listens and pulses while it heard you or Atlas is working
+ * ([floatingMotion]); it only shrinks a little from full size, so nothing
+ * clips, and it stays still when the owner turns motion off or Android's own
+ * "Remove animations" is on.
+ *
  * App lock: the same rule the class doc of [floatingAvatarShowsContent]
  * explains - App lock does not change what this badge shows, matching the
  * desktop's own floating face (owner's decision, 2026-09-27, cross-cutting
@@ -78,7 +109,18 @@ class AvatarOverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
     private var avatarView: View? = null
+    private var iconView: ImageView? = null
+    private var shownSize: FloatingIconSize? = null
+    private var shownMotion: FloatingMotion? = null
+    private var motion: ValueAnimator? = null
+    private var looker: Job? = null
     private var dot: View? = null
+    private var avatarParams: WindowManager.LayoutParams? = null
+
+    // The live activity panel over other apps (see the class doc).
+    private var panelView: LinearLayout? = null
+    private var panelWatcher: Job? = null
+    private var pipUpNow = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -131,6 +173,29 @@ class AvatarOverlayService : Service() {
                     updateAvatar(facts.link, facts.security, facts.listening, facts.pipUp)
                 }
         }
+        val settings = JarvisRuntime.settings
+        looker = scope.launch {
+            combine(
+                settings.floatingIconSize,
+                settings.floatingIconMotion,
+                WakeWordService.state,
+                JarvisRuntime.panelRun,
+                PipPresence.up,
+            ) { size, motionOn, listening, run, pipUp ->
+                val working = run != null && run.endedMs == null
+                val move = floatingMotion(
+                    motionOn = motionOn,
+                    animatorsOn = ValueAnimator.areAnimatorsEnabled(),
+                    listening = listening.on,
+                    heard = listening == WakeListen.Heard,
+                    working = working,
+                )
+                size to (if (pipUp) FloatingMotion.STILL else move)
+            }.collect { (size, move) ->
+                resizeAvatar(size)
+                animateAvatar(move)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -158,6 +223,10 @@ class AvatarOverlayService : Service() {
     override fun onDestroy() {
         _running.value = false
         watcher?.cancel()
+        looker?.cancel()
+        motion?.cancel()
+        motion = null
+        closePanel()
         scope.cancel()
         removeAvatarView()
         super.onDestroy()
@@ -171,7 +240,8 @@ class AvatarOverlayService : Service() {
         // under this app's `minSdk` 33, and `WindowManager` is one of the
         // standard services it resolves.
         windowManager = getSystemService(WindowManager::class.java) ?: return false
-        val sizePx = dp(AVATAR_SIZE_DP)
+        val size = JarvisRuntime.settings.floatingIconSize.value
+        val sizePx = dp(size.dp)
         val icon = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher_round)
             background = GradientDrawable().apply {
@@ -196,6 +266,8 @@ class AvatarOverlayService : Service() {
             )
         }
         dot = badge
+        iconView = icon
+        shownSize = size
 
         val layoutParams = WindowManager.LayoutParams(
             sizePx,
@@ -215,11 +287,17 @@ class AvatarOverlayService : Service() {
             y = dp(120)
         }
         root.setOnTouchListener(DragAndTap(layoutParams))
+        avatarParams = layoutParams
         val added = runCatching { windowManager.addView(root, layoutParams) }
             .onFailure { Log.w(TAG, "could not add the overlay window", it) }
             .isSuccess
         // Only a window that was really added is remembered (and removed later).
-        if (added) avatarView = root else dot = null
+        if (added) {
+            avatarView = root
+        } else {
+            dot = null
+            iconView = null
+        }
         return added
     }
 
@@ -227,6 +305,7 @@ class AvatarOverlayService : Service() {
         val view = avatarView ?: return
         avatarView = null
         dot = null
+        iconView = null
         runCatching { windowManager.removeView(view) }
             .onFailure { Log.w(TAG, "could not remove the overlay window", it) }
     }
@@ -256,8 +335,10 @@ class AvatarOverlayService : Service() {
         val view = avatarView
         val badge = dot
         val bg = badge?.background as? GradientDrawable
+        pipUpNow = pipUp
         if (pipUp) {
             view?.visibility = View.GONE
+            closePanel()
             return
         }
         view?.visibility = View.VISIBLE
@@ -279,6 +360,56 @@ class AvatarOverlayService : Service() {
                 bg.setColor(BAD_COLOR)
                 badge.visibility = View.VISIBLE
             }
+        }
+    }
+
+    /**
+     * A new size from Settings or chat: the window and the icon grow or shrink
+     * in place, keeping the top-left corner where the owner dragged it. An
+     * open panel closes, since it was placed for the old size.
+     */
+    private fun resizeAvatar(size: FloatingIconSize) {
+        if (size == shownSize) return
+        val view = avatarView ?: return
+        val icon = iconView ?: return
+        val lp = avatarParams ?: return
+        val px = dp(size.dp)
+        closePanel()
+        icon.layoutParams = (icon.layoutParams as FrameLayout.LayoutParams).apply {
+            width = px
+            height = px
+        }
+        lp.width = px
+        lp.height = px
+        val done = runCatching { windowManager.updateViewLayout(view, lp) }
+            .onFailure { Log.w(TAG, "could not resize the overlay window", it) }
+            .isSuccess
+        if (done) shownSize = size
+    }
+
+    /** Starts, changes or stops the icon's motion ([FloatingMotion]). */
+    private fun animateAvatar(move: FloatingMotion) {
+        if (move == shownMotion) return
+        shownMotion = move
+        motion?.cancel()
+        motion = null
+        val icon = iconView ?: return
+        if (move == FloatingMotion.STILL) {
+            icon.scaleX = 1f
+            icon.scaleY = 1f
+            return
+        }
+        motion = ValueAnimator.ofFloat(1f, move.low).apply {
+            duration = move.periodMs / 2
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                val f = it.animatedValue as Float
+                icon.scaleX = f
+                icon.scaleY = f
+            }
+            start()
         }
     }
 
@@ -323,7 +454,10 @@ class AvatarOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - downX).toInt()
                     val dy = (event.rawY - downY).toInt()
-                    if (!dragged && (abs(dx) > TAP_SLOP_PX || abs(dy) > TAP_SLOP_PX)) dragged = true
+                    if (!dragged && (abs(dx) > TAP_SLOP_PX || abs(dy) > TAP_SLOP_PX)) {
+                        dragged = true
+                        closePanel()
+                    }
                     if (dragged) {
                         lp.x = startX + dx
                         lp.y = startY + dy
@@ -337,12 +471,171 @@ class AvatarOverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val quick = System.currentTimeMillis() - downAt < TAP_MAX_MS
-                    if (!dragged && quick && event.action == MotionEvent.ACTION_UP) openApp()
+                    if (!dragged && quick && event.action == MotionEvent.ACTION_UP) onTap()
                     return true
                 }
                 else -> return false
             }
         }
+    }
+
+    /**
+     * A tap on the face: the live activity panel while there is a run to show
+     * ([ActivityPanel.tapOpensPanel]), a second tap closes it, and otherwise
+     * the app opens exactly as it always has.
+     */
+    private fun onTap() {
+        if (panelView != null) {
+            closePanel()
+            return
+        }
+        val mode = JarvisRuntime.settings.activityPanel.value
+        if (ActivityPanel.tapOpensPanel(mode, JarvisRuntime.panelRun.value, System.currentTimeMillis())) {
+            openPanel()
+        } else {
+            openApp()
+        }
+    }
+
+    private fun openPanel() {
+        if (panelView != null || pipUpNow) return
+        val anchor = avatarParams ?: return
+        val metrics = resources.displayMetrics
+        val width = minOf(dp(PANEL_WIDTH_DP), metrics.widthPixels - dp(16))
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(PANEL_COLOR)
+                setStroke(dp(1), EDGE_COLOR)
+            }
+            setPadding(dp(14), dp(12), dp(14), dp(8))
+            // The panel's body swallows a tap rather than passing it to the app
+            // underneath: a tap here never reaches a control it did not name.
+            isClickable = true
+        }
+        val below = anchor.y < metrics.heightPixels / 2
+        val lp = WindowManager.LayoutParams(
+            width,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = if (below) Gravity.TOP or Gravity.START else Gravity.BOTTOM or Gravity.START
+            x = anchor.x.coerceIn(dp(8), maxOf(dp(8), metrics.widthPixels - width - dp(8)))
+            y = if (below) {
+                anchor.y + anchor.height + dp(8)
+            } else {
+                metrics.heightPixels - anchor.y + dp(8)
+            }
+        }
+        val added = runCatching { windowManager.addView(panel, lp) }
+            .onFailure { Log.w(TAG, "could not add the activity panel", it) }
+            .isSuccess
+        if (!added) return
+        panelView = panel
+        panelWatcher = scope.launch {
+            while (true) {
+                if (!drawPanel(panel)) {
+                    closePanel()
+                    break
+                }
+                delay(PANEL_TICK_MS)
+            }
+        }
+    }
+
+    /**
+     * Fills the panel from what the app already holds. False when it should
+     * close by itself: the setting went Off, or the run ended over a minute
+     * ago ([ActivityPanel.pillShown]).
+     */
+    private fun drawPanel(panel: LinearLayout): Boolean {
+        val settings = JarvisRuntime.settings
+        val mode = settings.activityPanel.value
+        val run = JarvisRuntime.panelRun.value
+        val now = System.currentTimeMillis()
+        if (mode == ActivityPanelMode.OFF || !ActivityPanel.pillShown(run, now)) return false
+        val activity = JarvisRuntime.activity.value
+        val linkUp = JarvisRuntime.link.value == LinkState.CONNECTED && !JarvisRuntime.stale.value
+        val pending = JarvisRuntime.pending.value
+        val chip = ActivityPanel.chip(activity, linkUp, pending.size, run, now)
+        val locked = settings.security.value.appLock
+        val running = run != null && run.endedMs == null
+        val lines = ActivityPanel.overlayLines(
+            chip = chip,
+            current = ActivityPanel.current(activity, JarvisRuntime.activityDetail.value),
+            rows = ActivityPanel.rows(JarvisRuntime.panelLog.value, running),
+            locked = locked,
+            clock = { Steps.clock(it) },
+        )
+        panel.removeAllViews()
+        panel.addView(text(ActivityPanel.TITLE, TITLE_COLOR, 15f))
+        lines.forEachIndexed { i, line ->
+            val view = text(line, if (i == 0) TITLE_COLOR else BODY_COLOR, if (i == 0) 14f else 13f)
+            // The status line is read out when it changes (Working, Waiting...).
+            if (i == 0) view.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            panel.addView(view)
+        }
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+        buttons.addView(button(if (pending.isNotEmpty()) "Open the card" else "Open Atlas", ACCENT_COLOR) {
+            closePanel()
+            openAppPlain()
+        })
+        if (settings.activityPanelControls.value && ActivityPanel.busy(activity)) {
+            if (activity == com.jarvis.client.Activity.PAUSED) {
+                buttons.addView(button("Resume", ACCENT_COLOR) { scope.launch { JarvisRuntime.resumeTask() } })
+            } else {
+                buttons.addView(button("Pause", ACCENT_COLOR) { scope.launch { JarvisRuntime.pauseTask() } })
+            }
+            buttons.addView(button("Stop", BAD_COLOR) { scope.launch { JarvisRuntime.stopFromPanel() } })
+        }
+        buttons.addView(button("Close", BODY_COLOR) { closePanel() })
+        panel.addView(buttons)
+        return true
+    }
+
+    private fun text(words: String, color: Int, sp: Float) = TextView(this).apply {
+        text = words
+        setTextColor(color)
+        textSize = sp
+        setPadding(0, dp(2), 0, dp(2))
+    }
+
+    private fun button(words: String, color: Int, onClick: () -> Unit) = TextView(this).apply {
+        text = words
+        setTextColor(color)
+        textSize = 14f
+        gravity = Gravity.CENTER
+        minHeight = dp(48)
+        minWidth = dp(48)
+        setPadding(dp(10), 0, dp(10), 0)
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
+
+    private fun closePanel() {
+        panelWatcher?.cancel()
+        panelWatcher = null
+        val view = panelView ?: return
+        panelView = null
+        runCatching { windowManager.removeView(view) }
+            .onFailure { Log.w(TAG, "could not remove the activity panel", it) }
+    }
+
+    /**
+     * The app, as a plain open: no voice started. Used by the panel's Open
+     * button; a waiting card shows on Home there, where it is answered.
+     */
+    private fun openAppPlain() {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        runCatching { startActivity(intent) }.onFailure { Log.w(TAG, "could not open the app", it) }
     }
 
     /**
@@ -414,7 +707,6 @@ class AvatarOverlayService : Service() {
         const val CHANNEL_ID = "jarvis_avatar_overlay"
         private const val NOTIFICATION_ID = NotificationIds.AVATAR_OVERLAY
         private const val ACTION_STOP = "com.jarvis.client.STOP_AVATAR_OVERLAY"
-        private const val AVATAR_SIZE_DP = 56
         private const val BADGE_SIZE_DP = 16
         private const val TAP_SLOP_PX = 24
         private const val TAP_MAX_MS = 300L
@@ -425,6 +717,15 @@ class AvatarOverlayService : Service() {
         private val NEUTRAL_COLOR = Color.parseColor("#93A6BA")
         private val WARN_COLOR = Color.parseColor("#E7C76E")
         private val BAD_COLOR = Color.parseColor("#EF6E6E")
+
+        // The live activity panel over other apps.
+        private const val PANEL_WIDTH_DP = 320
+        private const val PANEL_TICK_MS = 1_000L
+        private val PANEL_COLOR = Color.parseColor("#F00B1018")
+        private val EDGE_COLOR = Color.parseColor("#2A3646")
+        private val TITLE_COLOR = Color.parseColor("#E8EEF5")
+        private val BODY_COLOR = Color.parseColor("#B4C2D1")
+        private val ACCENT_COLOR = Color.parseColor("#7CC4FF")
 
         private val _running = MutableStateFlow(false)
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-satellite-status"
+description = "Enables the satellite_status command without any pre-configured scope."
+commands.allow = ["satellite_status"]
+
+[[permission]]
+identifier = "deny-satellite-status"
+description = "Denies the satellite_status command without any pre-configured scope."
+commands.deny = ["satellite_status"]

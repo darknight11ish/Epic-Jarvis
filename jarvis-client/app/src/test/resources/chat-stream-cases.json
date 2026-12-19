@@ -275,10 +275,13 @@
         "key": "activity",
         "value": {
           "state": "working",
-          "detail": "Using calculator..."
+          "detail": "Using calculator...",
+          "task": "",
+          "conversation_id": "",
+          "device": ""
         }
       },
-      "frame": "event: activity\ndata: {\"key\": \"activity\", \"value\": {\"state\": \"working\", \"detail\": \"Using calculator...\"}}\n\n",
+      "frame": "event: activity\ndata: {\"key\": \"activity\", \"value\": {\"state\": \"working\", \"detail\": \"Using calculator...\", \"task\": \"\", \"conversation_id\": \"\", \"device\": \"\"}}\n\n",
       "expect": {
         "state": "working",
         "detail": "Using calculator..."
@@ -291,10 +294,13 @@
         "key": "activity",
         "value": {
           "state": "idle",
-          "detail": ""
+          "detail": "",
+          "task": "",
+          "conversation_id": "",
+          "device": ""
         }
       },
-      "frame": "event: activity\ndata: {\"key\": \"activity\", \"value\": {\"state\": \"idle\", \"detail\": \"\"}}\n\n",
+      "frame": "event: activity\ndata: {\"key\": \"activity\", \"value\": {\"state\": \"idle\", \"detail\": \"\", \"task\": \"\", \"conversation_id\": \"\", \"device\": \"\"}}\n\n",
       "expect": {
         "state": "idle",
         "detail": null
