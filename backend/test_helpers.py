@@ -306,24 +306,56 @@ check("helpers are not on a private chat's safe list", "helpers" not in getattr(
 check("the door's answer is never spoken as a change", "helpers" in Q.READ_ONLY_INTENTS)
 
 # ---- the shipped rows -----------------------------------------------------------------
+import ast  # noqa: E402
+import tomllib  # noqa: E402
 ROOT = HERE.parent
-gate_src = (ROOT / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
-check("the published gate has the card's risk row", '"helpers_start": ("yes", "outbound",' in gate_src)
-check("a denied job never becomes a standing rule", '"helpers_start",  # jarvis_helpers.py: a denial' in gate_src)
+
+
+def _gate_rows():
+    """Walk the published gate's own tree: the `helpers_start` risk row and whether a
+    denial may become a standing rule, as Python builds them (never by its text)."""
+    tree = ast.parse((ROOT / "jarvis-backend" / "jarvis_gate.py").read_bytes())
+    risk, no_rule = None, False
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "update"
+                and getattr(node.func.value, "id", "") == "_RISK" and node.args
+                and isinstance(node.args[0], ast.Dict)):
+            for k, v in zip(node.args[0].keys, node.args[0].values):
+                if isinstance(k, ast.Constant) and k.value == "helpers_start":
+                    risk = ast.literal_eval(v)
+        if (isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "_NO_RULE_FROM_DENIAL"
+                                                 for t in node.targets)):
+            for sub in ast.walk(node.value):
+                if isinstance(sub, ast.Set) and "helpers_start" in [ast.literal_eval(e) for e in sub.elts]:
+                    no_rule = True
+    return risk, no_rule
+
+
+risk, no_rule = _gate_rows()
+check("the published gate has the card's risk row", isinstance(risk, tuple) and risk[:2] == ("yes", "outbound"),
+      risk)
+check("a denied job never becomes a standing rule", no_rule)
 for toml in (HERE / "rebuilt" / "jarvis-framework.toml", ROOT / "jarvis-backend" / "jarvis-framework.toml"):
-    t = toml.read_text(encoding="utf-8")
-    check(f"{toml.parent.name}: the card's tier is ask", "\nhelpers_start              = \"ask\"\n" in t)
+    with open(toml, "rb") as fh:
+        doc = tomllib.load(fh)
+    check(f"{toml.parent.name}: the card's tier is ask",
+          doc.get("autonomy", {}).get("tiers", {}).get("helpers_start") == "ask")
     check(f"{toml.parent.name}: the [helpers] section ships on with its numbers",
-          "\n[helpers]\nenabled = \"on\"\nmax_helpers = 3\nhelper_minutes = 5\nhelper_rounds = 4\n" in t)
-repair = (ROOT / "tools" / "repair_live_backend_gaps.py").read_text(encoding="utf-8")
+          doc.get("helpers") == {"enabled": "on", "max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4},
+          doc.get("helpers"))
+    check(f"{toml.parent.name}: the module reads those numbers as shipped", H.enabled(doc) and
+          H.settings(doc) == {"max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4})
+sys.path.insert(0, str(ROOT / "tools"))
+import repair_live_backend_gaps as RP  # noqa: E402
 check("the repair tool carries both rows to an older install",
-      "HELPERS_RISK, HELPERS_NO_RULE," in repair)
+      {"helpers-risk", "helpers-no-rule"} <= set(RP.REPAIRS)
+      and all(r.filename == "jarvis_gate.py" for k, r in RP.REPAIRS.items() if k.startswith("helpers-")))
 import jarvis_card_words as CW  # noqa: E402
-check("the card has its own short words", "helpers_start" in CW.__dict__.get("ACTION_WORDS", {}) or
-      "start helpers on one long job" in (HERE / "jarvis_card_words.py").read_text(encoding="utf-8"))
+check("the card has its own short title", CW.has_written_title("helpers_start"), CW.title_for("helpers_start"))
+check("the card's short words say what it starts", "helpers" in CW.summary_for("helpers_start").lower(),
+      CW.summary_for("helpers_start"))
 
 # ---- the module's promises, read from the source -------------------------------------------
-import ast  # noqa: E402
 tree = ast.parse((HERE / "jarvis_helpers.py").read_text(encoding="utf-8"))
 called = {n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", "") for n in ast.walk(tree)
           if isinstance(n, ast.Call)}
