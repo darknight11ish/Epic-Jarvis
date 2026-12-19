@@ -551,7 +551,7 @@ CATALOGUE = (
              "where": "Settings → Shortcuts → Look at this"},
             {"title": "\"Watch with me\" is a session",
              "body": "\"Watch with me\" is a live session you start and stop. "
-                     "While it runs, a visible \"Jarvis is watching\" sign sits "
+                     "While it runs, a visible \"Atlas is watching\" sign sits "
                      "in the Jarvis bar the whole time, and the sign goes away "
                      "when you stop.",
              "where": "The Jarvis bar, and Settings → Look at this and Watch with me"},

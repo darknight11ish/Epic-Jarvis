@@ -149,7 +149,7 @@ object Pictures {
         "no_record" to "The note beside this picture is gone, so what made it is not known.",
         "not_kept" to "A picture is never sent anywhere by Atlas. Save to my phone copies it to your own phone.",
         "missing" to "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.",
-        "unreadable" to "Jarvis answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.",
+        "unreadable" to "Atlas answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.",
         "no_words" to "Say what the picture should show, and Jarvis will draw it.",
         "show" to "Show",
         "show_title" to "Lift Hide memory lists for this screen",

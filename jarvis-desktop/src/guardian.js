@@ -33,9 +33,9 @@ export const MAX_DIFF_VIEW_CHARS = 70_000;
 export const WORDS = {
   title: "File history",
   under: "Copies Jarvis took of a file before changing it. It keeps the last versions on this PC; a restore asks first, in the Jarvis bar.",
-  empty: "No copies yet - Jarvis has not changed a file it keeps a copy of.",
+  empty: "No copies yet - Atlas has not changed a file it keeps a copy of.",
   missing: "Your PC's Jarvis does not have the file guardian yet. Run apply-patches.ps1 on the PC.",
-  hidden_short: "Turn off Hide memory lists to see which files Jarvis kept a copy of.",
+  hidden_short: "Turn off Hide memory lists to see which files Atlas kept a copy of.",
   show_diff: "Show the difference",
   restore: "Put this version back",
   restore_ask: "Put this version back? Jarvis will ask you in the Jarvis bar.",

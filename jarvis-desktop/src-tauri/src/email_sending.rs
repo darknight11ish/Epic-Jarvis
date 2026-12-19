@@ -47,7 +47,7 @@ pub(crate) const TIDY_INBOX_ACTION: &str = "tidy_inbox";
 /// What a backend without `jarvis_email_send.py` is told to do about it. The
 /// phone says the same (`EmailSending.MISSING`).
 pub(crate) const SENDING_MISSING: &str =
-    "Your PC's Jarvis cannot send email yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC.";
 
 /// What the widget is told when its Approve is pressed on an email: the
 /// Jarvis bar opens on the card instead. The widget says the same
@@ -55,7 +55,7 @@ pub(crate) const SENDING_MISSING: &str =
 pub(crate) const EMAIL_APPROVES_IN_BAR: &str = "This card is approved in the Jarvis bar, where \
      all of it can be read - it has been opened for you. Nothing was approved here.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
