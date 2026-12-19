@@ -59,6 +59,15 @@ falls back to the local store and every write says so on screen:
   (`rainbow`, `sweep`). They generate their own hues, so storing a colour
   there would imply it does something.
 * `params` — the pattern's own knobs, absent when empty.
+  `approval`'s `params` may also carry `clock`: `"tick"` (the waiting clock
+  steps round like a second hand, once a second, for as long as the card
+  waits) or `"sweep"` (it closes once over 20 seconds, then holds). Absent
+  means `"tick"`. It is one third of the owner's **approval look**
+  (2026-12-14): the three looks - `tick` (today's colours, ticking clock),
+  `green-approval` (approval `verdant-5`, listening `ember-4`) and
+  `green-listening` (approval `amber-4`, listening `verdant-4`) - are only
+  these two bindings, so no new key exists and both apps work the look out
+  from the bindings (`ApprovalLook.kt`, `APPROVAL_LOOKS` in `faces.html`).
 * `updated` — unix seconds at the write. The tie-break between two clients.
 
 ## The routes
