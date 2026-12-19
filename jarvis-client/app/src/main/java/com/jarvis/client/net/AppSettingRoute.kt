@@ -32,6 +32,9 @@ object AppSettingRoute {
         "heard_sound" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
         "floating_bubble" to ON_OFF,
+        // The Overlay's small floating icon, and its size (2026-12-16).
+        "floating_icon" to ON_OFF,
+        "floating_size" to listOf("small", "medium", "large", "huge", "bigger", "smaller"),
         "pip" to listOf("off", "face", "thread", "live"),
         "app_lock" to ON_OFF,
         "private_lists" to ON_OFF,
@@ -50,10 +53,30 @@ object AppSettingRoute {
         return if (value in allowed) Change(key, value) else null
     }
 
+    /**
+     * Shown after "turn on the small floating icon" when Android has not yet
+     * let Atlas draw over other apps: the setting is saved, and the icon
+     * appears once that is allowed. Android only lets the owner allow it
+     * from its own screen, so this says where.
+     */
+    const val FLOATING_ICON_NEEDS_OVERLAY =
+        "The small floating icon is on, but Android has to let Atlas draw over other apps " +
+            "first. Open Settings, go to Floating Jarvis, and tap Allow \"draw over other apps\"."
+
+    /** Shown when the icon's size changed while Floating Jarvis is not the small icon. */
+    const val FLOATING_SIZE_SAVED_ONLY =
+        "Saved. You'll see the new size when Floating Jarvis is set to the small icon " +
+            "(Overlay)."
+
     /** The line shown when the setting was already that way, so nothing changed. */
     fun alreadyLine(change: Change): String = when (change.key) {
         "theme" -> "That theme is already on."
         "pip" -> "Picture in picture is already set that way."
+        "floating_size" -> when (change.value) {
+            "bigger" -> "The small floating icon is already as big as it goes. Nothing changed."
+            "smaller" -> "The small floating icon is already as small as it goes. Nothing changed."
+            else -> "The small floating icon is already that size."
+        }
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }
 }

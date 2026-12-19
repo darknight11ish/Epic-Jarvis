@@ -763,6 +763,7 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 // `model-advisor.js` holds the words and the reading, so they can be proved
 // without a browser; this window draws them.
 import * as Advisor from "./model-advisor.js";
+import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
 // The one budget every window sends its commands with. The advisor passes its
 // own per-action size (see model-advisor.js BUDGETS_MS) - one command, four very
@@ -837,7 +838,7 @@ const VIEW_SECTIONS = {
   // stream already polls for the live queue, read again here for its
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
-  work: ["jobs", "tasks", "undo", "gate_history"],
+  work: ["jobs", "tasks", "gate_history"],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -934,7 +935,6 @@ const dom = {
   personDossierTitle: $("person-dossier-title"),
   personDossierBody: $("person-dossier"),
   jobs: $("jobs"),
-  undo: $("undo"),
   activity: $("activity"),
   activityFilters: $("activity-filters"),
   focus: $("focus"),
@@ -1014,6 +1014,8 @@ const dom = {
   habitsNewText: $("habits-new-text"),
   moodNote: $("mood-note"),
   moodBody: $("mood-body"),
+  trackersNote: $("trackers-note"),
+  trackersBody: $("trackers-body"),
   workoutNote: $("workout-note"),
   workoutBody: $("workout-body"),
   quizStartForm: $("quiz-start-form"),
@@ -1541,7 +1543,6 @@ function render(name) {
       retirementCard.enter();
       renderBriefing();
       renderJobs();
-      renderUndo();
       renderActivity();
       break;
     case "projects":
@@ -3022,6 +3023,85 @@ function renderMeasured() {
   if (card.note) dom.measured.append(el("p", "note", card.note));
   if (card.readAt) dom.measured.append(el("p", "note", `Read at ${card.readAt}.`));
   dom.measured.append(el("p", "note", card.source));
+}
+
+/**
+ * The benchmark choices box (2026-12-16; the owner: "Add to the PR now"): pick
+ * which suites to run and at which sizes, and the box puts ONE chat sentence
+ * in the chat box for the owner to read and send. It sends nothing and starts
+ * nothing; the PC's chat door checks every size when the sentence is sent, so
+ * one run at a time and no run while Atlas is answering still hold. Drawn
+ * once: the picks are the owner's, and a data refresh must not reset them.
+ */
+const benchPick = { ...BenchChoices.DEFAULTS, suites: [...BenchChoices.DEFAULTS.suites] };
+
+function renderBenchChoices() {
+  const host = $("bench-choices");
+  if (!host) return;
+  host.replaceChildren();
+  host.append(el("h3", "subhead", "Benchmark choices"));
+  host.append(el("p", "note",
+    "Pick what to measure. This puts the request in the chat box for you to read and " +
+    "send; nothing runs until you send it, and Atlas checks every size against this PC."));
+  const suites = el("div", "bench-suites");
+  for (const suite of BenchChoices.SUITES) {
+    const label = el("label", "lbl check");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = benchPick.suites.includes(suite.id);
+    box.addEventListener("change", () => {
+      benchPick.suites = BenchChoices.SUITES.map((x) => x.id).filter((id) =>
+        id === suite.id ? box.checked : benchPick.suites.includes(id));
+      sync();
+    });
+    label.append(box, ` ${suite.label}`);
+    suites.append(label);
+  }
+  host.append(suites);
+  const dials = el("div", "bench-dials");
+  host.append(dials);
+  const speedOnly = [];
+  const select = (title, key, values, words, speed) => {
+    const label = el("label", "lbl");
+    label.append(el("span", "", title));
+    const sel = el("select", "field");
+    for (const v of values) {
+      const opt = el("option", "", words(v));
+      opt.value = String(v);
+      opt.selected = v === benchPick[key];
+      sel.append(opt);
+    }
+    sel.addEventListener("change", () => { benchPick[key] = Number(sel.value); sync(); });
+    label.append(sel);
+    if (speed) speedOnly.push(sel);
+    dials.append(label);
+  };
+  select("Window size", "num_ctx", BenchChoices.NUM_CTX,
+    (v) => BenchChoices.sizeLabel(v), false);
+  select("Prompt length (Speed)", "prefill_tokens", BenchChoices.PREFILL_TOKENS,
+    (v) => BenchChoices.sizeLabel(v), true);
+  select("Answer length (Speed)", "num_predict", BenchChoices.NUM_PREDICT,
+    (v) => BenchChoices.sizeLabel(v), true);
+  select("Repeats (Speed)", "repeats", BenchChoices.REPEATS, (v) => String(v), true);
+  const said = el("p", "note bench-sentence");
+  const put = button("Put in the chat box", async () => {
+    const text = BenchChoices.benchSentence(benchPick);
+    if (!text) return;
+    try {
+      await invoke("brain_bench_in_chat", { text });
+    } catch (error) {
+      toast(errorText(error), "bad");
+    }
+  });
+  host.append(said, put);
+  function sync() {
+    const text = BenchChoices.benchSentence(benchPick);
+    said.textContent = text ? `Atlas will be asked: "${text}"` : "Pick at least one suite.";
+    put.disabled = !text;
+    const speed = benchPick.suites.includes("speed");
+    for (const sel of speedOnly) sel.disabled = !speed;
+  }
+  sync();
 }
 
 /**
@@ -5880,6 +5960,7 @@ function setupDeepAsk() {
   });
 }
 setupDeepAsk();
+renderBenchChoices();
 
 /* ==========================================================================
    History - chat history on the PC (JARVIS-API.md section 18). Its own tab,
@@ -10695,6 +10776,10 @@ function changeFromEditor(job, form) {
     const list = value("List");
     const current = job.list || "todo";
     if (list && list !== current) out.list = list === "todo" ? "todo" : list;
+    // Only a note the owner changed is sent; an emptied box sends "" and the
+    // PC clears the note.
+    const note = value("Note");
+    if (note !== (job.note || "")) out.note = note;
   } else if (!job.repeats) {
     // Only a field the owner actually changed goes to the PC (review 737 #5).
     const date = value("Date");
@@ -10768,6 +10853,9 @@ function openScheduleEditor(job, item, groupJobs) {
     form.append(el("p", "schedule-editor-note", REPEAT_CARD_WORDS));
   } else if (job.kind === "todo") {
     grid.append(scheduleEditorField(job, "List", job.list || "todo"));
+    // The owner's reason for the item (2026-12-15): "because Sam liked it".
+    // Cleared by emptying the box.
+    grid.append(scheduleEditorField(job, "Note", job.note || ""));
   }
   form.append(grid);
   const buttons = el("div", "schedule-editor-buttons");
@@ -11458,6 +11546,11 @@ if (dom.standbyAdd) {
 const hb = { view: null, error: "", loading: false, again: false, at: 0, cal: {} };
 const md = { view: null, error: "", loading: false, again: false, at: 0, words: "", range: DEFAULT_MOOD_RANGE };
 const LIFE_LOG_READ_MS = 20000;
+const tk = { view: null, error: "", loading: false, again: false, at: 0 };
+const TRACKERS_DETAIL = "Your own numbers, like gas money or sleep. You can also say "
+  + "\"log 40 dollars of gas\" or \"I slept 7 hours\" in chat or Atlas Live. "
+  + "A total is just the sum of what you logged.";
+const TRACKERS_EMPTY = "No trackers yet. Start one below, or say \"keep track of how much I spend on gas\".";
 
 async function loadHabits() {
   if (!IS_TAURI) return;
@@ -11819,12 +11912,171 @@ function paintMood() {
   box.replaceChildren(...kids);
 }
 
+async function loadTrackers() {
+  if (!IS_TAURI) return;
+  if (tk.loading) {
+    tk.again = true;
+    return;
+  }
+  tk.loading = true;
+  try {
+    tk.view = await invoke("brain_trackers");
+    tk.error = "";
+  } catch (error) {
+    tk.error = errorText(error);
+  } finally {
+    tk.loading = false;
+    tk.at = Date.now();
+  }
+  if (tk.again) {
+    tk.again = false;
+    await loadTrackers();
+    return;
+  }
+  if (state.view === "work") paintTrackers();
+}
+
+/** ONE tracker change, then a fresh read. */
+async function trackerChange(change, okText) {
+  if (await lifeLogWrite("brain_trackers_act", { change }, okText)) {
+    await loadTrackers();
+    return true;
+  }
+  return false;
+}
+
+function trackerField(placeholder, label, { type = "text", max = 0, value = "" } = {}) {
+  const input = el("input", "field todo-text");
+  input.type = type;
+  if (type === "number") input.step = "any";
+  if (max) input.maxLength = max;
+  input.placeholder = placeholder;
+  input.value = value;
+  input.setAttribute("aria-label", label);
+  return input;
+}
+
+function trackerAmount(value, unit, said) {
+  if (typeof said === "string" && said) return said;
+  if (unit === "$") return `$${value}`;
+  return `${value}${unit ? ` ${unit}` : ""}`;
+}
+
+function trackerRow(t, v) {
+  const item = el("li", "tracker");
+  item.dataset.tracker = t.key;
+  const unit = t.unit ? ` (${t.unit})` : "";
+  item.append(el("h3", "", `${t.title}${unit}`));
+  const count = t.month_count;
+  item.append(el("p", "note", count
+    ? `This month: ${t.month_said} over ${count} entr${count === 1 ? "y" : "ies"}.`
+    : "Nothing logged this month."));
+  const form = el("form", "todo-form");
+  form.autocomplete = "off";
+  const amount = trackerField("Number", `A number for ${t.title}`, { type: "number" });
+  amount.dataset.field = "amount";
+  const note = v.hidden ? null
+    : trackerField("Note (optional)", `A note for this ${t.title} entry`, { max: v.limits.note });
+  if (note) note.dataset.field = "note";
+  const add = el("button", "btn small", "Log");
+  add.type = "submit";
+  form.append(...[amount, note, add].filter(Boolean));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const n = Number(amount.value);
+    if (amount.value.trim() === "" || !Number.isFinite(n)) {
+      toast("Type the number to log.", "bad");
+      return;
+    }
+    const change = { do: "log", name: t.key, value: n };
+    if (note && note.value.trim()) change.note = note.value.trim();
+    await trackerChange(change, null);
+  });
+  item.append(form);
+  if (t.recent && t.recent.length) {
+    const list = el("ul", "tracker-entries");
+    for (const r of t.recent) {
+      const said = trackerAmount(r.value, r.unit, r.said);
+      const words = r.note && !v.hidden ? `${r.day}: ${said} - ${r.note}` : `${r.day}: ${said}`;
+      const row = el("li", "", words);
+      row.append(" ", button("Remove", () => trackerChange({ do: "remove", id: r.id }, "Removed."),
+        { live: true, title: "Removes this one entry." }));
+      list.append(row);
+    }
+    item.append(list);
+  }
+  const tools = el("div", "row-actions");
+  tools.append(button("Rename", async () => {
+    const to = window.prompt(`A new name for your ${t.title} tracker:`, t.title);
+    if (to && to.trim() && to.trim().toLowerCase() !== t.key) {
+      await trackerChange({ do: "rename", name: t.key, to: to.trim() }, "Renamed.");
+    }
+  }, { live: true }));
+  tools.append(button("Delete", async () => {
+    const n = t.entries;
+    const ask = `Delete your ${t.title} tracker and its ${n} entr${n === 1 ? "y" : "ies"}? `
+      + "This cannot be undone.";
+    if (!window.confirm(ask)) return;
+    await trackerChange({ do: "delete", name: t.key }, "Deleted.");
+  }, { live: true, danger: true }));
+  item.append(tools);
+  return item;
+}
+
+function paintTrackers() {
+  const box = dom.trackersBody;
+  if (!box) return;
+  if (dom.trackersNote) dom.trackersNote.textContent = TRACKERS_DETAIL;
+  const v = tk.view;
+  if (!v) {
+    const line = el("p", "empty", tk.error ? `Could not read Trackers: ${tk.error}` : "Reading…");
+    if (tk.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadTrackers));
+    }
+    box.replaceChildren(line);
+    return;
+  }
+  if (v.available === false) {
+    box.replaceChildren(el("p", "empty", v.why));
+    return;
+  }
+  const kids = [];
+  if (!v.trackers.length) kids.push(el("p", "empty", TRACKERS_EMPTY));
+  if (v.trackers.length) {
+    const list = el("ul", "trackers");
+    for (const t of v.trackers) list.append(trackerRow(t, v));
+    kids.push(list);
+  }
+  const form = el("form", "todo-form");
+  form.autocomplete = "off";
+  const name = trackerField("A new tracker, like gas", "A new tracker's name", { max: v.limits.name });
+  name.dataset.field = "new-name";
+  const unit = trackerField("Unit (optional), like dollars or hours", "The new tracker's unit");
+  unit.dataset.field = "new-unit";
+  const start = el("button", "btn small", "Start");
+  start.type = "submit";
+  form.append(name, unit, start);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!name.value.trim()) return;
+    const change = { do: "create", name: name.value.trim() };
+    if (unit.value.trim()) change.unit = unit.value.trim();
+    await trackerChange(change, "Started.");
+  });
+  kids.push(form);
+  if (v.hidden) kids.push(el("p", "empty", HABITS_HIDDEN));
+  box.replaceChildren(...kids);
+}
+
 function renderLifeLog() {
   paintHabits();
   paintMood();
+  paintTrackers();
   if (!IS_TAURI) return;
   if (!hb.loading && Date.now() - hb.at > LIFE_LOG_READ_MS) loadHabits();
   if (!md.loading && Date.now() - md.at > LIFE_LOG_READ_MS) loadMood();
+  if (!tk.loading && Date.now() - tk.at > LIFE_LOG_READ_MS) loadTrackers();
 }
 
 if (dom.habitsNewText) dom.habitsNewText.placeholder = HABIT_PLACEHOLDER;
@@ -15411,92 +15663,15 @@ function renderJobs() {
   dom.jobs.append(renderTaskList());
 }
 
-function renderUndo() {
-  const body = state.data.undo || {};
-  const why = unavailable("undo");
-  if (why) return rows(dom.undo, [], null, whyNode("undo"));
-  const shelf = Array.isArray(body.shelf) ? body.shelf : [];
-
-  rows(
-    dom.undo,
-    shelf,
-    (e) => {
-      // Either set of names: this window's (action/kind, revertible, ts) or
-      // the phone's (label/what, reversible, at_ms). jarvis_undo.py is only on
-      // the owner's PC, so both apps read both.
-      const revertible = e.revertible === true || e.reversible === true;
-      const when = e.ts ?? (Number(e.at_ms) > 0 ? Number(e.at_ms) / 1000 : undefined);
-      const actions = [];
-      if (revertible) {
-        actions.push(
-          button("Put it back", async () => {
-            try {
-              await invoke("brain_revert_undo", { id: String(e.id) });
-              toast("Reverted.", "ok");
-              await load(["undo"], { quiet: true });
-              render("work");
-            } catch (error) {
-              toast(String((error && error.message) || error), "bad");
-            }
-          })
-        );
-      }
-      // A hold is a message inside its send window: cancellable now, gone in a
-      // moment, and never unsendable afterwards.
-      if (e.category === "hold" && e.detail && e.detail.handle) {
-        actions.push(
-          button(
-            "Stop sending",
-            async () => {
-              try {
-                await invoke("brain_cancel_hold", { handle: String(e.detail.handle) });
-                toast("Stopped before it went.", "ok");
-                await load(["undo"], { quiet: true });
-                render("work");
-              } catch (error) {
-                const message = String((error && error.message) || error);
-                toast(
-                  /409/.test(message)
-                    ? "That one has already gone — there is no unsend."
-                    : message,
-                  "bad"
-                );
-              }
-            },
-            { danger: true }
-          )
-        );
-      }
-      // A hold inside its send window is the one entry that is neither
-      // revertible nor final: it has not happened yet. Tagging it "final" next
-      // to a live "Stop sending" button made the tag contradict the action.
-      const holding = e.category === "hold" && e.detail && e.detail.handle;
-      return row({
-        tag: holding ? "holding" : revertible ? "revertible" : "final",
-        state: holding ? "warn" : revertible ? "ok" : "bad",
-        title: String(e.action || e.kind || e.label || e.what || "(action)"),
-        meta: [
-          e.target || "",
-          holding
-            ? e.reason || "still inside its send window — it can still be stopped"
-            : revertible
-              ? ""
-              : e.reason || "cannot be undone",
-          [ago(when), e.before_bytes ? `${bytes(e.before_bytes)} held` : ""]
-            .filter(Boolean)
-            .join(" · "),
-        ],
-        actions,
-      });
-    },
-    "Nothing on the shelf."
-  );
-}
+// The Undo shelf that stood here (it read `/api/undo`) was retired
+// on 2026-12-13: nothing ever put an entry on it (jarvis_undo.py's record()
+// has no caller). A change is undone from under the answer that made it
+// instead - the Jarvis bar's Undo button (undo-change.js, jarvis_receipts.py).
 
 /**
  * "Activity" - past approvals, read-only (ease-of-use audit, 2026-09-27,
- * row 11): title, Approved/Denied/Timed out, when, and which device. Next
- * to the Undo shelf, on purpose, and never sharing a list with a WAITING
+ * row 11): title, Approved/Denied/Timed out, when, and which device. Never
+ * sharing a list with a WAITING
  * card - this reads `gate_history`, its own section (brain/routes.rs), which
  * is the SAME `/api/pending` the stream already polls for the live queue,
  * asked for again so this pane can show the `history` half of that answer -

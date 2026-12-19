@@ -198,7 +198,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_intake", "jarvis_auto_learn", "jarvis_entities", "jarvis_past",
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
-            "jarvis_people_crm", "jarvis_brain_reads", "jarvis_tidy",
+            "jarvis_people_crm", "jarvis_brain_reads", "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
             "jarvis_decks", "jarvis_study_record", "import_history",
         ),
@@ -245,6 +245,9 @@ SUBSYSTEMS = (
             "jarvis_cloud_settings",
             # Cloud answers kept as lessons (2026-12-08): off by default.
             "jarvis_cloud_lessons",
+            # Cloud review for complex changes (2026-12-18): one bounded,
+            # per-review carded review; findings only, local applies edits.
+            "jarvis_cloud_review",
         ),
         "paths": ("backend/rebuilt/jarvis_compute.py",
                   "backend/jarvis-primary.Modelfile"),
@@ -257,7 +260,8 @@ SUBSYSTEMS = (
                   "backend/test_model_recommendations.py", "backend/test_preset_advisor.py",
                   "backend/test_model_resources.py",
                   "backend/test_model_lab.py",
-                  "backend/test_cloud_settings_chat.py"),
+                  "backend/test_cloud_settings_chat.py",
+                  "backend/test_cloud_review.py"),
         "docs": ("docs/MODEL-TOPOLOGY.md", "docs/HARDWARE-PROFILES.md",
                  "docs/SECOND-CARD.md", "docs/BIG-MODEL.md"),
     },
@@ -276,6 +280,8 @@ SUBSYSTEMS = (
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
             "jarvis_standing_rules",
             "jarvis_habit_offers",
+            "jarvis_big_ask",
+            "jarvis_learned_week",
         ),
         "paths": ("backend/quotes_corpus.json",),
         "key_modules": ("jarvis_quick", "jarvis_settings_registry", "jarvis_sayable",
@@ -401,7 +407,7 @@ SUBSYSTEMS = (
             "jarvis_calendar", "jarvis_google_calendar", "jarvis_google_tasks",
             "jarvis_local_calendar",
             "jarvis_accounts", "jarvis_connect_account",
-            "jarvis_connect_account_wiring", "jarvis_github",
+            "jarvis_connect_account_wiring", "jarvis_github", "jarvis_pr_worker",
             # The two read-only pre-push gates (2026-11-10, wave 16E): the
             # review packet and the repository record check. They sit in this
             # subsystem because they are the local half of the same GitHub work
@@ -473,7 +479,7 @@ SUBSYSTEMS = (
                    "cards that show them.",
         "modules": (
             "jarvis_schedule", "jarvis_schedule_upcoming", "jarvis_goals",
-            "jarvis_projects", "jarvis_habits",
+            "jarvis_projects", "jarvis_habits", "jarvis_trackers",
             "jarvis_tellme", "jarvis_watch", "jarvis_watch_ci",
             "jarvis_watch_notify", "jarvis_watch_policy", "jarvis_focus",
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",
@@ -543,7 +549,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
         ),

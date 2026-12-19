@@ -21,6 +21,12 @@
 //! * [`brain_mood`] - `GET /api/mood`: the last 30 days, newest first, rows only.
 //! * [`brain_mood_set`] - `POST /api/mood {"value", "words"?}`: today's number.
 //! * [`brain_mood_clear`] - `POST /api/mood {"clear": true}`: removes today's.
+//! * [`brain_trackers`] - `GET /api/trackers` (2026-12-15, backend
+//!   `jarvis_trackers.py`): every tracker, its newest entries and this month's
+//!   plain total. A read.
+//! * [`brain_trackers_act`] - `POST /api/trackers`: ONE change - start, log,
+//!   remove one entry, rename, or delete a whole tracker (the page asks "are
+//!   you sure?" first). Built only by [`tracker_body`].
 //!
 //! No card is raised by any of it and none is needed: ticking a habit and
 //! logging a mood are personal logging, like ticking a to-do, and neither store
@@ -390,6 +396,153 @@ pub async fn brain_mood_clear(app: AppHandle) -> Result<serde_json::Value, Strin
     .await
 }
 
+/// A PC whose backend has no trackers screen yet (chat may still have them).
+pub(crate) const TRACKERS_MISSING: &str =
+    "Your PC's Atlas does not show trackers here yet - update the backend on the PC. \
+     You can still use them in chat.";
+const TRACKERS_TOO_OLD: &str = "Not changed: your PC's Atlas does not show trackers here yet.";
+
+/// The longest tracker name and entry note the PC keeps
+/// (`jarvis_trackers.MAX_NAME` / `MAX_NOTE`).
+pub(crate) const MAX_TRACKER_NAME: usize = 30;
+pub(crate) const MAX_TRACKER_NOTE: usize = 300;
+
+/// ONE tracker change as the page sends it. `deny_unknown_fields`, so the page
+/// cannot add a field the PC never takes.
+#[derive(Debug, Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrackerAct {
+    pub r#do: String,
+    pub name: Option<String>,
+    pub value: Option<f64>,
+    pub unit: Option<String>,
+    pub note: Option<String>,
+    pub id: Option<i64>,
+    pub to: Option<String>,
+}
+
+fn tracker_name(raw: Option<&str>) -> Result<String, String> {
+    let t = raw
+        .unwrap_or("")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if t.is_empty() {
+        return Err("Give the tracker a short name, like gas or sleep.".to_string());
+    }
+    if t.chars().count() > MAX_TRACKER_NAME {
+        return Err(format!(
+            "A tracker name is at most {MAX_TRACKER_NAME} characters."
+        ));
+    }
+    Ok(t)
+}
+
+/// The body of ONE tracker change, or the sentence that says why not. The PC
+/// checks everything again; this only keeps a malformed change from leaving.
+pub(crate) fn tracker_body(change: &TrackerAct) -> Result<serde_json::Value, String> {
+    match change.r#do.as_str() {
+        "create" => {
+            let mut body = serde_json::json!({
+                "do": "create", "name": tracker_name(change.name.as_deref())?
+            });
+            if let Some(u) = change
+                .unit
+                .as_deref()
+                .map(str::trim)
+                .filter(|u| !u.is_empty())
+            {
+                body["unit"] = serde_json::json!(u);
+            }
+            Ok(body)
+        }
+        "log" => {
+            let value = change
+                .value
+                .filter(|v| v.is_finite())
+                .ok_or_else(|| "Type the number to log.".to_string())?;
+            let mut body = serde_json::json!({
+                "do": "log", "name": tracker_name(change.name.as_deref())?, "value": value
+            });
+            if let Some(n) = change
+                .note
+                .as_deref()
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+            {
+                if n.chars().count() > MAX_TRACKER_NOTE {
+                    return Err(format!(
+                        "That note is longer than {MAX_TRACKER_NOTE} characters - say it more briefly."
+                    ));
+                }
+                body["note"] = serde_json::json!(n);
+            }
+            Ok(body)
+        }
+        "remove" => {
+            let id = change
+                .id
+                .filter(|id| *id > 0)
+                .ok_or_else(|| "That entry is not there any more.".to_string())?;
+            Ok(serde_json::json!({ "do": "remove", "id": id }))
+        }
+        "rename" => Ok(serde_json::json!({
+            "do": "rename",
+            "name": tracker_name(change.name.as_deref())?,
+            "to": tracker_name(change.to.as_deref())?,
+        })),
+        "delete" => Ok(serde_json::json!({
+            "do": "delete", "name": tracker_name(change.name.as_deref())?
+        })),
+        _ => Err("That is not something a tracker can do.".to_string()),
+    }
+}
+
+/// The trackers with every entry's note taken out. Names, numbers and days
+/// stay, so the card can still be used while private lists are hidden.
+pub(crate) fn redact_trackers(mut answer: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = answer.as_object_mut() {
+        if let Some(serde_json::Value::Array(list)) = obj.get_mut("trackers") {
+            for t in list.iter_mut() {
+                if let Some(serde_json::Value::Array(rows)) = t.get_mut("recent") {
+                    for r in rows.iter_mut() {
+                        if let Some(r) = r.as_object_mut() {
+                            r.insert("note".into(), serde_json::json!(""));
+                        }
+                    }
+                }
+            }
+        }
+        obj.insert("hidden".into(), serde_json::json!(true));
+    }
+    answer
+}
+
+/// Every tracker, its newest entries and this month's plain total. A read.
+#[tauri::command]
+pub async fn brain_trackers(app: AppHandle) -> Result<serde_json::Value, String> {
+    let answer = get(&app, "/api/trackers", "trackers", TRACKERS_MISSING).await?;
+    Ok(
+        if crate::lock::private_hidden(&app) && answer.get("available") != Some(&false.into()) {
+            redact_trackers(answer)
+        } else {
+            answer
+        },
+    )
+}
+
+/// ONE tracker change. No card - it is the owner's own log - but held on a
+/// stale link. Deleting a whole tracker is asked about on the page first.
+#[tauri::command]
+pub async fn brain_trackers_act(
+    app: AppHandle,
+    change: TrackerAct,
+) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    let body = tracker_body(&change)?;
+    post(&app, "/api/trackers", body, TRACKERS_TOO_OLD).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -455,5 +608,41 @@ mod tests {
         assert_eq!(m["history"][0]["words"], serde_json::json!(""));
         assert_eq!(m["history"][0]["value"], serde_json::json!(4));
         assert_eq!(m["latest"]["words"], serde_json::json!(""));
+    }
+    #[test]
+    fn a_tracker_change_is_one_checked_body() {
+        let act = |v: serde_json::Value| serde_json::from_value::<TrackerAct>(v).unwrap();
+        assert_eq!(
+            tracker_body(&act(
+                serde_json::json!({"do": "log", "name": " gas ", "value": 40.0,
+                "note": "  road trip "})
+            ))
+            .unwrap(),
+            serde_json::json!({"do": "log", "name": "gas", "value": 40.0, "note": "road trip"})
+        );
+        assert_eq!(
+            tracker_body(&act(
+                serde_json::json!({"do": "create", "name": "sleep", "unit": "hours"})
+            ))
+            .unwrap(),
+            serde_json::json!({"do": "create", "name": "sleep", "unit": "hours"})
+        );
+        assert_eq!(
+            tracker_body(&act(serde_json::json!({"do": "remove", "id": 7}))).unwrap(),
+            serde_json::json!({"do": "remove", "id": 7})
+        );
+        assert!(tracker_body(&act(serde_json::json!({"do": "log", "name": "gas"}))).is_err());
+        assert!(tracker_body(&act(serde_json::json!({"do": "create", "name": "  "}))).is_err());
+        assert!(tracker_body(&act(serde_json::json!({"do": "remove", "id": 0}))).is_err());
+        assert!(tracker_body(&act(serde_json::json!({"do": "wipe_all"}))).is_err());
+        assert!(
+            serde_json::from_value::<TrackerAct>(serde_json::json!({"do": "log", "x": 1})).is_err()
+        );
+        let hidden = redact_trackers(serde_json::json!({"trackers": [
+            {"key": "gas", "recent": [{"id": 1, "value": 40.0, "note": "road trip"}]}
+        ]}));
+        assert_eq!(hidden["trackers"][0]["recent"][0]["note"], "");
+        assert_eq!(hidden["trackers"][0]["recent"][0]["value"], 40.0);
+        assert_eq!(hidden["hidden"], true);
     }
 }

@@ -11,8 +11,8 @@
  *   says to show, and had no way to install a model, which the phone has.
  * - The rush latch's quoted words were read as `phrase`; the phone read
  *   `quote`. jarvis_content_risk is only on the owner's PC, so both are read.
- * - The undo shelf and job list read only this window's field names; the
- *   phone's (label, reversible, capabilities, private) now read too.
+ * - The job list read only this window's field names; the phone's
+ *   (label, capabilities, private) now read too. (The undo shelf is retired.)
  *
  * The compute plan and the speed block are not hand-written here: they are
  * made by running the REAL backend modules (backend/rebuilt/jarvis_compute.py,
@@ -288,33 +288,27 @@ await check("a rush latch whose words come as `quote` shows them", async () => {
   assert.match(strip, /approve it now, no time/);
 });
 
-/* ── Undo shelf and jobs: the phone's field names ────────────────────────── */
+/* ── Jobs: the phone's field names (the Undo shelf is retired) ────────────────────────── */
 
-await check("undo rows and jobs in the phone's field names still read", async () => {
-  const undo = { available: true, shelf: [
-    { id: "p1", label: "Deleted notes.txt", reversible: true, at_ms: Date.now() - 60000 },
-    { id: "p2", label: "Sent the invoice", reversible: false, reason: "there is no unsend" }] };
+await check("jobs in the phone's field names still read, and the retired Undo shelf is gone", async () => {
+  // 2026-12-13: the Undo shelf left Brain > Work; a change is put back from
+  // the Undo button under the answer that made it (undo-change.js).
   const jobs = { available: true, jobs: [
     { id: "pj", label: "weekly digest", state: "running", capabilities: ["memory.read"],
       private: true, progress: 0.5 }] };
-  const page = await tab("work", { undo, jobs });
+  const page = await tab("work", { jobs });
   // ATTENTION-FIRST (2026-11-04): a job nothing is waiting on is folded under
   // the "Quiet / healthy" bar, so its row is hidden until the bar is opened.
-  // The phone's field names must still READ - so open the bar first; the fold
-  // is the new correct look, and this test is about what the row says.
   const bar = page.locator("#jobs .quiet-bar");
   assert.equal(await bar.getAttribute("aria-expanded"), "false",
     "a quiet job starts folded, not expanded");
   await bar.click();
   assert.equal(await bar.getAttribute("aria-expanded"), "true",
     "the quiet bar opens when clicked");
-  const shelf = await page.locator("#undo").innerText();
   const work = await page.locator("#jobs").innerText();
-  const putBack = await page.locator("#undo").getByRole("button", { name: "Put it back" }).count();
+  const shelves = await page.locator("#undo, #undo-card").count();
   await page.close();
-  assert.match(shelf, /Deleted notes\.txt/);
-  assert.match(shelf, /Sent the invoice/);
-  assert.equal(putBack, 1, "the reversible one (by the phone's name) offers Put it back");
+  assert.equal(shelves, 0, "Brain > Work no longer draws the Undo shelf");
   assert.match(work, /memory\.read/);
   assert.match(work, /50% done/);
   assert.match(work, /private/);
