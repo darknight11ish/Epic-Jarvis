@@ -47,7 +47,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object LiveRules {
     const val ME = "phone"
-    const val TITLE = "Jarvis Live"
+    const val TITLE = "Atlas Live"
     const val DOT = " · "
     const val LINK_WORDS = "Paused: link lost - Live carries on when the link is back"
 
@@ -88,7 +88,7 @@ object LiveRules {
      * WHY THIS PHONE'S LIVE STOPPED, and what the owner is told.
      *
      * THE BUG (the owner's Pixel 9, 2026-10-17). Live was tapped, showed
-     * "The microphone stopped. Start Jarvis Live again from the Live screen.",
+     * "The microphone stopped. Start Atlas Live again from the Live screen.",
      * and then its end screen said "Jarvis Live ended - You ended it." He had
      * ended nothing. Android had refused a MICROPHONE foreground service and
      * ended it for him.
@@ -123,15 +123,15 @@ object LiveRules {
      * Pure Kotlin (no Android), so the JVM tests run it: LiveStopReasonTest.kt.
      */
     const val STOP_FGS_REFUSED =
-        "Android did not let Jarvis Live use the microphone in the background. " +
-            "Open Jarvis, then start Live from the Live screen."
+        "Android did not let Atlas Live use the microphone in the background. " +
+            "Open Atlas, then start Live from the Live screen."
     const val STOP_MIC_PERMISSION =
-        "Jarvis needs the microphone for Jarvis Live. Allow it, then start Live again."
+        "Atlas needs the microphone for Atlas Live. Allow it, then start Live again."
     const val STOP_MIC_STOPPED =
-        "The microphone stopped. Start Jarvis Live again from the Live screen."
+        "The microphone stopped. Start Atlas Live again from the Live screen."
     const val ENDED_OWNER = "You ended it."
     const val ENDED_FGS_REFUSED =
-        "Android ended it: it would not let Jarvis Live use the microphone in the background."
+        "Android ended it: it would not let Atlas Live use the microphone in the background."
 
     /** What stopped this phone's Live, as THIS phone can tell it. */
     enum class LiveStop { OWNER, FGS_REFUSED, MIC_PERMISSION, MIC_STOPPED }
@@ -204,12 +204,12 @@ object LiveRules {
         // End Live is a button on the same card, so the sentence teaches only
         // the spoken phrase that ends Live by voice.
         "end_hint" to "To end, say \"Okay Atlas, that's all for now\".",
-        "call_unknown" to "Jarvis can't tell when you're on a call - use Mic off",
+        "call_unknown" to "Atlas can't tell when you're on a call - use Mic off",
         "move" to "Live is on your {device} - move it here?",
-        "elsewhere" to "Jarvis Live is on your {device}",
-        "not_for_me" to "(not for Jarvis)",
+        "elsewhere" to "Atlas Live is on your {device}",
+        "not_for_me" to "(not for Atlas)",
         "trouble" to "Heard you, but the words couldn't be made out - say it again",
-        "busy_mic" to "Jarvis Live is already listening - just talk",
+        "busy_mic" to "Atlas Live is already listening - just talk",
         "temporary_on" to "Incognito is on - this Live session will not be kept in History.",
     )
 
@@ -220,7 +220,7 @@ object LiveRules {
     const val CARD_WORDS = "Waiting for the card - approve or deny it, and Live carries on"
 
     /** How the PC's "no voice trained yet" refusal starts (jarvis_live.NEEDS_VOICE). */
-    const val NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first"
+    const val NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first"
 
     /** Fixed lines Jarvis SAYS (jarvis_live.LINES). */
     val LINES: Map<String, String> = linkedMapOf(

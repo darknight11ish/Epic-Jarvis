@@ -122,6 +122,8 @@ READERS = {
     "jarvis_projects.py": ("owner", "one fact's state by id (erased_at / valid_to) and the "
                                     "memory module's own Forget - PR #465's label table, "
                                     "not on main yet"),
+    "jarvis_about_card.py": ("mentions", "asks jarvis_memory.recall_room() how much of the "
+                             "one total cap is left (2026-12-13); reads no fact"),
     "jarvis_schedule.py": ("mentions", "schedule.db; reads no fact"),
     "jarvis_settings_registry.py": ("mentions", "calls jarvis_topics.set_mode"),
     "import_history.py": ("mentions", "writes proposals through jarvis_extract"),

@@ -6378,6 +6378,20 @@ step. No route, no card of its own.
   `jarvis_gate.py` predates the base rows still runs the card through the unknown-action
   safety net until it takes them through the base/repair route (section 247 names them).
 
+**The quick phrase "Stop" for a ringing alarm is the phone's alone, for now**
+(2026-12-15, the owner's "Would this be addable to atlas?" about Google
+Assistant's Quick phrases). One phone switch, OFF by default: while an Atlas
+notification is ringing on the alarm channel (`ScheduleNotifier.ringingTags` -
+an alarm, an urgent "tell me when", "ring my phone"), the "Hey Atlas" listener
+also scores the existing stop-word head, and a "stop" does exactly what the
+notice's Stop button does (`ScheduleNotifier.stopRinging`) - nothing is sent,
+nothing approved (`voice/QuickStop.kt`; set from Settings -> Voice, by a typed
+sentence and by voice/Live, answered on the phone like "Listen while my PC is
+off"). **The desktop gets no copy yet**: its alarm sound plays in the desktop
+window while its listener (`jarvis_speech` with `jarvis_wakeword.spot_stop`)
+runs in the backend, so a desktop twin needs its own wiring between the two and
+its own test at the PC; not built until the owner asks. No route, no card.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps

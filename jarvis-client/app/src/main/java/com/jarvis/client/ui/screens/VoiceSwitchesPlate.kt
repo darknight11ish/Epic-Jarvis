@@ -29,6 +29,7 @@ import com.jarvis.client.voice.HeardSound
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicBargeIn
 import com.jarvis.client.voice.OneMoment
+import com.jarvis.client.voice.QuickStop
 import com.jarvis.client.voice.WakeMic
 import com.jarvis.client.voice.WakeRules
 import com.jarvis.client.voice.OrtWakeModels
@@ -113,6 +114,12 @@ internal fun WakeWordSwitchesCard(
     onWakeAway: ((Boolean) -> Unit)? = null,
     /** "Hey Atlas" was ON the last time the PC answered. */
     wakeLastOn: Boolean = false,
+    /**
+     * Quick phrase "Stop" for a ringing alarm (2026-12-15): THIS phone's own
+     * switch, OFF by default. Null only in a preview/test.
+     */
+    quickStop: Boolean? = null,
+    onQuickStop: ((Boolean) -> Unit)? = null,
 ) {
     var statsReset by remember { mutableIntStateOf(0) }
     val chrome = LocalChrome.current
@@ -379,6 +386,38 @@ internal fun WakeWordSwitchesCard(
                 enabled = true,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onWakeAway(!wakeAway) },
+            )
+        }
+
+        // Quick phrase "Stop" (2026-12-15, voice/QuickStop.kt): Google's
+        // "Quick phrases" for alarms, on Atlas's own ringing alarms. Off by
+        // default, with the same "may go off by mistake" note Google shows.
+        // Stopping an alarm only does less, so no card either way.
+        if (quickStop != null && onQuickStop != null) {
+            Gap(12)
+            Text(
+                QuickStop.NAME,
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                QuickStop.describe(quickStop),
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(6)
+            Secondary(
+                text = if (quickStop) QuickStop.TURN_OFF else QuickStop.TURN_ON,
+                enabled = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onQuickStop(!quickStop) },
+            )
+            Gap(4)
+            Text(
+                QuickStop.NOTE,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
             )
         }
 
