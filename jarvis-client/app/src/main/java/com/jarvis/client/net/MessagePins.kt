@@ -62,8 +62,10 @@ object MessagePins {
         "locked" to "Hidden while App lock or \"Hide memory lists and chat history\" is on.",
     )
 
-    // (?U): Unicode whitespace, as the PC's str.split() squeezes it.
-    private val SPACE = Regex("(?U)\\s+")
+    // Unicode whitespace, as the PC's str.split() squeezes it. Spelled out
+    // instead of the inline `(?U)` flag: Android's regex engine rejects that
+    // flag with a PatternSyntaxException at class load, crashing startup.
+    private val SPACE = Regex("[\\s\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+")
 
     /** The words with every run of space made one, both ends trimmed. */
     fun words(text: String): String = text.trim().replace(SPACE, " ")
