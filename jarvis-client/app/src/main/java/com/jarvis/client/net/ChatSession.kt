@@ -1369,6 +1369,27 @@ class ChatSession(
     }
 
     /**
+     * A Live errand's answer (2026-12-19, voice/LiveErrands.kt): a job the
+     * owner asked for in Live that the PC finished after Live had moved on.
+     * It is Atlas's own answer, made on the PC in this chat, so it joins the
+     * thread on screen AND what the next question re-sends - "tell me more
+     * about the second one" then has something to mean. Asked by voice.
+     */
+    fun showErrandAnswer(question: String, answer: String) {
+        if (question.isBlank() || answer.isBlank()) return
+        val asking = ChatHistory.asking(question, Provenance.VOICE, null)
+        _history.update { ChatHistory.commit(it, asking, answer) }
+        _thread.update {
+            ChatHistory.addToThread(
+                it,
+                ChatHistory.asking(com.jarvis.client.voice.LiveErrands.HEAD + question, Provenance.VOICE, null),
+                answer,
+            )
+        }
+        lastTurnAt = System.currentTimeMillis()
+    }
+
+    /**
      * A note change approved after its answer went out names its receipt on
      * the follow ([UndoChange.idFromJob]); [com.jarvis.client.JarvisRuntime]
      * hands it here so the Undo button shows under that same answer.

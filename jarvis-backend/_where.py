@@ -870,6 +870,10 @@ SHIPPED = (
     # the one-shot hear() check -> the PC's own /api/chat over loopback ->
     # say() -> 16 kHz PCM frames out (whole-WAV hand-off for now).
     "jarvis_live_turn.py",
+    # Live errands (2026-12-19): a job asked for in Live keeps running after
+    # the owner stops talking; no patch - jarvis_live.install answers its four
+    # `do` values on POST /api/voice/live.
+    "jarvis_live_errands.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",

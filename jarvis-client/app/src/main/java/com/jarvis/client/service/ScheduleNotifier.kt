@@ -468,6 +468,49 @@ object ScheduleNotifier {
     }
 
     /**
+     * A Live errand asked on this phone ended while Live was not on here
+     * (2026-12-19, voice/LiveErrands.kt). The PC's fixed words only - never
+     * the question and never the answer, which are in the chat. Tapping it
+     * opens the app; it answers nothing and approves nothing.
+     */
+    fun postErrandDone(
+        context: Context,
+        errandId: String,
+        title: String,
+        text: String,
+        lockScreen: String,
+    ): Boolean {
+        if (!allowed(context)) return false
+        val tag = "errand:$errandId"
+        val open = PendingIntent.getActivity(
+            context,
+            tag.hashCode(),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(context, JOB_DONE_CHANNEL_ID)
+            .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(locked(context, lockScreen))
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(tag, NotificationIds.JOB_DONE, n)
+            true
+        }.getOrElse {
+            Log.w(TAG, "could not show a finished errand", it)
+            false
+        }
+    }
+
+    /**
      * After a Reply: the same notice, now saying what happened to the reply
      * and with no Reply box, because Android keeps showing a spinner until the
      * notice changes. Atlas's answer is never put here; it is in the app.

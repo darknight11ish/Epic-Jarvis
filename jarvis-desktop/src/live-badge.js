@@ -13,6 +13,7 @@
  * the theme once and ignored the zoom).
  */
 import { liveSign, LOCK_UNKNOWN_WORDS, SEEN, TITLE } from "./live-rules.js";
+import { liveWork } from "./live-errands.js";
 
 const TAURI = globalThis.__TAURI__;
 const ME = "desktop";
@@ -83,6 +84,10 @@ function render() {
   if (!detail && sign.stop && last.micWait) detail = last.micWait;
   if (!detail && sign.stop && last.lockUnknown) detail = LOCK_UNKNOWN_WORDS;
   if (!detail && sign.stop && last.callUnknown) detail = SEEN.call_unknown;
+  // Live errands (2026-12-19): an errand working, waiting for a tap, or done
+  // says so here; plain "Listening" leaves room for the end hint below.
+  const work = liveWork(last.status, ME, { thinking: flash && heard.thinking });
+  if (!detail && sign.stop && work.words && work.state !== "listening") detail = work.words;
   if (!detail && sign.stop) detail = SEEN.end_hint;
   if (now < failed.until) detail = failed.words;
   el.detail.textContent = detail;

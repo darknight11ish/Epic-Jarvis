@@ -77,6 +77,15 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) const ACTIONS: &[&str] = &["extend", "resume", "active", "open", "show_card", "show"];
 /// The actions that only put a window on screen here - nothing is sent.
 const WINDOW_ACTIONS: &[&str] = &["open", "show_card", "show"];
+/// Live errands (2026-12-19, backend jarvis_live_errands.py), through the
+/// same command: start one (the owner's own words, from a Live sentence the
+/// PC marked `live_errand`), fetch a finished one's answer, mark it shown,
+/// and Stop. None of them approves anything: an errand is an ordinary chat
+/// turn on the PC, and every step it takes raises its own card.
+pub(crate) const ERRAND_ACTIONS: &[&str] =
+    &["errand", "errand_answer", "errand_heard", "errand_stop"];
+/// The most of the owner's words one errand carries (the PC's own cap).
+const ERRAND_TEXT_MAX: usize = 2000;
 /// How a start may say it was started (backend `APP_STARTS`).
 pub(crate) const STARTS: &[&str] = &["button", "tray", "hotkey"];
 /// The pauses that hold every clip AND close the microphone.
@@ -306,6 +315,43 @@ pub(crate) fn act_body(
         body["minutes"] = serde_json::json!(m);
     }
     Ok(body)
+}
+
+/// The body for one errand action. Only fixed `do` words, an id that is one
+/// (hex, up to 32), and - for a start - the owner's words, trimmed and capped,
+/// with the bar's chat named so History keeps the errand beside the Live
+/// session's other turns.
+pub(crate) fn errand_body(
+    action: &str,
+    text: Option<&str>,
+    errand: Option<&str>,
+    conversation_id: Option<&str>,
+) -> Result<serde_json::Value, String> {
+    let id = errand
+        .filter(|e| !e.is_empty() && e.len() <= 32 && e.chars().all(|c| c.is_ascii_hexdigit()));
+    match action {
+        "errand" => {
+            let words = text.map(str::trim).filter(|t| !t.is_empty());
+            let Some(words) = words else {
+                return Err("Say what the errand is.".to_string());
+            };
+            let words: String = words.chars().take(ERRAND_TEXT_MAX).collect();
+            let mut body = serde_json::json!({"do": "errand", "device": "desktop", "text": words});
+            if let Some(cid) = conversation_id.filter(|c| commands::valid_conversation_id(c)) {
+                body["conversation_id"] = serde_json::json!(cid);
+            }
+            Ok(body)
+        }
+        "errand_answer" | "errand_heard" => match id {
+            Some(id) => Ok(serde_json::json!({"do": action, "id": id})),
+            None => Err("That errand isn't here any more.".to_string()),
+        },
+        "errand_stop" => Ok(match id {
+            Some(id) => serde_json::json!({"do": "errand_stop", "id": id}),
+            None => serde_json::json!({"do": "errand_stop"}),
+        }),
+        _ => Err(format!("Jarvis Live cannot {action:?}")),
+    }
 }
 
 /// The start body: how it was started is one of the fixed words, and the
@@ -539,7 +585,25 @@ pub async fn live_act(
     action: String,
     minutes: Option<u32>,
     conversation_id: Option<String>,
+    text: Option<String>,
+    errand: Option<String>,
 ) -> Result<serde_json::Value, String> {
+    if ERRAND_ACTIONS.contains(&action.as_str()) {
+        let body = errand_body(
+            &action,
+            text.as_deref(),
+            errand.as_deref(),
+            conversation_id.as_deref(),
+        )?;
+        // Starting one acts, so it is held on a stale link (rule 4); its
+        // answer, "shown" and Stop always go - Stop is the safe direction.
+        if action == "errand" && stale(&app) {
+            return Err(STALE_HELD.to_string());
+        }
+        // The PC's own answer, whole: the fixed line to say, the id, or the
+        // finished answer - not the session's status.
+        return post(&app, body).await;
+    }
     if WINDOW_ACTIONS.contains(&action.as_str()) {
         match action.as_str() {
             "show" => crate::windows::show_quickbar_quietly(&app)?,
@@ -1250,6 +1314,55 @@ mod tests {
             !starting(&json!({})),
             "a PC without the key is never claimed to be starting"
         );
+    }
+
+    #[test]
+    fn errand_actions_send_only_fixed_words_an_id_and_the_owners_words() {
+        assert_eq!(
+            errand_body(
+                "errand",
+                Some("  Research budget monitors "),
+                None,
+                Some("conv-live-0001")
+            )
+            .unwrap(),
+            json!({"do": "errand", "device": "desktop", "text": "Research budget monitors",
+                   "conversation_id": "conv-live-0001"})
+        );
+        assert!(errand_body("errand", Some("   "), None, None).is_err());
+        assert!(errand_body("errand", None, None, None).is_err());
+        let long = "a".repeat(5000);
+        assert_eq!(
+            errand_body("errand", Some(&long), None, None).unwrap()["text"]
+                .as_str()
+                .unwrap()
+                .len(),
+            ERRAND_TEXT_MAX
+        );
+        assert!(errand_body("errand", Some("x y z"), None, Some("bad id!"))
+            .unwrap()
+            .get("conversation_id")
+            .is_none());
+        assert_eq!(
+            errand_body("errand_answer", None, Some("0a1b2c3d4e5f"), None).unwrap(),
+            json!({"do": "errand_answer", "id": "0a1b2c3d4e5f"})
+        );
+        assert_eq!(
+            errand_body("errand_heard", None, Some("0a1b2c3d4e5f"), None).unwrap(),
+            json!({"do": "errand_heard", "id": "0a1b2c3d4e5f"})
+        );
+        assert!(errand_body("errand_answer", None, Some("../etc"), None).is_err());
+        assert!(errand_body("errand_answer", None, None, None).is_err());
+        assert_eq!(
+            errand_body("errand_stop", None, None, None).unwrap(),
+            json!({"do": "errand_stop"})
+        );
+        assert_eq!(
+            errand_body("errand_stop", None, Some("0a1b2c3d4e5f"), None).unwrap(),
+            json!({"do": "errand_stop", "id": "0a1b2c3d4e5f"})
+        );
+        assert!(errand_body("errand_approve", None, None, None).is_err());
+        assert!(ERRAND_ACTIONS.iter().all(|a| !ACTIONS.contains(a)));
     }
 
     #[test]
