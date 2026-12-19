@@ -820,6 +820,17 @@ def _tracker_phrase(s: str, late: bool = False) -> Optional[Intent]:
     early = not fields.get("check") or fields.get("said_tracker")
     if early == late:
         return None
+    # "stop tracking the kettle" (2026-12-19): a price watch's stop sentence
+    # goes to the price watch first; when no watch has that name, its runner
+    # hands the same sentence back to the tracker (_run_price_watch), so a
+    # tracker called "kettle" is still stopped.
+    if not late and kind == "delete" and not fields.get("said_tracker"):
+        try:
+            import jarvis_price_watch as PW
+            if (PW.match(s, s) or {}).get("do") == "stop":
+                return None
+        except Exception:                                       # noqa: BLE001
+            pass
     # An exercise sentence is the workout coach's ("log 5 rounds on the bag",
     # "log 20 push ups"): the tracker grammar would read it as a new "bag"
     # tracker because it carries a unit. Unless it says "tracker" itself, the
@@ -3269,6 +3280,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- "ring my phone" (jarvis_find_phone.py) and Lockdown (jarvis_asks_first.py) ----
     got = _find_phone(s) or _lockdown(s)
+    if got is not None:
+        return got
+
+    # --- "track the price of X" (jarvis_price_watch.py, 2026-12-15) -------------
+    # Before "tell me when": a product watch is a "tell me when" of its own
+    # source, and its sentences never start with "tell me".
+    got = _price_watch(s, text)
     if got is not None:
         return got
 
@@ -7292,6 +7310,45 @@ def _repo_events_words(events: list) -> str:
     if len(got) == 1:
         return got[0]
     return ", ".join(got[:-1]) + " and " + got[-1]
+
+
+def _price_watch(s: str, original) -> Optional[Intent]:
+    """"track the price of X at <url>", "add <url> to X", "how's the price of
+    X", "stop tracking X", "list my price watches" - the grammar is the
+    module's own (jarvis_price_watch.match); this is only the hook."""
+    try:
+        import jarvis_price_watch as PW
+        f = PW.match(s, str(original or ""))
+    except Exception:
+        return None
+    if f is None:
+        return None
+    return Intent("price_watch_read" if f["do"] in ("list", "status") else "price_watch", f)
+
+
+def _run_price_watch(intent: Intent, sched, now: Optional[float] = None) -> Optional[Result]:
+    try:
+        import jarvis_price_watch as PW
+        got = PW.chat(intent.f, sched)
+    except Exception as exc:
+        return Result(f"The price watch could not answer ({type(exc).__name__}).", intent.name)
+    if got is None:
+        # "stop tracking <name>" with no price watch of that name: it may be a
+        # tracker's (jarvis_schedule trackers, 2026-12-15), so the tracker
+        # gets the same sentence before the turn goes on.
+        if intent.f.get("do") == "stop" and intent.f.get("only_if_known"):
+            try:
+                import jarvis_schedule as S
+                parsed = S.tracker_phrase_parse("stop tracking " + str(intent.f.get("name") or ""))
+            except Exception:                                   # noqa: BLE001
+                parsed = None
+            if parsed and parsed[0] == "delete":
+                return _run_tracker_phrase(
+                    Intent("tracker_phrase", {"kind": "delete", **parsed[1]}), sched,
+                    time.time() if now is None else now)
+        return None
+    reply, ids, private = got
+    return Result(reply, intent.name, list(ids), private=private)
 
 
 def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
@@ -45266,6 +45323,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_lockdown(intent, peer, local)
     if n.startswith("screen_"):
         return _run_screen(intent, peer, local)
+    if n.startswith("price_watch"):
+        return _run_price_watch(intent, sched, now)
     if n.startswith("tellme_"):
         return _run_tellme(intent, sched, now, conversation)
     if n.startswith("repo_watch"):
@@ -45967,6 +46026,9 @@ READ_ONLY_INTENTS = frozenset({
     # The playbook list reads the notebook; "playbook_change" writes, so it is
     # absent on purpose.
     "playbook",
+    # "how's the price of X" / "list my price watches" read the price history
+    # and the list; "price_watch" (set up, add, stop) writes, so it is absent.
+    "price_watch_read",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
