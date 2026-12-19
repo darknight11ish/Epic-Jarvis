@@ -289,7 +289,10 @@ mod tests {
             json!({"kind": "answer", "title": "GitHub: merging", "device": "desktop"}),
         ];
         assert_eq!(answer_item(&list)["title"], "GitHub: merging");
-        assert!(answer_item(&list[..2]).is_null(), "the phone's turn is not the bar's");
+        assert!(
+            answer_item(&list[..2]).is_null(),
+            "the phone's turn is not the bar's"
+        );
         let unmarked = vec![json!({"kind": "answer", "title": "Working"})];
         assert_eq!(answer_item(&unmarked)["title"], "Working");
         assert!(answer_item(&[]).is_null());
