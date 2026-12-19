@@ -13730,6 +13730,63 @@ object JarvisRuntime {
     }
 
     /**
+     * Pinned messages (docs/JARVIS-API.md section 18.8): the PC's one list of
+     * pins from every chat. A read, never held on a stale link. A PC without
+     * the route (404, or 501 from an older brain door) reads as
+     * [com.jarvis.client.net.MessagePins.NOT_AVAILABLE]; null is "could not
+     * read it this time".
+     */
+    suspend fun messagePins(): com.jarvis.client.net.MessagePins.Listing? =
+        when (val r = api.messagePins()) {
+            is ApiResult.Ok -> com.jarvis.client.net.MessagePins.listing(r.value)
+            is ApiResult.Failed -> when (val e = r.error) {
+                ApiError.NotFound -> com.jarvis.client.net.MessagePins.NOT_AVAILABLE
+                is ApiError.Server -> if (e.code == 501) com.jarvis.client.net.MessagePins.NOT_AVAILABLE else null
+                else -> null
+            }
+        }
+
+    /**
+     * Pin or unpin ONE message on the PC (section 18.8): by its turn number
+     * [idx] when History knows it, else by its words [text] (always an Atlas
+     * answer - the one Home's menu is on). No card: the owner's own bookmark
+     * on a chat already kept. Held on a stale link like every History write.
+     * A PC without the route comes back with code "old_pc", so the caller can
+     * keep the pin on this phone instead.
+     */
+    suspend fun pinMessage(
+        chatId: String,
+        pinned: Boolean,
+        idx: Int? = null,
+        text: String? = null,
+    ): com.jarvis.client.net.MessagePins.Result {
+        val words = com.jarvis.client.net.MessagePins
+        actionBlocker()?.let { return com.jarvis.client.net.MessagePins.Result(false, it) }
+        if (privateListsHidden) return com.jarvis.client.net.MessagePins.Result(false, words.HIDDEN)
+        val bad = com.jarvis.client.net.MessagePins.Result(false, words.errorSentence("bad_request", null), code = "bad_request")
+        if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) return bad
+        val body = when {
+            idx != null -> if (idx < 0) return bad else words.byNumber(chatId, idx, pinned)
+            text != null && words.words(text).isNotEmpty() -> words.byWords(chatId, text, pinned)
+            else -> return bad
+        }
+        return when (val r = api.messagePinPost(body)) {
+            is ApiResult.Ok ->
+                if (r.value.first == 501) {
+                    com.jarvis.client.net.MessagePins.Result(false, words.OLD_PC, code = "old_pc")
+                } else {
+                    words.result(r.value.second, pinned)
+                }
+            is ApiResult.Failed ->
+                if (r.error == ApiError.NotFound) {
+                    com.jarvis.client.net.MessagePins.Result(false, words.OLD_PC, code = "old_pc")
+                } else {
+                    com.jarvis.client.net.MessagePins.Result(false, "That message was not pinned. " + describe(r.error))
+                }
+        }
+    }
+
+    /**
      * `GET /api/history/tags/suggest` (section 104): the "Suggest tags
      * overnight" switch. A read, never held on a stale link, and it shows
      * under hidden lists (it holds no chat words). Null for a PC without it

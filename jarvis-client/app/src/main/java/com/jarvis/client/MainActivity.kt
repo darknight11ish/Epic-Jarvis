@@ -1883,6 +1883,88 @@ class MainActivity : FragmentActivity() {
         }
         // Re-read when the paired PC changes: the store refuses another PC's list.
         LaunchedEffect(savedHost) { pinnedMessages.value = pinStore.load(savedHost) }
+        // Pinned messages kept ON THE PC (docs/JARVIS-API.md section 18.8; the
+        // owner's ask of 2026-12-15: one list of pins from every chat, the same
+        // on the desktop). The phone's own list above stays for what the PC
+        // cannot keep - a cloud answer, or a PC without the route - and its
+        // pins are moved to the PC once, when the PC can take them. Held in a
+        // `val` MutableState for the same reason as `pinnedMessages`.
+        val pcPins = remember { mutableStateOf<com.jarvis.client.net.MessagePins.Listing?>(null) }
+        val pinsMoved = remember { mutableStateOf(false) }
+        suspend fun readPcPins() {
+            val got = JarvisRuntime.messagePins() ?: return
+            pcPins.value = got
+            if (!got.available || got.hidden || pinsMoved.value) return
+            // Move the phone's own pins (each from a chat the PC keeps) to the
+            // PC, by their words. One that the PC does not keep stays here.
+            pinsMoved.value = true
+            var rest = pinnedMessages.value
+            var moved = 0
+            for (p in pinnedMessages.value.filter { it.chatId.isNotEmpty() }) {
+                val r = JarvisRuntime.pinMessage(p.chatId, true, text = p.text)
+                when {
+                    r.ok -> {
+                        rest = com.jarvis.client.data.ChatPins.unpin(rest, p.key)
+                        moved++
+                    }
+                    r.code == "not_kept" || r.code == "not_found" || r.code == "bad_request" -> Unit
+                    // A full list, an older PC, a link that dropped: stop, and
+                    // try again on a later read (the pins are all still here).
+                    else -> {
+                        if (r.code != "full") pinsMoved.value = false
+                        break
+                    }
+                }
+            }
+            if (moved > 0) {
+                pinnedMessages.value = rest
+                pinStore.save(rest, savedHost)
+                JarvisRuntime.messagePins()?.let { pcPins.value = it }
+            }
+        }
+        // The phone-only pin (2026-10-27), for what the PC cannot keep: written
+        // to the private preference file, and said in the app's own notice. The
+        // cap refuses rather than dropping an older pin.
+        fun pinHere(chatId: String, chatLabel: String, text: String) {
+            val next = com.jarvis.client.data.ChatPins.pin(
+                pinnedMessages.value,
+                chatId,
+                chatLabel,
+                text,
+                System.currentTimeMillis(),
+            )
+            if (next !== pinnedMessages.value) {
+                pinnedMessages.value = next
+                pinStore.save(next, savedHost)
+                JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.PIN_DONE_PHONE)
+            } else if (com.jarvis.client.data.ChatPins.full(pinnedMessages.value)) {
+                JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.full())
+            }
+        }
+        fun unpinHere(key: String) {
+            val next = com.jarvis.client.data.ChatPins.unpin(pinnedMessages.value, key)
+            if (next !== pinnedMessages.value) {
+                pinnedMessages.value = next
+                pinStore.save(next, savedHost)
+                JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.UNPIN_DONE)
+            }
+        }
+        // Read on pairing, when the link comes up, and whenever Home, History
+        // or the Pinned list is shown, so a pin made on the desktop shows here.
+        LaunchedEffect(savedHost) {
+            pcPins.value = null
+            pinsMoved.value = false
+        }
+        LaunchedEffect(savedHost, link, nav.current) {
+            val here = nav.current
+            if (link == LinkState.CONNECTED &&
+                (here == Screen.HOME || here == Screen.HISTORY || here == Screen.PINS)
+            ) {
+                readPcPins()
+            }
+        }
+        // "Open chat" on a PC pin: the turn History should scroll to.
+        var historyOpenTurn by rememberSaveable { mutableStateOf<Int?>(null) }
         // "Open chat" on a pinned message: the one conversation History should
         // open when it next appears. Consumed by HistoryScreen and cleared, so
         // a later visit lands on the list as always.
@@ -3923,7 +4005,12 @@ class MainActivity : FragmentActivity() {
                         // than the list. Consumed once, so a later visit is a
                         // normal one.
                         openChatId = historyOpenChat,
+                        openChatTurn = historyOpenTurn,
                         onOpenChatDone = { historyOpenChat = null },
+                        onOpenTurnDone = { historyOpenTurn = null },
+                        // A pin or unpin in an opened chat: the list is read
+                        // again, so Home and the Pinned list agree with it.
+                        onPinsChanged = { scope.launch { readPcPins() } },
                         modifier = root,
                     )
 
@@ -3933,6 +4020,20 @@ class MainActivity : FragmentActivity() {
                     // and chat history" is the same guard History uses.
                     Screen.PINS -> com.jarvis.client.ui.screens.PinnedScreen(
                         pins = pinnedMessages.value,
+                        pcPins = pcPins.value,
+                        canAct = link == LinkState.CONNECTED && !stale,
+                        onUnpinPc = { pin ->
+                            scope.launch {
+                                val r = JarvisRuntime.pinMessage(pin.chatId, false, idx = pin.idx)
+                                JarvisRuntime.setNotice(r.said)
+                                readPcPins()
+                            }
+                        },
+                        onOpenPcPin = { pin ->
+                            historyOpenChat = pin.chatId
+                            historyOpenTurn = pin.idx
+                            nav.go(Screen.HISTORY)
+                        },
                         onUnpin = { key ->
                             val next = com.jarvis.client.data.ChatPins.unpin(pinnedMessages.value, key)
                             if (next !== pinnedMessages.value) {
@@ -4547,8 +4648,13 @@ class MainActivity : FragmentActivity() {
                             // - or a game the PC made temporary - may not be
                             // pinned at all, and `pinsAllowed` says so.
                             chatId = JarvisRuntime.homeKeptChatId(),
-                            pinnedKeys = pinnedMessages.value.map { it.key }.toSet(),
-                            pinsFull = com.jarvis.client.data.ChatPins.full(pinnedMessages.value),
+                            // The phone's own keys, and the PC's fingerprints
+                            // of its pins (section 18.8), so an answer pinned
+                            // on either side reads "Unpin message".
+                            pinnedKeys = pinnedMessages.value.map { it.key }.toSet() +
+                                (pcPins.value?.matchKeys ?: emptySet()),
+                            pinsFull = pcPins.value?.let { it.available && it.full }
+                                ?: com.jarvis.client.data.ChatPins.full(pinnedMessages.value),
                             pinsAllowed = !temporaryChat && !gameChat,
                             conversationTurns = conversation.size,
                             // The pairs above the one on screen.
@@ -5181,30 +5287,40 @@ class MainActivity : FragmentActivity() {
                                 // cap refuses rather than dropping an older pin
                                 // (the menu says so in words).
                                 onPinMessage = { chatId, chatLabel, text ->
-                                    val next = com.jarvis.client.data.ChatPins.pin(
-                                        pinnedMessages.value,
-                                        chatId,
-                                        chatLabel,
-                                        text,
-                                        System.currentTimeMillis(),
-                                    )
-                                    if (next !== pinnedMessages.value) {
-                                        pinnedMessages.value = next
-                                        pinStore.save(next, savedHost)
-                                        JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.PIN_DONE)
-                                    } else if (com.jarvis.client.data.ChatPins.full(pinnedMessages.value)) {
-                                        JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.full())
+                                    // On the PC first (section 18.8), when it can
+                                    // keep pins and this chat is kept there: one
+                                    // list on both apps. What the PC cannot keep
+                                    // (a cloud answer, an older PC) is kept on
+                                    // this phone, as before.
+                                    val pc = pcPins.value
+                                    if (chatId.isNotEmpty() && pc != null && pc.available && !pc.hidden) {
+                                        scope.launch {
+                                            val r = JarvisRuntime.pinMessage(chatId, true, text = text)
+                                            if (r.ok) {
+                                                JarvisRuntime.setNotice(r.said)
+                                                readPcPins()
+                                            } else if (r.code == "not_kept" || r.code == "old_pc") {
+                                                pinHere(chatId, chatLabel, text)
+                                            } else {
+                                                JarvisRuntime.setNotice(r.said)
+                                            }
+                                        }
+                                    } else {
+                                        pinHere(chatId, chatLabel, text)
                                     }
                                 },
                                 onUnpinMessage = { key ->
-                                    val next = com.jarvis.client.data.ChatPins.unpin(
-                                        pinnedMessages.value,
-                                        key,
-                                    )
-                                    if (next !== pinnedMessages.value) {
-                                        pinnedMessages.value = next
-                                        pinStore.save(next, savedHost)
-                                        JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.UNPIN_DONE)
+                                    // A key from the PC's list is unpinned there,
+                                    // by the turn number the list gave.
+                                    val pcPin = com.jarvis.client.net.MessagePins.pinFor(pcPins.value, key)
+                                    if (pcPin != null) {
+                                        scope.launch {
+                                            val r = JarvisRuntime.pinMessage(pcPin.chatId, false, idx = pcPin.idx)
+                                            JarvisRuntime.setNotice(r.said)
+                                            readPcPins()
+                                        }
+                                    } else {
+                                        unpinHere(key)
                                     }
                                 },
                                 // "Open pins" left Home's actions with the list
