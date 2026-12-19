@@ -1159,6 +1159,14 @@
                       aria-expanded="false" aria-controls="answer-used-list"></button>
               <div class="answer-used-list" id="answer-used-list" hidden></div>
             </div>
+            <!-- The job card (2026-12-19, job-card.js): what the PC is doing
+                 for a long answer, in its own words, then "Done · took 48 s".
+                 Off by default; no buttons - Stop is the bar's own. -->
+            <div class="job-card" id="job-card" role="status" hidden>
+              <p class="job-card-title"></p>
+              <div class="job-card-bar" hidden><span></span></div>
+              <p class="job-card-meta"></p>
+            </div>
             <!-- Steps under answers (2026-12-19, answer-steps.js): the
                  tools Atlas used for this answer, by name only. Off by
                  default; hidden when no tool was used. -->

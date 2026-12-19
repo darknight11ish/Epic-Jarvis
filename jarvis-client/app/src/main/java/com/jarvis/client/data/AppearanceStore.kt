@@ -570,6 +570,8 @@ class AppearanceStore(context: Context) {
         put("tab_dots", l.tabDots)
         put("answer_thumbs", l.answerThumbs)
         put("answer_steps", l.answerSteps)
+        put("task_board", l.taskBoard)
+        put("job_card", l.jobCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -612,6 +614,8 @@ class AppearanceStore(context: Context) {
             tabDots = b("tab_dots", d.tabDots),
             answerThumbs = b("answer_thumbs", d.answerThumbs),
             answerSteps = b("answer_steps", d.answerSteps),
+            taskBoard = b("task_board", d.taskBoard),
+            jobCard = b("job_card", d.jobCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -869,6 +873,10 @@ data class Look(
      * checklist of the tools the answer used, by name. Off by default.
      */
     val answerSteps: Boolean = false,
+    /** The task board (2026-12-19, net/TaskBoard.kt): lanes over Jobs. Off by default. */
+    val taskBoard: Boolean = false,
+    /** Job cards under answers (2026-12-19, net/JobCard.kt). Off by default. */
+    val jobCard: Boolean = false,
 
     // Behaviour switches -----------------------------------------------------
     /**

@@ -965,6 +965,11 @@ object JarvisRuntime {
     val answerSteps: StateFlow<List<com.jarvis.client.net.AnswerSteps.Row>> = _answerSteps.asStateFlow()
     private var answerStepsJob: Job? = null
 
+    /** The job card under this phone's answer (net/JobCard.kt), and whether the answer ended. */
+    data class JobShown(val card: com.jarvis.client.net.JobCard.Card, val done: Boolean)
+    private val _jobCard = MutableStateFlow<JobShown?>(null)
+    val jobCard: StateFlow<JobShown?> = _jobCard.asStateFlow()
+
     /** Mind's Clear on the steps list. Only this phone's copy; nothing is sent. */
     fun clearSteps() {
         _steps.value = emptyList()
@@ -1175,6 +1180,11 @@ object JarvisRuntime {
         _presetLoading.value = (got as? ApiResult.Ok)?.let { PresetLoading.parse(it.value) }
         // The live activity panel reads the whole list from the same answer.
         _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow((got as? ApiResult.Ok)?.value)
+        // The job card (net/JobCard.kt): kept only while this phone's own
+        // answer streams; the last one seen closes to "Done" when it ends.
+        if (::chat.isInitialized && chat.streaming.value) {
+            com.jarvis.client.net.JobCard.cardFor(_taskNow.value)?.let { _jobCard.value = JobShown(it, done = false) }
+        }
     }
 
     /**
@@ -2077,8 +2087,13 @@ object JarvisRuntime {
         answerStepsJob?.cancel()
         answerStepsJob = scope.launch {
             chat.streaming.drop(1).collect { on ->
-                if (on) _answerSteps.value = emptyList()
-                else _answerSteps.update { com.jarvis.client.net.AnswerSteps.finish(it) }
+                if (on) {
+                    _answerSteps.value = emptyList()
+                    _jobCard.value = null
+                } else {
+                    _answerSteps.update { com.jarvis.client.net.AnswerSteps.finish(it) }
+                    _jobCard.update { it?.copy(done = true) }
+                }
             }
         }
         glassWidgetJob?.cancel()

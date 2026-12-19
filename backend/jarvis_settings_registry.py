@@ -3897,6 +3897,20 @@ APP_SETTINGS: tuple = (
                 "the answer steps", "steps on answers", "the steps on answers",
                 "the step checklist", "step checklist", "the steps checklist"),
                noun="steps under answers"),
+    # The task board (2026-12-19, another Duet pick): lanes with counts over
+    # the background jobs - Needs you, Working, Stopped, Done. A view only.
+    AppSetting("task_board", "Task board", (APP_PC, APP_PHONE),
+               ("the task board", "task board", "the job board", "job board",
+                "the jobs board", "jobs board", "the board view", "board view",
+                "the kanban board", "kanban board", "kanban"),
+               noun="the task board"),
+    # Job cards under answers (2026-12-19, another Duet pick): what the PC is
+    # doing for a long answer, from `GET /api/task`'s own `answer` item.
+    AppSetting("job_card", "Job cards under answers", (APP_PC, APP_PHONE),
+               ("job cards", "the job cards", "job cards under answers",
+                "the job cards under answers", "job card", "the job card",
+                "progress cards", "the progress cards", "work cards", "the work cards"),
+               noun="job cards under answers"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
