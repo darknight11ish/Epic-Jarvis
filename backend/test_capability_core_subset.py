@@ -13,7 +13,7 @@ pinned cases), and the full sweep only when `features/features.json` or
 `backend/jarvis_feature_catalogue.py` (or its twin) changed.
 
 WHAT THIS PROVES, and each check bites:
-1. THE COUNTS. The core is exactly 238 cases: 185 owner-worded (one question
+1. THE COUNTS. The core is exactly 240 cases: 187 owner-worded (one question
    naming each catalogue row's own title) + 53 regression-sensitive (every
    answer the 2026-11-18 capability fix changed). The dated known-loss list is
    EMPTY today - its two cloud-escalation entries were fixed on 2026-11-18 and
@@ -106,10 +106,10 @@ def _code(block: str) -> str:
 #   1. the counts
 # --------------------------------------------------------------------------
 def t_the_core_has_its_counts():
-    check("the catalogue still has 185 rows, so the owner-worded group is one per"
-          " row", len(CAP.C.FEATURES) == 185, str(len(CAP.C.FEATURES)))
-    check("the core carries 185 owner-worded cases",
-          len(CAP.CORE_OWNER_WORDED) == 185,
+    check("the catalogue still has 187 rows, so the owner-worded group is one per"
+          " row", len(CAP.C.FEATURES) == 187, str(len(CAP.C.FEATURES)))
+    check("the core carries 187 owner-worded cases",
+          len(CAP.CORE_OWNER_WORDED) == 187,
           str(len(CAP.CORE_OWNER_WORDED)))
     check("... 53 regression-sensitive cases (the capability fix's changed"
           " answers)", len(CAP.CORE_REGRESSION) == 53,
@@ -119,9 +119,10 @@ def t_the_core_has_its_counts():
           len(CAP.CORE_KNOWN_LOST) == 0, str(len(CAP.CORE_KNOWN_LOST)))
     total = (len(CAP.CORE_OWNER_WORDED) + len(CAP.CORE_REGRESSION)
              + len(CAP.CORE_KNOWN_LOST))
-    check("the routed total is 238 cases (~230: the review's estimate; 237 + 1"
-          " for the workout coach row, 2026-12-12)",
-          total == 238, str(total))
+    check("the routed total is 240 cases (~230: the review's estimate; 237 + 1"
+          " for the workout coach row, 2026-12-12, + 1 for the smart-memory"
+          " row, 2026-12-13, + 1 for trackers, 2026-12-15)",
+          total == 240, str(total))
     check("no question appears twice across the pinned lists",
           len({q for q, _ in CAP.CORE_OWNER_WORDED}
               | {q for q, _ in CAP.CORE_REGRESSION}
@@ -137,9 +138,12 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     full = _full_sweep()
     # 5,410 -> 5,465 (2026-12-12): the workout coach row's 4 aliases, title and
     # id words add 55 ordinary shapes.
-    check("the full sweep really is the 5,465 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5465,
-          "not 5465")
+    # 5,465 -> 5,520 (2026-12-13): the smart-memory row's own shapes. Measured.
+    # 5,520 -> 5,585 (2026-12-15): the trackers row's 5 aliases, title and
+    # id words add 65.
+    check("the full sweep really is the 5,585 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5585,
+          "not 5585")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

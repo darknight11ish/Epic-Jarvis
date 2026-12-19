@@ -34,9 +34,11 @@ import com.jarvis.client.net.Heard
 import com.jarvis.client.ui.HapticCue
 import com.jarvis.client.ui.Haptics
 import com.jarvis.client.voice.BargeIn
+import com.jarvis.client.voice.ListenCost
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicNow
 import com.jarvis.client.voice.MicOwner
+import com.jarvis.client.voice.NearMiss
 import com.jarvis.client.voice.SpeechRun
 import com.jarvis.client.voice.VoiceFlow
 import com.jarvis.client.voice.OrtTurnModel
@@ -52,6 +54,7 @@ import com.jarvis.client.voice.WakeRules
 import com.jarvis.client.voice.WakeMic
 import com.jarvis.client.voice.WakeStats
 import com.jarvis.client.voice.WakeSpotter
+import com.jarvis.client.voice.WhileChecking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -254,6 +257,10 @@ class WakeWordService : Service() {
         }.getOrNull()
         try {
             val spotter = WakeSpotter(models)
+            // Scores that came close without waking, counted (NearMiss).
+            val near = NearMiss()
+            // The spotter's own work, one log line a minute (ListenCost).
+            val cost = ListenCost()
             val ring = WakeClip.Ring((WakeClip.PREROLL_SECONDS * RATE).toInt())
             var lastCheck = SystemClock.elapsedRealtime()
             // The PC's threshold, held through an outage (WakeRules.heldThreshold).
@@ -285,6 +292,7 @@ class WakeWordService : Service() {
                     MicNow.opened(MicOwner.Use.WAKE)
                     publishMic(rec)
                     spotter.reset()
+                    near.reset()
                     ring.clear()
                     _state.value = WakeListen.Listening
                     goForeground(if (outage) WakeRules.OUTAGE_LISTENING else getString(R.string.wake_listening_text))
@@ -299,7 +307,14 @@ class WakeWordService : Service() {
                     ) {
                         if (!readFully(rec, buf)) return fail("The microphone stopped.")
                         ring.push(buf)
-                        if (spotter.feed(buf).none { it >= threshold }) {
+                        val workFrom = System.nanoTime()
+                        val scores = spotter.feed(buf)
+                        cost.add(System.nanoTime() - workFrom, scores.size, SystemClock.elapsedRealtime())
+                            ?.let { Log.i(WAKE_LOG, it) }
+                        if (scores.none { it >= threshold }) {
+                            for (score in scores) {
+                                near.step(score, threshold)?.let { best -> noteNearMiss(best, threshold) }
+                            }
                             // Every few minutes: is the desktop's switch still on?
                             // Every minute while the PC cannot be reached.
                             if (SystemClock.elapsedRealtime() - lastCheck > WakeRules.checkEveryMs(!outage)) {
@@ -323,6 +338,7 @@ class WakeWordService : Service() {
                         }
 
                         // Heard it.
+                        near.reset()
                         val why = WakeRules.mayPost(
                             voice.answered.value,
                             voice.status.value,
@@ -337,6 +353,8 @@ class WakeWordService : Service() {
                             spotter.reset()
                             continue
                         }
+                        // The start of the field test's delay log (WakeTiming).
+                        com.jarvis.client.voice.WakeTiming.shared.heard(SystemClock.elapsedRealtime())
                         // An animal's "Try it" playing stops before the rest
                         // of the sentence is recorded.
                         voice.turnStarting()
@@ -351,13 +369,25 @@ class WakeWordService : Service() {
                         var clip: ShortArray? = recordUntilPause(rec, ring.snapshot(), GRACE_SECONDS, turnModel)
                         // The owner's turn is cut: a small "I heard you".
                         voice.heardYou()
-                        // Not recording on this microphone while the desktop
-                        // answers and Jarvis speaks: its own voice must not
-                        // wake it. (With barge-in on, the echo-cancelled one
-                        // listens instead - see answerListening.)
-                        runCatching { rec.stop() }
+                        // Kept on while the PC checks this clip, so a question
+                        // after "Hey Atlas." and a pause is not lost (see
+                        // WhileChecking): held in memory, nothing spotted, and
+                        // dropped unless the PC answers "awake". Still not
+                        // recording while Jarvis speaks: its own voice must
+                        // not wake it, so the hold ends when a reply starts.
+                        // (With barge-in on, the echo-cancelled microphone
+                        // listens then instead - see answerListening.)
+                        var hold: Hold? = Hold(rec)
                         while (clip != null && running) {
-                            var (verdict, cutIn) = answerListening(clip, models, stopHead, turnModel)
+                            val holding = hold
+                            hold = null
+                            var (verdict, cutIn) = answerListening(clip, models, stopHead, turnModel) {
+                                holding?.stop()
+                            }
+                            val awake = cutIn == null && verdict != null &&
+                                WakeRules.verdict(verdict) == WakeRules.Verdict.AWAKE
+                            val heardMeanwhile = if (awake) holding?.keep() else holding?.drop()
+                            if (holding != null && !awake) runCatching { rec.stop() }
                             if (verdict != null && !countedThisWake) {
                                 countedThisWake = true
                                 val v = WakeRules.verdict(verdict)
@@ -366,16 +396,16 @@ class WakeWordService : Service() {
                                 // real wake, not a wrong one, so not "ignored".
                                 bump { if (heard.otherDevice) it.onOtherDevice() else it.onVerdict(v) }
                             }
-                            if (cutIn == null && verdict != null &&
-                                WakeRules.verdict(verdict) == WakeRules.Verdict.AWAKE
-                            ) {
-                                // "Hey Atlas." and a pause: the next sentence.
-                                rec.startRecording()
+                            if (awake && verdict != null) {
+                                // "Hey Atlas." and a pause: the next sentence,
+                                // from what was said while the PC checked.
+                                if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) rec.startRecording()
                                 val next = recordUntilPause(
                                     rec,
                                     ShortArray(0),
                                     verdict.awakeSeconds.coerceIn(2f, 15f),
                                     turnModel,
+                                    heardMeanwhile,
                                 )
                                 runCatching { rec.stop() }
                                 voice.heardYou()
@@ -458,6 +488,81 @@ class WakeWordService : Service() {
     }
 
     /**
+     * One near miss (NearMiss): counted in WakeStats and written to the
+     * phone's own log - `adb logcat -s AtlasWake` - with its best score, so a
+     * field test can tell "just under the bar" from "nowhere near". Numbers
+     * only; no audio.
+     */
+    private fun noteNearMiss(best: Float, threshold: Float) {
+        bump { it.onNearMiss() }
+        Log.i(
+            WAKE_LOG,
+            "near miss: best score %.2f, the bar is %.2f".format(java.util.Locale.ROOT, best, threshold),
+        )
+    }
+
+    /**
+     * Keeps [rec] (the wake microphone, still recording when this starts)
+     * read into a [WhileChecking] while the PC checks a "Hey Atlas" clip.
+     * Ends by itself when a reply starts playing, Jarvis Live starts, anything
+     * else wants the microphone, or the hold is full, and then stops the
+     * recorder; [stop] ends it and leaves the recorder as it
+     * is, for the caller. Memory only: nothing spotted, sent or kept unless
+     * [keep] hands it to the next clip.
+     */
+    private inner class Hold(private val rec: AudioRecord) {
+        private val held = WhileChecking((HOLD_SECONDS * RATE).toInt())
+
+        @Volatile private var asked = false
+
+        private val job: Job = scope.launch {
+            val buf = ShortArray(WakeSpotter.CHUNK)
+            var ownEnd = false
+            try {
+                while (!asked && running) {
+                    // A reply playing, the talk button, Jarvis Live or
+                    // anything else that wants the microphone: let go of it
+                    // now, as the old code did the moment the clip was cut.
+                    val phase = JarvisRuntime.voice.phase.value
+                    if (held.full ||
+                        phase == VoiceSession.Phase.SPEAKING ||
+                        phase == VoiceSession.Phase.CAPTURING ||
+                        JarvisRuntime.liveOnHere() ||
+                        MicNow.callRecordingHolds() ||
+                        !MicNow.mayOpen(MicOwner.Use.WAKE).allowed
+                    ) {
+                        ownEnd = true
+                        break
+                    }
+                    if (!readFully(rec, buf)) break
+                    held.push(buf)
+                }
+            } finally {
+                if (ownEnd) runCatching { rec.stop() }
+            }
+        }
+
+        /** Stops reading (safe to call more than once). */
+        suspend fun stop() {
+            asked = true
+            job.join()
+        }
+
+        /** What was said while the PC checked, for the next clip. */
+        suspend fun keep(): ShortArray {
+            stop()
+            return held.take()
+        }
+
+        /** Forgets it: the PC did not say "awake". Always returns null. */
+        suspend fun drop(): ShortArray? {
+            stop()
+            held.drop()
+            return null
+        }
+    }
+
+    /**
      * Reads until the owner stops talking. [prefix] is the audio from before
      * the spotter fired, so the clip starts with "Hey Atlas" itself.
      *
@@ -473,9 +578,11 @@ class WakeWordService : Service() {
         prefix: ShortArray,
         graceSeconds: Float,
         turnModel: TurnModel?,
+        heardWhileChecking: ShortArray? = null,
     ): ShortArray {
         val maxSamples = (MAX_SECONDS * RATE).toInt()
-        var out = prefix.copyOf(maxOf(prefix.size, RATE * 4).coerceAtMost(maxSamples))
+        val early = heardWhileChecking ?: ShortArray(0)
+        var out = prefix.copyOf(maxOf(prefix.size + early.size, RATE * 4).coerceAtMost(maxSamples))
         var count = prefix.size.coerceAtMost(maxSamples)
         val settings = JarvisRuntime.voice.status.value.turn
         val turn = if (turnModel != null && TurnSettings.useModel(settings, true)) {
@@ -494,6 +601,31 @@ class WakeWordService : Service() {
             maxSeconds = MAX_SECONDS - WakeClip.PREROLL_SECONDS,
             useModel = turn != null,
         )
+        // Said while the PC was checking "Hey Atlas" (WhileChecking): the
+        // start of this sentence, heard as if live - and when the owner had
+        // already finished it, the clip ends here rather than waiting.
+        if (early.isNotEmpty()) {
+            val start = count
+            val take = minOf(early.size, maxSamples - count)
+            System.arraycopy(early, 0, out, count, take)
+            count += take
+            val held = early.copyOf(take)
+            val ended = WhileChecking.replay(
+                end,
+                held,
+                WakeSpotter.CHUNK,
+                RATE,
+                turn?.let { t ->
+                    { n: Int ->
+                        runCatching { t.complete(out, start + n) }
+                            .onFailure { Log.w(TAG, "Smart Turn failed on this pause", it) }
+                            .getOrDefault(false)
+                    }
+                },
+            )
+            if (ended >= 0) return out.copyOf(start + ended)
+            if (count >= maxSamples) return out.copyOf(count)
+        }
         val buf = ShortArray(WakeSpotter.CHUNK)
         while (running && count < maxSamples) {
             if (!readFully(rec, buf)) break
@@ -537,6 +669,7 @@ class WakeWordService : Service() {
         models: OrtWakeModels,
         stopHead: StopHead?,
         turnModel: TurnModel?,
+        beforeOtherMic: suspend () -> Unit = {},
     ): Pair<Heard?, ShortArray?> = coroutineScope {
         val voice = JarvisRuntime.voice
         // Rule 4, checked before EVERY post, not only the first clip. The
@@ -552,6 +685,7 @@ class WakeWordService : Service() {
         // How long it had been quiet when the clip went (`waited_ms`,
         // docs/JARVIS-API.md section 17): a number for the PC's delay table.
         val waited = VoiceFlow.trailingQuietMs(clip)
+        com.jarvis.client.voice.WakeTiming.shared.sent(SystemClock.elapsedRealtime(), waited)
         if (!bargeInOn()) return@coroutineScope voice.deliverWakeClip(wav, waited) to null
         // Voice-call mode is entered by listenWhileAnswering when the reply
         // starts (SPEAKING), not here: the PC may take many seconds to check
@@ -560,7 +694,7 @@ class WakeWordService : Service() {
         // Ended here in every case (safe when it never started).
         try {
             val turn = async { voice.deliverWakeClip(wav, waited) }
-            val cutIn = listenWhileAnswering({ turn.isActive }, models, stopHead, turnModel)
+            val cutIn = listenWhileAnswering({ turn.isActive }, models, stopHead, turnModel, beforeOtherMic)
             turn.await() to cutIn
         } finally {
             voice.speaker.endVoiceCall()
@@ -580,10 +714,14 @@ class WakeWordService : Service() {
         models: OrtWakeModels,
         stopHead: StopHead?,
         turnModel: TurnModel?,
+        beforeOtherMic: suspend () -> Unit = {},
     ): ShortArray? {
         val voice = JarvisRuntime.voice
         while (running && answering() && voice.phase.value != VoiceSession.Phase.SPEAKING) delay(50)
         if (!running || !answering()) return null
+        // The hold on the wake microphone (Hold) ends before this one opens,
+        // so the two are never recording at once.
+        beforeOtherMic()
         // Now, and not before: the reply is starting. SPEAKING is set just
         // before the first sentence goes to the PC for its audio, so this
         // normally lands (within one 50 ms check) before that audio comes
@@ -979,6 +1117,12 @@ class WakeWordService : Service() {
         private const val RATE = WakeSpotter.SAMPLE_RATE
         /** How long to wait for words after "Hey Atlas" before sending the phrase alone. */
         private const val GRACE_SECONDS = 3f
+
+        /** The log tag for "Hey Atlas" field-test lines (`adb logcat -s AtlasWake`). */
+        private const val WAKE_LOG = "AtlasWake"
+
+        /** The most kept while the PC checks a clip (Hold): a long question's worth. */
+        private const val HOLD_SECONDS = 15f
         /** The clip's cap, under the desktop's 30 s. */
         private const val MAX_SECONDS = 17f
         /** The expanded bubble's height, in dp - Android clamps it to a sane range either way. */

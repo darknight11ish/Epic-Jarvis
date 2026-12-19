@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/windows-schema.json",
   "identifier": "progress-box",
-  "description": "The floating progress box (progress_box.rs, progress-box.html): shown only while Atlas is working. The work list is pushed to it; it listens, can be dragged, and reads the theme. No approvals, no chat.",
+  "description": "The floating progress box (progress_box.rs, progress-box.html): shown only while Atlas is working. The work list is pushed to it; it listens, can be dragged, and reads the theme. When the PC names the conversation the work came from, one button may open that conversation's chat window (`progress-box-open`: `open_conversation_window` only - navigation, the same command the HUD uses, with its own id check and App lock). No approvals, no chat.",
   "windows": [
     "progress-box"
   ],
@@ -10,6 +10,7 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-start-dragging",
-    "theme-read"
+    "theme-read",
+    "progress-box-open"
   ]
 }

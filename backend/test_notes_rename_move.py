@@ -207,6 +207,73 @@ def t_move_updates_path_links_and_leaves_bare_title_links_alone():
     check("move undo restores every byte and path", tree(VAULT) == before)
 
 
+def _backup_dir_of(rid):
+    return Path(str((R.get(rid) or {}).get("before", {}).get("backup_dir") or ""))
+
+
+def t_undo_copies_are_kept_next_to_the_receipts_not_in_temp():
+    """2026-12-13: the copies used to sit in a temp folder Windows may empty."""
+    reset()
+    write("Keep.md", "# Keep\n\nbody\n")
+    code, out = call(E.handle_rename, {"path": "Keep.md", "title": "Kept"})
+    rid = out.get("receipt")
+    backup = _backup_dir_of(rid)
+    home = R.db_path().parent / E.UNDO_COPIES_DIR
+    check("the rename's undo copies live beside receipts.db",
+          backup.is_dir() and backup.parent == home, (str(backup), str(home)))
+    got = R.undo(rid)
+    check("... undo works from them", got.get("ok") is True
+          and read("Keep.md") == b"# Keep\n\nbody\n", got)
+    check("... and the copies are removed once used", not backup.exists(), str(backup))
+
+
+def t_undo_with_its_copies_gone_fails_and_keeps_the_receipt():
+    reset()
+    write("Gone.md", "# Gone\n\nbody\n")
+    write("Link.md", "See [[Gone]].\n")
+    code, out = call(E.handle_rename, {"path": "Gone.md", "title": "Moved"})
+    rid = out.get("receipt")
+    after = tree(VAULT)
+    # Move the copies aside rather than deleting them: an empty backup_dir
+    # would be Path(""), which is the working folder (tools/check_safe_rmtree.py).
+    backup = _backup_dir_of(rid)
+    check("the rename recorded where its undo copies are",
+          str(backup) not in ("", ".") and backup.is_dir(), str(backup))
+    backup.rename(backup.with_name(backup.name + "-gone"))
+    got = R.undo(rid)
+    check("undo with the copies gone is NOT ok", got.get("ok") is False, got)
+    check("... and says so in a plain sentence",
+          "copies saved for undoing this rename are gone" in str(got.get("error")), got)
+    check("... the receipt is not marked used", R.get(rid)["undone"] is False)
+    check("... and nothing in the vault changed", tree(VAULT) == after, tree(VAULT))
+
+
+def t_undo_refuses_when_the_renamed_note_was_edited_since():
+    reset()
+    write("Draft.md", "# Draft\n\nfirst\n")
+    write("Ref.md", "See [[Draft]].\n")
+    code, out = call(E.handle_rename, {"path": "Draft.md", "title": "Final"})
+    rid = out.get("receipt")
+    write("Final.md", "# Draft\n\nfirst\n\nan edit made after the rename\n")
+    after = tree(VAULT)
+    got = R.undo(rid)
+    check("undo of an edited note is refused", got.get("ok") is False, got)
+    check("... in a plain sentence naming the note",
+          "Final.md was changed after the rename" in str(got.get("error"))
+          and "Nothing was put back" in str(got.get("error")), got)
+    check("... the edit is kept and the old name is not back",
+          b"an edit made after the rename" in read("Final.md")
+          and not (VAULT / "Draft.md").exists())
+    check("... no file in the vault changed at all", tree(VAULT) == after, tree(VAULT))
+    check("... and the receipt stays unused", R.get(rid)["undone"] is False)
+    # The same refusal on the restorer path (a new process: no callable).
+    R._reset_for_tests()
+    got2 = R.undo(rid)
+    check("a new process refuses the same way",
+          got2.get("ok") is False and "was changed after" in str(got2.get("error"))
+          and tree(VAULT) == after, got2)
+
+
 def t_collisions_and_bad_paths_are_refused_before_any_card():
     reset()
     write("One.md", "# One\n")
@@ -362,6 +429,12 @@ def t_chat_shapes_preview_and_refuse():
           and "1 link(s) in 1 note(s)" in out.reply
           and "You can undo it" in out.reply,
           (out.intent if out else "the model", out.reply if out else ""))
+    # The Undo button (2026-12-13): the answer names the receipt the rename
+    # recorded on the editor's own thread, and that receipt can be undone.
+    undo = Q.route_fields(out).get("undo") if out is not None else None
+    check("the chat rename's answer names its receipt for the Undo button",
+          isinstance(undo, list) and len(undo) == 1 and R.offers(undo) == undo,
+          (undo, Q.route_fields(out) if out else None))
     got = Q.match("move my Home note to Archive and fix the links")
     check("the move chat shape is note_move", got is not None and got.name == "note_move",
           got.name if got else "the model")
@@ -471,6 +544,38 @@ def t_chat_move_can_create_and_preview():
           and "This moves Welcome.md to Archive/Welcome.md and creates the folder" in out.reply
           and (VAULT / "Archive/Welcome.md").is_file(), (out.intent if out else None,
                                                           out.reply if out else ""))
+    reset()
+
+
+def t_a_rename_approved_later_names_its_receipt_on_the_follow():
+    """The Undo button (2026-12-13): a rename whose card is answered after the
+    chat answer went out is followed through GET /api/notes/capture?id=; once
+    it is filed, that follow names the receipt the Undo button presses."""
+    import re
+    import threading
+    import jarvis_note_capture as NC
+    reset()
+    write("Late.md", "# Late\n")
+    release = threading.Event()
+    gate = Gate(on_call=lambda: release.wait(10))
+    code, out = call(E.handle_rename, {"path": "Late.md", "title": "Later"}, gate, wait_s=0.2)
+    m = re.fullmatch(r"note[a-z_]*_([0-9a-f]{16})", str(out.get("id") or ""))
+    check("CONTROL: the rename is still on its card", code == 202 and m is not None, (code, out))
+    job = "note_" + (m.group(1) if m else "")
+    c1, b1 = NC.capture_status(job)
+    check("... and its follow names no receipt yet", c1 == 202 and "receipt" not in b1, (c1, b1))
+    release.set()
+    for _ in range(200):
+        c2, b2 = NC.capture_status(job)
+        if b2.get("state") != "waiting":
+            break
+        threading.Event().wait(0.05)
+    check("once filed, the follow names the receipt, and it can be undone",
+          c2 == 200 and b2.get("state") == "filed" and b2.get("receipt")
+          and R.offers([b2["receipt"]]) == [b2["receipt"]], (c2, b2))
+    R.undo(b2.get("receipt") or "")
+    c3, b3 = NC.capture_status(job)
+    check("... and an Undo already done is no longer named", "receipt" not in b3, (c3, b3))
     reset()
 
 

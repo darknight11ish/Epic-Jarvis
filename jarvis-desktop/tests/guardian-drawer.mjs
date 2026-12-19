@@ -231,12 +231,15 @@ check("the routing is literal in Rust, the path is escaped, the card waits", () 
   assert.match(guardianRs, /15 \* 60/);
 });
 
-check("parity calls all three routes deliberate, and the docs say the same", () => {
+// Since 2026-12-12 (the owner's ruling) the phone draws File history too, so
+// the three routes are "ported", no longer "deliberate".
+check("parity calls all three routes ported, and the docs say the same", () => {
   for (const route of ["/api/guardian/snapshots", "/api/guardian/diff",
                        "/api/guardian/restore"]) {
-    const at = parity.indexOf(`"${route}": ("deliberate"`);
-    assert.notEqual(at, -1, `${route} is not deliberate in parity`);
+    const at = parity.indexOf(`"${route}": ("ported"`);
+    assert.notEqual(at, -1, `${route} is not ported in parity`);
   }
+  assert.match(apiDoc, /### 140\.6 The phone's plate/);
   assert.match(apiDoc, /### 140\.5 The desktop drawer/);
   assert.match(apiDoc, /Brain -> Projects -> File history/);
   assert.match(arch, /File history/);

@@ -189,5 +189,20 @@ class JarvisApp : Application() {
                 enableVibration(true)
             },
         )
+
+        // Quotes (the owner, 2026-12-12: "randomly choose one and present it in
+        // a notification on my phone"). DEFAULT, not HIGH: a quote is nice to
+        // see, never urgent, and never a decision. Its own channel so the owner
+        // can silence quotes alone in Android's settings.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.QuoteNotifier.CHANNEL_ID,
+                getString(R.string.channel_quotes_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = getString(R.string.channel_quotes_desc)
+                setShowBadge(false)
+            },
+        )
     }
 }

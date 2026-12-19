@@ -227,7 +227,7 @@ def t_the_action_is_its_own_and_the_gate_knows_it():
     row = REAL_GATE.risk_for(E.DELETE_ACTION)
     check("... the gate classifies it (no unclassified fallback on the card)",
           row["classified"] is True, row)
-    check("... it cannot be put back by an app", row["reversible"] == "no", row)
+    check("... it still needs a person's yes every time (the owner's ask)", row["reversible"] == "no", row)
     check("... it stays on this PC", row["reach"] == "local", row)
     check("... so a swipe cannot approve it", row["swipe_ok"] is False, row)
     check("... its words are about the trash folder, not about bytes being lost",

@@ -1,0 +1,190 @@
+{
+  "$comment": "The benchmark choices box (2026-12-16; the owner: 'Add to the PR now'). Both apps draw these choices under Brain, Model, Measured results and turn them into ONE chat sentence that they put in the chat box for the owner to read and send; nothing is sent or started by the box itself. The sentence goes through the PC's own benchmark door (backend/jarvis_quick.py bench_options), which checks every size. Data only. Tests: backend/test_bench_chat.py, jarvis-desktop/tests/bench-choices.mjs, jarvis-client BenchChoicesTest.kt. A case's `parsed` is what the PC reads: null means the plain full run (all five suites, the usual sizes).",
+  "suites": [
+    {
+      "id": "speed",
+      "label": "Speed",
+      "word": "speed"
+    },
+    {
+      "id": "coding",
+      "label": "Coding",
+      "word": "coding"
+    },
+    {
+      "id": "general",
+      "label": "General",
+      "word": "general"
+    },
+    {
+      "id": "tool_calling",
+      "label": "Tool-calling",
+      "word": "tool-calling"
+    },
+    {
+      "id": "vision_ocr",
+      "label": "Vision / OCR",
+      "word": "vision"
+    }
+  ],
+  "num_ctx": [
+    0,
+    8192,
+    16384,
+    24576,
+    32768,
+    49152,
+    65536
+  ],
+  "prefill_tokens": [
+    512,
+    2048,
+    8192,
+    16384,
+    32768,
+    49152
+  ],
+  "num_predict": [
+    64,
+    128,
+    256
+  ],
+  "repeats": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "defaults": {
+    "suites": [
+      "speed",
+      "coding",
+      "general",
+      "tool_calling",
+      "vision_ocr"
+    ],
+    "num_ctx": 0,
+    "prefill_tokens": 512,
+    "num_predict": 128,
+    "repeats": 3
+  },
+  "cases": [
+    {
+      "choices": {},
+      "sentence": "run the benchmark suites",
+      "parsed": null
+    },
+    {
+      "choices": {
+        "suites": [
+          "coding"
+        ]
+      },
+      "sentence": "run the coding suite",
+      "parsed": {
+        "suites": [
+          "coding"
+        ]
+      }
+    },
+    {
+      "choices": {
+        "suites": [
+          "speed",
+          "tool_calling"
+        ]
+      },
+      "sentence": "run the speed and tool-calling suites",
+      "parsed": {
+        "suites": [
+          "speed",
+          "tool_calling"
+        ]
+      }
+    },
+    {
+      "choices": {
+        "num_ctx": 32768
+      },
+      "sentence": "run the benchmark suites at 32k",
+      "parsed": {
+        "num_ctx": 32768
+      }
+    },
+    {
+      "choices": {
+        "suites": [
+          "speed"
+        ],
+        "num_ctx": 49152,
+        "prefill_tokens": 32768,
+        "repeats": 5
+      },
+      "sentence": "run the speed suite at 48k with a 32k prompt and 5 repeats",
+      "parsed": {
+        "suites": [
+          "speed"
+        ],
+        "prefill_tokens": 32768,
+        "repeats": 5,
+        "num_ctx": 49152
+      }
+    },
+    {
+      "choices": {
+        "suites": [
+          "speed",
+          "coding",
+          "general"
+        ],
+        "num_ctx": 16384,
+        "num_predict": 256,
+        "repeats": 1
+      },
+      "sentence": "run the speed, coding and general suites at 16k with 256-token answers and 1 repeat",
+      "parsed": {
+        "suites": [
+          "speed",
+          "coding",
+          "general"
+        ],
+        "num_predict": 256,
+        "repeats": 1,
+        "num_ctx": 16384
+      }
+    },
+    {
+      "choices": {
+        "suites": [
+          "coding",
+          "vision_ocr"
+        ],
+        "prefill_tokens": 8192,
+        "repeats": 7
+      },
+      "sentence": "run the coding and vision suites",
+      "parsed": {
+        "suites": [
+          "coding",
+          "vision_ocr"
+        ]
+      }
+    },
+    {
+      "choices": {
+        "prefill_tokens": 2048,
+        "num_predict": 64
+      },
+      "sentence": "run the benchmark suites with a 2k prompt and 64-token answers",
+      "parsed": {
+        "prefill_tokens": 2048,
+        "num_predict": 64
+      }
+    }
+  ]
+}
