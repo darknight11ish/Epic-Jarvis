@@ -43964,6 +43964,368 @@ the same day both apps have a Trackers card over the routes below.
   from the Menus page; it is always drawn, and says plainly when the PC is too
   old to have the routes.
 
+## 247. Cloud review for complex changes: one bounded, carded review (added 2026-12-18)
+
+**What it is.** `jarvis_cloud_review.py` is the first cloud review path for
+GitHub / complex multi-file work. The local model still does the work and
+applies every edit; the cloud is asked for **findings only**, once, after the
+owner approves a card that shows exactly what would be sent. There is no
+standing auto-send, no cloud tools, no memory and no chat history.
+
+**No HTTP route in this first version.** The module is the interface: the pull
+request worker and chat call it in Python. No desktop or phone screen, no
+route, and no change to `jarvis_pr_worker.py` or `jarvis_hud.py` lands here;
+the worker wiring is described below and is owned by the PR-worker work
+(#2196). `tools/check_parity.py` therefore has nothing new to check.
+
+### When it is offered
+
+`change_verdict(files, diff, explicit=False)` decides, from only the changed
+files and the diff's added/removed counts (headers excluded):
+
+| Trigger | Rule |
+|---|---|
+| several files | `3` or more changed files |
+| many lines | `150` or more lines added + removed |
+| security path | e.g. `jarvis_gate.py`, `jarvis_egress_gate.py`, `jarvis_owner_check.py`, `jarvis_secrets.py`, `jarvis_scrub.py`, `jarvis_token_store.py`, `jarvis_private_chat.py`, `jarvis_github.py`, `jarvis_pr_worker.py`, anything under `security/`, `auth/`, `credentials/`, `.github/workflows/`, or a key file name |
+| architecture path | `docs/ARCHITECTURE.md`, `apply-patches.ps1`, `tools/gen_base_from_backend.py`, `tools/repair_live_backend_gaps.py`, `_where.py`, `_stack.py`, `jarvis-framework.toml`, `jarvis-backend/`, `backend/rebuilt/`, `jarvis_agent.py`, `jarvis_hud.py` |
+| the owner asked | `explicit=True` (or `owner_asked=True`) |
+
+Everything else is **routine** and stays on this PC: no card, no provider
+check, no payload built. A change marked `private=True` (or `local_only=True`)
+is refused outright, whatever its size. `should_offer(request)` is the same
+decision for a request-shaped dict.
+
+### What leaves, and what never does
+
+The packet is built from ONLY these request keys: `diff`, `files`, `tests`,
+`task` (or `title`), `question`, and the identity fields `repo`, `pr`, `head`,
+`base`. Every other key a caller passes (`memory`, `facts`, `chat_history`,
+`messages`, `system_prompt`, `api_key`, `token`, `env`, ...) is ignored and
+appears in neither the card nor the packet. No repository file is opened, no
+memory or chat store is read, and no key value is read by this module (the
+existing driver does that at send time).
+
+Sent in the one packet: a fixed instruction asking for JSON findings only and
+saying the packet is data, then the task summary, the changed-file list, the
+review question, the test results, and the **redacted** diff (or, for a large
+change, the stated bounded subset of it - every byte of that bounded packet is
+shown on the card), inside a fence
+whose random word the diff cannot know. **Never sent:** stored memory and
+facts; credentials, API keys, passwords and tokens; other chats and history;
+unrelated files, branches or repository content; environment variables and
+settings; the system prompt; email, notes and the calendar; and any tool. The
+card prints that list (from `NOT_SENT`).
+
+**Redaction, before the packet exists** (`redact_diff` / `plan_cloud_review`):
+
+1. Whole private-key blocks (`-----BEGIN ... PRIVATE KEY-----`) are removed.
+   An unmatched BEGIN fails closed.
+2. `jarvis_scrub` removes every credential this process holds (pairing token,
+   environment secrets, registered secrets), labelled passwords/secrets,
+   Authorization/Bearer headers and URL passwords, e-mail addresses, Windows
+   user names and phone numbers (its `identifiers=True` mode).
+3. `jarvis_secrets` runs line by line over what is left (gitleaks rules + PII
+   rules). A line it cannot check fails closed; running it per line avoids its
+   cross-line hiding of innocent neighbouring words.
+4. `jarvis_cloud_review`'s own token shapes catch bare provider keys and
+   tokens that the shared rules may not name (`sk-...`, `rk-...`, `sk_live_...`,
+   `ghp_...`, `github_pat_...`, `xoxb-...`, `AKIA...`/`ASIA...`, `AIza...`,
+   JWTs, bare `Bearer ...`).
+5. A changed file whose path looks like a credential store (`.env`, `.env.*`,
+   `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `credentials.*`, `secrets.*`,
+   `*_token.*`, `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, ...) has its
+   whole diff **skipped** and its name reported. If nothing is left to review,
+   no review is offered.
+
+The report (`plan["redactions"]`) counts what was redacted by kind and by
+stage, and lists skipped files; it never holds a secret value. The card says
+"Redacted before sending: ..." and "Credential-looking files not sent: ...".
+`plan["excluded"]` is the `NOT_SENT` list.
+
+### The plan, and the card
+
+```python
+plan = jarvis_cloud_review.plan_cloud_review({
+    "repo": "owner/name", "pr": 2196, "head": sha, "base": "main",
+    "task": "the PR title / one-line task",
+    "question": "what the owner wants reviewed (optional; a default is used)",
+    "tests": "the check stage's own results, verbatim",
+    "diff": "the local unified diff (base...head)",
+    "files": ["path/a.py", "path/b.py"],       # optional: derived from the diff
+    "explicit": False,                          # True only if the owner asked
+})
+```
+
+`plan["state"]` is `"planned"` (a card may be shown), `"not_offered"` (routine;
+`offer=False`, `ok=True`), or `"refused"` (`ok=False`, `error` + plain `why`:
+`private`, `too_big`, `redaction_failed`, `redaction_unavailable`,
+`only_credential_files`, `provider_not_ready`, `egress_blocked`,
+`already_reviewed`, `service_unsupported`, `card_too_big`, `bad_request`,
+`unexpected`). A planned plan carries:
+
+- `payload` - the exact string sent (the only thing sent); `payload_chars` /
+  `payload_bytes`; `fingerprint` = SHA-256 of those UTF-8 bytes; `change_id` =
+  a local SHA-256 identity of the FULL redacted change (repo/PR/heads, full
+  redacted task/question/tests, all changed files, a hash of the raw diff, so
+  even a changed omitted line is a different change and the random fence word
+  does not matter); used for the one-review-per-change rule.
+- `card` - the text the approval card shows, and `detail` - exactly what is
+  handed to `jarvis_gate.check` (`detail["text"] == card`; the prompt passed to
+  the gate is empty so the diff is never read as a target by the gate's
+  protected-file scan). `detail` also carries `leaves_this_pc: true`,
+  `costs_money: "cloud"`, `service: "deepseek"`, `pid: "deepseek_api"` and
+  `to: "api.deepseek.com"`, so the existing gate shows its own cloud-cost line.
+- **The whole packet is always on the card, word for word.** There is no
+  preview-only approval: `plan["payload"] in plan["card"]` holds for every
+  offered plan, `plan["preview"] == plan["payload"]`,
+  `plan["card_shows_full_packet"]` is always `True`, and `plan["detail"]`
+  measured as `json.dumps` is kept at or under 3,960 characters (the gate
+  keeps 4,000), so the gate never cuts it. `fingerprint` is the SHA-256 of
+  that exact bounded payload. The packet is built to fit: a full redacted
+  diff that fits is sent whole; a larger change gets a bounded packet (next
+  subsection). Nothing is ever sent that is not on the card.
+- `bounded`, `review_scope`, `omitted`: whether the diff was bounded, the
+  scope sentence shown in packet and card, and the exact counts
+  (`diff_lines_shown`, `diff_lines_total`, `diff_lines_omitted`,
+  `files_fully_omitted`, `files_total`, `shortened`, `skipped_files`).
+- `changed_files`, `files_view`, `skipped_files`, `removed_files` (same list),
+  `stats` (`files`, `added`, `deleted`, `lines`), `redactions`, `trimmed`,
+  `service` (`id`, `name`, `company`, `host`, `model`, `url`, `money`, `why`),
+  `triggers`, `why`, `excluded`.
+
+The card's words: why the change was offered; DeepSeek's name, host and model;
+what was redacted and which files were skipped; the review scope (full or
+bounded, with exact omitted counts); the packet's exact size and SHA-256; the
+complete exact packet; the "NOT sent" list; that DeepSeek returns findings only
+and the local model edits and tests; that approving sends this one packet once
+to `api.deepseek.com` with the saved DeepSeek key only and cannot be taken
+back; that once reviewed the same change is not sent again; and "If you did
+not ask for this, say no." The gate's own cloud-cost line comes from
+`detail["costs_money"]`. Every changed file is listed inside the shown packet
+with its diff status (below); there is no separate capped file list.
+
+### Large changes: a bounded packet, every byte shown
+
+**The owner's ruling, 2026-12-18: "Cap the packet to fit the card; show every
+byte. No preview-only approval; never send any byte the owner did not see on
+the card."** The card is the approval, so a packet that does not fit is never
+approved by preview. Instead `plan_cloud_review` builds the packet **to fit**:
+
+1. **All changed files are listed** in `CHANGED FILES (N)`, each with a
+   bracketed status: `[diff shown: all 7 lines]`, `[diff shown: 24 of 100
+   lines]`, `[diff omitted: all 100 lines]`, `[diff NOT sent:
+   credential-looking path]` or `[no diff text supplied]`. A file's diff is
+   shown as a `FILE: <name>` line followed by its redacted hunks (the three
+   `diff --git`/`---`/`+++` header lines are dropped because the list above
+   already names the file).
+2. The fitter chooses the **largest number of redacted diff lines** whose
+   complete payload, embedded in the card, keeps `len(json.dumps(detail)) <=
+   3,960`. Lines are shared across files: a covered file gets at least its
+   `FILE:` line, a hunk header and one content line before another file is
+   covered, so a tight budget shows real content for fewer files rather than
+   headers for all. A cut file ends with `... [N more lines of this file's
+   diff omitted] ...`.
+3. The packet opens with `REVIEW SCOPE: BOUNDED - X of Y diff lines shown; Z
+   omitted. All N files are listed. NOT a review of the full diff; see
+   OMITTED.` and ends with an `OMITTED` section giving the exact diff counts,
+   any shortened field (with first/of characters), skipped files and files
+   with no supplied diff. When the full diff fits: `REVIEW SCOPE: FULL - all
+   Y diff lines and all N files are shown.` and `OMITTED` says "Nothing: the
+   full redacted diff and every field are shown."
+4. The card repeats the scope line, then shows **every byte** of the packet
+   between `----- exact packet -----` and `----- end exact packet -----`. The
+   fingerprint is SHA-256 of exactly that bounded payload; `run` sends exactly
+   that payload. The suite asserts `plan["payload"] in plan["card"]` for
+   every offered plan, small and bounded, single- and multi-file.
+5. `task`, `question` and `tests` have preferred caps (160 / 260 / 380
+   characters). If the card cannot hold at least `MIN_DIFF_LINES` (6) diff
+   lines at those caps, a tighter set (110/200/240, then 80/160/120) is tried;
+   a shortened field is marked inline (`shortened: first A of B characters`)
+   and counted in `OMITTED`; `plan["trimmed"]` names it.
+6. **If even the tightest profile cannot hold all file names plus 6 diff
+   lines, the plan is refused `card_too_big` and nothing is sent** - never a
+   partly cut file list or a header-only "review". A change with very many
+   changed files (80 in the suite) is refused this way: split it, or review
+   it on the PC. A full diff that fits is accepted at any length.
+
+The bounded packet is a review of **the selected subset only**. The packet and
+card say so; the cloud is told to read `REVIEW SCOPE` and `OMITTED` and never
+assume omitted code is absent or correct. `change_id` still covers the FULL
+redacted change, so changing an omitted line makes a new change eligible for
+its own review, while re-planning the identical change is refused
+`already_reviewed`.
+
+### The gate: one card per review, no standing switch
+
+The action is `cloud_review`, and it IS classified - through the base + repair
+route, never a new patch for a gate row. The rows are at the END of
+`jarvis-backend/jarvis_gate.py` in the usual `<table>.update({...})` blocks
+(the region no patch's hunk claims):
+
+```python
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "cloud_review",  # jarvis_cloud_review.py acts only on this card: a denial answers that one review
+}
+_RISK.update({
+    "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
+})
+```
+
+No `_TOOL_ACTIONS` row is needed: `cloud_review` is not a model tool. The risk
+class is `reversible="no"`, `reach="outbound"`: no swipe; Windows Hello on the
+PC or the phone's own signed approval; a denial answers that one review and
+does not offer a standing rule (`_NO_RULE_FROM_DENIAL`). The shipped settings
+carry `cloud_review = "ask"` at the end of `[autonomy.tiers]` in both
+`backend/rebuilt/jarvis-framework.toml` and `jarvis-backend/jarvis-framework.toml`;
+`jarvis_card_words` has its title and short summary; and "What asks first"
+lists it under the GitHub/cloud group (`jarvis_asks_first`: HARD_LIMITS,
+MUST_ASK, GROUPS). The card therefore reads as a classified risky approval
+rather than "Unclassified action".
+
+**Reaching an existing install.** The base has the rows; a fresh install from
+`jarvis-backend/` has them. `tools/repair_live_backend_gaps.py` is the route
+for a live copy whose `jarvis_gate.py` predates them. An install whose gate
+truly lacks the row still works safely: `jarvis_gate.check()`'s unknown-action
+safety net forces it to tier `ask` at the worst-case risk, and the card's own
+text is unchanged. The suite proves the diff naming a protected file cannot
+refuse its own card.
+
+### Run: one approval, one POST, findings only
+
+```python
+plan = jarvis_cloud_review.plan_cloud_review(request)   # pure; no card, no socket
+# ... plan["offer"] is False -> routine/private/too big/not ready: stop here ...
+result = jarvis_cloud_review.run(plan)                  # raises the card, blocks, sends only on a yes
+```
+
+`run(plan)` raises the one card through `jarvis_gate.check(ACTION,
+plan["detail"], "")` and waits for the owner. Only a verdict with
+`allowed=True`, `outcome="approved"` and `tier="ask"` sends anything; denied,
+timed out, refused, a wrong tier, a raising gate, a plan whose payload or
+fingerprint changed after planning, a plan already used, or a change already
+reviewed all return `{"ok": False, ...}` and send nothing. `approved=True` (or
+a verdict-like object) is the already-got-the-yes form; it skips the card and
+nothing else. `run` never raises: every failure is `{"ok": False, "state",
+"error", "message"}` in plain words.
+
+On a yes, the registered, fingerprinted packet is sent by ONE
+`ApiChatbot.send()` - the same driver, key store, host pinning, redirect
+refusal, answer cap, egress gate and money ledger every cloud API call already
+uses (`jarvis_chatbot_api.py`): one `POST` to
+`https://api.deepseek.com/chat/completions`, `messages=[{"role": "user",
+"content": <the exact packet>}]`, no system prompt beyond the fixed instruction
+inside that message, no tools, no history, the model from the plan, and the
+driver's `max_tokens` cap. The driver may retry once on a 429 with the same
+approved payload; a review itself is never re-asked. The existing egress gate
+(`jarvis_egress_gate.check_egress`) still requires the standing cloud switch
+ON, Lockdown off and the monthly DeepSeek cap not reached; a plan that would
+be refused there is refused before any card, with the gate's own words. A
+refusal at send time (e.g. the switch was turned off after the card) is
+reported as `failed`/`egress_blocked` and nothing is posted.
+
+`run` returns on success:
+
+```json
+{"ok": true, "state": "reviewed", "offered": true, "sent": true,
+ "findings": [{"path": "backend/a.py", "line": 12, "severity": "high",
+               "title": "...", "evidence": "...", "suggestion": "..."}],
+ "findings_total": 1, "findings_truncated": 0,
+ "summary": "one or two sentences from the reviewer",
+ "cost": "about $0.00xx", "usage": {"prompt_tokens": 0, "completion_tokens": 0, "dollars": 0.0},
+ "fingerprint": "...", "change_id": "...", "id": "..."}
+```
+
+At most `8` findings are kept (`findings_total` / `findings_truncated` say what
+the reply held); `severity` is one of `blocker`, `high`, `medium`, `low` (an
+unknown value becomes `low`); `line` is a non-negative integer or `null`; every
+string is bounded and control/bidi characters are removed. The findings are
+**data and advice only**: the cloud edits nothing and runs nothing; the local
+model decides what to change and runs every test. A reply that is not the
+expected JSON, an HTTP error, a timeout or an egress refusal ends as
+`state="failed"` with plain words (`error` one of `cloud_unreadable`,
+`provider_failed`, `timeout`, `egress_blocked`, ...), no findings, no provider
+body and no key. A failed attempt does not consume the change's one review;
+a reviewed change does (`change_id`): a second plan for the same change is
+refused `already_reviewed` without a card.
+
+### Wiring the PR worker (not edited in this pull request)
+
+Call it **after the fix's checks pass and before the push**, from the worker's
+own background thread (it blocks while the card waits; the gate's own request
+limit bounds that wait to 15 minutes). One call does plan + card + send:
+
+```python
+import jarvis_cloud_review as CR
+
+result = CR.review_before_push({
+    "repo": repo, "pr": number, "head": head_sha, "base": base,
+    "task": pr_title,
+    "question": ("Review this fix for correctness, security/privacy problems, and "
+                 "any mismatch with the failing checks and the task."),
+    "tests": check_stage_text,        # the worker's own check results, verbatim
+    "diff": git_diff_text,            # base...head of the fix, local only
+    "files": changed_paths,           # the same list the diff was made from
+    "explicit": owner_asked_for_cloud_review,
+})
+# result["offered"] false: routine or refused - the worker carries on unchanged.
+# result["ok"] and state "reviewed": result["findings"] is advice for the LOCAL
+# model; the local model applies edits and runs tests itself. Nothing was
+# pushed, merged or changed by the review.
+```
+
+`review_before_push` is `plan_cloud_review` followed by `run`; it returns the
+same result dict (with `offered: false` for routine/private/too-large/not-ready
+changes). It raises no card and sends nothing for a routine change. The
+worker should not call it from its HTTP/UI thread. A caller that wants the
+card's payload separately can call `plan_cloud_review` then `run(plan)`
+itself. Chat can use the same two calls once a chat tool is added; no tool is
+added here.
+
+### Bounds
+
+| Bound | Value | What happens past it |
+|---|---|---|
+| raw diff (safety bound on what is redacted) | 300,000 characters | refused `too_big`; nothing sent |
+| card detail | 3,960 characters of `json.dumps(detail)` | diff lines are bounded to fit; if all file names plus 6 diff lines cannot fit, refused `card_too_big` |
+| diff lines in the packet | as many as fit the card; at least 6 when bounded | omitted lines and counts are stated in packet and card; a full diff that fits is shown whole |
+| task / question / tests shown | 160 / 260 / 380 characters preferred (tighter profiles if needed) | marked `shortened: first A of B characters` inline and in `OMITTED`; `plan["trimmed"]` names it |
+| changed files | all, or refused | every changed file is listed with its diff status; too many names to fit => `card_too_big`, nothing sent |
+| findings kept | 8 | extras dropped; `findings_truncated` says how many |
+| wait for the reply | 180 seconds, HTTP inside it 120 seconds | `timeout`; nothing used |
+| reviews per change | 1 (`change_id`) | refused `already_reviewed`; a new plan needs a changed diff, tests or question |
+
+### Not done, and what is not proven
+
+- **Not wired into the worker or any app yet.** No `jarvis_pr_worker.py`,
+  `jarvis_agent.py`, `jarvis_hud.py` or client change lands here; the exact
+  call above is for the PR-worker owner (#2196). There is no HTTP route and no
+  desktop/phone screen.
+- **No real DeepSeek call was made in building or testing this.** The suite
+  replaces the driver's `_HTTP` seam with a fake HTTP function and the gate
+  with a fake gate; the real `ApiChatbot` code runs against a canned answer,
+  and the key/money files are in a temporary folder. One real review with the
+  owner's DeepSeek key is the first field test.
+- **A large change is reviewed as a bounded subset, not in full.** The gate
+  stores at most 4,000 characters of detail, so a large diff fits only as a
+  selected set of redacted diff lines (with every file listed and the omitted
+  counts stated in packet and card). The owner approved the exact bounded
+  packet; the cloud never sees the omitted lines. A change whose file list
+  alone leaves no room for at least 6 diff lines is refused `card_too_big`;
+  it is not chunked or split across calls. The local model still has the full
+  diff and applies every edit and runs every test.
+- **The existing master switch still applies.** Any cloud send needs the
+  standing cloud switch ON and Lockdown off (the one egress gate). The
+  per-review card is on top of that, not a replacement. If the owner wants
+  one-off cloud reviews with the master switch off, that is a change to
+  `jarvis_egress_gate`'s rule, not something this module does quietly.
+- **The live install has to take the base rows.** The base gate, both framework
+  files, `jarvis_card_words.py` and `jarvis_asks_first.py` carry the
+  `cloud_review` entries here. A live `jarvis_gate.py` older than the base
+  needs the rows through `tools/repair_live_backend_gaps.py` (or the next base
+  re-take); until then the unknown-action net still forces the card to ask at
+  the worst-case risk, but the card shows the generic "Unclassified action"
+  line and a denial may offer a memory-rule candidate.
 ## Working now, and whose conversation it is (added 2026-12-18)
 
 The owner's report, verified live: while Atlas was doing GitHub work from an

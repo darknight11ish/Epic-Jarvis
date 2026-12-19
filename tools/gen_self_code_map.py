@@ -245,6 +245,9 @@ SUBSYSTEMS = (
             "jarvis_cloud_settings",
             # Cloud answers kept as lessons (2026-12-08): off by default.
             "jarvis_cloud_lessons",
+            # Cloud review for complex changes (2026-12-18): one bounded,
+            # per-review carded review; findings only, local applies edits.
+            "jarvis_cloud_review",
         ),
         "paths": ("backend/rebuilt/jarvis_compute.py",
                   "backend/jarvis-primary.Modelfile"),
@@ -257,7 +260,8 @@ SUBSYSTEMS = (
                   "backend/test_model_recommendations.py", "backend/test_preset_advisor.py",
                   "backend/test_model_resources.py",
                   "backend/test_model_lab.py",
-                  "backend/test_cloud_settings_chat.py"),
+                  "backend/test_cloud_settings_chat.py",
+                  "backend/test_cloud_review.py"),
         "docs": ("docs/MODEL-TOPOLOGY.md", "docs/HARDWARE-PROFILES.md",
                  "docs/SECOND-CARD.md", "docs/BIG-MODEL.md"),
     },

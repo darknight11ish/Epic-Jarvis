@@ -1107,6 +1107,12 @@ trash_keep_shorter       = "ask"
 # change; the change is made when Atlas next starts. Never loosened.
 lock_private_file        = "ask"
 
+# Cloud review for complex changes (jarvis_cloud_review.py, 2026-12-18): one
+# bounded, per-review card showing every byte sent to DeepSeek (redacted diff
+# or stated bounded subset, file list, tests, question); findings only, local
+# applies. Never loosened: a cloud send cannot be taken back.
+cloud_review             = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

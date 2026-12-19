@@ -816,6 +816,13 @@ SHIPPED = (
     # from a private or outside-text chat, looked up later as a hint so the
     # cloud is needed less. Sends nothing anywhere.
     "jarvis_cloud_lessons.py",
+    # Cloud review for complex changes (2026-12-18, shipped whole): the one
+    # bounded, per-review carded review of a complex or risky change. The cloud
+    # gets ONLY the redacted diff, changed-file list, test results and review
+    # question the card shows, never memory, credentials, chat history or
+    # unrelated files; it returns findings only and the local model applies
+    # every edit and runs every test. No route, no key store, no new gate row.
+    "jarvis_cloud_review.py",
     # "Look at this" and "Watch with me": the session rules, pause rules,
     # caps, the Never look at list and the routes (screen.patch installs
     # them); jarvis_screen_win.py is the Windows half - what is in front,
@@ -2505,7 +2512,6 @@ def require_rebuilt(*modules: str) -> None:
         print("\nNot run: this suite would have tested something other than the "
               "modules it is about.")
         sys.exit(1)
-
 
 
 # ===== the published base ==================================================
