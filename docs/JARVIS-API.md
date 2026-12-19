@@ -985,7 +985,7 @@ quickbar used to guess from each chunk's `model` name and the HUD page tested
 `gate == "privacy"`, a gate the router never returns - so every answer there
 was painted as cloud.
 
-**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. `[routing] show_words_first = false` in `jarvis-framework.toml` turns the hold off. `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay does not yet.
+**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. `[routing] show_words_first = false` in `jarvis-framework.toml` turns the hold off. `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
 
 **`gate: "cloud_model"` in `X-Jarvis-Route`** (security audit H1, 2026-09-25):
 the everyday model is one of Ollama's cloud models (`-cloud` / `:cloud`,
@@ -995,6 +995,8 @@ Ollama's cloud models ...", in the same framing as any other failed turn),
 and `inject_memory` is false. The same happens, with a sentence of its own,
 when `OLLAMA_URL` is not this PC. Apps show the error as they show any
 other; nothing new to handle.
+
+**`offer_if_failed` in `X-Jarvis-Route`, and `local_answer` on `POST /v1/chat/completions`** (2026-12-12, "offer the cloud when the local answer fails, even on a short question"). An easy question that cleared every privacy gate is still answered on this PC (`gate: "complexity"`, `offer: ""`, exactly as before), and now also names `offer_if_failed: "<cloud lane>"` while a cloud lane has budget. It is absent on every other gate. An app shows its cloud offer for it ONLY if its own copy of the answer check says the local answer failed (blank, cut off, looping, or "I can't answer"); a good answer simply stands. The tap opens the same "what leaves" card, and "Send it" resends the question with `cloud_yes: true` AND `local_answer: "<the failed local answer>"` (at most 16,000 characters; `local_finish` optional). The PC re-checks that answer itself before anything leaves: a failing one escalates as a click, a good one stays local (`gate: "checked"`). `local_answer` is read for that check only and is never sent to any cloud lane. `cloud_yes` WITHOUT `local_answer` keeps an easy question on this PC, so the HUD's standing escalation box cannot send short questions out.
 
 **`offer` in `X-Jarvis-Route`** (the router, 2026-09-24; the "yes" button,
 2026-09-27): a cloud lane that could have answered this turn, named but NOT
@@ -6459,7 +6461,8 @@ A `job`:
 (section 21.14): `{"every": "days", "days": N, "at", "start": epoch}`,
 `{"every": "weeks", "weeks": N, "at", "days": [0-6], "start": epoch}`,
 `{"every": "month", "at", "day": 1-31}` (a day past the month's end is that
-month's last day), `"times": ["HH:MM", ...]` (up to eight, several in one day,
+month's last day), since 2026-12-12 `{"every": "months", "months": N, "day",
+"at", "start"}` and `{"every": "year", "month": 1-12, "day", "at"}`, `"times": ["HH:MM", ...]` (up to eight, several in one day,
 on every rule with a time of day) and `"ends": epoch` (an optional last day,
 honoured by the same tick that already stops a "tell me when"). `at` is
 ALWAYS the earliest time, so a reader that knows only `at` still reads the
@@ -7753,6 +7756,11 @@ hours`, a rule may now be:
   on the chosen weekdays, counted from the week `start` falls in;
 * `{"every": "month", "at", "day": 1-31}` — monthly on a day of the month; a day
   past that month's end is that month's last day (the 31st is 28 February);
+* `{"every": "months", "months": N, "day": 1-31, "at", "start"}` — every N months
+  (1 to 24) on a day of the month, counted from the month `start` falls in, the
+  same last-day rule (2026-12-12);
+* `{"every": "year", "month": 1-12, "day": 1-31, "at"}` — once a year on a date;
+  29 February is the 28th in a year without one (2026-12-12);
 * `"times": ["08:00", "13:00", "20:00"]` on any rule with a time of day — several
   times in one day, up to eight, earliest first (and `at` stays the earliest
   one);
@@ -24531,7 +24539,7 @@ no Raise control, no price box and no `WRITE_PATHS` entry until the caller that 
 exists (CLAUDE.md's "a `WRITE_PATHS` entry must ship with its caller or not at all"). The
 plate draws only what the PC sent, in the PC's own words - each service's own `line`, its
 model, its model's price `line` with `source` `yours`/`default` and the `UNVERIFIED` mark
-(a default price is drawn in the warning ink), its answer-length `cap`, and `about`,
+(a default price is drawn in the warning ink), its answer-length `cap`, its `privacy` line (what the company's own terms say happens to what you send, with the date they were read; `""` when this project has not read them - added 2026-12-12), and `about`,
 `estimates` and `pc_only` - plus the desktop's own figures sentence for that row
 (`chatbot-api-keys-settings.js`'s `moneyRow`: "Spent this month: ... Left: ..."), whose
 three values are the PC's `spent_words`, `left_words` and `until`, unchanged. Nothing is
@@ -24579,11 +24587,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-four of them (`jarvis_limits.LIMITS` holds these
-twenty-four written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
+twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-two rows long. Only the twenty-four are listed here; the eight are built from
+thirty-three rows long. Only the twenty-five are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24609,6 +24617,7 @@ no-second-copy reason as the numbers below):
 | `memory_people` | whether a model reads what the owner saves, looking for people and things | turning it ON | phone |
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
 | `trusted_actions` | how many times one action may run inside one trusted window (`[grants].max_actions`) | a BIGGER number (a bigger cap lets one window do more before it needs a new card) | both |
+| `nudges_per_day` | how many suggestions Atlas makes on its own in a day - 0, 1 or 3, the default (`[nudges].per_day`, read by `jarvis_backoff.daily_cap()` before any offer; 2026-12-12). The owner's own reminders, alarms and timers are not offers and always go off | neither direction asks - fewer only holds offers back, and more lets Atlas start nothing it could not already offer | both |
 | `standby_hours_on` | whether the owner's hours apply at all (`[power].schedule_enabled`, "Power" in the same section) | **neither** - but it asks in BOTH directions: it changes the RULES that put Jarvis under on their own, which `jarvis_power`'s docstring says waits | both |
 | `standby_hours_unload` | whether those hours unload the graphics cards (`[power].schedule_mode`, a word - `standby` or `quiet`) | **neither** - asks in both directions, same reason | both |
 | `standby_hours_start` | when the hours begin (`[power].quiet_start`) | **neither**, and a time is not a number: asks in both directions | both |
@@ -43928,6 +43937,16 @@ The owner's ask: anything Atlas deletes, notes or files, goes to a trash bin fir
 - **Apps.** Desktop: Settings, Folders, Trash (`trash_settings.rs` `get_trash`/`trash_change`, `trash-settings.js`). Phone: Brain, Trash (`net/TrashSettings.kt`, `TrashPlate.kt`). Both draw the keep times, the list with Restore, the item's own keep time and "Delete for good...", and "Empty trash...", and both say "waiting" rather than "deleted".
 - **Tests:** `backend/test_trash.py`, `jarvis-desktop/tests/trash-settings.mjs`, `TrashSettingsTest.kt`, the Rust unit tests in `trash_settings.rs`. **Not field-tested on a real PC or phone; the Rust and Kotlin were not compiled in this change.**
 
+
+
+
+
+## Think harder and try again (2026-12-13)
+
+No new route. Under a local answer that fails its quick check (blank, cut off, stuck repeating, or "I can't answer that"), both apps now show **Think harder and try again** first, once per question, before any cloud offer. The tap sends the SAME question to `POST /api/chat` again with `"think": true`, the one-question thinking field the phone's Think key already sends (`jarvis_thinking.asked_for_this_turn`). Nothing leaves the PC and `cloud_yes` is never sent. An answer that was already asked with thinking on does not get the button again, so the next step is the cloud offer.
+
+- **Desktop:** `#think-again-try` under the answer (`main.js` `thinkAgain()`, `stream_chat`'s `think` argument, `commands.rs` `add_chat_think`). **Phone:** `CloudCheck.THINK_AGAIN` under the reply (`ChatSession.thinkAgainForLast`). The HUD page does not have it yet.
+- **Tests:** `jarvis-desktop/tests/cloud-check.mjs`, `commands.rs` `think_rides_only_when_asked`, `CloudCheckTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
 
 ## Trackers by chat (added 2026-12-15)
 

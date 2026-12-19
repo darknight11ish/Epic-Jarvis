@@ -396,6 +396,11 @@ class ChatSession(
 
     private val _thinkOnce = MutableStateFlow(false)
 
+    /** Was the answer on screen asked with thinking on? Then the local second
+     *  try ([thinkAgainForLast]) has already been used for it (2026-12-12). */
+    private val _lastThought = MutableStateFlow(false)
+    val lastThought: StateFlow<Boolean> = _lastThought.asStateFlow()
+
     /**
      * "Think about this one": the owner asked Jarvis to think about the NEXT
      * question before answering it (the owner's decision, 2026-10-11;
@@ -762,6 +767,9 @@ class ChatSession(
          * "no", same as [temporary]'s absence means "not temporary".
          */
         cloudYes: Boolean = false,
+        /** The quiet offer's tap: the failed local answer, sent only beside
+         *  [cloudYes] ([ChatHistory.requestBody]'s own doc). */
+        localAnswer: String? = null,
         /**
          * Jarvis Live: this spoken question was said in a Live conversation
          * (`live: true` on it - ChatHistory.messages). An answer that is only
@@ -875,6 +883,7 @@ class ChatSession(
         // failed to send or an answer came back blank.
         val asThought = _thinkOnce.value
         _thinkOnce.value = false
+        _lastThought.value = asThought
         // The project this chat belongs to rides with the question only in the
         // phone's own typed or spoken chat - never in Live, never beside an
         // Incognito chat (a private chat uses nothing from memory).
@@ -884,6 +893,7 @@ class ChatSession(
             interrupted = interrupted, temporary = asTemporary && !asPrivate, private = asPrivate,
             cloudYes = cloudYes, live = live,
             screen = screen, think = asThought, file = attachment, project = asProject?.id,
+            localAnswer = if (cloudYes) localAnswer else null,
         )
         if (c == null) {
             // No address to send to: none saved, or a saved one off the
@@ -1072,9 +1082,17 @@ class ChatSession(
                         // look." (jarvis_router.choose(), gate "offer"):
                         // read the same way as [crisis] and [usedIds]
                         // above, off the same header.
-                        _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
+                        val loudLane = CloudOffer.laneFromHeader(routeHeader)
+                        // The quiet offer (2026-12-12): an easy question the PC
+                        // answered names a lane shown only if the answer fails.
+                        val quietLane = if (loudLane == null) CloudOffer.quietLaneFromHeader(routeHeader) else null
+                        _cloudOffer.value = loudLane ?: quietLane
                         _cloudCard.value = if (_cloudOffer.value == null) null else
-                            CloudOffer.Card(lastAsked?.first.orEmpty(), CloudOffer.heldFromHeader(routeHeader))
+                            CloudOffer.Card(
+                                lastAsked?.first.orEmpty(),
+                                held = loudLane != null && CloudOffer.heldFromHeader(routeHeader),
+                                quiet = quietLane != null,
+                            )
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                         // A quick answer that changed something names its
                         // receipts here, for the Undo button.
@@ -1541,6 +1559,18 @@ class ChatSession(
     }
 
     /**
+     * "Think harder and try again" (2026-12-12): the SAME question, asked again
+     * on this PC with thinking on for that one question ([Thinking.ONE_SHOT]).
+     * Nothing leaves the PC. False when there is nothing to ask again.
+     */
+    suspend fun thinkAgainForLast(): Boolean {
+        val (message, provenance, shared) = lastAsked ?: return false
+        _thinkOnce.value = true
+        send(message, provenance = provenance, shared = shared)
+        return true
+    }
+
+    /**
      * The owner's yes to [CloudOffer]'s "Try the cloud model" - the same
      * shape as [retryLast]: the same words, tag and shared text, as a new
      * [send], this time with `cloudYes = true`. A genuinely new turn, not a
@@ -1551,8 +1581,11 @@ class ChatSession(
      */
     suspend fun tryCloudForLast(): Boolean {
         val (message, provenance, shared) = lastAsked ?: return false
+        // The quiet offer sends the failed local answer back for the PC's own
+        // re-check (2026-12-12); an ordinary offer sends nothing extra.
+        val failed = if (_cloudCard.value?.quiet == true) _reply.value else null
         _cloudCard.value = null
-        send(message, provenance = provenance, shared = shared, cloudYes = true)
+        send(message, provenance = provenance, shared = shared, cloudYes = true, localAnswer = failed)
         return true
     }
 

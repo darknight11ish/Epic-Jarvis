@@ -63,6 +63,21 @@ class CloudOfferTest {
     }
 
     @Test
+    fun `the quiet offer is read only on gate complexity, from offer_if_failed`() {
+        assertEquals(
+            "jarvis-escalate",
+            CloudOffer.quietLaneFromHeader("""{"gate":"complexity","offer":"","offer_if_failed":"jarvis-escalate"}"""),
+        )
+        // The ordinary reader never shows it, so an older card cannot fire.
+        assertNull(CloudOffer.laneFromHeader("""{"gate":"complexity","offer":"","offer_if_failed":"jarvis-escalate"}"""))
+        assertNull(CloudOffer.quietLaneFromHeader("""{"gate":"private","offer_if_failed":"jarvis-escalate"}"""))
+        assertNull(CloudOffer.quietLaneFromHeader("""{"gate":"complexity","offer_if_failed":""}"""))
+        assertNull(CloudOffer.quietLaneFromHeader("""{"gate":"complexity"}"""))
+        assertNull(CloudOffer.quietLaneFromHeader(null))
+        assertNull(CloudOffer.quietLaneFromHeader("not json"))
+    }
+
+    @Test
     fun `the wording is fixed and has no exclamation marks or film phrases`() {
         for (line in listOf(CloudOffer.LABEL, CloudOffer.BUTTON, CloudOffer.MICRO)) {
             org.junit.Assert.assertFalse(line, "!" in line)

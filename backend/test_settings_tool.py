@@ -1523,6 +1523,9 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-12: how many suggestions Atlas makes on its own - the
+            # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
+            "nudges_per_day": 3,
             # 2026-12-13: how many earlier questions Atlas re-reads, a
             # `jarvis_limits` row; the stand-in keeps the row's own number.
             "chat_history_exchanges": 30,
@@ -1580,6 +1583,15 @@ class _Owners:
             raise ValueError('The Anti-Slop mode is "during" or "after".')
         self.state["antislop_mode"] = mode
         return {"ok": True, "said": f"Anti-Slop mode: {mode}."}
+
+    def _limits_change(self, body, *, peer=None, local=None):
+        key = str((body or {}).get("key") or "")
+        value = (body or {}).get("value")
+        self.calls.append((key, value))
+        if key != "nudges_per_day" or value not in (0, 1, 3):
+            return 400, {"ok": False, "error": "That has to be 0, 1 or 3."}
+        self.state["nudges_per_day"] = value
+        return 200, {"ok": True, "said": f"Suggestions: {value} a day."}
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1773,15 +1785,21 @@ class _Owners:
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
 
-        # The chat-history row (2026-12-13): read through `find` + `value_of`
-        # and written through `change`, the three functions the registry's
-        # row and its setter call. It accepts the row's own choices only.
+        # The two limits rows - nudges_per_day (read back through
+        # jarvis_backoff.daily_cap) and chat history (read through `find` +
+        # `value_of`) - are written through jarvis_limits.change.
         jl = types.ModuleType("jarvis_limits")
         jl.find = lambda key: (types.SimpleNamespace(key=key)
-                               if key == "chat_history_exchanges" else None)
-        jl.value_of = lambda row: self.state["chat_history_exchanges"]
-        jl.change = self._history_limit
+                               if key in ("nudges_per_day",
+                                          "chat_history_exchanges") else None)
+        jl.value_of = lambda row: self.state[row.key]
+        jl.change = lambda body, **kw: (
+            self._limits_change if (body or {}).get("key") == "nudges_per_day"
+            else self._history_limit)(body, **kw)
         out["jarvis_limits"] = jl
+        bo = types.ModuleType("jarvis_backoff")
+        bo.daily_cap = lambda: self.state["nudges_per_day"]
+        out["jarvis_backoff"] = bo
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}

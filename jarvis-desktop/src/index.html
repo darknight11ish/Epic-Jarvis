@@ -1165,6 +1165,14 @@
                  net/CloudOffer.kt, word for word. -->
             <!-- "Which one?" (2026-12-03): main.js paintChoices. -->
             <div class="answer-choices" id="answer-choices" hidden></div>
+            <!-- "Think harder and try again" (2026-12-12): the local second
+                 try, shown under an answer that failed its quick check, once
+                 per question and before any cloud offer. The same model on
+                 this PC, asked to think first; nothing leaves. Same words as
+                 the phone's net/CloudCheck.kt THINK_AGAIN. -->
+            <div class="answer-cloud-offer" id="answer-think-again" hidden>
+              <button class="text-button" type="button" id="think-again-try">Think harder and try again</button>
+            </div>
             <div class="answer-cloud-offer" id="answer-cloud-offer" hidden>
               <p class="answer-cloud-offer-label">A cloud model could give this one a second look.</p>
               <button class="text-button" type="button" id="cloud-offer-try">Try the cloud model</button>

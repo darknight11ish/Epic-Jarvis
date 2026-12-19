@@ -645,6 +645,16 @@ class Decision:
     #: card. OMITTED from `as_dict()` when False, so an ordinary turn's route
     #: detail is byte for byte what it was.
     show_words: bool = False
+    #: A cloud lane the apps may offer ONLY IF the local answer fails its own
+    #: quick check (2026-12-12, "offer the cloud when the local answer fails,
+    #: even on a short question"). Set on gate "complexity" alone - an easy
+    #: question that cleared every privacy gate - and never on a turn a privacy
+    #: gate kept here. It sends nothing: the app's tap resends the question with
+    #: `cloud_yes` AND the failed local answer, and `choose()` re-checks that
+    #: answer on this PC before anything leaves (`local_answer`). A client's
+    #: `cloud_yes` alone still keeps an easy question here. OMITTED from
+    #: `as_dict()` when empty, so an ordinary route detail is unchanged.
+    offer_if_failed: str = ""
 
     def as_dict(self) -> dict:
         detail = asdict(self)
@@ -652,6 +662,8 @@ class Decision:
             detail.pop("degraded_from", None)
         if not detail.get("show_words"):
             detail.pop("show_words", None)
+        if not detail.get("offer_if_failed"):
+            detail.pop("offer_if_failed", None)
         return detail
 
 
@@ -1671,7 +1683,18 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if _v is not None and not _v.ok:
             answer_failed = _v.words
     if c < threshold and not fallback and not asked and not answer_failed:
-        return local_decision("complexity", f"complexity {c} is under the threshold")
+        d = local_decision("complexity", f"complexity {c} is under the threshold")
+        # The quiet offer (2026-12-12): name a lane the app may offer IF the
+        # local answer then fails its check. Only when the budget has room, so
+        # the app never offers what would be refused, and only on a turn that
+        # really is answered here (a lane swap above would make it moot).
+        try:
+            room = (budget or Budget.load()).allows_cloud()
+        except Exception:
+            room = False
+        if room and lanes and is_local_lane(d.lane, local_model):
+            d.offer_if_failed = lanes[0]
+        return d
 
     b = budget or Budget.load()
     if not b.allows_cloud():

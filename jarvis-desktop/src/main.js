@@ -423,6 +423,8 @@ const dom = {
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
   answerCloudOffer: $("answer-cloud-offer"),
+  answerThinkAgain: $("answer-think-again"),
+  thinkAgainTry: $("think-again-try"),
   answerChoices: $("answer-choices"),
   cloudOfferTry: $("cloud-offer-try"),
   cloudOfferDismiss: $("cloud-offer-dismiss"),
@@ -823,6 +825,15 @@ const state = {
    *  shown (`show_words` on X-Jarvis-Route): the owner asked for the cloud, so
    *  the offer is shown whatever the local answer looked like. */
   cloudOfferHeld: false,
+  /** True when the offer is the QUIET one (2026-12-12): an easy question the
+   *  PC answered (gate "complexity", `offer_if_failed`), shown only if the
+   *  local answer fails its check. Its "Send it" sends that failed answer
+   *  back so the PC re-checks it before anything leaves. */
+  cloudOfferQuiet: false,
+  /** Was the answer on screen asked with thinking on (2026-12-12)? Then its
+   *  local second try is used up and "Think harder and try again" is not
+   *  offered again for it. */
+  lastThought: false,
   choices: [],
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
@@ -1970,6 +1981,15 @@ function cloudOfferFromRoute(route) {
       ? route.offer
       : null;
   state.cloudOfferHeld = Boolean(state.cloudOffer && route.show_words === true);
+  // The quiet offer (2026-12-12): an easy question the PC answered itself
+  // names a lane in `offer_if_failed`. paintCloudOffer() shows it only when
+  // the local answer then fails its check, and never as a held send.
+  state.cloudOfferQuiet = false;
+  if (!state.cloudOffer && route && route.gate === "complexity"
+      && typeof route.offer_if_failed === "string" && route.offer_if_failed) {
+    state.cloudOffer = route.offer_if_failed;
+    state.cloudOfferQuiet = true;
+  }
 }
 
 /**
@@ -4509,7 +4529,7 @@ dom.shell.addEventListener("drop", (e) => {
  * (JARVIS-API.md section 18). Anything else is sent as no tag, which the PC
  * treats as not the owner's own words.
  */
-async function send(promptText, provenance = "typed", { live: isLive = false, cloudYes = false } = {}) {
+async function send(promptText, provenance = "typed", { live: isLive = false, cloudYes = false, localAnswer = null, think = false } = {}) {
   const message = promptText.trim();
   if (!message) return;
   // A note prefix files the rest instead of asking anything - see fileFromBar.
@@ -4575,6 +4595,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
       : null;
   renderPreviousAnswer();
   state.lastPrompt = message;
+  state.lastThought = Boolean(think);
   paintYouLine(message);
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
@@ -4592,6 +4613,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   paintCloudOffer();
   state.choices = [];
   paintChoices();
@@ -4725,6 +4747,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // The chosen project (chat-project.js): only while one is chosen, and
     // never beside Incognito (`sent()` is null then).
     ...(projectChat.sent() ? { project: projectChat.sent().id } : {}),
+    // The quiet offer's tap (2026-12-12): the local answer that failed its
+    // check, sent back ONLY with cloudYes so the PC re-checks it before an
+    // easy question may leave. It is read on the PC and sent nowhere else.
+    ...(cloudYes && typeof localAnswer === "string" ? { localAnswer } : {}),
+    // "Think harder and try again" (2026-12-12): thinking for THIS one
+    // question on this PC (`think: true`, jarvis_thinking.asked_for_this_turn).
+    ...(think ? { think: true } : {}),
     // The owner's yes to "Try the cloud model" for THIS one question
     // (backend/cloud-say-yes.patch). stream_chat forwards it only when
     // true, the same rule it already follows for `temporary`.
@@ -4883,6 +4912,12 @@ function paintCloudOffer() {
     || !answerVerdict(state.lastPrompt, state.buffer, "").ok;
   const show = Boolean(state.cloudOffer) && state.phase === "done" && worth;
   dom.answerCloudOffer.hidden = !show;
+  // The local second try (2026-12-12): under a FAILED answer, once.
+  if (dom.answerThinkAgain) {
+    dom.answerThinkAgain.hidden = !(state.phase === "done" && !state.lastThought
+      && !dom.answer.classList.contains("wellbeing-crisis")
+      && state.lastPrompt && !answerVerdict(state.lastPrompt, state.buffer, "").ok);
+  }
   if (!show && dom.cloudConfirm) dom.cloudConfirm.hidden = true;
 }
 
@@ -4902,10 +4937,14 @@ function tryCloudModel() {
 function sendToCloud() {
   const again = state.lastPrompt;
   const asked = state.lastAsked || "typed";
+  // The quiet offer sends the failed local answer back for the PC's own
+  // re-check; an ordinary offer sends nothing extra, exactly as before.
+  const localAnswer = state.cloudOfferQuiet ? String(state.buffer || "") : null;
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   paintCloudOffer();
-  if (again) send(again, asked, { cloudYes: true });
+  if (again) send(again, asked, { cloudYes: true, localAnswer });
 }
 
 /** "Cancel" on the card: nothing was sent; the offer is back. */
@@ -4920,6 +4959,15 @@ function dismissCloudOffer() {
   paintCloudOffer();
 }
 
+/** "Think harder and try again": the same question, this PC, thinking on. */
+function thinkAgain() {
+  const again = state.lastPrompt;
+  const asked = state.lastAsked || "typed";
+  if (dom.answerThinkAgain) dom.answerThinkAgain.hidden = true;
+  if (again) send(again, asked, { think: true });
+}
+
+if (dom.thinkAgainTry) dom.thinkAgainTry.addEventListener("click", thinkAgain);
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
 if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);

@@ -1323,6 +1323,10 @@ MAX_TIMES_A_DAY = 8
 #: date instead.
 MAX_REPEAT_DAYS = 365
 MAX_REPEAT_WEEKS = 52
+#: "Every N months" (2026-12-12, the owner's "build all of it" for the
+#: life-admin ideas: car service every 6 months, a dentist every 6, a filter
+#: every 3). Two years is the longest; past that a yearly repeat says it better.
+MAX_REPEAT_MONTHS = 24
 #: How far ahead a rule's optional end date may be.
 MAX_RULE_YEARS = 10
 
@@ -1330,7 +1334,8 @@ MAX_RULE_YEARS = 10
 #: know. Said as a list of what DOES work, so it is a refusal the owner can act
 #: on rather than a code.
 _RULE_KINDS = ("a repeat is every day, every weekday, every week on some days, every "
-               "N days, every N weeks, every month, or every N hours")
+               "N days, every N weeks, every month, every N months, every year, or "
+               "every N hours")
 
 
 def _rule_times(rule: dict) -> list:
@@ -1519,6 +1524,39 @@ def check_rule(rule, now: Optional[float] = None, *, window: bool = False) -> di
         if len(times) > 1:
             out["times"] = times
         return _with_ends(out, ends)
+    if every == "months":
+        # EVERY N MONTHS (2026-12-12). Counted from the month of `start`, so
+        # "every 6 months on the 15th, starting March" is March, September,
+        # March... and two rules that read the same start the same month.
+        n = _whole(rule.get("months"), "\"every N months\" needs a whole number of months")
+        if n < 1:
+            raise ValueError("every N months starts at every month")
+        if n > MAX_REPEAT_MONTHS:
+            raise ValueError(f"the longest \"every N months\" is {MAX_REPEAT_MONTHS}; "
+                             f"use every year instead")
+        d = _whole(rule.get("day"), "\"every N months\" needs its day of the month")
+        if d < 1 or d > 31:
+            raise ValueError("a repeat every N months is on a day 1 to 31")
+        at, times = _times_checked(rule)
+        out = {"every": "months", "months": n, "day": d, "at": at,
+               "start": _rule_anchor(rule, clock_now)}
+        if len(times) > 1:
+            out["times"] = times
+        return _with_ends(out, ends)
+    if every == "year":
+        # EVERY YEAR on one date (2026-12-12): a renewal, a birthday, car tabs.
+        # 29 February goes off on the 28th in a year without one.
+        mo = _whole(rule.get("month"), "\"every year\" needs its month, 1 to 12")
+        if mo < 1 or mo > 12:
+            raise ValueError("a yearly repeat is in a month 1 (January) to 12 (December)")
+        d = _whole(rule.get("day"), "\"every year\" needs its day of the month")
+        if d < 1 or d > _days_in_month(2024, mo):
+            raise ValueError(f"{MONTHS[mo - 1]} has no day {d}")
+        at, times = _times_checked(rule)
+        out = {"every": "year", "month": mo, "day": d, "at": at}
+        if len(times) > 1:
+            out["times"] = times
+        return _with_ends(out, ends)
     raise ValueError(_RULE_KINDS)
 
 
@@ -1615,6 +1653,38 @@ def _next_monthly(times: list, after: float, day_of_month: int) -> float:
     raise ValueError("no such day")
 
 
+def _next_n_months(times: list, after: float, start: float, step: int,
+                   day_of_month: int) -> float:
+    """Every `step` months from the month of `start`, on `day_of_month`
+    (clamped to the month's last day), the first one after `after`."""
+    lt = time.localtime(start)
+    base = lt.tm_year * 12 + (lt.tm_mon - 1)
+    now = time.localtime(after)
+    here = now.tm_year * 12 + (now.tm_mon - 1)
+    k = 0 if here <= base else (here - base) // step
+    for _ in range(0, 12 * MAX_RULE_YEARS + 2):
+        idx = base + k * step
+        y, mo = idx // 12, idx % 12 + 1
+        d = min(day_of_month, _days_in_month(y, mo))
+        t = _at_times(y, mo, d, times, after)
+        if t is not None and t >= start:
+            return t
+        k += 1
+    raise ValueError("no such day")
+
+
+def _next_yearly(times: list, after: float, month: int, day_of_month: int) -> float:
+    """Every year on `month`/`day_of_month` (29 February is the 28th in a year
+    without one), the first one after `after`."""
+    y = time.localtime(after).tm_year
+    for yy in range(y, y + MAX_RULE_YEARS + 2):
+        d = min(day_of_month, _days_in_month(yy, month))
+        t = _at_times(yy, month, d, times, after)
+        if t is not None:
+            return t
+    raise ValueError("no such day")
+
+
 def next_run(rule: dict, after: float) -> float:
     """The first time the rule goes off strictly after `after`. A window
     goes off at both ends: whichever comes first."""
@@ -1652,6 +1722,11 @@ def next_run(rule: dict, after: float) -> float:
         return _next_n_weeks(times, after, monday, int(rule["weeks"]), set(rule["days"]))
     if every == "month":
         return _next_monthly(times, after, int(rule["day"]))
+    if every == "months":
+        return _next_n_months(times, after, float(rule["start"]), int(rule["months"]),
+                              int(rule["day"]))
+    if every == "year":
+        return _next_yearly(times, after, int(rule["month"]), int(rule["day"]))
     days = None
     if every == "weekday":
         days = {0, 1, 2, 3, 4}
@@ -1834,6 +1909,17 @@ def rule_words(rule: Optional[dict]) -> str:
         d = rule.get("day")
         said = (f"every month on the {_ordinal_words(int(d))} {_times_words(rule)}"
                 if isinstance(d, int) else f"every month {_times_words(rule)}")
+    elif every == "months":
+        n, d = rule.get("months"), rule.get("day")
+        on = f" on the {_ordinal_words(int(d))}" if isinstance(d, int) else ""
+        said = (f"every month{on} {_times_words(rule)}" if n == 1
+                else f"every {n} months{on} {_times_words(rule)}")
+    elif every == "year":
+        mo, d = rule.get("month"), rule.get("day")
+        if isinstance(mo, int) and 1 <= mo <= 12 and isinstance(d, int):
+            said = f"every year on {d} {MONTHS[mo - 1]} {_times_words(rule)}"
+        else:
+            said = f"every year {_times_words(rule)}"
     elif every == "hours":
         n = rule.get("hours")
         said = "every hour" if n == 1 else f"every {n} hours"
@@ -1849,7 +1935,10 @@ def rule_words(rule: Optional[dict]) -> str:
         return "every minute" if n == 1 else f"every {n} minutes"
     else:
         return ""
-    if every in ("days", "weeks") and isinstance(rule.get("start"), (int, float)):
+    if every == "months" and isinstance(rule.get("start"), (int, float)):
+        # The month is the anchor that matters: "every 6 months, starting March".
+        said += f", starting {MONTHS[time.localtime(float(rule['start'])).tm_mon - 1]}"
+    elif every in ("days", "weeks") and isinstance(rule.get("start"), (int, float)):
         # The owner's "first occurrence": without it "every 3 days" has no
         # visible anchor, and two rules that read the same would start on
         # different days.
