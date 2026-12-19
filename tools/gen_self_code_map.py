@@ -280,6 +280,7 @@ SUBSYSTEMS = (
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
             "jarvis_standing_rules",
             "jarvis_habit_offers",
+            "jarvis_first_use",
             "jarvis_big_ask",
             "jarvis_learned_week",
         ),

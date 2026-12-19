@@ -47729,6 +47729,14 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
             line = HO.announce(now)
             if line:
                 res.reply = f"{res.reply}\n\n{line}"
+            elif getattr(res, "intent", "") != "first_use":
+                # A first-use question still waiting (jarvis_first_use.py,
+                # 2026-12-19) rides on this reply instead - one extra line at most.
+                import jarvis_first_use as _first_use
+                line = _first_use.announce(now, spoken=_live_body(body),
+                                           conversation=conversation_of(body))
+                if line:
+                    res.reply = f"{res.reply}\n\n{line}"
     except Exception:                       # noqa: BLE001 - an offer never breaks a reply
         pass
     if res is None or getattr(res, "intent", "") == "modes":
@@ -47875,14 +47883,30 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
     # newest user message. It is never inferred from the text and never from
     # the app's say-so alone, so a typed chat cannot become a Live turn.
     live = _live_body(body)
-    res = None if text is None else answer(text, sched=sched, now=now,
-                                           conversation=conversation, seen=seen,
-                                           temporary=temporary, private=private,
-                                           peer=peer, local=local,
-                                           messages=body.get("messages"),
-                                           desktop=desktop,
-                                           client_surface=client_surface,
-                                           live=live, project=project)
+    # First-use questions (jarvis_first_use.py, 2026-12-19): the owner's own
+    # short answer ("2", "skip") to the question the last reply ended with, or
+    # "turn off first-use questions". Applied through jarvis_setup.apply with
+    # this request's own address, so the existing setters, cards, PC-only rule
+    # and outside-text refusal all hold. None for every other sentence.
+    res = None
+    if text is not None and not private and not temporary:
+        try:
+            import jarvis_first_use as _first_use
+            said = _first_use.answer(text, conversation=conversation, peer=peer,
+                                     local=local, now=now)
+        except Exception:                   # noqa: BLE001 - never breaks a turn
+            said = None
+        if said is not None:
+            res = Result(said, "first_use")
+    if res is None and text is not None:
+        res = answer(text, sched=sched, now=now,
+                     conversation=conversation, seen=seen,
+                     temporary=temporary, private=private,
+                     peer=peer, local=local,
+                     messages=body.get("messages"),
+                     desktop=desktop,
+                     client_surface=client_surface,
+                     live=live, project=project)
     if res is None and conversation and not private:
         # The model answers this turn: "cancel that" after it is about the
         # model's answer, never about a reminder set before it.
