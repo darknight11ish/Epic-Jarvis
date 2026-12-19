@@ -4228,6 +4228,9 @@ critterFace({
  * is the only way Compose and a webview can agree on what a face looks
  * like without one owning the other's code.
  * ====================================================================== */
+// The colour map comes first, so a test that slices the engine from here
+// gets the palette scheme and paletteHex() along with it.
+const CMAP = {};
 /* BEGIN GENERATED palette-even (tools/gen_oklch_palette.py) */
 // The "Even" palette (OKLCH). Same ids as the spec's; see the tool.
 const PALETTE_EVEN = Object.freeze({
@@ -4308,7 +4311,6 @@ let PALETTE_SCHEME = readPaletteScheme();
 function paletteHex(c){
   return (PALETTE_SCHEME === "even" && PALETTE_EVEN[c.id]) || c.hex;
 }
-const CMAP = {};
 function buildColourMap(){ SPEC.palette.colors.forEach(c => CMAP[c.id] = paletteHex(c)); }
 buildColourMap();
 const hexOf = id => CMAP[id] || id || "#6fe3ff";
