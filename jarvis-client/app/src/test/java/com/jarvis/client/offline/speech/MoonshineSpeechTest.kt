@@ -19,9 +19,11 @@ import java.nio.ByteOrder
  *    `MoonshineOnnxModel.generate` does - checked on two small STAND-IN models
  *    with Moonshine's exact inputs and outputs (`tools/gen_moonshine_fake.py`),
  *    built so a loop that drops the step-0 encoder cache writes garbage;
- *  - the real model hears a real recording - only when the model files are in
- *    the APK's assets. When they are not, this says NOT RUN out loud: it is not
- *    a pass.
+ *  - the real model hears a real recording - only when the two model files are
+ *    in a folder named by the MOONSHINE_DIR environment variable (since
+ *    2026-12-19 they are downloaded by the phone on the owner's tap, so they
+ *    are not in the repository). When they are not, this says NOT RUN out loud:
+ *    it is not a pass.
  */
 class MoonshineSpeechTest {
 
@@ -93,13 +95,15 @@ class MoonshineSpeechTest {
     }
 
     @Test
-    fun the_real_model_hears_a_real_recording_when_it_is_in_the_app() {
-        val enc = File(assets, MoonshineSpeech.ENCODER_FILE)
-        val dec = File(assets, MoonshineSpeech.DECODER_FILE)
-        if (!enc.isFile || !dec.isFile) {
+    fun the_real_model_hears_a_real_recording_when_its_files_are_given() {
+        val folder = System.getenv("MOONSHINE_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
+        val enc = folder?.let { File(it, MoonshineSpeech.ENCODER_FILE) }
+        val dec = folder?.let { File(it, MoonshineSpeech.DECODER_FILE) }
+        if (enc == null || dec == null || !enc.isFile || !dec.isFile) {
             System.err.println(
-                "NOT RUN  the_real_model_hears_a_real_recording_when_it_is_in_the_app - the model " +
-                    "files are not in ${assets.path}. It did NOT run, and it did NOT pass.",
+                "NOT RUN  the_real_model_hears_a_real_recording_when_its_files_are_given - set " +
+                    "MOONSHINE_DIR to a folder holding ${MoonshineSpeech.ENCODER_FILE} and " +
+                    "${MoonshineSpeech.DECODER_FILE}. It did NOT run, and it did NOT pass.",
             )
             return
         }

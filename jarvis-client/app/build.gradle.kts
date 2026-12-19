@@ -489,7 +489,8 @@ dependencies {
     // ONNX Runtime for a desktop JVM, TEST ONLY, the same 1.22.0 as the phone's
     // (2026-12-14). MoonshineSpeechTest runs the phone's port of Moonshine's
     // decoding loop (offline/speech/MoonshineSpeech.kt) for real, on stand-in
-    // models and on the shipped model, instead of trusting it until a phone is
+    // models and, when MOONSHINE_DIR names its files, on the real model (the app
+    // downloads those on a tap since 2026-12-19), instead of trusting it until a phone is
     // in hand. The Android AAR above carries the same ai.onnxruntime classes
     // but only Android's native library; this jar adds the desktop one. Checked
     // with both on one classpath (the AAR's classes.jar first) before pushing.

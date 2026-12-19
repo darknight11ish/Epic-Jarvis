@@ -478,12 +478,14 @@ https://github.com/pipecat-ai/smart-turn
 
 Moonshine Tiny (Useful Sensors), MIT - https://github.com/usefulsensors/moonshine
   Atlas's own speech model on the phone, used only while the PC cannot be
-  reached. Shipped inside the Android app
-  (jarvis-client/app/src/main/assets/speech/moonshine-tiny/, with the licence
-  text and the files' hashes beside them): encoder_model.onnx and
-  decoder_model_merged.onnx, unmodified, from Useful Sensors' Hugging Face
-  repository UsefulSensors/moonshine (onnx/merged/tiny/quantized/), and
-  tokens.txt, the token pieces of the tokenizer.json in their
+  reached. encoder_model.onnx and decoder_model_merged.onnx are NOT in the
+  app: the phone downloads them, unmodified, on the owner's tap, from Useful
+  Sensors' Hugging Face repository (moonshine-ai/moonshine, formerly
+  UsefulSensors/moonshine, onnx/merged/tiny/quantized/ at commit
+  2501abfb39e0e1475dfbf4b0e8404cf6115013f0), and keeps them only if their
+  SHA-256 fingerprints match (jarvis-client/.../modeldl/SpeechModelFiles.kt).
+  Shipped inside the Android app (assets/speech/moonshine-tiny/, with the
+  licence text): tokens.txt, the token pieces of the tokenizer.json in their
   useful-moonshine-onnx package on PyPI. The decoding loop in
   offline/speech/MoonshineSpeech.kt is re-written from that package's
   moonshine_onnx/model.py (MIT). Copyright (c) 2024 Useful Sensors.

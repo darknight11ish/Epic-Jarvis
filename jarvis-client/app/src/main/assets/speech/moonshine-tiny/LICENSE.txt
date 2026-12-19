@@ -1,11 +1,16 @@
 Moonshine Tiny by Useful Sensors, https://github.com/usefulsensors/moonshine
 (the model card: https://huggingface.co/UsefulSensors/moonshine), English only.
 
-Taken unmodified from Useful Sensors' own Hugging Face repository
-UsefulSensors/moonshine, folder onnx/merged/tiny/quantized/:
+The two model files are not in the app. The phone downloads them, unmodified,
+when the owner taps Download on the Local AI screen, from Useful Sensors' own
+Hugging Face repository moonshine-ai/moonshine (formerly UsefulSensors/moonshine),
+folder onnx/merged/tiny/quantized/ at commit
+2501abfb39e0e1475dfbf4b0e8404cf6115013f0, and keeps each only if it matches:
 
-  encoder_model.onnx
-  decoder_model_merged.onnx
+  encoder_model.onnx         7,937,661 bytes
+    SHA-256 c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a
+  decoder_model_merged.onnx  20,243,286 bytes
+    SHA-256 eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367
 
 tokens.txt is not a file of theirs: it is the list of token pieces from the
 tokenizer.json in Useful Sensors' useful-moonshine-onnx package on PyPI
