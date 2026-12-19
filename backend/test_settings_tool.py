@@ -1529,6 +1529,13 @@ class _Owners:
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
+            # 2026-12-19: Atlas Live's cloud and speak-up options, written
+            # through jarvis_live_cloud.set_option and read through setting().
+            "live_cloud_brain": "local",
+            "live_cloud_voice": "local",
+            "live_cloud_approval": "each_time",
+            "live_speak_up": "never",
+            "live_cloud_tools": "on_pc",
         }
         self.calls = []
         self._saved = {}
@@ -1655,6 +1662,20 @@ class _Owners:
         self.state["todo_carryover"] = str(mode)
         return str(mode)
 
+    LIVE_CLOUD = {"brain": ("live_cloud_brain", ("local", "free", "free_plus_paid")),
+                  "voice": ("live_cloud_voice", ("local", "gemini_free")),
+                  "approval": ("live_cloud_approval", ("each_time", "once_per_session", "standing")),
+                  "speak_up": ("live_speak_up", ("never", "pauses", "urgent")),
+                  "tools": ("live_cloud_tools", ("on_pc", "cloud_asks"))}
+
+    def _live_cloud_set(self, name, choice, *, gate_check=None):
+        key, allowed = self.LIVE_CLOUD.get(name, ("", ()))
+        self.calls.append((key, choice))
+        if choice not in allowed:
+            return 400, {"ok": False, "error": "unknown choice"}
+        self.state[key] = choice
+        return 200, {"ok": True, "changed": True, "said": f"{key}: {choice}."}
+
     def _set_open_apps(self, value):
         self.calls.append(("live_phone_open_apps", value))
         value = str(value or "").strip().lower()
@@ -1768,6 +1789,11 @@ class _Owners:
         lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
         lv.set_open_apps_on = self._set_open_apps
         out["jarvis_live"] = lv
+
+        lc = types.ModuleType("jarvis_live_cloud")
+        lc.set_option = self._live_cloud_set
+        lc.setting = lambda name: self.state[self.LIVE_CLOUD[name][0]]
+        out["jarvis_live_cloud"] = lc
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage

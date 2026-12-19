@@ -197,6 +197,10 @@ CLASSIFICATION = {
     # A phone-side picker is the remaining screen slice; the reason the route is
     # the desktop's own is recorded in ARCHITECTURE section 8.
     "/api/tutor-settings": ("ported", "The teaching choices (piece size, hints before the answer, depth, and how much to cover: Quick, Normal or Deep) are one PC-wide setting, cardless, one key per tap. Desktop: Settings, How Jarvis talks, Teaching (tutor_settings.rs get_tutor_settings/set_tutor_settings, tutor-settings.js). Phone: the same four choices under How Jarvis talks (net/TutorSettings.kt, TeachingPlate.kt, from 2026-12-11), held on a stale link."),
+    # Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
+    # src-tauri/src/live_cloud.rs). The desktop's Settings draws the four groups;
+    # the phone's Live settings rows are the next pull request.
+    "/api/live/cloud": ("ported", "Atlas Live's four cloud and speak-up settings (2026-12-19; backend jarvis_live_cloud.py): where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. GET reads all four in the PC's own words; POST is ONE {setting, choice}: toward more cloud the PC raises its ONE change_own_config card and writes nothing before the yes, toward less is instant. Desktop: Settings, Voice, under Atlas Live (src-tauri/src/live_cloud.rs get_live_cloud/set_live_cloud, live-cloud-settings.js). Phone: Settings, under Atlas Live (net/LiveCloud.kt, ui/screens/LiveCloudPlate.kt), the loosening change held on a stale link. The same values change by chat in both apps. Live turns do not use them yet, and both apps show the PC's own sentence saying so."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on
@@ -1235,6 +1239,11 @@ PHONE_STATUSES = {"phone-only", "desktop-todo"}
 # When an app starts calling one of these, the check FAILS and says to remove
 # the entry: a backend-only reason that has stopped being true is a lie.
 BACKEND_ONLY = {
+    # Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py).
+    # Backend only on BOTH apps today: chat changes the four settings through the
+    # registry; both apps' Settings rows are the next pull request, and these
+    # rows go when they land.
+    "/api/live/cloud/session-yes": "2026-12-19's \"yes for this Live session\" for a Live cloud send (jarvis_live_cloud.grant_session). No Live turn sends to the cloud yet, so no app has the card button that would call it; it lands with the Live turn wiring.",
     # The older uncarded delete (2026-12-08): the desktop moved to the carded
     # /api/conversations/clear, so no app calls this any more. The route stays
     # for old clients and the backend's own tests (backend/test_chat_log.py).

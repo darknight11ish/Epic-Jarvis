@@ -474,8 +474,10 @@ def settings() -> list:
 #: ten voice-check choices and talk-to-type joined on 2026-12-02, which took
 #: the old cap of 60 to a `more` of 2), but the cap is ENFORCED rather than
 #: assumed: a registry that grows must not grow the model's context with it.
-#: `more` says what was left out.
-DIGEST_MAX = 80
+#: `more` says what was left out. 2026-12-19: the four Atlas Live cloud and
+#: speak-up choices joined, which took the measured total to 81 and the old
+#: cap of 80 to a `more` of 1, so the cap is now 96.
+DIGEST_MAX = 96
 
 
 def live_settings_digest() -> dict:

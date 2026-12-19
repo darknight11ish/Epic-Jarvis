@@ -143,6 +143,9 @@ TITLES = {
     # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
     # a complex or risky change; the card shows every byte sent, findings only.
     "cloud_review": "send a redacted change to DeepSeek for one review",
+    # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
+    # voice hears a Live session; the card says what goes and to whom.
+    "live_cloud_voice": "send what you say in this Live session to Google's Gemini",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -515,6 +518,7 @@ SUMMARY = {
     "youtube_captions_read": "read a YouTube video's captions",
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
+    "live_cloud_voice": "use Gemini's voice for this Live session",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
