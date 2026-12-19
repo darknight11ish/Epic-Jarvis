@@ -562,7 +562,7 @@ pub async fn brain_memory_erase(
 /// passed on as `post` wrote it.
 fn erase_refusal(err: String) -> String {
     if err.starts_with("HTTP 404") && err.contains("no fact with that id") {
-        "Jarvis had no such fact any more.".to_string()
+        "Atlas had no such fact any more.".to_string()
     } else if err.starts_with("HTTP 404") || err.starts_with("HTTP 501") {
         "Not erased: your PC's Jarvis cannot erase words yet - run apply-patches.ps1 \
          on the PC to update it."
@@ -581,7 +581,7 @@ mod erase_tests {
     fn a_missing_route_is_not_a_missing_fact() {
         assert_eq!(
             erase_refusal("HTTP 404: no fact with that id".into()),
-            "Jarvis had no such fact any more."
+            "Atlas had no such fact any more."
         );
         for old in [
             "HTTP 404: not found",

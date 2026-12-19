@@ -277,8 +277,8 @@ END_WORDS = {
 #: cases, into both apps' tests). The sign says only fixed words and minutes:
 #: never a program, a site, a title or a word from the screen.
 SEEN = {
-    "title": "Jarvis is watching",
-    "paused_title": "Jarvis is watching - paused",
+    "title": "Atlas is watching",
+    "paused_title": "Atlas is watching - paused",
     "ended_title": "Watching ended",
     "stop": "Stop watching",
     "more": "20 more minutes",
