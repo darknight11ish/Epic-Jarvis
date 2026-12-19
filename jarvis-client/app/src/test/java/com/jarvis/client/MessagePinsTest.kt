@@ -39,6 +39,15 @@ class MessagePinsTest {
     }
 
     @Test
+    fun `unicode whitespace is squeezed like the PC does`() {
+        // The phone must use a plain, Android-safe character class here: the
+        // inline (?U) flag Android's regex engine rejects crashed startup.
+        assertEquals("a b", MessagePins.requestText("a\u00A0b"))
+        assertEquals("a b", MessagePins.requestText("a\u2003\n b"))
+        assertEquals(MessagePins.match("a b"), MessagePins.match("a\u00A0b"))
+    }
+
+    @Test
     fun `a long message is named by its first 2000 characters`() {
         val long = "word ".repeat(1500)
         assertEquals(MessagePins.MATCH, MessagePins.requestText(long).length)
