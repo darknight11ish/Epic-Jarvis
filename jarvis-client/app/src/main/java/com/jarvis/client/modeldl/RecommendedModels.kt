@@ -7,7 +7,7 @@ import com.jarvis.client.localai.DeviceTiers
  * switched on with one tap instead of a hunt for a file (the owner's pick of
  * 2026-12-18, option 1: "a recommended model with one-tap download").
  *
- * Two entries, both Liquid AI's LFM2.5 in the Q4_K_M format, chosen on
+ * Two of the entries are Liquid AI's LFM2.5 in the Q4_K_M format, chosen on
  * 2026-12-19 from Artificial Analysis's phone ranking of 2026-08-24 (LFM2.5
  * 2.6B was the best mix of speed, memory and quality) and checked against the
  * engine this app carries: its llama.cpp copy knows the `lfm2` architecture,
@@ -16,7 +16,10 @@ import com.jarvis.client.localai.DeviceTiers
  * Hugging Face's own file list on 2026-12-19; a download whose fingerprint
  * differs keeps nothing ([CheckedStream]).
  *
- * This is not a catalogue (CLAUDE.md keeps the phone free of one): it is two
+ * The third, added the same day, is Google's Gemma 4 E2B for the LiteRT-LM
+ * engine ([GEMMA4_E2B]).
+ *
+ * This is not a catalogue (CLAUDE.md keeps the phone free of one): it is three
  * fixed suggestions, never fetched or updated from anywhere, and the paste-a-
  * link plate stays for every other model. Nothing downloads until the owner
  * taps, the same Wi-Fi rule and size and fit check apply, and the request is
@@ -67,8 +70,25 @@ object RecommendedModels {
         licence = "Liquid AI's LFM Open License v1.0",
     )
 
+    /**
+     * Google's Gemma 4 E2B for its own engine, LiteRT-LM (option 3 of the
+     * owner's picks, 2026-12-18). It can do more than the LFM2.5 models, but
+     * Google lists its speed for new phones only, and on the owner's
+     * Snapdragon 8+ Gen 1 it is unmeasured. Not gated on Hugging Face.
+     */
+    val GEMMA4_E2B = Entry(
+        fileName = "gemma-4-E2B-it.litertlm",
+        title = "Gemma 4 E2B (Google's engine)",
+        line = "Google's own small model, on Google's engine. Smarter, but bigger and slower on " +
+            "older phones; its speed on this phone is not measured yet.",
+        link = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+        sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+        bytes = 2_588_147_712L,
+        licence = "Apache 2.0, from Google",
+    )
+
     /** Every suggestion, best first. */
-    val ALL: List<Entry> = listOf(LFM25_2_6B, LFM25_1_2B)
+    val ALL: List<Entry> = listOf(LFM25_2_6B, LFM25_1_2B, GEMMA4_E2B)
 
     /** The suggestions this phone can run: those no bigger than its model budget ([DeviceTiers.Tier.maxModelBytes]). */
     fun fitting(maxModelBytes: Long): List<Entry> = ALL.filter { it.bytes <= maxModelBytes }

@@ -106,7 +106,7 @@ fun LocalAiScreen(
         // The phone's automatic fallback may hold a model; free it first.
         com.jarvis.client.JarvisRuntime.releasePhoneFallback()
         LocalAiController(
-            engineFactory = { LlamaEngine() },
+            engineFactory = { PhoneEngine(llama = LlamaEngine(), litert = LiteRtEngine(context.cacheDir.path)) },
             store = ModelStoreAndroid.forApp(context),
             tier = DeviceTiersAndroid.read(context),
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),

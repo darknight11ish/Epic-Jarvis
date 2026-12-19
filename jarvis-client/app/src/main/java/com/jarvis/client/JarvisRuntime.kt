@@ -11367,7 +11367,12 @@ object JarvisRuntime {
         phoneFallbackHolder ?: com.jarvis.client.localai.PhoneFallback(
             newController = {
                 com.jarvis.client.localai.LocalAiController(
-                    engineFactory = { com.jarvis.client.localai.LlamaEngine() },
+                    engineFactory = {
+                        com.jarvis.client.localai.PhoneEngine(
+                            llama = com.jarvis.client.localai.LlamaEngine(),
+                            litert = com.jarvis.client.localai.LiteRtEngine(app.cacheDir.path),
+                        )
+                    },
                     store = com.jarvis.client.localai.ModelStoreAndroid.forApp(app),
                     tier = com.jarvis.client.localai.DeviceTiersAndroid.read(app),
                     settings = com.jarvis.client.localai.LocalAiSettings(

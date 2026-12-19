@@ -475,6 +475,18 @@ class LocalAiController(
         )
         val promptForModel = fitted.prompt
         val cutNotice = LocalAiWords.trimmed(fitted.droppedTurns, fitted.messageShortened)
+        // For an engine that formats the chat itself (Google's, 2026-12-19):
+        // the same turns the fitted prompt kept, as pieces.
+        val keptTurns = current.lines
+            .map { line ->
+                LocalAiPrompt.Turn(
+                    role = if (line.from == ChatLine.From.PHONE) LocalAiPrompt.Role.ASSISTANT else LocalAiPrompt.Role.USER,
+                    text = line.text,
+                )
+            }
+            .takeLast(LocalAiPrompt.MAX_HISTORY_TURNS)
+            .let { recent -> recent.drop(fitted.droppedTurns.coerceIn(0, recent.size)) }
+            .map { LocalAiPrompt.Turn(it.role, LocalAiPrompt.truncate(it.text)) }
 
         stopRequested = AtomicBoolean(false)
         policy.generationStarted()
@@ -498,16 +510,29 @@ class LocalAiController(
                 }
                 try {
                     withContext(dispatcher) {
-                        engine.generate(
-                            prompt = promptForModel,
-                            maxTokens = replyBudget,
-                            temperature = temperature,
-                            onToken = { piece ->
-                                reply.append(piece)
-                                _state.update { state -> state.copy(streamingText = reply.toString()) }
-                            },
-                            stopped = { stopRequested.get() },
-                        )
+                        val onPiece: (String) -> Unit = { piece ->
+                            reply.append(piece)
+                            _state.update { state -> state.copy(streamingText = reply.toString()) }
+                        }
+                        if (engine.formatsChatItself) {
+                            engine.generateChat(
+                                system = systemPrompt,
+                                history = keptTurns,
+                                message = fitted.message,
+                                maxTokens = replyBudget,
+                                temperature = temperature,
+                                onToken = onPiece,
+                                stopped = { stopRequested.get() },
+                            )
+                        } else {
+                            engine.generate(
+                                prompt = promptForModel,
+                                maxTokens = replyBudget,
+                                temperature = temperature,
+                                onToken = onPiece,
+                                stopped = { stopRequested.get() },
+                            )
+                        }
                     }
                 } finally {
                     watchdog.cancel()
@@ -635,13 +660,25 @@ class LocalAiController(
                 }
                 try {
                     withContext(dispatcher) {
-                        engine.generate(
-                            prompt = prompt,
-                            maxTokens = minOf(replyBudget, BenchmarkWords.MAX_TOKENS),
-                            temperature = BenchmarkWords.TEMPERATURE,
-                            onToken = { },
-                            stopped = { stopRequested.get() },
-                        )
+                        if (engine.formatsChatItself) {
+                            engine.generateChat(
+                                system = LocalAiPrompt.SYSTEM,
+                                history = emptyList(),
+                                message = BenchmarkWords.PROMPT,
+                                maxTokens = minOf(replyBudget, BenchmarkWords.MAX_TOKENS),
+                                temperature = BenchmarkWords.TEMPERATURE,
+                                onToken = { },
+                                stopped = { stopRequested.get() },
+                            )
+                        } else {
+                            engine.generate(
+                                prompt = prompt,
+                                maxTokens = minOf(replyBudget, BenchmarkWords.MAX_TOKENS),
+                                temperature = BenchmarkWords.TEMPERATURE,
+                                onToken = { },
+                                stopped = { stopRequested.get() },
+                            )
+                        }
                     }
                 } finally {
                     watchdog.cancel()
@@ -833,7 +870,7 @@ class LocalAiController(
             info = info,
             quant = headerQuant ?: nameQuant,
             quantFromName = headerQuant == null && nameQuant != null,
-            verdict = tier.verdict(info),
+            verdict = if (PhoneEngine.isLiteRt(name)) tier.verdictForLiteRt(bytes) else tier.verdict(info),
         )
     }
 

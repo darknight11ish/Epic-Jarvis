@@ -223,6 +223,12 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="36">
 
+        <!-- Google's LiteRT-LM engine (localai/LiteRtEngine.kt, 2026-12-19) may use the
+             phone's graphics chip through OpenCL. Both are optional: without them it
+             runs on the processor. They grant nothing and add no permission. -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+
         <!-- The contacts backup (2026-12-06): when Atlas may not read contacts,
              the owner picks who a waiting voice text goes to, with Android's own
              picker, and taps Send. NOT exported - only this app's own
