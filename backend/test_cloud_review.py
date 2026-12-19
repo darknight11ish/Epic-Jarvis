@@ -273,6 +273,34 @@ def add_diff(n, path="backend/big.py"):
     return "\n".join(out) + "\n"
 
 
+def real_shaped_diff():
+    """A diff shaped like the real recent PRs that broke the first cap.
+
+    Four files with realistic long paths, ~90-character code lines in three of
+    them, and one changelog fragment whose single bullet is thousands of
+    characters long. The old fixed overhead (1,007-character instruction + long
+    `why` + old file tags + card footer) could not fit even ZERO diff lines of
+    this shape; the fitter must offer it, cover real code files, leave the
+    giant changelog bullet as `[diff omitted]`, list every file, and still show
+    the whole exact payload on the card.
+    """
+    files = ["backend/jarvis_pr_worker.py", "backend/test_pr_worker.py",
+             "changelog.d/2026-12-18-pr-worker-fix-timeout-watch.md",
+             "jarvis-backend/jarvis_pr_worker.py"]
+    out = []
+    for i, path in enumerate(files[:2] + files[3:]):
+        out += [f"diff --git a/{path} b/{path}", f"index {i:07x}..{i+1:07x} 100644",
+                f"--- a/{path}", f"+++ b/{path}", f"@@ -10,6 +10,240 @@"]
+        out += [f"+    value_{i}_{j} = _worker_step_{j}(repo, number, notes)  # realistic code line"
+                for j in range(220)]
+    # One changelog bullet, thousands of characters on a single line.
+    big = "changelog.d/2026-12-18-pr-worker-fix-timeout-watch.md"
+    out += [f"diff --git a/{big} b/{big}", f"--- a/{big}", f"+++ b/{big}", "@@ -0,0 +1 @@",
+            "+- **The pull request worker bounds a fix attempt and keeps the watch running "
+            "(2026-12-18).** " + ("This is one long real-shaped changelog sentence. " * 60)]
+    return "\n".join(out) + "\n", files
+
+
 # ------------------------------------------------------------------ 1. triggers
 def t_triggers():
     r = fresh()
@@ -282,8 +310,8 @@ def t_triggers():
     check("a routine plan holds no payload, card or detail",
           p["payload"] == "" and p["card"] == "" and p["detail"] == {})
     check("the routine reason says why and names the thresholds",
-          "Routine change" in p["why"] and "1 file" in p["why"] and "security or architecture"
-          in p["why"], p["why"])
+          "Routine:" in p["why"] and "1 file" in p["why"]
+          and "security/architecture" in p["why"] and "stays on this PC" in p["why"], p["why"])
     out = CR.run(p, gate=r.gate, api=FakeApi())
     check("running a routine plan raises no card and sends nothing",
           r.cards == [] and r.reqs == [] and out["sent"] is False
@@ -292,7 +320,8 @@ def t_triggers():
     p3 = plan_fake(make_request(files=["backend/a.py", "backend/b.py", "backend/c.py"],
                                 explicit=False))
     check("3 changed files triggers, with a plain reason",
-          p3["offer"] and "files" in p3["triggers"] and "3 files changed" in p3["why"], p3["why"])
+          p3["offer"] and "files" in p3["triggers"] and "3 files" in p3["why"]
+          and "Complex/risky" in p3["why"], p3["why"])
     check("the file list is in the packet", all(x in p3["payload"] for x in ("a.py", "b.py", "c.py")))
 
     def lines(n):
@@ -309,12 +338,12 @@ def t_triggers():
     psec = plan_fake(make_request(files=["backend/jarvis_gate.py"], diff=DIFF_SMALL.replace(
         "backend/a.py", "backend/jarvis_gate.py"), explicit=False))
     check("a security path triggers even one tiny file",
-          psec["offer"] and "security" in psec["triggers"] and "security-related path" in psec["why"],
+          psec["offer"] and "security" in psec["triggers"] and "security path" in psec["why"],
           psec["why"])
     parch = plan_fake(make_request(files=["docs/ARCHITECTURE.md"], explicit=False,
                                    diff=DIFF_SMALL.replace("backend/a.py", "docs/ARCHITECTURE.md")))
     check("an architecture path triggers", parch["offer"] and "architecture" in parch["triggers"]
-          and "architecture-related path" in parch["why"], parch["why"])
+          and "architecture path" in parch["why"], parch["why"])
 
     pexp = plan_fake(make_request(explicit=True))
     check("the owner's explicit ask triggers a routine change",
@@ -400,13 +429,23 @@ def t_redaction():
           and len(p["redactions"]["kinds"]) >= 3, str(p["redactions"]))
     check("the report names no secret value", all(s not in json.dumps(p["redactions"])
                                                   for s in SECRETS))
-    check("the card says what was redacted, not 'nothing'", "Redacted before sending:" in p["card"]
-          and "nothing matched the secret checks" not in p["card"])
+    check("the card (its whole packet) says what was redacted, not 'nothing'",
+          "REDACTIONS:" in p["payload"]
+          and "REDACTIONS: none found." not in p["payload"] and p["payload"] in p["card"])
     check("the packet has a private-key marker and no BEGIN line",
           "-----BEGIN RSA PRIVATE KEY-----" not in p["payload"]
           and ("private key" in p["payload"].lower() or "[REDACTED: private key block]" in p["payload"]))
     check("ordinary code survives redaction unchanged", 'normal = "hello world"' in p["payload"]
           and "+after = 1" in p["payload"])
+    indented = CR.redact_diff(
+        "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -1,2 +1,3 @@\n"
+        '+    password = "hunter2-secret-value"\n'
+        "     def context_line():\n")
+    check("redaction keeps the diff marker, indentation and context whitespace",
+          '+    password = "hunter2-secret-value"' not in indented["diff"]
+          and "+    password = " in indented["diff"]
+          and "     def context_line():" in indented["diff"]
+          and "hunter2-secret-value" not in indented["diff"], indented["diff"])
     check("redacted values are marked in place", any(m in p["payload"] for m in
           ("[redacted:", "[REDACTED:", "[hidden]")))
     check("the packet is shown whole on the card and fits the gate",
@@ -437,7 +476,8 @@ def t_redaction():
     check("the skipped file's content is in neither packet nor card",
           "DB_PASSWORD" not in _blob(ps) and "super-secret-db-pw" not in _blob(ps)
           and "tok_1234567890" not in _blob(ps))
-    check("the packet and card say the file was skipped", "diff NOT sent" in ps["payload"]
+    check("the packet and card say the file was skipped",
+          "[diff not sent: credential file]" in ps["payload"]
           and "Credential-looking files not sent" in ps["card"] and ".env" in ps["card"])
     check("the kept file is still redacted and sent", "backend/a.py" in ps["payload"]
           and "x = 1" in ps["payload"])
@@ -509,7 +549,7 @@ def t_card():
           p["fingerprint"] == hashlib.sha256(payload.encode("utf-8")).hexdigest()
           == CR.fingerprint(payload))
     check("the card carries the fingerprint and exact size", p["fingerprint"] in card
-          and f"{len(payload):,} characters" in card
+          and f"{len(payload):,} chars" in card
           and f"{len(payload.encode('utf-8')):,} bytes" in card)
     check("the detail is under the gate's 4,000-character column",
           len(json.dumps(detail)) <= 4000 and len(json.dumps(detail)) <= CR.CARD_DETAIL_LIMIT,
@@ -523,11 +563,11 @@ def t_card():
     check("the card names service, host and model",
           "DeepSeek" in card and CR.DEFAULT_HOST in card and "deepseek-flash" in card)
     check("the card names why it was offered", "Why:" in card
-          and "owner asked for a cloud review" in card)
+          and "owner asked" in card)
     check("the packet names the change and the exact changed-file list",
           "REPOSITORY: owner/repo" in payload and "PULL REQUEST: #31" in payload
           and "CHANGED FILES (1)" in payload
-          and "- backend/a.py [diff shown: all 7 lines]" in payload)
+          and "- backend/a.py" in payload and "[diff omitted]" not in payload)
     check("the packet carries the task, question and test results",
           "TASK: Fix the thing" in payload and "Is there a real bug in this change?" in payload
           and "backend suite: 1234 passed; audit: green" in payload)
@@ -535,18 +575,18 @@ def t_card():
           and p["omitted"]["diff_lines_shown"] == p["omitted"]["diff_lines_total"] == 7
           and p["omitted"]["diff_lines_omitted"] == 0
           and "REVIEW SCOPE: FULL" in payload and "NOT a review of the full diff" not in payload)
-    for phrase in ("saved memory and facts", "other chats, earlier turns or history",
-                   "credentials, API keys, passwords and tokens", "other files, branches, commits",
-                   "environment variables and settings", "the system prompt",
-                   "email, notes and calendar", "any tool"):
+    for phrase in ("saved memory/facts", "other chats/history",
+                   "credentials, API keys, passwords, tokens", "other files/branches/repo content",
+                   "env/settings", "system prompt",
+                   "email/notes/calendar", "any tool"):
         check(f"the card says what is not sent: {phrase[:32]}", phrase in card)
     check("the card says findings only and that the local model edits and tests",
           "returns findings only" in card and "no tools" in card
           and "local model applies every edit and runs every test" in card)
     check("the card says it costs money, cannot be taken back and is one review",
           "costs a little" in card and "cannot be taken back" in card
-          and "Once reviewed, the same change is not sent again" in card
-          and "If you did not ask for this, say no" in card)
+          and "Once reviewed, not sent again" in card
+          and "If you did not ask, say no" in card)
     check("the card says the key goes to DeepSeek and nowhere else",
           "with the saved DeepSeek key only" in card)
     check("the card does not contain a key or raw request field",
@@ -568,15 +608,16 @@ def t_card():
     check("the packet states the omission plainly and says it is not the full diff",
           "REVIEW SCOPE: BOUNDED" in big["payload"]
           and "NOT a review of the full diff" in big["payload"]
-          and f"{om['diff_lines_shown']} of 202 diff lines shown" in big["payload"]
-          and f"{om['diff_lines_omitted']} of 202 lines omitted" in big["payload"]
+          and f"{om['diff_lines_shown']}/202 diff lines shown" in big["payload"]
+          and f"{om['diff_lines_omitted']}/202 lines omitted" in big["payload"]
           and "OMITTED" in big["payload"], big["review_scope"])
     check("the card states the omission too",
-          "Review scope: BOUNDED" in big["card"] and "NOT a review of the full diff" in big["card"]
+          "REVIEW SCOPE: BOUNDED" in big["card"] and "NOT a review of the full diff" in big["card"]
           and f"{om['diff_lines_omitted']} omitted" in big["card"]
           and "OMITTED" in big["card"])
     check("the changed file is listed with how much of its diff is shown",
-          "CHANGED FILES (1)" in big["payload"] and "backend/big.py [diff shown:" in big["payload"]
+          "CHANGED FILES (1)" in big["payload"]
+          and f"backend/big.py [diff {om['diff_lines_shown']}/202]" in big["payload"]
           and "FILE: backend/big.py" in big["payload"])
     check("omitted diff lines are in neither the packet nor the card",
           "line_199 = 199" not in big["payload"] and "line_199 = 199" not in big["card"]
@@ -589,7 +630,7 @@ def t_card():
           big["fingerprint"] == CR.fingerprint(big["payload"]) == hashlib.sha256(
               big["payload"].encode("utf-8")).hexdigest() and big["fingerprint"] in big["card"])
     check("the bounded card still states exclusions and the one-review rule",
-          "NOT sent" in big["card"] and "Once reviewed, the same change is not sent again" in big["card"])
+          "NOT sent" in big["card"] and "Once reviewed, not sent again" in big["card"])
 
     # Several large files: EVERY file is listed; the diff subset covers each
     # with at least a content line, and what is left out is stated per file.
@@ -602,16 +643,17 @@ def t_card():
           and om["diff_lines_total"] == 510 and 6 <= om["diff_lines_shown"] < 510, str(om))
     check("ALL five changed files are listed with their diff status",
           "CHANGED FILES (5)" in multi["payload"]
-          and all(f"- backend/g{i}.py [diff shown:" in multi["payload"] for i in range(5)),
+          and all(f"- backend/g{i}.py [diff " in multi["payload"] for i in range(5)),
           multi["payload"][:1200])
-    check("each file's selected diff starts with its FILE header and a hunk line, with real content",
-          all(f"FILE: backend/g{i}.py" in multi["payload"] for i in range(5))
-          and all(f"+line_0 = 0" in multi["payload"] for i in range(5))
-          and multi["payload"].count("more lines of this file's diff omitted") == 5)
+    check("each covered file's selected diff starts with its FILE header, a hunk line and real content",
+          multi["payload"].count("FILE: backend/g") >= 3
+          and multi["payload"].count("+line_0 = 0") >= 3
+          and multi["payload"].count("more lines of this file's diff omitted") >= 1
+          and "[diff omitted]" in multi["payload"])
     check("omitted lines are in neither the packet nor the card (not silently cut)",
           "line_99 = 99" not in multi["payload"] and "line_99 = 99" not in multi["card"])
     check("the multi-file card states the omission and the counts",
-          "Review scope: BOUNDED" in multi["card"] and "OMITTED" in multi["card"]
+          "REVIEW SCOPE: BOUNDED" in multi["card"] and "OMITTED" in multi["card"]
           and f"{om['diff_lines_omitted']} omitted" in multi["card"]
           and f"{om['diff_lines_total']} diff lines" in multi["card"])
     check("the multi-file bounded payload still fits the gate and is fingerprinted",
@@ -627,6 +669,56 @@ def t_card():
           huge_files["state"] == "refused" and huge_files["error"] == "card_too_big"
           and not huge_files["card"] and not huge_files["payload"], str(huge_files)[:260])
     check("the refusal says what was not sent", "nothing was sent" in huge_files["why"])
+
+
+def t_real_shaped():
+    """Realistic 4-file / long-path / long-line change: the fixed overhead must
+    leave room for real diff lines. This is the shape of #2192/#2195/#2196,
+    every one of which the first capped version refused `card_too_big`."""
+    diff, files = real_shaped_diff()
+    req = make_request(diff=diff, files=files, explicit=False,
+                       task="PR worker: bound a fix attempt and keep the watcher running during it",
+                       question="Review this change for correctness, security/privacy problems, "
+                                "and clear mismatches with the task and test evidence.",
+                       tests="Local check stage (verdict pass): PASS git diff --check; "
+                             "PASS py_compile (4 files); PASS test_pr_worker; "
+                             "PASS check_stale_twins; PASS roll_changelog --check.")
+    p = plan_fake(req)
+    check("a realistic 4-file change (long paths, long lines, huge changelog) is OFFERED",
+          p["state"] == "planned" and p["offer"] is True, str(p.get("why"))[:260])
+    om = p.get("omitted") or {}
+    check("the realistic change is bounded with real diff content, not a header-only review",
+          p.get("bounded") is True and om.get("diff_lines_total", 0) > 500
+          and om.get("diff_lines_shown", 0) >= 6
+          and om.get("diff_lines_omitted") == om.get("diff_lines_total") - om.get("diff_lines_shown"),
+          str(om))
+    check("the fixed overhead leaves room for real long-line diff content",
+          "FILE: backend/jarvis_pr_worker.py" in p["payload"]
+          and "+    value_0_0 = _worker_step_0(repo, number, notes)  # realistic code line"
+          in p["payload"]
+          and p["payload"].count("more lines of this file's diff omitted") >= 1
+          and "+    value_0_219" not in p["payload"], p["payload"][:300])
+    check("the giant single-line changelog is left [diff omitted] rather than crowding code",
+          "- changelog.d/2026-12-18-pr-worker-fix-timeout-watch.md [diff omitted]" in p["payload"]
+          and p["payload"].count("This is one long real-shaped changelog sentence") == 0,
+          p["payload"][:900])
+    check("ALL four changed files are listed and the reason is plain",
+          "CHANGED FILES (4)" in p["payload"]
+          and all(f"- {f}" in p["payload"] for f in files)
+          and "4 files" in p["why"] and "security/architecture path" in p["why"], p["why"])
+    check("the whole exact bounded payload is shown on the card and fits the gate",
+          _shown(p) and p["payload"] in p["card"]
+          and len(json.dumps(p["detail"])) <= CR.CARD_DETAIL_LIMIT <= 4000,
+          f"payload={p['payload_chars']} detail={len(json.dumps(p['detail']))}")
+    check("the card states bounded scope, the omission and the full-diff warning",
+          "REVIEW SCOPE: BOUNDED" in p["card"]
+          and "NOT a review of the full diff" in p["card"]
+          and "OMITTED" in p["card"]
+          and f"{om['diff_lines_omitted']} omitted" in p["card"]
+          and p["fingerprint"] == CR.fingerprint(p["payload"]) and p["fingerprint"] in p["card"])
+    check("the real-shaped change meets the minimum line target of the first fix",
+          om.get("diff_lines_shown", 0) >= 6 and len(json.dumps(p["detail"])) <= 3960,
+          f"shown={om.get('diff_lines_shown')} detail={len(json.dumps(p['detail']))}")
 
 
 # ------------------------------------------------------------------ 4. the gate and one send
@@ -985,7 +1077,8 @@ def t_gate_contract():
 
 # ------------------------------------------------------------------ main
 def main():
-    tests = [t_triggers, t_redaction, t_card, t_gate, t_failures, t_parse, t_gate_contract]
+    tests = [t_triggers, t_redaction, t_card, t_real_shaped, t_gate, t_failures,
+             t_parse, t_gate_contract]
     for t in tests:
         print(f"\n--- {t.__name__}")
         try:
