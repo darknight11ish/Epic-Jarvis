@@ -594,6 +594,45 @@
           <span class="status" id="connection-status" role="status"></span>
         </div>
 
+        <!-- Satellite mode (2026-12-12): this computer uses Atlas on the
+             owner's PC instead of running it. The switch only takes an ability
+             away (this app stops starting Atlas here), so it needs no Windows
+             Hello; the address and the key are still the ones above, under
+             the same own-networks rule and in Credential Manager. -->
+        <div class="field" id="satellite">
+          <label class="satellite-switch">
+            <input id="satellite-on" type="checkbox" />
+            <span>Use Atlas on my PC from this computer</span>
+          </label>
+          <p class="note">
+            Turn this on on a laptop or a second computer. Atlas keeps running
+            on your PC, and this app connects to it over Tailscale or NordVPN
+            Meshnet instead of starting a copy here. Put your PC's private
+            address in <strong>Atlas's address</strong> above, and this
+            computer's own key in <strong>Token</strong>. To make the key, run
+            this once at your PC, in PowerShell, in Atlas's backend folder:
+            <code>py -3 jarvis_devices.py --add-device "My laptop" --kind laptop</code>.
+            It prints the key once. Removing this computer on the PC cuts it
+            off at once.
+          </p>
+          <div class="row">
+            <button class="btn ghost" id="satellite-check" type="button">Check the connection to my PC</button>
+            <span class="status" id="satellite-status" role="status"></span>
+          </div>
+        </div>
+
+        <!-- Keep the PC awake (2026-12-12): the owner reaches Atlas from his
+             laptop and phone, and a sleeping PC answers neither. A word, not a
+             yes/no, so a "wake it from another device" choice can join later. -->
+        <label class="field" for="keep-awake">
+          <span class="label">When nobody is using this PC</span>
+          <select id="keep-awake">
+            <option value="awake">Keep it awake, so my other devices can reach Atlas</option>
+            <option value="sleep">Let Windows put it to sleep</option>
+          </select>
+        </label>
+        <p class="note" id="keep-awake-status" role="status"></p>
+
         <!-- Always on screen: whether the event stream is live is what decides
              whether anything can be approved, so it never moves into a
              closed section. -->
@@ -671,6 +710,53 @@
           <h3 class="subhead">Paired devices</h3>
           <ul class="sc-cards" id="dv-list"></ul>
           <span class="status" id="dv-status" role="status"></span>
+
+          <!-- The key button (the owner's choice of 2026-12-12): a key for a
+               laptop or a browser, made here behind Windows Hello, beside the
+               PowerShell way. Hidden until the PC says it knows the button. -->
+          <div id="dv-mint" hidden>
+            <h3 class="subhead">Add a laptop or browser</h3>
+            <p class="note">
+              Makes a key for one laptop or browser. Type it into Atlas's
+              sign-in sheet in that browser, or into Token in Atlas Desktop on
+              that laptop. Windows Hello asks first, and the key is shown once.
+            </p>
+            <div class="row">
+              <input id="dv-mint-name" type="text" spellcheck="false" autocomplete="off"
+                     maxlength="40" placeholder="Work laptop"
+                     aria-label="A name for the new device" />
+              <select id="dv-mint-kind" aria-label="What kind of device it is">
+                <option value="laptop">Laptop</option>
+                <option value="tablet">Tablet</option>
+              </select>
+              <button class="btn" id="dv-mint-make" type="button">Make a key</button>
+            </div>
+            <span class="status" id="dv-mint-status" role="status"></span>
+            <div class="row" id="dv-mint-shown" hidden>
+              <span class="pairing-token-display" id="dv-mint-key"></span>
+              <span class="state" id="dv-mint-countdown" role="timer"></span>
+              <button class="btn ghost small" id="dv-mint-hide" type="button">Hide now</button>
+            </div>
+            <p class="note">
+              Type it without the spaces. There is no Copy button on purpose:
+              Windows keeps what you copy and can send it to your other devices.
+            </p>
+            <span class="label">Ways a new key may be made</span>
+            <label class="satellite-switch">
+              <input id="dv-mint-button" type="checkbox" />
+              <span>This button</span>
+            </label>
+            <label class="satellite-switch">
+              <input id="dv-mint-terminal" type="checkbox" />
+              <span>PowerShell on this PC (jarvis_devices.py --add-device)</span>
+            </label>
+            <p class="note">
+              Changing these asks Windows Hello. At least one stays on. Turning
+              PowerShell off is a preference, not a lock: anyone at this PC's
+              PowerShell can already change Atlas's files.
+            </p>
+            <span class="status" id="dv-mint-methods-status" role="status"></span>
+          </div>
 
           <!-- ── Clipboard push (2026-12-12) ───────────────────────────────
                One button each way, never automatic. "Send" reads this PC's
@@ -1772,6 +1858,66 @@
           <button class="btn" id="notif-send-test" type="button">Send test notification</button>
           <span class="status" id="notif-status" role="status"></span>
         </div>
+
+        <!-- Quotes (2026-12-12; quotes-settings.js, src-tauri/src/quotes_settings.rs;
+             backend jarvis_quotes.py, /api/quotes). The owner's own list of
+             quotes, one sent to his phone at the times HE chooses. There is NO
+             default frequency: ticking the switch with nothing chosen opens the
+             "how often?" choice, and quotes start only once it is saved. No
+             approval card - a quote changes nothing Atlas can do. Every line is
+             painted from the PC's answer. The phone draws the same card in
+             Settings, Notifications from Atlas. -->
+        <div class="block" id="quotes">
+          <h3 class="subhead">Quotes</h3>
+          <p class="note">A quote from your own list, sent to your phone as a notification at the times you choose. Nothing repeats until every quote on your list has been sent once. While your list is empty, Atlas uses its built-in list of public-domain quotes.</p>
+          <div class="row" id="qt-enabled-row">
+            <input id="qt-enabled" type="checkbox" />
+            <label for="qt-enabled">Send me quotes</label>
+          </div>
+          <p class="note" id="qt-plan-words"></p>
+          <div id="qt-chooser" hidden>
+            <p class="note"><strong>How often would you like a quote?</strong></p>
+            <div class="row">
+              <label for="qt-mode">Choose</label>
+              <select id="qt-mode">
+                <option value="random">A few times a day, at random times in a window</option>
+                <option value="times">At set times</option>
+                <option value="week">A few times a week, at random times in a window</option>
+              </select>
+            </div>
+            <div class="row" id="qt-count-row">
+              <label for="qt-count" id="qt-count-label">How many a day</label>
+              <input id="qt-count" type="number" min="1" max="50" value="3" />
+              <label for="qt-start">From</label>
+              <input id="qt-start" type="time" value="09:00" step="60" />
+              <label for="qt-end">until</label>
+              <input id="qt-end" type="time" value="21:00" step="60" />
+            </div>
+            <div class="row" id="qt-times-row" hidden>
+              <label for="qt-times">Times</label>
+              <input id="qt-times" type="text" value="08:00, 18:00" aria-describedby="qt-times-hint" />
+              <span class="note" id="qt-times-hint">Like 08:00, 18:00</span>
+            </div>
+            <div class="row" id="qt-days" role="group" aria-label="Which days"></div>
+            <div class="row">
+              <button class="btn" id="qt-save" type="button">Save</button>
+              <button class="btn" id="qt-cancel" type="button">Cancel</button>
+            </div>
+          </div>
+          <div class="row"><button class="btn" id="qt-change" type="button">Change how often</button></div>
+          <p class="note" id="qt-count-line"></p>
+          <label for="qt-paste">Add quotes, one on each line, like: The best way out is always through. - Robert Frost</label>
+          <textarea id="qt-paste" rows="5" spellcheck="true"></textarea>
+          <div class="row">
+            <button class="btn" id="qt-add" type="button">Add</button>
+            <label class="btn" for="qt-file">Pick a file</label>
+            <input id="qt-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden />
+            <button class="btn" id="qt-next" type="button">Send one now</button>
+            <button class="btn" id="qt-clear" type="button">Clear my list</button>
+          </div>
+          <div id="qt-favorites"></div>
+          <p class="status" id="qt-status" role="status"></p>
+        </div>
       </section>
 
       <!-- ── The to-do list's day carry-over ────────────────────────────────
@@ -2170,6 +2316,26 @@
           <p class="note" id="learning-paraphrase-waiting" data-tone="warn" hidden></p>
 
           <span class="status" id="learning-status" role="status"></span>
+        </div>
+
+        <!-- ── Smart memory (2026-12-13; smart-memory-settings.js,
+             src-tauri/src/smart_memory.rs get_smart_memory/set_smart_memory;
+             backend jarvis_smart_memory.py, GET/POST /api/memory/smart).
+             Five yes/no switches, drawn from the PC's own titles and details.
+             No card either way, and no switch removes a fact by itself: a
+             tidy question still asks first. A chat or Atlas Live sentence
+             changes the same values. -->
+        <div id="smart-memory">
+          <h3>Smart memory</h3>
+          <p class="note">
+            Keeps memory about you, not about what you asked. A passing
+            question like "what is 2+2?" is not saved, and the nightly tidy
+            can ask before old trivia or unused facts stay. Nothing is removed
+            without your tap.
+          </p>
+          <div id="sm-switches"></div>
+          <p class="note" id="sm-tidy-note" data-tone="warn" hidden></p>
+          <span class="status" id="sm-status" role="status"></span>
         </div>
       </section>
 
@@ -3090,6 +3256,25 @@
             card comes first.
           </p>
           <span class="status" id="fo-status" role="status"></span>
+        </div>
+        <!-- Trash (2026-12-13; trash-settings.js, src-tauri/src/trash_settings.rs
+             get_trash/trash_change; backend jarvis_trash.py, GET/POST /api/trash).
+             Anything Atlas deletes waits here first. The keep times: the default
+             (30 days unless changed), one per type, and one per item. Restore and a
+             longer keep time happen at once; "Delete for good...", "Empty trash..."
+             and a SHORTER keep time raise ONE approval card on the PC listing what
+             would be deleted, and nothing goes without a yes. Every sentence about
+             an item is the PC's own. -->
+        <div class="block" id="trash-bin">
+          <h3 class="subhead" id="tr-title">Trash</h3>
+          <p class="note" id="tr-detail">Anything Atlas deletes, notes or files, waits here first and is deleted for good when its keep time is up. You get a heads-up the day before. Deleting for good, or keeping things for less time, always asks you first on a card.</p>
+          <div id="tr-keep"></div>
+          <p class="sc-line" id="tr-summary"></p>
+          <div id="tr-rows"></div>
+          <div class="row">
+            <button class="btn small danger" id="tr-empty" type="button" disabled>Empty trash…</button>
+          </div>
+          <p class="status" id="tr-status" role="status"></p>
         </div>
       </section>
 
@@ -4370,11 +4555,14 @@
     <script type="module" src="handoff-front.js"></script>
     <script type="module" src="backup-settings.js"></script>
     <script type="module" src="devices.js"></script>
+    <script type="module" src="devices-mint.js"></script>
     <script type="module" src="tool-updates-settings.js"></script>
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
+    <script type="module" src="quotes-settings.js"></script>
+    <script type="module" src="trash-settings.js"></script>
     <script type="module" src="antislop-settings.js"></script>
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>
@@ -4395,6 +4583,7 @@
 <script type="module" src="big-coder-settings.js"></script>
 <script type="module" src="chat-history-settings.js"></script>
     <script type="module" src="learning-settings.js"></script>
+    <script type="module" src="smart-memory-settings.js"></script>
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
   </body>

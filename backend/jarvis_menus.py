@@ -58,8 +58,7 @@ lock; "What asks first"; the connection and the stale-link banner (rule 4);
 crisis help; Stop everything; Settings and Help themselves; the "Show or hide
 menus" control; Trust and Watch on the Brain rail. A few more are kept visible
 because hiding them could strand something (Devices - removing a lost phone;
-the Undo shelf - its 10-minute Undo; Coming up - a due reminder; facts waiting
-for a yes). Every one is in NEVER_HIDE with its reason, and a test in each app
+Coming up - a due reminder; facts waiting for a yes). Every one is in NEVER_HIDE with its reason, and a test in each app
 fails the build if one is ever put on the hideable list.
 """
 from __future__ import annotations
@@ -521,14 +520,13 @@ MENUS: tuple = (
                           "hands-free settings", "the hands-free page")),
     # "Searchable recordings and videos" (F5 S2, 2026-10-19; JARVIS-API
     # section 149): the desktop's Settings card holding the disclosure, the
-    # switch, the stored counts and the one Delete. The phone has NO card yet
-    # (OpenPlace answers "only in Jarvis on your PC"), so this menu is
-    # desktop-only exactly like the first-run card and the HUD window - the
-    # phone's MenuVisibilityTest/FindAnythingTest must not treat it as a phone
-    # menu it cannot reach.
+    # switch, the stored counts and the one Delete. Since 2026-12-12 the phone
+    # shows the same state, counts and disclosure READ-ONLY inside its Folders
+    # row (MediaIndexPlate.kt) - the PC refuses a phone's POST, so the switch
+    # is spoken in chat and Delete stays on the PC - so this is a menu of both.
     _m("settings.media-index", "Searchable recordings and videos",
        "Keep readable words from the recordings and videos in your listed "
-       "folders, so you can search them - until you delete them.", (DESKTOP,),
+       "folders, so you can search them - until you delete them.",
        names=("searchable recordings", "searchable recordings and videos",
               "the recording index", "the media index")),
     # "Limits and frequency" (2026-10-08): the numbers the owner can change,
@@ -839,15 +837,10 @@ MENUS: tuple = (
        area="brain", view="work", names=("morning briefing", "briefing")),
     _m("brain.work.jobs", "Background jobs", "Long jobs Jarvis is running.",
        area="brain", view="work", names=("background jobs", "background work")),
-    # "Undo shelf" (the parity audit of 2026-10-10): the phone HAS it - the
-    # Inbox draws the shelf with Undo/Cancel (InboxScreen.kt, item key "undo")
-    # off `/api/undo` and `/api/undo/revert`, both of which
-    # tools/check_parity.py classifies "ported". So it is a BOTH feature, and
-    # it stays never-hideable exactly as it is on the desktop: it is a safety
-    # net, and hiding it could strand a 10-minute Undo.
-    _m("brain.work.undo", "Undo shelf", "Changes you can still undo.", BOTH,
-       area="brain", view="work", hide=False,
-       why="Undo is a safety net; hiding it could strand a 10-minute Undo."),
+    # "Undo shelf" (`brain.work.undo`) was retired on 2026-12-13: nothing ever
+    # put an entry on it (jarvis_undo.py's record() has no caller), so both
+    # apps drew an empty shelf. A change is now undone from under the answer
+    # that made it - the Undo button both apps draw from jarvis_receipts.py.
     # "Activity" (the parity audit of 2026-10-10): the phone HAS the
     # read-only list of cards already decided - its own "Past approvals"
     # screen (ApprovalsScreen.kt, net/PastApprovals.kt, reached from the

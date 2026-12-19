@@ -13,7 +13,9 @@ WHAT THIS SUITE PROVES, in plain words:
    the three names to actions the published gate already carries:
    `vault_read` -> `notes_search` (tier auto), `vault_write` ->
    `edit_vault_note` (tier ask), `vault_delete` -> `delete_vault_notes` (tier
-   ask). No new _RISK row is invented.
+   ask) - except op=empty, looked up as `vault_empty_trash` ->
+   `empty_vault_trash`, the card that says it cannot be undone (2026-12-13).
+   No new _RISK row is invented.
 3. `vault_read` IS BOUNDED AND TAINT-AWARE. Against a temporary vault it
    lists (no text), reads ONE note with its sha256, finds identical copies and
    same-name pairs (and leaves `untitled*` out), and wraps a note saved from
@@ -27,7 +29,9 @@ WHAT THIS SUITE PROVES, in plain words:
 5. `vault_delete` REFUSES THE SAME WAY. `delete(..., approved=False)` refuses,
    more than twenty paths is refused before any handler, `empty` names the
    trash, and an approved delete reaches the handler with the same forced
-   provenance and the same no-second-card shim.
+   provenance and the same no-second-card shim. The delete card names EVERY
+   note (up to twenty); the empty-trash card lists every file, its age, the
+   count and the size, and nothing is deleted if the trash changed since.
 6. THE RECORDS AGREE. The module is in `_where.SHIPPED`, the published twin is
    byte-identical, its `_TOOL_ACTIONS` rows are in the published gate, and the
    repair tool carries a `vault-tool-actions` gap for a live install that
@@ -137,6 +141,7 @@ def t_the_three_tools_are_entries_and_group_members():
     source = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
     for name in ("vault_read", "vault_write", "vault_delete"):
         check(f"{name} is a Tool entry", f'"{name}": Tool(' in source)
+    for name in ("vault_read", "vault_write"):
         check(f"{name}'s gate action is looked up through the gate",
               f'gate_lookup_name=lambda args: "{name}"' in source)
     check("the three are members of the notes group",
@@ -180,6 +185,19 @@ def A_prepare(kind, args):
 def t_the_gate_actions_resolve_to_the_owners_own():
     pairs = {"vault_read": "notes_search", "vault_write": "edit_vault_note",
              "vault_delete": "delete_vault_notes"}
+    import jarvis_agent as A
+    check("a delete is looked up as vault_delete",
+          A._vault_delete_lookup({"op": "delete"}) == "vault_delete"
+          and A._vault_delete_lookup({"op": "merge"}) == "vault_delete")
+    check("emptying the trash is looked up as vault_empty_trash",
+          A._vault_delete_lookup({"op": " Empty "}) == "vault_empty_trash")
+    got = GATE.action_for_tool("vault_empty_trash")
+    check("vault_empty_trash -> empty_vault_trash in the published gate (2026-12-13)",
+          got[0] == "empty_vault_trash", str(got))
+    risk = GATE.risk_for("empty_vault_trash")
+    check("... whose card says it cannot be undone",
+          risk.get("classified") is True and risk.get("reversible") == "no"
+          and "cannot be undone" in str(risk.get("why") or risk), str(risk))
     for tool, action in pairs.items():
         got = GATE.action_for_tool(tool)
         check(f"{tool} -> {action} in the published gate", got[0] == action, str(got))
@@ -461,6 +479,75 @@ def t_delete_refuses_without_approval_and_names_the_trash():
         del calls
 
 
+def _trash(rel: str, data: bytes, days_old: int = 0) -> Path:
+    p = VAULT / ".trash" / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+    if days_old:
+        import time
+        stamp = time.time() - days_old * 86400 - 60
+        os.utime(str(p), (stamp, stamp))
+    return p
+
+
+def t_emptying_the_trash_shows_every_file_and_checks_the_list():
+    """2026-12-13: op=empty asks under its own card, which lists every file."""
+    import jarvis_agent as A
+    reset_vault()
+    plan, text = A_prepare("delete", {"op": "empty"})
+    check("an empty trash raises no card and says so", plan is None
+          and "already empty" in text, text)
+    _trash("Old idea.md", b"x" * 2048, days_old=12)
+    _trash("Sub/Draft.md", b"draft\n", days_old=1)
+    plan, text = A_prepare("delete", {"op": "empty"})
+    check("the trash card is prepared", isinstance(plan, dict), text)
+    check("... it states the file count and the total size",
+          "2 file(s) taking 2.0 KB" in text, text)
+    check("... it names every file with its age",
+          '"Old idea.md" (12 days old)' in text and '"Sub/Draft.md" (1 day old)' in text, text)
+    check("... and it says this cannot be undone", "cannot be undone" in text, text)
+    check("... the names it showed travel to execute()",
+          sorted(plan.get("trash_names") or []) == ["Old idea.md", "Sub/Draft.md"], str(plan))
+
+    _trash("Late arrival.md", b"new\n")
+    out = A._run_vault_delete({"op": "empty"}, plan)
+    check("a file added after the card means nothing is deleted",
+          out.get("ok") is False and "changed since the card" in str(out.get("error")), str(out))
+    check("... every file is still in the trash",
+          (VAULT / ".trash" / "Old idea.md").exists()
+          and (VAULT / ".trash" / "Late arrival.md").exists())
+    out = A._run_vault_delete({"op": "empty"}, {"op": "empty", "args": {"op": "empty"}})
+    check("a plan that listed no files deletes nothing", out.get("ok") is False
+          and (VAULT / ".trash" / "Old idea.md").exists(), str(out))
+
+    plan, text = A_prepare("delete", {"op": "empty"})
+    out = A._run_vault_delete({"op": "empty"}, plan)
+    check("the trash matching its card is emptied", out.get("ok") is True, str(out))
+    import time
+    for _ in range(100):
+        if not any(p.is_file() for p in (VAULT / ".trash").rglob("*")):
+            break
+        time.sleep(0.05)
+    check("... and every file in it is gone",
+          not any(p.is_file() for p in (VAULT / ".trash").rglob("*")))
+
+
+def t_the_delete_card_names_every_note():
+    """2026-12-13: the card used to name the first five and then "…"."""
+    import jarvis_agent as A
+    paths = [f"Folder/Note number {i:02d}.md" for i in range(1, 21)]
+    plan, text = A_prepare("delete", {"op": "delete", "paths": paths})
+    check("a twenty-note delete is prepared", isinstance(plan, dict), text)
+    check("... and its card names every one of the twenty",
+          all(p in text for p in paths), text)
+    check("... with nothing left out", "…" not in text and "20 note(s)" in text, text)
+    long_paths = [("Long folder name/" * 14) + f"note {i}.md" for i in range(20)]
+    plan, text = A_prepare("delete", {"op": "delete", "paths": long_paths})
+    check("a card too long to show whole is refused before it is shown, never cut",
+          A._card_would_be_cut("vault_delete", "delete_vault_notes", text) is True,
+          str(len(text)))
+
+
 # --------------------------------------------------------------------------
 #   6. the record and the twin agree
 # --------------------------------------------------------------------------
@@ -478,6 +565,19 @@ def t_the_records_agree():
     check("the repair tool carries the vault-tool-actions gap",
           "VAULT_TOOL_ACTIONS" in repair and "vault-tool-actions" in repair)
     check("the repair gap is registered in REPAIRS", "VAULT_TOOL_ACTIONS,\n" in repair)
+    # The gate's own mapping is checked by calling it (section 2); here the
+    # repair tool is loaded and its registered repair is read as data.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "repair_gaps", REPO / "tools" / "repair_live_backend_gaps.py")
+    tool = importlib.util.module_from_spec(spec)
+    sys.modules["repair_gaps"] = tool  # dataclasses looks the module up by name
+    spec.loader.exec_module(tool)
+    fix = tool.REPAIRS.get("vault-empty-trash-tool-action")
+    check("the repair tool registers the empty-trash mapping for a live install",
+          fix is not None
+          and '"vault_empty_trash": "empty_vault_trash"' in fix.replace_with,
+          repr(fix))
 
 
 def main():
@@ -492,6 +592,8 @@ def main():
         ("t_write_refuses_without_approval_and_forces_provenance", t_write_refuses_without_approval_and_forces_provenance),
         ("t_a_stale_sha_refuses_without_writing", t_a_stale_sha_refuses_without_writing),
         ("t_delete_refuses_without_approval_and_names_the_trash", t_delete_refuses_without_approval_and_names_the_trash),
+        ("t_emptying_the_trash_shows_every_file_and_checks_the_list", t_emptying_the_trash_shows_every_file_and_checks_the_list),
+        ("t_the_delete_card_names_every_note", t_the_delete_card_names_every_note),
         ("t_the_records_agree", t_the_records_agree),
     ]:
         run(name, fn)

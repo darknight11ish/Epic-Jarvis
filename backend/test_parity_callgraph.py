@@ -305,19 +305,21 @@ def main():
 
         # The register's own honesty: it must not carry a route the doc does not
         # document, and it must not carry a route an app has started calling.
-        _put(root, "docs/JARVIS-API.md", _doc_stub(omit=["/api/receipts"]))
+        # (It used /api/receipts until both apps' Undo button wired that route,
+        # 2026-12-13; any route still in BACKEND_ONLY proves the same thing.)
+        _put(root, "docs/JARVIS-API.md", _doc_stub(omit=["/api/skills/hub/references"]))
         seventh = _run(root)
         check("a BACKEND_ONLY route the doc stops documenting FAILS",
               BACKEND_ONLY_UNDOCUMENTED in seventh, seventh[-800:])
         _put(root, "docs/JARVIS-API.md", _doc_stub())
-        _put(root, "jarvis-desktop/src/receipts.js",
-             "fetch('/api/receipts');\n")
+        _put(root, "jarvis-desktop/src/skill-hub.js",
+             "fetch('/api/skills/hub/references');\n")
         eighth = _run(root)
         check("a BACKEND_ONLY route the desktop starts calling FAILS",
               BACKEND_ONLY_WIRED in eighth,
               "a backend-only reason that has stopped being true must not pass:\n"
               + eighth[-800:])
-        (root / "jarvis-desktop/src/receipts.js").unlink()
+        (root / "jarvis-desktop/src/skill-hub.js").unlink()
 
         _put(root, "jarvis-client/app/src/main/java/com/jarvis/client/ui/Wired.kt", WIRED)
         second = _run(root)
