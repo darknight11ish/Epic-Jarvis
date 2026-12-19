@@ -1366,6 +1366,8 @@ HARD_LIMITS = frozenset({
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
+    # The pull request worker's ONE switch (2026-12-15): the same shape.
+    "pr_worker_enable",
     # Making a new office file (jarvis_office.py, 2026-12-09): ONE card showing the full
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
@@ -1404,6 +1406,7 @@ HARD_LIMITS = frozenset({
     # yes. It is a one-off action the owner starts from Settings, Devices.
     "devices_cleanup",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
+    "cloud_review",
     "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
@@ -1463,6 +1466,7 @@ MUST_ASK = frozenset({
     "devices_cleanup",
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
+    "cloud_review",
     "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
@@ -1645,6 +1649,8 @@ GROUPS = (
                       # The product check's ONE switch (jarvis_product_check.py,
                       # 2026-12-03). A card can name it, so the page names it.
                       "product_check_enable",
+                      # The pull request worker's ONE switch (jarvis_pr_worker.py, 2026-12-15).
+                      "pr_worker_enable",
                       # Making a new office file (jarvis_office.py, 2026-12-09): a card can name it.
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
@@ -1711,6 +1717,7 @@ GROUPS = (
                       "github_search_run", "github_search_run_authenticated",
                       "review_changes", "check_records",
                       "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
+                      "cloud_review",
                       # The hand-off's own setting (jarvis_handoff_mode.py, the owner's
                       # decision of 2026-10-08): keeping the live picture of one of the
                       # owner's own browser windows on offer for 15 minutes instead of

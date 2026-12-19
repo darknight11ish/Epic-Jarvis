@@ -1288,6 +1288,24 @@ def set_pc_quiet_hours(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_notify("pc_quiet_hours", on, peer=peer, local=local)
 
 
+def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
+    """The shorter tool list's one switch (2026-12-13): `[tools]
+    full_list_fallback`, through jarvis_limits.change - the same route the
+    Limits row on both apps calls. ON sends every allowed tool when a question
+    matches no tool hint; OFF (the default) sends the short list. No card
+    either way: the gate reads the allowed list, so nothing new is let through."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the full tool list switch")
+    code, out = LIM.change({"key": "tools_full_list_fallback", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A question that matches no tool now gets "
+                                  "every tool, which is slower." if on else
+                                  "Done. A question that matches no tool gets the "
+                                  "short list again."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -2837,6 +2855,21 @@ def set_vault_organizer(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the pull request worker (jarvis_pr_worker.py, 2026-12-15) -------------
+
+def set_pr_worker(on: bool, *, peer=None, local=None) -> Outcome:
+    """The pull request worker's ONE switch: OFF at once, ON is ONE card.
+
+    `jarvis_pr_worker.request_enabled` is the ONE implementation the chat
+    phrase, the Settings row and the route reach - never a second writer."""
+    try:
+        import jarvis_pr_worker as W
+    except Exception:
+        return _missing("the pull request worker")
+    code, out = W.request_enabled(bool(on))
+    return _say(code, out)
+
+
 # --- the timeline's three sources (jarvis_timeline.py, 2026-12-11) ----------
 
 def _set_timeline(source: str, label: str, on: bool) -> Outcome:
@@ -2861,6 +2894,22 @@ def set_timeline_habits(on: bool, *, peer=None, local=None) -> Outcome:
 
 def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
+
+
+# --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
+
+def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
+    """The checks between briefings: `jarvis_limits.change`, the same route the
+    two apps' Limits rows call. Neither direction asks - it reads only this PC's
+    to-do list and adds quiet lines to the daily list - so OFF and ON are both
+    at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the checks between briefings")
+    code, out = LIM.change({"key": "gap_watch", "value": bool(on)}, peer=peer, local=local)
+    return _say(code, out, on_ok=("Done - I'll check for late to-dos a few times a day."
+                                  if on else "Done - no checks between briefings."))
 
 
 BOOL_SETTINGS: tuple = (
@@ -3076,6 +3125,11 @@ BOOL_SETTINGS: tuple = (
                ("quiet hours", "the quiet hours", "quiet hours on the pc",
                 "the pc's quiet hours"),
                "notifications", set_pc_quiet_hours),
+    # The shorter tool list (2026-12-13): Settings, Limits on both apps.
+    BoolSetting("full_tool_list",
+               ("the full tool list", "full tool list", "every tool",
+                "all the tools", "the whole tool list", "full tool list fallback"),
+               None, set_full_tool_list),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -3247,6 +3301,21 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
+    # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
+    BoolSetting("pr_worker",
+               ("pull request worker", "the pull request worker", "pr worker",
+                "the pr worker", "auto merge worker", "pull request autopilot"),
+               None, set_pr_worker),
+    # The checks between briefings (2026-12-13): cardless both ways. Both apps
+    # draw it as a row of the generated Limits table (jarvis_limits.LIMITS,
+    # key `gap_watch`). `section` is None on purpose: naming "limits" here would
+    # make "turn off limits and frequency" mean "turn off this one switch".
+    BoolSetting("gap_watch",
+               ("the checks between briefings", "checks between briefings",
+                "the late to-do check", "late to-do checks",
+                "check for things running late", "the gap watch"),
+               None, set_gap_watch),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -3719,6 +3788,21 @@ _THEME_CHOICES = (
     ("paper", "daylight"), ("high contrast", "contrast"), ("contrast", "contrast"),
 )
 
+#: The floating face's (PC) and small floating icon's (phone) sizes, by
+#: name. Each app maps the four ids to its own steps (windows.rs
+#: FLOATING_SIZES; FloatingIconSize.kt); "bigger"/"smaller" are one step from
+#: where it is now, which only the app knows.
+FLOATING_SIZE_CHOICES = (
+    ("small", "small"), ("tiny", "small"), ("the smallest", "small"),
+    ("smallest", "small"),
+    ("medium", "medium"), ("normal", "medium"), ("the normal size", "medium"),
+    ("large", "large"), ("big", "large"),
+    ("extra large", "huge"), ("huge", "huge"), ("the biggest", "huge"),
+    ("biggest", "huge"),
+    ("bigger", "bigger"), ("larger", "bigger"),
+    ("smaller", "smaller"),
+)
+
 APP_SETTINGS: tuple = (
     AppSetting("floating_face", "Show the floating face", (APP_PC,),
                ("the floating face", "floating face", "the floating atlas face"),
@@ -3762,6 +3846,25 @@ APP_SETTINGS: tuple = (
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
                noun="the floating Atlas bubble"),
+    # The small floating icon and its size (the owner's pick of 2026-12-16,
+    # "Animated small icon on both apps, which you can resize in chat"). The
+    # phone's icon is Floating Atlas's Overlay mode - its own key, because
+    # "turn on the floating bubble" has always meant Bubble and still does.
+    # The size is one key both apps keep: the PC's floating face and the
+    # phone's small icon, each in its own four steps, plus "bigger" and
+    # "smaller", which each app takes one step from where it is.
+    AppSetting("floating_icon", "The small floating icon", (APP_PHONE,),
+               ("the small floating icon", "small floating icon", "the floating icon",
+                "floating icon", "the small atlas icon", "small atlas icon",
+                "the floating atlas icon", "floating atlas icon"),
+               noun="the small floating icon"),
+    AppSetting("floating_size", "Floating face or icon size", (APP_PC, APP_PHONE),
+               ("the floating size", "floating size", "the floating face size",
+                "floating face size", "the size of the floating face",
+                "the floating icon size", "floating icon size",
+                "the size of the floating icon"),
+               choices=FLOATING_SIZE_CHOICES,
+               noun="the floating size"),
     AppSetting("pip", "Picture-in-picture", (APP_PHONE,),
                ("picture in picture", "picture-in-picture", "pip",
                 "the picture in picture window"),
@@ -3825,6 +3928,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                 f"change it when you ask from there."), None
     place = _APP_PLACE[surface]
     shown = setting.value_words(value)
+    if setting.key == "floating_size":
+        return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.choices:
         lead = f"On {place}, setting {setting.names[0]} to {shown}."
         others = []
@@ -3842,11 +3947,31 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "or PIN first - nothing changes unless you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
+    if setting.key == "floating_icon" and value:
+        lead += (" If the phone has not been allowed to draw over other apps yet, it "
+                 "says so and shows you where to allow it - Android asks you that once.")
     # On the wire a switch is the word "on" or "off" and a choice is its own
     # id - strings only, the closed list each app reads (app-settings-route.js,
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _floating_size_words(value: str, surface: str, place: str) -> str:
+    """The answer for a floating size: the PC's floating face or the phone's
+    small floating icon, each named as that app calls it."""
+    thing = "the floating face" if surface == APP_PC else "the small floating icon"
+    short = "the floating face" if surface == APP_PC else "the floating icon"
+    if value in ("bigger", "smaller"):
+        back = "smaller" if value == "bigger" else "bigger"
+        return (f"On {place}, making {thing} one size {value}. To change it back, "
+                f"say \"make {short} {back}\".")
+    named = dict((v, sp) for sp, v in reversed(FLOATING_SIZE_CHOICES))[value]
+    lead = f"On {place}, making {thing} {named}."
+    if surface == APP_PHONE:
+        lead += " It shows when Floating Atlas is set to the small icon."
+    return (lead + f" To change it, say \"make {short} small\" (or medium, large "
+            "or extra large).")
 
 
 # --------------------------------------------------------------------------

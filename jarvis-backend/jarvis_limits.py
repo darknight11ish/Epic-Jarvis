@@ -739,6 +739,17 @@ LIMITS: tuple = (
     # keys `jarvis_live.py` already reads from `[live]`; the two switches are OFF
     # by default and, like `live_idle_seconds`, loosen nothing: Live must already
     # be running, and none of them opens a microphone, reads or sends anything.
+    # The shorter tool list (#2053, 2026-12-13): a question that matches no
+    # tool hint gets a small list (jarvis_agent.small_fallback) instead of every
+    # allowed tool. Mark: "make sure I can adjust everything properly in
+    # settings or in chat or atlas live". `loosening="none"`: the gate reads the
+    # allowed list either way, so showing more tools lets nothing new through.
+    Limit("tools_full_list_fallback", "tools", "full_list_fallback",
+          "Show Atlas every tool when it can't tell which one you need", "bool", False,
+          app="both",
+          note="Off by default: a question that matches no tool gets a short list, "
+               "which answers faster. On sends every allowed tool, which is slower "
+               "but finds an unusual tool more often."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",
@@ -799,6 +810,18 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+
+    # `[initiative].gap_watch` - the checks between briefings (2026-12-13,
+    # Boss's pick from the noticing-gaps review). ON by default because it is
+    # silent: a late to-do becomes one line in the daily list, never a sound or
+    # a pop-up, at most three a day. Neither direction loosens anything - it
+    # reads only this PC's own to-do list and sends nothing anywhere.
+    Limit("gap_watch", "initiative", "gap_watch",
+          "Check for things running late between briefings", "bool", True,
+          app="both",
+          note="A few times a day Atlas looks for dated to-dos still open after "
+               "their time and adds one quiet line to your daily list. No sound, "
+               "no pop-up, at most 3 a day, each said once."),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",

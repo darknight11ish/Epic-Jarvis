@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 186,
+  "feature_count": 187,
   "features": [
     {
       "id": "typing",
@@ -4805,6 +4805,57 @@
         "reason_code": "not-a-setting",
         "owner": "none-needed",
         "reason": "A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only logs and clears a number.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "trackers",
+      "name": "Trackers",
+      "group": "Money and health",
+      "surface": "both",
+      "where": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Trackers",
+        "turn_off": "turn off Trackers",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "search": [
+          "Trackers"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "search": [
+          "trackers"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "A tracker entry is a number you log, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only starts, logs, renames and deletes trackers.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Trackers",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "A tracker entry is a number you log, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only starts, logs, renames and deletes trackers.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -10954,6 +11005,25 @@
       "reason": "typed switch works but neither app draws a product-check Settings card yet, so asking is the switch's only control"
     },
     {
+      "key": "pr_worker",
+      "names": [
+        "pull request worker",
+        "the pull request worker",
+        "pr worker",
+        "the pr worker",
+        "auto merge worker",
+        "pull request autopilot"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the pull request worker",
+      "turn_off": "turn off the pull request worker",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a pull request worker Settings card yet, so asking is the switch's only control"
+    },
+    {
       "key": "talk_to_type",
       "names": [
         "talk to type",
@@ -11037,6 +11107,44 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "full_tool_list",
+      "names": [
+        "the full tool list",
+        "full tool list",
+        "every tool",
+        "all the tools",
+        "the whole tool list",
+        "full tool list fallback"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the full tool list",
+      "turn_off": "turn off the full tool list",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "gap_watch",
+      "names": [
+        "the checks between briefings",
+        "checks between briefings",
+        "the late to-do check",
+        "late to-do checks",
+        "check for things running late",
+        "the gap watch"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the checks between briefings",
+      "turn_off": "turn off the checks between briefings",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work, and both apps draw the switch as a row of the generated Limits table (jarvis_limits.LIMITS, key gap_watch), not a SETTINGS_ROWS toggle row (2026-12-13)"
     }
   ],
   "setting_rows": [
@@ -15253,7 +15361,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 103
+      "not-a-setting": 104
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 18
@@ -15270,11 +15378,11 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 105,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 106,
     "Switchable / Adjustable (Typed & Settings)": 49,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
   },
-  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features."
+  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen."
 }

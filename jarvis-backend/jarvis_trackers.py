@@ -2,7 +2,7 @@
 spend on gas", "log 40 dollars of gas", "I slept 7 hours", "how much did I
 spend on gas this month" (the owner's ask of 2026-12-13).
 
-NEW MODULE, shipped whole. It has no routes and no store file of its own: its
+NEW MODULE, shipped whole. It has no store file of its own: its
 two tables live in schedule.db, beside the named lists, so a tracker is backed
 up, locked ("Reminders and to-dos" in the lock list) and moved exactly as the
 lists are. The scheduler hands it a connection (`jarvis_schedule.Scheduler._db`)
@@ -27,6 +27,13 @@ crossing one item off a list is. A whole tracker WITH entries is never deleted
 by chat - the same rule the named lists follow for "clear the shopping list".
 
 The audit log gets ids and counts only, never a name, a number or a note.
+
+ROUTES (2026-12-15, so both apps can show and change trackers): GET and POST
+/api/trackers, from this module's own install(), called by the drop-in folder
+plugins/ready/trackers - no patch. The apps may do what chat does, plus two
+things chat never does: remove ONE chosen entry, and delete a whole tracker
+with its entries, which each app asks "are you sure?" about first (the same
+shape as Clear list). Neither raises a card: it is the owner's own log.
 """
 from __future__ import annotations
 
@@ -330,7 +337,38 @@ def delete_empty(db: Callable, key: str) -> bool:
     return True
 
 
+def remove_entry(db: Callable, entry_id) -> Optional[dict]:
+    """Remove ONE entry, chosen by its id (the apps' Remove button)."""
+    try:
+        eid = int(entry_id)
+    except (TypeError, ValueError):
+        return None
+    with db() as c:
+        ensure(c)
+        row = c.execute("SELECT * FROM tracker_entries WHERE id = ?", (eid,)).fetchone()
+        if row is None:
+            return None
+        c.execute("DELETE FROM tracker_entries WHERE id = ?", (eid,))
+    _audit("tracker.remove_entry", {"entry": eid})
+    return {"id": eid, "tracker": row["tracker"]}
+
+
+def delete(db: Callable, key: str) -> int:
+    """Delete a tracker AND its entries. Only the apps reach this, after their
+    own "are you sure?"; chat never does. Returns how many entries went."""
+    with db() as c:
+        ensure(c)
+        if _tracker(c, key) is None:
+            return -1
+        n = c.execute("DELETE FROM tracker_entries WHERE tracker = ?", (key,)).rowcount
+        c.execute("DELETE FROM trackers WHERE key = ?", (key,))
+    _audit("tracker.delete", {"entries": int(n or 0)})
+    return int(n or 0)
+
+
 # --------------------------------------------------------------------------
+#   Chat
+# --------------------------------------------------------------------------# --------------------------------------------------------------------------
 #   Chat
 # --------------------------------------------------------------------------
 # Every sentence must be WHOLLY a tracker command, or it is not one: anything
@@ -614,3 +652,165 @@ def run_phrase(db: Callable, kind: str, f: dict, now: Optional[float] = None) ->
     except ValueError as exc:
         return str(exc)
     return "I did not understand that tracker step."
+
+
+# --------------------------------------------------------------------------
+#   The routes both apps call
+# --------------------------------------------------------------------------
+
+PATH = "/api/trackers"
+SHOW_IN_APPS = 5           # the newest entries each tracker shows in the apps
+
+
+def _db() -> Callable:
+    import jarvis_schedule
+    return jarvis_schedule.get()._db
+
+
+def view(db: Callable, now: Optional[float] = None) -> dict:
+    """Every tracker for the apps: its unit, its newest entries, and this
+    month's plain total - a sum, never a comment."""
+    now = time.time() if now is None else float(now)
+    first, last, _words = period("", now)
+    out = []
+    for t in all_trackers(db):
+        month = entries(db, t["key"], first, last)
+        recent = [dict(e, said=amount_said(e["value"], e["unit"]))
+                  for e in entries(db, t["key"], limit=SHOW_IN_APPS)]
+        out.append(dict(t, recent=recent,
+                        month_total=sum(r["value"] for r in month),
+                        month_count=len(month),
+                        month_said=amount_said(sum(r["value"] for r in month), t["unit"])))
+    return {"ok": True, "trackers": out,
+            "limits": {"trackers": MAX_TRACKERS, "name": MAX_NAME, "note": MAX_NOTE}}
+
+
+def _name_of(body: dict, field: str = "name") -> str:
+    key = tracker_key(body.get(field))
+    if not key:
+        raise ValueError("Give the tracker a short name, like gas or sleep.")
+    return key
+
+
+def act(db: Callable, body, now: Optional[float] = None) -> tuple:
+    """ONE change from an app. (status, answer)."""
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "need a JSON object"}
+    do = body.get("do")
+    try:
+        if do == "create":
+            key = _name_of(body)
+            out = create(db, key, unit_of(body.get("unit") or ""), now=now)
+            said = (f"You already have a {_title(key)} tracker." if out["already"]
+                    else f"Started your {_title(key)} tracker.")
+        elif do == "log":
+            key = _name_of(body)
+            value = body.get("value")
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError("Type the number to log.")
+            out = log(db, key, value, unit_of(body.get("unit") or ""),
+                      body.get("note") or "", now=now)
+            said = f"Logged {amount_said(out['value'], out['unit'])} on your {_title(key)} tracker."
+        elif do == "remove":
+            gone = remove_entry(db, body.get("id"))
+            if gone is None:
+                return 404, {"ok": False, "error": "That entry is not there any more."}
+            said = "Removed that entry."
+        elif do == "rename":
+            key, new = _name_of(body), _name_of(body, "to")
+            if not any(t["key"] == key for t in all_trackers(db)):
+                return 404, {"ok": False, "error": f"You have no {_title(key)} tracker."}
+            if new != key:
+                rename(db, key, new, now=now)
+            said = f"Renamed your {_title(key)} tracker to {_title(new)}."
+        elif do == "delete":
+            key = _name_of(body)
+            n = delete(db, key)
+            if n < 0:
+                return 404, {"ok": False, "error": f"You have no {_title(key)} tracker."}
+            said = f"Deleted your {_title(key)} tracker and its {n} entr{'y' if n == 1 else 'ies'}."
+        else:
+            return 400, {"ok": False, "error": "That is not something a tracker can do."}
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    return 200, dict(view(db, now=now), said=said)
+
+
+def handle_get(route: str, query: str = "") -> tuple:
+    if route != PATH:
+        return 404, {"ok": False, "error": "That address is not a tracker on this PC."}
+    return 200, view(_db())
+
+
+def handle_post(route: str, body) -> tuple:
+    if route != PATH:
+        return 404, {"ok": False, "error": "That address is not a tracker on this PC."}
+    return act(_db(), body)
+
+
+_ARMED = False
+
+
+def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
+    """Wrap `handler_cls.do_GET`/`do_POST` so /api/trackers is answered here,
+    after the server's own origin and token checks - the same shape as
+    jarvis_mood.install(). Every other request goes straight to the original."""
+    global _ARMED
+    import json
+    get0, post0 = handler_cls.do_GET, handler_cls.do_POST
+    if getattr(post0, "_jarvis_trackers", False):
+        _ARMED = True
+        return "  trackers   Trackers (already on)"
+
+    def _allowed(self) -> bool:
+        try:
+            if not origin_ok(self):
+                self._send(403, {"error": "cross-origin request refused"})
+                return False
+            if not token_ok(self):
+                self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+                return False
+        except Exception:
+            self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+            return False
+        return True
+
+    def _parts(self):
+        from urllib.parse import urlsplit
+        p = urlsplit(str(getattr(self, "path", "") or ""))
+        return p.path.rstrip("/"), p.query
+
+    def do_GET(self):
+        route, query = _parts(self)
+        if route != PATH:
+            return get0(self)
+        if not _allowed(self):
+            return None
+        try:
+            code, out = handle_get(route, query)
+        except Exception as exc:
+            code, out = 503, {"ok": False, "error": type(exc).__name__}
+        return self._send(code, out)
+
+    def do_POST(self):
+        route, _query = _parts(self)
+        if route != PATH:
+            return post0(self)
+        if not _allowed(self):
+            return None
+        try:
+            body = json.loads(read_body(self) or b"{}")
+        except Exception:
+            body = None
+        try:
+            code, out = handle_post(route, body)
+        except Exception as exc:
+            code, out = 503, {"ok": False, "error": type(exc).__name__}
+        return self._send(code, out)
+
+    do_GET._jarvis_trackers = True
+    do_POST._jarvis_trackers = True
+    handler_cls.do_GET = do_GET
+    handler_cls.do_POST = do_POST
+    _ARMED = True
+    return "  trackers   Trackers (GET/POST /api/trackers)"

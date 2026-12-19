@@ -1519,7 +1519,7 @@ permissions = [
 # blanked while the private lists are hidden.
 [[set]]
 identifier = "brain-life-log"
-description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read the habit list, the mood log and the trackers, add, tick, untick or stop a habit, log or clear today's mood, and make one tracker change - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
 permissions = [
   "allow-brain-habits",
   "allow-brain-habit-days",
@@ -1530,6 +1530,8 @@ permissions = [
   "allow-brain-mood",
   "allow-brain-mood-set",
   "allow-brain-mood-clear",
+  "allow-brain-trackers",
+  "allow-brain-trackers-act",
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
@@ -2795,6 +2797,20 @@ permissions = [
   "allow-get-progress-box-always",
   "allow-set-progress-box-always",
 ]
+
+# The floating progress box's ONE navigation control (2026-12-18): when the
+# PC's work list names the conversation a turn came from (a phone's chat, for
+# example), the item carries "Open conversation". That calls the SAME
+# `open_conversation_window` the HUD's chat-window buttons already use - it
+# cleans the id again in Rust, focuses a window already showing that chat,
+# and goes through the same App-lock check as every other window opener.
+# Deliberately NOT the whole `hud-nav` set: the progress box gets neither
+# `open_jarvis_area` nor `new_chat_window`, only this one conversation door.
+# Navigation only: no setting, no write, no card and no approval.
+[[set]]
+identifier = "progress-box-open"
+description = "The floating progress box: open ONE conversation window for the conversation the PC says is running. Navigation only - no setting change, no card, no approval, and App lock applies."
+permissions = ["allow-open-conversation-window"]
 
 # Whether the two model servers' windows show (model_windows.rs, 2026-12-14;
 # the owner: "two powershell windows always open when i restart my computer. i

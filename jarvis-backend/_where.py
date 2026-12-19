@@ -816,6 +816,13 @@ SHIPPED = (
     # from a private or outside-text chat, looked up later as a hint so the
     # cloud is needed less. Sends nothing anywhere.
     "jarvis_cloud_lessons.py",
+    # Cloud review for complex changes (2026-12-18, shipped whole): the one
+    # bounded, per-review carded review of a complex or risky change. The cloud
+    # gets ONLY the redacted diff, changed-file list, test results and review
+    # question the card shows, never memory, credentials, chat history or
+    # unrelated files; it returns findings only and the local model applies
+    # every edit and runs every test. No route, no key store, no new gate row.
+    "jarvis_cloud_review.py",
     # "Look at this" and "Watch with me": the session rules, pause rules,
     # caps, the Never look at list and the routes (screen.patch installs
     # them); jarvis_screen_win.py is the Windows half - what is in front,
@@ -2151,10 +2158,13 @@ SHIPPED = (
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)
     "jarvis_workout.py",    # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
     "jarvis_standing_rules.py",  # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
+    "jarvis_big_ask.py",    # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
     "jarvis_habit_offers.py",  # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
+    "jarvis_learned_week.py",  # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     "jarvis_homework.py",
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
+    "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     "jarvis_bench.py"
 )
 
@@ -2502,7 +2512,6 @@ def require_rebuilt(*modules: str) -> None:
         print("\nNot run: this suite would have tested something other than the "
               "modules it is about.")
         sys.exit(1)
-
 
 
 # ===== the published base ==================================================

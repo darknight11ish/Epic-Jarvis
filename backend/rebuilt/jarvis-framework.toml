@@ -1068,6 +1068,13 @@ record_call              = "ask"
 # reads and no check has a card of its own.
 price_radar_enable       = "ask"
 
+# The pull request worker's ONE switch (jarvis_pr_worker.py; the owner's ask of
+# 2026-12-15). OFF at once, never carded; ON is ONE approval card, because the
+# switch is the owner's standing yes to merges of fully green pull requests and
+# pushes to failing ones' own branches. It must be "ask": the module refuses to
+# raise the card at any other tier.
+pr_worker_enable         = "ask"
+
 # The product check's ONE switch (jarvis_product_check.py; the owner's choice of
 # 2026-12-03; jarvis-backend/jarvis_gate.py carries the action's own _RISK row in
 # its end-of-file update block). OFF at once, never carded; ON is ONE approval
@@ -1099,6 +1106,12 @@ trash_keep_shorter       = "ask"
 # Locking or unlocking one private file, memory first (jarvis_lock_card.py, 2026-12-11): one card per
 # change; the change is made when Atlas next starts. Never loosened.
 lock_private_file        = "ask"
+
+# Cloud review for complex changes (jarvis_cloud_review.py, 2026-12-18): one
+# bounded, per-review card showing every byte sent to DeepSeek (redacted diff
+# or stated bounded subset, file list, tests, question); findings only, local
+# applies. Never loosened: a cloud send cannot be taken back.
+cloud_review             = "ask"
 
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
@@ -1629,6 +1642,10 @@ heartbeat_minutes = 30
 # question after waking does not wait for a cold load. false turns it off;
 # nothing is loaded on Standby.
 warm_on_wake = true
+# Checks between briefings (2026-12-13): a few times a day, a dated to-do
+# still open after its time becomes ONE quiet line in the daily list - no
+# sound, no pop-up, at most 3 a day, each said once. false turns it off.
+gap_watch = true
 # NOT BUILT YET (checked 2026-09-23). The engine runs and its timer ticks,
 # but it has NO checks: the original check list was lost and the rebuilt
 # jarvis_initiative.py deliberately does not invent unattended ones. Nothing
@@ -2434,6 +2451,10 @@ star_floor = 25        # ...but never fewer than this many
 # reasons its own row of backend/README.md gives.
 [tools]
 enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calculator", "memory_search", "my_files", "plugin_list", "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove", "self_portrait", "conversation_find", "conversation_open", "refresh_abilities", "send_text_message", "approval_policy", "review_changes", "check_records", "project_create", "project_seed_plan", "project_decompose_plan", "work_item_add", "work_item_update_status", "work_item_link_dependency", "project_checkpoint_reflect", "project_export_obsidian_hub", "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up"]
+# A question that matches no tool hint gets a short tool list (false, the
+# default) or every allowed tool (true). Settings, Limits, or say
+# "turn on the full tool list" in chat or Atlas Live (2026-12-13).
+full_list_fallback = false
 
 # ------------------------------------------------------------------------
 # YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)
@@ -2748,6 +2769,24 @@ enabled = false
 # immediate. No checks run while it is off.
 [price_radar]
 enabled = false
+
+# THE PULL REQUEST WORKER (jarvis_pr_worker.py, 2026-12-15)
+# ------------------------------------------------------------------------
+# While on, Atlas looks at EVERY open pull request (no cap) about every
+# interval_minutes: it merges each whose seven required checks passed and tries
+# to fix each whose checks failed, on that pull request's own branch. It never
+# changes a test that already exists (that asks you on its own card), and never
+# touches a draft, a held pull request (the hold list, or a "hold" or "do not
+# merge" label) or one that conflicts. Turn it on by asking ("turn on the pull
+# request worker") - one approval card; off is instant. Ask "how is the pull
+# request worker doing?" for progress.
+[pr_worker]
+enabled = false
+interval_minutes = 20
+include_drafts = false
+hold = []
+fix_tries = 2
+fix_rounds = 24
 # The local SearXNG address the F2 item sources ask (127.0.0.1:8888 is the
 # docker-compose host mapping; the container's own port is 8080).
 searxng_url = "http://127.0.0.1:8888"

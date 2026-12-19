@@ -3081,6 +3081,19 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The desktop's "Working now" strip and its Open conversation buttons are
+  desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
+  conversation it is"). The server's `activity` event and SSE `hello` snapshot
+  now carry a short fixed `task` label, the `conversation_id` it belongs to and
+  the `device` it came from. The desktop HUD draws "Working now - ... - from
+  Android" with an Open conversation button, and the floating "Atlas is
+  working" box names the task and opens that conversation in a chat window
+  (`open_conversation_window`, navigation only). The phone already IS the
+  originating conversation and has its own activity panel, so it needs no
+  button; its current parser ignores the new keys and keeps showing
+  `state`/`detail`. No route is added, so `tools/check_parity.py` has nothing
+  new. Reversible: the phone could show the same task label and source in its
+  activity panel later without a new read.
 - **The live activity panel is the phone's; the desktop keeps its Floating progress box** (2026-12-14;
   `docs/JARVIS-API.md`, "Live activity panel on the phone"). The phone's panel shows what Atlas is
   doing on the PC and phone from the `activity` and `step` events and `GET /api/task`, inside the app
@@ -6346,6 +6359,25 @@ Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
 it is a command the owner types on the PC and never a route, a card or a chat
 step. No route, no card of its own.
 
+- **The first cloud review path is backend-only, with no screen of its own** (2026-12-18;
+  `jarvis_cloud_review.py`, `docs/JARVIS-API.md` section 247). The owner's decision is a
+  per-review approval card for complex or risky changes (3+ files, 150+ lines, a security
+  or architecture path, or an explicit ask), cloud findings only, and the local model
+  applying every edit and running every test. The module is the interface the PR worker
+  and chat can call; it adds no HTTP route, no desktop or phone screen, and no
+  `jarvis_pr_worker.py`/`jarvis_agent.py`/`jarvis_hud.py` change in this first version
+  (worker wiring is the PR-worker work, #2196). So there is nothing for
+  `tools/check_parity.py` to mirror yet: the one card it raises is the existing gate card,
+  drawn by both apps like every other card, and the review result is data for the local
+  model, not a control either app offers. The card shows every byte of the packet that
+  is sent: the full redacted diff when it fits, otherwise a stated bounded subset with
+  every changed file listed and the omitted lines counted (the owner's ruling of
+  2026-12-18: "Cap the packet to fit the card; show every byte"). Reversible: a route and a screen can be added
+  together later if the owner wants to press the button from an app. What is not proven:
+  no real DeepSeek call was made in the build or tests, and a live install whose
+  `jarvis_gate.py` predates the base rows still runs the card through the unknown-action
+  safety net until it takes them through the base/repair route (section 247 names them).
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps
@@ -7938,4 +7970,3 @@ a branch off `main` after a merge - `docs/SELF-CODE-MAP.md` has the steps, and
 `.github/workflows/self-code-map.yml` fails, naming that command, when the
 committed map and main's tree have drifted apart. It adds **no route, no model
 tool, no gate action, no reach row and no permission of any kind**.
-

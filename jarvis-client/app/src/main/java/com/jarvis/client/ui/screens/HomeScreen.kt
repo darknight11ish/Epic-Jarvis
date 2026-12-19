@@ -935,6 +935,8 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
+    /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
+    val onSendNowQueued: (Long) -> Unit = {},
     /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
     val onSendKept: (Long) -> Unit = {},
     val onRemoveKept: (Long) -> Unit = {},
@@ -5729,6 +5731,7 @@ private fun Composer(
         onEdit = actions.onEditQueued,
         onRemove = actions.onRemoveQueued,
         onSendNext = actions.onSendNextQueued,
+        onSendNow = actions.onSendNowQueued,
     )
     com.jarvis.client.ui.parts.KeptForPcList(
         state = state.pcWait,

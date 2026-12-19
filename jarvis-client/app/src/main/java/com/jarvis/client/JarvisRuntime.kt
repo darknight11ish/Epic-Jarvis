@@ -9450,6 +9450,26 @@ object JarvisRuntime {
             "Removed.",
         )
 
+    // ----------------------------------------------------------- Trackers ----
+    // See [com.jarvis.client.net.Trackers] and ui/screens/TrackersPlate.kt. The
+    // same store chat writes ("log 40 dollars of gas"). Cardless, like Mood:
+    // an entry is personal logging. Every change is held on a stale link, and
+    // the screen asks "are you sure" before a whole tracker is deleted.
+
+    /** `GET /api/trackers`. A read: never held. */
+    suspend fun trackers(): ApiResult<JsonObject> = api.trackers()
+
+    /** ONE tracker change ([com.jarvis.client.net.Trackers]'s bodies), held on a stale link. */
+    suspend fun trackerChange(json: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Trackers.PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Trackers.said(r.value)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _lifeLogTick.update { n -> n + 1 }
+        return result
+    }
+
     // ------------------------------------------------------ Workout coach ----
     // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
     // of seven: the owner's own training style and the coach's settings.
@@ -11350,6 +11370,13 @@ object JarvisRuntime {
     /** A typed answer just ended: hold the list if it did not end well, else start handing messages over. */
     private fun afterTypedAnswer(answer: String?) {
         if (answer.isNullOrBlank()) {
+            // "Send now" cut this answer off: start the list (or leave it to the
+            // run [sendFollowUpNow]'s own look already started).
+            val s = followUps.state.value
+            if ((s.jump && chat.error.value == null) || s.running) {
+                kickFollowUps()
+                return
+            }
             followUps.pause(
                 if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
                 else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
@@ -11371,6 +11398,32 @@ object JarvisRuntime {
     }
 
     /**
+     * The owner's "Send now" on one waiting message (2026-12-15). It goes NEXT:
+     * an answer still arriving is stopped (as Stop would) and this message is
+     * sent in its place. The others keep their place; a held list stays held
+     * after it. One tap, one message.
+     */
+    private const val SEND_NOW_SETTLE_MS = 500L
+
+    fun sendFollowUpNow(id: Long) {
+        if (!followUps.jumpTo(id)) return
+        if (!chat.streaming.value) {
+            kickFollowUps()
+            return
+        }
+        setNotice(com.jarvis.client.net.FollowUpQueue.SENDING_NOW)
+        chat.cancel()
+        // A typed turn's own ending picks the message up (afterTypedAnswer or
+        // drainFollowUps). A turn started another way (Live typing) does not
+        // drain the list, so look once more after it has settled; beginRun lets
+        // only one run start.
+        scope.launch {
+            kotlinx.coroutines.delay(SEND_NOW_SETTLE_MS)
+            if (followUps.state.value.jump) kickFollowUps()
+        }
+    }
+
+    /**
      * One message at a time, each only after the one before it came back with
      * a real answer. Each message leaves the list as it is handed over and is
      * never put back or sent a second time.
@@ -11385,6 +11438,8 @@ object JarvisRuntime {
                 val next = followUps.takeNext() ?: return
                 val answer = sendTypedChatNow(next.text, provenance = next.provenance)
                 if (answer.isNullOrBlank()) {
+                    // "Send now" cut this answer off: the picked message goes straight away.
+                    if (followUps.state.value.jump && chat.error.value == null) continue
                     followUps.pause(
                         if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
                         else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
