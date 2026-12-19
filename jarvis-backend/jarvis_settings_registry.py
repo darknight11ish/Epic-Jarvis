@@ -775,6 +775,36 @@ def _missing(name: str) -> Outcome:
                           "apply-patches.ps1 on the PC.")
 
 
+# --- Atlas Live's cloud and speak-up options (jarvis_live_cloud.py, 2026-12-19)
+#: ChoiceSetting key -> the jarvis_live_cloud setting it changes.
+_LIVE_CLOUD_KEYS = {"live_cloud_brain": "brain", "live_cloud_voice": "voice",
+                    "live_cloud_approval": "approval", "live_speak_up": "speak_up"}
+
+
+def _live_cloud_setter(name: str, plain: str) -> Callable[..., Outcome]:
+    """The setter for one Live cloud setting: `jarvis_live_cloud.set_option`,
+    the SAME door the route and both apps use, so a sentence and a tap cannot
+    disagree. Toward more cloud it raises the one card; toward less it is
+    instant."""
+
+    def setter(value, *, peer=None, local=None) -> Outcome:
+        try:
+            import jarvis_live_cloud as LC                      # noqa: PLC0415
+        except Exception:
+            return _missing(plain)
+        code, out = LC.set_option(name, str(value))
+        return _say(code, out)
+
+    setter.__name__ = f"set_live_cloud_{name}"
+    return setter
+
+
+set_live_cloud_brain = _live_cloud_setter("brain", "Live's cloud brain")
+set_live_cloud_voice = _live_cloud_setter("voice", "Live's voice choice")
+set_live_cloud_approval = _live_cloud_setter("approval", "the Live cloud approval setting")
+set_live_speak_up = _live_cloud_setter("speak_up", "the Live speak-up setting")
+
+
 
 # --- hands-free mode (jarvis_handsfree.py, 2026-11-04) ----------------
 
@@ -5255,6 +5285,53 @@ CHOICE_SETTINGS: tuple = (
     # "day" cannot swallow the idle-new row. `where` is the card this change
     # added to the desktop's Settings page; the phone draws the same two inside
     # its Limits row, which is where OpenPlace sends "open" for this id.
+    # ATLAS LIVE'S CLOUD AND SPEAK-UP OPTIONS (the owner's picks, 2026-12-19:
+    # every choice a setting, the approval one also by chat; all four free
+    # cloud routes). Every name keeps "live" and "cloud" or "speak up", so none
+    # can swallow another row. Toward more cloud raises the one card.
+    ChoiceSetting(
+        "live_cloud_brain",
+        ("the live cloud brain", "live's cloud brain", "the cloud brain in live",
+         "where live thinks", "the live brain"),
+        None, {"local": "local", "this pc": "local", "private": "local",
+               "free": "free", "free cloud": "free", "free cloud brain": "free",
+               "free plus paid": "free_plus_paid", "free plus cents": "free_plus_paid",
+               "paid hard questions": "free_plus_paid"},
+        set_live_cloud_brain,
+        "where Atlas Live thinks: this PC only, a free cloud brain that gets only "
+        "the words, or the free brain plus a few cents per hard question"),
+    ChoiceSetting(
+        "live_cloud_voice",
+        ("the live cloud voice", "live's voice model", "the voice live uses",
+         "gemini's free live voice", "the live voice model"),
+        None, {"local": "local", "this pc": "local", "private": "local",
+               "gemini": "gemini_free", "gemini free": "gemini_free",
+               "gemini's free voice": "gemini_free"},
+        set_live_cloud_voice,
+        "who hears and answers in Atlas Live: this PC's voice, or Gemini's free "
+        "Live voice, where Google may use and read what you say"),
+    ChoiceSetting(
+        "live_cloud_approval",
+        ("the live cloud approval", "approving cloud help in live",
+         "how live asks before the cloud", "the live cloud taps"),
+        None, {"each time": "each_time", "every time": "each_time",
+               "a tap every time": "each_time",
+               "once per session": "once_per_session", "one tap per session": "once_per_session",
+               "once a session": "once_per_session",
+               "standing": "standing", "no tap": "standing", "never ask": "standing"},
+        set_live_cloud_approval,
+        "how a Live question is approved before it goes to the cloud: a tap every "
+        "time, one tap per Live session, or a standing setting with no tap"),
+    ChoiceSetting(
+        "live_speak_up",
+        ("when atlas may speak up in live", "the live speak up setting",
+         "live speaking up", "when live may speak up"),
+        None, {"never": "never", "only when i finish": "never",
+               "pauses": "pauses", "at my pauses": "pauses", "only at my pauses": "pauses",
+               "urgent": "urgent", "mid-sentence": "urgent", "mid sentence": "urgent"},
+        set_live_speak_up,
+        "when Atlas may speak up on its own in Live: never, only at your pauses, "
+        "or mid-sentence for something urgent"),
     ChoiceSetting(
         "todo_carryover",
         ("the to-do carry-over", "the todo carry-over", "the to-do list carry-over",
@@ -5874,6 +5951,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
             return _option_words(setting, mode) if mode else None
+        if key in _LIVE_CLOUD_KEYS:
+            import jarvis_live_cloud as LC
+            return _option_words(setting, LC.setting(_LIVE_CLOUD_KEYS[key]))
         if key == "live_phone_open_apps":
             import jarvis_live as L
             return _option_words(setting, L.open_apps_on())
