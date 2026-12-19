@@ -6889,7 +6889,7 @@ await check("H4: offline uses Rust's own first sentence, and Deny stays enabled"
   await LINK(page, { connected: false, stale: true, error: "Jarvis is not answering. Start it on the PC." });
   await page.waitForTimeout(300);
   const words = await page.locator("#hud-safety-link").innerText();
-  assert.ok(words.startsWith("No link to Jarvis on your PC: "), words);
+  assert.ok(words.startsWith("No link to Atlas on your PC: "), words);
   assert.ok(words.includes("Jarvis is not answering."), "Rust's own sentence was not carried");
   assert.equal(await page.locator("#approvals .appr .no").first().isEnabled(), true);
   assert.equal(await page.locator("#approvals .appr .yes").first().isDisabled(), true);
@@ -7805,6 +7805,33 @@ await check("follow-ups wait while an answer is held, go in order after it, and 
   await page.waitForTimeout(1200);
   assert.deepEqual(chats.map((c) => c.messages.at(-1).content), ["fourth", "fifth"]);
   open2();
+  await page.close();
+  assert.deepEqual(problems, []);
+});
+
+// Send now (2026-12-15): one waiting message goes straight away. The answer still
+// arriving is stopped, the picked message is sent next, and the rest keep
+// their place and go after it.
+await check("Send now stops the answer, sends that one message next, and the rest follow", async () => {
+  let open1; const gate1 = new Promise((r) => { open1 = r; });
+  const { page, problems, chats } = await openHud(browser,
+    { jarvis: false, ollama: true, proxy: false, chatGates: [gate1] });
+  const typeAndSend = (t) => page.evaluate((x) => {
+    const box = document.getElementById("input");
+    box.value = x; box.dispatchEvent(new InputEvent("input", { bubbles: true })); window.sendOrQueue();
+  }, t);
+  await typeAndSend("first");
+  await page.waitForTimeout(300);
+  await typeAndSend("second");
+  await typeAndSend("third");
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator("#followups button", { hasText: "Send now" }).count(), 2);
+  await page.locator("#followups .fq-row").nth(1).locator("button", { hasText: "Send now" }).click();
+  await page.waitForTimeout(1500);
+  assert.deepEqual(chats.map((c) => c.messages.at(-1).content), ["first", "third", "second"]);
+  assert.equal(await page.locator("#followups").isHidden(), true, "the rest did not follow");
+  assert.match(await page.locator("#log").textContent(), /Stopped that answer to send your waiting message now/);
+  open1();
   await page.close();
   assert.deepEqual(problems, []);
 });

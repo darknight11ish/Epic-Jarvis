@@ -278,6 +278,10 @@ fn main() {
             // granted beside brain_model, because asking what to change is not
             // the power to change it.
             "brain_model_recommend",
+            // The benchmark choices box (2026-12-16): puts ONE benchmark
+            // sentence built from fixed words in the chat box. Sends nothing,
+            // starts nothing, no card. Brain only.
+            "brain_bench_in_chat",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",
@@ -1047,6 +1051,10 @@ fn main() {
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",
+            // The owner's trackers (2026-12-15, backend jarvis_trackers.py): read
+            // them, and ONE change at a time. No card; held on a stale link.
+            "brain_trackers",
+            "brain_trackers_act",
             // The workout coach, step 1 (2026-12-12, brain/workout.rs;
             // JARVIS-API.md section 243): read the style profile, save fields,
             // clear it. No card; every write held on a stale link. Brain only.

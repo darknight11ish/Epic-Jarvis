@@ -302,7 +302,7 @@ await check("the Today board: Due now with Do This, Break steps and Snooze", asy
   assert.match(text, new RegExp(`^${DUE_TITLE}$`, "im"));
   assert.match(text, /Call the vet/);
   assert.match(text, /Went off \(12:00 today\)/);
-  assert.ok(text.includes(DO_THIS_LABEL), "Do This With Jarvis");
+  assert.ok(text.includes(DO_THIS_LABEL), "Do This With Atlas");
   assert.ok(text.includes(SNOOZE_LABEL), "the Snooze preset menu");
   assert.ok(!text.includes(BREAK_LABEL), "no stuck_hint: no break offer");
   assert.match(text, new RegExp(`^${NEXT_TITLE}$`, "im"));

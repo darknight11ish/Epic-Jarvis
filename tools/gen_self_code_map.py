@@ -245,6 +245,9 @@ SUBSYSTEMS = (
             "jarvis_cloud_settings",
             # Cloud answers kept as lessons (2026-12-08): off by default.
             "jarvis_cloud_lessons",
+            # Cloud review for complex changes (2026-12-18): one bounded,
+            # per-review carded review; findings only, local applies edits.
+            "jarvis_cloud_review",
         ),
         "paths": ("backend/rebuilt/jarvis_compute.py",
                   "backend/jarvis-primary.Modelfile"),
@@ -257,7 +260,8 @@ SUBSYSTEMS = (
                   "backend/test_model_recommendations.py", "backend/test_preset_advisor.py",
                   "backend/test_model_resources.py",
                   "backend/test_model_lab.py",
-                  "backend/test_cloud_settings_chat.py"),
+                  "backend/test_cloud_settings_chat.py",
+                  "backend/test_cloud_review.py"),
         "docs": ("docs/MODEL-TOPOLOGY.md", "docs/HARDWARE-PROFILES.md",
                  "docs/SECOND-CARD.md", "docs/BIG-MODEL.md"),
     },
@@ -276,6 +280,8 @@ SUBSYSTEMS = (
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
             "jarvis_standing_rules",
             "jarvis_habit_offers",
+            "jarvis_big_ask",
+            "jarvis_learned_week",
         ),
         "paths": ("backend/quotes_corpus.json",),
         "key_modules": ("jarvis_quick", "jarvis_settings_registry", "jarvis_sayable",
@@ -401,7 +407,7 @@ SUBSYSTEMS = (
             "jarvis_calendar", "jarvis_google_calendar", "jarvis_google_tasks",
             "jarvis_local_calendar",
             "jarvis_accounts", "jarvis_connect_account",
-            "jarvis_connect_account_wiring", "jarvis_github",
+            "jarvis_connect_account_wiring", "jarvis_github", "jarvis_pr_worker",
             # The two read-only pre-push gates (2026-11-10, wave 16E): the
             # review packet and the repository record check. They sit in this
             # subsystem because they are the local half of the same GitHub work
@@ -473,7 +479,7 @@ SUBSYSTEMS = (
                    "cards that show them.",
         "modules": (
             "jarvis_schedule", "jarvis_schedule_upcoming", "jarvis_goals",
-            "jarvis_projects", "jarvis_habits",
+            "jarvis_projects", "jarvis_habits", "jarvis_trackers",
             "jarvis_tellme", "jarvis_watch", "jarvis_watch_ci",
             "jarvis_watch_notify", "jarvis_watch_policy", "jarvis_focus",
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",

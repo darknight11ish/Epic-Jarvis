@@ -361,15 +361,16 @@ SECTIONS: tuple = (
                               "what are you about to work on"), app="desktop"),
     # "Startup preset" (2026-11-22, the startup-preset settings PR): the preset
     # Atlas loads by itself when it starts - the focus presets plus "No
-    # preset". DESKTOP ONLY: the card is settings.html's id="startup-preset"
-    # and its ONE write is the narrow `set_startup_preset` command in
-    # focus_presets.rs, which posts that ONE route (/api/work/startup-preset)
-    # and returns the PC's own JSON unchanged. The phone has no row for it, and
-    # cannot choose what the PC loads before it is asked anything; section 8 of
-    # docs/ARCHITECTURE.md records that one-sided decision and
-    # tools/check_parity.py classifies the route "deliberate" (PC-only). The row
-    # becomes `app="both"` in the same one-word way the focus-presets row above
-    # says if the phone ever lands its own selector.
+    # preset". The Settings CARD is the desktop's (settings.html
+    # id="startup-preset", written through the narrow `set_startup_preset`
+    # command in focus_presets.rs), so this row stays app="desktop" the same
+    # way the focus-presets row above does: the phone has no Settings row for
+    # either. Since 2026-12-12 the phone sets it too, from its own "Load at
+    # start-up" rows under the focus presets inside the Brain's Hardware plate
+    # (FocusPresetsPlate.kt), posting the same ONE route
+    # (/api/work/startup-preset): setting one raises the PC's one card,
+    # clearing is instant. OpenPlace.kt opens that plate for this id, and
+    # tools/check_parity.py classifies the route "ported".
     Section("startup-preset", ("startup preset", "the startup preset",
                                "the preset jarvis starts with",
                                "which preset jarvis starts with",
@@ -1285,6 +1286,24 @@ def set_pc_setup_notification(on: bool, *, peer=None, local=None) -> Outcome:
 
 def set_pc_quiet_hours(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_notify("pc_quiet_hours", on, peer=peer, local=local)
+
+
+def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
+    """The shorter tool list's one switch (2026-12-13): `[tools]
+    full_list_fallback`, through jarvis_limits.change - the same route the
+    Limits row on both apps calls. ON sends every allowed tool when a question
+    matches no tool hint; OFF (the default) sends the short list. No card
+    either way: the gate reads the allowed list, so nothing new is let through."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the full tool list switch")
+    code, out = LIM.change({"key": "tools_full_list_fallback", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A question that matches no tool now gets "
+                                  "every tool, which is slower." if on else
+                                  "Done. A question that matches no tool gets the "
+                                  "short list again."))
 
 
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
@@ -2836,6 +2855,21 @@ def set_vault_organizer(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the pull request worker (jarvis_pr_worker.py, 2026-12-15) -------------
+
+def set_pr_worker(on: bool, *, peer=None, local=None) -> Outcome:
+    """The pull request worker's ONE switch: OFF at once, ON is ONE card.
+
+    `jarvis_pr_worker.request_enabled` is the ONE implementation the chat
+    phrase, the Settings row and the route reach - never a second writer."""
+    try:
+        import jarvis_pr_worker as W
+    except Exception:
+        return _missing("the pull request worker")
+    code, out = W.request_enabled(bool(on))
+    return _say(code, out)
+
+
 # --- the timeline's three sources (jarvis_timeline.py, 2026-12-11) ----------
 
 def _set_timeline(source: str, label: str, on: bool) -> Outcome:
@@ -2860,6 +2894,22 @@ def set_timeline_habits(on: bool, *, peer=None, local=None) -> Outcome:
 
 def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
+
+
+# --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
+
+def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
+    """The checks between briefings: `jarvis_limits.change`, the same route the
+    two apps' Limits rows call. Neither direction asks - it reads only this PC's
+    to-do list and adds quiet lines to the daily list - so OFF and ON are both
+    at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the checks between briefings")
+    code, out = LIM.change({"key": "gap_watch", "value": bool(on)}, peer=peer, local=local)
+    return _say(code, out, on_ok=("Done - I'll check for late to-dos a few times a day."
+                                  if on else "Done - no checks between briefings."))
 
 
 BOOL_SETTINGS: tuple = (
@@ -3075,6 +3125,11 @@ BOOL_SETTINGS: tuple = (
                ("quiet hours", "the quiet hours", "quiet hours on the pc",
                 "the pc's quiet hours"),
                "notifications", set_pc_quiet_hours),
+    # The shorter tool list (2026-12-13): Settings, Limits on both apps.
+    BoolSetting("full_tool_list",
+               ("the full tool list", "full tool list", "every tool",
+                "all the tools", "the whole tool list", "full tool list fallback"),
+               None, set_full_tool_list),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -3246,6 +3301,21 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
+    # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
+    BoolSetting("pr_worker",
+               ("pull request worker", "the pull request worker", "pr worker",
+                "the pr worker", "auto merge worker", "pull request autopilot"),
+               None, set_pr_worker),
+    # The checks between briefings (2026-12-13): cardless both ways. Both apps
+    # draw it as a row of the generated Limits table (jarvis_limits.LIMITS,
+    # key `gap_watch`). `section` is None on purpose: naming "limits" here would
+    # make "turn off limits and frequency" mean "turn off this one switch".
+    BoolSetting("gap_watch",
+               ("the checks between briefings", "checks between briefings",
+                "the late to-do check", "late to-do checks",
+                "check for things running late", "the gap watch"),
+               None, set_gap_watch),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -3718,6 +3788,21 @@ _THEME_CHOICES = (
     ("paper", "daylight"), ("high contrast", "contrast"), ("contrast", "contrast"),
 )
 
+#: The floating face's (PC) and small floating icon's (phone) sizes, by
+#: name. Each app maps the four ids to its own steps (windows.rs
+#: FLOATING_SIZES; FloatingIconSize.kt); "bigger"/"smaller" are one step from
+#: where it is now, which only the app knows.
+FLOATING_SIZE_CHOICES = (
+    ("small", "small"), ("tiny", "small"), ("the smallest", "small"),
+    ("smallest", "small"),
+    ("medium", "medium"), ("normal", "medium"), ("the normal size", "medium"),
+    ("large", "large"), ("big", "large"),
+    ("extra large", "huge"), ("huge", "huge"), ("the biggest", "huge"),
+    ("biggest", "huge"),
+    ("bigger", "bigger"), ("larger", "bigger"),
+    ("smaller", "smaller"),
+)
+
 APP_SETTINGS: tuple = (
     AppSetting("floating_face", "Show the floating face", (APP_PC,),
                ("the floating face", "floating face", "the floating atlas face"),
@@ -3761,6 +3846,25 @@ APP_SETTINGS: tuple = (
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
                noun="the floating Atlas bubble"),
+    # The small floating icon and its size (the owner's pick of 2026-12-16,
+    # "Animated small icon on both apps, which you can resize in chat"). The
+    # phone's icon is Floating Atlas's Overlay mode - its own key, because
+    # "turn on the floating bubble" has always meant Bubble and still does.
+    # The size is one key both apps keep: the PC's floating face and the
+    # phone's small icon, each in its own four steps, plus "bigger" and
+    # "smaller", which each app takes one step from where it is.
+    AppSetting("floating_icon", "The small floating icon", (APP_PHONE,),
+               ("the small floating icon", "small floating icon", "the floating icon",
+                "floating icon", "the small atlas icon", "small atlas icon",
+                "the floating atlas icon", "floating atlas icon"),
+               noun="the small floating icon"),
+    AppSetting("floating_size", "Floating face or icon size", (APP_PC, APP_PHONE),
+               ("the floating size", "floating size", "the floating face size",
+                "floating face size", "the size of the floating face",
+                "the floating icon size", "floating icon size",
+                "the size of the floating icon"),
+               choices=FLOATING_SIZE_CHOICES,
+               noun="the floating size"),
     AppSetting("pip", "Picture-in-picture", (APP_PHONE,),
                ("picture in picture", "picture-in-picture", "pip",
                 "the picture in picture window"),
@@ -3824,6 +3928,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                 f"change it when you ask from there."), None
     place = _APP_PLACE[surface]
     shown = setting.value_words(value)
+    if setting.key == "floating_size":
+        return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.choices:
         lead = f"On {place}, setting {setting.names[0]} to {shown}."
         others = []
@@ -3841,11 +3947,31 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "or PIN first - nothing changes unless you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
+    if setting.key == "floating_icon" and value:
+        lead += (" If the phone has not been allowed to draw over other apps yet, it "
+                 "says so and shows you where to allow it - Android asks you that once.")
     # On the wire a switch is the word "on" or "off" and a choice is its own
     # id - strings only, the closed list each app reads (app-settings-route.js,
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _floating_size_words(value: str, surface: str, place: str) -> str:
+    """The answer for a floating size: the PC's floating face or the phone's
+    small floating icon, each named as that app calls it."""
+    thing = "the floating face" if surface == APP_PC else "the small floating icon"
+    short = "the floating face" if surface == APP_PC else "the floating icon"
+    if value in ("bigger", "smaller"):
+        back = "smaller" if value == "bigger" else "bigger"
+        return (f"On {place}, making {thing} one size {value}. To change it back, "
+                f"say \"make {short} {back}\".")
+    named = dict((v, sp) for sp, v in reversed(FLOATING_SIZE_CHOICES))[value]
+    lead = f"On {place}, making {thing} {named}."
+    if surface == APP_PHONE:
+        lead += " It shows when Floating Atlas is set to the small icon."
+    return (lead + f" To change it, say \"make {short} small\" (or medium, large "
+            "or extra large).")
 
 
 # --------------------------------------------------------------------------
@@ -4881,6 +5007,41 @@ def _one_number(keys) -> Optional["NumberSetting"]:
     return next((n for n in NUMBER_SETTINGS if n.key == key), None)
 
 
+# --- how much of a chat is read again (2026-12-13) ---------------------------
+
+#: The `jarvis_limits` row this choice writes. One of the row's own `choices`.
+HISTORY_LIMIT_KEY = "chat_history_exchanges"
+
+_HISTORY_CHOICES = {
+    "10": 10, "ten": 10, "20": 20, "twenty": 20, "30": 30, "thirty": 30,
+    "40": 40, "forty": 40, "60": 60, "sixty": 60,
+}
+
+
+def set_history_exchanges(value, *, peer=None, local=None) -> Outcome:
+    """How many earlier questions Atlas re-reads with each new one.
+
+    `jarvis_limits.change({"key": "chat_history_exchanges", ...})` - the exact
+    function both apps' Limits screens POST to, which owns the "one of 10, 20,
+    30, 40 or 60" check and the sentence. No card either way: nothing new leaves
+    the PC; it only decides how much of a chat the owner already had is read
+    again, and the window fit still drops what does not fit."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("how many earlier questions Atlas re-reads")
+    if JL.find(HISTORY_LIMIT_KEY) is None:
+        return _missing("how many earlier questions Atlas re-reads")
+    try:
+        code, out = JL.change({"key": HISTORY_LIMIT_KEY, "value": int(value)},
+                              peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "How many earlier questions Atlas re-reads could "
+                              f"not be saved ({type(exc).__name__}), so nothing "
+                              "was changed.")
+    return _say(code, out)
+
+
 CHOICE_SETTINGS: tuple = (
     ChoiceSetting(
         "handoff_mode",
@@ -5103,6 +5264,24 @@ CHOICE_SETTINGS: tuple = (
         "whether yesterday's unfinished items join today's to-do list with a tag "
         "saying how old they are (daily rollover, the default) or each day keeps "
         "its own list",
+    ),
+    # HOW MUCH OF A CHAT IS READ AGAIN (2026-12-13, the owner's "bigger chat
+    # history"). The row lives in jarvis_limits (both apps' Limits screens draw
+    # it); this gives chat and Atlas Live the same door. Every name keeps
+    # "earlier questions" or "re-read" in it, so "chat history" stays the
+    # switch that decides whether chats are KEPT at all.
+    ChoiceSetting(
+        "chat_history_exchanges",
+        ("earlier questions", "the earlier questions",
+         "earlier questions atlas re-reads", "earlier questions jarvis re-reads",
+         "how many earlier questions atlas re-reads",
+         "how many earlier questions jarvis re-reads",
+         "how much of the chat atlas re-reads", "how much of a chat atlas re-reads",
+         "how much of the chat jarvis re-reads"),
+        "limits", dict(_HISTORY_CHOICES), set_history_exchanges,
+        "how many of a chat's earlier questions, with their answers, go with each "
+        "new one (10, 20, 30, 40 or 60; the oldest still drop out when they do "
+        "not fit the model)",
     ),
 )
 
@@ -5687,6 +5866,10 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     the fixed honest sentence."""
     key = str(getattr(setting, "key", "") or "")
     try:
+        if key == "chat_history_exchanges":
+            import jarvis_limits as JL
+            row = JL.find(HISTORY_LIMIT_KEY)
+            return None if row is None else _option_words(setting, int(JL.value_of(row)))
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")

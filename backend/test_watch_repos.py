@@ -671,8 +671,11 @@ def t_the_registered_poll_body_is_callable_with_its_payload():
               isinstance(out, dict) and out.get("checked") == 1
               and "new" in out and "digest" in out, out)
         check("... and it reports that count as the progress NOTE, not a fraction",
-              ctx.progressed == [(None, f"checked {out['checked']} repository "
-                                       f"watch(es), {out['new']} new item(s)")],
+              ctx.progressed[-1] == (None, f"checked {out['checked']} repository "
+                                          f"watch(es), {out['new']} new item(s)"),
+              ctx.progressed)
+        check("... after saying what it is on before it starts (2026-12-15)",
+              ctx.progressed[0] == (None, "reading your watched repositories"),
               ctx.progressed)
         check("... so the rows the job writes are the decisions log",
               W.repo_watches()[0]["last_polled"] is not None, W.repo_watches())
