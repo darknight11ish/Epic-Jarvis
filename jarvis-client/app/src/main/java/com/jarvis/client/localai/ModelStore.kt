@@ -5,7 +5,8 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * The models on this phone: one folder, `.gguf` files only, and no other door.
+ * The models on this phone: one folder, `.gguf` files (and, since 2026-12-19,
+ * `.litertlm` files for Google's engine) only, and no other door.
  *
  * ## Where the files live
  *
@@ -79,7 +80,7 @@ class ModelStore(
         val files = root.listFiles() ?: return emptyList()
         return files
             .asSequence()
-            .filter { it.isFile && it.name.endsWith(EXTENSION, ignoreCase = true) }
+            .filter { it.isFile && isModelFile(it.name) }
             .sortedBy { it.name.lowercase() }
             .map { stored(it) }
             .toList()
@@ -183,7 +184,13 @@ class ModelStore(
     }
 
     private fun stored(file: File): StoredModel {
-        val info = (GgufMetadata.read(file) as? GgufMetadata.Read.Ok)?.info
+        // Only a .gguf file has a header this app reads; a .litertlm file
+        // (Google's engine, 2026-12-19) is judged by its size alone.
+        val info = if (file.name.endsWith(EXTENSION, ignoreCase = true)) {
+            (GgufMetadata.read(file) as? GgufMetadata.Read.Ok)?.info
+        } else {
+            null
+        }
         return StoredModel(
             name = file.name,
             file = file,
@@ -194,8 +201,15 @@ class ModelStore(
 
     companion object {
 
-        /** The extension a model must have. Case-insensitive. */
+        /** The extension a llama.cpp model must have. Case-insensitive. */
         const val EXTENSION = ".gguf"
+
+        /** The extension of a model for Google's LiteRT-LM engine (2026-12-19). Case-insensitive. */
+        const val LITERT_EXTENSION = ".litertlm"
+
+        /** Whether [name] ends in one of the two model extensions. */
+        fun isModelFile(name: String): Boolean =
+            name.endsWith(EXTENSION, ignoreCase = true) || name.endsWith(LITERT_EXTENSION, ignoreCase = true)
 
         /** The folder's name inside the app's own external files directory. */
         const val FOLDER = "models"
@@ -210,8 +224,8 @@ class ModelStore(
 
         /**
          * The safe file name for a picked document: its last path component,
-         * ending in `.gguf`. Null means "refuse" - a name with a separator, a
-         * control character, a Windows-reserved character, no `.gguf` ending
+         * ending in `.gguf` or `.litertlm`. Null means "refuse" - a name with a separator, a
+         * control character, a Windows-reserved character, no model ending
          * or an absurd length is not a model this screen will write.
          */
         fun modelName(raw: String): String? {
@@ -220,7 +234,7 @@ class ModelStore(
             val last = trimmed.substringAfterLast('/').substringAfterLast('\\')
             if (last.isEmpty() || last.length > MAX_NAME_LENGTH) return null
             if (last == "." || last == "..") return null
-            if (!last.endsWith(EXTENSION, ignoreCase = true)) return null
+            if (!isModelFile(last)) return null
             val reserved = "\\/:*?\"<>|"
             if (last.any { it.code < 32 || it in reserved }) return null
             return last
@@ -237,7 +251,7 @@ class ModelStore(
                 "little free on purpose. Nothing was kept."
 
         const val NOT_A_MODEL_WORDS =
-            "That file is not a .gguf model. Pick a model file whose name ends in .gguf."
+            "That file is not a model Atlas can run. Pick a model file whose name ends in .gguf or .litertlm."
 
         const val NO_FOLDER_WORDS =
             "Atlas could not make a models folder on this phone. Nothing was copied."

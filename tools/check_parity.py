@@ -220,6 +220,11 @@ CLASSIFICATION = {
     # PC-only. The desktop half is the `hud_cloud_escalate` command, which raises
     # the one change_own_config card; the phone reads `cloud.escalate` from
     # /api/presets and never writes it.
+    # Cloud help by kind (2026-12-19, backend/jarvis_cloud_kinds.py): the
+    # per-kind list is PC-only like the standing switch above; the session yes
+    # on a cloud offer is on both apps.
+    "/api/cloud/kinds": ("deliberate", "Cloud help by kind is set on the PC only, like the standing cloud-escalation switch: making a kind reach the cloud more is a loosening that needs the PC's one change_own_config card, answered on the PC it belongs to. The desktop's HUD Presets menu draws and changes it (hud_cloud_kinds, hud_cloud_kind); the phone has no cloud settings to put it beside (ARCHITECTURE section 8, JARVIS-API 'Cloud help by kind')."),
+    "/api/cloud/session-yes": ("ported", "The owner's yes for this session on a cloud offer: the HUD and the quickbar (cloud_session_yes) and the phone's answer card (JarvisApi.cloudSessionYes) send the same ONE conversation id and ONE of two kinds."),
     "/api/work/cloud-escalate": ("deliberate", "The standing cloud-escalation switch is PC-only: turning it ON is a loosening that needs the one change_own_config card, answered on the PC it belongs to. The phone reads `cloud.escalate` from /api/presets and never writes it (ARCHITECTURE section 8, JARVIS-API section 145)."),
     # The start-up preset (2026-11-22; on both apps since 2026-12-12). `GET
     # /api/work` carries it read-only as `startup_preset: {preset, why}`, and
@@ -726,6 +731,8 @@ CLASSIFICATION = {
     "/api/history/fork": ("ported", "\"Fork from here\" (the owner's choice of 2026-09-30; docs/JARVIS-API.md section 110, docs/CHAT-TAGS-DESIGN.md \"Fork contract\"): copies the first turns of a kept chat, up to the message the owner picked, into a NEW chat titled \"Fork of ...\" (same tag, outside-text marks copied, never a crisis, support, chatbot or comparison chat). No card; held on a stale link; hidden with the memory lists. Desktop: brain/history.rs (brain_history_fork), brain.js History. Phone: net/ChatLog.kt, HistoryScreen.kt, JarvisRuntime.forkChat."),
     "/api/history/tags/suggest": ("ported", "\"Suggest tags overnight\" (the owner's decision of 2026-09-30; docs/JARVIS-API.md section 104, docs/OVERNIGHT-TAGS-DESIGN.md; jarvis_tag_suggest.py, tag-suggest.patch, chat-history.patch): GET reads {enabled, paused, waiting, last_day}; POST {\"enabled\": bool} turns it on with ONE approval card (chat_tags_suggest_on) or off at once. Each suggestion is its own card (chat_tag_suggest) in the ordinary approvals flow; nothing is filed without a tap. Both apps show the switch row in History -> Tags (desktop: brain/history.rs brain_history_tag_suggest, brain.js, history-tags.js; phone: net/TagSuggest.kt, HistoryTags.kt SuggestTagsRow). The suggestion card shows text_hidden while the private lists are hidden (desktop: stream.rs hide_private_cards; phone: PendingRows.kt). Held on a stale link."),
     "/api/history/mark": ("ported", "\"New section here\" (the owner's decision of 2026-09-30; docs/JARVIS-API.md section 106, docs/OVERNIGHT-TAGS-DESIGN.md section 5; jarvis_chat_log.py, chat-history.patch): a view-only divider above one of the owner's messages in a long chat (10+ turns, up to 20 per chat); the conversation read gains marks, markable and mark_why. No card. Both apps draw the button and the divider (desktop: brain/history.rs brain_history_mark, history-view.js, brain.js; phone: net/ChatMark.kt, HistoryScreen.kt). Held on a stale link."),
+    "/api/history/message-pins": ("ported", "Pinned messages, one list from every chat (the owner's ask of 2026-12-15; docs/JARVIS-API.md section 18.8; jarvis_chat_log.py through the brain door, jarvis_brain_reads.py): newest pin first, at most 200, each with the chat's title, the short copy, when it was said and a match fingerprint; withheld while the private lists are locked. Desktop: the Brain's History tab, \"Pinned messages\" card (brain/history.rs brain_message_pins, brain.js, message-pins.js). Phone: History's Pinned list (net/MessagePins.kt, PinnedScreen.kt), above any pins kept on the phone only."),
+    "/api/history/message-pin": ("ported", "Pin or unpin ONE kept message (section 18.8): by turn number from History, or by the answer's own words from the bar's answer menu / Home's chevron. No card; refuses past 200; a deleted chat's pins go with it. Desktop: brain/history.rs brain_message_pin and hud_message_pin, history-view.js, hud_bootstrap.js. Phone: net/MessagePins.kt, JarvisRuntime.pinMessage, HistoryScreen.kt, HomeScreen.kt's message menu. Held on a stale link."),
     "/api/history/settings": ("ported", "\"Keep chat history on this PC\": ON is one approval card (history_enable), OFF is immediate; and \"Delete conversations older than\" (keep_days). Both apps hold ON and every keep change on a stale link; OFF is never held."),
     "/api/history/archive": ("ported", "Chat archive (the owner's request of 2026-10-29: \"make sure i can archive and delete chats (with a confirm step)\"; docs/JARVIS-API.md section 18.3; jarvis_chat_log.py, chat-history.patch): POST {\"id\": \"<id>\", \"archived\": true|false} -> {\"ok\": true, \"id\", \"archived\"}; reversible, NO approval card, 400 bad body, 404 not_found, 423 locked while the private lists are hidden. The archived list is the same GET /api/history with `archived=1`, ANDed with limit/before/kind/tag, and every row carries `archived`. Desktop: the HUD's own History panel (an always-visible one-click History door, Archive/Unarchive in a row's menu, the Archived chip - all through the ONE hud_history_act command) and the Brain's History tab (#history-archived switch, brain_history_archive). Phone: HistoryScreen.kt, net/ChatLog.kt, net/HistoryView.kt, JarvisRuntime.archiveHistory. Delete still asks its confirm, in both apps."),
     "/api/wiki": ("ported", "The wiki builder's documents and their state (backend/wiki.patch, 2026-09-24). Both apps list them; neither browses files or reads pages - the vault reaches the phone through Syncthing."),
@@ -1057,6 +1064,13 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
+    # NOT an Atlas route (2026-12-19): OpenRouter's own chat address, which
+    # the phone's "free cloud when the PC is off" (cloud/PhoneCloud.kt) calls
+    # directly with the owner's own OpenRouter key, only while the PC can't be
+    # reached and only after the owner's tap. The PC is unreachable at that
+    # moment by definition, so there is nothing for it to serve; the desktop
+    # is the PC and its own cloud routes go through jarvis_chatbot_api.
+    "/api/v1/chat/completions": ("phone-only", "Not an Atlas route: OpenRouter's own chat address, called by the phone's free cloud backup (cloud/PhoneCloud.kt, decisions.d/2026-12-19-phone-free-cloud-backup.md) with the owner's own key, only while the PC can't be reached and only after the owner taps Send once or Yes for this session. The desktop is the PC, so it has no use for it; its cloud help goes through the backend's own presets (jarvis_chatbot_api)."),
     "/api/clip/push": ("phone-only", "The phone's button: sends the phone's clipboard to the PC's holding slot when pressed (docs/JARVIS-API.md section 242). The desktop is the PC and has its own half (POST /api/clip/send), so it never calls this (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_send)."),
     "/api/clip/inbox": ("phone-only", "What the PC is holding for this phone, to show the Copy card (docs/JARVIS-API.md section 242). The desktop is the sender, so it does not read it back (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_receive)."),
     # Battery both ways (2026-12-12; docs/JARVIS-API.md section 241). The phone
@@ -1235,6 +1249,10 @@ PHONE_STATUSES = {"phone-only", "desktop-todo"}
 # When an app starts calling one of these, the check FAILS and says to remove
 # the entry: a backend-only reason that has stopped being true is a lie.
 BACKEND_ONLY = {
+    # Ending a session yes early (2026-12-19): no button yet; a session yes ends
+    # by itself after 120 minutes and when its kind is set to anything but
+    # "offer". The route is for a later "end it now" control and the suites.
+    "/api/cloud/session-end": "Ends every cloud session yes for one conversation at once (JARVIS-API 'Cloud help by kind'). No app has the button yet: a session yes already ends by itself after 120 minutes, and at once when its kind is set to anything but Offer. Kept for that later control and backend/test_cloud_kinds.py.",
     # The older uncarded delete (2026-12-08): the desktop moved to the carded
     # /api/conversations/clear, so no app calls this any more. The route stays
     # for old clients and the backend's own tests (backend/test_chat_log.py).

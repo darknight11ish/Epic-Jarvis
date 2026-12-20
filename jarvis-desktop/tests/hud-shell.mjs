@@ -485,7 +485,10 @@ await check("layouts have no move path (no export, clipboard, file, blob or obje
     "hud-presets.js calls a bare fetch outside the two windows' roads");
   const routes = new Set([...presetsSrc.matchAll(/apiUrlFor\(win, "([^"]+)"\)/g)].map((m) => m[1]));
   assert.deepEqual([...routes].sort(),
-    ["/api/manner", "/api/presets", "/api/work/apply", "/api/work/cloud-escalate"],
+    // 2026-12-19: the Cloud section's per-kind list (the owner's pick 1A) reads
+    // and sets /api/cloud/kinds; a looser kind still raises the PC's card.
+    ["/api/cloud/kinds", "/api/manner", "/api/presets", "/api/work/apply",
+      "/api/work/cloud-escalate"],
     `the Presets menu reaches an unexpected route: ${JSON.stringify([...routes])}`);
 });
 
