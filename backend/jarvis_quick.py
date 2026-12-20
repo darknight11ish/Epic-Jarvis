@@ -1250,6 +1250,21 @@ def _cal_said(ev: dict, now: float) -> str:
     return words
 
 
+def _cal_clash_words(out: dict, now: float) -> str:
+    """" Heads up: it overlaps Team sync, today at 15:00 to 16:00." from the
+    calendar's own clash list on an add or move answer; "" when none. The
+    event is still saved - the owner may well mean both."""
+    items = [c for c in (out.get("clashes") or []) if isinstance(c, dict)]
+    if not items:
+        return ""
+    named = [_cal_said(dict(c, all_day=False), now) for c in items]
+    more = int(out.get("clashes_more") or 0)
+    if more:
+        named.append(f"{more} more")
+    joined = named[0] if len(named) == 1 else f"{'; '.join(named[:-1])} and {named[-1]}"
+    return f" Heads up: it overlaps {joined}."
+
+
 def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     f = intent.f
@@ -1307,6 +1322,7 @@ def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional
     if remind:
         import jarvis_schedule as S
         words += f" I'll remind you {S.length_words(int(remind) * 60)} before."
+    words += _cal_clash_words(out, now)
     return Result(words, n)
 
 
@@ -1473,6 +1489,7 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
     words = f"Moved on your Atlas calendar: {_cal_said(out.get('event') or ev, now)}."
     if str(ev.get("recurrence") or "none") != "none":
         words += " The whole series moved with it."
+    words += _cal_clash_words(out, now)
     return Result(words, n)
 
 
@@ -4079,6 +4096,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # that a standing rule".
         if (got.name == "manner_from_now_on" and got.f.get("manner") is None
                 and not got.f.get("brevity")):
+            # A preference that is really a SETTING (2026-12-16, the owner's
+            # "tell Atlas my preference ... and it remembers"): "from now on,
+            # set the undo window to a week" changes that setting, with its
+            # card, instead of becoming a rule the model cannot carry out.
+            pref = _preference_as_setting(s)
+            if pref is not None:
+                return pref
             words = _standing_rule_words(text)
             if words:
                 return Intent("standing_rules", {"words": text, "add": words})
@@ -10364,6 +10388,120 @@ def _settings_follow_up(s, said):
         return Intent("settings_tool", {"tool": key, "on": want})
     return Intent("settings_not_by_asking", {"dom_id": key, "mixed": False})
 
+#: The value half of a follow-up (2026-12-15, the owner's "if I say 'I'd like to
+#: change the limit on this rule' can it give me a card with that change?"):
+#: "make that 48 hours", "set it to 5", "change that to 30 minutes", "change the
+#: limit on this to 5", "put it at 11 pm". Answered ONLY when the previous answer
+#: named exactly one number or choice setting (`_named_value_setting_in`), and
+#: only when the value is one that setting's own sentence takes, so "make it
+#: shorter" about an essay still reaches the model.
+_FOLLOW_UP_VALUE = re.compile(
+    r"(?:i'?d\s+like\s+to\s+|can\s+you\s+|please\s+)?"
+    r"(?:set|change|make|put|move|switch)\s+"
+    r"(?:the\s+(?:limit|number|value|setting|time)\s+(?:on|of|for)\s+)?"
+    r"(?:that|this|it)(?:\s+one)?(?:\s+(?:setting|limit|rule|number))?\s+"
+    r"(?:to\s+|at\s+|into\s+)?(?P<value>[^?!]+?)(?:\s+(?:please|instead))?[.?!]*")
+
+
+def _named_value_setting_in(text):
+    """(kind, setting) for the ONE number, choice or on/off setting these
+    words name, or None when they name none or more than one."""
+    words = re.findall(r"[a-z0-9:%]+", str(text or "").lower())
+    if not words:
+        return None
+    try:
+        import jarvis_settings_registry as R
+    except Exception:                       # noqa: BLE001 - no registry, no answer
+        return None
+    titles = {}
+    for n in getattr(R, "NUMBER_SETTINGS", ()):
+        try:
+            titles[" ".join(re.findall(r"[a-z0-9:%]+", n.title().lower()))] = n
+        except Exception:                   # noqa: BLE001
+            continue
+    found = {}
+    for size in range(1, 9):
+        for i in range(0, len(words) - size + 1):
+            phrase = " ".join(words[i:i + size])
+            hit = R.find_number_setting(phrase) or titles.get(phrase)
+            if hit is not None:
+                found[("number", hit.key)] = hit
+            hit = R.find_choice_setting(phrase)
+            if hit is not None:
+                found[("choice", hit.key)] = hit
+    named = _named_setting_in(text)
+    if named is not None and named[0] == "bool":
+        row = next((b for b in R.BOOL_SETTINGS if b.key == named[1]), None)
+        if row is not None:
+            found[("bool", row.key)] = row
+    # A switch row of the Limits table is found twice (as a number row and by
+    # its switch name); it is one setting.
+    keys = {key for _kind, key in found}
+    if len(keys) != 1:
+        return None
+    kind, _key = sorted(found)[0] if len(found) == 1 else next(
+        (k for k in sorted(found) if k[0] == "number"), sorted(found)[0])
+    return kind, found[(kind, _key)]
+
+
+#: The same follow-up with no value yet: "I'd like to change the limit on this
+#: rule", "can I change that?". Answered with that one setting's own explain
+#: sentence (where it is, its value now, the words that change it), which
+#: changes nothing.
+_FOLLOW_UP_NO_VALUE = re.compile(
+    r"(?:i'?d\s+like\s+to\s+|i\s+want\s+to\s+|can\s+(?:i|you|we)\s+|how\s+do\s+i\s+|"
+    r"let'?s\s+)?(?:change|adjust|edit|raise|lower)\s+"
+    r"(?:the\s+(?:limit|number|value|setting|time)\s+(?:on|of|for)\s+)?"
+    r"(?:that|this|it)(?:\s+one)?(?:\s+(?:setting|limit|rule|number))?"
+    r"(?:\s+please)?[.?!]*")
+
+
+def _settings_value_follow_up(s, said):
+    """Intent for "make that 48 hours" after an answer about ONE setting: the
+    SAME intent "set <that setting> to 48 hours" gives, so the same setter, the
+    same card and the same receipt run. None otherwise."""
+    if said and _FOLLOW_UP_NO_VALUE.fullmatch(s):
+        named = _named_value_setting_in(said)
+        if named is not None:
+            try:
+                import jarvis_settings_registry as R
+                found = R.find_explain_setting(named[1].names[0])
+            except Exception:               # noqa: BLE001 - no answer, no guess
+                found = None
+            if found:
+                return Intent("setting_explain", found)
+        return None
+    m = _FOLLOW_UP_VALUE.fullmatch(s)
+    if not m or not said:
+        return None
+    value = m.group("value").strip()
+    if not value or re.fullmatch(r"(?:a\s+)?(?:rule|setting|default)", value):
+        return None
+    named = _named_value_setting_in(said)
+    if named is None:
+        return None
+    kind, setting = named
+    name = setting.names[0] if getattr(setting, "names", ()) else setting.key
+    if kind == "bool" or (kind == "number" and setting.is_switch()):
+        state = value.lower()
+        if state not in ("on", "off"):
+            return None
+        if kind == "bool":
+            return Intent("settings_bool", {"key": setting.key, "on": state == "on"})
+        return Intent("settings_limit", {"key": setting.key, "value": state == "on"})
+    sentence = f"set {name} to {value}"
+    if kind == "number":
+        got = _limit_row_intent(sentence)
+    else:
+        # The whole settings lane, with no `said`, so whichever grammar already
+        # answers "set the answer layout to prose" answers the follow-up too.
+        got = _setting_set_to(sentence) or _settings_adjust(sentence, None)
+    if got is None or not isinstance(getattr(got, "f", None), dict):
+        return None
+    if got.f.get("key") != setting.key:
+        return None
+    return got
+
 #: "set the hand-off to patient", "set how long my chats are kept to 30 days"
 #: (2026-10-22, the owner's universal-controls requirement). ONLY a name from
 #: jarvis_settings_registry.CHOICE_SETTINGS may match: a tail naming anything
@@ -11411,6 +11549,19 @@ def _limit_row_intent(s: str) -> Optional[Intent]:
             break
     if setting is None or not head:
         return None
+    # The rows that are not lengths of time (2026-12-15: every Limits row by
+    # asking) read their own kind of value - a count, a percentage, a clock
+    # time, or a length in the hours or minutes the row is kept in. A value of
+    # the wrong kind falls through, exactly like an unreadable length.
+    words_value = getattr(R, "number_value_from_words", None)
+    if words_value is not None:
+        handled, value = words_value(setting, said)
+        if handled:
+            if value is None:
+                return None
+            if isinstance(value, float) and value.is_integer():
+                value = int(value)
+            return Intent("settings_limit", {"key": setting.key, "value": value})
     if setting.is_switch():
         if said not in ("on", "off"):
             return None
@@ -11640,6 +11791,15 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
             # and PC-only check a tap in Settings uses - and "turn off the
             # kitchen light" still falls through, because no switch's whole
             # name is in those words.
+            #
+            # AN EXACT LIMITS-ROW NAME WINS OVER A TOLERANT SWITCH MATCH
+            # (2026-12-15). "Keep Atlas quiet during my hours" is the standby
+            # row's own title, and the tolerant matcher read quiet hours (a
+            # different switch) inside those words. The exact name is what the
+            # owner said, so it is checked first.
+            exact_row = R.find_number_setting(name)
+            if exact_row is not None and exact_row.is_switch():
+                return Intent("settings_limit", {"key": exact_row.key, "value": on})
             setting = R.find_bool_setting_words(name)
         if setting is not None:
             return Intent("settings_bool", {"key": setting.key, "on": on})
@@ -11732,6 +11892,10 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # a page-only row comes back as `settings_not_by_asking`, naming the row
     # instead of claiming the name is unknown.
     got = _settings_follow_up(s, said)
+    if got is not None:
+        return got
+    # The value half (2026-12-15): "make that 48 hours", "set it to 5".
+    got = _settings_value_follow_up(s, said)
     if got is not None:
         return got
     # THE OWNER'S NATURAL ON/OFF SENTENCE FOR ANY SWITCHABLE TOOL (2026-11-29,
@@ -22226,6 +22390,60 @@ def _standing_rule_words(text: str) -> str:
         return RULES.from_now_on_words(text)
     except Exception:                       # noqa: BLE001 - absent: the old refusal stands
         return ""
+
+
+#: What a preference that names a setting may become: the settings lane's own
+#: change intents. Anything else (an unknown name, a help answer) leaves the
+#: sentence to the standing rules, exactly as before.
+_PREFERENCE_SETTING_INTENTS = frozenset({
+    "settings_bool", "settings_choice", "settings_limit", "settings_tool",
+    "settings_not_by_asking", "settings_choice_bad", "settings_limit_bad",
+})
+_FROM_NOW_ON_TAIL = re.compile(r"^.*?\bfrom\s+now\s+on\b[,:]?\s*(?:please\s+)?(?P<w>.+?)[.!]*$")
+_KEEP_AT = re.compile(r"^(?:always\s+)?(?:keep|leave|have|put)\s+(?P<name>.+?)\s+(?:at|on)\s+(?P<value>.+)$")
+_SETTING_VERB = re.compile(r"^(?:always\s+)?(?:set|keep|leave|have|put|change|make|raise|lower)\b")
+
+
+def _preference_as_setting(s: str) -> Optional[Intent]:
+    """The settings intent for "from now on, <a change to one setting>", or the
+    explain answer for that one setting when the change can't be read; None
+    when the tail names no setting, so it stays a standing rule."""
+    m = _FROM_NOW_ON_TAIL.match(s)
+    if not m:
+        return None
+    tail = m.group("w").strip(" ,")
+    if not tail:
+        return None
+    tries = [tail]
+    sw = re.match(r"^(?:always\s+)?(?:keep|leave|have)\s+(?P<name>.+?)\s+(?P<state>on|off)$", tail)
+    if sw:
+        tries.append(f"turn {sw.group('state')} {sw.group('name')}")
+    k = _KEEP_AT.match(tail)
+    if k:
+        # Every "at"/"on" split, so "keep jobs at once at 3" finds "jobs at once".
+        body = tail[k.start("name"):]
+        for sep in re.finditer(r"\s+(?:at|on)\s+", body):
+            name, value = body[:sep.start()], body[sep.end():]
+            if name and value:
+                tries.append(f"set {name} to {value}")
+    for words in tries:
+        try:
+            got = _settings_adjust(words, None)
+        except Exception:                   # noqa: BLE001 - no answer, no guess
+            got = None
+        if got is not None and got.name in _PREFERENCE_SETTING_INTENTS:
+            return got
+    if not _SETTING_VERB.match(tail):
+        return None
+    named = _named_value_setting_in(tail)
+    if named is None or named[0] == "bool":
+        return None
+    try:
+        import jarvis_settings_registry as R
+        found = R.find_explain_setting(named[1].names[0])
+    except Exception:                       # noqa: BLE001
+        found = None
+    return Intent("setting_explain", found) if found else None
 
 
 def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
@@ -44037,6 +44255,13 @@ def _run_settings_bool(f: dict, peer, local, live: bool = False,
     # receipt (the Anti-Slop filter does) must not end up with two. The id that
     # row really has comes back on `out.receipt_id` and is what the chat's undo
     # points at - never this reading (2026-11-03 review, BUG 2).
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["on"])
+    if held:
+        return Result(held, "settings_bool")
     since = _newest_receipt_id()
     out = setting.set(f["on"], peer=peer, local=local)
     if getattr(out, "ok", False) and not getattr(out, "waiting", False):
@@ -44061,6 +44286,13 @@ def _run_settings_choice(f: dict, peer, local, live: bool = False,
     if setting is None:
         return Result(SETTINGS_MISSING, "settings_choice")
     before = _setting_before(setting, f)
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["value"])
+    if held:
+        return Result(held, "settings_choice")
     since = _newest_receipt_id()
     out = setting.set(f["value"], peer=peer, local=local)
     if getattr(out, "ok", False) and not getattr(out, "waiting", False):
@@ -45508,6 +45740,13 @@ def _run_settings_limit(f: dict, peer, local,
         before = R.limit_setter_value(setting, JL.value_of(row))
     except Exception:                       # noqa: BLE001 - no receipt without it
         before = None
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, value)
+    if held:
+        return Result(held, "settings_limit")
     since = _newest_receipt_id()
     try:
         out = setting.set(value, peer=peer, local=local)
