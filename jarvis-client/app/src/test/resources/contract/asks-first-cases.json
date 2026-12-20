@@ -879,7 +879,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -4150,7 +4150,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -7417,7 +7417,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -10695,7 +10695,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -13975,7 +13975,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -17252,7 +17252,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -20522,7 +20522,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -23797,7 +23797,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -27083,7 +27083,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -30359,7 +30359,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -33641,7 +33641,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
@@ -36918,7 +36918,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Turn on a way of paying, or raise the purchase cap",
+       "title": "Allow a way to pay, or raise the cap",
        "windows_hello": false
       },
       {
