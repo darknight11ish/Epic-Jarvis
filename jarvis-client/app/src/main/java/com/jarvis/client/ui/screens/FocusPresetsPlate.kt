@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.net.FocusPresets
+import com.jarvis.client.net.StartupPreset
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Kicker
 import com.jarvis.client.ui.parts.Plate
@@ -193,6 +194,59 @@ internal fun FocusPresetsSection(canAct: Boolean) {
             FocusPresets.cloudLine(cloud),
             style = MaterialTheme.typography.labelSmall,
             color = chrome.textMid,
+        )
+    }
+    view.startup?.let { saved -> StartupPresetRows(view, saved, canAct) }
+}
+
+/**
+ * The start-up preset (2026-12-12): the PC's "Now:" line and one button per
+ * preset the PC could load, plus one that clears the setting. Setting one
+ * raises the PC's card and waits on it (held while the link is catching up);
+ * clearing is done at once. Every name comes from the PC's own list.
+ */
+@Composable
+private fun StartupPresetRows(view: FocusPresets.View, saved: StartupPreset.Saved, canAct: Boolean) {
+    val chrome = LocalChrome.current
+    // The press and its sentence live in the runtime, so a trip to another
+    // screen while the PC's card waits does not lose them.
+    val busy by JarvisRuntime.startupPresetBusy.collectAsState()
+    val notice by JarvisRuntime.startupPresetNotice.collectAsState()
+    fun press(id: String?) = JarvisRuntime.setStartupPresetNow(id)
+    Gap(12)
+    Kicker(StartupPreset.TITLE, Modifier.semantics { heading() })
+    Gap(4)
+    Text(
+        StartupPreset.nowLine(saved) { id -> view.preset(id)?.title },
+        style = MaterialTheme.typography.bodySmall,
+        color = chrome.textHi,
+    )
+    if (saved.why.isNotEmpty()) {
+        Gap(2)
+        Text(saved.why, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
+    }
+    Gap(4)
+    Text(StartupPreset.HOW, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    for (preset in view.presets) {
+        if (preset.pending || preset.id == saved.preset) continue
+        Gap(4)
+        Quiet(
+            StartupPreset.useLabel(preset.title),
+            color = chrome.textMid,
+            enabled = canAct && !busy,
+        ) { press(preset.id) }
+    }
+    if (saved.preset.isNotEmpty()) {
+        Gap(4)
+        Quiet(StartupPreset.CLEAR, color = chrome.textMid, enabled = !busy) { press(null) }
+    }
+    notice?.let {
+        Gap(6)
+        Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textMid,
+            modifier = Modifier.liveStatus(),
         )
     }
 }

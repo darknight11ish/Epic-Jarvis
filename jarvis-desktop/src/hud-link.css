@@ -343,14 +343,16 @@
  * a hidden card was still a full-width grid item with no height - the thing
  * that had pushed the auto-placed card into column 2 in the first place.
  *
- * The numbering, non-edit (9 rows):
+ * The numbering, non-edit (10 rows, since 2026-12-18 includes the Working now
+ * strip at row 7; it is hidden at rest, so that row is 0 px tall and the
+ * resting Studio layout is the same one Wave 10 measured):
  *   1 stage-bar | 2 stage-menu | 3 main-screen strip | 4 secret-handoff |
  *   5 connect-account | 6 the editor's Stage-top region (which OWNS the
- *   approvals queue and the stage-top cards) | 7 banner | 8 model-warn |
- *   9 conversation + face
+ *   approvals queue and the stage-top cards) | 7 Working now | 8 banner |
+ *   9 model-warn | 10 conversation + face
  */
 html[data-hud-shell="split-stage"] #stage{
-  grid-template-rows:auto auto auto auto auto auto auto auto minmax(0, 1fr);
+  grid-template-rows:auto auto auto auto auto auto auto auto auto minmax(0, 1fr);
 }
 /* The main-screen strip is a direct child too, and it was auto-placed as well;
    on the Galaxy tab it is hidden (the page's own rule), but on the other tabs
@@ -382,11 +384,21 @@ html[data-hud-shell="split-stage"] #stage > #approvals,
 html[data-hud-shell="split-stage"] #stage > #initiative{
   grid-column:1 / -1; grid-row:6; margin:10px 16px 0;
 }
-/* The cards that were already placed by number move down by the two rows. */
-html[data-hud-shell="split-stage"] #stage > #banner{grid-row:7;}
-html[data-hud-shell="split-stage"] #stage > #model-warn{grid-row:8;}
+/* The "Working now" strip (2026-12-18) is a direct child too, and it is the
+   same shape of problem as the host cards above: auto-placed, it would land
+   in the first free cell - the face column. It gets a deliberate full-width
+   row between the stage-top row and the banner. It is hidden at rest and in
+   Edit HUD (the page's own `#work-now[hidden]` / `body[data-hud-edit="on"]`
+   rules, plus `#stage > [hidden]` below), so its row is 0 px tall and claims
+   nothing until there is real work to show. */
+html[data-hud-shell="split-stage"] #stage > #work-now{
+  grid-column:1 / -1; grid-row:7; justify-self:center;
+}
+/* The cards below the stage-top row move down to leave row 7 for it. */
+html[data-hud-shell="split-stage"] #stage > #banner{grid-row:8;}
+html[data-hud-shell="split-stage"] #stage > #model-warn{grid-row:9;}
 html[data-hud-shell="split-stage"] #stage > #talk,
-html[data-hud-shell="split-stage"] #stage > #brain{grid-row:9;}
+html[data-hud-shell="split-stage"] #stage > #brain{grid-row:10;}
 /* A hidden stage card must not claim a grid cell. Scoped to the grid shell on
    purpose: every other shell still lays the stage out as a flex column, where
    the page's own display rules have never pushed anything around. */
@@ -405,7 +417,9 @@ html[data-hud-shell="split-stage"] #stage > [hidden]{display:none !important;}
  *   9 model-warn | 10 conversation + face
  * Stage-top stays row 3, so the editor's region and the raised cards never
  * collide. (Approvals/initiative are moved INTO that region, so they take no
- * #stage row of their own here.) */
+ * #stage row of their own here.) #work-now is hidden while editing (the
+ * page's own body[data-hud-edit="on"] rule), so it takes no row here and the
+ * editor's numbering is unchanged. */
 html[data-hud-shell="split-stage"] body[data-hud-edit="on"] #stage{
   grid-template-rows:auto auto auto auto auto auto auto auto auto minmax(0, 1fr);
 }

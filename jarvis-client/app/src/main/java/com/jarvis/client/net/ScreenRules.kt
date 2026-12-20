@@ -23,8 +23,8 @@ import kotlinx.serialization.json.doubleOrNull
  * ([com.jarvis.client.ScreenRulesTest]).
  */
 object ScreenRules {
-    const val TITLE = "Jarvis is watching"
-    const val PAUSED_TITLE = "Jarvis is watching - paused"
+    const val TITLE = "Atlas is watching"
+    const val PAUSED_TITLE = "Atlas is watching - paused"
     const val ENDED_TITLE = "Watching ended"
     const val STOP = "Stop watching"
     const val MORE = "20 more minutes"

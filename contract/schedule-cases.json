@@ -617,6 +617,26 @@
         "fired": []
       }
     },
+    "ai_job": {
+      "listed": true,
+      "tag": "AI job",
+      "snoozable": false,
+      "kind_module": "jarvis_ai_jobs",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
+    },
     "review": {
       "listed": true,
       "tag": "card review",

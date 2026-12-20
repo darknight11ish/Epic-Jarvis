@@ -39,8 +39,10 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         jarvis_file_guardian.diff_versions() already works out. They READ the
         store only - no restore, no write, no file contents and no blob bytes
         beyond the diff itself, which the module already bounds to
-        MAX_DIFF_BYTES. A request from another device is refused BEFORE
-        anything is read. Since 2026-10-20 (Q1) these two routes also accept
+        MAX_DIFF_BYTES. Since 2026-12-12 the owner's paired phone may read
+        them too (the owner's ruling: file history on the phone, replacing
+        the 2026-10-18 this-PC-only rule); the token and origin checks still
+        come first. Since 2026-10-20 (Q1) these two routes also accept
         `?app_locked=1` / `?hide_memory_lists=1`: when either is set - or the
         trusted live state says locked - the answer is the honest withheld
         marker with an empty page/diff, and the journal or the difference is
@@ -57,8 +59,9 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         restore), refuses a link, a path outside the allowed folders or a
         version no longer in the store, and changes nothing when the card is
         denied, times out or cannot be raised. It is POST-only (there is no
-        GET form) and a request from another device is refused BEFORE the
-        request body is read.
+        GET form). Since 2026-12-12 the paired phone may ask too: the same
+        card is raised either way, and nothing is put back until a person
+        answers it.
 
     GET /api/people/dossier?name=<the owner's own word for them>
         (2026-10-18, LM-4; JARVIS-API section 143) "Who is this, before I meet
@@ -158,10 +161,17 @@ PEOPLE_DOSSIER_PATH = "/api/people/dossier"
 #: carries them (and says so when there are none) rather than letting a screen
 #: invent a list. See `_recent_changes_answer`.
 RECENT_CHANGES_PATH = "/api/recent-changes"
+#: Pinned messages (2026-12-15; JARVIS-API section 18.8): the list of every
+#: pinned message, and the one write that pins or unpins one. Both live in
+#: jarvis_chat_log.py; they are answered through this module's door because it
+#: already wraps the server without a patch, the way the search above is -
+#: chat-history.patch's own route list is left exactly as it is.
+MESSAGE_PINS_PATH = "/api/history/message-pins"
+MESSAGE_PIN_PATH = "/api/history/message-pin"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
-         RECENT_CHANGES_PATH)
+         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH)
 
 UPDATE = ("This PC's Jarvis is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
@@ -199,12 +209,9 @@ MAX_BODY_BYTES = 16 * 1024
 
 #: The two POSTs this module answers: the Today board's said-I'd-do switch
 #: (GTD-2; no PC-only rule) and the guardian's one WRITE route (a restore,
-#: this PC only, behind the EXISTING undo_action card).
-POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH)
-
-NOT_THIS_PC = ("The file guardian's history is on this PC, so a request from another "
-               "device is refused before anything is read.")
-
+#: behind the EXISTING undo_action card; from the phone too since 2026-12-12).
+#: The message pin route (MESSAGE_PIN_PATH) joined 2026-12-12.
+POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH, MESSAGE_PIN_PATH)
 
 def _from_this_pc(peer, local) -> bool:
     """Is this request from this PC? Fails CLOSED: no helper, no answer.
@@ -469,6 +476,31 @@ def _restore_answer(body, restore, *, gate=None) -> tuple:
     return 200, dict(answer)
 
 
+def _chat_log_route(how: str, path: str, arg) -> tuple:
+    """Pinned messages (section 18.8): hand the request to jarvis_chat_log,
+    which owns the store and every rule about it. A PC whose
+    jarvis_chat_log.py predates pins answers 501 with the update sentence;
+    one without chat history at all answers 503, like the other History
+    routes."""
+    try:
+        import jarvis_chat_log
+    except Exception:
+        return 503, {"ok": False,
+                     "error": "Chat history is not installed on this PC, so no "
+                              "message can be pinned.",
+                     "message": "Chat history is not installed on this PC, so no "
+                                "message can be pinned."}
+    if getattr(jarvis_chat_log, "MESSAGE_PIN_PATH", None) != MESSAGE_PIN_PATH:
+        return 501, {"ok": False, "error": "update", "message": UPDATE}
+    try:
+        if how == "get":
+            return jarvis_chat_log.handle_get(path, arg)
+        return jarvis_chat_log.handle_post(path, arg)
+    except Exception as exc:
+        return 500, {"ok": False, "error": type(exc).__name__,
+                     "message": "The pinned messages could not be read or changed."}
+
+
 def handle_post(path: str, body, *, peer=None, local=None, gate=None) -> tuple:
     """(http status, reply) for one of POST_PATHS. Never raises.
 
@@ -489,10 +521,10 @@ def handle_post(path: str, body, *, peer=None, local=None, gate=None) -> tuple:
             return handler(body)
         except Exception as exc:
             return 500, {"ok": False, "error": type(exc).__name__}
+    if path == MESSAGE_PIN_PATH:
+        return _chat_log_route("post", path, body)
     if path != GUARDIAN_RESTORE_PATH:
         return 404, {"error": "no such route"}
-    if not _from_this_pc(peer, local):
-        return 403, _restore_refusal("not_this_pc", NOT_THIS_PC)
     try:
         import jarvis_file_guardian as engine
     except Exception:
@@ -562,8 +594,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     """(http status, reply) for one of PATHS. Never raises.
 
     `peer` and `local` are the request's own socket addresses, handed in by
-    `install()`; the guardian history and the selection read use them to
-    refuse another device BEFORE they read anything. A direct in-process call
+    `install()`; the dossier and the selection read use them to refuse
+    another device BEFORE they read anything. A direct in-process call
     omits them (there is no network request to place), and
     `jarvis_owner_check.from_this_pc` answers for a request with no peer the
     way it always has.
@@ -612,8 +644,7 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
                 "was returned.")
         return 200, dict(answer)          # the module's own answer, unchanged
     if path in (GUARDIAN_SNAPSHOTS_PATH, GUARDIAN_DIFF_PATH):
-        if not _from_this_pc(peer, local):
-            return 403, _guardian_refusal("not_this_pc", NOT_THIS_PC, path)
+        # The owner's paired phone may read the history too (2026-12-12).
         try:
             import jarvis_file_guardian as engine
         except Exception:
@@ -650,6 +681,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
         except Exception:
             return 500, _selection_refusal(
                 "unreadable", "The highlighted text could not be read, so nothing was returned.")
+    if path == MESSAGE_PINS_PATH:
+        return _chat_log_route("get", path, query)
     if path == SEARCH_PATH:
         try:
             import jarvis_chat_log
@@ -821,32 +854,30 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         if not _allowed(self):
             return None
         peer, local = _peer_local(self)
-        # The restore is THIS PC's only, refused BEFORE its body is read:
-        # another device is refused having sent at most its headers. The Today
-        # board asks no such question (GTD-2).
-        if route == GUARDIAN_RESTORE_PATH and not _from_this_pc(peer, local):
-            return self._send(403, _restore_refusal("not_this_pc", NOT_THIS_PC))
+        # Neither POST is this PC's only: the Today board never was (GTD-2),
+        # and the restore may be asked from the paired phone since 2026-12-12
+        # - it still raises the undo_action card and waits for a person.
         if read_body is None:
-            if route == COCKPIT_PATH:
+            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
                 return self._send(501, {"ok": False, "error": UPDATE})
             return self._send(501, _restore_refusal("update", UPDATE))
         try:
             raw = read_body(self) or b"{}"
             if len(raw) > MAX_BODY_BYTES:
-                if route == COCKPIT_PATH:
+                if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
                     return self._send(413, {"ok": False, "error": "too big"})
                 return self._send(413, _restore_refusal(
                     "too_large", "That request is too big; send one small JSON object."))
             body = json.loads(raw)
         except Exception as exc:
-            if route == COCKPIT_PATH:
+            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
                 return self._send(400, {"ok": False, "error": type(exc).__name__})
             return self._send(400, _restore_refusal(
                 "bad_request", "Send a JSON object with path and sha_before."))
         try:
             code, out = handle_post(route, body, peer=peer, local=local)
         except Exception as exc:
-            if route == COCKPIT_PATH:
+            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
                 code, out = 500, {"ok": False, "error": type(exc).__name__}
             else:
                 code, out = 500, _restore_refusal(

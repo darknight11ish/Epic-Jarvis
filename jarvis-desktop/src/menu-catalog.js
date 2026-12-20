@@ -1312,7 +1312,8 @@ export const MENUS = [
     "title": "Searchable recordings and videos",
     "about": "Keep readable words from the recordings and videos in your listed folders, so you can search them - until you delete them.",
     "apps": [
-      "desktop"
+      "desktop",
+      "phone"
     ],
     "area": "settings",
     "view": "",

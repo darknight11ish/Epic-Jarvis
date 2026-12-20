@@ -24,7 +24,7 @@ class MemoryProfileTest {
     @Test
     fun theWordsAreBothAppsWordForWord() {
         assertEquals("Always keep in mind", MemoryProfile.TITLE)
-        assertEquals("Jarvis reads these with every question, word for word. Keep it short.", MemoryProfile.UNDER)
+        assertEquals("Atlas reads these with every question, word for word. Keep it short.", MemoryProfile.UNDER)
         assertEquals("Pin", MemoryProfile.PIN)
         assertEquals("Unpin", MemoryProfile.UNPIN)
         assertEquals("19 of 1,200 characters used", MemoryProfile.usedLine(19, 1200))

@@ -32,7 +32,7 @@ THE SIX THINGS IT PINS
      an absolute URL, a `#` fragment) is refused at the transport boundary BEFORE
      `fetch` is called - so a model cannot choose a host, and the token cannot be
      sent anywhere else.
-  3. BOUNDED ANSWERS. A 5 MB body, a `pulls/{n}/files` list over the read cap, a
+3. BOUNDED ANSWERS. A body over the raw-read cap, a `pulls/{n}/files` list over the read cap, a
      truncated answer and a binary blob each come out either bounded, with one
      line naming what was left out, or as an explicit error. NO case may come out
      as a silent empty list ("there are no open pull requests", "Changed files
@@ -673,14 +673,14 @@ def t_a_redirect_is_refused_and_named():
 # --------------------------------------------------------------------------
 
 
-def _fake_5mb_opener():
-    """A transport whose answer is 5 MB, handed out one `read(size)` at a time."""
+def _fake_over_cap_opener():
+    """A transport whose answer is just over `MAX_READ_BYTES`, read in chunks."""
     class _Body:
         status = 200
         headers = {}
 
         def __init__(self):
-            self.left = 5 * 1024 * 1024
+            self.left = GH.MAX_READ_BYTES + 1024 * 1024
 
         def read(self, size=-1):
             take = self.left if size is None or size < 0 else min(size, self.left)
@@ -700,20 +700,20 @@ def _fake_5mb_opener():
     return _Opener()
 
 
-def t_a_five_megabyte_answer_is_cut_with_one_line():
+def t_an_over_cap_answer_is_cut_with_one_line():
     real = GH.urllib.request.build_opener
-    GH.urllib.request.build_opener = lambda *_a, **_k: _fake_5mb_opener()
+    GH.urllib.request.build_opener = lambda *_a, **_k: _fake_over_cap_opener()
     try:
         status, text, _headers = GH._default_fetch_full(
             "GET", GH.GITHUB_API + "/repos/o/r/pulls", headers={})
     finally:
         GH.urllib.request.build_opener = real
-    check("the read layer answers a 5 MB body with the cap and a marker",
-          status == 200 and len(text) <= GH.MAX_BYTES + len(GH.CUT_MARKER) + 8
+    check("the read layer answers a body over its raw cap with the cap and a marker",
+          status == 200 and len(text) <= GH.MAX_READ_BYTES + len(GH.CUT_MARKER) + 8
           and text.endswith(GH.CUT_MARKER), (status, len(text)))
     r = GH.plan_list({"scope": "pulls", "repo": REPO})
     out = _run_request(r, Fake(200, text))
-    check("a 5 MB answer is one plain line naming what was left out",
+    check("an over-cap answer is one plain line naming what was left out",
           out.get("ok") is True
           and "longer than Atlas reads" in str(out.get("text", ""))
           and "no open pull requests" not in str(out.get("text", "")), out)
@@ -1281,7 +1281,7 @@ if __name__ == "__main__":
                    t_every_plan_starts_at_the_one_fixed_address,
                    t_a_request_the_module_did_not_write_is_refused_before_any_fetch,
                    t_a_redirect_is_refused_and_named,
-                   t_a_five_megabyte_answer_is_cut_with_one_line,
+                   t_an_over_cap_answer_is_cut_with_one_line,
                    t_a_cut_files_list_is_not_reported_as_zero_files,
                    t_a_malformed_detail_list_is_never_an_empty_section,
                    t_a_cut_pull_request_answer_is_an_explicit_error,

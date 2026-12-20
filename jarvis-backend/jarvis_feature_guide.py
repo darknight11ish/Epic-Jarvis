@@ -500,6 +500,13 @@ def _read_product_check():
     return M.enabled() is True
 
 
+def _read_pr_worker():
+    """The pull request worker's one switch (2026-12-15, jarvis_pr_worker.py),
+    read from the module itself: `[pr_worker] enabled`, failing to OFF."""
+    import jarvis_pr_worker as M
+    return M.enabled() is True
+
+
 def _read_vault_organizer():
     """The vault organizer's one switch (2026-12-11). Read from the module itself:
     `enabled()` is OFF unless someone said so, so a damaged file can never teach
@@ -513,6 +520,14 @@ def _read_timeline(source):
     the file says true; a damaged file reads as everything off."""
     import jarvis_timeline as M
     return M.switches().get(source) is True
+
+
+def _read_smart(key):
+    """One smart-memory switch (2026-12-13, jarvis_smart_memory.py). Read from
+    the module itself: a damaged file falls back to the switch's own default,
+    never to a guess."""
+    import jarvis_smart_memory as M
+    return M.enabled(key) is True
 
 
 def _read_chat_fullness():
@@ -745,12 +760,18 @@ STATE_READERS = {
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
+    "pr_worker": _read_pr_worker,
     "vault_organizer": _read_vault_organizer,
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
+    "skip_questions": lambda: _read_smart("skip_questions"),
+    "worth_cards": lambda: _read_smart("worth_cards"),
+    "quiet_recall": lambda: _read_smart("quiet_recall"),
+    "fade_unused": lambda: _read_smart("fade_unused"),
+    "merge_repeats": lambda: _read_smart("merge_repeats"),
     "jarvis_calendar": _read_jarvis_calendar,
     "ask_before_every_search": lambda: _read_search("ask_every_time"),
     "web_search": lambda: _read_search("enabled"),
@@ -770,7 +791,11 @@ STATE_READERS = {
     # Wave B, "Personalize Jarvis" (2026-11-03): the reminder that the quiz is
     # still unfinished. Read through the same limits row the card writes.
     "pc_setup_notification": lambda: _read_notify("notif_setup"),
+    # The checks between briefings (2026-12-13): a Limits row, read the same way.
+    "gap_watch": lambda: _read_notify("gap_watch"),
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
+    # The shorter tool list's switch (2026-12-13), read through its limits row.
+    "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
@@ -840,6 +865,10 @@ def _registry():
 #: so the entry cannot quietly remove a row's only control.
 SECTION_MATES_NOT_THIS_FEATURE = {
     "anti-slop": ("humor",),
+    # Smart memory (2026-12-13): its block sits inside the Learning card, so the
+    # section link finds the three learning switches; they are memory-learning's.
+    "smart-memory": ("background_learning", "learn_sensitive_topics",
+                     "learn_paraphrase"),
 }
 
 
@@ -3229,6 +3258,7 @@ NO_COMMAND_REASON = {
     # that switch gets its own row and this reason is deleted (a stale entry
     # FAILS the suite).
     "habit-checkins": ('not-a-setting', 'A habit tick is an action, not a stored setting: there is nothing to switch on or off, and the one job it sets up is stopped from its own Stop control rather than a preference. Its Brain card only ticks, undoes and stops.', 'none-needed'),
+    "trackers": ('not-a-setting', 'A tracker entry is a number you log, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only starts, logs, renames and deletes trackers.', 'none-needed'),
     "mood-log": ('not-a-setting', 'A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only logs and clears a number.', 'none-needed'),
     # Workout coach (2026-12-12, step 1 of 7): the owner's own training style
     # and the coach's settings, saved from a Brain card or a chat sentence.
@@ -3306,6 +3336,10 @@ EXTRA_CONTROLS = {
     # The vault organizer's switch (2026-12-11, settings-by-chat audit): ON is ONE
     # card, OFF is instant; the row names the sentence in its `where`.
     "vault-organizer": ("vault_organizer",),
+    # Smart memory's five switches (2026-12-13): section None in the registry,
+    # drawn as their own block in the Learning card on both apps.
+    "smart-memory": ("skip_questions", "worth_cards", "quiet_recall",
+                     "fade_unused", "merge_repeats"),
 }
 
 #: Features that ARE command-controllable but have NO desktop Settings control
@@ -4016,11 +4050,17 @@ CARD_FREE_SWITCHES = frozenset({
     "humor",          # "At once either way" registry:910-912
     "write_like_me",  # "No card either way" registry:976-979
     "pictures",       # "BOTH directions ... neither asks" registry:736-738
+    # Smart memory (2026-12-13): jarvis_smart_memory.set_switch raises no card
+    # either way; a tidy question still asks before any fact changes.
+    "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "antislop",       # "No card either way - it changes only how an answer is
                       # worded" (the Anti-Slop filter's own setter, 2026-10-28)
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # The checks between briefings (2026-12-13): they read this PC's own to-do
+    # list and add quiet lines to the daily list - no card either way.
+    "gap_watch",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The
@@ -4403,7 +4443,13 @@ SELF_FACTS = {
                    "whether a candidate is MEASURED ON THIS PC or only an "
                    "ESTIMATED FIT (run benchmark to verify), and what model ran "
                    "before from the change journal. A benchmark is started by "
-                   "asking and uses a throwaway model server on a spare port, "
+                   "asking, with chosen suites and sizes if the owner names them "
+                   "(\"run only the coding suite\", \"speed test at 32k with 5 "
+                   "repeats\") or picks them under Benchmark choices in Brain, "
+                   "Model, Measured results, which only fills the chat box; sizes "
+                   "that do not fit this PC are moved and said. The speed test "
+                   "also times long conversations up to a nearly full window. It "
+                   "uses a throwaway model server on a spare port, "
                    "never a live lane's own server directly; it may pause the lane "
                    "it needs and puts the active preset back. No number may be "
                    "invented, and a model is never called better until a benchmark "
@@ -4421,8 +4467,16 @@ SELF_FACTS = {
                      "candidate is never called better until a benchmark measured "
                      "it for that preset. To start one, say \"start a benchmark\" "
                      "(the current model's speed) or \"start the benchmark suites\" "
-                     "(all five), or name one like \"benchmark the coding model\": "
-                     "it uses a throwaway model server on a spare port, never your "
+                     "(all five), or name one like \"benchmark the coding model\". "
+                     "You can choose what runs: \"run only the coding suite\", "
+                     "\"run the speed and tool-calling suites\" or \"speed test at "
+                     "32k with 5 repeats\", and the same choices are under "
+                     "Benchmark choices in Brain, Model, Measured results, which "
+                     "puts the request in the chat box for you to send. The speed "
+                     "test also times long conversations up to a nearly full "
+                     "window, and a size that does not fit this PC is moved and "
+                     "said. A run "
+                     "uses a throwaway model server on a spare port, never your "
                      "live lane's own server directly, may pause the lane it needs "
                      "and puts your active preset back afterwards, refuses while I "
                      "am answering a turn, and only one runs at a time. The results "

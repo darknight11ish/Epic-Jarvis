@@ -1,0 +1,1 @@
+- **The big coding model's switch on the phone:** the phone's "Big model (slow)" plate now has the same on/off switch for the 30B coding model as the desktop. Turning it on still asks first on your PC; turning it off works at once.

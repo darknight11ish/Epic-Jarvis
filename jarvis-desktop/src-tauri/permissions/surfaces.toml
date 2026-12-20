@@ -118,7 +118,7 @@ permissions = [
   # earning a set of its own.
   "allow-amend-approval",
   # App lock and the widget (apps security audit M3): whether the lock is on
-  # (a yes or no), and "Approve in the Jarvis bar", which only opens the bar
+  # (a yes or no), and "Approve in the Atlas bar", which only opens the bar
   # - behind the lock - on the waiting card. Neither decides anything.
   "allow-get-app-lock",
   "allow-open-approval-in-quickbar",
@@ -985,6 +985,11 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Smart memory" (2026-12-13): the five yes/no switches inside the Learning
+  # card, on GET/POST /api/memory/smart. No card either way, and no switch
+  # removes a fact by itself. Settings window only.
+  "allow-get-smart-memory",
+  "allow-set-smart-memory",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
@@ -1244,6 +1249,10 @@ permissions = [
   # (brain.rs brain_model_recommend); a lookup is not held, because a question
   # that fails says so plainly and nothing here acts on the answer.
   "allow-brain-model-recommend",
+  # The benchmark choices box (2026-12-16): the owner's picks become ONE chat
+  # sentence put in the chat box for them to read and send. It sends nothing and
+  # starts nothing; the PC's own chat door checks every size when it is sent.
+  "allow-brain-bench-in-chat",
 ]
 
 # Changing what Jarvis remembers about the owner.
@@ -1370,7 +1379,7 @@ permissions = [
 # uses the same private copy as the bar's own Copy (clipboard_privacy.rs).
 [[set]]
 identifier = "brain-history"
-description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Jarvis bar to continue, and copy an old answer. No bulk delete."
+description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, pin or unpin ONE message and read the one list of pinned messages (no card), fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Jarvis bar to continue, and copy an old answer. No bulk delete."
 permissions = [
   "allow-brain-history-list",
   "allow-brain-history-open",
@@ -1379,6 +1388,8 @@ permissions = [
   "allow-brain-history-tags-edit",
   "allow-brain-history-tag",
   "allow-brain-history-mark",
+  "allow-brain-message-pins",
+  "allow-brain-message-pin",
   "allow-brain-history-tag-suggest",
   "allow-brain-history-fork",
   "allow-brain-history-delete",
@@ -1518,7 +1529,7 @@ permissions = [
 # blanked while the private lists are hidden.
 [[set]]
 identifier = "brain-life-log"
-description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read the habit list, the mood log and the trackers, add, tick, untick or stop a habit, log or clear today's mood, and make one tracker change - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
 permissions = [
   "allow-brain-habits",
   "allow-brain-habit-days",
@@ -1529,6 +1540,8 @@ permissions = [
   "allow-brain-mood",
   "allow-brain-mood-set",
   "allow-brain-mood-clear",
+  "allow-brain-trackers",
+  "allow-brain-trackers-act",
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
@@ -2571,12 +2584,18 @@ permissions = [
 # overwriting. Like every History command here it is refused while the
 # private lists are hidden. No card, nothing loosened, and no file outside
 # Downloads.
+# `hud_message_pin` (2026-12-15, the owner's ask for pinned messages; JARVIS-API
+# section 18.8): the answer menu's Pin message. It takes the chat id, a yes/no
+# and the answer's words - always as an Atlas answer, never a turn number - and
+# sends ONE `POST /api/history/message-pin`. No card (a bookmark undone in one
+# tap), refused while the lists are hidden, held on a stale link.
 [[set]]
 identifier = "hud-history"
-description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
+description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Pin or unpin ONE answer on screen, by its words (no card). Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
 permissions = [
   "allow-hud-history-act",
   "allow-hud-history-export",
+  "allow-hud-message-pin",
 ]
 
 # A reminder's own action (2026-10-27, the owner's request: "a reminder that
@@ -2667,6 +2686,26 @@ identifier = "hud-cloud-escalate"
 description = "Turn the PC's cloud-escalation setting on or off: ONE boolean, `POST /api/work/cloud-escalate`. ON is a loosening and the PC raises its ONE approval card; OFF is instant; held on a stale link. The page stores nothing and reads the setting back from /api/presets."
 permissions = [
   "allow-hud-cloud-escalate",
+]
+
+# Cloud help by kind (2026-12-19, the owner's picks 1A and 2A): the HUD
+# Presets menu's per-kind list, and the "yes for this session" answer on the
+# HUD's cloud card. Three narrow commands, one route each; the PC decides.
+[[set]]
+identifier = "hud-cloud-kinds"
+description = "Read the cloud help settings, change ONE kind at a time (`POST /api/cloud/kinds`: toward more cloud the PC raises its ONE approval card, toward less is instant), and send the owner's \"yes for this session\" on a cloud offer (`POST /api/cloud/session-yes`, hard questions and second tries only, kept 120 minutes on the PC). Both writes are held on a stale link; the page stores nothing."
+permissions = [
+  "allow-hud-cloud-kinds",
+  "allow-hud-cloud-kind",
+  "allow-cloud-session-yes",
+]
+
+# The quickbar's cloud card: the owner's "yes for this session" only.
+[[set]]
+identifier = "cloud-session-yes"
+description = "Send the owner's \"yes for this session\" on a cloud offer: ONE conversation id and ONE of two kinds (hard questions, second tries), `POST /api/cloud/session-yes`. The PC keeps it 120 minutes and every privacy gate still runs on every turn. Held on a stale link."
+permissions = [
+  "allow-cloud-session-yes",
 ]
 
 # The HUD's own Live button (2026-10-27). The owner asked for "a live mode
@@ -2794,6 +2833,20 @@ permissions = [
   "allow-get-progress-box-always",
   "allow-set-progress-box-always",
 ]
+
+# The floating progress box's ONE navigation control (2026-12-18): when the
+# PC's work list names the conversation a turn came from (a phone's chat, for
+# example), the item carries "Open conversation". That calls the SAME
+# `open_conversation_window` the HUD's chat-window buttons already use - it
+# cleans the id again in Rust, focuses a window already showing that chat,
+# and goes through the same App-lock check as every other window opener.
+# Deliberately NOT the whole `hud-nav` set: the progress box gets neither
+# `open_jarvis_area` nor `new_chat_window`, only this one conversation door.
+# Navigation only: no setting, no write, no card and no approval.
+[[set]]
+identifier = "progress-box-open"
+description = "The floating progress box: open ONE conversation window for the conversation the PC says is running. Navigation only - no setting change, no card, no approval, and App lock applies."
+permissions = ["allow-open-conversation-window"]
 
 # Whether the two model servers' windows show (model_windows.rs, 2026-12-14;
 # the owner: "two powershell windows always open when i restart my computer. i

@@ -82,6 +82,44 @@ check("a pasted message keeps its tag; a fresh chat clears the list", () => {
   x.holdFor("stopped"); x.clear();
   assert.deepEqual([x.items.length, x.pause, x.running], [0, "", false]);
 });
+check("Send now moves one message to the front and it goes next, through a hold", () => {
+  const x = q("a", "b", "c");
+  x.holdFor("failed");
+  assert.equal(x.jumpTo(x.items[2].id), true);
+  assert.deepEqual(x.items.map(i => i.text), ["c", "a", "b"]);
+  assert.equal(x.beginRun(), true);
+  assert.equal(x.takeNext().text, "c");
+  // only that one: the list that was held stays held
+  assert.equal(x.pause, "failed");
+  assert.equal(x.takeNext(), null);
+});
+check("the answer Send now cuts off does not hold the picked message", () => {
+  const x = q("a", "b");
+  x.jumpTo(x.items[1].id);
+  x.holdFor("stopped");
+  assert.equal(x.pause, "");
+  assert.equal(x.takeNext().text, "b");
+  assert.equal(x.takeNext().text, "a");   // a list that was not held keeps going
+});
+check("a lost link or a failure still holds after Send now", () => {
+  const x = q("a", "b");
+  x.jumpTo(x.items[1].id);
+  x.holdFor("offline");
+  assert.equal(x.jump, false);
+  assert.equal(x.takeNext(), null);
+  assert.equal(x.items[0].text, "b");
+});
+check("removing the picked message cancels the jump; unknown ids do nothing", () => {
+  const x = q("a", "b");
+  x.holdFor("stopped");
+  x.jumpTo(x.items[1].id);
+  x.remove(x.items[0].id);
+  assert.equal(x.jump, false);
+  assert.equal(x.takeNext(), null);
+  assert.equal(x.jumpTo(999), false);
+  x.clear();
+  assert.equal(x.jump, false);
+});
 check("the limits and words match the phone's file", () => {
   const kt = readFileSync(join(HERE, "..", "..", "jarvis-client", "app", "src", "main", "java", "com", "jarvis", "client", "net", "FollowUpQueue.kt"), "utf8");
   assert.ok(kt.includes(`MAX_ITEMS = ${FQ_MAX_ITEMS}`));
@@ -89,9 +127,10 @@ check("the limits and words match the phone's file", () => {
   assert.ok(kt.includes(FQ_WORDS.full));
   assert.ok(kt.includes(FQ_WORDS.tooLong));
   assert.ok(kt.includes(FQ_WORDS.paused.offline));
+  assert.ok(kt.includes(FQ_WORDS.sendingNow));
 });
 check("the page wires Stop, the list, and the drain", () => {
-  for (const needle of ['id="stop"', 'id="followups"', "async function fqDrain", "async function sendOrQueue", 'SEND_RESULT = "ok"',
+  for (const needle of ['id="stop"', 'id="followups"', "async function fqDrain", "async function sendOrQueue", 'SEND_RESULT = "ok"', "function fqSendNow(", '"Send now"',
     '$("stop").addEventListener("click", stopAnswer)', "if(text && (SEND_INFLIGHT || FQ.running)"]) {
     assert.ok(html.includes(needle), `page lacks: ${needle}`);
   }

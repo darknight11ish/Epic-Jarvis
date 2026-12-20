@@ -53,5 +53,27 @@ src = Path(AG.__file__).read_text(encoding="utf-8")
 check("the agent loop uses it only when no real call came back",
       "if not calls and not final and offer[\"schemas\"]:" in src and "text_tool_calls(" in src)
 
+# 2026-12-15: the same call written as JSON (the owner's Dec 14 chat).
+js = ('I will prepare it now.\n```json\n{"name": "github_pr_detail", '
+      '"arguments": {"repo": "a/b", "number": "2148"}}\n```')
+got = AG.text_tool_calls(js, OFFERED)
+check("a JSON-written call is read", bool(got)
+      and got[0]["function"] == {"name": "github_pr_detail",
+                                 "arguments": {"repo": "a/b", "number": "2148"}})
+check("a JSON call with \"parameters\" is read too",
+      len(AG.text_tool_calls('{"name": "github_list", "parameters": {"repo": "a/b"}}', OFFERED)) == 1)
+check("a JSON call to a tool not offered is ignored",
+      AG.text_tool_calls('{"name": "send_email", "arguments": {"to": "x"}}', OFFERED) == [])
+check("plain JSON that is not a call is untouched",
+      AG.text_tool_calls('Result: {"name": "Mario", "age": 3}', OFFERED) == [])
+check("the GitHub fix kit adds fix and merge once the PR list is shown",
+      AG.with_github_fix_kit(["github_pr_scan"], ["github_pr_scan", "github_fix_and_push",
+                                                  "github_merge_pr"])
+      == ["github_pr_scan", "github_fix_and_push", "github_merge_pr"])
+check("the kit never adds a tool the turn does not allow",
+      AG.with_github_fix_kit(["github_pr_scan"], ["github_pr_scan"]) == ["github_pr_scan"])
+check("the kit leaves a list with no GitHub tool alone",
+      AG.with_github_fix_kit(["web_search"], AG.GITHUB_FIX_KIT) == ["web_search"])
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
