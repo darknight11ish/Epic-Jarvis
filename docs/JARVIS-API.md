@@ -44675,3 +44675,16 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**

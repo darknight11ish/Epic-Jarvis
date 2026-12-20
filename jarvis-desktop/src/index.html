@@ -149,6 +149,15 @@
                  unless the PC says a preset is loading; gone when it is ready
                  or failed. Same words as the phone's Home bar. -->
             <span class="preset-loading" id="preset-loading" role="status" aria-live="polite"></span>
+            <!-- A meeting being recorded on this PC (meeting.rs, 2026-12-20):
+                 a red "Transcribing" sign with Stop, shown for as long as
+                 anything is captured, and the PC's own last sentence after.
+                 Hidden whenever no meeting is being recorded. -->
+            <span class="meeting-sign" id="meeting-sign" role="status" aria-live="polite" hidden>
+              <span class="meeting-dot" aria-hidden="true"></span>
+              <span id="meeting-sign-words">Transcribing</span>
+              <button type="button" class="meeting-stop" id="meeting-stop" hidden>Stop</button>
+            </span>
           </div>
 
 

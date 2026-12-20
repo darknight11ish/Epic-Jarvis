@@ -313,7 +313,9 @@ SAMPLE_RATE = 16000
 CHANNELS = 1
 SAMPLE_WIDTH = 2                     # s16le
 FORMATS = ("s16le",)
-DEVICES = ("phone",)
+DEVICES = ("phone", "pc")
+#: The one device a meeting comes from: Atlas on this PC (see MEETING_ARM_PHRASES).
+MEETING_DEVICE = "pc"
 
 #: One chunk is at most 512 KiB decoded - 16 seconds of 16 kHz mono s16le - and
 #: about 683 KiB once base64 is applied, comfortably inside the PC's 4 MiB
@@ -364,6 +366,22 @@ ARM_PHRASES = ("record call", "record this call", "record the call",
                "start recording the call", "start call recording")
 STOP_PHRASES = ("stop recording", "stop the call recording", "stop call recording")
 
+#: MEETINGS ON THE PC (2026-12-20, the owner's pick: "record meetings on the PC
+#: first"). Atlas on the PC records what the PC plays - the other people on a
+#: Zoom, Teams or Meet call - together with the microphone, and sends it through
+#: the SAME three routes with `device: "pc"`. So the feature switch, the ONE
+#: `record_call` card, the transcription, the speaker labels and the new note
+#: are exactly the call recorder's; only the words and the note's folder say
+#: "meeting". A meeting start is accepted from this PC only (`install`, below):
+#: no other device can make this PC listen. WHOLE MESSAGES ONLY, as above.
+MEETING_ARM_PHRASES = ("record this meeting", "record the meeting", "record meeting",
+                       "transcribe this meeting", "transcribe the meeting",
+                       "start recording the meeting", "start transcribing the meeting",
+                       "start meeting recording")
+MEETING_STOP_PHRASES = ("stop recording the meeting", "stop the meeting recording",
+                        "stop meeting recording", "stop transcribing",
+                        "stop transcribing the meeting")
+
 #: The feature switch's own name, kept on its own as a bare token: the refusal
 #: below has to say WHICH switch the owner must change (backend/test_call_notes.py
 #: asserts it), and a lone identifier is a name, not a developer word in a
@@ -382,7 +400,44 @@ ARM_REPLY_CARD = (" One more thing: your PC will ask on an approval card before 
                   "recording - approve it there and the phone begins.")
 STOP_REPLY = ("Stopped. Your phone stops recording; this PC still transcribes what it has and "
               "writes the note when the call ends.")
-UNKNOWN_ACTION = "I only know how to start or stop a call recording."
+UNKNOWN_ACTION = "I only know how to start or stop a call or meeting recording."
+
+MEETING_ARM_REPLY = ("Recording this meeting: Atlas on this PC records what the PC plays - "
+                     "the other people on Zoom, Teams or Meet - and your microphone. A red "
+                     "\"Transcribing\" sign stays in the window while it runs. When you say "
+                     "\"stop recording the meeting\", this PC turns it into words, labels who "
+                     "spoke and writes a new Obsidian note named for the date and time. Nothing "
+                     "leaves this PC. Tell the others the meeting is being recorded.")
+MEETING_ARM_REPLY_CARD = (" Your PC asks on an approval card first - nothing is recorded "
+                          "until you approve it.")
+MEETING_STOP_REPLY = ("Stopped. Atlas on this PC stops recording the meeting; this PC still "
+                      "turns what it has into words and writes the note.")
+#: Said on the phone: only the PC can hear what the PC plays, so the phone
+#: starts nothing and says where to ask.
+MEETING_FROM_PHONE = ("Meetings are recorded by Atlas on your PC, because only the PC can "
+                      "hear what it plays. Say \"record this meeting\" in Atlas on the PC. "
+                      "Nothing was started.")
+MEETING_STOP_FROM_PHONE = ("A meeting recording runs in Atlas on your PC - say \"stop "
+                           "recording the meeting\" there, or press Stop beside its red "
+                           "\"Transcribing\" sign. Nothing was changed from the phone.")
+
+#: The meeting card's own words. The same action as a call (`record_call`), so
+#: the owner's one tier line and the one off switch cover both.
+MEETING_CARD = "\n".join([
+    "Record this meeting on the PC and file it as a note?",
+    "",
+    "Atlas on this PC records what the PC plays (the other people on Zoom, Teams or "
+    "Meet) together with your microphone. The audio is kept in this PC's settings "
+    "folder, transcribed here, and written into a NEW Obsidian note named for the "
+    "date and time.",
+    "",
+    "A red \"Transcribing\" sign shows in Atlas's window for as long as it records, "
+    "and \"stop recording the meeting\" or its Stop button ends it.",
+    "",
+    "Nothing is sent anywhere. Tell the others the meeting is being recorded.",
+    "",
+    "If you say no: no audio is kept.",
+])
 
 #: The card's own words (the gate shows this as the prompt).
 START_CARD = "\n".join([
@@ -445,6 +500,8 @@ PC_ONLY_REFUSAL = ("Reading the list of recorded calls can only be done on the "
                    "PC itself, so nothing was shown.")
 PC_ONLY_DELETE_REFUSAL = ("Deleting a recorded call can only be done on the PC itself, so "
                           "nothing was deleted.")
+PC_ONLY_MEETING_REFUSAL = ("Only Atlas on this PC can record a meeting here, so nothing was "
+                           "started.")
 
 #: The states the delete route refuses, in plain words, and why. A recording
 #: that is still being captured or transcribed is in use: deleting its folder
@@ -1189,10 +1246,14 @@ def _duration_words(seconds: float) -> str:
     return f"{secs}s"
 
 
-def note_name(started_at: _dt.datetime, *, taken=()) -> str:
-    """`Calls/YYYY-MM-DD HHMM - Call.md`, with " (2)" before the extension when
-    that name is already used. A new note is never an edit of an old one."""
-    stem = f"Calls/{started_at:%Y-%m-%d %H%M} - Call"
+def note_name(started_at: _dt.datetime, *, taken=(), kind: str = "call") -> str:
+    """`Calls/YYYY-MM-DD HHMM - Call.md` (a meeting: `Meetings/... - Meeting.md`),
+    with " (2)" before the extension when that name is already used. A new note
+    is never an edit of an old one."""
+    if kind == "meeting":
+        stem = f"Meetings/{started_at:%Y-%m-%d %H%M} - Meeting"
+    else:
+        stem = f"Calls/{started_at:%Y-%m-%d %H%M} - Call"
     used = {str(name).casefold() for name in (taken or ())}
     if f"{stem}.md".casefold() not in used:
         return f"{stem}.md"
@@ -1207,20 +1268,23 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
                 speakers: list, audio_path: str, session: str,
                 title: str = "", speaker_method: str = "", speaker_why: str = "",
                 gaps: Optional[list] = None, english_only: bool = True,
-                more_lines: int = 0) -> str:
+                more_lines: int = 0, kind: str = "call") -> str:
     """The whole new note: YAML frontmatter, the consent reminder, the lines."""
     when = started_at.strftime("%Y-%m-%d %H:%M")
+    meeting = kind == "meeting"
+    source = ("meeting on this PC, the PC's sound and the microphone" if meeting
+              else "phone call, speaker recording")
     head = [
         "---",
         f"date: {started_at:%Y-%m-%d}",
         f"started_at: {json.dumps(started_at.isoformat(timespec='seconds'))}",
         f"duration: {json.dumps(_duration_words(duration_sec))}",
         f"duration_seconds: {int(round(float(duration_sec or 0)))}",
-        f"source: {json.dumps('phone call, speaker recording')}",
+        f"source: {json.dumps(source)}",
         f"speakers: {json.dumps(list(speakers))}",
         f"audio: {json.dumps(str(audio_path))}",
         f"session: {json.dumps(str(session))}",
-        f"consent: {json.dumps('Recorded locally; tell the other person')}",
+        f"consent: {json.dumps('Recorded locally; tell the others' if meeting else 'Recorded locally; tell the other person')}",
     ]
     if title:
         head.append(f"title: {json.dumps(str(title))}")
@@ -1230,13 +1294,20 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
         head.append(f"speaker_labels_why: {json.dumps(str(speaker_why))}")
     head.append(f"english_only: {'true' if english_only else 'false'}")
     head.append("---")
-    body = [f"# Call - {when}", "",
-            "> Recorded locally; tell the other person.", "",
-            "Source: phone call, speaker recording (Android cannot record the call's own "
-            "audio, so the phone records it through its microphone with the call on "
-            "speaker). Transcribed on this PC.", "",
-            "Speakers: " + (", ".join(speakers) if speakers else "Speaker")
-            + (f" ({speaker_why})" if speaker_why else "") + ".", ""]
+    if meeting:
+        body = [f"# Meeting - {when}", "",
+                "> Recorded locally; tell the others.", "",
+                "Source: a meeting recorded by Atlas on this PC - what the PC played "
+                "and the microphone, together. Transcribed on this PC.", ""]
+    else:
+        body = [f"# Call - {when}", "",
+                "> Recorded locally; tell the other person.", "",
+                "Source: phone call, speaker recording (Android cannot record the call's "
+                "own audio, so the phone records it through its microphone with the call "
+                "on speaker). Transcribed on this PC.", ""]
+    body += [
+             "Speakers: " + (", ".join(speakers) if speakers else "Speaker")
+             + (f" ({speaker_why})" if speaker_why else "") + ".", ""]
     for line in list(lines)[:MAX_NOTE_LINES]:
         body.append(f"[{_clock(started_at, line['start'])}] {line['speaker']}: {line['text']}")
     if more_lines:
@@ -1371,7 +1442,8 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
                            speaker_method=labelled["method"],
                            speaker_why=labelled["why"] or read.get("why", ""),
                            gaps=read.get("gaps") or [],
-                           more_lines=max(0, len(labelled["lines"]) - MAX_NOTE_LINES))
+                           more_lines=max(0, len(labelled["lines"]) - MAX_NOTE_LINES),
+                           kind=str(doc.get("kind") or "call"))
         copy = write_transcript_copy(session, text)
         out.update(ok=True, lines=len(labelled["lines"]), speakers=labelled["speakers"],
                    transcript=copy, method=labelled["method"], why=labelled["why"])
@@ -1386,7 +1458,8 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
             message = (f"No words were recognised, so no note was written. The audio and "
                        f"the empty transcript are at {copy}.")
         else:
-            name = note_name(started, taken=_note_names_in_use())
+            name = note_name(started, taken=_note_names_in_use(),
+                             kind=str(doc.get("kind") or "call"))
             code, created = (create or create_note)(name, text)
             body = created if isinstance(created, dict) else {}
             if code in (200, 202) and body.get("ok"):
@@ -1436,13 +1509,16 @@ def _start_thread(thread) -> None:
     thread.start()
 
 
-def _decide(session: str, gate: Callable) -> None:
+def _decide(session: str, gate: Callable, kind: str = "call") -> None:
     """Ask the one card, then (and only then) let the session record."""
-    detail = {"what": "record a phone call and file it as an Obsidian note",
+    meeting = kind == "meeting"
+    detail = {"what": ("record a meeting on this PC (the PC's sound and the microphone) and "
+                       "file it as an Obsidian note") if meeting else
+                      "record a phone call and file it as an Obsidian note",
               "leaves_this_pc": False, "setting": "call_recording_enabled",
               "audio": "kept in this PC's settings folder",
               "words": "transcribed on this PC, in a new note"}
-    verdict = gate(ACTION, detail, START_CARD)
+    verdict = gate(ACTION, detail, MEETING_CARD if meeting else START_CARD)
     if getattr(verdict, "allowed", False):
         _update(session, status="recording",
                 outcome=str(getattr(verdict, "outcome", "") or ""))
@@ -1498,9 +1574,11 @@ def start(body, *, gate: Optional[Callable] = None, spawn=None,
     if folder is None:                                      # pragma: no cover - defensive
         return 503, {"ok": False, "state": "failed",
                      "error": "the recording folder is not on this PC"}
+    kind = "meeting" if device == MEETING_DEVICE else "call"
     doc = {"session": session, "status": "waiting", "created": time.time(),
            "started_at": started.astimezone().isoformat(timespec="seconds"),
            "sample_rate": rate, "channels": channels, "format": fmt, "device": device,
+           "kind": kind,
            "bytes": 0, "chunks": 0, "consent_notice": "", "title": "",
            "audio": str(folder / "audio.wav"),
            "engine": "the PC's own speech-to-text"}
@@ -1516,6 +1594,7 @@ def start(body, *, gate: Optional[Callable] = None, spawn=None,
         return 503, {"ok": False, "state": "failed",
                      "error": f"the audio file could not be made ({type(exc).__name__})"}
     worker = threading.Thread(target=_decide, args=(session, gate or _gate_check),
+                              kwargs={"kind": kind},
                               name="jarvis-call-notes-start", daemon=True)
     (spawn or _start_thread)(worker)
     worker.join(max(0.0, float(wait_s)))
@@ -1926,6 +2005,10 @@ def phrase_action(text) -> Optional[str]:
         return "arm"
     if flat in STOP_PHRASES:
         return "stop"
+    if flat in MEETING_ARM_PHRASES:
+        return "meeting_start"
+    if flat in MEETING_STOP_PHRASES:
+        return "meeting_stop"
     return None
 
 
@@ -1938,14 +2021,27 @@ def arm_reply(*, card: bool = False) -> str:
     return ARM_REPLY + (ARM_REPLY_CARD if card else "")
 
 
-def quick_answer(action: str) -> tuple:
+def quick_answer(action: str, surface: str = "hud") -> tuple:
     """(ok, the words) for the chat fast path.
 
     STOPPING IS ALWAYS ALLOWED - it only narrows what is happening, the same
     direction every "turn off" in this project takes. Starting needs the
     feature switch on; the card (if any) is raised by the route, not here.
+
+    A MEETING is recorded by Atlas on this PC, so on the phone (`surface`
+    "phone") both meeting actions are refused in words and start nothing.
     """
     got = str(action or "").strip().lower()
+    if got in ("meeting_start", "meeting_stop"):
+        if str(surface or "").lower() == "phone":
+            return False, (MEETING_FROM_PHONE if got == "meeting_start"
+                           else MEETING_STOP_FROM_PHONE)
+        if got == "meeting_stop":
+            return True, MEETING_STOP_REPLY
+        if not enabled():
+            return False, OFF_WORDS
+        return True, MEETING_ARM_REPLY + (MEETING_ARM_REPLY_CARD if _tier(ACTION) == "ask"
+                                          else "")
     if got == "stop":
         return True, STOP_REPLY
     if got != "arm":
@@ -1953,6 +2049,29 @@ def quick_answer(action: str) -> tuple:
     if not enabled():
         return False, OFF_WORDS
     return True, arm_reply(card=(_tier(ACTION) == "ask"))
+
+
+#: The event Atlas on the PC acts on to start or stop its meeting recorder:
+#: `{"action": "start" | "stop", "at": <seconds>}` and nothing else - never a
+#: word of the meeting. The desktop ignores one older than MEETING_EVENT_FRESH_S
+#: seconds, so an event replayed on a reconnect cannot start anything.
+MEETING_EVENT = "meeting_record"
+MEETING_EVENT_FRESH_S = 30
+
+
+def publish_meeting(action: str, *, now: Optional[float] = None) -> bool:
+    """Tell Atlas on the PC to start or stop recording a meeting. The start
+    still raises the `record_call` card on this PC when the recorder asks the
+    start route - this event only wakes the recorder. False when no event bus."""
+    if action not in ("start", "stop"):
+        return False
+    try:
+        import jarvis_events
+        jarvis_events.BUS.publish(MEETING_EVENT, {
+            "action": action, "at": float(now if now is not None else time.time())})
+        return True
+    except Exception:                                       # noqa: BLE001
+        return False
 
 
 # --------------------------------------------------------------------------
@@ -2058,6 +2177,12 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
             return self._send(400, {"ok": False,
                                     "error": f"the request was not JSON "
                                              f"({type(exc).__name__})"})
+        # A MEETING start is THIS PC's only (2026-12-20): `device: "pc"` makes
+        # this PC listen to its own sound, and no other device may ask for that.
+        if (route == START_PATH and isinstance(body, dict)
+                and str(body.get("device") or "").strip().lower() == MEETING_DEVICE
+                and not _pc_only(self, PC_ONLY_MEETING_REFUSAL)):
+            return None
         code, out = handle_post(route, body)
         return self._send(code, out)
 

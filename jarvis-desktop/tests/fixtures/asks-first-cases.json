@@ -1396,10 +1396,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -4623,10 +4623,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -7846,10 +7846,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -11081,10 +11081,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -14317,10 +14317,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -17549,10 +17549,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -20775,10 +20775,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -24006,10 +24006,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -27248,10 +27248,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -30480,10 +30480,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -33719,10 +33719,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {
@@ -36951,10 +36951,10 @@
        "confirmations": 1,
        "fixed": false,
        "id": "record_call",
-       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
+       "note": "It records the phone's microphone with the call on speaker (Android does not let an app record the call's own audio), keeps the audio on this PC, transcribes it here, and writes ONE new note through the notes editor's own card. A meeting is recorded by Atlas on this PC instead - what the PC plays together with the microphone - under the same card. Nothing leaves this PC, every recording stays until you remove it, and the feature itself is off until the settings file says on - there is no app switch for turning it on.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Record a call",
+       "title": "Record a call or a meeting",
        "windows_hello": false
       },
       {

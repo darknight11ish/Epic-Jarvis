@@ -508,7 +508,7 @@
     },
     {
       "action": "record_call",
-      "title": "Atlas wants to record a call"
+      "title": "Atlas wants to record a call or a meeting"
     },
     {
       "action": "recording_transcript_write",
@@ -2183,8 +2183,8 @@
     {
       "action": "record_call",
       "notice": {
-        "title": "Atlas wants to record a call",
-        "summary": "Atlas wants to record a call.",
+        "title": "Atlas wants to record a call or a meeting",
+        "summary": "Atlas wants to record a call or a meeting.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
