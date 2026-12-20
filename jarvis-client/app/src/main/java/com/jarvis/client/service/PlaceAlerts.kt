@@ -119,6 +119,7 @@ object PlaceAlerts {
         val locked = NotificationCompat.Builder(context, ScheduleNotifier.SCHEDULE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(PlaceReminders.NOTICE_LOCKED)
+            .setLocalOnly(true)
             .build()
         val n = NotificationCompat.Builder(context, ScheduleNotifier.SCHEDULE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)

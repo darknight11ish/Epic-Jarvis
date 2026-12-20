@@ -76,7 +76,7 @@ object NotificationIds {
 
     // A call from an unknown number that Atlas silenced (2026-12-12,
     // AtlasCallScreener): one notice, replaced by the next silenced call.
-    const val UNKNOWN_CALLER = 0x3207
+    const val UNKNOWN_CALLER = 0x3208
 
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF

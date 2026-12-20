@@ -1263,15 +1263,7 @@ class MainActivity : FragmentActivity() {
      * needs the `onNewIntent` half too.
      */
     private fun readShareIntent(intent: Intent?, fresh: Boolean = true) {
-        // "Rewrite with Atlas" from another app's text menu (2026-12-12): the
-        // selected words are held like a share, and nothing is sent here.
-        if (intent?.action == com.jarvis.client.net.RewriteText.ACTION) {
-            val text = com.jarvis.client.net.RewriteText.take(
-                intent.getCharSequenceExtra(com.jarvis.client.net.RewriteText.EXTRA),
-            )
-            if (fresh && text != null) processText.value = text
-            return
-        }
+        if (readRewriteIntent(intent, fresh)) return
         if (intent?.action != Intent.ACTION_SEND) return
         // "Talk about this in Live": the same share, through the second
         // entry (activity-alias ShareToLive). Text only; held for the Live
@@ -1302,6 +1294,22 @@ class MainActivity : FragmentActivity() {
         intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { sharedText.value = it }
         sharedPicture.value = uri
+    }
+
+    /**
+     * "Rewrite with Atlas" from another app's text menu (2026-12-12): the
+     * selected words are held like a share, and nothing is sent here. True
+     * when the intent was that menu's, so [readShareIntent] stops there.
+     */
+    private fun readRewriteIntent(intent: Intent?, fresh: Boolean): Boolean {
+        if (intent?.action == com.jarvis.client.net.RewriteText.ACTION) {
+            val text = com.jarvis.client.net.RewriteText.take(
+                intent.getCharSequenceExtra(com.jarvis.client.net.RewriteText.EXTRA),
+            )
+            if (fresh && text != null) processText.value = text
+            return true
+        }
+        return false
     }
 
     /**
