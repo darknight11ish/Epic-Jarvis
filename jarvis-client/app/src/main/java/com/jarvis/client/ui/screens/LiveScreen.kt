@@ -181,7 +181,7 @@ private fun LiveFacePane(face: LiveFace, modifier: Modifier = Modifier) {
  *   (docs/CRITTERS.md) - and it takes the larger share of the screen, with
  *   the sign, the captions and the buttons scrolling in what is left.
  * - This Live session's question and answer as captions (side talk shows
- *   "(not for Jarvis)"), and the tap buttons after a spoken question, which
+ *   "(not for Atlas)"), and the tap buttons after a spoken question, which
  *   send those words as TYPED ones - answered on screen, keeping Live open.
  * - THERE IS NO TYPING BOX (the owner, 2026-10-13: "if im in jarvis live i
  *   probably dont need the type to jarvis typed answers stay on screen").
@@ -237,6 +237,8 @@ fun LiveScreen(
     val notice by JarvisRuntime.liveNoticeText.collectAsState()
     val micBlocked by JarvisRuntime.liveMicBlocked.collectAsState()
     val chips by JarvisRuntime.voice.liveChips.collectAsState()
+    // Where the last answer's seconds went, on this phone (LiveTiming, 2026-12-19).
+    val timingLine by JarvisRuntime.voice.liveTiming.collectAsState()
     val phase by JarvisRuntime.voice.phase.collectAsState()
     val question by JarvisRuntime.chat.question.collectAsState()
     val reply by JarvisRuntime.chat.reply.collectAsState()
@@ -594,7 +596,7 @@ fun LiveScreen(
                 }
 
                 // This session's question and answer, as captions. Side talk is
-                // never spoken, and shown as "(not for Jarvis)". Nothing from the
+                // never spoken, and shown as "(not for Atlas)". Nothing from the
                 // chat before Live started (a new Live session is a new chat).
                 if (on) {
                     Plate {
@@ -620,6 +622,10 @@ fun LiveScreen(
                                     Secondary(chip, onClick = { JarvisRuntime.liveTap(chip) })
                                 }
                             }
+                        }
+                        timingLine?.let { line ->
+                            Gap(8)
+                            Text(line, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                         }
                     }
                 }

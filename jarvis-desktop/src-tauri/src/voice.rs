@@ -2236,7 +2236,7 @@ fn continue_without_echo_cancelling(
                     echo_cancelling: false,
                     microphone: default_microphone_name(),
                     note: Some(
-                        "Echo cancelling stopped working, so Jarvis is listening through the \
+                        "Echo cancelling stopped working, so Atlas is listening through the \
                          ordinary microphone now. \"Stop\" may not be heard while Jarvis talks."
                             .to_string(),
                     ),
@@ -2330,7 +2330,7 @@ pub async fn start_automatic_listening(
             echo_cancelling: false,
             microphone: default_microphone_name(),
             note: Some(
-                "Jarvis Live is using the microphone now. Listening for \"hey Atlas\" \
+                "Atlas Live is using the microphone now. Listening for \"hey Atlas\" \
                  starts when Live ends."
                     .to_string(),
             ),
@@ -2895,7 +2895,7 @@ pub(crate) const VOICE_UPDATE: &str = "This PC's Jarvis does not report its voic
 
 /// The phone's own words (VoiceTraining.stateLine) for a voice module that
 /// did not load: `{"available": false}`.
-pub(crate) const VOICE_NOT_RUNNING: &str = "The voice part of Jarvis is not running on your PC.";
+pub(crate) const VOICE_NOT_RUNNING: &str = "The voice part of Atlas is not running on your PC.";
 
 /// [`get_voice_status`]'s reading of the server's answer, on its own so it
 /// can be tested against `tests/fixtures/voice-status-cases.json` (the real
@@ -2944,7 +2944,7 @@ pub(crate) fn wake_change_answer(status: u16, body: &str) -> Result<serde_json::
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if status == 404 {
         return Err(VOICE_UPDATE.to_string());

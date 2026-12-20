@@ -366,7 +366,7 @@ pub(crate) fn answer(status: u16, body: &str) -> Result<serde_json::Value, Strin
     let parsed = serde_json::from_str::<serde_json::Value>(body).ok();
     if (200..300).contains(&status) {
         return parsed
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if status == 404 || status == 501 {
         return Err(MISSING.to_string());

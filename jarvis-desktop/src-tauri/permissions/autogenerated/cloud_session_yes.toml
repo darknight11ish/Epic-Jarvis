@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cloud-session-yes"
+description = "Enables the cloud_session_yes command without any pre-configured scope."
+commands.allow = ["cloud_session_yes"]
+
+[[permission]]
+identifier = "deny-cloud-session-yes"
+description = "Denies the cloud_session_yes command without any pre-configured scope."
+commands.deny = ["cloud_session_yes"]

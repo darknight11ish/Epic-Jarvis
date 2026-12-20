@@ -300,7 +300,10 @@ object ScheduleNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(locked(context, lockScreen))
             .setAutoCancel(true)
-            .setSilent(quiet)
+            // Phone quiet hours (PhoneQuiet): during the PC's quiet window an
+            // everyday reminder, timer or briefing notice still arrives, but
+            // silently. An alarm never goes quiet, here or on the PC.
+            .setSilent(quiet || (kind != "alarm" && JarvisRuntime.phoneQuietNow()))
             .setContentIntent(open(context, key, openBriefing))
             // The job this notification belongs to, on the notification
             // itself: `posted` reads it back so a notification whose job the
@@ -418,6 +421,9 @@ object ScheduleNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(locked(context, lockScreen))
             .setAutoCancel(true)
+            // Phone quiet hours (PhoneQuiet): a finished job at 3 AM waits in
+            // the shade without a sound.
+            .setSilent(JarvisRuntime.phoneQuietNow())
             .setContentIntent(openWork(context, tag))
             .apply {
                 // Reply to Atlas from here (2026-12-12): only while the notice
@@ -635,6 +641,39 @@ object ScheduleNotifier {
     fun stopRinging(context: Context, tag: String?) {
         if (tag.isNullOrEmpty()) return
         runCatching { NotificationManagerCompat.from(context).cancel(tag, NOTIFICATION_ID) }
+    }
+
+    /**
+     * The tags of every notification of ours that is RINGING now: on the
+     * alarm channel and still insistent ([postRinging]). Read from Android's
+     * own list, so one posted by an earlier process counts too. For the quick
+     * phrase "Stop" (voice/QuickStop.kt), which is armed only while this is
+     * not empty. A ringing notice whose sound the owner already silenced by
+     * pulling the shade down is still listed (Android keeps the flag), so a
+     * "stop" then takes it away - which is what its Stop button would do.
+     */
+    fun ringingTags(context: Context): List<String> = runCatching {
+        NotificationManagerCompat.from(context).activeNotifications
+            .filter { s ->
+                s.id == NOTIFICATION_ID &&
+                    s.notification.channelId == ALARM_CHANNEL_ID &&
+                    (s.notification.flags and Notification.FLAG_INSISTENT) != 0
+            }
+            .mapNotNull { it.tag }
+    }.getOrElse {
+        Log.w(TAG, "could not read the live notifications", it)
+        emptyList()
+    }
+
+    /**
+     * The quick phrase "Stop": exactly what each ringing notice's own Stop
+     * button does ([stopRinging]), for every one ringing now. Nothing is sent
+     * and nothing decided. Returns how many were stopped.
+     */
+    fun stopAllRinging(context: Context): Int {
+        val tags = ringingTags(context)
+        for (tag in tags) stopRinging(context, tag)
+        return tags.size
     }
 
     /** The alarm channel (JarvisApp creates it): alarms and urgent "tell me when"s. */

@@ -53,7 +53,7 @@ object Antislop {
     const val OFF_NOTE =
         "Off: costs 0 prompt tokens. Nothing is added to a prompt and no answer is rewritten."
     const val MISSING =
-        "Your PC's Jarvis cannot filter AI slop yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot filter AI slop yet - run apply-patches.ps1 on the PC."
 
     /**
      * What is really enforced, in ONE sentence (2026-10-28, Gemini review Q1),
@@ -65,7 +65,7 @@ object Antislop {
      * sentence stops saying "guidance only".
      */
     const val REALITY =
-        "Guides what Jarvis writes, then checks a fixed list in code (em-dashes, buzzwords, " +
+        "Guides what Atlas writes, then checks a fixed list in code (em-dashes, buzzwords, " +
             "comment banners, dead buttons, contrast, focus rings, glass and glow caps); " +
             "layout, taste and rendered sizes are guidance only."
 
@@ -81,13 +81,13 @@ object Antislop {
 
     /** What each mode is called, in the desktop card's own words. */
     val MODE_LABEL: Map<String, String> = linkedMapOf(
-        "during" to "During - filter as Jarvis writes",
+        "during" to "During - filter as Atlas writes",
         "after" to "After - audit and list numbered findings",
     )
     val MODE_WHY: Map<String, String> = linkedMapOf(
         "during" to "The rules go into the turn and the answer is cleaned before you read it. " +
             "This is the default.",
-        "after" to "Jarvis changes nothing and shows a numbered list of what is wrong, so you " +
+        "after" to "Atlas changes nothing and shows a numbered list of what is wrong, so you " +
             "pick what to fix.",
     )
 
@@ -97,7 +97,7 @@ object Antislop {
             "prompt and nothing is rewritten.",
     )
     val MODE_SAID: Map<String, String> = mapOf(
-        "during" to "Anti-Slop will filter while Jarvis writes.",
+        "during" to "Anti-Slop will filter while Atlas writes.",
         "after" to "Anti-Slop will audit and list findings, and change nothing.",
     )
     val EM_DASH_SAID: Map<Boolean, String> = mapOf(

@@ -42,7 +42,7 @@ use crate::commands;
 pub(crate) const FOCUS_MISSING: &str =
     "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// Everything the desktop may ask of a running session. Never "all".

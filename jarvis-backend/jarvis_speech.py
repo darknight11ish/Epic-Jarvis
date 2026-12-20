@@ -3505,6 +3505,28 @@ class StreamingVerify:
             self.reset()
 
 
+#: The share of the wake bar a PHONE's clip must reach on the PC's second
+#: look (field test 2026-12-18, finding 3). The phone's own spotter already
+#: passed the full bar on the room's sound; the PC then scores a VAD-trimmed
+#: copy with digital silence around it, whose 80 ms steps line up differently,
+#: so a real "Hey Atlas" that scored 0.52 on the phone could score 0.45 here and
+#: be refused as "your PC didn't hear it in the recording" (4 of 6 phone wakes
+#: in that test). The owner check and the transcript check still follow, and
+#: the owner's own wake verifier, where there is one, still decides alone.
+PHONE_WAKE_RECHECK_SHARE = 0.8
+
+
+def _phone_already_heard(spot, mic: str) -> bool:
+    """A phone's clip the PC scored just under its bar: taken as heard when it
+    reaches PHONE_WAKE_RECHECK_SHARE of the bar and no verifier decided.
+    Never for the PC's own microphone or a clip naming no device."""
+    if mic != "phone" or getattr(spot, "verified", False):
+        return False
+    thr = float(getattr(spot, "threshold", 0.0) or 0.0)
+    score = float(getattr(spot, "score", 0.0) or 0.0)
+    return thr > 0.0 and score >= PHONE_WAKE_RECHECK_SHARE * thr
+
+
 def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
          waited_ms=None) -> Heard:
     """One complete WAV utterance in. Never USES a transcript before the
@@ -3647,7 +3669,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 return Heard(False, source=source, available=False, seconds=seconds,
                              reason=(f"the PC cannot listen for \"{_wake_words()}\": "
                                      + spot.why))
-            if not spot.heard:
+            if not spot.heard and not _phone_already_heard(spot, mic):
                 # Not for Jarvis. Not checked, not transcribed, not kept.
                 return Heard(False, source=source, seconds=seconds,
                              wake_score=spot.score,

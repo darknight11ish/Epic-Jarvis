@@ -385,6 +385,12 @@ ONNX Runtime 1.22.0 (Microsoft), MIT - https://github.com/microsoft/onnxruntime
   memory search's meaning model and re-ranker directly
   (backend/rebuilt/jarvis_memory.py, 2026-10-21).
 
+LiteRT-LM 0.20.1 (Google), Apache-2.0 - https://github.com/google-ai-edge/LiteRT-LM
+  The Android library (com.google.ai.edge.litertlm:litertlm-android, from
+  Google's Maven) runs `.litertlm` models such as Gemma 4 E2B on the phone's
+  Local AI screen (jarvis-client/.../localai/LiteRtEngine.kt, 2026-12-19).
+  The models themselves are not shipped: the owner downloads one.
+
 Gradle 9.6.0 (Gradle Inc.), Apache-2.0 - https://gradle.org
   The Android Gradle wrapper: `gradlew.bat` and `gradle-wrapper.jar` are
   Gradle's OWN files, copied BYTE FOR BYTE into this repository
@@ -475,6 +481,22 @@ https://github.com/pipecat-ai/smart-turn
   pipecat/audio/turn/smart_turn/_whisper_features.py (BSD 2-Clause,
   Copyright (c) 2024-2026, Daily), itself a port of Hugging Face
   transformers' WhisperFeatureExtractor (Apache-2.0).
+
+Moonshine Tiny (Useful Sensors), MIT - https://github.com/usefulsensors/moonshine
+  Atlas's own speech model on the phone, used only while the PC cannot be
+  reached. encoder_model.onnx and decoder_model_merged.onnx are NOT in the
+  app: the phone downloads them, unmodified, on the owner's tap, from Useful
+  Sensors' Hugging Face repository (moonshine-ai/moonshine, formerly
+  UsefulSensors/moonshine, onnx/merged/tiny/quantized/ at commit
+  2501abfb39e0e1475dfbf4b0e8404cf6115013f0), and keeps them only if their
+  SHA-256 fingerprints match (jarvis-client/.../modeldl/SpeechModelFiles.kt).
+  Shipped inside the Android app (assets/speech/moonshine-tiny/, with the
+  licence text): tokens.txt, the token pieces of the tokenizer.json in their
+  useful-moonshine-onnx package on PyPI. The decoding loop in
+  offline/speech/MoonshineSpeech.kt is re-written from that package's
+  moonshine_onnx/model.py (MIT). Copyright (c) 2024 Useful Sensors.
+  jarvis-client/app/src/test/resources/speech/beckett.wav is their test
+  recording from the same package, test data only, never shipped.
 
 AgentDojo (ethz-spylab), MIT - https://github.com/ethz-spylab/agentdojo
   Test data only, never shipped to the PC's backend folder:

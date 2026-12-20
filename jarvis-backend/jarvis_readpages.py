@@ -51,6 +51,10 @@ MAX_PAGES = 3
 #: outright (a runaway list is a mistake, not a request).
 MAX_GIVEN = 10
 
+#: How much of each page one read hands back. Three pages behind one card,
+#: so each keeps the old single-page window (1500) even though
+#: jarvis_readpage.MAX_TEXT_CHARS grew for one page on 2026-12-15.
+PAGE_CHARS = 1500
 ReadError = RP.ReadError
 
 OUTSIDE_LINE = RP.OUTSIDE_LINE
@@ -150,7 +154,7 @@ def run(pages: Pages, *, deps: Optional[RP.Deps] = None) -> dict:
     A page that fails carries its own plain "why"; the others still come back."""
     out = []
     for i, url in enumerate(pages.urls, 1):
-        got = RP.run(RP.Page(url, 0), deps=deps)
+        got = RP.run(RP.Page(url, 0), deps=deps, chars=PAGE_CHARS)
         got = dict(got)
         got["n"] = i
         got.setdefault("url", url)

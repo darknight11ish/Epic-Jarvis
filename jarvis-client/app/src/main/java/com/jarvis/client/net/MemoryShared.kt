@@ -44,7 +44,7 @@ object MemoryShared {
 
     /** The section's title and its one line - both apps, word for word. */
     const val TITLE = "Between us"
-    const val UNDER = "Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner."
+    const val UNDER = "Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner."
 
     /** The toggle on a fact. */
     const val SHARE = "Between us"
@@ -67,7 +67,7 @@ object MemoryShared {
         "Not changed. Your PC's Atlas cannot tag \"Between us\" facts yet - run apply-patches.ps1 on the PC to update it."
 
     /** A 404 that said "no such fact". */
-    const val ALREADY_GONE = "Jarvis had no such fact any more."
+    const val ALREADY_GONE = "Atlas had no such fact any more."
 
     const val NOT_RUNNING = "Not changed. Atlas's memory is not running on your PC right now."
 

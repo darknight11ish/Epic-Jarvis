@@ -15,22 +15,22 @@
  */
 
 /** Said while Jarvis cannot be reached. */
-export const OFFLINE_WORDS = "Jarvis isn't connected";
+export const OFFLINE_WORDS = "Atlas isn't connected";
 
 /** Said while a focus session has put Jarvis on Quiet and the focus buddy shows. */
 export const FOCUS_WORDS =
-  "Jarvis is working beside you in your focus session and will not speak, except to name a distraction";
+  "Atlas is working beside you in your focus session and will not speak, except to name a distraction";
 
 /** The eight states, by the spec's ids. */
 export const STATE_WORDS = Object.freeze({
-  error: "Jarvis has a problem",
-  approval: "Jarvis is waiting for your decision",
-  listening: "Jarvis is listening",
-  thinking: "Jarvis is working",
-  speaking: "Jarvis is speaking",
-  banked: "Jarvis has notes saved for later",
-  standby: "Jarvis is on standby and will not speak",
-  idle: "Jarvis is idle",
+  error: "Atlas has a problem",
+  approval: "Atlas is waiting for your decision",
+  listening: "Atlas is listening",
+  thinking: "Atlas is working",
+  speaking: "Atlas is speaking",
+  banked: "Atlas has notes saved for later",
+  standby: "Atlas is on standby and will not speak",
+  idle: "Atlas is idle",
 });
 
 /**
