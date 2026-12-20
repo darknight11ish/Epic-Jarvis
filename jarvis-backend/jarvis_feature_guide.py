@@ -552,6 +552,13 @@ def _read_smart(key):
     return M.enabled(key) is True
 
 
+def _read_coaching_paused():
+    """The coaching pause (2026-12-12, jarvis_coaching.py): True while every
+    habit and goal nudge is paused. A damaged file reads as not paused."""
+    import jarvis_coaching as M
+    return M.paused() is True
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -792,6 +799,8 @@ STATE_READERS = {
     "call_recording": lambda: _read_call_recording("enabled"),
     "call_recording_keep_audio": lambda: _read_call_recording("keep_audio"),
     "call_recording_consent": lambda: _read_call_recording("consent_handled"),
+
+    "coaching_paused": _read_coaching_paused,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -4112,6 +4121,10 @@ CARD_FREE_SWITCHES = frozenset({
     # The two chat-tidy suggestion switches (2026-12-15): each only adds or
     # removes a suggestion line; every archive is still the owner's own words.
     "chat_continue_suggestions", "chat_tidy_weekly",
+
+    # The coaching pause quiets or restores the owner's own habit and goal
+    # nudges and deletes nothing: no card either way (2026-12-12).
+    "coaching_paused",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

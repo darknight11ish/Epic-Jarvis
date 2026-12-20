@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-coaching"
+description = "Enables the set_coaching command without any pre-configured scope."
+commands.allow = ["set_coaching"]
+
+[[permission]]
+identifier = "deny-set-coaching"
+description = "Denies the set_coaching command without any pre-configured scope."
+commands.deny = ["set_coaching"]

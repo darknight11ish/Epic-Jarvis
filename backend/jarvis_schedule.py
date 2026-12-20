@@ -966,6 +966,19 @@ KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "
                 "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs")
 
 
+def _coaching_hushed(kind: str) -> bool:
+    """Whether the owner's coaching dial quiets this firing (jarvis_coaching.py).
+
+    False whenever the module is missing or a read fails: a broken settings
+    file must never silence a nudge the owner set up, and must never take the
+    loop down."""
+    try:
+        import jarvis_coaching
+        return bool(jarvis_coaching.hushes(kind))
+    except Exception:  # noqa: BLE001 - never stops a firing
+        return False
+
+
 def register_kind(name: str, noun: str, lock_screen: str, *, has_text: bool = False,
                   on_fire: Optional[Callable[[str], None]] = None,
                   owner_listed: bool = True, notify: bool = True, window: bool = False,
@@ -4523,7 +4536,14 @@ class Scheduler:
                     # though it changes the shape of the event. A kind that
                     # tells nobody (the standby schedule) still says `false`
                     # and is still silent in both apps.
-                    data["notify"] = bool(k.notify)
+                    #
+                    # THE COACHING DIAL (2026-12-12, jarvis_coaching.py): a
+                    # habit check-in, a goal check-in or the week in review
+                    # fires as usual but goes out with `notify` false while the
+                    # owner has coaching Off or paused. Only those three kinds
+                    # can ever be hushed (jarvis_coaching.HUSHED_KINDS); an
+                    # alarm, a timer or a reminder is never touched.
+                    data["notify"] = bool(k.notify) and not _coaching_hushed(kind)
                 if k is not None and k.say is not None:
                     # The words THIS firing says (the quote of the day,
                     # 2026-11-05). Additive, like step/parts above: an older

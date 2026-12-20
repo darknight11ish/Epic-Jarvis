@@ -35,6 +35,11 @@ pub mod answer_style;
 // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
 // /api/memory/smart). Settings window only; cardless both ways.
 pub mod smart_memory;
+
+// The coaching dial and pause (2026-12-12; jarvis_coaching.py, GET/POST
+// /api/coaching): how hard Atlas nudges about habits and goals (off, gentle,
+// firm) and a pause for all coaching. Settings window only; cardless.
+pub mod coaching;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -1657,6 +1662,8 @@ pub fn run() {
             answer_style::set_answer_style,
             smart_memory::get_smart_memory,
             smart_memory::set_smart_memory,
+            coaching::get_coaching,
+            coaching::set_coaching,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             lock_settings::get_lock_settings,

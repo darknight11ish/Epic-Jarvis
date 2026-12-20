@@ -214,7 +214,11 @@ def t_markup_matches():
     # menu-cases fixtures and add a features.json entry, which is its own
     # change. Until then the card is always drawn, so it must not fail here.
     inside = {"start-jarvis", "crash-notes", "notifications", "first-run",
-              "phone-backup", "startup-preset"}
+              "phone-backup", "startup-preset",
+              # 2026-12-12: the coaching dial. The phone draws it inside the
+              # "How Atlas talks" row and the desktop card is always shown;
+              # its own hideable menu id is a later change with the fixtures.
+              "coaching"}
     for s in R.SECTIONS:
         check(f"registry section {s.id} has a menu", M.menu("settings." + s.id) is not None or s.id in inside)
 

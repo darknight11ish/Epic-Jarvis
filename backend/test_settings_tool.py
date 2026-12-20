@@ -835,7 +835,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, the plain Hey Atlas starts Live switch on 2026-12-13, model-pick's switch-every-time on 2026-12-14, hands off on 2026-12-19, the two chat-tidy suggestion switches on 2026-12-15, and call recording's three on 2026-12-12",
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, the plain Hey Atlas starts Live switch on 2026-12-13, model-pick's switch-every-time on 2026-12-14, hands off on 2026-12-19, the two chat-tidy suggestion switches on 2026-12-15, call recording's three on 2026-12-12, and the coaching pause on 2026-12-12",
           len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
 
 
@@ -1517,6 +1517,9 @@ class _Owners:
             # 2026-11-25: the typed answer's layout joined the named-choice
             # rows; its stand-in keeps the module's own three values.
             "answer_style": "auto",
+            # 2026-12-12: the coaching push dial; the stand-in keeps the
+            # module's own three positions.
+            "coaching_push": "gentle",
             # 2026-12-02: the ten voice-check rows. Keyed by the REGISTRY key;
             # the stand-in stores them under jarvis_voice's own mode names.
             "voice_strictness": "very_strict",
@@ -1632,6 +1635,18 @@ class _Owners:
                 "plain paragraphs.")
         self.state["answer_style"] = value
         return True, value, f"Answer layout: {value}."
+
+    def _coaching(self, value):
+        """`jarvis_coaching.handle_set`'s own contract: (ok, now, said). A
+        made-up position is refused, so a display word cannot pass for the
+        value here either."""
+        value = str(value or "")
+        self.calls.append(("coaching_push", value))
+        if value not in ("off", "gentle", "firm"):
+            return False, self.state["coaching_push"], (
+                "Coaching can be off, gentle or firm.")
+        self.state["coaching_push"] = value
+        return True, value, f"Coaching is {value} now."
 
     VOICE_MODES = {
         "strictness": ("voice_strictness", ("very_strict", "balanced")),
@@ -1786,6 +1801,17 @@ class _Owners:
         asty.current = lambda: self.state["answer_style"]
         asty.handle_set = self._answer_style
         out["jarvis_answer_style"] = asty
+
+        # The coaching push dial (2026-12-12): read through the module's own
+        # `push()` and written through its own `handle_set`, the two functions
+        # the registry's row and its setter call.
+        co = types.ModuleType("jarvis_coaching")
+        co.OFF, co.GENTLE, co.FIRM = "off", "gentle", "firm"
+        co.PUSHES = ("off", "gentle", "firm")
+        co.LABEL = {"off": "Off - no coaching nudges", "gentle": "Gentle (default)", "firm": "Firm"}
+        co.push = lambda: self.state["coaching_push"]
+        co.handle_set = self._coaching
+        out["jarvis_coaching"] = co
 
         oc = types.ModuleType("jarvis_owner_check")
         oc.MODE_SMALL, oc.MODE_RISKY, oc.MODE_EVERY = "small", "risky", "every"

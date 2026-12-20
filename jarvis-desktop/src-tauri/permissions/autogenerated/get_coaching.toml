@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-coaching"
+description = "Enables the get_coaching command without any pre-configured scope."
+commands.allow = ["get_coaching"]
+
+[[permission]]
+identifier = "deny-get-coaching"
+description = "Denies the get_coaching command without any pre-configured scope."
+commands.deny = ["get_coaching"]

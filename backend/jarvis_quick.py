@@ -4131,6 +4131,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the coaching dial and pause (jarvis_coaching.py, 2026-12-12) ----------
+    # "pause coaching for a week", "resume coaching", "set coaching to firm",
+    # "how hard are you pushing me?". Whole sentences only, and every one names
+    # coaching or nudging, so a question that merely mentions a pause falls
+    # through untouched.
+    got = _coaching_cmd(s)
+    if got is not None:
+        return got
+
     # --- personality presets (2026-10-22) ---------------------------------------
     got = _personality(s)
     if got is not None:
@@ -9109,6 +9118,92 @@ _AW_NORMAL = re.compile(
     r"(?:please\s+)?(?:(?:stop|quit)\s+(?:using\s+simple\s+words|simplifying|explaining\s+(?:things\s+)?so\s+simply)"
     r"|(?:use|go\s+back\s+to)\s+(?:your\s+)?(?:normal|usual|regular)\s+(?:words|wording|language)"
     r"|no\s+more\s+simple\s+words)")
+
+
+# --- the coaching dial and pause (jarvis_coaching.py, 2026-12-12) -----------
+#
+# The owner's pick of the self-improvement research: one dial for how hard
+# Atlas nudges about habits and goals (off / gentle / firm), and one pause for
+# all of it. These are the chat and Atlas Live halves; the Settings rows on
+# both apps and the settings registry reach the same module functions.
+_CO_THING = (r"(?:all\s+(?:of\s+)?)?(?:my\s+|the\s+|your\s+)?"
+             r"(?:coaching(?:\s+nudges)?|habit\s+and\s+goal\s+(?:nudges|check-?ins)|"
+             r"self[-\s]improvement\s+nudges|nudges|nudging)")
+_CO_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4,
+           "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+           "a couple of": 2, "a few": 3, "couple of": 2}
+_CO_FOR = (r"(?:\s+for\s+(?P<n>a\s+couple\s+of|a\s+few|couple\s+of|an?|one|two|"
+           r"three|four|five|six|seven|eight|nine|ten|\d{1,2})\s+"
+           r"(?P<unit>days?|weeks?)"
+           r"|\s+until\s+(?:i\s+(?:say\s+so|turn\s+it\s+back\s+on|resume\s+it|"
+           r"come\s+back)|further\s+notice)"
+           r"|\s+(?P<today>today|for\s+today|for\s+the\s+day)"
+           r"|\s+(?P<weekend>for\s+the\s+weekend|this\s+weekend))?")
+_CO_PAUSE = re.compile(
+    r"(?:please\s+)?(?:(?:pause|mute|silence|snooze|hold|quiet)\s+|"
+    r"take\s+a\s+break\s+from\s+)" + _CO_THING + _CO_FOR)
+_CO_RESUME = re.compile(
+    r"(?:please\s+)?(?:resume|unpause|un-pause|unmute|restart)\s+" + _CO_THING
+    + r"|(?:please\s+)?turn\s+" + _CO_THING + r"\s+back\s+on"
+    + r"|(?:please\s+)?(?:end|stop|cancel)\s+(?:the\s+)?(?:coaching\s+)?pause"
+    + r"(?:\s+on\s+" + _CO_THING + r")?")
+_CO_SET = re.compile(
+    r"(?:please\s+)?(?:set|turn|switch|put|make|change)\s+" + _CO_THING
+    + r"(?:\s+level|\s+dial)?\s+(?:to\s+|on\s+)?(?P<push>off|gentle|firm|"
+    r"default|normal|hard|strict)"
+    + r"|(?:please\s+)?(?:turn|switch)\s+(?P<off2>off)\s+" + _CO_THING
+    + r"|(?:please\s+)?(?P<firm2>be\s+firmer|push\s+me\s+harder)"
+    r"(?:\s+(?:on|about|with)\s+(?:my\s+)?(?:habits|goals|habits\s+and\s+goals))?"
+    + r"|(?:please\s+)?(?P<off3>stop\s+nudging\s+me|stop\s+coaching\s+me|"
+    r"no\s+more\s+nudges)"
+    + r"|(?:please\s+)?(?P<gentle2>be\s+gentler|go\s+easier)\s+(?:on\s+me\s+)?"
+    r"(?:about|with)\s+(?:my\s+)?(?:habits|goals|habits\s+and\s+goals)")
+_CO_STATUS = re.compile(
+    r"how\s+hard\s+(?:are\s+you|is\s+atlas)\s+pushing\s+me"
+    r"|(?:is|are)\s+" + _CO_THING + r"\s+(?:paused|on|off|gentle|firm)"
+    r"|what(?:'s|\s+is)\s+(?:my\s+coaching(?:\s+level|\s+dial)?"
+    r"|(?:the\s+)?coaching\s+(?:level|dial))(?:\s+set\s+to)?")
+
+
+def _coaching_days(m) -> Optional[int]:
+    """None for "until I resume it" (or no length said), else 1-90."""
+    if m.group("today"):
+        return 1
+    if m.group("weekend"):
+        # Through the coming Sunday, today counted: 2 on a Saturday, 3 on a
+        # Friday, 1 on a Sunday.
+        import datetime as _d
+        return 7 - _d.date.today().weekday()
+    n = m.group("n")
+    if not n:
+        return None
+    n = re.sub(r"\s+", " ", n)
+    count = int(n) if n.isdigit() else _CO_NUM.get(n, 1)
+    if (m.group("unit") or "").startswith("week"):
+        count *= 7
+    return count
+
+
+def _coaching_cmd(s: str) -> Optional[Intent]:
+    """The coaching dial and pause, said in chat or to Atlas Live."""
+    text = s.strip().rstrip(".!?").strip()
+    m = _CO_PAUSE.fullmatch(text)
+    if m:
+        return Intent("coaching_pause", {"days": _coaching_days(m)})
+    if _CO_RESUME.fullmatch(text):
+        return Intent("coaching_resume", {})
+    m = _CO_SET.fullmatch(text)
+    if m:
+        if m.group("off2") or m.group("off3"):
+            return Intent("coaching_set", {"push": "off"})
+        if m.group("firm2"):
+            return Intent("coaching_set", {"push": "firm"})
+        if m.group("gentle2"):
+            return Intent("coaching_set", {"push": "gentle"})
+        return Intent("coaching_set", {"push": m.group("push")})
+    if _CO_STATUS.fullmatch(text):
+        return Intent("coaching_status", {})
+    return None
 
 
 def _answer_style_cmd(s: str) -> Optional[Intent]:
@@ -14434,6 +14529,7 @@ PLUGIN_CATALOGUE = (
     ('card-prefs', 'how much of an approval card is shown at first, and the setting that decides it, kept where BOTH apps can read it.'),
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),
     ('chatbot-routes', 'the routes both apps use to have Jarvis talk to an AI chatbot for the owner.'),
+    ('coaching', "the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way."),
     ('creator-mode', 'a waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card opens, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in this first slice.'),
     ('decks', 'review decks.'),
     ('docker', "the containers on Jarvis's OWN list, and start/stop for them."),
@@ -21498,6 +21594,8 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
     # instant either way with no card; each reads back from the module.
     "chat_continue_suggestions", "chat_tidy_weekly",
+
+    "coaching_paused",  # 2026-12-12: no card either way (quieter only); reads back
 })
 
 
@@ -42881,6 +42979,31 @@ def _run_from_now_on(f: dict, conversation: Optional[str], temporary: bool) -> R
 
 
 #: Said when a PC's backend does not have jarvis_answer_style.py yet.
+#: Said when a PC's backend does not have jarvis_coaching.py yet.
+COACHING_MISSING = (
+    "Your PC's Atlas cannot change coaching yet - update the backend on the PC.")
+
+
+def _run_coaching(n: str, f: dict) -> Result:
+    """The coaching dial and pause (2026-12-12): applies at once, no card
+    either way - it only narrows or restores the owner's own habit and goal
+    nudges. jarvis_coaching owns every word, so this sentence, both apps'
+    Settings rows and the settings registry cannot drift."""
+    try:
+        import jarvis_coaching as CO
+    except Exception:
+        return Result(COACHING_MISSING, n)
+    if n == "coaching_set":
+        _ok, _push, said = CO.handle_set(f.get("push"))
+    elif n == "coaching_pause":
+        _ok, said = CO.handle_pause(f.get("days"))
+    elif n == "coaching_resume":
+        _ok, said = CO.handle_resume()
+    else:
+        said = CO.status_words()
+    return Result(said, n)
+
+
 ANSWER_STYLE_MISSING = (
     "Your PC's Jarvis cannot change how an answer is laid out yet - run "
     "apply-patches.ps1 on the PC.")
@@ -46761,6 +46884,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_from_now_on(f, conversation, temporary)
     if n == "answer_style_set":
         return _run_answer_style_set(f)
+    if n in ("coaching_set", "coaching_pause", "coaching_resume", "coaching_status"):
+        return _run_coaching(n, f)
     if n == "personality_set":
         return _run_personality_set(f, conversation, temporary)
     if n == "personality_dial":

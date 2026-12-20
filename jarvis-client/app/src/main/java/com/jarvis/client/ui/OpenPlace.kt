@@ -170,6 +170,13 @@ object OpenPlace {
         // `todo-carryover` item key of its own, and none is owed: the control is
         // drawn one tap inside it, from the same PC route.
         "todo-carryover" to Where.Go(Screen.SETTINGS, "limits"),
+        // "Coaching" (2026-12-12, jarvis_coaching.py): the push dial and the
+        // pause. A card of its own on the desktop; on the phone the same control
+        // is drawn INSIDE "How Atlas talks" (SettingsScreen.kt's CoachingSection,
+        // in the "manner" row; CoachingPlate.kt), from the same PC route - so
+        // "open coaching settings" lands on that row. No `coaching` item key of
+        // its own, the same shape as the to-do carry-over above.
+        "coaching" to Where.Go(Screen.SETTINGS, "manner"),
         // "A new conversation starts after" (the audit of 2026-10-08): a
         // CLIENT-SIDE choice with its own Settings row on the phone
         // (SettingsScreen.kt, item "idle-new"; IdleNewPlate.kt), so "open a new

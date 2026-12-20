@@ -186,6 +186,9 @@ NO_PATCH = {
     # The owner's trackers (2026-12-15, jarvis_trackers.py): GET/POST
     # /api/trackers from its own install(), no patch, the same shape.
     "trackers",
+    # The coaching dial and pause (2026-12-12, jarvis_coaching.py): GET/POST
+    # /api/coaching from its own install(), no patch, the same shape.
+    "coaching",
 }
 
 

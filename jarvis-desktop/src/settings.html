@@ -176,6 +176,7 @@
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
+            <a href="#coaching">Coaching</a>
             <a href="#briefing-settings">Morning briefing</a>
             <a href="#calendar">Jarvis Calendar</a>
             <a href="#notifications">Notifications</a>
@@ -1708,6 +1709,43 @@
             <span class="status" id="hof-status" role="status"></span>
           </div>
         </div>
+
+      <!-- ── Coaching (2026-12-12; coaching-settings.js,
+           src-tauri/src/coaching.rs get_coaching/set_coaching; backend
+           jarvis_coaching.py, GET/POST /api/coaching). How hard Atlas nudges
+           about the owner's own habits and goals - Off, Gentle (what Atlas
+           always did) or Firm - and a pause for every coaching nudge. Cardless
+           both ways: it only quiets or keeps habit check-ins, goal check-ins,
+           the week in review and the briefing's "no movement" note, and it
+           never touches an alarm, timer or reminder. The labels and reasons
+           are the PC's own (jarvis_coaching.LABEL / WHY), so the phone and a
+           chat sentence ("pause coaching for a week") read the same words. -->
+      <section class="card" id="coaching">
+        <h2 id="co-title">Coaching</h2>
+        <p class="note" id="co-detail">How hard Atlas nudges you about your habits and goals. Alarms, timers and reminders are never affected.</p>
+        <fieldset class="theme-list" id="co-list">
+          <legend class="label">Push</legend>
+          <div id="co-choices"></div>
+        </fieldset>
+        <!-- The pause is two buttons and a length, not a generated toggle row:
+             a pause has a length, and "Turn coaching back on" says what it does
+             (the same choice the phone's plate offers). -->
+        <h3 class="subhead" id="co-pause-title">Pause all coaching</h3>
+        <p class="note" id="co-pause-detail">No habit or goal nudges until the pause ends or you turn coaching back on. Nothing is deleted.</p>
+        <p class="sc-line" id="co-pause-state" role="status"></p>
+        <div class="row">
+          <label for="co-days">Pause for</label>
+          <select id="co-days">
+            <option value="1">Today</option>
+            <option value="3">3 days</option>
+            <option value="7" selected>A week</option>
+            <option value="14">Two weeks</option>
+            <option value="">Until I turn it back on</option>
+          </select>
+          <button class="btn small" id="co-pause" type="button">Pause</button>
+          <button class="btn ghost small" id="co-resume" type="button" hidden>Turn coaching back on</button>
+        </div>
+        <p class="status" id="co-status" role="status"></p>
       </section>
 
       <!-- ── Morning briefing ─────────────────────────────────────────────
@@ -4590,6 +4628,7 @@
     <script type="module" src="tool-updates-settings.js"></script>
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
+    <script type="module" src="coaching-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
     <script type="module" src="quotes-settings.js"></script>
