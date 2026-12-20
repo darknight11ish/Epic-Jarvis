@@ -40,8 +40,7 @@ pub(crate) const UNDO_PATH: &str = "/api/email/tidy/undo";
 pub(crate) const INBOX_TIDY_MISSING: &str =
     "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// Undo, while the words are hidden: the owner unlocks Atlas first.
 pub(crate) const LOCKED: &str = "Unlock Atlas to undo this.";

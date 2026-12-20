@@ -4142,7 +4142,7 @@ def _where_place(row: dict, *, section: str = "") -> str:
 #: as a place, "Settings: Settings, how jarvis talks." therefore disagreed with
 #: the "Where: Settings, How Atlas talks." line directly under it (2026-10-26
 #: semantic read, finding 8: 107 of 405 answer heads).
-_PLACE_NAMES = {"jarvis": "Jarvis", "hud": "HUD", "api": "API"}
+_PLACE_NAMES = {"atlas": "Atlas", "hud": "HUD", "api": "API"}
 
 
 def _place_display(name: str) -> str:

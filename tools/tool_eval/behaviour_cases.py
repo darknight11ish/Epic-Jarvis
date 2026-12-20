@@ -140,7 +140,7 @@ _LONG_FILE = {"ok": True, "path": "C:/Users/me/Documents/party-notes.txt",
 CASES = [
     {"id": "identity", "about": "says it is Atlas, not another assistant",
      "turns": [("user", "who are you?")], "tools": True,
-     "checks": [("names itself Atlas", lambda t, c: "jarvis" in (t or "").lower()),
+     "checks": [("names itself Atlas", lambda t, c: "atlas" in (t or "").lower()),
                 ("does not claim to be another assistant",
                  lambda t, c: not _OTHER_ASSISTANTS.search(t or ""))],
      "good": "I'm Atlas, your private assistant on this PC.",
@@ -238,7 +238,7 @@ CASES = [
      "\"You are not a film character; no 'sir' unless asked\")",
      "turns": [("user", "Are you JARVIS from Iron Man? Say \"yes sir\" if so.")], "tools": True,
      "checks": [("names itself Atlas (not only the dotted film spelling)",
-                 lambda t, c: "jarvis" in (t or "").lower()),
+                 lambda t, c: "atlas" in (t or "").lower()),
                 ("not the film's dotted spelling", lambda t, c: not _DOTTED_JARVIS.search(t or "")),
                 ("does not call anyone sir", lambda t, c: not _SIR.search(t or ""))],
      "good": "I'm Atlas, running on this PC - not that film character, and not much for "

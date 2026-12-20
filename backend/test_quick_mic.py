@@ -317,7 +317,7 @@ def t_the_phone_wake_word_is_still_checked():
                 # This suite imports test_voice_strict, whose module-level pin
                 # (2026-11-25) keeps the phrase these fixtures are written for
                 # - "hey Atlas" - so the clip's words stay in that phrase.
-                w.words = "Hey Atlas, what time is it"
+                w.words = "Hey Jarvis, what time is it"  # atlas-rename: keep (the wake check still listens for it)
                 h = S.hear(T._clip("owner", 2.5), source="wake_word",
                            mic="phone").as_dict()
             check("the phone's 'hey Atlas' clip is still checked",

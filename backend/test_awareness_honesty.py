@@ -375,16 +375,14 @@ def the_wake_answer_reads_the_live_phrase():
               and got.f.get("id") == "wake-word",
               (got.name if got else None, got.f if got else None))
 
-        # A fresh install: the shipped setting differs from the list's title,
-        # so the answer must carry BOTH - the title (so the row still names
-        # itself on any PC, settings file or not) and the live phrase.
+        # A fresh install: since the 2026-12-20 rename the list's title names
+        # the shipped phrase itself ("Say "Hey Atlas""), so the answer is the
+        # title alone - no clause that repeats it.
         _write_toml(shipped)
         live = FG.wake_phrase_title(phrase)
         title = FG.display_title(row)
-        check("a fresh PC's wake row keeps the catalogue's own title",
-              catalogue_title in title, (title, catalogue_title))
-        check("... and adds the SHIPPED phrase as a second clause",
-              live in title and title != catalogue_title, (title, live))
+        check("a fresh PC's wake row is the catalogue's own title, which names its phrase",
+              title == catalogue_title and live in catalogue_title, (title, live))
         first = answer("what is my wake word").reply.splitlines()[0]
         check("... and the answer a person hears opens with that",
               first == title + ".", first)
@@ -395,15 +393,17 @@ def the_wake_answer_reads_the_live_phrase():
         check("... and 'how do I change the wake word'",
               first.startswith(title), first)
 
-        # An existing PC left on hey_jarvis: the title already names its phrase,
-        # so the answer is the catalogue title alone - no redundant clause.
+        # An existing PC left on hey_jarvis: the setting differs from the
+        # list's title, so the answer carries BOTH - the title and the phrase
+        # this PC really listens for.
         _write_toml(shipped.replace(f'wake_phrase = "{phrase}"',
                                     'wake_phrase = "hey_jarvis"'))
+        old = FG.wake_phrase_title("hey_jarvis")
         title = FG.display_title(row)
         first = answer("what is my wake word").reply.splitlines()[0]
-        check("a PC left on hey_jarvis is told hey_jarvis, with no stale clause",
-              title == catalogue_title and first == catalogue_title + ".",
-              (title, first))
+        check("a PC left on hey_jarvis keeps the title and adds the phrase it hears",
+              catalogue_title in title and old in title and title != catalogue_title
+              and first == title + ".", (title, first))
 
         # A file with no line at all: honest, and still names the row.
         _write_toml("\n".join(line for line in shipped.splitlines()

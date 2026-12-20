@@ -210,10 +210,11 @@ SECTIONS: tuple = (
     # lists it PC-only and the phone answers "only on your PC".
     # "set up atlas" joined 2026-11-13 (the visible-only rename): the card's
     # own heading and jump link now say Atlas, and the owner may call it that.
-    # The Atlas words stay because in-chat wording still says Atlas until
-    # that later pass, and `test_self_portrait` pins the FIRST alias.
+    # Its old "jarvis" spelling left with the 2026-12-20 rename (the owner: "I
+    # don't want the term Atlas to still work"); `test_self_portrait` pins
+    # the FIRST alias.
     Section("first-run", ("set up atlas", "first run setup", "the setup page",
-                          "getting started with atlas", "set up atlas"),
+                          "getting started with atlas"),
             app="desktop"),
     # "Phone settings backup" (2026-11-13, the copy-over wave; PR #1233): the
     # phone's own Settings row that seals THIS phone's settings into a
@@ -399,8 +400,7 @@ SECTIONS: tuple = (
     Section("updates", ("updates", "app updates"), app="both"),
     Section("tool-updates", ("tool updates", "check for tool updates"), app="desktop"),
     Section("more-options", ("more options", "startup and logs"), app="desktop"),
-    Section("start-jarvis", ("starting atlas for you", "start atlas automatically",
-                              "starting atlas for you", "start atlas automatically"),
+    Section("start-jarvis", ("starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
@@ -549,7 +549,6 @@ SECTIONS: tuple = (
     # and its own Settings row on the phone - the switch, which browser Atlas
     # uses, and the install line.
     Section("browser-engine", ("headless browser settings", "which browser atlas uses",
-                               "which browser atlas uses",
                                "browser settings", "the browser settings")),
     # "Pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129): "Making pictures", which program on this PC draws
@@ -1701,7 +1700,7 @@ _TOOL_TARGETS = {
     'cancel_scheduled': ('the cancel scheduled tool', 'cancel scheduled tool', 'the cancel scheduled', 'cancel scheduled'),
     'snooze_scheduled': ('the snooze scheduled tool', 'snooze scheduled tool', 'the snooze scheduled', 'snooze scheduled'),
     'edit_scheduled': ('the edit scheduled tool', 'edit scheduled tool', 'the edit scheduled', 'edit scheduled'),
-    'protect_from_jarvis': ('the protect from jarvis tool', 'protect from jarvis tool', 'the protect from jarvis', 'protect from jarvis'),
+    'protect_from_jarvis': ('the protect from atlas tool', 'protect from atlas tool', 'the protect from atlas', 'protect from atlas'),
     'github_search': ('the github search tool', 'github search tool', 'the github search', 'github search'),
     'send_file_to_phone': ('the send file to phone tool', 'send file to phone tool', 'the send file to phone', 'send file to phone', 'file to phone'),
     'vault_read': ('the vault read tool', 'vault read tool', 'the vault read', 'vault read'),

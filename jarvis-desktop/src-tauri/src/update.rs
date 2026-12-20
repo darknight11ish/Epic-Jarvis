@@ -2866,11 +2866,7 @@ pub async fn run_approved_update(app: AppHandle) {
     );
     match update_both(app.clone(), "responsive".to_string()).await {
         Ok(outcome) if outcome.updated_both => {
-            say_in_hud(
-                &app,
-                "ok",
-                "Both halves are updated. Restarting Atlas now.",
-            );
+            say_in_hud(&app, "ok", "Both halves are updated. Restarting Atlas now.");
             // Let the line reach the page before the process goes; the restart
             // is what the card promised, and the new executable only runs
             // after it (`restart_app`'s own comment says why this call is safe

@@ -159,8 +159,7 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(20);
 pub(crate) const MANNER_MISSING: &str =
     "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";

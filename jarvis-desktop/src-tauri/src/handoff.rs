@@ -105,11 +105,9 @@ pub(crate) const FRONT_ACTIONS: &[&str] = &["read", "set"];
 /// the phone's `HandoffFront.MODES`.
 pub(crate) const FRONT_MODES: &[&str] = &["leave_in_place", "bring_to_front"];
 
-pub(crate) const FRONT_MISSING: &str =
-    "This PC's Atlas is missing this feature. In PowerShell on \
+pub(crate) const FRONT_MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on \
      the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
-const FRONT_STALE_HELD: &str =
-    "The connection to Atlas is catching up, so bringing the window to \
+const FRONT_STALE_HELD: &str = "The connection to Atlas is catching up, so bringing the window to \
      the front is held until it does - try again in a moment.";
 const FRONT_PATH: &str = "/api/chatbot/handoff_front";
 

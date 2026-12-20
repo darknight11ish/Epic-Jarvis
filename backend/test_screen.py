@@ -374,7 +374,10 @@ def t_caps_and_the_outside_text_label():
     out = w.engine.look_at_this()
     part = out["part"]
     check("the words from the picture are capped at 4,500",
-          part.count("A") == SC.OCR_MAX_CHARS == 4500, part.count("A"))
+          # The longest run of A's, not every capital A: the wrapper's own
+          # words name Atlas.
+          max(map(len, re.findall("A+", part))) == SC.OCR_MAX_CHARS == 4500,
+          max(map(len, re.findall("A+", part))))
     check("... and the model is told how much was left out",
           "[1,500 more characters were on the screen and were left out" in part)
     body = part.split(SC.UI_LINE, 1)[1]

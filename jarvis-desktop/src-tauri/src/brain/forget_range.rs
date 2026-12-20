@@ -55,8 +55,7 @@ pub(crate) const CONFIRM_PATH: &str = "/api/memory/forget_range/confirm";
 pub(crate) const FORGET_RANGE_MISSING: &str =
     "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// Forget these, while the list's words are hidden: the owner must be able
 /// to read what goes before a card is raised for it.

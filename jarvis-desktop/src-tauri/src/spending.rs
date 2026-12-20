@@ -70,8 +70,7 @@ pub(crate) const TABLE_GONE: &str = "This table is no longer kept. Ask again to 
 pub(crate) const SPENDING_MISSING: &str =
     "Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";

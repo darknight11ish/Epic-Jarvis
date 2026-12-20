@@ -1516,7 +1516,7 @@ def t_a_file_read_shows_the_files_text_not_the_envelope():
     text = out.get("text", "")
     check("a base64 file answer is decoded to the file's own text",
           out.get("ok") is True and "The README's own words." in text
-          and "# Atlas" in text, repr(text)[:300])
+          and "# Jarvis" in text, repr(text)[:300])  # atlas-rename: keep (base64 of a README)
     check("... wrapped in the data delimiters, because a file is fetched text "
           "too (2026-11-10 prompt-injection hardening)",
           text.startswith(GH.GITHUB_TEXT_BEGINS)

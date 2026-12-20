@@ -52,6 +52,7 @@ Standard library only.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -175,6 +176,10 @@ def names_for(tool: str) -> tuple:
     except Exception:                        # noqa: BLE001 - generator input only
         real = tool
     words = " ".join(str(real).replace("_", " ").split())
+    # A tool whose identifier still carries the old name (`protect_from_jarvis`)
+    # is said with the assistant's name, Atlas: the owner's ruling of
+    # 2026-12-20 is that the word "jarvis" does not work anywhere.
+    words = re.sub(r"\bjarvis\b", "atlas", words)  # atlas-rename: keep
     derived = () if not words else (
         f"the {words} tool",
         f"{words} tool",

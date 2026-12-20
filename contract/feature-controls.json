@@ -795,7 +795,7 @@
         "search": [
           "atlas live"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
@@ -11566,8 +11566,7 @@
         "set up atlas",
         "first run setup",
         "the setup page",
-        "getting started with atlas",
-        "set up atlas"
+        "getting started with atlas"
       ],
       "app": "desktop",
       "where": "settings",
@@ -11950,8 +11949,6 @@
       "id": "start-jarvis",
       "names": [
         "starting atlas for you",
-        "start atlas automatically",
-        "starting atlas for you",
         "start atlas automatically"
       ],
       "app": "desktop",
@@ -12186,7 +12183,6 @@
       "id": "browser-engine",
       "names": [
         "headless browser settings",
-        "which browser atlas uses",
         "which browser atlas uses",
         "browser settings",
         "the browser settings"

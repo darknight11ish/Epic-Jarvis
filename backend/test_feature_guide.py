@@ -2359,13 +2359,13 @@ def t_the_matrix_keeps_every_typed_phrase():
         FG._MATRIX_CACHE = None
     check("...and the next build is complete again",
           len(FG.control_matrix()) == len(SOURCE))
-    # The four names that carry "Jarvis" in the feature's OWN name, not as an
+    # The four names that carry "Atlas" in the feature's OWN name, not as an
     # address: each must reach a real change path for "turn on". A title that is
     # also one of the registry's exact switch names legitimately takes the older
     # settings_bool path - the SAME switch, so it is accepted only when the key
     # is one this row names.
     for row in SOURCE:
-        if "jarvis" not in row["title"].lower():
+        if "atlas" not in row["title"].lower():
             continue
         got = match(f"turn on {_flat(row['title'])}")
         mine = {s.key for s in FG.switches_for(row)}

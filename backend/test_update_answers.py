@@ -341,7 +341,7 @@ def t_the_measured_live_files_are_read():
     check("the installed version is read through jarvis_update.installed()",
           Q._read_installed(desktop())["version"] == LIVE_VERSION)
     check("... and a report with no version is 'cannot tell', never a guess",
-          Q._read_installed(desktop(None, "cannot tell: no installed Atlas "
+          Q._read_installed(desktop(None, "cannot tell: no installed Jarvis "  # atlas-rename: keep (product name)
                                           "Desktop version is recorded on this PC"))
           ["version"] == "")
 
@@ -521,7 +521,7 @@ def t_each_failed_read_is_named():
           and "unknown format (someone-else/9)" in said, said)
 
     said = ask("has my update finished", good, logs,
-               installed=desktop(None, "cannot tell: no installed Atlas "
+               installed=desktop(None, "cannot tell: no installed Jarvis "  # atlas-rename: keep (product name)
                                        "Desktop version is recorded on this PC")).reply
     check("no installed version: names the installed app's version",
           "the installed app's version could not be read" in said

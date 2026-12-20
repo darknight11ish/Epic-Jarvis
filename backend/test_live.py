@@ -1265,7 +1265,7 @@ def t_live_clips_are_checked_before_words():
         for _ in range(2):
             h = sp.hear(who="stranger")
         check("the third: the reply carries the hint", h["live_hint"] == "other_voices", h)
-        h = sp.hear(words="Hey Atlas, what time is it")
+        h = sp.hear(words="Hey Jarvis, what time is it")  # atlas-rename: keep (the wake check still listens for it)
         check("'hey Atlas' said anyway is taken off", h["text"] == "what time is it", h)
         for _ in range(12):
             sp.hear(who="stranger")
@@ -1672,7 +1672,7 @@ def t_hey_jarvis_lets_talk_and_the_other_device():
                            tier_of=T.ask, spawn=T.run_sync)
         try:
             with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)):
-                h = sp.hear(source="wake_word", words="Hey Atlas, let's talk", mic="desktop")
+                h = sp.hear(source="wake_word", words="Hey Jarvis, let's talk", mic="desktop")  # atlas-rename: keep (the wake check still listens for it)
             check("'Hey Atlas, let's talk': Live starts on the device that heard it",
                   h["live"] == "started" and h["wake_heard"] and h["text"] == ""
                   and sp.w.engine.status()["device"] == "desktop"
@@ -1680,7 +1680,7 @@ def t_hey_jarvis_lets_talk_and_the_other_device():
             S._close_awake()
             with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)):
                 sp.calls.clear()
-                h = sp.hear(source="wake_word", words="Hey Atlas, what time is it",
+                h = sp.hear(source="wake_word", words="Hey Jarvis, what time is it",  # atlas-rename: keep (wake check)
                             mic="phone")
             check("Live on the desktop, 'hey Atlas' at the phone: NOT silently dropped - the "
                   "phone offers to move Live there, and does not answer here",
@@ -1691,13 +1691,13 @@ def t_hey_jarvis_lets_talk_and_the_other_device():
                   sorted(sp.calls) == ["owner_check", "stt"], sp.calls)
             S._close_awake()
             with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)):
-                h = sp.hear(source="wake_word", words="Hey Atlas, what time is it",
+                h = sp.hear(source="wake_word", words="Hey Jarvis, what time is it",  # atlas-rename: keep (wake check)
                             mic="phone", who="stranger")
             check("...a stranger's 'hey Atlas' there gets no offer", h["live_elsewhere"] == ""
                   and not h["ok"], h)
             S._close_awake()
             with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)):
-                h = sp.hear(source="wake_word", words="Hey Atlas, let's talk", mic="phone")
+                h = sp.hear(source="wake_word", words="Hey Jarvis, let's talk", mic="phone")  # atlas-rename: keep (wake check)
             check("'Hey Atlas, let's talk' at the phone MOVES Live there",
                   h["live"] == "started" and sp.w.engine.status()["device"] == "phone", h)
         finally:

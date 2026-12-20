@@ -318,8 +318,7 @@ pub(crate) const NOT_ON_LIST: &str = "Only reading your calendar, email, notes, 
 pub(crate) const TOOLS_NOT_ON_LIST: &str =
     "This PC does not know a tool by that name, so nothing was changed.";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";

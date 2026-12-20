@@ -61,8 +61,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(15);
 /// itself to finish - the backend answers this request at once.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// [`get_tool_updates`] reads and changes nothing, so it is never held.
 /// [`check_tool_updates`] IS held: it can raise a fresh approval card.

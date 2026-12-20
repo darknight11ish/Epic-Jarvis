@@ -82,9 +82,7 @@ pub(crate) fn picture_answer(status: u16, body: &str) -> Result<serde_json::Valu
     }
     // Not `backend_refusal(status, body)`: it may quote the body, and this
     // route's bodies are never worth quoting.
-    Err(format!(
-        "Atlas could not give the picture (HTTP {status})."
-    ))
+    Err(format!("Atlas could not give the picture (HTTP {status})."))
 }
 
 fn locked(app: &AppHandle) -> bool {

@@ -14175,7 +14175,7 @@ the REST route does, never a copy of its logic:
 | "What asks first" - loosen/stricter | "stop asking before my calendar" / "ask me before my calendar" | `jarvis_asks_first.handle_tier()` (§32) |
 | Offering any tool to the AI model (all 60 switchable tools since 2026-11-07) | "let/don't let the AI model read my calendar", "turn on/off the browser control tool", "switch the calculator tool off" | `jarvis_asks_first.handle_tools()` (§43) - the names are generated from `TOOLS_SWITCHABLE` by `tools/gen_tool_targets.py`; the "turn on/off <name> tool" shape is closed-world (the word "tool" and a whole known alias), so a device sentence keeps its own feature |
 | Animal options (2026-09-28) | "keep the animal still", "stop the animal's nodding", "turn on the sun and moon", "turn off the weather", "use Open-Meteo for the weather", "make the animal sharper" | `jarvis_animal.set_switch()`, `jarvis_sky.handle_post()`; sharpness and frame rate go back in X-Jarvis-Route for the asking device - §93.3 |
-| How much Atlas may interrupt you (2026-10-08) | "speak up 5 times a day", "let jarvis speak up 2 times a day", "speak up less", "speak up more", "the brief at 8pm", "the digest arrives at 7 in the morning" | `jarvis_arbiter.change()` - the same function the route calls; the raise gets the same ONE card - §123.4 |
+| How much Atlas may interrupt you (2026-10-08) | "speak up 5 times a day", "let atlas speak up 2 times a day", "speak up less", "speak up more", "the brief at 8pm", "the digest arrives at 7 in the morning" | `jarvis_arbiter.change()` - the same function the route calls; the raise gets the same ONE card - §123.4 |
 
 **The table above is the 2026-09-27 slice, kept as written; the real list is the
 registry's own.** Since then `BOOL_SETTINGS` grew to **34** switches (the
@@ -24929,7 +24929,7 @@ sentence in §58.2 follows):
 
 | Sentence | What it becomes |
 |---|---|
-| "speak up 5 times a day", "let jarvis speak up 2 times a day" | `{"spoken_per_day": 5}` / `2` |
+| "speak up 5 times a day", "let atlas speak up 2 times a day" | `{"spoken_per_day": 5}` / `2` |
 | "speak up less", "speak up less often" | one step DOWN from the number in force now |
 | "speak up more", "speak up more often" | one step UP - so this is the form that raises the one card |
 | "the brief at 8pm", "the brief at 20" | `{"digest_hour": 20}` |
