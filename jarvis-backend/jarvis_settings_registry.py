@@ -3128,6 +3128,28 @@ def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
                                   if on else "Done - no checks between briefings."))
 
 
+# --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) ---------------------
+
+def _set_chat_tidy(which: str, on: bool) -> Outcome:
+    """Either of the two chat-tidy suggestion switches, through the module's
+    own setter - at once both ways, no card: each only adds or removes a
+    suggestion line, and every archive is still the owner's own words."""
+    try:
+        import jarvis_chat_tidy as CT
+    except Exception:
+        return _missing("the chat tidy suggestions")
+    said = (CT.set_continue if which == "continue" else CT.set_tidy)(bool(on))
+    return Outcome(ok=True, said=said)
+
+
+def set_chat_continue(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_chat_tidy("continue", on)
+
+
+def set_chat_tidy_weekly(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_chat_tidy("weekly", on)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3560,6 +3582,18 @@ BOOL_SETTINGS: tuple = (
                ("hands off", "hands off you take over", "you take over",
                 "take over with the mouse", "pause when i touch the mouse"),
                "hands-off", set_hands_off_enabled),
+
+    # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): "continue there?"
+    # (on by default) and the weekly tidy line (off by default). Both at once,
+    # no card. `section` is None: neither Settings page draws a card for them.
+    BoolSetting("chat_continue_suggestions",
+               ("continue there suggestions", "suggestions to continue an old chat",
+                "old chat suggestions", "the continue there line"),
+               None, set_chat_continue),
+    BoolSetting("chat_tidy_weekly",
+               ("the weekly chat tidy", "weekly chat tidy", "chat tidy suggestions",
+                "the small chats suggestion"),
+               None, set_chat_tidy_weekly),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

@@ -4096,6 +4096,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) --------------------
+    # "tidy my chats", "archive small chat 2", "keep small chat 2", "undo the
+    # tidy", "stop suggesting old chats". Whole sentences only.
+    got = _chat_tidy(s)
+    if got is not None:
+        return got
+
     # --- "from now on ..." (jarvis_manner.py, 2026-09-27) -----------------------
     got = _from_now_on(s)
     if got is not None:
@@ -21485,6 +21492,10 @@ CHANGE_BY_ASKING = frozenset({
     # start Live, never the owner check that must pass first. Its reader
     # (`_read_live_wake_alone`) answers a real True/False.
     "live_wake_alone_starts",
+
+    # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
+    # instant either way with no card; each reads back from the module.
+    "chat_continue_suggestions", "chat_tidy_weekly",
 })
 
 
@@ -22622,6 +22633,24 @@ def _habit_offers(s: str) -> Optional[Intent]:
     except Exception:                       # noqa: BLE001 - absent or broken: not ours
         return None
     return None if got is None else Intent("habit_offers", dict(got))
+
+
+def _chat_tidy(s: str) -> Optional[Intent]:
+    """A sentence about tidying chats (jarvis_chat_tidy.py). Whole sentences only."""
+    try:
+        import jarvis_chat_tidy as CT
+        got = CT.parse(s)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("chat_tidy", dict(got))
+
+
+def _run_chat_tidy(f: dict, now: float) -> Result:
+    try:
+        import jarvis_chat_tidy as CT
+        return Result(CT.handle(f, now=now), "chat_tidy")
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        return Result("I could not tidy your chats just now. Nothing was changed.", "chat_tidy")
 
 
 def _run_habit_offers(f: dict, sched, now: float, conversation, temporary: bool) -> Result:
@@ -25147,6 +25176,16 @@ def _self_chats_words(sources: Optional[dict] = None) -> str:
         if row.get("enabled") is False:
             said += (" Chat history is switched off right now, so that is what is "
                      "already stored.")
+        if sources is None:
+            # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): how many are
+            # in the list, how many are small, how many are archived.
+            try:
+                import jarvis_chat_tidy as CT
+                more = CT.counts_words()
+                if more:
+                    said += " " + more
+            except Exception:               # noqa: BLE001 - the count above stands
+                pass
         return said
     why = str(row.get("why_not") or "").strip()
     return ("I cannot read your chat history count right now"
@@ -46866,6 +46905,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_standing_rules(intent, temporary)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
+    if n == "chat_tidy":
+        return _run_chat_tidy(f, now)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -49656,6 +49697,18 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 if line:
                     res.reply = f"{res.reply}\n\n{line}"
     except Exception:                       # noqa: BLE001 - an offer never breaks a reply
+        pass
+    try:
+        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
+        # first message, one "continue there?" line when it clearly matches a
+        # recent chat; else, while the weekly tidy is on, its weekly line.
+        if res is not None and not getattr(res, "private", False):
+            import jarvis_chat_tidy as CT
+            line = CT.after_quick(body, newest_own_words(body) or "",
+                                  getattr(res, "intent", ""), now)
+            if line:
+                res.reply = f"{res.reply}\n\n{line}"
+    except Exception:                       # noqa: BLE001 - a suggestion never breaks a reply
         pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res

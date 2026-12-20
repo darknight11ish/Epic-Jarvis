@@ -11261,6 +11261,40 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works and the PC draws it in the Hands off card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "chat_continue_suggestions",
+      "names": [
+        "continue there suggestions",
+        "suggestions to continue an old chat",
+        "old chat suggestions",
+        "the continue there line"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on continue there suggestions",
+      "turn_off": "turn off continue there suggestions",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works (2026-12-15) but neither app draws a chat-tidy Settings card yet, so asking is the switch's only control"
+    },
+    {
+      "key": "chat_tidy_weekly",
+      "names": [
+        "the weekly chat tidy",
+        "weekly chat tidy",
+        "chat tidy suggestions",
+        "the small chats suggestion"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the weekly chat tidy",
+      "turn_off": "turn off the weekly chat tidy",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works (2026-12-15) but neither app draws a chat-tidy Settings card yet, so asking is the switch's only control"
     }
   ],
   "setting_rows": [
