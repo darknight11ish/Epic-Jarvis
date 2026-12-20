@@ -1,0 +1,433 @@
+package com.jarvis.client.cloud
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * "Free cloud when the PC is off" (option 4 of the owner's on-phone model
+ * picks, 2026-12-18): when the PC can't be reached and the internet can, a
+ * TYPED question may go to a free cloud model the owner has a key for.
+ *
+ * The rules, all of which this file and `PhoneCloudTest` hold:
+ *
+ *  - OFF until the owner turns it on ([PhoneCloudSettings]), and each question
+ *    asks first on a card: "Send once", "Yes for this session" or "No"
+ *    ([CloudGrant]). Nothing is ever sent without one of those taps.
+ *  - Only the typed question leaves the phone, with one fixed line of
+ *    instructions ([CloudRequest]). No memory, key facts, earlier messages,
+ *    files, pictures, settings or the pairing token: CLAUDE.md rule 1.
+ *  - A question that looks private stays on the phone ([CloudPrivacy]).
+ *  - Each key goes only to its own service's one host, over https, with no
+ *    redirects followed (CLAUDE.md rule 3; [PhoneCloudClient] checks the host
+ *    of every request). Keys are kept like the pairing token
+ *    ([CloudKeyStore], Android Keystore) and never logged.
+ *  - Never DeepSeek ([CloudNever]), the owner's rule of 2026-12-18.
+ *  - The services are tried in order, and one that says "too many" or fails
+ *    rests for a minute ([CloudRoster]); a refused key is skipped until it is
+ *    saved again.
+ *  - Every answer says where it came from and why ([CloudWords.answered]).
+ *
+ * The free services are the ones the Live research picked (PR #2208's
+ * `FREE_BRAIN`, plus Cerebras). GitHub Models was on that list but GitHub
+ * retired it on 2026-07-30 (docs.github.com/en/rest/models/inference), so it
+ * is not here.
+ *
+ * Pure Kotlin, no Android types, so the rules run on a plain JVM.
+ */
+data class CloudRoute(
+    val id: String,
+    val name: String,
+    val host: String,
+    val path: String,
+    val model: String,
+    /** Where the owner makes a key, as words (never opened by the app). */
+    val keyFrom: String,
+    /** The free limits as the service states them, in plain words. */
+    val limit: String,
+) {
+    val url: String get() = "https://$host$path"
+}
+
+object CloudRoutes {
+
+    val GROQ = CloudRoute(
+        id = "groq",
+        name = "Groq",
+        host = "api.groq.com",
+        path = "/openai/v1/chat/completions",
+        model = "openai/gpt-oss-20b",
+        keyFrom = "console.groq.com/keys",
+        limit = "about 30 questions a minute and 1,000 a day",
+    )
+
+    val CEREBRAS = CloudRoute(
+        id = "cerebras",
+        name = "Cerebras",
+        host = "api.cerebras.ai",
+        path = "/v1/chat/completions",
+        model = "gpt-oss-120b",
+        keyFrom = "cloud.cerebras.ai",
+        limit = "about 30 questions a minute and 14,400 a day",
+    )
+
+    val OPENROUTER = CloudRoute(
+        id = "openrouter",
+        name = "OpenRouter's free models",
+        host = "openrouter.ai",
+        path = "/api/v1/chat/completions",
+        model = "openrouter/free",
+        keyFrom = "openrouter.ai/keys",
+        limit = "50 questions a day (1,000 after a one-time \$10 top-up); it picks a free model each time",
+    )
+
+    /** In the order they are tried. */
+    val ALL: List<CloudRoute> = listOf(GROQ, CEREBRAS, OPENROUTER)
+
+    fun byId(id: String): CloudRoute? = ALL.firstOrNull { it.id == id }
+}
+
+/** Names that may never be a route, in any host or model. */
+object CloudNever {
+    val WORDS = listOf("deepseek")
+
+    fun allowed(route: CloudRoute): Boolean = WORDS.none { w ->
+        route.host.lowercase().contains(w) || route.model.lowercase().contains(w) ||
+            route.id.lowercase().contains(w) || route.name.lowercase().contains(w)
+    }
+}
+
+/**
+ * Questions that stay on the phone because they look like they are about the
+ * owner's own private things. A miss on the safe side costs one question that
+ * waits for the PC; a miss the other way sends something private, so the list
+ * is wide and whole words only.
+ */
+object CloudPrivacy {
+
+    private val TOPICS: List<Pair<String, List<String>>> = listOf(
+        "email" to listOf("email", "emails", "e-mail", "inbox", "my mail", "gmail", "outlook"),
+        "files" to listOf("file", "files", "folder", "folders", "document", "documents", "my docs", "attachment", "pdf"),
+        "passwords" to listOf(
+            "password", "passwords", "passcode", "pin", "login", "log in", "sign in", "credential",
+            "credentials", "api key", "token", "2fa", "verification code", "one-time code",
+        ),
+        "what Atlas remembers" to listOf(
+            "remember", "remembered", "memory", "memories", "my facts", "key facts", "about me",
+            "do you know me", "what do you know",
+        ),
+        "your chats" to listOf("my chats", "our chat", "our chats", "chat history", "last conversation", "earlier conversation", "you said earlier"),
+        "settings" to listOf("setting", "settings", "my config", "configuration"),
+        "your calendar" to listOf("calendar", "my meeting", "my meetings", "my schedule", "appointment", "appointments"),
+        "your contacts" to listOf("contact", "contacts", "phone number", "my number", "address book"),
+        "your notes" to listOf("my note", "my notes", "my list", "my lists", "journal", "diary"),
+        "money" to listOf("bank", "account number", "card number", "credit card", "debit card", "salary", "ssn", "social security"),
+        "where you live" to listOf("my address", "home address", "where i live"),
+        "health" to listOf("diagnosis", "prescription", "medication", "my doctor", "my therapist", "symptom", "symptoms"),
+    )
+
+    private val EMAIL_ADDRESS = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+    private val LONG_NUMBER = Regex("\\d[\\d -]{7,}\\d")
+    private val NON_WORD = Regex("[^\\p{L}\\p{N}'@.-]+")
+
+    /** Why [question] stays on the phone ("email", "passwords" ...), or null when it may go. */
+    fun reason(question: String): String? {
+        if (EMAIL_ADDRESS.containsMatchIn(question)) return "an email address"
+        if (LONG_NUMBER.containsMatchIn(question)) return "a long number"
+        val said = " " + question.lowercase().replace('\u2019', '\'').replace(NON_WORD, " ").trim() + " "
+        for ((why, words) in TOPICS) {
+            if (words.any { said.contains(" $it ") }) return why
+        }
+        return null
+    }
+}
+
+/** The owner's answer on the card, and how long a "Yes for this session" lasts. */
+class CloudGrant(private val clock: () -> Long = System::currentTimeMillis) {
+
+    enum class Answer { ONCE, SESSION, NO }
+
+    private var until = 0L
+
+    /** True while a "Yes for this session" still holds. Never true by itself. */
+    val active: Boolean get() = clock() < until
+
+    fun answer(a: Answer) {
+        when (a) {
+            Answer.SESSION -> until = clock() + SESSION_MILLIS
+            Answer.NO -> until = 0L
+            Answer.ONCE -> Unit
+        }
+    }
+
+    /** Turning the backup off, or a new day of the app, ends the session. */
+    fun end() { until = 0L }
+
+    companion object {
+        /** Two hours, the same as Atlas Live's "this session" (PR #2208's SESSION_MINUTES). */
+        const val SESSION_MILLIS = 120L * 60 * 1000
+    }
+}
+
+/** Which services may be tried now: in order, with a key, not resting, key not refused. */
+class CloudRoster(private val clock: () -> Long = System::currentTimeMillis) {
+
+    private val restUntil = mutableMapOf<String, Long>()
+    private val refused = mutableSetOf<String>()
+
+    fun usable(hasKey: (CloudRoute) -> Boolean): List<CloudRoute> {
+        val now = clock()
+        return CloudRoutes.ALL.filter {
+            CloudNever.allowed(it) && hasKey(it) && it.id !in refused && (restUntil[it.id] ?: 0L) <= now
+        }
+    }
+
+    /** "Too many", a server error or no answer: rest a minute. */
+    fun rest(route: CloudRoute) { restUntil[route.id] = clock() + REST_MILLIS }
+
+    /** The service refused the key: skip it until the owner saves a key again. */
+    fun refuse(route: CloudRoute) { refused += route.id }
+
+    /** A new key was saved for [routeId]. */
+    fun keySaved(routeId: String) { refused -= routeId; restUntil -= routeId }
+
+    fun isRefused(routeId: String): Boolean = routeId in refused
+
+    companion object {
+        const val REST_MILLIS = 60_000L
+    }
+}
+
+/** The one request body: a fixed line of instructions and the question. Nothing else. */
+object CloudRequest {
+
+    const val SYSTEM =
+        "You are answering one question for someone whose own assistant is offline. Answer " +
+            "briefly and plainly. You know nothing about them."
+
+    const val MAX_TOKENS = 700
+    const val MAX_QUESTION_CHARS = 2_000
+
+    fun body(route: CloudRoute, question: String): String = buildJsonObject {
+        put("model", route.model)
+        put(
+            "messages",
+            buildJsonArray {
+                add(buildJsonObject { put("role", "system"); put("content", SYSTEM) })
+                add(buildJsonObject { put("role", "user"); put("content", question.take(MAX_QUESTION_CHARS)) })
+            },
+        )
+        put("max_tokens", MAX_TOKENS)
+        put("temperature", 0.6)
+        put("stream", false)
+    }.toString()
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** The answer's text, or null when the reply has none. */
+    fun parse(reply: String): String? = runCatching {
+        val root = json.parseToJsonElement(reply).jsonObject
+        val choices = root["choices"] as? JsonArray ?: return null
+        val message = (choices.firstOrNull() as? JsonObject)?.get("message") as? JsonObject ?: return null
+        (message["content"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+}
+
+/** What one try at one service came to. */
+sealed interface CloudOutcome {
+    data class Answered(val text: String) : CloudOutcome
+    /** 429 or "slow down". */
+    data object TooMany : CloudOutcome
+    /** 401 or 403: the key was refused. */
+    data object KeyRefused : CloudOutcome
+    /** Anything else: a server error, no network, no answer in time. */
+    data class Failed(val why: String) : CloudOutcome
+}
+
+/**
+ * Tries the usable services in order for ONE question the owner already
+ * approved, and says which answered. [send] is the network; tests pass a fake.
+ */
+class PhoneCloudBackup(
+    private val roster: CloudRoster,
+    private val hasKey: (CloudRoute) -> Boolean,
+    private val send: suspend (CloudRoute, String) -> CloudOutcome,
+) {
+    sealed interface Result {
+        data class Answered(val route: CloudRoute, val text: String) : Result
+        data class NoAnswer(val line: String) : Result
+    }
+
+    suspend fun answer(question: String): Result {
+        CloudPrivacy.reason(question)?.let { return Result.NoAnswer(CloudWords.stays(it)) }
+        val routes = roster.usable(hasKey)
+        if (routes.isEmpty()) return Result.NoAnswer(CloudWords.NONE_READY)
+        for (route in routes) {
+            when (val out = send(route, question)) {
+                is CloudOutcome.Answered -> return Result.Answered(route, out.text)
+                CloudOutcome.TooMany -> roster.rest(route)
+                CloudOutcome.KeyRefused -> roster.refuse(route)
+                is CloudOutcome.Failed -> roster.rest(route)
+            }
+        }
+        return Result.NoAnswer(CloudWords.ALL_FAILED)
+    }
+}
+
+/** The switch, and the first-use choice of which answers first. Both phone-only. */
+class PhoneCloudSettings(private val store: com.jarvis.client.localai.LocalAiFlagStore) {
+
+    val enabled: Boolean get() = store.readBoolean(KEY_ENABLED, false)
+
+    /** True: the free cloud is offered before the phone's own model. False (the default): the phone first. */
+    val cloudFirst: Boolean get() = store.readBoolean(KEY_CLOUD_FIRST, false)
+
+    /** Whether the owner has answered the first-use question yet. */
+    val firstAsked: Boolean get() = store.readBoolean(KEY_FIRST_ASKED, false)
+
+    fun setEnabled(on: Boolean) { store.writeBoolean(KEY_ENABLED, on); bump() }
+
+    fun setCloudFirst(first: Boolean) {
+        store.writeBoolean(KEY_CLOUD_FIRST, first)
+        store.writeBoolean(KEY_FIRST_ASKED, true)
+        bump()
+    }
+
+    companion object {
+        const val KEY_ENABLED = "cloud_backup"
+        const val KEY_CLOUD_FIRST = "cloud_backup_first"
+        const val KEY_FIRST_ASKED = "cloud_backup_first_asked"
+
+        private val writes = kotlinx.coroutines.flow.MutableStateFlow(0L)
+        val changes: kotlinx.coroutines.flow.StateFlow<Long> = writes
+
+        private fun bump() { writes.value = writes.value + 1 }
+    }
+}
+
+/** When the card is offered at all. */
+object PhoneCloudPolicy {
+
+    /**
+     * The card may be offered for a question that just failed because the PC
+     * can't be reached: the backup is on, the question is typed text with no
+     * picture or file, it is not private, and a service has a key.
+     */
+    fun offer(
+        on: Boolean,
+        pcUnreachable: Boolean,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        question: String,
+        anyUsable: Boolean,
+    ): Boolean = on && pcUnreachable && !hasPicture && !hasFile && question.isNotBlank() &&
+        CloudPrivacy.reason(question) == null && anyUsable
+}
+
+object CloudWords {
+
+    const val TITLE = "Free cloud when your PC is off"
+    const val HELP =
+        "When your PC can't be reached, Atlas can send just the question you typed to a free " +
+            "cloud model, after you tap yes on a card. Nothing else goes: no memory, key facts, " +
+            "earlier messages, files, pictures or settings, and a question that looks private " +
+            "stays on this phone. It is not private: the service sees the question. You make " +
+            "each free account and key yourself; Atlas never makes one."
+    const val SWITCH = "Offer the free cloud when my PC is off"
+    const val SWITCH_ON = "On. Each question asks you first."
+    const val SWITCH_OFF = "Off. Nothing is sent to any cloud service."
+    const val KEYS_TITLE = "Your free keys, tried in this order"
+    const val KEY_HINT = "Paste a key"
+    const val SAVE = "Save key"
+    const val REMOVE = "Remove key"
+    const val KEY_SAVED = "Key saved on this phone, encrypted. It goes only to this service."
+    const val KEY_NONE = "No key yet."
+    const val KEY_REFUSED = "This service refused the key last time. Save a new one to try again."
+
+    fun keyFrom(route: CloudRoute) = "Make a free key at ${route.keyFrom}. Free limit: ${route.limit}."
+
+    const val FIRST_QUESTION = "When your PC can't be reached, which should answer first?"
+    const val FIRST_PHONE = "This phone's own model first (my pick)"
+    const val FIRST_PHONE_WHY =
+        "Private: nothing leaves the phone. The cloud card shows only when the phone can't answer " +
+            "(no model, Local AI off, or the phone is too hot)."
+    const val FIRST_CLOUD = "The free cloud first"
+    const val FIRST_CLOUD_WHY =
+        "Usually faster and smarter, but not private: every question still asks you on a card " +
+            "first. Saying no lets the phone's model answer instead."
+    const val FIRST_CHOSEN_PHONE = "This phone answers first; the cloud is offered after."
+    const val FIRST_CHOSEN_CLOUD = "The free cloud is offered first; the phone answers if you say no."
+
+    fun ask(question: String, route: CloudRoute): String =
+        "Your PC can't be reached. Send just this question to ${route.name}'s free cloud? " +
+            "It is not private: ${route.name} sees these words and nothing else.\n\n\"${question.trim().take(160)}\""
+
+    const val ONCE = "Send once"
+    const val SESSION = "Yes for this session"
+    const val NO = "No"
+    const val SESSION_NOTE = "\"Yes for this session\" lasts two hours, or until you turn the free cloud off."
+
+    const val WORKING = "Asking the free cloud…"
+    const val WAITING_CARD =
+        "Your PC can't be reached. The card above the chat box asks whether to send this " +
+            "question to the free cloud."
+    const val DECLINED = "Not sent. This question waits for your PC."
+    const val NONE_READY = "No free cloud service is ready: add a key in Home, More, Local AI."
+    const val ALL_FAILED =
+        "The free cloud services didn't answer just now (busy or out of free questions). Try again in a minute."
+
+    fun stays(why: String): String =
+        "This question looks private (it mentions $why), so it stays on this phone and waits for your PC."
+
+    fun answered(route: CloudRoute): String =
+        "(Answered by ${route.name}'s free cloud, because your PC can't be reached. Not private: " +
+            "${route.name} saw only this question.)"
+
+    const val SAID_ON =
+        "The free cloud is on for when your PC is off. Each question asks you on a card first, " +
+            "and only the words you typed are sent. It needs a free key: open Home, then More, " +
+            "then Local AI."
+    const val SAID_OFF = "The free cloud is off. Nothing is sent to any cloud service."
+
+    fun stateLine(on: Boolean): String = if (on) {
+        "Yes - the free cloud is on for when your PC is off, and each question asks you first. " +
+            "Say \"turn off the free cloud\" to stop it."
+    } else {
+        "No - the free cloud is off, so nothing is sent to any cloud service. Say \"turn on the " +
+            "free cloud\" to have it offered when your PC is off."
+    }
+}
+
+/** "turn on the free cloud" and friends, as whole sentences (the grammar of LocalAiCommand). */
+object CloudBackupCommand {
+
+    enum class Change { ON, OFF, ASK }
+
+    private val NAMES = listOf(
+        "the free cloud", "free cloud", "cloud backup", "the cloud backup", "the free cloud backup",
+        "free cloud backup", "the phone's cloud backup", "the phones cloud backup",
+    )
+
+    private val PHRASES: Map<String, Change> = buildMap {
+        for (n in NAMES) {
+            put("turn on $n", Change.ON); put("switch on $n", Change.ON); put("enable $n", Change.ON)
+            put("turn $n on", Change.ON)
+            put("turn off $n", Change.OFF); put("switch off $n", Change.OFF); put("disable $n", Change.OFF)
+            put("turn $n off", Change.OFF)
+            put("is $n on", Change.ASK); put("is $n off", Change.ASK)
+        }
+    }
+
+    fun command(text: String?): Change? {
+        val said = text.orEmpty().trim().trimEnd('.', '?', '!').trim().lowercase()
+            .replace('\u2019', '\'').replace(Regex("\\s+"), " ")
+        if (said.isEmpty()) return null
+        return PHRASES[said]
+    }
+}

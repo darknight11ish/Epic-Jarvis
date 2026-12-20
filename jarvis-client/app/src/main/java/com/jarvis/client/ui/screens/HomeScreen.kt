@@ -5779,6 +5779,9 @@ private fun Composer(
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
     }
+    // The free cloud asks first, every question (cloud/PhoneCloud.kt).
+    val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
+    cloudAsk?.let { CloudAskCard(it) }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -6694,6 +6697,36 @@ private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) 
             Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
             Spacer(Modifier.width(12.dp))
             Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * The free cloud's card ([com.jarvis.client.cloud.PhoneCloudAndroid.ask]):
+ * the question, which service would see it, and three answers. Nothing is
+ * sent until "Send once" or "Yes for this session" is tapped.
+ */
+@Composable
+private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    val w = com.jarvis.client.cloud.CloudWords
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(w.ask(ask.question, ask.route), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        Row {
+            Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })
+            Spacer(Modifier.width(8.dp))
+            Quiet(w.SESSION, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = true) })
+            Spacer(Modifier.width(8.dp))
+            Quiet(w.NO, color = chrome.textMid, onClick = { com.jarvis.client.JarvisRuntime.declineCloudAsk() })
         }
     }
     Spacer(Modifier.height(8.dp))

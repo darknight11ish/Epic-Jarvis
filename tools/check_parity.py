@@ -1064,6 +1064,13 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
+    # NOT an Atlas route (2026-12-19): OpenRouter's own chat address, which
+    # the phone's "free cloud when the PC is off" (cloud/PhoneCloud.kt) calls
+    # directly with the owner's own OpenRouter key, only while the PC can't be
+    # reached and only after the owner's tap. The PC is unreachable at that
+    # moment by definition, so there is nothing for it to serve; the desktop
+    # is the PC and its own cloud routes go through jarvis_chatbot_api.
+    "/api/v1/chat/completions": ("phone-only", "Not an Atlas route: OpenRouter's own chat address, called by the phone's free cloud backup (cloud/PhoneCloud.kt, decisions.d/2026-12-19-phone-free-cloud-backup.md) with the owner's own key, only while the PC can't be reached and only after the owner taps Send once or Yes for this session. The desktop is the PC, so it has no use for it; its cloud help goes through the backend's own presets (jarvis_chatbot_api)."),
     "/api/clip/push": ("phone-only", "The phone's button: sends the phone's clipboard to the PC's holding slot when pressed (docs/JARVIS-API.md section 242). The desktop is the PC and has its own half (POST /api/clip/send), so it never calls this (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_send)."),
     "/api/clip/inbox": ("phone-only", "What the PC is holding for this phone, to show the Copy card (docs/JARVIS-API.md section 242). The desktop is the sender, so it does not read it back (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_receive)."),
     # Battery both ways (2026-12-12; docs/JARVIS-API.md section 241). The phone

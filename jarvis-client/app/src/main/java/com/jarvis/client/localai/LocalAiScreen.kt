@@ -386,6 +386,10 @@ fun LocalAiScreen(
                 }
             }
 
+            // The free cloud when the PC is off (cloud/PhoneCloud.kt): off
+            // until the owner turns it on, and every question asks first.
+            item(key = "cloud-backup") { com.jarvis.client.cloud.PhoneCloudPlate() }
+
             val notice = state.notice
             if (notice != null) {
                 item(key = "notice") {
