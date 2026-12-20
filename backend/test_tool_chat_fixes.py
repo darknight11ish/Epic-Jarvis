@@ -339,13 +339,49 @@ check("answering 1 picks the ordinary preset change (its own approval card)",
       and picked.f == {"key": "focus_preset", "value": "general"}, picked)
 check("with no usable conversation the line names the sentence to type",
       'use the General preset' in Q.preset_offer_line(None, real, 2000.0))
-src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-end = src.index("for _kind, _line in postscript_lines(")
-wired = src.index("_preset_line = preset_postscript(", end)
+import ast as _ast
+_AG_TREE = _ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+
+
+def _call_name(node):
+    f = getattr(node, "func", None)
+    return f.attr if isinstance(f, _ast.Attribute) else getattr(f, "id", "")
+
+
+def _parents(tree):
+    up = {}
+    for node in _ast.walk(tree):
+        for child in _ast.iter_child_nodes(node):
+            up[child] = node
+    return up
+
+
+_AG_UP = _parents(_AG_TREE)
+
+
+def _guarded_after_postscripts():
+    for call in _ast.walk(_AG_TREE):
+        if not (isinstance(call, _ast.Call) and _call_name(call) == "preset_postscript"):
+            continue
+        node, guards, fn = call, [], None
+        while node in _AG_UP:
+            node = _AG_UP[node]
+            if isinstance(node, _ast.If):
+                guards.append(_ast.dump(node.test))
+            if isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                fn = node
+                break
+        loops = [n for n in _ast.walk(fn) if isinstance(n, _ast.For)
+                 and isinstance(n.iter, _ast.Call) and _call_name(n.iter) == "postscript_lines"] if fn else []
+        return (any(lp.lineno < call.lineno for lp in loops)
+                and _ast.dump(_ast.parse("not private and not watch.crisis and not out.gone",
+                                         mode="eval").body) in guards), len(guards)
+    return False, []
+
+
+_ok6, _guards6 = _guarded_after_postscripts()
 check("the offer is added after the answer's other closing lines, not on private or crisis turns",
-      0 < wired - end < 1500
-      and "if not private and not watch.crisis and not out.gone:" in src[end:wired],
-      src[end:wired + 200])
+      _ok6, _guards6)
 
 # ---- PR 7: preset offers without being asked -------------------------------
 check("a tool that ran and failed is trouble",
@@ -426,14 +462,18 @@ def shown8(question, small, conversation=None):
 
 
 big, little = shown8("good night", False), shown8("good night", True)
+# Since the small fallback (2026-12-12, #2109) a big model is no longer shown
+# every tool for an unrecognised question either; a small model gets the
+# everyday core instead of that list.
 check("an unrecognised question shows a small model the everyday core, not every tool",
-      len(big) == len(NAMES8) and set(little) == set(AG8.SMALL_MODEL_FALLBACK), (len(big), little))
+      len(big) < len(NAMES8) and set(little) == set(AG8.SMALL_MODEL_FALLBACK), (len(big), little))
 little = shown8("remind me at 5 to call the garage", True)
 check("a plain request on a small model: the right tool, at most five",
       "set_reminder" in little and len(little) <= AG8.SMALL_MODEL_DIET_LIMIT, little)
 little = shown8("make a joplin note titled Groceries with milk, eggs and bread, then remind me at 6", True)
 check("a chain on a small model keeps the matched tools first, at most eight",
-      "create_joplin_note" in little and "set_reminder" in little
+      # create_joplin_note is shown through notes_app_add since the tool cleanup
+      ("create_joplin_note" in little or "notes_app_add" in little) and "set_reminder" in little
       and len(little) <= AG8.SMALL_MODEL_MULTI_LIMIT, little)
 AG8.reset_sticky_tools("tcf-small")
 for q in ("remind me at 5 to call the garage", "what's on my calendar tomorrow",
@@ -445,11 +485,24 @@ check("a small model's chat carries at most six tools forward",
 check("CONTROL: a big model's list is unchanged by any of this",
       shown8("remind me at 5 to call the garage", False)
       == AG8.tool_diet_selection("remind me at 5 to call the garage", NAMES8)["tools"])
-src8 = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-check("the turn marks a small model before the list is filled",
-      'offer["small"] = small_model(cur["model"])' in src8
-      and src8.index('offer["small"] = small_model(cur["model"])')
-      < src8.index("_fill_offer(offer, names, question=diet_question"))
+def _small_marked_before_fill():
+    for fn in _ast.walk(_AG_TREE):
+        if not isinstance(fn, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+            continue
+        marks = [n.lineno for n in _ast.walk(fn) if isinstance(n, _ast.Assign)
+                 and any(isinstance(t, _ast.Subscript) and isinstance(t.slice, _ast.Constant)
+                         and t.slice.value == "small" for t in n.targets)
+                 and isinstance(n.value, _ast.Call) and _call_name(n.value) == "small_model"]
+        fills = [n.lineno for n in _ast.walk(fn) if isinstance(n, _ast.Call)
+                 and _call_name(n) == "_fill_offer"
+                 and any(k.arg == "question" and getattr(k.value, "id", "") == "diet_question"
+                         for k in n.keywords)]
+        if marks and fills:
+            return min(marks) < min(fills)
+    return False
+
+
+check("the turn marks a small model before the list is filled", _small_marked_before_fill())
 
 
 # ---- PR 5: the settings sentences that went to the model ------------------

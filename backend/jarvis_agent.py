@@ -16086,6 +16086,9 @@ CASUAL_HINTS = {
     # change and cancel tools beside the tool that made the thing.
     "edit_scheduled": (r"\b(?:move|push|shift|bump|change|make) (?:it|that|this|them)\b",),
     "cancel_scheduled": (r"\b(?:scrap|drop|ditch|bin|kill) (?:it|that|this|them)\b",),
+    "github_pr_review": (r"\b(?:ask(?:s|ing)?|request(?:s|ing)?) for changes\b",
+                         r"\b(?:post|leave|write|submit) (?:a |my )?review\b",
+                         r"\breview on\b[\s\S]{0,20}\b(?:pull request|pr)\b"),
     "github_ci_status": (r"\bsafe to (?:ship|merge|land)\b",
                          r"\bbuild (?:go|goes|went|is|turn(?:ed)?) (?:red|green)\b",
                          r"\b(?:build|checks?|ci) (?:failing|broken|failed|red|green)\b"),
@@ -21582,7 +21585,12 @@ def _fill_offer(offer: dict, names: list, question: str = "",
                                         offered_for=frozen_offered(conversation_id, shown))
         offer["tool_routing"] = dict(routed.get("telemetry") or {})
         return
-    selection = tool_diet_selection(question, base + extra_names,
+    # A small model's few places are not spent on a combined tool's members
+    # beside the combined tool itself (2026-12-20, fix 8 on top of the tool
+    # cleanup): the pool it picks from stands each combined tool in for its
+    # members, which carry the same words (TOOL_HINTS above).
+    pool = shown_tool_names(base + extra_names) if small else base + extra_names
+    selection = tool_diet_selection(question, pool,
                                     limit=int(limit) - (1 if more else 0),
                                     extra_hints=extra_hints)
     if selection["fallback"] and looks_like_followup(question.split("\n")[0]):
@@ -21648,7 +21656,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # settings tools and changing the array's first bytes. The full-list
     # fallback (`[tools] full_list_fallback = true`) is still not carried.
     offered_for = None
-    if (not selection["fallback"] or small) and names:
+    if (not selection["fallback"] or small_fb) and names:
         # The same cap for every turn. It used to be min(MAX_STICKY_TOOLS, the
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
@@ -21673,7 +21681,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.
     offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                    include_all_extra=(selection["fallback"] and not small),
+                                    include_all_extra=(selection["fallback"] and not small_fb),
                                     offered_for=offered_for)
     if mode == "shadow" and routed is not None:
         # Shadow records what the router WOULD have done and still sends the
