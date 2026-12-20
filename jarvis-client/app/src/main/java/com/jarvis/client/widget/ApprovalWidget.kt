@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import com.jarvis.client.service.ApprovalNotifier
 import androidx.glance.LocalContext
 import androidx.glance.appwidget.action.actionStartActivity as actionStartActivityIntent
@@ -143,8 +144,7 @@ class ApprovalWidget : GlanceAppWidget() {
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(Palette.Background)
-                .cornerRadius(16.dp)
+                .widgetGround(Palette.Background, widgetGlass(), 16.dp)
                 .padding(12.dp),
         ) {
             when (state) {

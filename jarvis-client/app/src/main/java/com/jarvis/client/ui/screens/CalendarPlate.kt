@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
@@ -182,7 +183,7 @@ internal fun CalendarScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().glassPage(chrome)) {
         TopBar(Calendar.TITLE, onBack, trailing = { Quiet("Refresh", onClick = { reads += 1 }) })
 
         LazyVerticalGrid(

@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import androidx.glance.LocalContext
 import androidx.compose.runtime.collectAsState
 import android.content.Context
@@ -96,8 +97,7 @@ class QuickLinkWidget : GlanceAppWidget() {
         Row(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(QuickLinkPalette.Background)
-                .cornerRadius(24.dp)
+                .widgetGround(QuickLinkPalette.Background, widgetGlass(), 24.dp, round = true)
                 .padding(horizontal = 10.dp, vertical = 6.dp)
                 .clickable(openHome(context)),
             verticalAlignment = Alignment.CenterVertically,

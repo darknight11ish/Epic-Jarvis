@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import androidx.glance.LocalContext
 import android.content.Context
 import android.content.Intent
@@ -128,8 +129,7 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(palette.Background)
-                    .cornerRadius(16.dp)
+                    .widgetGround(palette.Background, widgetGlass() && palette.glassable, 16.dp)
                     .padding(12.dp),
             ) {
                 if (state == WidgetStates.Board.CONTENT && v != null) {
@@ -482,6 +482,13 @@ private class BoardPalette(look: JarvisWidgets.Look) {
     private val contrast = JarvisWidgets.contrastOf(look.contrast)
     private val shade = JarvisWidgets.shadeOf(look.shade)
     private val accent = JarvisWidgets.accentOf(look.accent)
+
+    /**
+     * Whether the phone's glass look may dress this card: only the solid,
+     * normal-contrast look. A card the PC set to see-through or to High
+     * contrast keeps exactly that (WidgetGlass).
+     */
+    val glassable: Boolean = shade.id == "solid" && contrast.id == "normal"
 
     /** The shade's background alpha - the only place it is applied. */
     val Background = ColorProvider(Color(JarvisWidgets.argb(contrast.bg, shade.alpha)))

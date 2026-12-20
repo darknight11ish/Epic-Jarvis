@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -178,8 +179,7 @@ class CalendarWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(CalendarPalette.Background)
-                .cornerRadius(16.dp)
+                .widgetGround(CalendarPalette.Background, widgetGlass(), 16.dp)
                 .padding(12.dp)
                 .clickable(tap),
         ) {

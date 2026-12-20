@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import androidx.glance.LocalContext
 import android.content.Context
 import android.widget.Toast
@@ -118,8 +119,7 @@ class HabitsWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(HabitsPalette.Background)
-                .cornerRadius(16.dp)
+                .widgetGround(HabitsPalette.Background, widgetGlass(), 16.dp)
                 .padding(12.dp)
                 .clickable(openHabits(LocalContext.current)),
         ) {

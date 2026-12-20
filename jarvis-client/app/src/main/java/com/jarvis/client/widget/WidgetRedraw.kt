@@ -81,3 +81,13 @@ internal fun <T> redrawn(startKey: WidgetKey, key: WidgetKey, first: T, load: su
     }
     return latest
 }
+
+/**
+ * [WidgetGlass.on], read so that a redraw ([WidgetRedraw.bump]) is seen: the
+ * glass look is not a flow these widgets collect, so the tick stands for it.
+ */
+@Composable
+internal fun widgetGlass(): Boolean {
+    WidgetRedraw.tick.collectAsState().value
+    return WidgetGlass.on()
+}
