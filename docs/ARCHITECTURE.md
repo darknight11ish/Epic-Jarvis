@@ -1185,6 +1185,7 @@ the tiers themselves are section 3 above.)
 | **One job on the schedule** - pause, resume, delete, done, add time or snooze on ONE job, plus a ONE-OFF reminder/alarm/timer add (`jarvis_schedule` `act()` / the add route) | "Stopping only makes things quieter": one job's state, or one new item. There is no list form and no delete-all - clearing a named list stays the Brain window's, by Ruling 15. | The stale-link hold blocks ACTING while the event stream is stale (rule 4); the audit line carries ids, kinds and outcomes only, never the item's words; and a REPEATING add does raise its one `schedule_repeat` card at tier `ask`. |
 | **One background job's priority** - `jarvis_jobs.set_priority()` (2026-11-16), reached only by the owner's own fixed-grammar sentence in `jarvis_quick.py` ("make job 2 urgent", "do job 1 first", "lower job 2") | It reorders work that was already allowed to run: it grants nothing, starts nothing, answers no card, changes no capability set, and never makes a job run before its own `due` time. Changing it back is one sentence. | The level is clamped in one place, so nothing outside `-1`/`0`/`2` can be stored; a priority is read nowhere in `_claim`, `ctx.require()` or `_grant_step()`, so a parked job still parks and asks; the audit line is `jobs.priority` with the id, the level and `by`, never the label or the params; and a MODEL cannot reach it - no route and no tool was added (the owner's ruling, `decisions.d/2026-11-16-job-priority-is-the-owners.md`). |
 | **One local calendar event** - add, change or delete ONE event in Jarvis's own calendar (`jarvis_local_calendar` `handle_add`/`handle_act`, 2026-10-29) | The same reasoning as the row above, and the owner's 2026-10-29 decision: it writes one row on the owner's own PC, changes nothing outside it, and there is no list form, no delete-all and no bulk anything. | The same stale-link hold blocks ACTING where a surface draws it (rule 4); the three routes ride the server's existing origin and token checks with no new permission model; the audit line is `calendar.add` / `calendar.change` / `calendar.delete` with the id and outcome only, never the title, place or note; and the store is wall clock plus `tz`, never an epoch. |
+| **Restoring from Atlas's trash, or keeping something there longer** - `jarvis_trash.restore()` and the longer half of `request_keep()` (2026-12-13; `POST /api/trash` with `restore`, `keep` or `settings`, from either app's Trash list or the chat sentences) | Restoring puts ONE item back where it came from and never overwrites: a name already taken gets "(restored)". A longer keep time only delays a deletion. Neither removes anything, and either is undone in one press (delete it again, or set the shorter time, which asks). | The Protected-from-Atlas list is asked before a restore writes; a restore refuses a folder that is gone or a link instead of guessing; deleting for good, emptying and EVERY shorter keep time raise ONE card (`trash_delete_for_good`, `trash_keep_shorter`, tier `ask`, never loosened) that names what would go; the audit lines carry ids, types and counts, never a name. |
 | **A ready-for-review marker** - Wave D-1's ready-for-review path (`Scheduler.propose_ready`, `jarvis_schedule.py`; JARVIS-API section 21) - the ruling calls this `suggest_done` | It completes nothing and changes no state: it only says "Jarvis's part is done - check it". | Only a to-do can be marked; the item stays `active`/`paused` until the owner's own `act("done")`, the one action that completes a task; the audit line is `schedule.ready` with ids, kind and a short reason only - never the item's words. |
 | **The next message's lane** - the big HUD's ONE Cloud button (the same lane switch the bar always had; `jarvis_hud.html`'s rail) | It routes one message: it approves nothing, sends nothing, stores nothing, and it marks nothing until `/api/status` says the proxy is up. | The server's own rule-1 refusals still apply: a turn touching private material never runs on a cloud lane (`jarvis_agent.local_model_refusal`; `_one_call` refuses it again before any card - section 4). |
 | **Actions that only reduce or refuse** - Stop, Stop everything, Pause, Cancel, Mute, Deny and Undo | "Stopping is never gated" (section 3 above): each makes Jarvis do less or refuses a request, so a card asking permission to stop would be a card that cannot be safely refused. | Stop everything also refuses the remaining tool calls of the answer being written, and works while App lock is on; Deny is always the safe direction; Undo only puts back what ONE card removed, inside 10 minutes; none of them approves, denies, starts or resumes anything (only Resume raises a card). |
@@ -3080,6 +3081,33 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Cloud help by kind is set on the PC only** (2026-12-19; `docs/JARVIS-API.md`,
+  "Cloud help by kind"). The per-kind list (level, and for code its route and
+  amount) is drawn in the desktop HUD's Presets menu, beside the standing cloud
+  switch it refines: making a kind reach the cloud more raises the PC's ONE
+  `change_own_config` card, which is answered on the PC, and the phone has no
+  cloud settings to put it beside. The "yes for this session" button on a cloud
+  offer is on both apps (`/api/cloud/session-yes`).
+- **The desktop's "Working now" strip and its Open conversation buttons are
+  desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
+  conversation it is"). The server's `activity` event and SSE `hello` snapshot
+  now carry a short fixed `task` label, the `conversation_id` it belongs to and
+  the `device` it came from. The desktop HUD draws "Working now - ... - from
+  Android" with an Open conversation button, and the floating "Atlas is
+  working" box names the task and opens that conversation in a chat window
+  (`open_conversation_window`, navigation only). The phone already IS the
+  originating conversation and has its own activity panel, so it needs no
+  button; its current parser ignores the new keys and keeps showing
+  `state`/`detail`. No route is added, so `tools/check_parity.py` has nothing
+  new. Reversible: the phone could show the same task label and source in its
+  activity panel later without a new read.
+- **The live activity panel is the phone's; the desktop keeps its Floating progress box** (2026-12-14;
+  `docs/JARVIS-API.md`, "Live activity panel on the phone"). The phone's panel shows what Atlas is
+  doing on the PC and phone from the `activity` and `step` events and `GET /api/task`, inside the app
+  and over other apps from the floating face. The desktop already has the "Floating progress box"
+  (Settings -> Appearance), shown in the corner while Atlas works on the same PC it is drawn on, so a
+  second panel there would be a duplicate. No route is added, so `tools/check_parity.py` has nothing
+  new. Reversible: if the owner wants the step list on the PC too, the progress box could gain it.
 - **Voice drafts (record in pieces, play back, write down once) are on the phone only** (2026-12-12;
   step 2 of the Ares-inspired chat ideas). The phone keeps each piece as a clip in memory, lets the
   owner play and remove pieces, and sends ONE combined clip to the PC as `source=dictate` (the route
@@ -3090,7 +3118,32 @@ backend routes, in both directions; the rest are listed here only.
   piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
   the Rust capture would have to return the clip to the page first.
 
+- **Satellite mode is desktop-only** (2026-12-12). Settings, Connection's **Use Atlas on my PC from
+  this computer** (`satellite.rs`) makes a second Windows computer use Atlas on the owner's PC instead
+  of starting a copy of its own. The phone has no such switch because it never hosts Atlas: it is a
+  satellite already, and pairs the same way (a per-device key minted on the PC). The switch lives in
+  the desktop's own settings file and not on the PC, because it describes that one computer, so it is
+  not a registry setting and is not adjustable from the phone or by chat on the PC.
+- **Making a laptop or browser key from Settings is desktop-only** (2026-12-12). Settings, Devices'
+  **Make a key** (`devices-mint.js`, `devices.rs`'s `devices_mint`) asks Windows Hello and then
+  `POST /api/devices/mint`, which the PC answers only for a request from the PC itself; the switch for
+  which ways are allowed (`/api/devices/mint-methods`, the button and PowerShell) works the same way.
+  The phone pairs by QR code and has no such button, because a key that skips the pairing card is right
+  for a person at the PC and never over the network.
+- **Keeping the PC awake is desktop-only** (2026-12-12). Settings, Connection's **When nobody is using
+  this PC** (`keep_awake.rs`) asks Windows not to sleep the PC when idle while Atlas Desktop runs, so the
+  owner's laptop and phone can still reach Atlas. Only the computer that runs Atlas can be kept awake,
+  and the phone never runs it, so the phone has no such choice; on a satellite the choice is greyed out
+  and holds nothing. It is the desktop's own setting, kept in its own settings file.
+
 - **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
+
+- **Quote notifications show on the phone only** (2026-12-12; `jarvis_quotes.py`). The owner asked
+  for a quote "in a notification on my phone", so the `quotes` event becomes a notification there
+  (`QuoteNotifier.kt`) and the desktop draws no toast for it. Everything else is in both apps: the
+  switch, how often, adding quotes from a paste or a file, Send one now, favourites and clearing the
+  list (phone Settings, Notifications from Atlas; desktop Settings, Notifications), and chat or Live
+  on either side.
 
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
@@ -3208,6 +3261,29 @@ backend routes, in both directions; the rest are listed here only.
   and the phone's "How Jarvis talks" card draw the PC's own choices and post one key
   per tap (`net/TutorSettings.kt`, `TeachingPlate.kt`). Nothing is one-sided. Not yet
   driven on a real phone.
+- **Atlas's trash bin is on both apps, and it is the one screen that deletes for
+  good** (2026-12-13; the owner's *"anything Atlas deletes, notes or files, goes
+  there first and is kept for a set time"*, with the time his to change for
+  everything, per type and per item). `jarvis_trash.py` (`GET/POST /api/trash`)
+  lists every note the notes editor moved into the vault's `.trash` and every file
+  Atlas put in its own store, with a keep time each: 30 days by default, then per
+  type (notes, documents, pictures, other files, from one extension table), then
+  per item, any of them "forever". The desktop draws it in Settings, Folders
+  (`trash_settings.rs`, `trash-settings.js`); the phone on Brain
+  (`net/TrashSettings.kt`, `TrashPlate.kt`); the chat sentences ("what's in the
+  trash", "keep deleted pictures for a year", "restore Shopping from the trash",
+  "empty Atlas's trash") are the third door and Atlas Live's. Restore and a longer
+  keep time are cardless (section 3's list). Deleting for good, emptying and EVERY
+  shorter keep time raise ONE card naming each item with its type, age and size
+  and the total. This reverses, for this one list, the paragraph above that kept
+  the vault's empty a chat-only act: the owner asked for a trash he can see and
+  manage, and the card is still the only door to deleting anything. The hourly
+  sweep is a scheduler kind (`trash_sweep`), and the day-before heads-up a one-off
+  `trash_notice` job, so both apps toast it through the ordinary "went off" path
+  with a count and no names; no new event kind. A file Atlas did not put in
+  `.trash` (Obsidian's own, or a hand delete) is listed, marked so, and never
+  deleted on its own. Not yet driven on a real phone.
+
 - **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
 
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
@@ -3339,6 +3415,12 @@ backend routes, in both directions; the rest are listed here only.
   the one-click hub note. **Both halves call the same plan read and the same
   two plan writes** (the phone's #1436 and this desktop page), so all three are
   `ported` in `tools/check_parity.py` - not a one-sided decision.
+  **Replaced 2026-12-12: the phone has the Export button too.** The owner
+  asked for every feature that makes sense on the phone, so the phone's project
+  view sends the same one request (`ProjectsPlate.kt`, `net/ProjectExport.kt`);
+  the notes editor's ONE card is unchanged and nothing is written before the
+  yes. `check_parity.py` calls the route `ported`. The next sentences are the
+  record of the decision this replaced.
   **The export route is different on purpose:** `POST /api/projects/<id>/export`
   is the desktop Export button's door to the PM2 hub note (ONE
   `edit_vault_note` card raised by the notes editor, no new card class); the
@@ -3348,6 +3430,16 @@ backend routes, in both directions; the rest are listed here only.
   multi-column drag-and-drop editor on the phone, per section 6.2: the phone's
   own Projects list is the summary/next-3/tap-to-done half.
 
+- **Replaced 2026-12-13: device clean-up is on the phone too.** The owner
+  answered yes to bringing it to the phone ("Yes pass all on", after the pick
+  "cleanup comes to the phone, with one PC approval"), which replaces ruling
+  5's desktop-only line below. The phone's Settings -> Devices
+  (`DevicesPlate.kt`, words in `net/DeviceCleanup.kt`) asks for the same dry
+  run, shows what would go, and only its confirm posts the real run, held on a
+  stale link; the PC raises its ONE `devices_cleanup` card and keeps every
+  promise it keeps for the desktop - anything active in 30 days, the last
+  active device and the device asking. `tools/check_parity.py` calls the route
+  `ported`. The paragraph below is the record it replaced.
 - **Cleaning up duplicate/inactive devices is the desktop's button, and it
   stays that way** (2026-11-21, Gemini's rulings 5.6 and 5). Settings -> Devices
   on the desktop offers
@@ -4603,20 +4695,20 @@ desktop card's status line counts recordings, and the route additionally
 reports how many stored lines came from on-screen text. The phone's chat path
 works - `my_files`'s `search_media` action (whose result says `on_screen`) and
 the spoken switch ("turn off searchable recordings") are backend, so both
-apps' chats can use it - but the phone has **no Settings card yet** for the
-disclosure, counts, switch and Delete. That is the honest gap: the disclosure
-is a promise the feature makes, and it must be on the phone too before this can
-be called parity. S3 deliberately does not close it by adding a fake control:
-the phone's own menu row for it (`settings.media-index`) is **desktop-only**,
-and asking to open it already answers with the existing PC-only sentence
-(`jarvis-client`'s `OpenPlace.PC_ONLY` lists `media-index`). **One thing is
-PC-only rather than pending (2026-10-20 audit, Gemini Area 1A):**
+apps' chats can use it. **Since 2026-12-12 the phone shows the card too,
+read-only** (`ui/screens/MediaIndexPlate.kt`, shapes in `net/MediaIndex.kt`),
+inside its Folders row because the index only looks in the folders listed
+there: the PC's own state line, the counts and the disclosure, so the promise
+the feature makes is on the phone as well. It was an honest gap until the
+owner made the phone their main app and asked for every feature to work there.
+**One thing stays PC-only (2026-10-20 audit, Gemini Area 1A):**
 `POST /api/media-index` (ON/OFF/Delete of the stored words) is refused `403`
-from another device with the project's own `from_this_pc` rule, so a phone can
-read the switch but never change or delete the index; the route is PC_ONLY and
-a phone Settings card would only ever be able to READ it. When the card is
-built it goes on the same route and the same card as the desktop, with the same
-words; nothing about the permission model changes. `tools/check_parity.py`
+from another device with the project's own `from_this_pc` rule, so the phone's
+card reads the switch and never changes or deletes the index; it says that
+the switch is spoken in chat and Delete is done on the PC. The phone's menu row
+(`settings.media-index`) is a menu of both apps now, and "open searchable
+recordings" on the phone opens the Folders row instead of the PC-only
+sentence. Nothing about the permission model changes. `tools/check_parity.py`
 cannot see it (the route is a drop-in folder, and no app source names it),
 which is said plainly here rather than read as a clean pass it did not earn.
 **Real OCR is not tested by the S3 suite** - it drives the read seams, so the
@@ -4664,18 +4756,13 @@ and `POST /api/receipts/<receipt_id>/undo`, which raises ONE `undo_action`
 card - the shipped `jarvis-framework.toml` gives that action "ask" of its own
 (2026-10-16; before the line existed it took `unknown_action_tier`, which is
 also "ask", so the card is the same one) - and the reversal runs only on
-the gate's own answer. What neither app has yet is a screen - no receipts list
-and no Undo button on the desktop's Jarvis bar or Brain, none on the phone.
-That is one decision, not two: this slice is the backend half, and the change
-the owner can already see is a tick on a goal's plan, which both apps' Goal
-screens show. **When the screen is built it goes on BOTH apps, on the same
-store and the same card**, and nothing about either app's permission model
-changes - so nothing here is kept off one app on purpose. It is written in
-this section because `CLAUDE.md` asks where a feature that is in no app is
-recorded, and "not built yet" is not the same sentence as "kept off the
-phone". `tools/check_parity.py` carries both routes in `BACKEND_ONLY`
-(2026-10-28), with that follow-up written in the reason, so the gap is named
-rather than read as a clean pass it did not earn.
+the gate's own answer. Since 2026-12-13 both apps show it the same way: an
+**Undo button under the answer that made the change** (the desktop's Jarvis
+bar, the phone's Home), only for a change the PC says can still be undone,
+on the same store and the same card (JARVIS-API §132.7). There is still no
+receipts list on either app, on purpose: the button sits where the change was
+made. It replaced both apps' empty undo shelf. `tools/check_parity.py`
+classifies both routes `ported`.
 
 - **The settings undo receipt has no screen in either app, and "say undo in the
   same chat" is the only way back - one-sided on purpose, not an omission**
@@ -4827,7 +4914,7 @@ are deliberate and recorded rather than left to be discovered:
 | Pasting a change into a task (`POST /api/projects/{id}/app/tasks/{task}/files`, `<<<FILE>>>` blocks; 2026-09-29, JARVIS-API §92) | PC only - `403`, `"pc_only": true` from anywhere else: a paste of code is the owner's editing, not a setting, and the phone has no place to write it (`CLAUDE.md`, no deep config editing on the phone). It lands only in the task's own copy, inside Jarvis's apps folder, and nothing runs it; the merge card decides. |
 | Approving the merge card (`app_merge_change`) is **on both apps** - written here so it is not read as PC only like `pair_device` (2026-09-29, the owner's answer: after the whole change has been shown) | Not one-sided. The card is risky (the gate's risk table says it cannot be undone yet), so the PC asks Windows Hello and the phone the screen lock or a signed approval; it is not in `PC_ONLY_ACTIONS` because a merge only writes text files into Jarvis's own folder and the owner reads every line first (the phone pages the whole change and opens Merge on the last page). **Never from the approval widget or a notification**: the card is "heavy", so a widget's Approve opens the full card instead of approving. |
 | Global hotkeys (`hotkeys.rs`) | Keyboard shortcuts for a PC. A phone has no equivalent. |
-| The big coding model's switch (`big_coder.rs`; Settings -> Big model -> "The big coding model (30B coder)") | **PC-only, and one-sided on purpose.** The 30B coder is sized for this PC's pair of graphics cards and pauses Jarvis's own model lanes while it works, so the switch lives where the hardware is (one `change_own_config` card on ON; OFF at once). The phone has no control for it in this slice, but can ask Jarvis to turn it on or off by typing or speaking it once the backend registry path exists; a phone Settings control is a named follow-up. The card itself is the ordinary queue card and can be decided on either device. `tools/check_parity.py` classifies `/api/big-coder` `deliberate` for this reason. |
+| The big coding model's switch (`big_coder.rs`; Settings -> Big model -> "The big coding model (30B coder)") | **On both apps since 2026-12-12; the rest of this cell is the old record.** The phone draws the same switch inside its "Big model (slow)" plate (`net/BigCoder.kt`, JARVIS-API section 126.1): ON raises the same one `change_own_config` card and is held on a stale link, OFF is at once, and starting the mode is not a button on either app. `tools/check_parity.py` now classifies `/api/big-coder` `ported`. Old record: **PC-only, and one-sided on purpose.** The 30B coder is sized for this PC's pair of graphics cards and pauses Jarvis's own model lanes while it works, so the switch lives where the hardware is (one `change_own_config` card on ON; OFF at once). The phone has no control for it in this slice, but can ask Jarvis to turn it on or off by typing or speaking it once the backend registry path exists; a phone Settings control is a named follow-up. The card itself is the ordinary queue card and can be decided on either device. `tools/check_parity.py` classifies `/api/big-coder` `deliberate` for this reason. |
 | The "Stop everything" hotkey (Alt+Shift+X, `hotkeys.rs`) | Written with the feature, 2026-09-25. A key on a PC's keyboard; a phone has no global keys. The phone has the same control as a button - Home's "Stop everything", shown whenever Jarvis is busy - calling the same route (`/api/stop_all`, `ported` in `tools/check_parity.py`) with the same words. Each app stops only its OWN speech: pressing it on the phone does not silence the PC, or the other way round (JARVIS-API §28). |
 | Talk-to-type (Settings, Voice, "Talk-to-type (this PC only)"; the Alt+Shift+T hotkey, `talk_type.rs`; `mode: talk_to_type` on `/api/voice/enroll` and `source=talk_to_type` on `/api/voice/utterance`, JARVIS-API §72; the owner's decision, 2026-09-27) | Written with the feature, 2026-09-28. It types into programs on the PC, pressing Ctrl+V there - a phone has no PC program in front to type into, and "a client must not do speech-to-text" rules out a phone version of its own (`CLAUDE.md`, and the owner's decision says "Not on the phone"). The switch lives on the PC with the other voice settings, and the phone does not show it: the phone's voice screen reads only the settings it offers (`VoiceStrict.kt`), so the new `talk_to_type` key in `/api/voice/status` is ignored there. No new route, so `tools/check_parity.py` has nothing new to classify. |
 | "Better voice" (2026-09-28, JARVIS-API §80): the second "hey Jarvis" detector (microWakeWord) runs on the PC only; the phone's own listener stays openWakeWord alone | Written with the feature. The phone does run its own detector (`voice/WakeSpotter.kt`, in `WakeWordService`), but it only decides when to send a sentence to the PC; the PC then checks the phrase again (`jarvis_speech.hear()` step 3) - and, with "Two detectors must agree", runs the second detector too (step 3a) - before the voice check and before any word exists. So the setting covers the phone's "hey Jarvis" without a phone change. Running microWakeWord ON the phone would need TensorFlow Lite in the app beside ONNX Runtime: a second model runtime, its own licence and size, and a separate decision. The SETTING itself is on both apps (Settings -> Voice; the phone's Voice check screen), like the other voice settings. |
@@ -4838,7 +4925,7 @@ are deliberate and recorded rather than left to be discovered:
 | Signing in to a chatbot's account for "Talk to a chatbot for me" (the spare Google account Jarvis uses for Gemini; `docs/CHATBOT-DRIVER-DESIGN.md`, JARVIS-API §87) | Written with the feature's screens, 2026-09-28. The chatbot is driven in a visible browser window ON THE PC, in a browser profile used only for this, so the sign-in happens there, by the owner's own hands - and when Gemini asks to sign in again mid-conversation, the conversation pauses and asks the owner to do it in that window, then press Resume. Neither app ever carries the account's password; there is no route for one. Everything else about a conversation - starting one (one approval card), watching it, Pause, Resume, Stop, new limits, the summary - is on both apps (`/api/chatbot/*`, `ported` in `tools/check_parity.py`). The words both apps show come from the PC's `jarvis_chatbot_routes.WORDS`, through one contract file. |
 | Starting and stopping the backend (`sidecar.rs`) | The backend runs on the PC, next to the desktop app. The phone cannot run it, and stopping it from the phone is the `/api/shutdown` problem above. |
 | The VoiceStudio sidecar (`backend/jarvis_voicestudio.py`, `tools/voicestudio_sidecar.ps1`; 2026-11-04) | **The program is the PC's alone, and that is one-sided on purpose.** VoiceStudio is a separate AGPL-3.0 program the owner installs and runs on this PC, outside this repository; Jarvis only has a socket to it at `127.0.0.1:11439`, and none of its code, binary or weights is in this tree (docs/VOICESTUDIO.md section 1). There is no phone version and no phone switch: a phone that could start a program on the PC would be a new power, and the measured verdict is CONTENTION - about 1.95 GB of the 8 GB card, 382 MiB free at the peak beside Jarvis's own models, ~1.9 GB paged to system RAM - so it is demand-only, serialised and never resident beside them. Nothing is wired to the speaking voice yet and this slice adds no route; **the switch itself is typed since 2026-11-13** - "turn on voicestudio" is ONE `change_own_config` card plus Windows Hello, "turn off voicestudio" is instant, and Settings, The PC itself has its own card - and the voice wiring is still the next slice. |
-| The phone's "On-device AI model" plate and Settings row (`jarvis-client/.../OnDeviceModelPlate.kt`; 2026-11-12, #1227) | **The plate is the phone's alone, and that is one-sided on purpose.** It has NO controls at all: the earlier version offered a model import, Vulkan/threads/context switches, an auto-sync switch, an offline-memory switch and a battery guard, and none of them changed any behaviour, so "a switch that promises something and does nothing is worse than no switch at all" (the plate's own words). **The engine does ship in the APK** - a small GGUF engine with llama.cpp under it (`libjarvis_llama.so`, 2026-11-13), reached from Home's More menu at Local AI, and **the switch is off by default** - but it is a separate chat with **no network path and no link to this PC**: it cannot see the owner's memory, files or tools, and nothing it says comes from this PC. **Amended 2026-12-09:** when the PC cannot be reached and the switch is already on, a typed plain-text question is answered by this phone's model (`localai/PhoneFallback.kt`), marked as answered on the phone with no memory, files or tools, and never added to the history the PC sees; with the switch off nothing is ever loaded. **The ordinary Jarvis chat still uses the model on this PC whenever it can be reached**. **Amended 2026-12-09 (speed test):** the Local AI screen also has a "Run speed test" plate that times one fixed question on the loaded model and keeps a phone-only history (`localai/LocalAiBenchmark.kt`); it is part of the same one-sided screen and adds no route and no network path. **Amended 2026-12-12 (chat and Live):** the same switch can be turned on, turned off or asked about in either chat box or in Atlas Live on the phone ("turn on the phone's model", "turn off local AI", "is the phone's model on?"; `localai/LocalAiCommand.kt`). The phone answers those sentences itself and sends nothing to the PC, because the switch is the phone's own; one of them can be typed even while the PC cannot be reached. It still ships off. So the desktop still has nothing to match: it has no on-device row, no setting and no route, and the offline-sync design (`docs/MOBILE HARNESS WORK/ON-DEVICE-AI-OFFLINE-SYNC-DESIGN.md`) is older than the engine and is not what shipped. The chat answer is `backend/jarvis_quick.py`'s `ONDEVICE_MODEL_ANSWER`, which says all of that in one answer. |
+| The phone's "On-device AI model" plate and Settings row (`jarvis-client/.../OnDeviceModelPlate.kt`; 2026-11-12, #1227) | **The plate is the phone's alone, and that is one-sided on purpose.** It has NO controls at all: the earlier version offered a model import, Vulkan/threads/context switches, an auto-sync switch, an offline-memory switch and a battery guard, and none of them changed any behaviour, so "a switch that promises something and does nothing is worse than no switch at all" (the plate's own words). **The engine does ship in the APK** - a small GGUF engine with llama.cpp under it (`libjarvis_llama.so`, 2026-11-13), reached from Home's More menu at Local AI, and **the switch is off by default** - but it is a separate chat with **no network path and no link to this PC**: it cannot see the owner's memory, files or tools, and nothing it says comes from this PC. **Amended 2026-12-09:** when the PC cannot be reached and the switch is already on, a typed plain-text question is answered by this phone's model (`localai/PhoneFallback.kt`), marked as answered on the phone with no memory, files or tools, and never added to the history the PC sees; with the switch off nothing is ever loaded. **The ordinary Jarvis chat still uses the model on this PC whenever it can be reached**. **Amended 2026-12-09 (speed test):** the Local AI screen also has a "Run speed test" plate that times one fixed question on the loaded model and keeps a phone-only history (`localai/LocalAiBenchmark.kt`); it is part of the same one-sided screen and adds no route and no network path. **Amended 2026-12-12 (chat and Live):** the same switch can be turned on, turned off or asked about in either chat box or in Atlas Live on the phone ("turn on the phone's model", "turn off local AI", "is the phone's model on?"; `localai/LocalAiCommand.kt`). The phone answers those sentences itself and sends nothing to the PC, because the switch is the phone's own; one of them can be typed even while the PC cannot be reached. It still ships off. So the desktop still has nothing to match: it has no on-device row, no setting and no route, and the offline-sync design (`docs/MOBILE HARNESS WORK/ON-DEVICE-AI-OFFLINE-SYNC-DESIGN.md`) is older than the engine and is not what shipped. The chat answer is `backend/jarvis_quick.py`'s `ONDEVICE_MODEL_ANSWER`, which says all of that in one answer. **Amended 2026-12-14 (phone tools while the PC is off):** with the PC unreachable, a plain typed request for a timer, alarm, reminder or note is done on the phone by fixed rules with no model (`offline/PhoneTools.kt`): timers and alarms go to the phone's Clock app, notes stay in a private file on the phone. Its own switch, on by default, sits on the Local AI screen. With the PC reachable the words still go to the PC. The desktop has nothing to match, because it is the PC and is never away from it; no route is added. **Amended 2026-12-14 (hearing you on the phone while the PC is off):** with the PC unreachable, the talk button on an unlocked phone turns the clip into words on the phone (`offline/speech`: Android's on-device recognizer now, Atlas's own small speech model next), answers with the phone's tools or model and reads the answer in the phone's offline voice. Phone only on purpose for the same reason: the desktop is the PC, which does its own speech-to-text. **Amended 2026-12-19 (Atlas's own speech model):** the default engine for that is Moonshine Tiny (Useful Sensors, MIT, English only), run by the same ONNX Runtime 1.22.0 as the wake word (`offline/speech/MoonshineSpeech.kt`). Its two model files (about 28 MB) are NOT in the APK: the phone downloads them only when the owner taps Download on the Local AI screen (or turns that engine on while they are missing), from one pinned commit of Useful Sensors' Hugging Face repository, through the same client and Wi-Fi rule as the other model downloads, and keeps each only if its size and SHA-256 match the values written in `modeldl/SpeechModelFiles.kt`. The engine itself never fetches anything; it loads on first use and is let go 90 seconds after the last clip. Still phone only, for the same reason. **Amended 2026-12-14 (messages kept for the PC):** a typed or pasted message the PC surely did not get is kept in a private file on the phone, listed on Home as "Waiting for your PC", and sent when the link is back, one at a time (`offline/PcWait.kt`); a message whose connection broke mid-send, a photo, a file and words heard by voice are never kept. It adds no route: the kept message goes through the same chat send as any typed message. Phone only on purpose: the desktop is the PC and never waits for itself. **Amended 2026-12-14 (a model from a link):** the Local AI screen can fetch one `.gguf` file from an `https` link the owner pastes, only on his tap, after a size and fit check, through the same model store as an import (`modeldl/`). It sends nothing about the owner and never talks to the PC. Phone only on purpose: the desktop's models come from Ollama, which already pulls a model by name. |
 | The code-protection tool check (`backend/jarvis_obfuscation.py`, `backend/jarvis_quick.py`; 2026-11-12, #1228) | **PC-only, and it only ever says what is installed.** Nothing in it obfuscates, hardens or changes a file: it reads the tool list on this PC and starts a tool's own `--version`, and every request to obfuscate gets ONE fixed sentence - "Jarvis cannot obfuscate or harden code in this build, so nothing was run and no approval card was raised." There is no `project_obfuscate` action, no card, no tier line and no route, so there is nothing a phone could show or change; the feature-list row is deliberately absent (a row would read as an ability). JARVIS-API section 220 is the section. |
 | The desktop companion's four switches and three preferences (`backend/jarvis_companion.py`; 2026-11-12, #1229) | **Desktop-only, and the drawing half is not built on either app.** The module does not draw anything, open a window, read another program's controls, recognise text in a picture, or click, type or take a screenshot (`jarvis_companion.py`'s own docstring). The four switches and three preferences save a preference to `~/.openjarvis/companion_settings.json` and every answer says "this build does not draw the companion yet, so nothing changes on screen"; they ship off, so no screen reads ON for nothing. The phone could not draw them even if they worked - a companion window over other apps is the PC's own surface - so it shows the seven honest answers and no switch (JARVIS-API section 219). No feature-list row: the ability does not exist, and the preferences are not abilities. |
 | On the Hardware screen: the memory bars, the "Details" arithmetic, Copy for the one PowerShell line, and the "exactly what is made" Modelfile (desktop Settings, Hardware and models) | The phone shows the cards (names and memory), what runs now, the three setups in the PC's words, their steps, Measure, and the line itself to read (the phone's Brain, Hardware - the design's section 4.6 asks for that much and no more). The line runs on the PC, so Copy belongs there; the bars and the arithmetic are the design's "Details", which a phone screen does not need to choose a setup. Every route is on both apps (JARVIS-API §20). |
@@ -4859,8 +4946,8 @@ are deliberate and recorded rather than left to be discovered:
 | Saying a timer aloud when it goes off ("Your timer is done.", while "Hey Jarvis" listening is on in the Jarvis bar; 2026-09-25) | The owner asked for it on the desktop ("say timers aloud on the desktop when voice is on"). The phone's timer notification rings, and its voice is only switched on for a conversation - a phone in a pocket speaking on its own was not asked for. Alarms and urgent "tell me when"s ring until seen on both apps (JARVIS-API §30.5). |
 | Focus sessions: watching which app or site is in front, and saying a drift out loud (`GET /api/focus/callout`), and the widget's "Lock on" (the owner's decision of 2026-09-25: "Jarvis watches which app/site is in front ON THE PC ONLY ... Nothing leaves the PC") | Written with the feature. The watching happens in the backend, on the PC, and is about the PC's screen: a phone has nothing to watch, and the spoken line names what was in front, so it stays on the PC - the backend refuses `/api/focus/callout` to any address but loopback, and the desktop's Rust fetches it as sound (JARVIS-API §26). "Lock on" is about the PC's screen too. Everything else is on both apps: starting a session (minutes, "on what"), the countdown, on or off target, the drift count, Pause / Resume, +10 minutes, Stop and the report card (the phone's Brain, Focus session; the desktop's Brain -> Work and the widget), and every voice command ("snooze", "I'm doing research", "lock on this") works when said or typed to Jarvis from either app. |
 | The voice upgrades' bake-off (`backend/jarvis_bakeoff.py`, 2026-09-26) | Written with it. It is a program the owner runs on the PC, not an app screen: it measures the PC's own voice engines, the PC's graphics-card memory and the room through the PC's microphone. Its verdict decides a later change that reaches both apps (the phone's wake-word file, the engine name both apps show). |
-| Loosening a line on "What asks first" (`POST /api/asks_first/tier` with `"ask": false`; the owner's decision of 2026-09-26: "On the PC only, the owner may also loosen a short safe list - one card plus Windows Hello per change") | Written with the feature. The phone shows the same page in the same words, and its "Ask me first" switches turn ON only (stricter, at once) - once a row asks, the phone's line says to loosen it on the PC. Loosening is one card that must meet Windows Hello, and Windows Hello is the PC's: the backend refuses the request from any device but the PC, and `jarvis_owner_check.PC_ONLY_ACTIONS` refuses the card's approval from any other device too, so a stolen token used from elsewhere cannot loosen anything. The phone shows that card with Deny only ("Approve this one on the PC - it needs Windows Hello there."). "Lights, plugs and fans without a card" is on both apps (ON one card, OFF at once). |
-| Offering a tool to the AI model at all (`POST /api/asks_first/tools`; the owner's answer of 2026-09-27, ease-of-use audit row 14: "Reading tools ... can be switched on from the PC app, each with a card plus Windows Hello"; since 2026-11-04 EVERY tool the model can be offered is switchable, raw Tier C set included) | Written with the feature. Same shape as loosening a tier line, above, and the same reason: `enable_reading_tool` is one card that must meet Windows Hello on the PC. **Corrected 2026-11-25:** the REQUEST to turn a tool ON is still refused from any device but the PC (`403 pc_only`, `jarvis_asks_first.request_tool_enable`), but the card's APPROVAL is no longer PC-only - the owner's ruling of 2026-11-10 lets the phone approve a tool switch too, with its own signed approval (a fingerprint or PIN over a one-use challenge), and a phone with no approval key is refused with the sentence that offers to set one up. `enable_reading_tool` is a RISKY row, not a `jarvis_owner_check.PC_ONLY_ACTIONS` member; `change_approval_policy` and full GitHub mode's `github_mode` are the two loosening cards that set is for. CLAUDE.md's standing rule against deep config editing on the phone also applies on its own: switching what the AI model may even be offered is config, not a card the owner answers about one action. The phone's "What asks first" page shows the same 60 switches, the vault organizer and the four tools whose own switch decides them, in the PC's own words, and changes none of them (`can_enable` is false for a request that did not come from the PC); `jarvis_reach.py`'s "What Jarvis can reach" names Settings, "What asks first" for every tool that has a switch there, its own switch for the data sandbox and Web search for the two grant tools, and says for a name the PC does not know that adding it to the file would offer nothing. `deliberate` in `tools/check_parity.py`. |
+| Loosening a line on "What asks first" (`POST /api/asks_first/tier` with `"ask": false`; the owner's decision of 2026-09-26: "On the PC only, the owner may also loosen a short safe list - one card plus Windows Hello per change") | Written with the feature. The phone shows the same page in the same words, and its "Ask me first" switches turn ON only (stricter, at once) - once a row asks, the phone's line says to loosen it on the PC. Loosening is one card that must meet Windows Hello, and Windows Hello is the PC's: the backend refuses the request from any device but the PC, and `jarvis_owner_check.PC_ONLY_ACTIONS` refuses the card's approval from any other device too, so a stolen token used from elsewhere cannot loosen anything. The phone shows that card with Deny only ("Approve this one on the PC - it needs Windows Hello there."). "Lights, plugs and fans without a card" is on both apps (ON one card, OFF at once). **Changed 2026-12-13 (the owner's ruling: "I want the phone to have the fully approval abilities with safe guards like cards and cards with fingerprint approval when necessary"):** a phone may now ASK to loosen a line too, by chat or Live, and the backend raises the same ONE `loosen_what_asks_first` card instead of refusing. That card is still always checked, so the phone's own signed fingerprint or PIN (or Windows Hello on the PC) is the yes, and nothing changes before it. The phone's own switches on this page still turn ON only; the ask is through chat. Turning Lockdown off stays on the PC (the row below). |
+| Offering a tool to the AI model at all (`POST /api/asks_first/tools`; the owner's answer of 2026-09-27, ease-of-use audit row 14: "Reading tools ... can be switched on from the PC app, each with a card plus Windows Hello"; since 2026-11-04 EVERY tool the model can be offered is switchable, raw Tier C set included) | Written with the feature. Same shape as loosening a tier line, above, and the same reason: `enable_reading_tool` is one card that must meet Windows Hello on the PC. **Corrected 2026-11-25:** the REQUEST to turn a tool ON is still refused from any device but the PC (`403 pc_only`, `jarvis_asks_first.request_tool_enable`), but the card's APPROVAL is no longer PC-only - the owner's ruling of 2026-11-10 lets the phone approve a tool switch too, with its own signed approval (a fingerprint or PIN over a one-use challenge), and a phone with no approval key is refused with the sentence that offers to set one up. `enable_reading_tool` is a RISKY row, not a `jarvis_owner_check.PC_ONLY_ACTIONS` member; `change_approval_policy` and full GitHub mode's `github_mode` are the two loosening cards that set is for. CLAUDE.md's standing rule against deep config editing on the phone also applies on its own: switching what the AI model may even be offered is config, not a card the owner answers about one action. The phone's "What asks first" page shows the same 60 switches, the vault organizer and the four tools whose own switch decides them, in the PC's own words, and changes none of them (`can_enable` is false for a request that did not come from the PC); `jarvis_reach.py`'s "What Jarvis can reach" names Settings, "What asks first" for every tool that has a switch there, its own switch for the data sandbox and Web search for the two grant tools, and says for a name the PC does not know that adding it to the file would offer nothing. `deliberate` in `tools/check_parity.py`. **Changed 2026-12-13 (the same ruling):** a phone may now RAISE the tool-switch card as well as approve it, through chat or Live; the card and its signed approval are unchanged. The same goes for the approval policy's loosening, full GitHub mode, and "the fingerprint for small approvals". A card that loosens one of the voice check's own settings now needs the asking phone's signed fingerprint or PIN too (`jarvis_owner_check.loosens_voice_trust`). |
 | "Show me where" under "Jarvis isn't running on your PC." (ease-of-use audit 2026-09-27, #2) | Written with the change. It opens the desktop's own Settings at "Starting Jarvis for you", with More options open. The phone has no Settings for the PC to open: it shows the same words (the shared plain-errors list), which name that place, and its "Try again". |
 | A filter box on "What Jarvis knows about you" (ease-of-use audit #7) | That list - every fact, forgotten ones too - is on the desktop only (the Forget and Erase rows above), so its filter is too. |
 | "I lost my phone. What do I do?" in the FAQ (ease-of-use audit #8h) | Everything it says is done on the PC and in Tailscale's or NordVPN's own pages, and the phone it is about is the one that is gone. docs/INSTALL.md, "If you lose your phone", has the steps. "How do I update Jarvis?" is in both FAQs. |
@@ -5020,9 +5107,9 @@ neither: nothing safe to build it on exists yet (§10).
 **"Start the local model" is on the Jarvis bar, the widget, the phone's Home and the HUD window** (2026-10-13, JARVIS-API §137; the owner's decision after both of his Ollama lanes were dead for about five hours; the HUD was added on 2026-10-28). The standing "the local model isn't running" line is drawn in all four places, and all four now offer the one action that starts the lane the chat uses - by running **his own** Windows logon task, found on that PC by the half of its name a rename does not touch. **The HUD page was the one that kept the line and offered no button**, because `jarvis_hud.html` is vendored from the backend and runs under `hud_proxy.rs`, which allowed it exactly five reads and one `POST /api/chat`. The owner reversed that on 2026-10-28 - *"when jarvis gets opened on the desktop from scratch, there should be a connect button next to these notifications saying its offline"* - and the reason the reversal is small is that the action was always a Tauri command with the token added in Rust, not a page fetch: `hud.json` now grants `hud-lane` (the bar's `read_model_lane` and `start_model_lane`, not the automatic switch), `hud_proxy.rs`'s list is untouched, and the page's own POST to `/api/model-lanes/start` is still refused by the bootstrap's fetch shim. So the worst a script in that page can do with it is what the bar's button does: ask the PC to start the one lane its chat is on, and read what the PC says about it. `tools/check_parity.py` is unaffected either way, because it reads the RUST commands and the JavaScript, and the bar's own `start_model_lane` is a desktop caller of both routes - so both are `ported`, and no other row in this section is needed for them.
 **The skill library's four new doors are on the backend only, and that is the scope of this slice rather than a one-sided decision** (2026-10-15): `jarvis_skill_hub.py` (`plugins/ready/skill-hub/`) serves `GET /api/skills/hub/references`, `GET /api/skills/hub/projects`, `POST /api/skills/chain` and `POST /api/skills/learn`. No screen calls any of them yet - reading a skill's own reference manual, opening a message with `/skill`, looking in a trusted project's `.jarvis/skills`, and `/learn` are all things no app offers today. **This slice adds no route that already existed**: the list (`GET /api/skills`) and the removal (`POST /api/skills/decide`, with the "are you sure?" before it) are unchanged and are still on BOTH apps. `tools/check_parity.py` carries all four in `BACKEND_ONLY` (2026-10-28), with this follow-up in each reason, so the gap is named rather than read as a clean pass it did not earn. **When a screen is built it goes on BOTH apps, on the same routes and the same card**: `/learn` saves only through `jarvis_skills.write_skill()`, which runs the scanner and raises the existing `modify_own_code` card itself, and it writes nothing at all when `jarvis_scrub` is absent.
 
-**Every documented route no app calls is declared in one register, with a written reason, and the wiring audit's eight are its first entries** (2026-10-28; the audit's "check_parity blind spot"; `tools/check_parity.py`'s `BACKEND_ONLY`). The receipts store's `GET /api/receipts` and `POST /api/receipts/<receipt_id>/undo` (JARVIS-API §132.7) and the skill hub's `GET /api/skills/hub/references`, `GET /api/skills/hub/projects`, `POST /api/skills/chain` and `POST /api/skills/learn` (§135.6) are backend-only today: neither app has the screen, and when it is built it goes on BOTH apps, on the same store, card and routes the paragraphs above describe. `POST /api/notion/preview` and `POST /api/notion/import` (§152) are backend-only and PC-only: the export and the vault are files on this PC, so a desktop screen is the named follow-up and the phone deliberately gets none. Until then no app has a surface for any of them, and the register says so for these eight and for every other documented route no app calls today. That is what makes "No undecided drift." mean something for a backend-only feature: a documented route in no app and in no table now fails the check, with the file and line, instead of printing a clean line over the gap.
+**Every documented route no app calls is declared in one register, with a written reason, and the wiring audit's eight are its first entries** (2026-10-28; the audit's "check_parity blind spot"; `tools/check_parity.py`'s `BACKEND_ONLY`). The receipts store's two routes were among them until both apps' Undo button arrived (2026-12-13, JARVIS-API §132.7); the skill hub's `GET /api/skills/hub/references`, `GET /api/skills/hub/projects`, `POST /api/skills/chain` and `POST /api/skills/learn` (§135.6) are backend-only today: neither app has the screen, and when it is built it goes on BOTH apps, on the same store, card and routes the paragraphs above describe. `POST /api/notion/preview` and `POST /api/notion/import` (§152) are backend-only and PC-only: the export and the vault are files on this PC, so a desktop screen is the named follow-up and the phone deliberately gets none. Until then no app has a surface for any of them, and the register says so for the six left and for every other documented route no app calls today. That is what makes "No undecided drift." mean something for a backend-only feature: a documented route in no app and in no table now fails the check, with the file and line, instead of printing a clean line over the gap.
 
-**The file guardian's history is on this PC only, and that is one-sided on purpose** (2026-10-18, LM-2A; JARVIS-API §140). `GET /api/guardian/snapshots` and `GET /api/guardian/diff` expose the already-shipped guardian store (`backend/jarvis_file_guardian.py`): the owner's snapshot index, newest first and bounded to 200 rows a page, and the bounded unified diff the module already produces. **The phone cannot and must not show it**: the copies are files on the PC, and `jarvis_owner_check.from_this_pc` refuses a request from another device BEFORE the module is read, so the phone gets a 403 rather than a list of the PC's files. The desktop half (a history drawer in Projects/Receipts) is a later slice; **no app calls either route yet**, so `tools/check_parity.py` sees no drift - a backend route no app calls is outside what it decides. The one honest gap, until that drawer lands: the backend cannot see App lock or "Hide memory lists and chat history", both desktop-side state, so these routes cannot withhold themselves while either is on - the drawer must hide itself, and JARVIS-API §140 records that as a gap rather than a guarantee. The restore route is a SECOND slice (LM-2B, 2026-10-18; JARVIS-API §140.4): `POST /api/guardian/restore` - POST-only, this PC only, and the EXISTING `undo_action` card through the real `jarvis_gate.check()`, with no gate nameable over the wire - saves the version here now and a new receipt before it writes, so the existing Undo reverses it, and a denied/timed-out/unraisable card writes nothing. The desktop drawer IS built (LM-2C, 2026-10-18): Brain -> Projects -> File history (`guardian-panel.js`, `guardian.js`, `brain/guardian.rs`) lists the copies newest first, shows the module's bounded diff, and offers Restore behind the EXISTING `undo_action` card (the PC decides it; the page approves nothing). It hides WHOLE under App lock and "Hide memory lists and chat history" - `brain/guardian.rs` replaces the answer with one sentence and asks the PC for nothing while either is on, which is the desktop-side half of the gap the backend cannot see. `tools/check_parity.py` now carries all three guardian routes as `deliberate`; the phone still has no page for them, by design.
+**Replaced 2026-12-12: file history is on the phone too.** The owner ruled that day ("Both your picks") that file history comes to the phone with Restore behind the usual approval card, so the three guardian routes now answer the paired phone, the phone draws a File history plate under Brain -> Your projects and goals (JARVIS-API §140.6), and `tools/check_parity.py` carries the routes as `ported`. The restore still raises the EXISTING `undo_action` card and waits for a person; the plate is not drawn while App lock or the hidden lists are on. The paragraph below is the 2026-10-18 record it replaces. **The file guardian's history is on this PC only, and that is one-sided on purpose** (2026-10-18, LM-2A; JARVIS-API §140). `GET /api/guardian/snapshots` and `GET /api/guardian/diff` expose the already-shipped guardian store (`backend/jarvis_file_guardian.py`): the owner's snapshot index, newest first and bounded to 200 rows a page, and the bounded unified diff the module already produces. **The phone cannot and must not show it**: the copies are files on the PC, and `jarvis_owner_check.from_this_pc` refuses a request from another device BEFORE the module is read, so the phone gets a 403 rather than a list of the PC's files. The desktop half (a history drawer in Projects/Receipts) is a later slice; **no app calls either route yet**, so `tools/check_parity.py` sees no drift - a backend route no app calls is outside what it decides. The one honest gap, until that drawer lands: the backend cannot see App lock or "Hide memory lists and chat history", both desktop-side state, so these routes cannot withhold themselves while either is on - the drawer must hide itself, and JARVIS-API §140 records that as a gap rather than a guarantee. The restore route is a SECOND slice (LM-2B, 2026-10-18; JARVIS-API §140.4): `POST /api/guardian/restore` - POST-only, this PC only, and the EXISTING `undo_action` card through the real `jarvis_gate.check()`, with no gate nameable over the wire - saves the version here now and a new receipt before it writes, so the existing Undo reverses it, and a denied/timed-out/unraisable card writes nothing. The desktop drawer IS built (LM-2C, 2026-10-18): Brain -> Projects -> File history (`guardian-panel.js`, `guardian.js`, `brain/guardian.rs`) lists the copies newest first, shows the module's bounded diff, and offers Restore behind the EXISTING `undo_action` card (the PC decides it; the page approves nothing). It hides WHOLE under App lock and "Hide memory lists and chat history" - `brain/guardian.rs` replaces the answer with one sentence and asks the PC for nothing while either is on, which is the desktop-side half of the gap the backend cannot see. `tools/check_parity.py` now carries all three guardian routes as `deliberate`; the phone still has no page for them, by design.
 **The selection chip is on the PC's Jarvis bar only, and that is one-sided on purpose** (2026-10-18, Pillar 24-B; JARVIS-API §141). The owner's decision (Spotlight 6): he highlights text in another program and presses **Alt+Space**, and the bar shows one `📎 Attach selection from <program>` chip with the first ~40 scrubbed characters. **The phone cannot do this and must not try**: the route `GET /api/selection` reads the PC's own focused window and refuses a request from another device before anything is read (`jarvis_owner_check.from_this_pc`), because there is no phone-side selection to read and the answer is the PC's screen content. Everything else about it is shared safety: the screen's "Never look at" list, private browser windows, password boxes, the lock screen, and `jarvis_scrub` decide what - if anything - comes back, exactly as "Look at this" does. Two differences, both said plainly: the read happens BEFORE the bar takes focus (UI Automation reports the focused control, so a page-side ask after the bar is up would always be empty), and the window title is never carried anywhere - only the program's name and the already-scrubbed words. `tools/check_parity.py` classifies the route `deliberate`.
 
 **The voice-training free-speech prompts are desktop-first, and that is one-sided for now** (2026-10-19; #605 backend plan, #616 desktop redesign, #618 phone four-condition plan, #630 the clip's prompt field). The PC's plan (`gate.training.training.free_speech`) carries three natural prompts in the owner's own words. `POST /api/voice/enroll` `mode: train` accepts an optional `free_speech` array naming, for each clip, which free-speech prompt it answers (null or "" means the sentence read aloud; absent means exactly the old body) - so a screen can record a prompt as the prompt it really is rather than as another audio clip in the round. The desktop redesign uses it; **the Android training screen deliberately records the balanced read phrases only for now**, says so in its intro, and sends nothing for the prompts. That is a one-sided gap for this slice, not a backend route: the phone follows in its own training-screen slice, and no client invents a free-speech control it cannot send. `tools/check_parity.py` sees no drift because the route is the already-ported `/api/voice/enroll`.
@@ -5125,6 +5212,17 @@ half-tested in this one would be worse than saying so. Nothing is faked on the
 phone: it calls none of the three verbs, so `tools/check_parity.py` sees no
 drift. The verbs are ready for it, and JARVIS-API section 21 documents the
 shapes it will use.
+
+**A list item's note is edited on both apps and by chat** (2026-12-15,
+phone 2026-12-16). The Brain's Coming up editor has a Note box for a to-do
+item, sent as the same ONE `edit` with `note`. The phone still has no row
+editor (the paragraph above), but each open to-do or list item has a Note
+button that opens a box sending that same one `edit` (`Schedule.noteBody`,
+`JarvisRuntime.scheduleNote`). By chat: "change the note on Veritasium on my
+channels list to great explainers", which the PC answers without the model.
+The note is the owner's words, so both apps blank it while the private lists
+are hidden. The HUD's Reminders tab has no Note box, for a lean reason: the
+Brain window is where a list is tidied.
 
 **The Galaxy layout presets are the desktop's, on purpose** (2026-10-23; the
 Galaxy rework's Phase G0: `jarvis-desktop/src/galaxy-presets.js`, `brain.js`).
@@ -5325,8 +5423,12 @@ where"*; `docs/JARVIS-API.md` section 160). The seven routes
 `POST /api/models/benchmark`, `POST /api/presets/recommend` and
 `POST /api/presets/recommend/opinion`) are PC-only in the backend itself, but
 for the two reads `jarvis_model_recommendations.PHONE_READABLE` names
-(resources and measured, readable from a paired phone since 2026-12-12): each
-other one answers 403 from any device but this PC, checked with
+(resources and measured, readable from a paired phone since 2026-12-12) and,
+since later that day, the three POSTs `PHONE_POSTS` names (the preset
+suggestions, the owner's opinion on them, and a benchmark of a model already
+installed - none lists a model the PC does not have; JARVIS-API section
+160.3). The two that remain, the Hugging Face check and the advisor's
+recommendations read, each answer 403 from any device but this PC, checked with
 `jarvis_owner_check.from_this_pc` **before** a body is read - the same rule the
 media index's write route and the Brain's read routes use. The reason is
 `CLAUDE.md`'s existing line that the phone must not grow a model catalogue
@@ -5442,6 +5544,16 @@ has no menu id and is always drawn. **The desktop gets no copy for now**: the as
 phone, the desktop lays out its own window differently, and its Limits card was not part of this
 review; grouping it the same way is a small follow-up if the owner wants it. Nothing is sent
 and no route changes.
+
+**Full-screen Live is the phone's only, on purpose** (2026-12-14, the owner's answer "2A":
+full-screen Live on the phone, as a setting). Settings -> Atlas Live -> "How Live looks" picks
+Full screen (the default) or Classic (`ui/LiveLook.kt`, kept in its own file
+`jarvis_live_look`, which a phone settings backup carries). It is a layout of the phone's Live
+screen only: every button calls what the classic one calls, and the screen before Live starts
+and while Live is on the PC is the classic one either way. **The desktop gets no copy**: it has
+no Live screen to lay out (its Live is the always-on-top badge, `live-badge.html`), and a Live
+window on the PC was a separate option the owner did not pick. Nothing is sent and no route
+changes, so `tools/check_parity.py` has nothing to classify.
 
 **Setting a folder-level restriction by plain chat works on BOTH apps, and nothing new is one-sided** (2026-11-04, the owner's own list of phrasings: *"restrict the folder D:\Photos from Jarvis"*, *"stop Jarvis reading C:\X"*, *"don't let Jarvis touch the folder with my medical scans"*, *"unrestrict D:\Photos"*, *"let Jarvis read that folder again"*, *"what folders are restricted?"*, *"is Jarvis blocked from C:\X?"*). Both apps chat through the same `/api/chat`, which runs the same fast path and the same server-side tool loop, so all seven phrasings reach the same routes from either device with no client change: add and remove raise the list's own `protect_item` / `unprotect_item` card, and the two questions are answered from the real store with no card. What stays the desktop's alone is still only `POST /api/protection/add` (the immediate Settings add), for the reason above. This is deliberately NOT a new entry in §8: there is no new one-sided surface to explain.
 
@@ -5617,7 +5729,7 @@ what is missing is only the Settings screen agreeing about who turned it off.
 - **The per-repository GitHub watcher has no screen in either app, on purpose (2026-11-07).** It is controlled entirely by one sentence in chat and in Jarvis Live - the same matcher, the same runner, the same store - and what it would have said is read from the existing `GET /api/watch/decisions` route. So neither app gains a page, a toggle or a card: adding a screen to only one of them would be the one-sided case, and adding the same screen to both would duplicate a control the owner asked to be conversational ("through jarvis live and chat").
 
 
-- **"Loaded now" and "Measured results" are on BOTH apps since 2026-12-12; until then they were the PC's alone.** The owner made the phone their main app and asked for every feature to work there. The two Brain Model plates read `GET /api/models/resources` (what is loaded, on which card, at what context, and what Atlas itself uses; JARVIS-API section 160.1) and `GET /api/models/measured` (the benchmark rows already stored; section 160.2). Both are reads that name no model the PC does not already have, so they are not the model catalogue the owner keeps off the phone, and neither loads, switches, measures or downloads anything. The backend now lets a paired phone make exactly these two reads (`jarvis_model_recommendations.PHONE_READABLE`; the server's own origin and token checks still run), while the Hugging Face lookup, the benchmark, the advisor's recommendations and the two preset routes stay PC-only and still answer 403 to a phone before a body is read. The phone's plates (`ui/screens/ModelStatusPlate.kt`, shapes in `net/ModelStatus.kt`) show the PC's own sentences and warnings, up to five stored runs or scorecards, and when the PC read them; a missing number is never shown as zero, and starting a benchmark stays on the PC. Until 2026-12-12 both plates were desktop-only on purpose, because a phone copy would be a staler view of facts only the PC can measure; the plates now say when the PC read them, which is the answer to that.
+- **"Loaded now" and "Measured results" are on BOTH apps since 2026-12-12; until then they were the PC's alone.** The owner made the phone their main app and asked for every feature to work there. The two Brain Model plates read `GET /api/models/resources` (what is loaded, on which card, at what context, and what Atlas itself uses; JARVIS-API section 160.1) and `GET /api/models/measured` (the benchmark rows already stored; section 160.2). Both are reads that name no model the PC does not already have, so they are not the model catalogue the owner keeps off the phone, and neither loads, switches, measures or downloads anything. The backend now lets a paired phone make exactly these two reads (`jarvis_model_recommendations.PHONE_READABLE`; the server's own origin and token checks still run), while the Hugging Face lookup and the advisor's recommendations stay PC-only and still answer 403 to a phone before a body is read. (The benchmark and the two preset routes joined the phone later the same day, as the Brain's "Preset suggestions" plate: JARVIS-API section 160.3.) The phone's plates (`ui/screens/ModelStatusPlate.kt`, shapes in `net/ModelStatus.kt`) show the PC's own sentences and warnings, up to five stored runs or scorecards, and when the PC read them; a missing number is never shown as zero, and starting a benchmark is the separate "Preset suggestions" plate. Until 2026-12-12 both plates were desktop-only on purpose, because a phone copy would be a staler view of facts only the PC can measure; the plates now say when the PC read them, which is the answer to that.
 
 - **The automatic read-aloud switch is PC-only, and the phone has its own on-device switch - one-sided on purpose (2026-11-07).** The owner asked for a real control over Jarvis reading replies aloud: typed answers stay silent by default, voice answers are spoken, and an answer that uses what Jarvis remembers is read aloud by default in Jarvis Live too, unless it is extremely sensitive. The PC half is the backend-owned `GET/POST /api/read-aloud` switch (ON by default), wired from brain to mouth by the ready plug-in `plugins/ready/read-aloud` (`backend/jarvis_read_aloud.py`, `backend/test_read_aloud.py`): the Settings switch, the chat/Live sentences and the HUD quickbar all speak the same state, and a model answer can never toggle it. The phone half is its own local switch (`MemoryAloud`, `PrivateAloud`, default ON including "hey Jarvis"/Live), its own chat sentences and its own per-answer Read out loud in the message menu; the phone never calls `/api/read-aloud`. That is deliberate: the PC route controls the PC's speakers, and a phone change must not silence or unmute the desktop by accident. `tools/check_parity.py` classifies `/api/read-aloud` as `deliberate` with that reason; what is one-sided is the *switch's owner*, not the permission, and both apps still show every answer and the same sensitive-answer rule.
 
@@ -5680,6 +5792,15 @@ what is missing is only the Settings screen agreeing about who turned it off.
   `tools/check_parity.py` has nothing to classify.
 
 
+- **Replaced 2026-12-12: the phone shows "What's new in Atlas" too.** The
+  paragraph below is kept as the record of the old decision. The list is not
+  the door: the phone now reads the same `/api/recent-changes` and draws the
+  PC's own bullets under its Tutorials and FAQ (`net/WhatsNew.kt`,
+  `JARVIS-API` section 206), with no button to the PC's Updates card, which
+  stays the desktop's. `tools/check_parity.py` classifies the route `ported`.
+  The old reason that follows ("a second pane would duplicate" the phone's own
+  release notes) mixed up two lists: the phone's release notes describe the
+  phone app's download, and this record describes the PC's Atlas.
 - **"What's new in Jarvis" is the desktop's pane, and that is one-sided on
   purpose** (Task-50, Wave 12; `docs/JARVIS-API.md` section 206;
   `backend/jarvis_brain_reads.py`'s `RECENT_CHANGES_PATH`, reading the generated
@@ -6073,6 +6194,16 @@ what is missing is only the Settings screen agreeing about who turned it off.
   reason is the ruling's own: concurrent Pixel 9 + OnePlus polling is expected,
   and pruning paired devices is an administrative, destructive-adjacent action
   whose backup lives on the host filesystem.
+- **Replaced 2026-12-12: the phone sets the start-up preset too.** The owner
+  asked for every feature that makes sense on the phone (2026-12-12), and this
+  one does - the phone already lists the same presets. Its "Load at start-up"
+  rows sit under the focus presets inside the Brain's Hardware plate
+  (`FocusPresetsPlate.kt`, words in `net/StartupPreset.kt`) and post the same
+  one route. Setting a preset still raises the PC's ONE `change_own_config`
+  card and the phone never answers it; it is held while the link is catching
+  up. Clearing is instant. `tools/check_parity.py` classifies the route
+  `ported`. The paragraph below is the record of the one-sided decision this
+  replaced.
 - **The start-up preset is chosen on the desktop's Settings and nowhere else,
   and that is one-sided on purpose** (2026-11-22; the owner asked for the
   General preset to load by itself when Atlas starts, and for the choice to be
@@ -6234,6 +6365,39 @@ it waits for a both-apps setting with its own card rather than a quiet toggle.
 Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
 it is a command the owner types on the PC and never a route, a card or a chat
 step. No route, no card of its own.
+
+- **The first cloud review path is backend-only, with no screen of its own** (2026-12-18;
+  `jarvis_cloud_review.py`, `docs/JARVIS-API.md` section 247). The owner's decision is a
+  per-review approval card for complex or risky changes (3+ files, 150+ lines, a security
+  or architecture path, or an explicit ask), cloud findings only, and the local model
+  applying every edit and running every test. The module is the interface the PR worker
+  and chat can call; it adds no HTTP route, no desktop or phone screen, and no
+  `jarvis_pr_worker.py`/`jarvis_agent.py`/`jarvis_hud.py` change in this first version
+  (worker wiring is the PR-worker work, #2196). So there is nothing for
+  `tools/check_parity.py` to mirror yet: the one card it raises is the existing gate card,
+  drawn by both apps like every other card, and the review result is data for the local
+  model, not a control either app offers. The card shows every byte of the packet that
+  is sent: the full redacted diff when it fits, otherwise a stated bounded subset with
+  every changed file listed and the omitted lines counted (the owner's ruling of
+  2026-12-18: "Cap the packet to fit the card; show every byte"). Reversible: a route and a screen can be added
+  together later if the owner wants to press the button from an app. What is not proven:
+  no real DeepSeek call was made in the build or tests, and a live install whose
+  `jarvis_gate.py` predates the base rows still runs the card through the unknown-action
+  safety net until it takes them through the base/repair route (section 247 names them).
+
+**The quick phrase "Stop" for a ringing alarm is the phone's alone, for now**
+(2026-12-15, the owner's "Would this be addable to atlas?" about Google
+Assistant's Quick phrases). One phone switch, OFF by default: while an Atlas
+notification is ringing on the alarm channel (`ScheduleNotifier.ringingTags` -
+an alarm, an urgent "tell me when", "ring my phone"), the "Hey Atlas" listener
+also scores the existing stop-word head, and a "stop" does exactly what the
+notice's Stop button does (`ScheduleNotifier.stopRinging`) - nothing is sent,
+nothing approved (`voice/QuickStop.kt`; set from Settings -> Voice, by a typed
+sentence and by voice/Live, answered on the phone like "Listen while my PC is
+off"). **The desktop gets no copy yet**: its alarm sound plays in the desktop
+window while its listener (`jarvis_speech` with `jarvis_wakeword.spot_stop`)
+runs in the backend, so a desktop twin needs its own wiring between the two and
+its own test at the PC; not built until the owner asks. No route, no card.
 
 ## 9. Where the backend lives
 
@@ -6969,7 +7133,7 @@ repository either):
   serve can be read there). The owner checked their backend folder on
   2026-09-23 and all six files were there - checked by file presence only,
   so what is inside them, and the exact shape of the routes they serve, is
-  unverified from here. The Brain's **Work** (`/api/jobs`, `/api/undo`),
+  unverified from here. The Brain's **Work** (`/api/jobs`),
   **Trust** (`/api/ledger`, `/api/content-risk`) and **Watch** (`/api/watch`)
   tabs read those routes; if a route does not answer, the pane says "Not on
   this backend." (`brain.js`, `unavailable()`).
@@ -7827,4 +7991,3 @@ a branch off `main` after a merge - `docs/SELF-CODE-MAP.md` has the steps, and
 `.github/workflows/self-code-map.yml` fails, naming that command, when the
 committed map and main's tree have drifted apart. It adds **no route, no model
 tool, no gate action, no reach row and no permission of any kind**.
-

@@ -194,6 +194,10 @@ windows-sys = { version = "0.59", features = [
   # dependency, and it is the OS's own resolver - nothing is sent anywhere but
   # the DNS this machine already uses.
   "Win32_Networking_WinSock",
+  # SetThreadExecutionState: "Keep this PC awake" (keep_awake.rs) asks Windows
+  # not to sleep the PC when idle, so the owner's laptop and phone can still
+  # reach Atlas. A feature of a crate already here, not a new dependency.
+  "Win32_System_Power",
 ] }
 # The higher-level `windows` crate, not another windows-sys binding - not a
 # new dependency either: Tauri's own graph already resolves 0.61.3 for other

@@ -48,7 +48,7 @@ use crate::commands;
 pub(crate) const DECKS_MISSING: &str =
     "Your PC's Jarvis does not have study decks yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The deck (or card) is not there any more.

@@ -181,6 +181,18 @@ class ChatSession(
      */
     val tableId: StateFlow<String?> = _tableId.asStateFlow()
 
+    private val _undoIds = MutableStateFlow<List<String>>(emptyList())
+
+    /**
+     * The receipts of the changes the answer on screen made, for its Undo
+     * button ([UndoChange], 2026-12-13): `undo` in `X-Jarvis-Route` for a
+     * quick answer, `: jarvis-undo <id>` lines in a model turn's stream, or
+     * the `receipt` a note change's follow names once its card was approved
+     * ([offerUndo]). Ids only, at most five. Cleared with the answer, like
+     * [tableId]: an Undo belongs under the answer that made the change.
+     */
+    val undoIds: StateFlow<List<String>> = _undoIds.asStateFlow()
+
     private val _waiting = MutableStateFlow<String?>(null)
 
     /**
@@ -820,6 +832,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _undoIds.value = emptyList()
         _waiting.value = null
         _answerNote.value = null
         _usedIds.value = emptyList()
@@ -1080,8 +1093,15 @@ class ChatSession(
                         // above, off the same header.
                         _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
                         _cloudCard.value = if (_cloudOffer.value == null) null else
-                            CloudOffer.Card(lastAsked?.first.orEmpty(), CloudOffer.heldFromHeader(routeHeader))
+                            CloudOffer.Card(
+                                lastAsked?.first.orEmpty(),
+                                CloudOffer.heldFromHeader(routeHeader),
+                                CloudOffer.sessionKindFromHeader(routeHeader),
+                            )
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
+                        // A quick answer that changed something names its
+                        // receipts here, for the Undo button.
+                        _undoIds.value = UndoChange.idsFromRoute(routeHeader)
                     }
                     val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader, sentPrivate = asPrivate)
                     // Said only when the PC's own header names the project it used.
@@ -1202,6 +1222,12 @@ class ChatSession(
                                 if (call === c) _answerButtons.value = result.buttons
                                 false
                             }
+                            is ChatChunkParser.Result.Undo -> {
+                                // A change this answer made: its Undo button
+                                // reads the receipt. Same guard as above.
+                                if (call === c) _undoIds.update { UndoChange.checkIds(it + result.id) }
+                                false
+                            }
                             ChatChunkParser.Result.Ignored -> false
                         }
                     }
@@ -1314,7 +1340,7 @@ class ChatSession(
         // on `earlier`: a call that finished in the meantime has already
         // added its own pair, and this one goes after it.
         val answer = mine
-        // Jarvis Live's side talk: shown as "(not for Jarvis)", never kept.
+        // Jarvis Live's side talk: shown as "(not for Atlas)", never kept.
         if (live && com.jarvis.client.voice.LiveRules.isSideTalk(answer)) {
             // Only while no newer question has started.
             if (call == null) {
@@ -1368,6 +1394,18 @@ class ChatSession(
             ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null), answer)
         }
         lastTurnAt = System.currentTimeMillis()
+    }
+
+    /**
+     * A note change approved after its answer went out names its receipt on
+     * the follow ([UndoChange.idFromJob]); [com.jarvis.client.JarvisRuntime]
+     * hands it here so the Undo button shows under that same answer.
+     */
+    fun offerUndo(answerShown: String, id: String) {
+        // Only under the answer it belongs to: a newer question has already
+        // replaced it, and an Undo must never land under another answer.
+        if (answerShown.isBlank() || _reply.value != answerShown) return
+        _undoIds.update { UndoChange.checkIds(it + id) }
     }
 
     /**
@@ -1437,6 +1475,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _undoIds.value = emptyList()
         _error.value = null
         _problem.value = null
         lastAsked = null
@@ -1544,6 +1583,19 @@ class ChatSession(
         _cloudCard.value = null
         send(message, provenance = provenance, shared = shared, cloudYes = true)
         return true
+    }
+
+    /**
+     * "Send it, and yes for this session" (2026-12-19): asks the PC to keep the
+     * owner's yes for this kind in this conversation ([JarvisApi.cloudSessionYes]),
+     * then sends this one question exactly as [tryCloudForLast] does. The
+     * question is sent whether or not the PC kept the yes; returns whether it
+     * did, so the screen can say so.
+     */
+    suspend fun tryCloudForSession(kind: String): Boolean {
+        val kept = api.cloudSessionYes(conversationId, kind) is ApiResult.Ok
+        tryCloudForLast()
+        return kept
     }
 
     private companion object {

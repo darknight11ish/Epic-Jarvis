@@ -736,6 +736,62 @@ export async function setCloudEscalateOnPc(win, on) {
   return readWriteAnswer(response);
 }
 
+/** `GET /api/cloud/kinds` (2026-12-19, the owner's pick "one setting per
+ *  kind"): every kind of cloud help, its level, and a code kind's route and
+ *  amount. In the shell the HUD's own narrow `hud_cloud_kinds` command. */
+export async function readCloudKindsOnPc(win) {
+  const core = shellCoreOf(win);
+  if (core) return call("hud_cloud_kinds", {}, "read", win);
+  const response = await win.fetch(apiUrlFor(win, "/api/cloud/kinds"), {
+    cache: "no-store", headers: apiHeadersFor(win),
+  });
+  if (!response.ok) throw new Error(`the PC answered ${response.status}`);
+  return response.json();
+}
+
+/** The body of ONE kind change: `kind` and only the fields given. */
+export function cloudKindBody(kind, change) {
+  const body = { kind: String(kind || "") };
+  for (const key of ["level", "route", "amount"]) {
+    if (change && typeof change[key] === "string" && change[key]) body[key] = change[key];
+  }
+  return body;
+}
+
+/** `POST /api/cloud/kinds` - ONE kind. Toward more cloud the PC raises its
+ *  ONE card; toward less is instant. The answer is the PC's own. */
+export async function setCloudKindOnPc(win, kind, change) {
+  const body = cloudKindBody(kind, change);
+  const core = shellCoreOf(win);
+  if (core) {
+    return call("hud_cloud_kind", {
+      kind: body.kind, level: body.level || null,
+      route: body.route || null, amount: body.amount || null,
+    }, "action", win);
+  }
+  const response = await win.fetch(apiUrlFor(win, "/api/cloud/kinds"), {
+    method: "POST",
+    headers: apiHeadersFor(win, { "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+  return readWriteAnswer(response);
+}
+
+/** The kinds list out of one `/api/cloud/kinds` answer, or null. */
+export function cloudKindsOf(payload) {
+  if (!payload || !Array.isArray(payload.kinds)) return null;
+  const words = (list) => (Array.isArray(list) ? list : [])
+    .filter((x) => x && typeof x.id === "string")
+    .map((x) => ({ id: x.id, words: String(x.words || x.id) }));
+  return {
+    kinds: payload.kinds.filter((k) => k && typeof k.id === "string"),
+    levels: words(payload.levels),
+    routes: words(payload.routes),
+    amounts: words(payload.amounts),
+    why: typeof payload.why === "string" ? payload.why : "",
+  };
+}
+
 /** `POST /api/manner {"personality": id}` - ONE field, no card. */
 export async function switchPersonalityOnPc(win, id) {
   const core = shellCoreOf(win);
@@ -934,7 +990,8 @@ export function mountHudPresets(options = {}) {
   let pcManner = null;    // GET /api/manner answer (or {available:false, why})
   let pcReading = false;
   let pcError = "";
-  let pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0 };
+  let pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0, kind: "" };
+  let pcKinds = null;     // GET /api/cloud/kinds answer, read when the Cloud menu opens
   // Is the Cloud section's provider submenu open? ONE at a time, and Escape
   // closes it before the menu (2026-10-27).
   let cloudOpen = false;
@@ -1097,6 +1154,29 @@ export function mountHudPresets(options = {}) {
       sayCloudState();
     } finally {
       pcBusy.escalate = false;
+      renderMenu();
+    }
+  }
+
+  /** ONE kind change (2026-12-19): post ONCE, then draw from the PC's
+   *  refetched answer, never from the click. More cloud raises the PC's ONE
+   *  card; less is instant. */
+  async function setCloudKind(kind, change, label) {
+    if (pcBusy.kind) return;
+    pcBusy.kind = kind;
+    renderMenu();
+    announce(`Asked the PC to change cloud help for ${label}. If that means more cloud, nothing changes until you answer its approval card.`);
+    try {
+      const answer = await setCloudKindOnPc(win, kind, change);
+      const said = answer && typeof answer.message === "string" ? answer.message : "";
+      announce(answer && answer.changed
+        ? (said || "Saved.")
+        : (said || "Nothing was changed."));
+    } catch (error) {
+      announce(`That did not work: ${errorTextOf(error)}`);
+    } finally {
+      pcKinds = await readCloudKindsOnPc(win).catch(() => pcKinds);
+      pcBusy.kind = "";
       renderMenu();
     }
   }
@@ -1425,6 +1505,50 @@ export function mountHudPresets(options = {}) {
     why.id = "hud-escalate-cloud-why";
     box.appendChild(why);
 
+    // CLOUD HELP BY KIND (2026-12-19): one row per kind, each drawn from the
+    // PC's own `/api/cloud/kinds` answer. A select changes ONE kind; the PC
+    // decides whether that needs its card.
+    const kinds = cloudKindsOf(pcKinds);
+    if (kinds) {
+      box.appendChild(el(doc, "p", "hud-presets-empty",
+        "Cloud help by kind. More cloud asks you with one approval card; less is instant."));
+      if (kinds.why) box.appendChild(el(doc, "p", "hud-presets-empty", kinds.why));
+      const pick = (id, labelText, list, value, onPick) => {
+        const wrap = el(doc, "label", "hud-presets-check");
+        const select = doc.createElement("select");
+        select.id = id;
+        for (const opt of list) {
+          const o = doc.createElement("option");
+          o.value = opt.id;
+          o.textContent = opt.words;
+          if (opt.id === value) o.selected = true;
+          select.appendChild(o);
+        }
+        select.addEventListener("change", () => { onPick(select.value); });
+        wrap.htmlFor = id;
+        wrap.appendChild(el(doc, "span", "", labelText));
+        wrap.appendChild(select);
+        return wrap;
+      };
+      for (const kind of kinds.kinds) {
+        const label = String(kind.label || kind.id);
+        box.appendChild(pick(`hud-cloud-kind-${kind.id}`, label, kinds.levels, kind.level,
+          (level) => { setCloudKind(kind.id, { level }, label.toLowerCase()); }));
+        if (kind.code) {
+          box.appendChild(pick(`hud-cloud-route-${kind.id}`, `${label}: where code goes`,
+            kinds.routes, kind.route,
+            (route) => { setCloudKind(kind.id, { route }, label.toLowerCase()); }));
+          box.appendChild(pick(`hud-cloud-amount-${kind.id}`, `${label}: how much code`,
+            kinds.amounts, kind.amount,
+            (amount) => { setCloudKind(kind.id, { amount }, label.toLowerCase()); }));
+          if (kind.route_ready === false) {
+            box.appendChild(el(doc, "p", "hud-presets-empty",
+              `${label} stays on this PC until the cloud service chosen above is the one it goes to.`));
+          }
+        }
+      }
+    }
+
     const back = menuItem("Back", "Close the cloud providers",
       () => { toggleCloud(false); });
     back.dataset.cloudAction = "back";
@@ -1438,6 +1562,11 @@ export function mountHudPresets(options = {}) {
    *  it closes (so a keyboard user is never dropped on <body>). */
   function toggleCloud(open) {
     cloudOpen = Boolean(open);
+    if (cloudOpen) {
+      readCloudKindsOnPc(win)
+        .then((answer) => { pcKinds = answer; renderMenu(); })
+        .catch(() => { pcKinds = null; });
+    }
     renderMenu();
     if (!menu) return;
     const target = cloudOpen
@@ -1465,7 +1594,7 @@ export function mountHudPresets(options = {}) {
       group.appendChild(note("The PC listed no personalities."));
       return group;
     }
-    group.appendChild(note("Switching is immediate: it changes how Jarvis talks and asks for no card."));
+    group.appendChild(note("Switching is immediate: it changes how Atlas talks and asks for no card."));
     for (const row of builtIns) {
       const asking = pcBusy.personality === row.id;
       const button = menuItem(
@@ -1688,7 +1817,7 @@ export function mountHudPresets(options = {}) {
     ensureMenu();
     // A reopen is a new intent: whatever was in flight last time does not get
     // to leave the rows disabled (P2-3).
-    pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0 };
+    pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0, kind: "" };
     cloudOpen = false;
     renderMenu();
     // Read the PC's two lists each time the menu opens: the chosen preset and
@@ -2369,7 +2498,7 @@ export { MENU_ID, PANEL_ID, STATUS_ID };
 
 const FACE_PANEL_ID = "hud-faces-menu";
 const FACE_DOOR_ID = "rail-faces";
-const FACE_NO_SHELL = "Switching the face needs the Jarvis desktop window.";
+const FACE_NO_SHELL = "Switching the face needs the Atlas desktop window.";
 
 /** The face the owner's document names, or the spec's own first face. */
 export function currentFaceId(spec, appearance) {
@@ -2512,8 +2641,8 @@ export function mountFacePicker(options = {}) {
     panel.id = FACE_PANEL_ID;
     panel.hidden = true;
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Jarvis faces");
-    panel.appendChild(nodeOf(doc, "p", "hud-presets-title", "Jarvis faces"));
+    panel.setAttribute("aria-label", "Atlas faces");
+    panel.appendChild(nodeOf(doc, "p", "hud-presets-title", "Atlas faces"));
     panel.appendChild(sizeRow());
     panel.appendChild(nodeOf(doc, "div", "hud-presets-scroll"));
     const line = nodeOf(doc, "p", "hud-presets-line");
@@ -2523,7 +2652,7 @@ export function mountFacePicker(options = {}) {
     const actions = nodeOf(doc, "div", "hud-models-actions");
     const closeButton = nodeOf(doc, "button", "hud-presets-close", "Close");
     closeButton.type = "button";
-    closeButton.setAttribute("aria-label", "Close the Jarvis faces panel");
+    closeButton.setAttribute("aria-label", "Close the Atlas faces panel");
     closeButton.addEventListener("click", () => close(true));
     actions.appendChild(closeButton);
     panel.appendChild(actions);
@@ -2610,7 +2739,7 @@ export function mountFacePicker(options = {}) {
   async function pick(row) {
     if (!row || busy) return;
     if (row.current) {
-      note = `${row.name} is already the face Jarvis wears.`;
+      note = `${row.name} is already the face Atlas wears.`;
       render();
       return;
     }

@@ -154,7 +154,7 @@ await check("the refusal is one plain sentence, and says where the card went", a
   assert.match(GONE_LINE, /answered elsewhere/);
   assert.match(GONE_LINE, /nothing was sent/);
   assert.match(GONE_DETAIL, /phone/);
-  assert.match(GONE_DETAIL, /Jarvis bar/);
+  assert.match(GONE_DETAIL, /Atlas bar/);
   assert.ok(GONE_LINE.length <= 60, `the widget's flash line is 320px: "${GONE_LINE}"`);
 });
 

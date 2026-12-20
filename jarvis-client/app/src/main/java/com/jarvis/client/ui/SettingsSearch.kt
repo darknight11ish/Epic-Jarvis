@@ -197,7 +197,8 @@ object SettingsSearch {
             key = "live", title = "Atlas Live",
             label = "Atlas Live; Live; live conversation; how long Live listens; quiet timer; " +
                 "hold on; give me a minute; keep Live open while thinking; finish talking; " +
-                "pause before answering; say it when Live cannot answer",
+                "pause before answering; say it when Live cannot answer; " +
+                "how Live looks; full screen Live; classic layout",
             // The plate's own first line, from `ui/screens/LimitsPlate.kt`.
             quotes = listOf("How long Atlas Live listens, waits and holds while you talk."),
             source = JUMP + listOf("ui/screens/LimitsPlate.kt"),
@@ -243,10 +244,19 @@ object SettingsSearch {
             // label below.
             key = "learning", title = "Learning",
             label = "Learning; background learning; learn automatically; learn by itself; " +
-                "remember; saved facts; sensitive topics; automatic learning",
+                "remember; saved facts; sensitive topics; automatic learning; smart memory; " +
+                "skip passing questions; quieter recall; old trivia; facts said twice",
             titles = listOf("Background learning"),
-            quotes = listOf("never from web pages, emails, documents or notes. These are the same "),
-            source = listOf("ui/screens/LearningSettingsPlate.kt"),
+            // "Smart memory" (2026-12-13): the five switches drawn under this
+            // card by SmartMemoryPlate.kt, whose title is SmartMemory.TITLE.
+            quotes = listOf(
+                "never from web pages, emails, documents or notes. These are the same ",
+                "Smart memory",
+            ),
+            source = listOf(
+                "ui/screens/LearningSettingsPlate.kt", "ui/screens/SmartMemoryPlate.kt",
+                "net/SmartMemory.kt",
+            ),
         ),
         Row(
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
@@ -474,11 +484,13 @@ object SettingsSearch {
             // screen, which is where this phone's per-kind switches really are.
             key = "jarvis-notify", title = "Notifications from Jarvis",
             label = "Android's own notification switches; alarms; reminders; approvals; " +
-                "which kinds this phone shows",
+                "which kinds this phone shows; quotes from your own list and how often",
             quotes = listOf(
                 "Android decides whether this phone shows what Atlas sends from your ",
+                "Change how often",
+                "Clear my list",
             ),
-            source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt"),
+            source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt", PLATES + "QuotesPlate.kt"),
         ),
         Row(
             key = "appearance", title = "Appearance",
@@ -548,9 +560,13 @@ object SettingsSearch {
         ),
         Row(
             key = "floating-avatar", title = "Floating Jarvis",
-            label = "Floating face; bubble mode; draw over other apps; overlay",
-            quotes = listOf("Floating Jarvis"),
-            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt"),
+            // The live activity panel's settings live in this row too
+            // (ActivityPanelPlate.kt), so its names find this row.
+            label = "Floating face; bubble mode; draw over other apps; overlay; " +
+                "small floating icon; icon size; animated icon; " +
+                "live activity panel; what Atlas is doing; progress panel; task preview",
+            quotes = listOf("Floating Jarvis", "Live activity panel", "Icon size", "Animated icon"),
+            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt", PLATES + "ActivityPanelPlate.kt"),
         ),
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
         // window that stays on screen while the owner uses other apps - the

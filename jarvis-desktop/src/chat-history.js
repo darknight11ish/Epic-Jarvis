@@ -60,6 +60,14 @@
  * tokens on this card. Dropping several at once means the start then stays
  * put for several turns. A message is never cut in half.
  *
+ * GROWN WITH THE WINDOW (2026-12-13). The everyday lane now loads 196,608
+ * tokens, so the ceiling is 60 pairs and 180,000 characters (40 and 120,000
+ * after a trim). The PC keeps the owner's own number of them ("Earlier
+ * questions Atlas re-reads", 30 unless changed, in Settings -> Limits, chat or
+ * Atlas Live; backend/jarvis_agent.py cap_history) and then fits what is left
+ * to the loaded window. The budget arithmetic above is the history of these
+ * numbers, kept so the reasoning can be followed.
+ *
  * These are an UPPER bound. The model really loaded may have far less room
  * (4,096 tokens unless jarvis-primary is the one loaded), so the PC asks
  * Ollama what it has and trims the oldest turns to fit before sending
@@ -69,7 +77,7 @@
  * Mirrors ChatHistory.kt number for number. Change one, change both.
  */
 
-export const MAX_EXCHANGES = 10;
+export const MAX_EXCHANGES = 60;
 
 /**
  * The tags the PC knows (section 18). "shared" is the phone's Share sheet
@@ -106,9 +114,9 @@ export function newConversationId(cryptoImpl = globalThis.crypto) {
 
 /** What the PC accepts as a conversation id (section 18). */
 export const CONVERSATION_ID = /^[A-Za-z0-9_-]{8,64}$/;
-export const MAX_CHARS = 18000;
-export const KEEP_EXCHANGES = 6;
-export const KEEP_CHARS = 12000;
+export const MAX_CHARS = 180000;
+export const KEEP_EXCHANGES = 40;
+export const KEEP_CHARS = 120000;
 
 /** Total characters in a window of `{ question, answer }` pairs. */
 export function historyChars(window) {
@@ -210,7 +218,7 @@ export const IDLE_NEW_TAIL = "Saved on this app. Your phone keeps its own choice
 export const IDLE_NEW_CHOICES = Object.freeze([
   Object.freeze({
     id: "30m", ms: IDLE_NEW_MS, label: "30 minutes (default)", wait: "30 quiet minutes",
-    why: "What Jarvis has always done. The same words in both apps.",
+    why: "What Atlas has always done. The same words in both apps.",
   }),
   Object.freeze({
     id: "10m", ms: 10 * 60 * 1000, label: "10 minutes", wait: "10 quiet minutes",
@@ -407,7 +415,7 @@ export function settleAnswer(list, question, from, to) {
 /** The line drawn in the thread where what Jarvis reads back begins: the
  *  thread shows the whole conversation, but only the newest questions go to
  *  the model with the next one (the second chat audit, 2026-09-28). Both apps. */
-export const THREAD_READS_FROM = "Jarvis reads from here down. What is above stays on screen only.";
+export const THREAD_READS_FROM = "Atlas can re-read from here down. What is above stays on screen only.";
 
 /** How many of the thread's first pairs are above the line: the thread
  *  holds `threadLen` pairs and the model is re-sent the newest `windowLen`
@@ -474,7 +482,7 @@ export function idleExpired(lastAtMs, nowMs, hasConversation, thresholdMs = IDLE
     && nowMs - lastAtMs >= limit;
 }
 
-const SIDE_TALK_SHOWN = "(not for Jarvis)";
+const SIDE_TALK_SHOWN = "(not for Atlas)";
 
 function sideTalk(answer) {
   const a = String(answer || "").trim().toLowerCase().replace(/\.+$/, "").trim();

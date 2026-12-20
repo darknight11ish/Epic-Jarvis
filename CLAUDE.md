@@ -190,7 +190,12 @@ field test.
    against their terms.
 
 Also standing: do not build the model catalogue, the memory graph, or deep
-config editing on the phone. A client must not do speech-to-text. Never build a
+config editing on the phone. A client must not do speech-to-text. (One narrow
+exception, the owner's choice of 2026-12-14: while the PC cannot be reached, the
+phone's talk button on an unlocked phone may turn speech into words ON THE PHONE
+for the phone's own tools and model, sending nothing - `offline/speech`,
+`decisions.d/2026-12-14-phone-speech-while-pc-off.md`. With the PC up the PC
+still writes every word.) Never build a
 control that clears a rush latch or approves in bulk. Send
 `X-Jarvis-Client: hud` on every request. Never log the token.
 
@@ -282,6 +287,18 @@ the same piece of work. Do not wait to be asked. It covers three things:
 edits. When several features land together, one audit covers the batch.
 Report the result in plain words. Fix what it finds, or ask when the fix is
 the owner's call.
+
+## Every new tool gets a first-use row
+
+**The owner's rule, 2026-12-19.** Every tool in `jarvis_agent.TOOLS` - one you
+add, or one Atlas writes for itself - gets a row in
+`backend/jarvis_first_use.py`'s `TOOL_FIRST_USE` in the same pull request.
+An important tool (privacy, the home, money, memory) is `"ask"` and names a
+single-choice question that already exists in `jarvis_setup.QUESTIONS`
+(add the question there first if none fits); Atlas asks it once, the first time
+the tool runs. Every other tool keeps its safe default (`read`, `act`, `own`,
+`settings`), and repeated corrections become habit offers.
+`backend/test_first_use.py` fails on a tool with no row.
 
 ## Tell the owner when something is wrong
 

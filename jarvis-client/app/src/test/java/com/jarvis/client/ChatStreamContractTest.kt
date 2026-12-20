@@ -84,6 +84,8 @@ class ChatStreamContractTest {
                 is ChatChunkParser.Result.Table -> false
                 // Buttons for the question the answer ends on: not text, not a stop.
                 is ChatChunkParser.Result.Buttons -> false
+                // A change the answer made (`: jarvis-undo <id>`): not text, not a stop.
+                is ChatChunkParser.Result.Undo -> false
                 ChatChunkParser.Result.Ignored -> false
             }
             if (stop) break

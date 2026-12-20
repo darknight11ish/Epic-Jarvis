@@ -576,7 +576,7 @@ class SelfEchoGate(ReloadsBetweenTests):
 
         self._patch("jarvis_wakeword", _W)
         self._patch("_wake_enabled", lambda: True)
-        self._patch("_take_awake", lambda mic=None: False)
+        self._patch("_take_awake", lambda mic=None, spoke_for=0.0: False)
         self._patch("_question_open", lambda mic="": False)
         h = S.hear(b"clip", source="wake_word", mic="desktop")
         self.assertTrue(h.stop)

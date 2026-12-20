@@ -217,4 +217,73 @@ class GgufMetadataTest {
         assertEquals(358L, info.fileBytes)
         assertTrue(info.estimateBytes(4096) > 1024L * 1024 * 1024 * 1024)
     }
+
+    // 2026-12-19: hybrid models list one key/value head count per layer.
+
+    /** A tiny GGUF v3 header written by hand: string, u32 and u32-array values only. */
+    private fun hybridHeader(kvHeads: List<Int>?, template: String?): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun u32(v: Long) { for (i in 0 until 4) out.write(((v shr (8 * i)) and 0xff).toInt()) }
+        fun u64(v: Long) { for (i in 0 until 8) out.write(((v shr (8 * i)) and 0xff).toInt()) }
+        fun str(t: String) { val b = t.toByteArray(); u64(b.size.toLong()); out.write(b) }
+        val entries = mutableListOf<(Unit) -> Unit>()
+        fun kvString(k: String, v: String) = entries.add { str(k); u32(8); str(v) }
+        fun kvU32(k: String, v: Long) = entries.add { str(k); u32(4); u32(v) }
+        fun kvU32s(k: String, v: List<Int>) = entries.add {
+            str(k); u32(9); u32(4); u64(v.size.toLong()); v.forEach { u32(it.toLong()) }
+        }
+        kvString("general.architecture", "lfm2")
+        kvU32("lfm2.block_count", 6)
+        kvU32("lfm2.embedding_length", 1024)
+        kvU32("lfm2.attention.head_count", 16)
+        kvU32("lfm2.context_length", 32768)
+        if (kvHeads != null) kvU32s("lfm2.attention.head_count_kv", kvHeads)
+        if (template != null) kvString("tokenizer.chat_template", template)
+        out.write("GGUF".toByteArray())
+        u32(3)
+        u64(0)
+        u64(entries.size.toLong())
+        entries.forEach { it(Unit) }
+        return out.toByteArray()
+    }
+
+    private fun read(bytes: ByteArray): GgufInfo {
+        val read = GgufMetadata.read(bytes)
+        assertTrue("should be readable, was $read", read is GgufMetadata.Read.Ok)
+        return (read as GgufMetadata.Read.Ok).info
+    }
+
+    @Test
+    fun aHybridModelsPerLayerHeadsAreReadAndOnlyAttentionLayersCountTowardTheCache() {
+        val info = read(hybridHeader(listOf(0, 0, 8, 0, 0, 8), template = null))
+        assertEquals(listOf(0, 0, 8, 0, 0, 8), info.kvHeadsPerLayer)
+        assertEquals(8, info.headCountKv)
+        // 16 key/value heads across all layers, head width 1024 / 16 = 64.
+        assertEquals(16L * 4096 * (64 + 64) * 2, info.kvCacheBytes(4096))
+        // Counting every layer at 8 heads would have been three times as much.
+        assertTrue(info.kvCacheBytes(4096) * 3 == 6L * 4096 * 8 * (64 + 64) * 2)
+    }
+
+    @Test
+    fun aPerLayerListOfTheWrongLengthIsIgnoredAndTheOldRuleApplies() {
+        val info = read(hybridHeader(listOf(8, 8), template = null))
+        assertNull(info.kvHeadsPerLayer)
+        assertEquals(6L * 4096 * 16 * (64 + 64) * 2, info.kvCacheBytes(4096))
+    }
+
+    @Test
+    fun theHeadersChatTemplateIsKeptAsText() {
+        val info = read(hybridHeader(null, template = "<|im_start|>{{ role }}"))
+        assertEquals("<|im_start|>{{ role }}", info.chatTemplate)
+        assertNull(read(hybridHeader(null, template = null)).chatTemplate)
+        assertEquals(LocalAiPrompt.Template.CHATML, LocalAiPrompt.fromHeader(info.chatTemplate))
+    }
+
+    @Test
+    fun aShortNumberListKeepsItsValuesButAStringListNeverDoes() {
+        val values = ok("qwen2-valid.gguf").metadata
+        assertEquals(3, (values["some.counts"] as GgufArray).numbers?.size)
+        assertNull((values["tokenizer.ggml.tokens"] as GgufArray).numbers)
+        assertNull((values["some.flags"] as GgufArray).numbers)
+    }
 }

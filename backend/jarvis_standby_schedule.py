@@ -287,7 +287,7 @@ def on_fire(job_id: str) -> None:
 
 
 S.register_kind(
-    KIND, "standby schedule", "Jarvis: standby schedule.",
+    KIND, "standby schedule", "Atlas: standby schedule.",
     has_text=False, on_fire=on_fire, owner_listed=True,
     notify=False, window=True, single=True,
     edges=("on standby", "awake", ", if the schedule put it on standby"), about=ABOUT,

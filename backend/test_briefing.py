@@ -483,7 +483,7 @@ def t_a_kind_on_the_one_scheduler():
     check("the briefing is a kind of job on the one scheduler, and may repeat",
           k is not None and k.repeatable and not k.has_text and k.on_fire is not None)
     check("... its lock-screen words are generic",
-          k.lock_screen == "Jarvis: your morning briefing is ready.")
+          k.lock_screen == "Atlas: your morning briefing is ready.")
     check("get() imports it before the loop first runs", "jarvis_briefing" in S.KIND_MODULES)
     w = World(local(2026, 9, 25, 20, 0), name="card")
     j = w.s.add_repeat("briefing", {"every": "weekday", "at": "07:00"}, "ignored words")

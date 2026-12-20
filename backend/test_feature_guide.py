@@ -2683,7 +2683,11 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("twenty-nine named-choice settings to answer (eight answer-button rows, 2026-12-15)", len(real) == 29, len(real))
+    # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
+    # the phone), the chat history row and the memory cap joined, so
+    # twenty-one -> twenty-four. Measured, not chosen.
+    # 2026-12-15: the eight answer-button choices joined, twenty-four -> thirty-two.
+    check("thirty-two named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13; eight answer-button rows, 2026-12-15)", len(real) == 32, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

@@ -600,7 +600,7 @@ check("Export and Copy reuse Open's read and open nothing", () => {
       name + " opens a dialog instead of saying it in hh-say");
   }
   // A browser has no file writer: Export says so rather than failing silently.
-  assert.match(MODULE, /needs the Jarvis desktop app/);
+  assert.match(MODULE, /needs the Atlas desktop app/);
 });
 
 check("the row menu's labels come from the shared table, not from literals here", () => {

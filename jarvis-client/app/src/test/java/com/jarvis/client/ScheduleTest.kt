@@ -151,9 +151,9 @@ class ScheduleTest {
         assertFalse(Schedule.quickFromRouteHeader("not json"))
         // The PC's words stay the shared contract (the desktop's own tests
         // read this file for them)...
-        assertEquals("Done - answered on this PC without the AI model.", Schedule.DONE_LINE)
+        assertEquals("Answered on this PC without the AI model.", Schedule.DONE_LINE)
         // ...and the phone shows "your PC": it is not a PC itself.
-        assertEquals("Done - answered on your PC without the AI model.", Schedule.DONE_LINE_HERE)
+        assertEquals("Answered on your PC without the AI model.", Schedule.DONE_LINE_HERE)
     }
 
     // "Open <a settings section>" by voice or chat (jarvis_settings_
@@ -305,7 +305,7 @@ class ScheduleTest {
           "repeats":true,"repeat":"every 5 minutes","when":"12:05 today","urgent":true,
           "note":"Until Sunday 25 October at 12:00, or the first time it happens. Urgent: rings until you look.",
           "alert":"An email from Alex arrived.","alert_at":1790334600.0,
-          "lock_screen":"Jarvis: something you asked to be told about happened."}""",
+          "lock_screen":"Atlas: something you asked to be told about happened."}""",
     )
 
     @Test

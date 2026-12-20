@@ -1054,6 +1054,53 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
   background:var(--surface-2); border:1px solid var(--node-h4); color:var(--node-h4);
 }
 
+/* ---------- working now (2026-12-18) -------------------------------- *
+ * What Atlas is doing - and whose conversation it is - when the work is
+ * NOT this window's own turn (a phone conversation; another chat window) as
+ * well as while this window is waiting. ONE cross-device line on the main
+ * screen: shown only while a busy activity state is reported, hidden on
+ * idle/paused, so a resting HUD is exactly what it was. In flow at the top
+ * of the stage (never a fixed overlay), so it covers no chip, no banner and
+ * no composer. Filled in by the `hud-work-now` block in the page's script
+ * from the event stream and the stream's hello snapshot: no new read. */
+#work-now{
+  flex-shrink:0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;
+  margin:8px 16px 0; padding:7px 10px; align-self:center;
+  max-width:calc(100% - 32px); box-sizing:border-box;
+  border:1px solid rgb(var(--accent-rgb) / .38); border-radius:6px;
+  background:linear-gradient(90deg, rgb(var(--accent-rgb) / .13), rgb(var(--accent-rgb) / .03));
+  color:var(--text); font-family:var(--f-mono); font-size:11px; line-height:1.45;
+}
+#work-now[hidden]{display:none;}
+#work-now-live{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; min-width:0;}
+#work-now .wn-dot{
+  width:7px; height:7px; border-radius:50%; background:var(--ice);
+  flex:0 0 auto; align-self:center;
+}
+#work-now .wn-label{color:var(--ice); font-weight:600; letter-spacing:.02em;}
+#work-now .wn-dash{color:var(--dim);}
+#work-now-task{color:var(--text); font-weight:600; overflow-wrap:anywhere;}
+#work-now-from{color:var(--dim);}
+#work-now-from::before{content:"\00b7 "; color:var(--dimmer);}
+#work-now-from[hidden]{display:none;}
+#work-now-open{
+  margin-left:auto; padding:2px 8px; min-height:24px;
+  border:1px solid var(--line-hot); border-radius:4px; background:transparent;
+  color:var(--ice); font:inherit; font-size:10.5px; cursor:pointer; white-space:nowrap;
+}
+#work-now-open:hover,#work-now-open:focus-visible{border-color:var(--ice); color:var(--text);}
+#work-now-open:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
+#work-now-open:disabled{opacity:.55; cursor:default;}
+#work-now-open[hidden]{display:none;}
+#work-now-note{flex:1 1 100%; color:var(--dim); font-size:10.5px; overflow-wrap:anywhere;}
+#work-now-note[hidden]{display:none;}
+/* Edit HUD is its own screen with its own grid rows in Studio; a live work
+   strip is not a card and must never push a row there. */
+body[data-hud-edit="on"] #work-now{display:none !important;}
+@media (prefers-reduced-motion: reduce){
+  #work-now, #work-now *{transition:none !important; animation:none !important;}
+}
+
 /* ---------- offline banner ------------------------------------------ */
 #banner{
   flex-shrink:0; padding:8px 18px; background:rgb(var(--warn-rgb) / .09);
@@ -3937,13 +3984,33 @@ html[data-hud-shell="split-stage"] .dock-label{
       </div>
     </div>
 
+    <!-- Working now (2026-12-18): when Atlas is really working - here or from
+         the phone - the main screen says what the work is and where it came
+         from, with ONE button to open the conversation it belongs to in this
+         window. Hidden on idle and on paused, so a resting HUD is unchanged.
+         Filled only from the server's own activity state (the event stream
+         and its hello snapshot), by the `hud-work-now` block in the page's
+         script: no new read, no new route, no invented state. -->
+    <div id="work-now" hidden>
+      <span id="work-now-live" role="status" aria-live="polite" aria-atomic="true">
+        <span class="wn-dot" aria-hidden="true"></span>
+        <span class="wn-label">Working now</span>
+        <span class="wn-dash" aria-hidden="true">&mdash;</span>
+        <span id="work-now-task"></span>
+        <span id="work-now-from" hidden></span>
+      </span>
+      <button type="button" id="work-now-open" hidden
+              title="Open the conversation this work belongs to in this window">Open conversation</button>
+      <span id="work-now-note" role="status" aria-live="polite" hidden></span>
+    </div>
+
     <div id="banner">
       <span id="banner-text"><b>Not connected.</b>
       Atlas on your PC is not answering yet. The map and replies shown are samples until it does.</span>
     </div>
 
     <!-- The PC is answering and its own model is not. Standing, before any
-         question, and its own state: this is NOT "Jarvis isn't connected" -
+         question, and its own state: this is NOT "Atlas isn't connected" -
          the PC is fine, only answers are. The sentence is filled in by
          lane-warning.js, from `/api/status`'s own `ollama` field on every
          beat, so it clears itself when the lane comes back. The BUTTON beside
@@ -4023,7 +4090,7 @@ html[data-hud-shell="split-stage"] .dock-label{
            shell there is no gear, so this door stays hidden. -->
       <button class="ghost hud-head-door" id="hud-ai-mode-door" type="button"
               aria-haspopup="menu" aria-expanded="false"
-              title="AI Mode: how Jarvis thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
+              title="AI Mode: how Atlas thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
       <button class="ghost hud-head-door" id="hud-open-brain-door" type="button"
               title="Open the Brain window: memory, models, skills, history">Open Brain</button>
       <button class="ghost hud-head-door" id="hud-settings-door" type="button"
@@ -4133,7 +4200,7 @@ html[data-hud-shell="split-stage"] .dock-label{
           Talk
         </button>
         <button type="button" class="hud-nav-tab" data-hud-nav="galaxy"
-                aria-pressed="false" title="Memory Map: the Galaxy picture of what Jarvis remembers">
+                aria-pressed="false" title="Memory Map: the Galaxy picture of what Atlas remembers">
           <span class="hud-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="7" r="1.9"/><circle cx="18" cy="9" r="1.9"/><circle cx="9" cy="17.4" r="1.9"/><path d="M7.8 8.2l7.4 1.1M16.6 10.4l-5.8 5.3"/></svg></span>
           Memory Map
         </button>
@@ -4216,7 +4283,7 @@ html[data-hud-shell="split-stage"] .dock-label{
              orb below stands in this same box only while that page has not
              loaded (or cannot be served); see "the browser HUD's face" in
              the style. -->
-        <iframe id="reactor" title="Jarvis" tabindex="-1" aria-hidden="true"></iframe>
+        <iframe id="reactor" title="Atlas" tabindex="-1" aria-hidden="true"></iframe>
         <div class="reactor-orb" aria-hidden="true"></div>
         <div class="reactor-state" id="reactor-state">standing by</div>
         <!-- Cockpit layout: the core sits large while the conversation is
@@ -4659,7 +4726,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       <!-- Cockpit layout hides the six dash rows until a turn has actually
            run, and says this instead. The rows are always in the document:
            the page's tests read them, and a later turn fills them. -->
-      <p class="bento-empty" id="telemetry-empty">Ask Jarvis a question to see speed stats</p>
+      <p class="bento-empty" id="telemetry-empty">Ask Atlas a question to see speed stats</p>
       <div class="readout"><span class="k">answered by</span><span class="v gold" id="r-model">—</span></div>
       <div class="readout"><span class="k">latency</span><span class="v" id="r-latency">—</span></div>
       <div class="readout"><span class="k">tokens</span><span class="v" id="r-tokens">—</span></div>
@@ -7905,7 +7972,9 @@ function followWaitingNote(route, bubble, message, pollMs = 2000, giveUpMs = 200
 /** Called once per FINISHED answer, with that answer's own route. */
 function offerSpeakButton(bubble, text, route){
   if(!bubble) return;
-  ANSWER_SAID.set(bubble, { text: text || "", route: route || {} });
+  // The chat it was said in, too: "Pin message" in the answer's menu names
+  // that chat even after New chat has moved this window on.
+  ANSWER_SAID.set(bubble, { text: text || "", route: route || {}, conversationId: S.conversationId });
   paintSpeakButton(bubble);
 }
 
@@ -7921,6 +7990,16 @@ function offerSpeakButton(bubble, text, route){
  *  owner picked this one answer, one tap, and the speaker icons already work
  *  that way - the switch stops AUTOMATIC speech, never the owner's own tap.
  */
+/** "Pin message" in an answer's menu (hud_bootstrap.js; JARVIS-API.md
+ *  section 18.8): the chat this answer was said in and its own words, as the
+ *  PC kept them - not the drawn text, whose markdown is gone. Null for an
+ *  answer this page did not finish. */
+window.__jarvisAnswerPinTarget = function(bubble){
+  const said = bubble ? ANSWER_SAID.get(bubble) : null;
+  if(!said || !String(said.text || "").trim() || !said.conversationId) return null;
+  return { id: String(said.conversationId), text: String(said.text) };
+};
+
 window.__jarvisReadAnswer = function(bubble){
   const said = bubble ? ANSWER_SAID.get(bubble) : null;
   if(!said || !String(said.text || "").trim()){
@@ -8172,6 +8251,33 @@ function offerCloud(node, route, question){
     send();
     $("input").value = draft;
   }));
+  // "Yes for this session" (2026-12-19, the owner's pick "a card with once,
+  // this session, or deny"): only when the PC says this offer may take it
+  // (`session_ok`, hard questions and second tries). The PC keeps the yes for
+  // 120 minutes for this conversation and kind; every privacy gate still runs
+  // on every turn. If the PC cannot keep it, this one question is still sent,
+  // and the owner is told the yes was not kept.
+  if(route.session_ok === true && (route.kind === "question" || route.kind === "second_try")){
+    cardRow.appendChild(mk("Send it, and yes for this session", async () => {
+      let kept = false;
+      try{
+        kept = Boolean(await cloudSessionYes(route.kind));
+      }catch(err){ kept = false; }
+      box.remove();
+      const draft = $("input").value;
+      $("input").value = question;
+      S.inputTag = "typed";
+      S.cloudYesOnce = true;
+      send();
+      $("input").value = draft;
+      if(!kept){
+        const note = document.createElement("p");
+        note.className = "answer-cloud-note";
+        note.textContent = "This question was sent, but the PC did not keep the yes for the session.";
+        bubble.appendChild(note);
+      }
+    }));
+  }
   cardRow.appendChild(mk("Cancel", () => { card.hidden = true; row.hidden = false; }));
   card.append(ask, words, never, cardRow);
   row.appendChild(mk("Try the cloud model", () => { row.hidden = true; card.hidden = false; }));
@@ -8181,6 +8287,26 @@ function offerCloud(node, route, question){
   box.append(label, row, card, micro);
   bubble.appendChild(box);
   $("log").scrollTop = $("log").scrollHeight;
+}
+/** The owner's "yes for this session" for one kind in this conversation
+ *  (`POST /api/cloud/session-yes`, 2026-12-19). In the shell the HUD's own
+ *  narrow `cloud_session_yes` command; served by the PC, the route itself.
+ *  True only when the PC kept it. */
+async function cloudSessionYes(kind){
+  const tauri = window.__TAURI__;
+  if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+    // Spelled `__TAURI__.core.invoke(` for tools/check_invoke_grants.py.
+    const v = await window.__TAURI__.core.invoke("cloud_session_yes", { conversationId: S.conversationId, kind });
+    return Boolean(v && v.ok);
+  }
+  const r = await jfetch("/api/cloud/session-yes", {
+    method: "POST",
+    headers: {"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+    body: JSON.stringify({conversation_id: S.conversationId, kind}),
+  });
+  if(!r.ok) return false;
+  const v = await r.json().catch(() => null);
+  return Boolean(v && v.ok);
 }
 /** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03).
  *  A tap sends the number, exactly as typing it would, and leaves a half
@@ -8315,10 +8441,14 @@ const FQ_WORDS = {
     stopped: "Paused because you pressed Stop. Nothing will send until you press Send next.",
     failed: "Paused because the last answer did not finish. Nothing was sent. Press Send next when you are ready.",
     offline: "Atlas is not connected, so the waiting messages were held. Nothing was sent."
-  }
+  },
+  sendingNow: "Stopped that answer to send your waiting message now."
 };
 function fqCreate(){
-  const q = { items: [], pause: "", running: false, nextId: 1 };
+  // `jump` (2026-12-15, the owner's "send now" on each waiting message): the
+  // FIRST item was moved there by the owner's tap and goes next even through a
+  // hold. Only that one item: a list that was held stays held after it.
+  const q = { items: [], pause: "", running: false, nextId: 1, jump: false };
   q.add = function(text, provenance){
     const words = String(text || "").trim();
     if(!words) return "empty";
@@ -8331,21 +8461,35 @@ function fqCreate(){
     const i = q.items.findIndex(x => x.id === id);
     if(i < 0) return null;
     const hit = q.items.splice(i, 1)[0];
+    if(i === 0) q.jump = false;       // the message picked to go now is gone
     if(!q.items.length) q.pause = "";
     return hit;
   };
+  /** The owner's "Send now": this message moves to the front and goes next. */
+  q.jumpTo = function(id){
+    const i = q.items.findIndex(x => x.id === id);
+    if(i < 0) return false;
+    q.items.unshift(q.items.splice(i, 1)[0]);
+    q.jump = true;
+    return true;
+  };
   q.holdFor = function(why){          // pausing an empty list holds nothing back
     q.running = false;
+    // The answer that "Send now" itself cut off ends as "stopped": that is not
+    // the owner's Stop, so it must not hold the message they just asked for.
+    if(q.jump && why === "stopped") return;
+    q.jump = false;
     if(q.items.length) q.pause = why;
   };
   q.resume = function(){ q.pause = ""; };
-  q.clear = function(){ q.items = []; q.pause = ""; q.running = false; };
+  q.clear = function(){ q.items = []; q.pause = ""; q.running = false; q.jump = false; };
   q.beginRun = function(){
-    if(q.running || !q.items.length || q.pause) return false;
+    if(q.running || !q.items.length || (q.pause && !q.jump)) return false;
     q.running = true; return true;
   };
   q.takeNext = function(){
-    if(q.pause) return null;
+    if(q.pause && !q.jump) return null;
+    q.jump = false;
     return q.items.shift() || null;
   };
   q.endRun = function(){ q.running = false; };
@@ -8393,7 +8537,11 @@ function fqPaint(){
     del.type = "button";
     del.setAttribute("aria-label", "Remove waiting message " + (i + 1));
     del.addEventListener("click", () => { FQ.remove(item.id); fqPaint(); });
-    row.append(edit, del);
+    const now = el("button", "", "Send now");
+    now.type = "button";
+    now.setAttribute("aria-label", "Send waiting message " + (i + 1) + " now");
+    now.addEventListener("click", () => fqSendNow(item.id));
+    row.append(now, edit, del);
     box.appendChild(row);
   });
   if(FQ.pause){
@@ -8428,6 +8576,8 @@ async function fqDrain(){
       S.inputTag = tag;
       await turn;
       if(SEND_RESULT !== "ok"){
+        // "Send now" cut this answer off: the picked message goes straight away.
+        if(SEND_RESULT === "stopped" && FQ.jump) continue;
         FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
         break;
       }
@@ -8443,9 +8593,33 @@ function fqResume(){
   fqPaint();
   if(!SEND_INFLIGHT) fqDrain();
 }
+/** The owner's "Send now" on one waiting message (2026-12-15). It goes NEXT:
+ *  if Atlas is still answering, that answer is stopped (as Stop would) and this
+ *  message is sent in its place. The other waiting messages keep their place;
+ *  a list held by Stop or a failure stays held after it. One tap, one message. */
+function fqSendNow(id){
+  if(!FQ.jumpTo(id)) return;
+  fqPaint();
+  if(SEND_INFLIGHT){
+    STOP_ASKED = true;                 // ends as "stopped", which a jump does not hold
+    SEND_INFLIGHT.abort();
+    // The turn that ends picks the message up (fqDrain or sendOrQueue). A turn
+    // started some other way (a choice button) does not drain the list, so
+    // look again once it has settled.
+    const later = () => {
+      if(!FQ.jump) return;
+      if(SEND_INFLIGHT || FQ.running) return setTimeout(later, 50);
+      fqDrain();
+    };
+    setTimeout(later, 0);
+    return;
+  }
+  if(!FQ.running) fqDrain();           // a running list takes it as its next one
+}
 function stopAnswer(){
   if(!SEND_INFLIGHT) return;
   STOP_ASKED = true;
+  FQ.jump = false;                     // the owner's Stop wins over a "Send now" still in flight
   FQ.holdFor("stopped");               // a held list never sends by itself
   fqPaint();
   SEND_INFLIGHT.abort();
@@ -8474,7 +8648,7 @@ async function sendOrQueue(){
   SEND_RESULT = null;
   STOP_ASKED = false;
   await send();
-  if(SEND_RESULT === "ok") await fqDrain();
+  if(SEND_RESULT === "ok" || (SEND_RESULT === "stopped" && FQ.jump)) await fqDrain();
   else if(SEND_RESULT) FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
   fqPaint();
 }
@@ -8873,7 +9047,8 @@ async function send(){
     // The PC's own sentence (Ollama not running, a model not installed) is
     // not "could not reach": Jarvis was reached and said what is wrong.
     if(stoppedByOwner){
-      addMessage("system", "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : ""));
+      addMessage("system", FQ.jump ? FQ_WORDS.sendingNow
+        : "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : ""));
       reactor.set("idle");
       return;
     }
@@ -9592,7 +9767,7 @@ async function loadPresets(){
     // A read that did not land is not a "yes": fail closed.
     S.cloudEscalate = false;
     renderPresets();
-    presetWords("This PC's Jarvis did not list its focus presets ("
+    presetWords("This PC's Atlas did not list its focus presets ("
       + ((e && e.message) || "no answer") + "). Update the backend by running "
       + "apply-patches.ps1, then reload this window.");
   }
@@ -9887,7 +10062,7 @@ async function boot(){
     addMessage("jarvis", "Ready. What are we working on?");
     if(S.jarvisMemory){
       addMessage("system",
-        "Routing is holding everything on the local model. Jarvis is injecting " +
+        "Routing is holding everything on the local model. Atlas is injecting " +
         "your stored facts server-side into every request, so escalating would " +
         "send them to a free-tier cloud model. Set agent.context_from_memory = " +
         "false in config.toml and the HUD will handle recall itself — relevance " +
@@ -9949,8 +10124,8 @@ async function readGraph({ atBoot = false } = {}){
     graph.nodes.forEach(n => { if(n && n.group === "core") n.label = "Atlas"; });
     if(atBoot && graph.nodes.length < 3){
       addMessage("system", graph.nodes.length
-        ? "Your brain map is small so far. It fills in as you keep facts Jarvis learns."
-        : "Your brain map is empty so far. It fills in as you keep facts Jarvis learns.");
+        ? "Your brain map is small so far. It fills in as you keep facts Atlas learns."
+        : "Your brain map is empty so far. It fills in as you keep facts Atlas learns.");
     }
   }catch(e){
     graph = atBoot ? demoGraph() : null;
@@ -10048,7 +10223,7 @@ boot();
  *  nothing asked again. `apprPoll` (the page's own 30 s beat) now carries a
  *  second read of one field.
  *
- *  It is its own state, not "Jarvis isn't connected". "Jarvis isn't
+ *  It is its own state, not "Atlas isn't connected". "Jarvis isn't
  *  connected" is this window unable to reach the PC at all; this is the PC
  *  answering perfectly and its own model server being down. The two are
  *  written differently on purpose (`lane-warning.js`).
@@ -10724,7 +10899,7 @@ function apprCardHtml(p, now){
     + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
-              || "Tier raised - something Jarvis read tried to rush you")}</b>`
+              || "Tier raised - something Atlas read tried to rush you")}</b>`
       + (raised.quote ? `<div class="quote">\u201c${apprEscape(raised.quote)}\u201d</div>` : "")
       + (raised.source ? `<div class="src">from ${apprEscape(raised.source)}</div>` : "")
       + `<div class="src">Take your time: nothing runs until you decide.</div></div>`;
@@ -10745,7 +10920,7 @@ function apprCardHtml(p, now){
   }
   if(apprCutOff(p)){
     html += `<div class="risk">This request was cut off before it reached this card, `
-      + `so it cannot be approved here. Deny it and ask Jarvis for a shorter plan.</div>`;
+      + `so it cannot be approved here. Deny it and ask Atlas for a shorter plan.</div>`;
   }
   // Deny on the left, Approve on the right: the same order on every screen.
   // A card with no readable detail has NO Approve to press (2026-11-18) - it
@@ -10911,7 +11086,7 @@ function shInvoke(name, args){
   const tauri = window.__TAURI__;
   const fn = tauri && tauri.core && tauri.core.invoke;
   if(typeof fn !== "function") {
-    return Promise.reject(new Error("This needs the Jarvis desktop window."));
+    return Promise.reject(new Error("This needs the Atlas desktop window."));
   }
   return fn(name, args);
 }
@@ -11349,10 +11524,31 @@ async function initPoll(){
             + `<div class="btns"><button class="no">Not now</button></div>`);
           if(el) el.querySelector(".no").onclick = () => el.remove();
         } else if(it.level){                       // a heartbeat finding
-          const el = initCard(
-            `<div class="hdr"><span class="who">${apprEscape(it.message)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
-            + `<div class="btns"><button class="no">Dismiss</button></div>`, it.level === "alert" ? "alert" : "");
-          if(el) el.querySelector(".no").onclick = () => el.remove();
+          // ONE card per check (field test 2026-12-18, finding 12): the pull
+          // request worker files a note on most 30-second heartbeats, and a
+          // new card for each buried the home screen's tiles and buttons. A
+          // newer finding from the same check replaces the card's words and
+          // counts the updates; an alert is never folded into a note's card.
+          const cls = it.level === "alert" ? "alert" : "";
+          const key = String(it.check || "") + "|" + cls;
+          const box = document.getElementById("initiative");
+          const same = box && it.check
+            ? [...box.querySelectorAll(".init[data-check]")].find(c => c.dataset.check === key) : null;
+          if(same){
+            const n = (Number(same.dataset.updates) || 1) + 1;
+            same.dataset.updates = String(n);
+            same.querySelector(".who").textContent = String(it.message || "");
+            same.querySelector(".kind").textContent = `${String(it.check || "")} · ${n} updates`;
+          } else {
+            const el = initCard(
+              `<div class="hdr"><span class="who">${apprEscape(it.message)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
+              + `<div class="btns"><button class="no">Dismiss</button></div>`, cls);
+            if(el){
+              el.dataset.check = key;
+              el.dataset.updates = "1";
+              el.querySelector(".no").onclick = () => el.remove();
+            }
+          }
         } else if(it.summary){                     // a trigger event
           const el = initCard(
             `<div class="hdr"><span class="who">${apprEscape(it.summary)}</span><span class="kind">${apprEscape(it.kind)}</span></div>`
@@ -11947,6 +12143,213 @@ function setupOfferDismiss(){
 window.__hudInitPoll = initPoll;
 initPoll();
 
+/* == hud-work-now start == */
+/* WORKING NOW on the main HUD (2026-12-18).
+ *
+ * The owner's phone can start a turn - GitHub work, for one - while this
+ * window sits at "standing by": the page's own `S.state` is only ever changed
+ * by a turn THIS window sent, and the `activity` event had no handler
+ * (`onActivity` was never defined). This block is that handler: it draws the
+ * server's own activity state as one line at the top of the stage:
+ *
+ *     Working now - GitHub: merging pull request #2191 - from Android [Open conversation]
+ *
+ * `task` is the short fixed label the server puts on the work (see
+ * jarvis_task_control.TOOL_TASKS); `detail` is its already-scrubbed sentence;
+ * the state word is only the fallback. `device: "phone"` adds "from Android"
+ * and nothing else adds an origin. The Open conversation button appears only
+ * when the server sent a valid conversation id that is not the chat already
+ * open here, and opens it through the page's OWN history host (the same
+ * `/api/history/conversation` read and `host.open()` the History sidebar
+ * uses) - in this window, after switching to Talk. Nothing is fetched on a
+ * timer and nothing is shown when idle or paused: the strip is fed by the
+ * one event stream, and `hello`'s `activity` snapshot seeds it on connect or
+ * reconnect so a page opened mid-turn is not blank until the next event.
+ *
+ * A conversation that is brand new and still being answered is not in chat
+ * history until that turn finishes; the button says so in plain words rather
+ * than opening a blank chat. Hidden from Edit HUD by CSS.
+ *
+ * Marked start/end so tests/hud-work-now.mjs can lift this block verbatim
+ * and drive it with a fake document (the page's real scripts are inline, so
+ * there is no import to test against).
+ */
+(function () {
+  "use strict";
+  var BUSY_WORDS = {
+    thinking: "Thinking about your message",
+    working: "Working on your message",
+    speaking: "Reading an answer aloud"
+  };
+  /* The same shape jarvis_chat_log keeps and jarvis_events validates. */
+  var VALID_ID = /^[A-Za-z0-9_-]{8,64}$/;
+  var info = null;
+  var shownKey = "";
+  var openSeq = 0;
+
+  function text(value) { return typeof value === "string" ? value.trim() : ""; }
+
+  /* One activity shape -> what this line says, or null when there is no work
+   * to show. Accepts the event's `{key, value}` wrapper and the bare value
+   * (the hello snapshot) alike. Never invents a task, id or origin. */
+  function words(activity) {
+    var value = activity && typeof activity === "object"
+      ? (activity.value && typeof activity.value === "object" ? activity.value : activity)
+      : {};
+    var state = text(value.state).toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(BUSY_WORDS, state)) return null;
+    var task = text(value.task);
+    var detail = text(value.detail);
+    var cid = text(value.conversation_id);
+    return {
+      state: state,
+      task: task || detail || BUSY_WORDS[state],
+      conversationId: VALID_ID.test(cid) ? cid : "",
+      device: text(value.device).toLowerCase()
+    };
+  }
+
+  /* "from Android" for the phone; nothing for a turn on this PC. */
+  function fromWords(device) {
+    return device === "phone" ? "from Android" : "";
+  }
+
+  function currentConversation() {
+    try {
+      var host = window.hudHistoryHost;
+      return host && typeof host.current === "function" ? String(host.current() || "") : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function say(message) {
+    var note = document.getElementById("work-now-note");
+    if (!note) return;
+    note.textContent = message || "";
+    note.hidden = !note.textContent;
+  }
+
+  function paint() {
+    var box = document.getElementById("work-now");
+    if (!box) return;
+    if (!info) { box.hidden = true; return; }
+    var task = document.getElementById("work-now-task");
+    if (task) task.textContent = info.task;
+    var from = document.getElementById("work-now-from");
+    var fromText = fromWords(info.device);
+    if (from) { from.textContent = fromText; from.hidden = !fromText; }
+    var open = document.getElementById("work-now-open");
+    var canOpen = Boolean(info.conversationId) && info.conversationId !== currentConversation();
+    if (open) {
+      open.hidden = !canOpen;
+      if (!canOpen) open.disabled = false;
+    }
+    box.hidden = false;
+  }
+
+  function setActivity(activity) {
+    var next = words(activity);
+    var key = next
+      ? [next.state, next.task, next.conversationId, next.device].join("\n")
+      : "";
+    if (next === null && shownKey === "") return;
+    if (next && key === shownKey) return;
+    shownKey = key;
+    info = next;
+    if (!next) say("");
+    paint();
+  }
+
+  /* Open the conversation the work came from, in THIS window, through the
+   * page's own history host. Every failure is said in the strip's note; the
+   * button is re-enabled so the owner can try again. */
+  async function openConversation() {
+    if (!info || !info.conversationId) return false;
+    var cid = info.conversationId;
+    var seq = ++openSeq;
+    var open = document.getElementById("work-now-open");
+    if (open) open.disabled = true;
+    say("Opening the conversation\u2026");
+    try {
+      if (typeof window.jfetch !== "function") throw new Error("no reader");
+      var res = await window.jfetch(
+        "/api/history/conversation?id=" + encodeURIComponent(cid),
+        { cache: "no-store", headers: { "X-Jarvis-Client": "hud" } });
+      if (seq !== openSeq) return false;
+      var conv = null;
+      if (res && res.ok) {
+        try { conv = await res.json(); } catch (error) { conv = null; }
+      }
+      if (!res || !res.ok || !conv || typeof conv !== "object") {
+        var status = res && res.status;
+        if (status === 423) {
+          say("Your chat history is hidden. Press Show on the Brain's History tab first.");
+        } else if (status === 503) {
+          say("This PC has no chat history to open right now.");
+        } else {
+          say("That conversation is not saved yet. It will be in History when this turn finishes.");
+        }
+        if (open) open.disabled = false;
+        return false;
+      }
+      if (conv.hidden === true || conv.available === false) {
+        say("Your chat history is hidden. Press Show on the Brain's History tab first.");
+        if (open) open.disabled = false;
+        return false;
+      }
+      if (conv.archived === true) {
+        say("That conversation is archived. Unarchive it in History to carry it on.");
+        if (open) open.disabled = false;
+        return false;
+      }
+      var host = window.hudHistoryHost;
+      if (!host || typeof host.open !== "function") {
+        say("This window cannot open a conversation on its own.");
+        if (open) open.disabled = false;
+        return false;
+      }
+      if (typeof window.setView === "function") window.setView("talk");
+      host.open(conv);
+      say("");
+      if (open) open.disabled = false;
+      paint();
+      return true;
+    } catch (error) {
+      if (seq === openSeq) {
+        say("That conversation could not be opened. Check the link to your PC and try again.");
+        if (open) open.disabled = false;
+      }
+      return false;
+    }
+  }
+
+  function bind() {
+    var open = document.getElementById("work-now-open");
+    if (open && !open.__hudWorkNowBound) {
+      open.__hudWorkNowBound = true;
+      open.addEventListener("click", openConversation);
+    }
+  }
+
+  window.__hudWorkNow = {
+    words: words,
+    fromWords: fromWords,
+    setActivity: setActivity,
+    paint: paint,
+    current: function () { return info; },
+    openConversation: openConversation
+  };
+  /* The name the event stream already calls (subscribe() below). */
+  window.onActivity = setActivity;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bind, { once: true });
+  } else {
+    bind();
+  }
+})();
+/* == hud-work-now end == */
+
 /* ---------------------------------------------------------------------- *
  *  THE EVENT STREAM
  *
@@ -12016,6 +12419,11 @@ function subscribe(){
     noteFrame(m);
     const d = dataOf(m);
     if (d.stale) { apprPoll(); initPoll(); }
+    // What the PC is doing right now, in an `activity` event's own shape
+    // (jarvis_events.stream's hello snapshot, 2026-12-18). A window that
+    // opens or reconnects mid-turn draws "Working now - ..." at once instead
+    // of sitting at "standing by" until the turn's next state change.
+    if (d.activity && typeof onActivity === "function") onActivity(d.activity);
   });
   es.addEventListener("approval", (m) => {
     noteFrame(m);
@@ -12916,7 +13324,7 @@ subscribe();
     var tauri = window.__TAURI__;
     var fn = tauri && tauri.core && tauri.core.invoke;
     if (typeof fn !== "function") {
-      return Promise.reject(new Error("Changing reminders needs the Jarvis desktop window."));
+      return Promise.reject(new Error("Changing reminders needs the Atlas desktop window."));
     }
     return fn(name, args);
   }
@@ -14460,11 +14868,11 @@ subscribe();
       var path = $("rem-then-path").value.trim();
       return (path ? "At its time it names " + path + " and waits for you to press Open."
         : "The whole path of a picture, PDF, text or Office file, in a folder " +
-          "Jarvis may look in (Settings, Folders).")
+          "Atlas may look in (Settings, Folders).")
         + " It opens on this PC, never on the phone, and nothing opens on its own.";
     }
     if (kind === "run-task") {
-      return "At its time Jarvis asks you ONCE on a card before it " +
+      return "At its time Atlas asks you ONCE on a card before it " +
         taskWords($("rem-then-task").value) + ". Nothing happens unless you say yes, " +
         "and if you say no the reminder stays in your list as it was.";
     }
@@ -14535,7 +14943,7 @@ subscribe();
           "C:\\Users\\you\\Pictures\\taxes.png.");
       }
       if (/["<>|]/.test(path)) {
-        return new Error("That is not a file path Jarvis will open.");
+        return new Error("That is not a file path Atlas will open.");
       }
       return { kind: "open-file", path: path };
     }
@@ -14804,7 +15212,7 @@ subscribe();
      *  real calendar (2026-10-30, the fail-open fix). It says so, and says
      *  where the events still are, so an unreadable answer can never look
      *  like an empty week. */
-    var UNKNOWN_NOTE = "Your PC's Jarvis answered in a shape this window does not "
+    var UNKNOWN_NOTE = "Your PC's Atlas answered in a shape this window does not "
       + "understand, so nothing is drawn from it - not an event, not an empty day. "
       + "Your events are kept on the PC.";
 
@@ -15225,7 +15633,7 @@ subscribe();
         banner.textContent = OFF_BANNER;
       } else if (!read.available) {
         banner.textContent = "The calendar isn't available right now: "
-          + (read.why || "your PC's Jarvis did not answer.") + " Everything else in Jarvis still works.";
+          + (read.why || "your PC's Jarvis did not answer.") + " Everything else in Atlas still works.";
       } else if (read.hidden) {
         banner.textContent = "App lock is on: titles, places and notes are hidden. "
           + "The dates, times and counts are still right.";
@@ -15416,7 +15824,7 @@ subscribe();
           box.appendChild(el("p", "cal-day-empty",
             "The Jarvis Calendar is off, so this day is not being read."));
         } else if (before) {
-          box.appendChild(el("p", "cal-day-empty", "Jarvis's calendar starts on "
+          box.appendChild(el("p", "cal-day-empty", "Atlas's calendar starts on "
             + longDay(state.read.window.start) + ", so this day was not read."));
         } else if (state.read && state.read.available === false) {
           box.appendChild(el("p", "cal-day-empty", "The calendar could not be read, so this is not a claim that the day is empty."));
@@ -15510,9 +15918,9 @@ subscribe();
         return "Your PC's Jarvis does not have the calendar yet. Update Jarvis on the PC to add it.";
       }
       if (status === 401 || status === 403) {
-        return "Your PC's Jarvis refused the read (HTTP " + status + "). Pair this app again if it keeps saying that.";
+        return "Your PC's Atlas refused the read (HTTP " + status + "). Pair this app again if it keeps saying that.";
       }
-      return "Your PC's Jarvis answered HTTP " + status + ".";
+      return "Your PC's Atlas answered HTTP " + status + ".";
     }
     function refresh(force) {
       if (state.loading) return Promise.resolve();
@@ -15536,7 +15944,7 @@ subscribe();
         })
         .catch(function () {
           state.read = readCalendar({ available: false,
-            error: "Cannot reach your PC's Jarvis right now. Your events are kept on the PC." });
+            error: "Cannot reach your PC's Atlas right now. Your events are kept on the PC." });
         })
         .then(function () {
           state.loading = false;
@@ -15828,7 +16236,7 @@ subscribe();
     }
     /** What a page with no shell says instead of pretending a write happened. */
     function noShell() {
-      return Promise.reject(new Error("The calendar needs the Jarvis desktop window."));
+      return Promise.reject(new Error("The calendar needs the Atlas desktop window."));
     }
 
     /* ---- navigation ---------------------------------------------------- */
@@ -16438,7 +16846,7 @@ mountOneBoxMenu();
     // Everything else is already a sentence written for a person (live.rs: a
     // stale link, App lock, a non-local server). Repeat it, never soften it,
     // and never claim it started.
-    return why || "This PC did not say why. Check that Jarvis is running, then try again.";
+    return why || "This PC did not say why. Check that Atlas is running, then try again.";
   }
 
   let refusalTimer = 0;
@@ -16608,7 +17016,7 @@ window.hudHistoryHost = {
     if (record) {
       addMessage(
         "system",
-        "This is a record of a conversation with someone other than Jarvis, kept in History. " +
+        "This is a record of a conversation with someone other than Atlas, kept in History. " +
           "It can be read here, and it cannot be carried on: what you type now starts a new chat."
       );
     }
@@ -16802,4 +17210,3 @@ function followTextSize(load, canZoom){
 }
 followTextSize();
 </script>
-
