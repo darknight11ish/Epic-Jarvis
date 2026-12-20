@@ -475,8 +475,8 @@ object SettingsSearch {
         Row(
             key = "phone-notify", title = "Phone notifications",
             label = "Read phone notifications; notification access; hide one-time codes; " +
-                "which apps may send them",
-            quotes = listOf("Phone notifications"),
+                "which apps may send them; notification digest; daily digest; what did I miss",
+            quotes = listOf("Phone notifications", "Notification digest", "Daily digest"),
             source = JUMP + listOf(PLATES + "PhoneNotificationsPlate.kt"),
         ),
         Row(

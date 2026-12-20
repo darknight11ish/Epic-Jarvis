@@ -4003,9 +4003,11 @@ class JarvisApi(
     suspend fun focusPresets(): ApiResult<JsonObject> = probe(FocusPresets.PATH)
 
     /**
-     * What the PC is working on right now (`GET /api/task`'s `now` list). Only
-     * the "a preset is loading" line is read from it ([PresetLoading]); a PC
-     * with no such route answers 404 and the phone simply shows nothing.
+     * What the PC is working on right now (`GET /api/task`'s `now` list) and,
+     * since 2026-12-15, what it finished lately (`history`). One read feeds
+     * both the "a preset is loading" line ([PresetLoading]) and the task
+     * progress ([TaskProgress]); a PC with no such route answers 404 and the
+     * phone simply shows nothing.
      */
     suspend fun taskNow(): ApiResult<JsonObject> = probe(PresetLoading.PATH)
 
