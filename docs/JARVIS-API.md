@@ -973,6 +973,13 @@ glass look ("turn on the glass look", "set the glass look to lite"; "turn on" me
 (`glass-look.js`, painted as `data-glass` on every window that wears it), the phone in
 its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
 only: no card, nothing leaves the device.
+Since 2026-12-20 the phone also reads `interrupt` (`"voice"`, `"tap"`, `"off"`),
+`live_talk_over` (`"pause"`, `"lower"`), `haptics` (`"off"`, `"light"`, `"normal"`,
+`"strong"`), `mic_stops_speech`, `activity_panel` (`"off"`, `"devices"`, `"always"`),
+`wake_away`, `quick_stop`, `update_checks` and `live_look` (`"full"`, `"classic"`), and
+both apps read `idle_new` (`"30m"`, `"10m"`, `"1h"`, `"4h"`, `"never"`). None of these
+touches security. The model's `change_setting` tool cannot apply an app-kept setting
+(the route is sent before a model turn runs); it answers with the sentence that does.
 
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block

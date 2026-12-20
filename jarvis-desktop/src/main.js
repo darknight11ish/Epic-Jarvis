@@ -207,6 +207,7 @@ import {
   NEW_CONVERSATION,
   newConversationId,
   pairsAboveReadLine,
+  saveIdleNewChoice,
   sentProvenance,
   takeChatsGone,
   addToThread,
@@ -2004,7 +2005,8 @@ function applyFaceTuningFromRoute(route) {
 function applyAppSettingFromRoute(route) {
   const change = parseAppSetting(route);
   if (!change) return;
-  applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
+  applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown,
+    saveIdleNew: saveIdleNewChoice })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
 }

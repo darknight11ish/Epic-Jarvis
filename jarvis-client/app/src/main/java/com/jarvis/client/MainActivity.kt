@@ -2459,6 +2459,46 @@ class MainActivity : FragmentActivity() {
                     }
                     if (next == now) JarvisRuntime.setNotice(already) else changeSecurity(next)
                 }
+                // The phone's own voice, look and update settings (2026-12-20,
+                // the settings review): each through the same setter its
+                // Settings row calls. None of them touches security.
+                "interrupt" ->
+                    if (settings.interrupt.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setInterrupt(change.value)
+                "live_talk_over" ->
+                    if (settings.liveBargeStyle.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setLiveBargeStyle(change.value)
+                "haptics" -> {
+                    val want = com.jarvis.client.ui.HapticLevel.from(change.value)
+                    if (settings.hapticLevel.value == want) JarvisRuntime.setNotice(already)
+                    else settings.setHapticLevel(want)
+                }
+                "mic_stops_speech" ->
+                    if (settings.micBargeIn.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setMicBargeIn(on)
+                "activity_panel" -> {
+                    val want = com.jarvis.client.data.ActivityPanelMode.fromWire(change.value)
+                    if (settings.activityPanel.value == want) JarvisRuntime.setNotice(already)
+                    else settings.setActivityPanel(want)
+                }
+                "idle_new" ->
+                    if (settings.idleNewChoice.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setIdleNewChoice(change.value)
+                "wake_away" ->
+                    if (settings.wakeAway.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setWakeAway(on)
+                "quick_stop" ->
+                    if (settings.quickStop.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setQuickStop(on)
+                "update_checks" ->
+                    if (settings.updateChecks.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setUpdateChecks(on)
+                "live_look" -> {
+                    val want = com.jarvis.client.ui.LiveLook.parse(change.value)
+                    com.jarvis.client.data.LiveLookStore.load(this@MainActivity)
+                    if (com.jarvis.client.data.LiveLookStore.look.value == want) JarvisRuntime.setNotice(already)
+                    else com.jarvis.client.data.LiveLookStore.save(this@MainActivity, want)
+                }
             }
         }
         // "Make the animal sharper" by voice or chat (X-Jarvis-Route

@@ -1569,8 +1569,10 @@ def t_a_phone_only_row_is_never_changed_on_this_pc():
     # (`phone-settings-backup`, PR #1233) is the phone-only card that seals THIS
     # phone's settings into a password-locked file, with no backend route and no
     # PC counterpart, so it carries the PC-Only label too.
-    check("...the six phone controls are the PC-Only-labelled ones",
-          len(settings_rows) == 6, [r["id"] for r in settings_rows])
+    # FIVE since 2026-12-20: picture in picture changes by asking now (the
+    # settings review), so it carries the typed label.
+    check("...the five phone controls are the PC-Only-labelled ones",
+          len(settings_rows) == 5, [r["id"] for r in settings_rows])
     # Each names its OWN path and says what is true of the PC, in both the change
     # sentence and the whole answer. The PC's side is read from the row's own
     # `surface_reason`: five of the six really have no PC control, and
@@ -1673,23 +1675,20 @@ BOTH_PC_ONLY_SENTENCES = {
 #: on. Each app keeps its own, so its sentence says that rather than claiming a
 #: shared document.
 BOTH_PHONE_WRITE_SENTENCES = {
-    "appearance": ("Its setting is in Settings, Appearance. On the phone, "
-                   "Appearance changes the same face and state colours and sends "
-                   "them to the PC; the theme itself stays on each device."),
-    # phone-floating joined on 2026-10-29 (the settings wrong-app audit's finding
-    # 6): its row is `surface: both` now, its PC half is the "Floating face"
-    # toggle inside Appearance, and the phone's own card turns its own bubble on.
-    # Each app keeps its own, so the shared-document sentence above would be
-    # wrong for it.
-    "phone-floating": ("Its setting is in Settings, Floating Jarvis. On the phone, "
-                       "Settings, Floating Jarvis turns that phone's own bubble on "
-                       "or off; the PC keeps its own floating face, in Appearance."),
+    # `appearance` and `phone-floating` left on 2026-12-20 (the settings
+    # review): each now changes by asking on the app that keeps it, so its row
+    # carries the typed label and its sentence names the phrase (see
+    # BOTH_TYPED_SENTENCES).
 }
 #: The both-apps row that is TYPED on the PC since this branch, and the exact
 #: sentence it now answers "how do I change it?" with - the phrase the contract's
 #: `adjust` list pins first, not an invented one.
 BOTH_TYPED_SENTENCES = {
     "faces": 'To change it, say "set the face to arc".',
+    # 2026-12-20 (the settings review): both change by asking now, applied by
+    # the app that keeps them.
+    "appearance": 'To change it, say "switch to the light theme".',
+    "phone-floating": 'To change it, say "turn on the floating bubble".',
 }
 #: Every both-apps row that is still PC-Only-labelled, exactly: the two PC-Only
 #: sentences above, plus the rows whose phone half really does change its own
@@ -1700,8 +1699,7 @@ BOTH_TYPED_SENTENCES = {
 #: the same reason phone-floating did: its `surface` said `desktop` while the
 #: phone really draws the read, so it is now a both-apps PC-Only-labelled row and
 #: its pinned sentence above says exactly that.
-BOTH_PC_ONLY_IDS = ("appearance", "chat-thread", "chatbot-money", "connection",
-                    "phone-floating")
+BOTH_PC_ONLY_IDS = ("chat-thread", "chatbot-money", "connection")
 #: The garble shape itself: a Settings path swallowed by " on this PC" in the same
 #: clause. It is what `settings_path_words()` produced when a prose `where` was
 #: split at its first comma and glued together.
@@ -1766,7 +1764,8 @@ def t_the_four_both_rows_name_the_pcs_setting_without_losing_the_phone():
     """
     both_pc = [row for row in SOURCE if row["surface"] == "both"
                and FG.label_for(row) == FG.LABEL_PC_ONLY]
-    check("exactly the five pinned rows are both-apps PC-Only settings",
+    # THREE since 2026-12-20: appearance and phone-floating change by asking now.
+    check("exactly the three pinned rows are both-apps PC-Only settings",
           sorted(r["id"] for r in both_pc) == list(BOTH_PC_ONLY_IDS),
           [r["id"] for r in both_pc])
     for fid, want in BOTH_PC_ONLY_SENTENCES.items():
@@ -1811,8 +1810,13 @@ def t_the_four_both_rows_name_the_pcs_setting_without_losing_the_phone():
         words = FG.explain_words(row)
         check(f"{fid}'s whole answer carries that sentence and both apps",
               want in words and "It is in both apps" in words, words[:200])
-        check(f"{fid} still names the phone's Appearance place",
-              "On the phone, Appearance" in words, words[:200])
+        # Each still names the phone's own place for it (2026-12-20: the two
+        # rows that joined name their own places, not faces' words).
+        phone_place = {"faces": "On the phone, Appearance",
+                       "appearance": "On the phone it is Settings, Appearance",
+                       "phone-floating": "Settings, Floating Jarvis on the phone"}[fid]
+        check(f"{fid} still names the phone's own place",
+              phone_place in words, words[:200])
     # No BOTH-APPS row may carry the garble shape, in either the change sentence
     # or the whole explain answer. (A desktop-only row may still say "on this PC" -
     # that is true for it - but its place is never swallowed by that phrase.)
@@ -1887,8 +1891,8 @@ def t_a_phone_only_status_line_agrees_with_its_surface():
           list(FG.ALWAYS_ON_DISPLAY) == ["app-lock"], list(FG.ALWAYS_ON_DISPLAY))
     five = [row for row in phone
             if FG.label_for(row) in (FG.LABEL_PC_ONLY, FG.LABEL_SETTINGS_ONLY)]
-    check("...the six phone controls are the ones this rewording covers",
-          len(five) == 6, [r["id"] for r in five])
+    check("...the five phone controls are the ones this rewording covers",
+          len(five) == 5, [r["id"] for r in five])
     check("...and each says Phone-Only, with the phone's Settings named",
           all(FG.status_label(r) == FG.PHONE_ONLY_DISPLAY_LABEL for r in five),
           [FG.status_label(r) for r in five])

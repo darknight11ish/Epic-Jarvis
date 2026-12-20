@@ -28,6 +28,9 @@ export const PC_KEYS = Object.freeze({
   theme: ["reactor", "daylight", "contrast"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
   glass: ["off", "full", "lite"],
+  // "A new conversation starts after ..." (2026-12-20, the settings review):
+  // chat-history.js's five ids, the same as the phone's.
+  idle_new: ["30m", "10m", "1h", "4h", "never"],
 });
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
@@ -93,6 +96,8 @@ export function failedLine(error) {
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
  *   saveGlass(mode) - optional, glass-look.js's own by default; returns
  *     whether it saved.
+ *   saveHeard(on), saveOpenBarShown(on) - return whether they saved;
+ *   saveIdleNew(id) - chat-history.js saveIdleNewChoice, answers what it saved.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -144,6 +149,10 @@ export async function applyAppSetting(change, deps) {
         const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
+      case "idle_new":
+        // saveIdleNewChoice answers with what was really saved.
+        return deps.saveIdleNew && deps.saveIdleNew(change.value) === change.value
+          ? "" : failedLine(new Error("this computer would not save it"));
       default:
         return "";
     }

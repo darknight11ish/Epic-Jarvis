@@ -3160,6 +3160,23 @@ def match(text, now: Optional[float] = None,
         flex = flex_normalise(text)
         if flex and flex != text:
             got = _match(flex, now, conversation, said)
+    # EVERYDAY WORDING FOR A SETTING (2026-12-20, the settings review). The
+    # grammar reads "turn on X", "set X to Y"; a person also says "turn X off",
+    # "make X Y", "use Y for X", "make X longer" or "set when Atlas Live ends to
+    # ...". Retried ONLY on a miss - or over a "more than one switch" refusal or
+    # an app launch, when the other wording names ONE setting exactly - and only
+    # a settings answer is kept, so every sentence that matched before keeps its
+    # answer. See `_settings_rephrase_match`.
+    if got is None or got.name in _REPHRASE_MAY_REPLACE:
+        alt = _settings_rephrase_match(text, now, conversation, said,
+                                       replacing=None if got is None else got.name)
+        if alt is not None:
+            got = alt
+        elif got is not None and got.name == "open_app" and _rp_not_a_program(got):
+            # "start quiet hours at 10 pm", "start a new chat after an hour
+            # idle": a program's name never ends in a time, so this is a
+            # setting the model can help with, not an app to launch.
+            got = None
     # THE ONE FAMILY-WIDE GATE (2026-11-22, the external review's ruling): a
     # capability explanation may answer only a QUESTION that names no concrete
     # target. A command - "merge #1472 ...", "comment on pull request 1471",
@@ -11682,7 +11699,7 @@ _START_ONE_MOMENT = re.compile(
 #: the range check, the write (through `jarvis_settings_registry.set_live_idle`
 #: -> `jarvis_limits.change`, the same function both Settings screens POST to)
 #: and the spoken receipt. The grammar decides no value is in range.
-_LIVE_WORD = r"(?:jarvis\s+live|live)"
+_LIVE_WORD = r"(?:(?:jarvis|atlas)\s+live|live)"
 #: What Live does with the window - the words that make a sentence about the
 #: quiet timeout rather than about Live itself.
 _LIVE_IDLE_WAIT = (r"(?:wait|waits|listen|listens|keep\s+listening|keeps\s+listening"
@@ -11701,7 +11718,7 @@ _LIVE_IDLE_SET_WAIT = re.compile(
 #: "set/change the jarvis live [idle] timeout to <dur>".
 _LIVE_IDLE_SET_THING = re.compile(
     r"(?:" + _LIVE_IDLE_VERB + r")\s+(?:the\s+|my\s+|your\s+)?"
-    r"(?:jarvis\s+live'?s?|live'?s?)\s+"
+    r"(?:(?:jarvis|atlas)\s+live'?s?|live'?s?)\s+"
     r"(?:(?:idle|quiet|silence|no[- ]?speech)\s+)?"
     r"(?:timeout|time|wait|window|delay)\s+(?:to|of|at)\s+(?P<dur>.+)$")
 #: "change how long [before] jarvis live ... to <dur>" - the owner's own words
@@ -11723,7 +11740,7 @@ _LIVE_IDLE_ASK_PATTERNS = (
                r"(?:" + _LIVE_IDLE_WAIT + r"|turns?\s+off|ends?|stops?|goes?\s+off)\b.*$"),
     re.compile(r"how\s+long\s+(?:does|do)\s+(?P<who>" + _LIVE_WORD + r")\s+"
                r"(?:" + _LIVE_IDLE_WAIT + r"|turns?\s+off|ends?|stops?)\b.*$"),
-    re.compile(r"what(?:'s|\s+is)\s+(?:the\s+)?(?:jarvis\s+)?live\s+"
+    re.compile(r"what(?:'s|\s+is)\s+(?:the\s+)?(?:(?:jarvis|atlas)\s+)?live\s+"
                r"(?:(?:idle|quiet|silence)\s+)?(?:timeout|time|wait|window|delay)$"),
 )
 
@@ -11828,7 +11845,16 @@ def _live_idle_intent(s: str) -> Optional[Intent]:
     A length makes it a CHANGE; a "how long / what is" question without one makes
     it the read. A change whose length cannot be parsed is NOT guessed at: it
     falls through to the model exactly as before, because "make jarvis live wait
-    a bit" is not a number and answering it as one would be a guess."""
+    a bit" is not a number and answering it as one would be a guess.
+
+    ANOTHER LIVE ROW'S OWN NAME WINS (2026-12-20, the settings review). The
+    "change how long live ... to <length>" shape also fits "set how long live
+    stays open while atlas is thinking to 30 seconds" - the thinking hold's own
+    first name - and that sentence used to change the QUIET TIMEOUT instead,
+    silently. A sentence that names another Live row exactly is that row's."""
+    other = _limit_row_intent(s)
+    if other is not None and other.name == "settings_limit":
+        return other
     for pattern in _LIVE_IDLE_SET_PATTERNS:
         m = pattern.fullmatch(s)
         if not m:
@@ -53668,3 +53694,276 @@ def _run_chat_picture_save(messages) -> Result:
         return Result(U.CHAT_NOT_A_PICTURE, "chat_picture_save")
     _code, out = U.save_chat_picture(name, pics[0])
     return Result(str(out.get("said") or U.CHAT_NOT_A_PICTURE), "chat_picture_save")
+
+
+# --------------------------------------------------------------------------
+#   Everyday wording for a setting (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+#
+# THE FINDING. The 2026-12-20 settings review ran 2,000+ sentences through
+# `match`. "turn on X" and "set X to Y" reached every setting, but "turn X off"
+# reached 11 of 54 switches, "make X Y" / "use Y for X" / "I want X to be Y"
+# reached none of the 24 named choices, a Live length could not be made
+# "longer" or "shorter", and twelve settings knew "Jarvis ..." in their name but
+# not "Atlas ..." ("set when Atlas Live ends to Windows lock"). Two exact names
+# were even refused as "more than one switch" ("turn web search off").
+#
+# WHAT THIS DOES. It rewrites the sentence into the shape the grammar already
+# answers and asks `_match` again. It changes NOTHING by itself: the answer is
+# the same intent, runner, setter, card and receipt the plain shape reaches.
+#
+# WHY IT IS SAFE. It runs only on a miss, or over one of `_REPHRASE_MAY_REPLACE`
+# (a refusal or an app launch). A rewritten answer is kept only when it is a
+# settings answer (`_REPHRASE_KEEPS`), and the loose shapes ("stop X", "X off",
+# "make X Y") are kept only when X is ONE setting's whole name exactly - so
+# "stop the music" or "make dinner" can never become a setting change.
+
+#: The answers a rewrite may take the place of.
+_REPHRASE_MAY_REPLACE = frozenset({"feature_switch_refused", "open_app", "reminder_sound",
+                                   "reminder_capability", "reminder_closed",
+                                   "preset_switch", "settings_choice_bad"})
+
+#: The answers a rewrite may give - every one of them a settings answer.
+_REPHRASE_KEEPS = frozenset({
+    "settings_bool", "feature_switch", "settings_choice", "control_set",
+    "settings_limit", "live_idle_set", "live_idle_ask", "app_setting",
+    "personality_set", "settings_tool", "settings_asks_first",
+    "settings_wake_word", "setting_explain", "feature_state_setting",
+    "feature_change_apply", "settings_choice_bad",
+})
+
+_RP_TAIL = r"(?:\s+(?:please|now|for\s+me|again|then|too))*"
+#: "turn X off", "switch X on", "put X on" - the grammar wants the on/off first.
+_RP_POSTFIX = re.compile(
+    r"(?:please\s+)?(?:turn|switch|flip|put|set)\s+(?P<x>.+?)\s+(?P<v>on|off)" + _RP_TAIL)
+#: "X off", "X on please", "I want X off" - exact names only.
+_RP_BARE = re.compile(
+    r"(?:(?:i\s+want|i'?d\s+like|i\s+would\s+like)\s+)?(?P<x>.+?)\s+(?P<v>on|off)" + _RP_TAIL)
+#: "start X" / "stop X" and friends - exact names only.
+_RP_ON_WORDS = re.compile(
+    r"(?:activate|start|start\s+using|resume|bring\s+back|enable|show|unhide)\s+(?P<x>.+?)" + _RP_TAIL)
+_RP_OFF_WORDS = re.compile(
+    r"(?:deactivate|stop|stop\s+using|pause|no\s+more|get\s+rid\s+of|i\s+don'?t\s+want"
+    r"|i\s+do\s+not\s+want|disable|hide)\s+(?P<x>.+?)" + _RP_TAIL)
+#: "make X Y" / "I want X to be Y" / "X should be Y" / "put X on Y".
+_RP_MAKE = re.compile(r"(?:make|have|keep)\s+(?P<rest>.+)")
+_RP_WANT = re.compile(
+    r"(?:i\s+want|i'?d\s+like|i\s+would\s+like)\s+(?P<x>.+?)\s+to\s+be\s+(?P<y>.+?)" + _RP_TAIL)
+_RP_SHOULD = re.compile(r"(?P<x>.+?)\s+(?:should|must)\s+be\s+(?P<y>.+?)" + _RP_TAIL)
+_RP_PUT_ON = re.compile(r"put\s+(?P<x>.+?)\s+on\s+(?P<y>.+?)" + _RP_TAIL)
+#: "use Y for X" / "go with Y for X".
+_RP_USE_FOR = re.compile(r"(?:use|go\s+with|pick|choose)\s+(?P<y>.+?)\s+for\s+(?P<x>.+?)" + _RP_TAIL)
+#: "make X longer" / "increase X" / "double X".
+_RP_RELATIVE_AFTER = re.compile(
+    r"(?:make|set|turn)\s+(?P<x>.+?)\s+(?:a\s+(?:bit|little)\s+|much\s+)?"
+    r"(?P<d>longer|shorter|higher|lower|more|less)" + _RP_TAIL)
+_RP_RELATIVE_BEFORE = re.compile(
+    r"(?P<d>increase|decrease|raise|lower|reduce|extend|shorten|lengthen|double|halve)"
+    r"\s+(?P<x>.+?)(?:\s+(?:a\s+(?:bit|little)|slightly))?" + _RP_TAIL)
+_RP_UP = frozenset({"longer", "higher", "more", "increase", "raise", "extend", "lengthen"})
+#: "Atlas" in a setting's name: the registry still spells some names "Jarvis".
+_RP_ATLAS = re.compile(r"\batlas('s|s)?\b")
+
+
+def _rp_registry():
+    try:
+        import jarvis_settings_registry as R
+        return R
+    except Exception:                       # noqa: BLE001 - older PC: no rewrite
+        return None
+
+
+def _rp_exact_switch(R, words: str) -> bool:
+    """Is `words` ONE on/off setting's whole name (a switch, a Live switch row,
+    an app-kept switch, or a model tool)?"""
+    words = " ".join(str(words or "").split()).strip(" .!?,")
+    if not words:
+        return False
+    low = words.lower()
+    if any(R._bare(n).lower() == low for b in R.BOOL_SETTINGS for n in b.names):
+        return True
+    for finder in ("find_bool_setting", "find_app_setting"):
+        f = getattr(R, finder, None)
+        try:
+            if f is not None and f(words) is not None:
+                return True
+        except Exception:                   # noqa: BLE001
+            pass
+    try:
+        n = R.find_number_setting(words)
+        if n is not None and n.is_switch():
+            return True
+    except Exception:                       # noqa: BLE001
+        pass
+    return False
+
+
+def _rp_valued(R, words: str) -> bool:
+    """Is `words` ONE choice, number or app-kept setting's whole name?"""
+    words = " ".join(str(words or "").split()).strip(" .!?,")
+    for finder in ("find_choice_setting", "find_number_setting", "find_app_setting"):
+        f = getattr(R, finder, None)
+        try:
+            if f is not None and f(words) is not None:
+                return True
+        except Exception:                   # noqa: BLE001
+            pass
+    return False
+
+
+def _rp_relative(R, s: str) -> Optional[Intent]:
+    """"make the live timeout longer" -> the same intent as a length, worked
+    out from the value now: one step of the row's own size, or half the value
+    when that is bigger, inside the row's own range; "double"/"halve" exactly."""
+    m = _RP_RELATIVE_AFTER.fullmatch(s) or _RP_RELATIVE_BEFORE.fullmatch(s)
+    if not m:
+        return None
+    try:
+        setting = R.find_number_setting(m.group("x"))
+    except Exception:                       # noqa: BLE001
+        return None
+    if setting is None or setting.is_switch():
+        return None
+    row = setting.limit()
+    try:
+        import jarvis_limits as JL
+        now = float(JL.value_of(row))
+    except Exception:                       # noqa: BLE001 - cannot read: no guess
+        return None
+    d = m.group("d")
+    step = float(row.step or 1)
+    if d == "double":
+        want = now * 2 if now else step
+    elif d == "halve":
+        want = now / 2
+    else:
+        by = max(step, round((now / 2) / step) * step)
+        want = now + by if d in _RP_UP else now - by
+    want = min(float(row.high), max(float(row.low), round(want / step) * step))
+    seconds = want / 1000.0 if row.unit == "milliseconds" else want
+    if setting.key == "live_idle_seconds":
+        return Intent("live_idle_set", {"seconds": int(round(seconds))})
+    return Intent("settings_limit",
+                  {"key": setting.key,
+                   "value": int(seconds) if float(seconds).is_integer() else seconds})
+
+
+#: "change X to Y" / "switch X to Y": the plain shape, when an older lane read
+#: the sentence first (a preset name, a program) - exact names only.
+_RP_CHANGE_TO = re.compile(r"(?:change|switch|put|update|move|turn)\s+(?P<rest>.+?\s+to\s+.+)")
+_RP_POLITE = re.compile(
+    r"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?|please\s+|go\s+ahead\s+and\s+)(?P<rest>.+)")
+_RP_TURN = re.compile(r"turn\s+(?:on|off)\s+(?P<x>.+)")
+_RP_SET = re.compile(r"set\s+(?P<x>.+?)\s+to\s+.+")
+
+
+def _rp_is_exact(R, cand: str) -> bool:
+    """Does the rewritten sentence name ONE setting by its whole name?"""
+    m = _RP_TURN.fullmatch(cand)
+    if m:
+        return _rp_exact_switch(R, m.group("x"))
+    m = _RP_SET.fullmatch(cand)
+    if m:
+        # A name may hold "to" itself: any split whose left side is a name.
+        rest = cand[len("set "):]
+        for cut in re.finditer(r"\s+to\s+", rest):
+            if _rp_valued(R, rest[:cut.start()]):
+                return True
+    return False
+
+
+def _rp_candidates(R, s: str, depth: int = 0) -> list:
+    """`(sentence, exact)` rewrites of `s`, most specific first. `exact` says
+    the rewrite names ONE setting by its whole name."""
+    out = []
+    m = _RP_POLITE.fullmatch(s)
+    if m and depth == 0:
+        rest = m.group("rest")
+        out.append((rest, _rp_is_exact(R, rest)))
+        out.extend(_rp_candidates(R, rest, depth + 1))
+    m = _RP_POSTFIX.fullmatch(s)
+    if m:
+        cand = f"turn {m.group('v')} {m.group('x')}"
+        out.append((cand, _rp_is_exact(R, cand)))
+    m = _RP_BARE.fullmatch(s)
+    if m and _rp_exact_switch(R, m.group("x")):
+        out.append((f"turn {m.group('v')} {m.group('x')}", True))
+    for pattern, v in ((_RP_ON_WORDS, "on"), (_RP_OFF_WORDS, "off")):
+        m = pattern.fullmatch(s)
+        if m and _rp_exact_switch(R, m.group("x")):
+            out.append((f"turn {v} {m.group('x')}", True))
+    for pattern in (_RP_WANT, _RP_SHOULD, _RP_PUT_ON, _RP_USE_FOR):
+        m = pattern.fullmatch(s)
+        if m and _rp_valued(R, m.group("x")):
+            out.append((f"set {m.group('x')} to {m.group('y')}", True))
+    m = _RP_CHANGE_TO.fullmatch(s)
+    if m:
+        cand = "set " + m.group("rest")
+        if _rp_is_exact(R, cand):
+            out.append((cand, True))
+    m = _RP_MAKE.fullmatch(s)
+    if m:
+        words = m.group("rest").split()
+        # Every split: the left side must be ONE setting's whole name.
+        for i in range(len(words) - 1, 0, -1):
+            left, right = " ".join(words[:i]), " ".join(words[i:])
+            if _rp_valued(R, left):
+                out.append((f"set {left} to {right}", True))
+                break
+    return out
+
+
+def _settings_rephrase_match(text, now, conversation, said, *,
+                             replacing: Optional[str] = None) -> Optional[Intent]:
+    """The settings intent an everyday wording of `text` names, or None. See
+    the block above: nothing here changes a setting by itself."""
+    R = _rp_registry()
+    if R is None:
+        return None
+    s = normalize_spoken_command(text)
+    if not s or len(s) > 200:
+        return None
+    s = s.strip(" .!?")
+    tries = [s]
+    twin = _RP_ATLAS.sub(lambda m: "jarvis" + (m.group(1) or ""), s)
+    if twin != s:
+        tries.append(twin)
+    for words in tries:
+        got = _rp_relative(R, words)
+        if got is not None:
+            return got
+        candidates = _rp_candidates(R, words)
+        if words is not s:
+            # The Atlas twin of the sentence itself, as typed.
+            candidates.insert(0, (words, replacing is not None))
+        elif words != " ".join(str(text or "").lower().split()).strip(" .!?"):
+            # The spoken pre-pass already dropped a lead-in ("can you ..."), and
+            # a lane that reads the RAW sentence answered the lead-in instead.
+            candidates.insert(0, (words, _rp_is_exact(R, words)))
+        for cand, exact in candidates:
+            if replacing is not None and not exact and replacing != "feature_switch_refused":
+                # Over another answer only an exact setting name may win.
+                continue
+            try:
+                got = _match(cand, now, conversation, said)
+            except Exception:               # noqa: BLE001 - a rewrite never breaks a turn
+                got = None
+            if got is not None and got.name in _REPHRASE_KEEPS:
+                if replacing is not None and got.name == "settings_choice_bad":
+                    continue            # a refusal never replaces an answer
+                return got
+    return None
+
+
+#: A time or a length at the end of an "app" name: "at 10 pm", "after an hour".
+_RP_TIME_TAIL = re.compile(
+    r"\b(?:at|after|before|until|till|from|by|every|for)\s+"
+    r"(?:\d|an?\s+(?:hour|minute|day|week)|half\s+an?\s+hour|noon|midnight"
+    r"|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen"
+    r"|twenty|thirty|forty|fifty|sixty)\b)")
+
+
+def _rp_not_a_program(got) -> bool:
+    opened = (got.f or {}).get("opened")
+    target = str(getattr(opened, "target", "") or "")
+    return bool(target and _RP_TIME_TAIL.search(target.lower()))
