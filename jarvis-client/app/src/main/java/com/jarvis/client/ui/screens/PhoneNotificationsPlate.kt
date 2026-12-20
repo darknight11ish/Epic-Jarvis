@@ -3,6 +3,8 @@ package com.jarvis.client.ui.screens
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.CapturedNotifications
+import com.jarvis.client.data.NotificationDigest
 import com.jarvis.client.data.NotificationAllowList
 import com.jarvis.client.data.NotificationAllowListStore
 import com.jarvis.client.net.ApiError
@@ -34,6 +37,8 @@ import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.PhoneNotifications
 import com.jarvis.client.net.ScreenPlateText
 import com.jarvis.client.net.SettingsCatalog
+import com.jarvis.client.service.NotificationDigestNote
+import com.jarvis.client.service.NotificationDigestSettings
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -382,6 +387,104 @@ private fun CapturedRow() {
 }
 
 /**
+ * The notification digest (2026-12-13): "Show the digest" says, on this
+ * screen, how many notifications came in over the last day and from which
+ * apps; "Daily digest" turns on one quiet note a day with the same counts,
+ * in the morning or the evening. Counts and app names only, never what a
+ * notification said, and nothing reaches the PC. The same three things can be
+ * typed in chat ("what did I miss on my phone", "turn on the daily digest",
+ * "send the daily digest in the morning").
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DigestRow() {
+    val chrome = LocalChrome.current
+    val context = LocalContext.current
+    val store = remember { NotificationDigestSettings(context) }
+    val readingOn by JarvisRuntime.settings.phoneNotifications.collectAsState()
+    var on by remember { mutableStateOf(store.dailyOn) }
+    var time by remember { mutableStateOf(store.time) }
+    var shown by remember { mutableStateOf<String?>(null) }
+    var said by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    // Keep the schedule matched to the switch, so a phone restored from a
+    // backup or updated from an older build gets its daily job back.
+    LaunchedEffect(Unit) { NotificationDigestNote.apply(context) }
+
+    Gap(16)
+    Text(DIGEST_HEADING, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+    Gap(6)
+    Text(DIGEST_NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    Gap(8)
+    Secondary(
+        "Show the digest",
+        modifier = Modifier.fillMaxWidth(),
+        onClick = {
+            scope.launch {
+                shown = withContext(Dispatchers.IO) {
+                    val groups = if (readingOn) NotificationDigest.group(
+                        CapturedNotifications(context).recent(), System.currentTimeMillis(),
+                    ) else emptyList()
+                    NotificationDigest.chatLine(readingOn, groups)
+                }
+            }
+        },
+    )
+    shown?.let {
+        Gap(6)
+        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid,
+            modifier = Modifier.liveStatus())
+    }
+    Gap(10)
+    SwitchRow(
+        title = "Daily digest",
+        detail = "One quiet note a day: how many came in, and from which apps. " +
+            "Off by default. No note on a day when nothing came in.",
+        checked = on,
+        onChange = { want ->
+            store.setDailyOn(want)
+            on = want
+            NotificationDigestNote.apply(context)
+            said = if (want) NotificationDigest.saidOn(time) else NotificationDigest.SAID_OFF
+        },
+    )
+    Text("When it comes", style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    FlowRow(
+        modifier = Modifier.semantics { contentDescription = "When the daily digest comes" },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        NotificationDigest.Time.entries.forEach { choice ->
+            Quiet(
+                if (choice == time) "✓ ${choice.label}" else choice.label,
+                onClick = {
+                    store.setTime(choice)
+                    time = choice
+                    NotificationDigestNote.apply(context)
+                    said = NotificationDigest.saidTime(choice, on)
+                },
+            )
+        }
+    }
+    if (!readingOn) {
+        Text(
+            "Reading phone notifications is off above, so there is nothing to count yet.",
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textLo,
+        )
+    }
+    said?.let {
+        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+            modifier = Modifier.liveStatus())
+    }
+}
+
+internal const val DIGEST_HEADING = "Notification digest"
+internal const val DIGEST_NOTE =
+    "A count of what came in over the last day, from the apps above. It names apps and " +
+        "counts only, never what a notification said, and it stays on this phone."
+
+/**
  * "Alerts and reminders on this phone": what the phone's own alerts are, the
  * one button that opens Android's own screen for them, and nothing else.
  *
@@ -442,6 +545,7 @@ internal fun PhoneNotificationsSection(
             NotificationAccessRow(granted = notificationAccessGranted, onOpen = onOpenNotificationAccess)
             AllowedAppsList()
             CapturedRow()
+            DigestRow()
             NotificationPreferencesRow()
         }
     }
