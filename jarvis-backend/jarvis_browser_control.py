@@ -2519,6 +2519,15 @@ def _steps_for_review(done: list) -> list:
     return out
 
 
+#: The fixed word each step is announced with ("Step 2/5: typing in the
+#: browser"). Module level (2026-12-15) so jarvis_task_control's allowed-word
+#: list can be checked against it - an announced line never carries content.
+_STEP_WORD = {"navigate": "opening a page", "read_page": "reading the page",
+              "click": "a click", "type": "typing", "select": "a selection",
+              "scroll": "scrolling", "read": "reading a value",
+              "read_new": "reading what changed"}
+
+
 def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                review=None, snapshot=None, fingerprint=None, lease=None) -> dict:
     tell = announce or (lambda _text: None)
@@ -2634,10 +2643,6 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
             return no("the page changed after you looked at it - nothing was sent")
         return None
 
-    _STEP_WORD = {"navigate": "opening a page", "read_page": "reading the page",
-                  "click": "a click", "type": "typing", "select": "a selection",
-                  "scroll": "scrolling", "read": "reading a value",
-                  "read_new": "reading what changed"}
     for i, step in enumerate(p.steps, 1):
         # The checkpoint comes FIRST, before the announcement. It used to
         # come second, and `announce` is wired to a sticky
