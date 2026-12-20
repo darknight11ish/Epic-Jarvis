@@ -1218,6 +1218,17 @@
        "windows_hello": false
       },
       {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -4500,6 +4511,17 @@
        "windows_hello": false
       },
       {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -7775,6 +7797,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
        "windows_hello": false
       },
       {
@@ -11065,6 +11098,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
        "windows_hello": false
       },
       {
@@ -14359,6 +14403,17 @@
        "windows_hello": false
       },
       {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -17646,6 +17701,17 @@
        "windows_hello": false
       },
       {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -20924,6 +20990,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
        "windows_hello": false
       },
       {
@@ -24210,6 +24287,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
        "windows_hello": false
       },
       {
@@ -27510,6 +27598,17 @@
        "windows_hello": false
       },
       {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -30794,6 +30893,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
        "windows_hello": false
       },
       {
@@ -34091,6 +34201,17 @@
        "windows_hello": false
       },
       {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -37375,6 +37496,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a redacted change to DeepSeek for one review",
+       "windows_hello": false
+      },
+      {
+       "action": "skill_market_fetch",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "skill_market_fetch",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Download one skill from an outside market to check it",
        "windows_hello": false
       },
       {

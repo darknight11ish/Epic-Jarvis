@@ -143,6 +143,9 @@ TITLES = {
     # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
     # a complex or risky change; the card shows every byte sent, findings only.
     "cloud_review": "send a redacted change to DeepSeek for one review",
+    # jarvis_skill_import.py (2026-12-19): ONE card before this PC downloads ONE
+    # named skill from ClawHub or the official Hermes skills to scan it.
+    "skill_market_fetch": "download one skill from an outside market to check it",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -527,6 +530,7 @@ SUMMARY = {
     "youtube_captions_read": "read a YouTube video's captions",
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
+    "skill_market_fetch": "download a skill to check it",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
