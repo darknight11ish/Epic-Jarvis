@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
  * [com.jarvis.client.net.SendFile].
  *
  * THE CARD IS THE PC'S, NEVER THIS SCREEN'S. A file appears here only after
- * the owner approved Jarvis's own `send_file_to_phone` card on the PC; nothing
+ * the owner approved Atlas's own `send_file_to_phone` card on the PC; nothing
  * here can create, approve or extend one, and no path ever crosses the wire.
  * The two phone steps are the phone's own:
  *

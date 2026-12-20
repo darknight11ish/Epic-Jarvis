@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * Two notifications with the same number replace each other and are cancelled
- * together (the chatbot line and "Hey Jarvis is off" once shared 0x3200; the
+ * together (the chatbot line and "Hey Atlas is off" once shared 0x3200; the
  * wake-word and screen-watch services shared 0x4A57). Every id lives in
  * [NotificationIds], and none may repeat.
  */

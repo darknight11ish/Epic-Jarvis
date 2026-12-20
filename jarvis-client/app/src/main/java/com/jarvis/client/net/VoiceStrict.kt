@@ -39,7 +39,7 @@ object VoiceStrict {
     const val BALANCED = "balanced"
     const val PRIVATE_ON_SCREEN = "private_on_screen"
     const val VOICE_IS_ENOUGH = "voice_is_enough"
-    /** Answers that use what Jarvis remembers (the owner's choice, 2026-09-24): aloud by default. */
+    /** Answers that use what Atlas remembers (the owner's choice, 2026-09-24): aloud by default. */
     const val MEMORY_ALOUD = "memory_aloud"
     const val MEMORY_ON_SCREEN = "memory_on_screen"
     /**
@@ -50,7 +50,7 @@ object VoiceStrict {
     const val SENSITIVE_ON_SCREEN = "sensitive_on_screen"
     const val SENSITIVE_ALOUD = "sensitive_aloud"
     /**
-     * How far a question started with "Hey Jarvis" is trusted (the owner's
+     * How far a question started with "Hey Atlas" is trusted (the owner's
      * decision, 2026-09-24): the same as the talk button by default; "only
      * trust the talk button" is the stricter choice and applies at once, and
      * going back to the default asks first.
@@ -58,14 +58,14 @@ object VoiceStrict {
     const val SAME_AS_BUTTON = "same_as_button"
     const val BUTTON_ONLY = "button_only"
     /**
-     * Answers about the screen after "Hey Jarvis", under "only trust the
+     * Answers about the screen after "Hey Atlas", under "only trust the
      * talk button" (the owner's decision, 2026-09-28): kept on screen by
      * default; "read aloud" is the looser choice and asks first.
      */
     const val SCREEN_ON_SCREEN = "screen_on_screen"
     const val SCREEN_ALOUD = "screen_aloud"
     /**
-     * Jarvis Live under "only trust the talk button" (the owner's answers,
+     * Atlas Live under "only trust the talk button" (the owner's answers,
      * 2026-09-28): three choices, loosest first. "Trust Live fully" is the
      * default; a stricter choice applies at once, a looser one asks first.
      */
@@ -75,10 +75,10 @@ object VoiceStrict {
     val LIVE_ORDER: List<String> = listOf(LIVE_TRUST_FULLY, LIVE_BUTTON_START_ONLY, LIVE_LIKE_WAKE)
     /**
      * "Better voice" (the owner's group, 2026-09-28; docs/JARVIS-API.md
-     * section 80). A second "hey Jarvis" detector on the PC that must agree
+     * section 80). A second "hey Atlas" detector on the PC that must agree
      * with the first: ONE (the default, today's behaviour) or BOTH (the
      * stricter choice, at once; going back to one asks first). It runs on the
-     * PC, on every "hey Jarvis" clip - this phone's included.
+     * PC, on every "hey Atlas" clip - this phone's included.
      */
     const val WAKE_ONE = "one"
     const val WAKE_BOTH = "both"
@@ -213,7 +213,7 @@ object VoiceStrict {
          */
         val handsFreeScreen: String = "",
         /**
-         * Jarvis Live's trust: one of [LIVE_ORDER], or "" from a PC older than
+         * Atlas Live's trust: one of [LIVE_ORDER], or "" from a PC older than
          * that setting (the screen then does not offer it). Any other value
          * the PC sends is read as the strictest, "live_like_hey_jarvis".
          */
@@ -608,7 +608,7 @@ object VoiceStrict {
 
     /**
      * Whether choosing [value] for [setting] LOOSENS it - which is the one
-     * that asks first. [current] matters for Jarvis Live's three choices
+     * that asks first. [current] matters for Atlas Live's three choices
      * only: a move towards "Trust Live fully" loosens, and an unknown
      * current one counts as the strictest.
      */

@@ -1,5 +1,5 @@
 /*
- * Adapted for Jarvis from Mobile-Harness's backup format:
+ * Adapted for Atlas from Mobile-Harness's backup format:
  *   app/src/main/java/com/jarves/mh/backup/BackupCrypto.kt
  *   app/src/main/java/com/jarves/mh/backup/BackupManager.kt
  *   Copyright (c) 2026 Mobile Harness Contributors
@@ -11,7 +11,7 @@
  *
  * The idea taken from BackupManager is the one that matters: a backup is a
  * SNAPSHOT of named stores with an explicit version, not "copy the data
- * directory". Jarvis's snapshot is much smaller on purpose - SETTINGS ONLY.
+ * directory". Atlas's snapshot is much smaller on purpose - SETTINGS ONLY.
  *
  * WHAT IS IN IT, and what is not, is [FILES] and [EXCLUDED_FILES] below. The
  * pairing token is not merely filtered out of the payload: it lives in a

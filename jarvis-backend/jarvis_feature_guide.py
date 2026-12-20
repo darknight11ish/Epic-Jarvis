@@ -1,7 +1,7 @@
 """jarvis_feature_guide.py - "what is this feature?", "where is it?", "is it on?"
 
 The owner's request (2026-10-20, after the field test of 2026-10-19/20): "Does
-Jarvis ... have the ability to explain the different features the program has
+Atlas ... have the ability to explain the different features the program has
 and activate/deactivate them for me?" Chat could already CHANGE 52 settings by
 fixed phrases, but it could not explain a single feature, and "is the prompt
 coach on?" was answered "I don't know its current state directly". This module
@@ -145,7 +145,7 @@ def feature_count() -> int:
 #
 # THE MEASURED LIE (the awareness audit of 2026-11-26, H3). "What is my wake
 # word" is answered from the catalogue row called `wake-word`, whose title is
-# `Say "Hey Jarvis"` - the phrase the product shipped before 2026-11-25. The
+# `Say "Hey Atlas"` - the phrase the product shipped before 2026-11-25. The
 # shipped setting is now `[voice] wake_phrase = "hey_atlas"`, and an existing
 # PC is never re-pointed (`scripts/apply-patches.ps1` does not overwrite
 # `jarvis-framework.toml`), so a PC left on `hey_jarvis` keeps waking on it and
@@ -200,7 +200,7 @@ def display_title(row: dict) -> str:
     which phrase THIS PC answers to - is added as a second clause, read live:
 
       * the live phrase is the one the title already names -> the title alone;
-      * a different live phrase -> 'Say "Hey Jarvis" in the list; this PC
+      * a different live phrase -> 'Say "Hey Atlas" in the list; this PC
         listens for "Hey Atlas"' (so a PC left on hey_jarvis while the list
         says Atlas, or the other way round, is told both truths in one
         sentence);
@@ -542,7 +542,7 @@ def _read_antislop():
 
 
 def _read_jarvis_calendar():
-    """The Jarvis calendar's switch (2026-10-29): ON when no file says otherwise.
+    """The Atlas calendar's switch (2026-10-29): ON when no file says otherwise.
 
     Read from the module itself. A damaged settings file reads OFF there (with
     a reason the route carries), which is the safe direction for "is it on?".
@@ -745,7 +745,7 @@ def _read_second_card_suggest(signal: str):
 STATE_READERS = {
     "background_learning": lambda: _read_auto_learn("auto"),
     "learn_sensitive_topics": lambda: _read_auto_learn("auto_sensitive"),
-    # 2026-11-02: "Save facts even when Jarvis had to reword them".
+    # 2026-11-02: "Save facts even when Atlas had to reword them".
     "learn_paraphrase": lambda: _read_auto_learn("auto_paraphrase"),
     "lights_without_card": _read_lights_without_card,
     "prompt_coach": _read_prompt_coach,
@@ -780,7 +780,7 @@ STATE_READERS = {
     "pc_reminder_sounds": lambda: _read_notify("notif_reminders"),
     "pc_briefing_notification": lambda: _read_notify("notif_briefing"),
     "pc_handoff_notification": lambda: _read_notify("notif_handoff"),
-    # Wave B, "Personalize Jarvis" (2026-11-03): the reminder that the quiz is
+    # Wave B, "Personalize Atlas" (2026-11-03): the reminder that the quiz is
     # still unfinished. Read through the same limits row the card writes.
     "pc_setup_notification": lambda: _read_notify("notif_setup"),
     # The checks between briefings (2026-12-13): a Limits row, read the same way.
@@ -846,7 +846,7 @@ def _registry():
 #: link alone cannot tell them apart.
 #:
 #: `anti-slop` (measured 2026-11-02): its row covers `settings.manner` because
-#: the filter is switched on the How Jarvis talks card, and that card also holds
+#: the filter is switched on the How Atlas talks card, and that card also holds
 #: the HUMOUR switch. `antislop`'s own BoolSetting carries section None (it is
 #: not a section switch), so the section link found `humor` and missed the real
 #: one: "is the Anti-Slop filter on?" answered "on right now (humour)" and "turn
@@ -883,9 +883,9 @@ def switches_for(row: dict) -> list:
         named in `SECTION_MATES_NOT_THIS_FEATURE` and dropped.
 
     An Always-On SAFETY RULE owns no switch (ALWAYS_ON_IDS, Lead's 2026-10-22
-    ruling): "Lock Jarvis" (app-lock) and the chat-history switch both live in
+    ruling): "Lock Atlas" (app-lock) and the chat-history switch both live in
     Settings, Security, so without that an Always-On title would find one
-    switch in its section and "turn on Lock Jarvis" would have turned chat
+    switch in its section and "turn on Lock Atlas" would have turned chat
     history on (2026-10-28, caught by tools/check_feature_controls.py guard 2).
     `_build_matrix` clears them again for the same reason; this keeps every
     other caller - including jarvis_quick.switch_target - on the same rule."""
@@ -1271,7 +1271,7 @@ def both_pc_change_words(row: dict) -> str:
     THREE rows are the exception, and their sentence is replaced rather than
     softened for all of them: the phone's Appearance screen really does write the
     SHARED document - it picks a face and pushes it, and the desktop adopts it
-    (2026-10-26 semantic read, finding 3) - and the phone's Floating Jarvis card
+    (2026-10-26 semantic read, finding 3) - and the phone's Floating Atlas card
     really does turn its own bubble on. See BOTH_PHONE_WRITES.
     """
     fid = str(row.get("id") or "")
@@ -1457,7 +1457,7 @@ def surface_context(row: dict) -> str:
     """What the CURRENT app adds to this row, or "" (unknown surface / no
     one-sided fact to add).
 
-    The owner's requirement of 2026-10-31: Jarvis knows whether he is talking
+    The owner's requirement of 2026-10-31: Atlas knows whether he is talking
     from the Android app or the desktop program, so a feature answer says what
     THIS app can do with that feature. The row's own `surface` and `where`
     decide the facts - nothing is reworded or invented here:
@@ -1536,7 +1536,7 @@ def unknown_words(words: str) -> str:
 #: The owner asked about "cloud sync" in the live field test and the local model padded its
 #: "I do not have that" with generic OneDrive/Google Drive/iCloud advice. Gemini's post-review
 #: (2026-10-20, HIGH-4) asked for a deterministic answer instead: pointing a third-party sync
-#: folder at the private Jarvis folders is a privacy hazard, so the guide says what Jarvis
+#: folder at the private Atlas folders is a privacy hazard, so the guide says what Atlas
 #: actually does and never suggests one. These are whole phrases after `_norm` (lower case,
 #: punctuation to spaces), matched as substrings so "how do I turn on cloud sync" also hits.
 _CLOUD_SYNC_TOPICS = (
@@ -1546,11 +1546,11 @@ _CLOUD_SYNC_TOPICS = (
 )
 
 CLOUD_SYNC_WORDS = (
-    "Jarvis does not use cloud sync. Your PC and phone talk directly over your "
+    "Atlas does not use cloud sync. Your PC and phone talk directly over your "
     "private Tailscale or NordVPN Meshnet link, and backups are saved as encrypted "
     ".jbak files. Nothing is uploaded to OneDrive, Google Drive, Dropbox or iCloud. "
     "If OneDrive, Google Drive or Dropbox already keeps a folder on this PC in sync, "
-    "you can add that folder to \"Folders Jarvis may look in\" and I will read the "
+    "you can add that folder to \"Folders Atlas may look in\" and I will read the "
     "files in it, on this PC only. I never log in to those services, and what I read "
     "stays on the local model."
 )
@@ -1712,7 +1712,7 @@ def list_features(words=None) -> dict:
 # a few rows match it names them and asks which one - it never guesses.
 
 CAPABILITY_NOT_A_FEATURE = "That is not one of my features on this PC."
-CAPABILITY_TAIL = ('Open "Everything Jarvis can do" - Brain, Tutorials and the '
+CAPABILITY_TAIL = ('Open "Everything Atlas can do" - Brain, Tutorials and the '
                    "FAQ - to read the whole list.")
 
 #: Words that belong to the QUESTION, not to the area being asked about.
@@ -1774,7 +1774,7 @@ CAPABILITY_SYNONYMS = (
     (re.compile(r"\b(?:schedule|schedules|scheduled|event|events|"
                 r"appointment|appointments)\b"), "calendar"),
     (re.compile(r"\b(?:block|blocks|blocked|blocking|exclude|excludes|"
-                r"excluded|permission|permissions)\b"), "protected from jarvis"),
+                r"excluded|permission|permissions)\b"), "protected from atlas"),
     (re.compile(r"\b(?:send|sending|sent|download|downloads|downloading)"
                 r"\s+(?:a\s+|an\s+|the\s+|my\s+)?files?\b"), "files"),
 )
@@ -1783,7 +1783,7 @@ CAPABILITY_SYNONYMS = (
 #: one of my features on this PC." sentence is allowed even when another word in
 #: the sentence overlaps a row. Each is a phrase the field test caught the model
 #: inventing; the list has no row for any of them. "permissions" alone is NOT
-#: here - ruling (d) maps it to the Protected from Jarvis row - only the invented
+#: here - ruling (d) maps it to the Protected from Atlas row - only the invented
 #: "system permissions"/"filesystem permissions" workaround is.
 CAPABILITY_UNSUPPORTED = (
     "system permissions",
@@ -1876,7 +1876,7 @@ def _capability_rows(words, *, strip_verbs: bool = True) -> list:
     raw = _norm(str(words or ""))
     # A row's own TITLE or alias, said exactly, is that row - always. This is
     # what makes every feature in the list answerable by its own name, even
-    # when its words would otherwise be eaten as filler ("About Jarvis").
+    # when its words would otherwise be eaten as filler ("About Atlas").
     for row in rows:
         if raw and (raw == _norm(row["title"])
                     or any(raw == _norm(alias) for alias in row.get("aliases") or ())):
@@ -1983,7 +1983,7 @@ def _capability_rows_words(rows: list, query: str) -> str:
 
 
 def capabilities(words, *, verb: str = "", strip_verbs: bool = True) -> dict:
-    """The owner asked what Jarvis can do with something - answer from the list.
+    """The owner asked what Atlas can do with something - answer from the list.
 
     `words` is the area ("the calendar", "my notes", ...); `verb` is the asking
     verb when the sentence had one ("edit", "add"). Every sentence in `words`
@@ -2346,7 +2346,7 @@ def overview(words="") -> dict:
     got = groups()
     if not got:
         return _discussion_unknown()
-    lines = [f"Jarvis has {feature_count()} features in {len(got)} groups:"]
+    lines = [f"Atlas has {feature_count()} features in {len(got)} groups:"]
     for group in got:
         rows = [r for r in features() if r["group"] == group["group"]]
         shown = rows[:_OVERVIEW_CAP]
@@ -2577,7 +2577,7 @@ def _setting_by_own_label(text):
     switch nobody named), but it compares a lower-cased, punctuation-freed
     query against names kept as written. So a switch whose Settings label has
     a capital or an apostrophe could not be named by that label at all:
-    "saving facts in Jarvis's own words" (the label the owner read on the new
+    "saving facts in Atlas's own words" (the label the owner read on the new
     learning card) folded to "saving facts in s own words" once `_norm` and the
     generic-word filter both ran, and there is no other path to it - the guide
     said "I do not have a feature called ...". This compares the owner's words
@@ -2606,7 +2606,7 @@ def _choice_by_own_label(text):
 
     The same fold, and the same reason, as `_setting_by_own_label` above: a
     choice's name may carry a capital or an apostrophe ("the anti-slop mode",
-    "jarvis's personality"), and the exact registry lookup compares it as
+    "atlas's personality"), and the exact registry lookup compares it as
     written. Added 2026-11-03 with the choice branch of `_setting_target`, so a
     label the owner reads on a Settings card answers for a choice exactly as it
     already did for a switch."""
@@ -2696,7 +2696,7 @@ def _choice_by_key(words):
     "antislop_mode"), not a sentence, so the answer must be about THAT row. The
     feature catalogue is matched first for a person's words, and it would win
     here for the wrong reason: "personality" is a loose alias of the "How
-    Jarvis talks" row, whose own switch is HUMOUR - so asking about the
+    Atlas talks" row, whose own switch is HUMOUR - so asking about the
     personality preset would have answered "on right now (humour)".
     Only a choice key is treated this way, never a switch key, so every
     existing bool answer keeps the wording its own tests pin.
@@ -3090,7 +3090,7 @@ NO_COMMAND_REASON = {
     "talk-button": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "voice-training": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     # Added with the two 2026-10-31 rows: the notes editor and Protected from
-    # Jarvis are abilities/read-write actions, not stored settings with a switch
+    # Atlas are abilities/read-write actions, not stored settings with a switch
     # of their own. Their cards and Settings row carry the real rules.
     "notes-editor": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "cloud-escalation": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: the Cloud row is a preset choice and the standing switch is on its own card; the cards and the fixed chat answers carry the rule, so there is no separate stored setting.', 'none-needed'),
@@ -3164,8 +3164,8 @@ NO_COMMAND_REASON = {
     "phone-tiles": ('app-local', "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.", 'Session B'),
     "phone-screen-rate": ('app-local', "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.", 'Session B'),
     # "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): Android's own small
-    # Jarvis window over other apps. Its mode is a phone setting like Floating
-    # Jarvis's, with no backend route - the PC neither knows nor needs to know
+    # Atlas window over other apps. Its mode is a phone setting like Floating
+    # Atlas's, with no backend route - the PC neither knows nor needs to know
     # what this phone's window shows.
     "phone-pip": ('app-local', "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.", 'Session B'),
     # "Set up a new phone from a settings backup" (2026-11-13, the copy-over
@@ -3302,7 +3302,7 @@ EXTRA_CONTROLS = {
     # the phone has no Settings row of its own for it, and its directory sends
     # that name to the big-model row instead (2026-10-23, #749).
     "big-model": ("big_coder",),
-    # The Jarvis-owned local calendar (2026-10-29) has its own typed switch
+    # The Atlas-owned local calendar (2026-10-29) has its own typed switch
     # from the day its store lands; no Settings row links it yet, so the
     # matrix is told by hand rather than through a `covers` section that the
     # pages do not have.
@@ -3354,9 +3354,9 @@ EXTRA_CONTROLS = {
 #: backend/test_feature_guide.py) so the next real gap is recorded in the one
 #: place the matrix reads, rather than being noticed by nobody.
 #:
-#: 2026-10-30: the Jarvis calendar's gap is CLOSED, not forgotten. Its typed
+#: 2026-10-30: the Atlas calendar's gap is CLOSED, not forgotten. Its typed
 #: switch, its four routes and now BOTH Settings halves are real: the phone's
-#: row since 2026-10-29 (CalendarSettingsPlate.kt) and the desktop's "Jarvis
+#: row since 2026-10-29 (CalendarSettingsPlate.kt) and the desktop's "Atlas
 #: Calendar" card since 2026-10-30 (settings.html + src/calendar-settings.js,
 #: through src-tauri/src/calendar_settings.rs). So the entry that used to sit
 #: here was removed rather than left to look like a gap nobody owns - the same
@@ -3495,7 +3495,7 @@ OWN_CONTROLS = {
     # but the typed sentence "turn on/off the wake word" really changes it, and
     # it is this row's own control (`settings_wake_word`), not a section-mate's.
     "wake-word": ((), ("settings_wake_word",), {}),
-    # The Jarvis calendar (2026-10-29): its typed switch is its own control,
+    # The Atlas calendar (2026-10-29): its typed switch is its own control,
     # linked by EXTRA_CONTROLS because no Settings card draws it yet.
     "jarvis-calendar": (("jarvis_calendar",), ("settings_bool",), {}),
     "look-at-this": (("screen_picture",), ("feature_switch",), {}),
@@ -3984,7 +3984,7 @@ ALWAYS_ON_DISPLAY = {
 #: The third is `phone-floating`, which joined on 2026-10-29 (the settings
 #: wrong-app audit, finding 6) when its row became `surface: both`: the PC's
 #: half is the "Floating face" toggle inside Appearance and the phone's is its
-#: own Floating Jarvis card, each saved on its own device. It is not a shared
+#: own Floating Atlas card, each saved on its own device. It is not a shared
 #: document, so its sentence says so rather than borrowing the two above.
 #: Each string is the sentence after "Its setting is in <place>. "
 BOTH_PHONE_WRITES = {
@@ -3993,7 +3993,7 @@ BOTH_PHONE_WRITES = {
     "appearance": ("On the phone, Appearance changes the same face and state "
                    "colours and sends them to the PC; the theme itself stays on "
                    "each device."),
-    "phone-floating": ("On the phone, Settings, Floating Jarvis turns that phone's "
+    "phone-floating": ("On the phone, Settings, Floating Atlas turns that phone's "
                        "own bubble on or off; the PC keeps its own floating face, "
                        "in Appearance."),
 }
@@ -4044,7 +4044,7 @@ CARD_FREE_SWITCHES = frozenset({
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "antislop",       # "No card either way - it changes only how an answer is
                       # worded" (the Anti-Slop filter's own setter, 2026-10-28)
-    # The Jarvis calendar's switch hides or shows the owner's own events and
+    # The Atlas calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
     # The checks between briefings (2026-12-13): they read this PC's own to-do
@@ -4098,7 +4098,7 @@ def _path_shaped(place: str, *, section: str = "") -> bool:
 
     `section` is the registry's own name for the card the row covers. A place
     that IS that card is a real place whatever its first word - "Settings, How
-    Jarvis talks." opens with a prose opener but names the card, and refusing it
+    Atlas talks." opens with a prose opener but names the card, and refusing it
     is what left `manner` reading its lowercase spoken alias instead (2026-10-26
     semantic read, finding 8).
     """
@@ -4138,9 +4138,9 @@ def _where_place(row: dict, *, section: str = "") -> str:
 #: written out. The registry keeps them lowercase because there they are MATCHING
 #: aliases ("how jarvis talks", `backend/jarvis_settings_registry.py:252`), while
 #: the card they open is capitalised (`jarvis-desktop/src/settings.html:1020`,
-#: "How Jarvis talks") and the row's own `where` prints it that way. Written out
+#: "How Atlas talks") and the row's own `where` prints it that way. Written out
 #: as a place, "Settings: Settings, how jarvis talks." therefore disagreed with
-#: the "Where: Settings, How Jarvis talks." line directly under it (2026-10-26
+#: the "Where: Settings, How Atlas talks." line directly under it (2026-10-26
 #: semantic read, finding 8: 107 of 405 answer heads).
 _PLACE_NAMES = {"jarvis": "Jarvis", "hud": "HUD", "api": "API"}
 
@@ -4166,7 +4166,7 @@ def settings_path_words(row: dict) -> str:
     The registry's section names come FIRST: they are the Settings cards this
     repository already knows how to open. When the row's own `where` names that
     SAME card, its words are used instead, because `where` is the sentence the
-    Settings page itself shows ("Settings, How Jarvis talks.") and the two lines
+    Settings page itself shows ("Settings, How Atlas talks.") and the two lines
     of one answer must not disagree about capitalisation (2026-10-26 semantic
     read, finding 8). A section name with no such place is written out by
     `_place_display()`. When a row covers no card, its own `where` may still open
@@ -4345,11 +4345,11 @@ def abilities_directory() -> list:
 #
 # WHY A TABLE AND NOT A CATALOGUE ROW: the 179 catalogue rows are generated
 # from features/features.json and their count is pinned by several checkers.
-# These four facts are about how Jarvis talks about itself, not new features,
+# These four facts are about how Atlas talks about itself, not new features,
 # so they live here and are held by `backend/test_self_answers.py`.
 SELF_FACT_IDS = ("approval_policy", "watches_ci", "spending_limits", "chat_history",
                  "github_connect", "model_benchmarks",
-                 # The owner's 2026-11-09 report: Jarvis denied web browsing while
+                 # The owner's 2026-11-09 report: Atlas denied web browsing while
                  # web search was ON, and answered "I cannot create a repository"
                  # to "create a repository called Fitness Band". Four different
                  # things reach the internet, and the model conflated them.
@@ -4473,7 +4473,7 @@ SELF_FACTS = {
                      "before?\" and I read the change journal - with nothing "
                      "recorded I say so instead of guessing."),
     },
-    # THE OWNER'S 2026-11-09 REPORT, added 2026-11-09. He asked why Jarvis denied
+    # THE OWNER'S 2026-11-09 REPORT, added 2026-11-09. He asked why Atlas denied
     # web browsing while `web_search` was ON, and asked it to create a repository
     # called "Fitness Band". Both were factual self-description faults: FOUR
     # different things leave this PC for the internet, each with its own switch
@@ -4544,7 +4544,7 @@ def _github_connect_fact() -> dict:
         writes = GH.capabilities_breath("write")
         code = GH.CODE_WORDS
     except Exception:                       # noqa: BLE001 - an older PC
-        said = (proof + " This PC's Jarvis cannot list its GitHub tools just now, "
+        said = (proof + " This PC's Atlas cannot list its GitHub tools just now, "
                 "so it will not guess what they can do.")
         return {"family": "github_connect", "digest": said, "sentence": said,
                 "short": said, "never": said}
@@ -4556,7 +4556,7 @@ def _github_connect_fact() -> dict:
              "push to main "
              "or approve a pull request. Say \"what GitHub tools do you have\" for "
              "the list.")
-    digest = (proof + " A saved token lets Jarvis search GitHub, see private "
+    digest = (proof + " A saved token lets Atlas search GitHub, see private "
               "repositories and watch CI. With the GitHub tools switched on (all "
               f"off by default) it has {counts}. Reads, which do not ask by "
               f"default: {reads}. Writes, each on its own approval card: {writes}. "
@@ -4618,7 +4618,7 @@ PLACES = {
         "key": "notification styles",
         # CORRECTED 2026-11-25: the 2026-11-07 words said "Settings, Appearance,
         # notification styles" on the phone and "the PC has no card for them" -
-        # but the phone moved these onto Settings, Notifications from Jarvis
+        # but the phone moved these onto Settings, Notifications from Atlas
         # (`JarvisNotifyPlate.kt` draws `NotificationStylesSection`), and the PC
         # STORES the six values (`jarvis_notification_styles.py`: "the PC stores
         # only the six values above"), so the old sentence names a row that does
@@ -4626,7 +4626,7 @@ PLACES = {
         # module's own PREVIEW_HINT, and a test now reads that hint rather than
         # trusting these words.
         "words": ("Notification styles are on your phone: Settings, Notifications from "
-                  "Jarvis. Describe one in chat or in the box there - \"make my "
+                  "Atlas. Describe one in chat or in the box there - \"make my "
                   "notifications look like ...\" - and the PC's local model turns it into "
                   "a closed menu of six choices that plain code checks; the PC stores "
                   "those six values and the phone draws them. Tap Add there to keep the "
@@ -4661,7 +4661,7 @@ def place_for(words) -> dict:
 # ---------------------------------------------------------------------------
 #   HERITAGE: WHAT JARVIS IS, AND WHAT WAS BORROWED FROM WHOM (2026-11-07)
 # ---------------------------------------------------------------------------
-# The owner's Q4 ruling (2026-11-07): Jarvis must deterministically answer BOTH
+# The owner's Q4 ruling (2026-11-07): Atlas must deterministically answer BOTH
 # halves - what makes it different, and which ideas it borrowed from which
 # competitors - and must never invent a borrow the record does not contain.
 # Both sentences are READ-ONLY and derived from the project's own record:
@@ -4711,7 +4711,7 @@ HERITAGE = {
                      "wrong answer. From Meta's Muse (the 2026-09-25 audit): sending email "
                      "with one approval card per email showing the exact recipients, "
                      "subject and text; hiding one-time codes (OTP) from screen capture; "
-                     "and /api/reach, one place that says what Jarvis can reach. From "
+                     "and /api/reach, one place that says what Atlas can reach. From "
                      "OpenMuse: a durable job queue - the Long Fuse pattern - with frozen "
                      "capabilities per job and a job that parks on an approval instead of "
                      "acting. From OpenAI's ChatGPT Dots: the compact ambient presence "

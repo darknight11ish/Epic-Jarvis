@@ -9,7 +9,7 @@
  *   fact listed word for word, with a Forget (the ordinary Forget, not a
  *   new one);
  * - wherever a current fact has Pin - "Saved automatically" and "What
- *   Jarvis knows about you" - it also has "Between us" (or "Not between
+ *   Atlas knows about you" - it also has "Between us" (or "Not between
  *   us", when it is tagged); a forgotten fact has neither;
  * - a tap sends ONE brain_memory_share with that one id and asks nothing
  *   first (no card, no confirm: the owner's own tap, like Pin);
@@ -49,7 +49,7 @@ const check = async (name, fn) => {
 
 const NOW = Math.floor(Date.now() / 1000);
 const LIST = [
-  { id: 12, text: "Is building Jarvis, a local assistant.", saved_at: NOW - 300,
+  { id: 12, text: "Is building Atlas, a local assistant.", saved_at: NOW - 300,
     provenance: "typed", device: "desktop" },
   { id: 11, text: "We call the printer 'the beast'", saved_at: NOW - 7200,
     provenance: "voice", device: "phone" },
@@ -140,7 +140,7 @@ await check("a tap sends ONE tag for that id, asks nothing, and the list shows i
   assert.equal(asked, false, "tagging asked a question - it is the owner's own tap");
   assert.deepEqual(sent, [{ cmd: "brain_memory_share", id: 12, shared: true }]);
   assert.equal(listed.length, 2);
-  assert.match(listed[1], /Is building Jarvis/);
+  assert.match(listed[1], /Is building Atlas/);
   assert.equal(toast, SHARED);
 });
 

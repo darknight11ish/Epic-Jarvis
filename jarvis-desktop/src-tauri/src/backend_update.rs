@@ -1,5 +1,5 @@
 //! Updating the **Python backend** from inside the app — the half of "update
-//! Jarvis" that had never been driven by anything but the owner's own hands.
+//! Atlas" that had never been driven by anything but the owner's own hands.
 //!
 //! ## What was true before this module
 //!
@@ -23,7 +23,7 @@
 //! somewhere the owner already put them:
 //!
 //! * the backend folder (the one holding `jarvis_hud.py`) — the box on the same
-//!   Settings card, else the folder this app already starts Jarvis from
+//!   Settings card, else the folder this app already starts Atlas from
 //!   (`sidecar`'s configured arguments), else `JARVIS_BACKEND`, which
 //!   `scripts/install-backend.ps1` is the documented way to set;
 //! * the repository (the folder holding `scripts\apply-patches.ps1`) — a box on
@@ -121,7 +121,7 @@ pub struct ModePlan {
 // otherwise stale when the heartbeat is over 30 minutes old. The 3-hour window
 // is a PID-REUSE guard: the tool renews its own `started_at` while it keeps
 // heartbeating, so a legitimately long run is never treated as stale here. The
-// file lives in the folder Jarvis keeps its own data in - the same directory
+// file lives in the folder Atlas keeps its own data in - the same directory
 // rule `jarvis_framework._config_dir`, `tools/update_backend.py` and `backup.rs`
 // use.
 pub const LOCK_NAME: &str = "update-in-progress.lock";
@@ -235,7 +235,7 @@ fn pid_is_running(pid: u32) -> bool {
     unsafe { libc::kill(pid as i32, 0) == 0 }
 }
 
-/// The folder Jarvis keeps its own data in: `OPENJARVIS_CONFIG_DIR`, then
+/// The folder Atlas keeps its own data in: `OPENJARVIS_CONFIG_DIR`, then
 /// `JARVIS_CONFIG_DIR`, then `~/.openjarvis` - the same order the backend and
 /// the Python tool use.
 ///
@@ -280,7 +280,7 @@ pub fn held_update_lock(app: &AppHandle) -> Option<UpdateLock> {
 /// no claim that anything ran.
 pub fn update_running_words(lock: &UpdateLock) -> String {
     format!(
-        "A Jarvis backend update is already running (pid {}, pace {}). Wait for it \
+        "An Atlas backend update is already running (pid {}, pace {}). Wait for it \
          to finish; nothing was started or changed here.",
         lock.pid, lock.pace
     )
@@ -294,7 +294,7 @@ pub fn update_running_words(lock: &UpdateLock) -> String {
 pub fn start_blocked_words(lock: Option<&UpdateLock>) -> Option<String> {
     lock.map(|lock| {
         format!(
-            "A Jarvis backend update is running (pid {}, pace {}). The backend is \
+            "An Atlas backend update is running (pid {}, pace {}). The backend is \
              not started until it finishes.",
             lock.pid, lock.pace
         )
@@ -538,7 +538,7 @@ pub fn bound_ending_words(bound: &RunBound, read_back: &VersionReadBack) -> Stri
         words.push_str(&format!(
             " The backend's files and version are updated: its VERSION file reads {}, the \
              version Jarvis Desktop {} runs. The full check did not finish within the \
-             bound, so the two halves are not claimed to match yet. Restart Jarvis and it \
+             bound, so the two halves are not claimed to match yet. Restart Atlas and it \
              will read IN SYNC.",
             read_back.after.as_deref().unwrap_or(""),
             read_back.desktop.trim()
@@ -588,7 +588,7 @@ pub struct Where {
 /// The string at `key` in a settings tree, in either shape the store holds.
 ///
 /// MEASURED 2026-11-20: the desktop updated itself to 0.2.484 and then could
-/// not update the backend, saying it did not know where the Jarvis program
+/// not update the backend, saying it did not know where the Atlas program
 /// folder was, while the settings file really held
 /// `"updates": {"repo_folder": "C:\\Users\\...\\Epic-Jarvis-main"}`. The
 /// store plugin (tauri-plugin-store 2.5) looks up a key LITERALLY, so a dotted
@@ -613,7 +613,7 @@ pub(crate) fn setting_text(tree: &serde_json::Value, key: &str) -> Option<String
         .map(str::to_string)
 }
 
-/// The Jarvis program folder the owner typed (the one with a scripts folder in
+/// The Atlas program folder the owner typed (the one with a scripts folder in
 /// it), or None. `model_windows.rs` runs that folder's own script from here.
 pub fn program_folder(app: &AppHandle) -> Option<String> {
     setting(app, REPO_KEY)
@@ -646,12 +646,12 @@ pub fn backend_folder(
         return (Some(typed.to_string()), Some("set on this card"));
     }
     if let Some(dir) = folder_of_hud(args) {
-        return (Some(dir), Some("the folder this app starts Jarvis from"));
+        return (Some(dir), Some("the folder this app starts Atlas from"));
     }
     if let Some(dir) = cwd.map(str::trim).filter(|c| !c.is_empty()) {
         return (
             Some(dir.to_string()),
-            Some("the working folder this app starts Jarvis in"),
+            Some("the working folder this app starts Atlas in"),
         );
     }
     if let Some(dir) = env.map(str::trim).filter(|e| !e.is_empty()) {
@@ -708,8 +708,8 @@ pub fn refuse(
 
     let Some(repo) = repo else {
         return Some(
-            "This app does not know where the Jarvis program folder is on this PC, so it \
-             cannot update the backend. Type its full path into \"The Jarvis program folder \
+            "This app does not know where the Atlas program folder is on this PC, so it \
+             cannot update the backend. Type its full path into \"The Atlas program folder \
              on this PC\" above - the folder you cloned from GitHub, the one with a \
              scripts folder in it. Nothing was changed."
                 .to_string(),
@@ -717,7 +717,7 @@ pub fn refuse(
     };
     if !script_is_file {
         return Some(format!(
-            "{repo} has no scripts\\apply-patches.ps1 in it, so it is not the Jarvis \
+            "{repo} has no scripts\\apply-patches.ps1 in it, so it is not the Atlas \
              program folder. Nothing was changed."
         ));
     }
@@ -725,7 +725,7 @@ pub fn refuse(
         return Some(
             "This app does not know where your backend folder is, so it cannot update the \
              backend. It is the folder holding jarvis_hud.py - the one this app starts \
-             Jarvis from. Set it above, or run scripts\\install-backend.ps1 on this PC \
+             Atlas from. Set it above, or run scripts\\install-backend.ps1 on this PC \
              once. Nothing was changed."
                 .to_string(),
         );
@@ -810,7 +810,7 @@ pub fn app_commit() -> Option<String> {
     normalise_commit(option_env!("JARVIS_BUILD_COMMIT").unwrap_or(""))
 }
 
-/// The commit the Jarvis program folder is checked out at, when the owner has
+/// The commit the Atlas program folder is checked out at, when the owner has
 /// said where that folder is and it is a git checkout.
 pub fn repo_commit(repo: Option<&str>) -> Option<String> {
     let repo = repo.map(str::trim).filter(|r| !r.is_empty())?;
@@ -840,7 +840,7 @@ pub fn repo_commit(repo: Option<&str>) -> Option<String> {
     normalise_commit(text.trim())
 }
 
-/// Is the Jarvis program folder at, or after, the commit this build came from?
+/// Is the Atlas program folder at, or after, the commit this build came from?
 ///
 /// `Some(true)` only when git PROVES that this executable's build commit is an
 /// ancestor (or the same commit) of the folder's `HEAD` - the condition under
@@ -881,7 +881,7 @@ fn git_in(repo: &str, args: &[&str], what: &str, limit: Duration) -> Option<std:
 
 /// BOTH HALVES FROM THE SAME CODE (the owner, 2026-12-01, found on his PC: the
 /// app was 0.2.545 and the backend stayed 0.2.543, because the backend half is
-/// patched from the Jarvis program folder and nothing ever moved that folder).
+/// patched from the Atlas program folder and nothing ever moved that folder).
 ///
 /// Before a backend run: when the folder is a git checkout that is BEHIND this
 /// app's own commit and has NO changes of its own, fetch the published release's
@@ -929,7 +929,7 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     }
     if !status.stdout.iter().all(|b| b.is_ascii_whitespace()) {
         return Some(
-            "The Jarvis program folder is older than this app but has changes of its own,              so it was not moved; the backend is patched from it as it is."
+            "The Atlas program folder is older than this app but has changes of its own,              so it was not moved; the backend is patched from it as it is."
                 .to_string(),
         );
     }
@@ -941,7 +941,7 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     );
     if !fetched.is_some_and(|o| o.status.success()) {
         return Some(
-            "The Jarvis program folder is older than this app, and the published release's code could              not be fetched from GitHub, so it stays where it was."
+            "The Atlas program folder is older than this app, and the published release's code could              not be fetched from GitHub, so it stays where it was."
                 .to_string(),
         );
     }
@@ -976,16 +976,16 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     );
     if !moved.is_some_and(|o| o.status.success()) {
         return Some(
-            "The published release's code was fetched, but the Jarvis program folder could not be moved              to it, so it stays where it was."
+            "The published release's code was fetched, but the Atlas program folder could not be moved              to it, so it stays where it was."
                 .to_string(),
         );
     }
     let now = repo_commit(Some(repo)).map(|c| c.chars().take(9).collect::<String>());
     Some(match now {
         Some(short) => format!(
-            "The Jarvis program folder was moved to the published release's code ({short}) first,              so both halves come from the same release."
+            "The Atlas program folder was moved to the published release's code ({short}) first,              so both halves come from the same release."
         ),
-        None => "The Jarvis program folder was moved to the published release's code first."
+        None => "The Atlas program folder was moved to the published release's code first."
             .to_string(),
     })
 }
@@ -1204,7 +1204,7 @@ pub fn halves_line(app: Option<&str>, backend: Option<&str>) -> String {
 // The three paces: the tool's own answer, read back and never re-derived
 // ---------------------------------------------------------------------------
 
-/// The Python the update runs with: the one this app already starts Jarvis
+/// The Python the update runs with: the one this app already starts Atlas
 /// with when it is one, otherwise whatever "Find it for me" would find. Every
 /// candidate is run, so the Microsoft Store's alias is never chosen. Blocking.
 pub fn update_python(app: &AppHandle) -> Option<PathBuf> {
@@ -1216,7 +1216,7 @@ pub fn update_python(app: &AppHandle) -> Option<PathBuf> {
 
 /// The one way every message here says to bring the program folder up to date.
 /// `git pull` fails on a folder that is not on a branch, so it is not advised.
-pub const NEWEST_CODE_WORDS: &str = "in PowerShell, in the Jarvis program folder, run: \
+pub const NEWEST_CODE_WORDS: &str = "in PowerShell, in the Atlas program folder, run: \
      git fetch origin; git checkout --detach origin/main";
 
 // ---------------------------------------------------------------------------
@@ -1256,25 +1256,25 @@ pub fn deployed_commit(backend: &Path) -> Option<String> {
 /// Why a deploy-managed backend cannot be updated on this PC, or `None`.
 ///
 /// The older patch program refuses such a folder, so it is never the fallback
-/// for one. Asked BEFORE Jarvis is stopped.
+/// for one. Asked BEFORE Atlas is stopped.
 pub fn deploy_refusal(managed: bool, tool_is_file: bool, python: bool) -> Option<String> {
     if !managed {
         return None;
     }
     if !tool_is_file {
         return Some(format!(
-            "This backend is updated by {TOOL_REL}, and the Jarvis program folder does \
+            "This backend is updated by {TOOL_REL}, and the Atlas program folder does \
              not have that file. To get it, {NEWEST_CODE_WORDS}. Then press Update \
-             again. Nothing was changed, and Jarvis was not stopped."
+             again. Nothing was changed, and Atlas was not stopped."
         ));
     }
     if !python {
         return Some(
             "This backend is updated by a Python script, and this app could not start \
              Python on this PC. In Settings, find \"Let Jarvis Desktop start and stop \
-             Jarvis\", press \"Find it for me\" and then Save, or install Python from \
+             Atlas\", press \"Find it for me\" and then Save, or install Python from \
              python.org and tick \"Add python.exe to PATH\". Then press Update again. \
-             Nothing was changed, and Jarvis was not stopped."
+             Nothing was changed, and Atlas was not stopped."
                 .to_string(),
         );
     }
@@ -1313,7 +1313,7 @@ pub fn mode_plan_for(
         return (
             Vec::new(),
             Some(format!(
-                "This Jarvis program folder has no {TOOL_REL} in it, so the update \
+                "This Atlas program folder has no {TOOL_REL} in it, so the update \
                  paces cannot be estimated on this PC. To get it, {NEWEST_CODE_WORDS}. \
                  Then press Update again. Nothing was changed."
             )),
@@ -1550,7 +1550,7 @@ pub fn backend_failure_words(half_updated: bool) -> String {
         said.push_str(
             " The patch program says some of your backend files WERE changed before it \
              went wrong, so the backend may be half updated - read the log and follow \
-             what it says to do before starting Jarvis.",
+             what it says to do before starting Atlas.",
         );
     }
     said
@@ -1584,7 +1584,7 @@ fn where_the_log_is(log_dir: &Option<String>) -> String {
 // The release marker the HUD compares - moved only when git proves it is safe
 // ---------------------------------------------------------------------------
 //
-// MEASURED 2026-11-20, the owner's own words: *"when I update Jarvis the HUD and
+// MEASURED 2026-11-20, the owner's own words: *"when I update Atlas the HUD and
 // backend should always update at the same time."* The HUD decides that with
 // ONE number: `GET /api/self`'s `version.app_version`, which is the bare
 // contents of the `VERSION` file beside the backend (`jarvis_self_portrait.
@@ -1724,7 +1724,7 @@ pub struct Run {
     /// verdict of the last thing it said (`update_progress`). The same shape the
     /// live event carries, so the card does not change its mind at the end.
     pub progress: crate::update_progress::Progress,
-    /// This attempt stopped the Jarvis backend, so Jarvis is off until the app
+    /// This attempt stopped the Atlas backend, so Atlas is off until the app
     /// is restarted. False on every refusal that happens before that.
     pub stopped: bool,
     /// The pace this run used (`max_speed`, `responsive`, `safe`), and its
@@ -1835,7 +1835,7 @@ pub async fn run(
         // Unreachable while `refuse` is the gate above; written out rather than
         // `unwrap`ed so a later edit to one of them cannot panic the app.
         return Run {
-            detail: "This app does not know where the Jarvis program or backend folder is, \
+            detail: "This app does not know where the Atlas program or backend folder is, \
                      so nothing was changed."
                 .to_string(),
             mode: mode.to_string(),
@@ -1845,7 +1845,7 @@ pub async fn run(
     };
 
     // Which Python, and whether the route this folder needs can run at all -
-    // both settled BEFORE Jarvis is stopped, so a refusal changes nothing.
+    // both settled BEFORE Atlas is stopped, so a refusal changes nothing.
     let probe = app.clone();
     let python = tauri::async_runtime::spawn_blocking(move || update_python(&probe))
         .await
@@ -1872,7 +1872,7 @@ pub async fn run(
     // and that refusal is what the report below carries.
     //
     // `stopped` is read before the attempt and carried out of it, because the
-    // caller has to know whether Jarvis is now off and wants starting again -
+    // caller has to know whether Atlas is now off and wants starting again -
     // including on the paths below that never reach the script at all.
     let owns = crate::sidecar::supervisor_status(app.clone()).owned;
     let stopped = if owns {
@@ -2234,7 +2234,7 @@ fn run_script(
         );
     } else {
         detail.push_str(&format!(
-            " The quicker paces need tools\\update_backend.py in the Jarvis program \
+            " The quicker paces need tools\\update_backend.py in the Atlas program \
              folder; this folder does not have it, so the older one-check-at-a-time \
              update ran. To get it, {NEWEST_CODE_WORDS}."
         ));
@@ -2267,7 +2267,7 @@ fn run_script(
         tail,
         progress,
         // Filled in by `run`, which is the only caller and the only place that
-        // knows whether Jarvis was stopped for this attempt.
+        // knows whether Atlas was stopped for this attempt.
         stopped: false,
         mode: mode.to_string(),
         mode_label: mode_label.to_string(),
@@ -2946,7 +2946,7 @@ mod tests {
             "VERSION file reads 0.2.488",
             "Jarvis Desktop 0.2.488",
             "The full check did not finish within the bound",
-            "Restart Jarvis",
+            "Restart Atlas",
             "will read IN SYNC",
         ] {
             assert!(
@@ -2988,7 +2988,7 @@ mod tests {
             "files and version are updated",
             "IN SYNC",
             "now match",
-            "Restart Jarvis",
+            "Restart Atlas",
         ] {
             assert!(!words.contains(forbidden), "{forbidden:?} in {words}");
         }
@@ -3175,11 +3175,11 @@ mod tests {
         for (tool, python) in [(false, true), (true, false), (false, false)] {
             let why = deploy_refusal(true, tool, python).expect("a refusal");
             assert!(
-                why.contains("Nothing was changed, and Jarvis was not stopped."),
+                why.contains("Nothing was changed, and Atlas was not stopped."),
                 "{why}"
             );
         }
-        // ...and the run asks that BEFORE it stops Jarvis.
+        // ...and the run asks that BEFORE it stops Atlas.
         let src = include_str!("backend_update.rs");
         let production = &src[..src.find("#[cfg(test)]").expect("no test module")];
         let asked = production
@@ -3187,10 +3187,10 @@ mod tests {
             .expect("run never asks whether this folder can be updated");
         let stops = production
             .find("crate::sidecar::stop_owned(app")
-            .expect("run no longer stops Jarvis");
+            .expect("run no longer stops Atlas");
         assert!(
             asked < stops,
-            "Jarvis is stopped before the refusal is asked"
+            "Atlas is stopped before the refusal is asked"
         );
     }
 
@@ -3923,7 +3923,7 @@ mod tests {
         }
         assert!(!words.contains('\n'), "{words:?}");
         // The patch program's own half-updated warning is kept verbatim, because
-        // that is the one failure the owner must act on before starting Jarvis.
+        // that is the one failure the owner must act on before starting Atlas.
         let half = backend_failure_words(true);
         assert!(half.contains("WERE changed before it went wrong"), "{half}");
         assert!(half.contains("half updated"), "{half}");

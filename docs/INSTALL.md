@@ -1,6 +1,6 @@
-# Installing Jarvis, start to finish
+# Installing Atlas, start to finish
 
-From a Windows 11 PC with nothing on it to a working, fully patched Jarvis,
+From a Windows 11 PC with nothing on it to a working, fully patched Atlas,
 in order. Nothing here is aspirational: where something does not work yet,
 it says so and tells you what to do instead.
 
@@ -131,7 +131,7 @@ so keep it there where you see it.
    **And the older fallback, once.** Typed chat still names the older tuned
    copy `jarvis-primary` by default, and Live names plain `qwen3:8b`; neither
    has moved off that family yet, and the setup script mentioned in step 3
-   waits for `jarvis-primary` before it starts Jarvis. It is legacy, not the
+   waits for `jarvis-primary` before it starts Atlas. It is legacy, not the
    everyday model, but a fresh install still needs it. About 5 GB:
 
    ```powershell
@@ -155,17 +155,17 @@ so keep it there where you see it.
    [Appendix A](#appendix-a-building-the-desktop-app-from-source) at the end of
    this page - that is for changing the app, not for installing it.
 
-6. **Let the desktop app start Jarvis for you** - no PowerShell window to
+6. **Let the desktop app start Atlas for you** - no PowerShell window to
    keep open (section 2.5). In Jarvis Desktop: tray icon → **Settings and
    help…** → **More options** (the closed box near the end) → **Starting
-   Jarvis for you**:
+   Atlas for you**:
    - **Program**: press **Find it for me**.
    - **Arguments**: `<your backend folder>\jarvis_hud.py`
-   - Switch on **Let Jarvis Desktop start and stop Jarvis**, press **Save**,
+   - Switch on **Let Jarvis Desktop start and stop Atlas**, press **Save**,
      then **Start**.
 
 7. **Your first chat.** Press `Alt+Space` (or tray icon → **Show or hide the
-   Jarvis bar**, if another program took that key), type `hello`, and press
+   Atlas bar**, if another program took that key), type `hello`, and press
    Enter. An answer means the whole chain works.
 
 8. **Check everything at once** (section 1.11), from the repository folder.
@@ -191,13 +191,13 @@ so keep it there where you see it.
 10. **Let the phone in** (section 3.2). In Jarvis Desktop, Settings →
     **Connection** → **Let my phone reach this**: type the PC's Tailscale
     address (it starts with `100.`; the Tailscale app shows it), press
-    **Save**, then in **Starting Jarvis for you** press **Stop** and
+    **Save**, then in **Starting Atlas for you** press **Stop** and
     **Start**. Then one line in PowerShell **opened as administrator**
     (right-click PowerShell → Run as administrator); it adds one Windows
     Firewall rule and writes no file:
 
     ```powershell
-    New-NetFirewallRule -DisplayName "Jarvis backend (private mesh only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4719 -RemoteAddress 100.64.0.0/10 -Profile Any
+    New-NetFirewallRule -DisplayName "Atlas backend (private mesh only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4719 -RemoteAddress 100.64.0.0/10 -Profile Any
     ```
 
 11. **Install the app and pair** (section 3.3). Install the APK from the
@@ -210,12 +210,12 @@ so keep it there where you see it.
     matter. **Show token** under the box shows what you typed, to check it.
 
 12. **If the phone does not connect**, run step 8's line again: its "Can your
-    phone reach Jarvis?" lines check the phone address, Tailscale on the PC,
-    Jarvis listening for the phone, and the firewall rule, and each says
+    phone reach Atlas?" lines check the phone address, Tailscale on the PC,
+    Atlas listening for the phone, and the firewall rule, and each says
     what to do. The phone itself says "Tailscale (or Meshnet) is off on this
     phone" when that is the problem. Section 3.4 has the rest.
 
-After a restart of the PC, Jarvis starts again when Jarvis Desktop does; to
+After a restart of the PC, Atlas starts again when Jarvis Desktop does; to
 have Jarvis Desktop start with Windows, switch on **Start Jarvis Desktop
 when Windows starts** (Settings → More options → Startup and logs).
 
@@ -228,8 +228,8 @@ breaks the error usually names the wrong one.
 
 | | what it is | who starts it |
 |---|---|---|
-| **The backend** | `jarvis_hud.py` — a Python program. This *is* Jarvis: the model, the memory, the approval queue. | you, or the desktop app |
-| **Jarvis Desktop** | the Windows app: the Jarvis bar (Alt+Space), the tray icon, the widget, the Brain. A **client**. | you |
+| **The backend** | `jarvis_hud.py` — a Python program. This *is* Atlas: the model, the memory, the approval queue. | you, or the desktop app |
+| **Jarvis Desktop** | the Windows app: the Atlas bar (Alt+Space), the tray icon, the widget, the Brain. A **client**. | you |
 | **The phone app** | `jarvis-client`. Also a client. | you |
 
 Both clients are windows onto the backend. If the backend is not running,
@@ -328,7 +328,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1
 ```
 
 It copies the published folder into place, runs 1.5's two scripts, says whether
-Ollama and Jarvis's model are ready, installs the desktop app (part 2, by
+Ollama and Atlas's model are ready, installs the desktop app (part 2, by
 calling `scripts\update-jarvis.ps1`), starts the backend, and runs the live
 check. Two honest limits, both by design: it **prints** 1.7's model command
 rather than downloading about 5 GB for you, and if the model is missing it stops
@@ -403,7 +403,7 @@ are there and up to date`: the published folder is the state *after* the
 patches, so a fresh copy never needs them applied. It still does its other
 work — the Python packages, the settings file, and the test suites.
 
-(If it stops and says a Jarvis program is running, close Jarvis first —
+(If it stops and says an Atlas program is running, close Atlas first —
 right-click the tray icon and choose "Stop the backend" — then run the line
 again. `-Force` skips that check; only use it when you know the folder is not
 in use.)
@@ -509,14 +509,14 @@ editing the file.
 ### 1.7 Web search, if you want it to work straight away
 
 Skip this if you do not care about web search yet - but know what it costs
-to skip. **Jarvis's shipped search is SearXNG, and SearXNG is a Docker
+to skip. **Atlas's shipped search is SearXNG, and SearXNG is a Docker
 container on this PC.** With Docker not installed or not running, your first
 "look that up" fails, and the reason is not one this guide has raised until
-now. Nothing else in Jarvis needs Docker: this is the one thing it is for.
+now. Nothing else in Atlas needs Docker: this is the one thing it is for.
 
 **The way that needs no Docker: use DuckDuckGo instead.** It is built in (it
 needs one Python package, `ddgs`, which step 1.5 installs) and needs no key
-and no account. Say to Jarvis:
+and no account. Say to Atlas:
 
 > use DuckDuckGo for web search
 
@@ -532,7 +532,7 @@ files are the repository's `docker\searxng\` folder, and it answers only on
 this PC - never your home network, never the internet - because the compose
 file publishes it on `127.0.0.1`.
 
-**What you will see if neither is running**, in Jarvis's own words:
+**What you will see if neither is running**, in Atlas's own words:
 
 > SearXNG isn't running on this PC - nothing answered at http://127.0.0.1:8888.
 > Start it in Docker Desktop (backend/README.md, "Web search"), or switch web
@@ -540,7 +540,7 @@ file publishes it on `127.0.0.1`.
 
 That message offers to switch, and says how: say **"use DuckDuckGo for web
 search"**, or choose a provider in Settings, Web search. Those two are the
-providers that need no key and no account; Jarvis has five, and
+providers that need no key and no account; Atlas has five, and
 `backend\README.md`, "Web search", step 3a is the full runbook for the
 default one (the one setting SearXNG needs, how to check it answers, how to
 stop it).
@@ -580,7 +580,7 @@ above.
 `jarvis-primary` as its built-in default (`backend\jarvis_chatbot.py`'s
 `MAIN_MODEL_DEFAULT`), and Live names its plain base model, `qwen3:8b`
 (`[live] model` in the shipped settings). `scripts\setup-jarvis.ps1` refuses
-to start Jarvis until `jarvis-primary` is built. The presets above are the
+to start Atlas until `jarvis-primary` is built. The presets above are the
 everyday models; this one stays only because those code paths still need it.
 About 5 GB:
 
@@ -596,7 +596,7 @@ Nothing changes until you pick one, and each step then asks you with its
 own approval card. Its **Measure** button checks that the model really is
 all on the graphics card.
 
-**Voice (optional).** Talking to Jarvis needs model files downloaded onto the
+**Voice (optional).** Talking to Atlas needs model files downloaded onto the
 PC as well. `backend\README.md`, section **"Voice that works"**, has the
 steps.
 
@@ -617,9 +617,9 @@ One line (change the path if your backend folder is elsewhere):
 cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
 ```
 
-The three `$env:` settings in the middle tell the libraries Jarvis uses (the
+The three `$env:` settings in the middle tell the libraries Atlas uses (the
 model downloader, and tools that honour the shared "do not track" switch) not
-to report anything about your use. Jarvis also sets them itself once it is
+to report anything about your use. Atlas also sets them itself once it is
 running; putting them in the start line makes sure they are on before any
 library loads. (Supply-chain audit, 2026-09-30. They cover those three names
 only - `docs/ARCHITECTURE.md` says which telemetry is not covered.)
@@ -638,7 +638,7 @@ Read what it prints at the top. Three lines matter:
   message names the wrong file.** It prints both names whichever is missing.
   Check which one you actually lack.
 - If the memory block is missing entirely, one of the memory modules failed
-  to import and Jarvis has no memory. The banner does not say so.
+  to import and Atlas has no memory. The banner does not say so.
 
 Leave this window open. Everything it prints goes here and nowhere else.
 
@@ -648,16 +648,16 @@ want the browser page, copy `jarvis-desktop\src\jarvis_hud.html` into your
 backend folder; without it that address returns an error (a 500) while
 everything else works.
 
-**After every restart of the PC, Jarvis is off again** until you run this
+**After every restart of the PC, Atlas is off again** until you run this
 line again - or until the desktop app starts it for you (step 2.5, "Let
-Jarvis Desktop start and stop Jarvis", together with "Start Jarvis Desktop
+Jarvis Desktop start and stop Atlas", together with "Start Jarvis Desktop
 when Windows starts").
 
 ### 1.10 Keep the PC awake
 
 **Alarms, reminders and "tell me when" go off on the PC, by the PC's clock.**
 While Windows has the PC asleep, nothing goes off, and the phone cannot reach
-Jarvis either; when the PC wakes, anything that was due goes off once and
+Atlas either; when the PC wakes, anything that was due goes off once and
 says when it was missed (backend/README.md, "Timers, alarms, reminders").
 
 To keep the PC awake while it is plugged in, one line in PowerShell (the
@@ -674,10 +674,10 @@ Windows Settings → System → Power → Screen and sleep. The live check
 
 ### 1.11 Check that it all works
 
-With Jarvis running, open a **second** PowerShell window in this
+With Atlas running, open a **second** PowerShell window in this
 repository's folder (`cd "$env:USERPROFILE\Epic-Jarvis"`) and run this one
 line, with your backend folder - the one holding `jarvis_hud.py` - between
-the first quotes. It checks the running Jarvis end to end and ends with
+the first quotes. It checks the running Atlas end to end and ends with
 "N pass, N fail, N warn"; the result is also saved as `preflight.txt` on
 your Desktop:
 
@@ -750,22 +750,22 @@ The README used to say the app has no window at startup. **It does.** Expect:
 - a **tray icon**, which on Windows 11 starts hidden in the `^` overflow.
   Drag it onto the taskbar now. You will need it.
 - the first time only, a small **Welcome** window: **five** short screens (the
-  tray icon, approval cards, what Jarvis remembers, how to talk to it, and
+  tray icon, approval cards, what Atlas remembers, how to talk to it, and
   where the settings are). Press **Next** to go through them, or Esc to close
   it. It comes back once whenever a later version of the app changes what it
-  says, and **Settings → Set up Jarvis → Show the intro again** replays it any
+  says, and **Settings → Set up Atlas → Show the intro again** replays it any
   time.
 
 If the HUD window says **"demo · not connected"** with a banner telling you to
-run `py -3 jarvis_hud.py`, the desktop app could not reach Jarvis: the HUD's
+run `py -3 jarvis_hud.py`, the desktop app could not reach Atlas: the HUD's
 requests go through the desktop app (since 2026-09-25), to the address in
-Settings → Connection. Check that Jarvis is running (Part 1, step 1.9) and
+Settings → Connection. Check that Atlas is running (Part 1, step 1.9) and
 that address (step 2.5). The HUD checks only when it opens, and closing its
 window only hides it, so then quit Jarvis Desktop (tray icon → **Quit
-Jarvis**) and start it again from the Start menu. (This page
+Atlas**) and start it again from the Start menu. (This page
 used to say the banner could be ignored because the HUD did not know the
 desktop app existed; that stopped being true on 2026-09-25.) The tray and
-the Jarvis bar tell you the same thing in plainer words.
+the Atlas bar tell you the same thing in plainer words.
 
 ### 2.4 The hotkeys, which may not work
 
@@ -773,17 +773,17 @@ Seven are registered at startup:
 
 | key | what it does |
 |---|---|
-| `Alt+Space` | show or hide the Jarvis bar |
+| `Alt+Space` | show or hide the Atlas bar |
 | `Win+Shift+J` | attach what is on the clipboard |
 | `Alt+Shift+S` | attach a screen capture |
 | `Alt+Shift+N` | quick note |
 | `Alt+Shift+W` | show or hide the widget |
 | `Alt+Shift+F` | show or hide the floating face |
-| `Alt+Shift+X` | **Stop everything** - Jarvis stops talking and stops anything it is doing on the screen or the phone, at once |
+| `Alt+Shift+X` | **Stop everything** - Atlas stops talking and stops anything it is doing on the screen or the phone, at once |
 
 **`Alt+Space` is the most contested key on
 Windows 11** — PowerToys Run and the Copilot app both claim it, both start at
-login, and Jarvis starts after them, so Jarvis loses.
+login, and Atlas starts after them, so Atlas loses.
 
 If a key was refused you get a toast saying so. If the toast fails you get
 nothing at all, because release builds have no console.
@@ -800,12 +800,12 @@ it still works if its key was refused.
 
 Tray → **Settings and help…** → **Connection**.
 
-- Leave **Jarvis's address on this computer** at `http://127.0.0.1:4719`.
-- **Letting the app start Jarvis for you** is under **More options** (the
-  closed box near the end of Settings) → **Starting Jarvis for you** →
-  **Let Jarvis Desktop start and stop Jarvis**. It is off by default and
-  that is deliberate: with it on, the app starts Jarvis when it opens and
-  stops it when it quits. A Jarvis you started yourself in PowerShell is
+- Leave **Atlas's address on this computer** at `http://127.0.0.1:4719`.
+- **Letting the app start Atlas for you** is under **More options** (the
+  closed box near the end of Settings) → **Starting Atlas for you** →
+  **Let Jarvis Desktop start and stop Atlas**. It is off by default and
+  that is deliberate: with it on, the app starts Atlas when it opens and
+  stops it when it quits. An Atlas you started yourself in PowerShell is
   never taken over and never stopped. Its **Start** button is greyed out
   until this switch is on.
 - If you do turn it on, set **Program** to the full path of the real
@@ -817,18 +817,18 @@ Tray → **Settings and help…** → **Connection**.
   `C:\Users\<you>\AppData\Local\Programs\Python\Python312\python.exe`).
   Set **Arguments** to the full path of `jarvis_hud.py`.
 - **Start Jarvis Desktop when Windows starts** (More options → Startup and
-  logs) starts the app, not Jarvis. Jarvis starts with it only when "Let
-  Jarvis Desktop start and stop Jarvis" is on too.
+  logs) starts the app, not Atlas. Atlas starts with it only when "Let
+  Jarvis Desktop start and stop Atlas" is on too.
 
 **Know the trade:** with that switch on, quitting Jarvis Desktop also stops
-Jarvis, and therefore stops the phone from reaching anything.
+Atlas, and therefore stops the phone from reaching anything.
 
-**What it does if Jarvis crashes.** With that switch on, the desktop app
-checks on the Jarvis it started every 15 seconds or so. If Jarvis has
+**What it does if Atlas crashes.** With that switch on, the desktop app
+checks on the Atlas it started every 15 seconds or so. If Atlas has
 crashed, or has not answered for about three and a half minutes, the app
 restarts it - at most 3 times in 15 minutes. After that it stops trying and
 shows one notification saying so; see "When something goes wrong", below,
-for what to do then. A Jarvis you started yourself in PowerShell is never
+for what to do then. An Atlas you started yourself in PowerShell is never
 watched or restarted.
 
 ### 2.6 Set up Windows Hello (a PIN is enough)
@@ -842,11 +842,11 @@ desktop app's Settings → **Security** shows whether this PC has it.
 
 ---
 
-## Jarvis learns from your conversations, and it is on
+## Atlas learns from your conversations, and it is on
 
 Worth knowing before you use it rather than after.
 
-About 45 seconds after a conversation goes quiet, Jarvis re-reads **what you
+About 45 seconds after a conversation goes quiet, Atlas re-reads **what you
 typed or said** — never its own replies, never anything a tool returned — and asks the
 local model which of it would still be true and useful next month.
 
@@ -856,7 +856,7 @@ is listed under "Saved automatically" in the Memory tab of the Brain window,
 with a Forget button. **Health, money, passwords and other people's private
 details wait for your yes**, one at a time, in the same tab, unless you turn
 on "Also remember sensitive topics automatically" (off by default). Anything
-Jarvis is not sure came from you waits for your yes too. The Memory tab is
+Atlas is not sure came from you waits for your yes too. The Memory tab is
 also where you can reword a fact, stop one being recalled, or copy the lot
 out as JSON.
 
@@ -864,14 +864,14 @@ It never leaves the machine: the extractor talks to Ollama on loopback and
 refuses to run at all if `OLLAMA_URL` points anywhere else.
 
 To turn it off: the switch is in that same Memory tab. To turn it off before
-Jarvis has ever started, set `JARVIS_EXTRACT=0` — that is a floor the in-app
+Atlas has ever started, set `JARVIS_EXTRACT=0` — that is a floor the in-app
 switch cannot lift.
 
 ---
 
 ## Notes: Logseq, Joplin and Obsidian
 
-Jarvis can file a note you type straight into a notes app on this PC:
+Atlas can file a note you type straight into a notes app on this PC:
 `#log` for today's Logseq journal, `#joplin` (or `#jop`) for a new Joplin
 note, `#obs` for today's Obsidian daily note. On the phone it is Home →
 **More** → **Quick note**. No model is involved: what you typed is what gets written,
@@ -879,7 +879,7 @@ and nothing leaves the PC.
 
 **Only the apps that are set up on the PC are shown** — in the quickbar's
 help, on the widget, and on the phone. If you type a prefix for one that is
-not set up, Jarvis says "Obsidian isn't set up on your PC" (or Logseq, or
+not set up, Atlas says "Obsidian isn't set up on your PC" (or Logseq, or
 Joplin) and files nothing. If the desktop or phone cannot ask the PC which
 apps are set up, it shows none, and says why.
 
@@ -888,7 +888,7 @@ What "set up" means for each:
 - **Logseq**: the graph folder exists — `[notes.logseq] graph_directory` in
   `jarvis-framework.toml` (or the `JARVIS_LOGSEQ_GRAPH` environment variable).
 - **Joplin**: Joplin's Web Clipper token (Joplin: Tools → Options → Web
-  Clipper) is in an environment variable Jarvis can read:
+  Clipper) is in an environment variable Atlas can read:
   `JARVIS_JOPLIN_TOKEN`, or else the one named by `[notes.joplin] token_env`
   in `jarvis-framework.toml` (that is `JOPLIN_TOKEN` unless you changed it).
   Filing notes and the notes search both look in the same two places.
@@ -897,20 +897,20 @@ What "set up" means for each:
 
 ### Obsidian
 
-Jarvis reads and writes your vault as a plain folder of files. It needs no
+Atlas reads and writes your vault as a plain folder of files. It needs no
 Obsidian plugin and no API key.
 
 1. **Find your vault folder.** It is the folder that has a hidden
    `.obsidian` folder inside it. In Obsidian: click the vault name at the
    bottom left → **Manage vaults**; the path is shown under each vault's name.
-2. **Tell Jarvis where it is.** Open your `jarvis-framework.toml` (step 1.6
+2. **Tell Atlas where it is.** Open your `jarvis-framework.toml` (step 1.6
    says where it is) in Notepad and add, or fill in:
    ```toml
    [notes.obsidian]
    vault_directory = 'C:\Users\you\Documents\MyVault'
    ```
    Use single quotes, so the backslashes are kept as they are. The folder
-   must already exist; Jarvis never creates a vault.
+   must already exist; Atlas never creates a vault.
 3. **Let `#obs` save straight away.** In the same file, under
    `[autonomy.tiers]`, add:
    ```toml
@@ -919,7 +919,7 @@ Obsidian plugin and no API key.
    This repository's copy already has that line; yours is left alone, so
    `apply-patches.ps1` prints it as a difference instead. Without it, every
    `#obs` note waits for you to approve it first. Put `"ask"` there if that
-   is what you want. (A note Jarvis writes **from chat** after it has read
+   is what you want. (A note Atlas writes **from chat** after it has read
    an email, a web page, a file or other outside text - or after you pasted
    or shared something - always asks first, whatever this line says. That
    is `write_notes_after_outside_text = "ask"`; a file without that line
@@ -928,16 +928,16 @@ Obsidian plugin and no API key.
    **Core plugins** → switch on **Daily notes**. Its options (Settings →
    **Daily notes**) decide where today's note is:
    - **New file location**: the folder. Empty means the top of the vault.
-   - **Date format**: the file name. Leave it as `YYYY-MM-DD`. Jarvis also
+   - **Date format**: the file name. Leave it as `YYYY-MM-DD`. Atlas also
      follows `YYYY/MM/YYYY-MM-DD`-style formats that make a folder per year or
      month, and words in square brackets like `[Journal]`. It will **not**
      guess formats with month or day *names* (`MMMM`, `dddd`) or week numbers:
      it refuses and tells you which part it could not follow.
    - **Template**: when Obsidian makes today's note, it uses your template.
-     When Jarvis makes it (because you filed a note before opening today's
+     When Atlas makes it (because you filed a note before opening today's
      note), the file holds just your note; the template is not applied.
    If the Periodic Notes community plugin is on and handles daily notes,
-   Jarvis refuses rather than guess, because that plugin can name the note
+   Atlas refuses rather than guess, because that plugin can name the note
    instead.
 5. **Restart the backend.** Then open the quickbar: its help should now list
    `#obs`. Type `#obs call the plumber` and press Enter; it should say
@@ -945,7 +945,7 @@ Obsidian plugin and no API key.
    at the **end** of today's note, after a blank line; nothing already in the
    file is changed.
 
-**Searching the vault.** When a vault is set, Jarvis's notes search (the
+**Searching the vault.** When a vault is set, Atlas's notes search (the
 `notes_search` tool, which is off until you add it to `[tools].enabled`,
 step 1.6) reads the vault's `.md` files directly. It skips the `.obsidian`
 and `.trash` folders, and anything linked from outside the vault, and it
@@ -956,7 +956,7 @@ use Joplin for search, the vault wins; set the environment variable
 
 ### Your vault on your phone, with Syncthing
 
-Jarvis does nothing with Syncthing; this is only how to get the same vault
+Atlas does nothing with Syncthing; this is only how to get the same vault
 onto your phone. Syncthing copies a folder between your own devices,
 directly, with no account.
 
@@ -991,7 +991,7 @@ directly, with no account.
 
 Two things worth knowing:
 
-- If you edit today's note on the phone at the same moment Jarvis adds to it
+- If you edit today's note on the phone at the same moment Atlas adds to it
   on the PC, Syncthing keeps both, and names one of them
   `...sync-conflict-....md`. Nothing is lost, but you merge them by hand.
 - Syncthing encrypts everything between your devices. By default, when the
@@ -1024,7 +1024,7 @@ so a home-network address such as `192.168.1.20`, a name ending in
 `.local`, or the PC's `100.x` number does not work from the phone, even
 though it is on your own network. The phone says so as soon as you pair,
 in one sentence, and tells you to type the name instead - the Tailscale or
-NordVPN app shows it. (Jarvis on the PC does not listen on your home Wi-Fi
+NordVPN app shows it. (Atlas on the PC does not listen on your home Wi-Fi
 anyway, only on its Tailscale or Meshnet address; `docs/ARCHITECTURE.md`
 section 2, "Which addresses the phone can use", has the reasons.)
 
@@ -1049,7 +1049,7 @@ section 2, "Which addresses the phone can use", has the reasons.)
 5. Then step 3.2 below: the PC side, which lets the phone in.
 
 Both devices must be signed in and switched on in Tailscale whenever the
-phone talks to Jarvis - at home too.
+phone talks to Atlas - at home too.
 
 ### 3.2 Reaching a supervised backend from the phone
 
@@ -1084,7 +1084,7 @@ That field only takes an address that starts with `100.64` up to `100.127`
 includes the café Wi-Fi — in every spelling, including the short ones such as
 `0` and `0x0` that Windows reads the same way (an older version only caught
 the exact text `0.0.0.0`). It also refuses a home-network address such as
-`192.168.x.x`, because that would open Jarvis to everything on your Wi-Fi,
+`192.168.x.x`, because that would open Atlas to everything on your Wi-Fi,
 and a name such as `mypc.nord`, because it cannot tell what a name points
 at. A value an older version saved that is refused now is not passed to the
 backend at all; Settings says so in red.
@@ -1106,7 +1106,7 @@ administrator** (right-click PowerShell → Run as administrator), lets in the
 backend's port from private-mesh addresses only and nothing else:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Jarvis backend (private mesh only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4719 -RemoteAddress 100.64.0.0/10 -Profile Any
+New-NetFirewallRule -DisplayName "Atlas backend (private mesh only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4719 -RemoteAddress 100.64.0.0/10 -Profile Any
 ```
 
 `100.64.0.0/10` is the private address range Tailscale uses for devices on
@@ -1178,7 +1178,7 @@ Manager, as above). Only do it if you want to choose the token yourself -
 and then type that same token into the desktop app (**Settings →
 Connection**) and into the phone, or neither can connect. To get a new token (which is also how
 you unpair a device you no longer have), run
-`py -3 jarvis_token_store.py forget` in the backend folder and start Jarvis
+`py -3 jarvis_token_store.py forget` in the backend folder and start Atlas
 again; every device then has to pair again.
 
 **`forget` does not unpair anything while another token is in use.** It
@@ -1186,7 +1186,7 @@ only deletes the token kept in Credential Manager. Two other tokens win over
 that one, and `forget` cannot touch either:
 
 - **A token typed into the desktop app's Settings.** When the desktop app
-  starts Jarvis, it hands that token over, and Jarvis uses it. Clear it
+  starts Atlas, it hands that token over, and Atlas uses it. Clear it
   first: desktop app, **Settings → Connection → Clear token**. Then run
   `forget`.
 - **`HUD_TOKEN` set in your environment.** Remove it first with this one
@@ -1197,7 +1197,7 @@ that one, and `forget` cannot touch either:
 `forget` reminds you of both when it runs (the `HUD_TOKEN` one only when
 it is set in the window you run it in).
 
-If the banner says `NOT SAVED`, Credential Manager refused the token: Jarvis
+If the banner says `NOT SAVED`, Credential Manager refused the token: Atlas
 uses it for that run only and writes nothing to disk, so the phone would need
 pairing again after every restart. The lines under it give the Windows error.
 Setting `HUD_TOKEN` yourself avoids it (with the same catch as above: type it
@@ -1228,7 +1228,7 @@ into both apps too).
    Google Play), installing an app from a developer Google has not verified
    **by tapping the file** will need a one-time "advanced" flow with a
    24-hour wait. **Installing with `adb` from the PC (the second way above)
-   stays allowed.** Jarvis is not verified - it is sideloaded, never on Play
+   stays allowed.** Atlas is not verified - it is sideloaded, never on Play
    (rule 5) - so on such a phone use `adb`, or do the 24-hour flow once. This
    comes from a search summary of Google's announcement (developer.android.com,
    "developer verification", and press coverage), not from trying it on a
@@ -1268,11 +1268,11 @@ into both apps too).
 #### Before you pair: the private network comes first
 
 This is not a GrapheneOS step — it is true of every phone — but it is worth doing in this order,
-because getting it wrong does not look like a network problem. **Jarvis has no transport of its
+because getting it wrong does not look like a network problem. **Atlas has no transport of its
 own:** the phone reaches the PC only over Tailscale or NordVPN Meshnet (sections 3.1 and 3.2). So
 install the app, then **install and sign in to Tailscale or Meshnet and only then pair**. With no
 mesh running, the app does not say "the network is off" — it says **"Your PC isn't answering."**,
-which reads as a Jarvis fault and sends you looking at the PC.
+which reads as an Atlas fault and sends you looking at the PC.
 
 #### On GrapheneOS, three extra taps first
 
@@ -1292,11 +1292,11 @@ differently, and all three are easy to misread as "the app is broken".
    the Play Store (so: every `adb install`) cannot be given **Notification
    access** until the owner allows it by hand. The reading-notifications
    feature is off by default and will not switch on until this is done:
-   - Settings → Apps → **Jarvis** → the **three-dot menu** (top right) →
+   - Settings → Apps → **Atlas** → the **three-dot menu** (top right) →
      **Allow restricted settings**;
    - then Settings → Apps → Special app access → **Notification access** →
-     enable **Jarvis**;
-   - then turn the feature on inside Jarvis's own settings.
+     enable **Atlas**;
+   - then turn the feature on inside Atlas's own settings.
 
    Nothing else in the app needs this step.
 
@@ -1325,12 +1325,12 @@ The phone says one of these (the desktop app uses the same words):
   or switched off (step 1.10), or Tailscale or Meshnet may be off at one end.
   Windows Firewall blocking the port looks the same (step 3.2, the firewall
   line).
-- *"Jarvis isn't running on your PC."* The PC answered, but nothing was
-  listening for the phone. Either Jarvis is not started - start it (step
-  1.8, or the desktop app's Settings → More options → Starting Jarvis for
+- *"Atlas isn't running on your PC."* The PC answered, but nothing was
+  listening for the phone. Either Atlas is not started - start it (step
+  1.8, or the desktop app's Settings → More options → Starting Atlas for
   you → Start) - or **it is running but listens on this PC only**
   (`127.0.0.1`, no bind address), which looks exactly the same from the
-  phone. If Jarvis is running on the PC, check the bind next (step 3.2).
+  phone. If Atlas is running on the PC, check the bind next (step 3.2).
 - *"This device can't find your PC by its name."* The name is wrong, or
   Tailscale or Meshnet is off on the phone.
 - *"Tailscale (or Meshnet) is off on this phone"*, under the link on Home
@@ -1339,9 +1339,9 @@ The phone says one of these (the desktop app uses the same words):
   phone reconnects by itself as soon as the network changes.
 
 On the PC, `selftest.py --preflight` (step 1.11) checks the PC's half in
-one go - the phone address, Tailscale or Meshnet on the PC, Jarvis
+one go - the phone address, Tailscale or Meshnet on the PC, Atlas
 listening for the phone, and the firewall rule - under "Can your phone
-reach Jarvis?".
+reach Atlas?".
 - *"Your PC didn't accept this app's pairing key."* The key is wrong - or the
   **server has no key at all**: when its banner says `token NONE`, the
   server accepts only callers on the PC itself, so the phone is refused as
@@ -1360,7 +1360,7 @@ Settings → **Backups** writes one locked file - your memory, chat history,
 settings and notes, encrypted - into a folder you pick (a NordLocker,
 OneDrive or other synced folder is fine: the file stays locked either way).
 Choosing the folder asks once with an approval card; after that, **Back up
-now** needs no card. Jarvis keeps the newest 5 backups there and deletes
+now** needs no card. Atlas keeps the newest 5 backups there and deletes
 older ones. It does not back up on a timer: a backup is made only when you
 press the button.
 
@@ -1369,7 +1369,7 @@ Three things to know before you rely on it:
 - **Every backup gets its own recovery code**, shown once, right after it
   is made. Write it down with the date of that backup. A code opens only
   the backup it was made with.
-- **A lost code means a useless backup.** Jarvis never keeps a copy of the
+- **A lost code means a useless backup.** Atlas never keeps a copy of the
   code and has no way round it.
 - Keys and passwords (the pairing token, web search keys, the email
   password, the calendar link, the Home Assistant token) are **not** in a
@@ -1377,7 +1377,7 @@ Three things to know before you rely on it:
   words" cannot reach into a backup made before the erase: those words stay
   in it until it is one of the older ones deleted.
 
-Restoring is a card plus Windows Hello, on the PC only. Jarvis backs up
+Restoring is a card plus Windows Hello, on the PC only. Atlas backs up
 what it has now first, with a fresh code of its own (shown once, like the
 others), so a restore can be undone.
 
@@ -1386,11 +1386,11 @@ others), so a restore can be undone.
 ## Updating everything
 
 When this repository changes (the apps say "run apply-patches.ps1" when
-your PC's Jarvis is too old for something), update all three parts.
+your PC's Atlas is too old for something), update all three parts.
 
 **Or update both halves in one command.** From the folder you downloaded this
-into. It stops Jarvis, patches the backend, updates the desktop app, starts
-Jarvis again and runs the live check:
+into. It stops Atlas, patches the backend, updates the desktop app, starts
+Atlas again and runs the live check:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\update-jarvis.ps1
@@ -1404,14 +1404,14 @@ release page once, a few hundred bytes, so the plan can say which route it would
 take). It is steps 1, 2 and 4 below, in the one order that works - do those by
 hand instead when it stops and says why. The phone is still step 3.
 
-**You do not have to close Jarvis first.** The command waits up to 90 seconds for
+**You do not have to close Atlas first.** The command waits up to 90 seconds for
 you to close it (it says what to click), or closes it for you if you add `-Force`
-- which cuts off whatever Jarvis was doing at that moment. It starts Jarvis
+- which cuts off whatever Atlas was doing at that moment. It starts Atlas
 again when it is done, and it leaves your phone paired and your Settings switches
 as you set them.
 
-1. **The backend.** Stop Jarvis (close its PowerShell window, or quit the
-   desktop app if it starts Jarvis for you). Then one line in PowerShell -
+1. **The backend.** Stop Atlas (close its PowerShell window, or quit the
+   desktop app if it starts Atlas for you). Then one line in PowerShell -
    it gets the newest copy of this repository and runs the patch script
    again, which keeps your settings file and backs up everything it
    replaces; its log lands in `_jarvis-logs` inside your backend folder:
@@ -1420,7 +1420,7 @@ as you set them.
    cd "$env:USERPROFILE\Epic-Jarvis"; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
    ```
 
-   Then start Jarvis again (step 1.9).
+   Then start Atlas again (step 1.9).
 2. **The desktop app.** It is the app's own button: **Settings → Updates →
    Check now**, then **Install**. `scripts\update-jarvis.ps1` (above) does the
    same job from one command line, and checks the installer's signature before
@@ -1431,18 +1431,18 @@ as you set them.
 4. **Check** with the live check (step 1.11).
 
 **Not the same thing:** Settings → **Check for tool updates** looks up
-whether the Python packages and other building blocks Jarvis is made from
+whether the Python packages and other building blocks Atlas is made from
 have newer versions out, and shows a command for each. It never installs
 anything, and the first press asks once with an approval card (it reaches
-the internet). You do not need it to update Jarvis: the steps above are the
-update. A command it shows is a version nobody has tested with Jarvis yet,
+the internet). You do not need it to update Atlas: the steps above are the
+update. A command it shows is a version nobody has tested with Atlas yet,
 so leave those alone unless you know why you want one.
 
 ---
 
 ## The update signing key (whoever publishes the installer)
 
-**You do not need this section to install Jarvis.** The key exists, the
+**You do not need this section to install Atlas.** The key exists, the
 installer is published, and step 2.1 installs it. This section is for the
 person who has to make a key, or replace one that was lost - and for anyone
 who wants to know why a downloaded installer can be trusted.
@@ -1645,7 +1645,7 @@ is a rule, not an unfinished setting.
 ## If you lose your phone
 
 The phone holds the pairing key, so whoever has it unlocked can use
-Jarvis. On the PC, in this order:
+Atlas. On the PC, in this order:
 
 1. **Take the phone off your private network**: Tailscale's admin page,
    **Machines** → the phone → **Remove** (or remove it from your Meshnet
@@ -1653,7 +1653,7 @@ Jarvis. On the PC, in this order:
 2. **Make a new pairing key**, so the old one stops working: follow
    "To get a new token" in step 3.2 (`py -3 jarvis_token_store.py forget`
    in the backend folder, after clearing a token typed into the desktop
-   app and any `HUD_TOKEN`), then start Jarvis again.
+   app and any `HUD_TOKEN`), then start Atlas again.
 3. **Pair your other devices again** with the new key (step 3.3).
 
 ---
@@ -1662,19 +1662,19 @@ Jarvis. On the PC, in this order:
 
 The uninstaller leaves your settings behind, including **the pairing token
 and your keys**, in Windows Credential Manager (Control Panel → Credential
-Manager → Windows Credentials). Jarvis may have made up to eleven entries
+Manager → Windows Credentials). Atlas may have made up to eleven entries
 there; remove each one that is listed (select it, then **Remove**):
 
 | entry | what it is |
 |---|---|
-| `Jarvis Backend/pairing token` | the pairing key Jarvis made |
+| `Jarvis Backend/pairing token` | the pairing key Atlas made |
 | `Jarvis Desktop/pairing token` | a pairing key you typed into the desktop app's Settings |
 | `Jarvis Backend/chat history key` | the key your kept chats are encrypted with. **Remove it only if you are also deleting your chats** (the `.openjarvis` folder below): without it they can never be read again |
 | `Jarvis Backend/study decks key` | the key your review decks (`study.db`) are sealed with. **Remove it only if you are also deleting the decks**: without it they can never be read again. It is kept in your locked backup too |
 | `Jarvis Backend/Exa key` | your Exa web search key, if you added one |
 | `Jarvis Backend/Tavily key` | your Tavily web search key, if you added one |
 | `Jarvis Backend/Brave Search key` | your Brave Search key, if you added one |
-| `Jarvis Big Model/api key` | the key between Jarvis and the big model's engine, if you switched the big model on |
+| `Jarvis Big Model/api key` | the key between Atlas and the big model's engine, if you switched the big model on |
 | `Jarvis Backend/IMAP username` | your email account's username, if you entered it in Settings, "Accounts" rather than as an environment variable |
 | `Jarvis Backend/IMAP password` | your email account's password, the same way |
 | `Jarvis Backend/Calendar iCal link` | your Google Calendar private link ("Secret address in iCal format"), the same way |
@@ -1709,11 +1709,11 @@ Two files:
 
 - `jarvis-desktop.log` — the app itself: what it started, what failed.
 - `backend.log` — everything the Python backend printed, including the reason
-  it refused to start. **It exists only when the desktop app starts Jarvis
-  for you** (step 2.5); a Jarvis you start in PowerShell prints to that
+  it refused to start. **It exists only when the desktop app starts Atlas
+  for you** (step 2.5); an Atlas you start in PowerShell prints to that
   window instead.
 
-Both roll over at 4 MB, keeping one previous copy as `.1`. Jarvis takes
+Both roll over at 4 MB, keeping one previous copy as `.1`. Atlas takes
 passwords, keys and the pairing key out of what it writes to `backend.log`
 (`log-scrub.patch`), but a list of patterns never catches everything, and
 `jarvis-desktop.log` has no such pass - so read either before you share it.
@@ -1722,26 +1722,26 @@ The patch script keeps its own log of each run in `_jarvis-logs` inside your
 backend folder (step 1.5).
 
 **"...so Jarvis Desktop stopped restarting it."** When the desktop app
-starts Jarvis for you, it restarts a Jarvis that crashes or stops answering,
+starts Atlas for you, it restarts an Atlas that crashes or stops answering,
 at most 3 times in 15 minutes (step 2.5). A fourth time, it gives up and
 shows that notification, because restarting again would only repeat the
 same crash. What to do, in order:
 
 1. Open `backend.log` (the log folder, above) and read its last lines: the
-   reason Jarvis stopped is usually the last thing it printed. **Settings →
+   reason Atlas stopped is usually the last thing it printed. **Settings →
    More options → Hang and crash notes** lists when each crash or hang
    happened.
 2. Fix what it names, if you can (a missing file usually means running
    `apply-patches.ps1` again, step 1.5).
-3. Start Jarvis again from the tray icon. If its menu shows **Stop the
+3. Start Atlas again from the tray icon. If its menu shows **Stop the
    backend (pid ...)**, press that first - after a crash the app still holds
-   on to the Jarvis that stopped - and then press **Start the backend**. (The
-   same in Settings → More options → Starting Jarvis for you: **Stop**, then
-   **Start**. Its status line may still say Jarvis "has been running" until
+   on to the Atlas that stopped - and then press **Start the backend**. (The
+   same in Settings → More options → Starting Atlas for you: **Stop**, then
+   **Start**. Its status line may still say Atlas "has been running" until
    you do.)
 
 Until you quit and reopen Jarvis Desktop, the app does not restart a crashed
-Jarvis on its own again, even after you start it by hand - so if it crashes
+Atlas on its own again, even after you start it by hand - so if it crashes
 once more, start it by hand again (or quit and reopen the app). If you
 cannot tell why it crashes, send the last lines of `backend.log` (read them
 first, as above).
@@ -1752,7 +1752,7 @@ up for internet traffic. Windows keeps two separate proxy settings, and a
 third can come from environment variables:
 
 - **Settings → Network & internet → Proxy.** The one browsers and most apps
-  use. For Jarvis you want "Automatically detect settings" and nothing under
+  use. For Atlas you want "Automatically detect settings" and nothing under
   "Manual proxy setup", or, if a proxy is needed there, the box
   "Don't use the proxy server for local (intranet) addresses" ticked.
 - **The WinHTTP proxy**, used by some programs and services, and the
@@ -1764,11 +1764,11 @@ netsh winhttp show proxy; Get-ChildItem Env: | Where-Object { $_.Name -like '*pr
 ```
 
 `Direct access (no proxy server).` and no rows under it mean there is no
-proxy there. Jarvis's calls to programs on this PC (the backend, Ollama) are
+proxy there. Atlas's calls to programs on this PC (the backend, Ollama) are
 being changed to never use a proxy at all; until that is done, a proxy set in
 any of these places can get between them.
 
-**"Jarvis got slow."** Open the Brain → Model → Models. If the model has fallen off
+**"Atlas got slow."** Open the Brain → Model → Models. If the model has fallen off
 the graphics card onto the CPU, there is now a yellow line at the top of that
 list saying so, with the percentage. Nothing used to say it — Ollama reports
 the model as loaded and healthy either way.
@@ -1781,8 +1781,8 @@ Things you will hit that are already on the list, so you know they are known
 rather than your fault.
 
 - ~~No autostart.~~ Fixed. Settings → More options → Startup and logs →
-  **Start Jarvis Desktop when Windows starts**. It starts the app; Jarvis
-  itself starts with it only when "Let Jarvis Desktop start and stop Jarvis"
+  **Start Jarvis Desktop when Windows starts**. It starts the app; Atlas
+  itself starts with it only when "Let Jarvis Desktop start and stop Atlas"
   is on too. It still loses the `Alt+Space` race, though: every startup
   program asks for its shortcuts at once and whoever asks first wins, so being
   present after a reboot is not the same as owning the key.
@@ -1800,8 +1800,8 @@ rather than your fault.
   a repository and never will; the steps to replace one are in "The update
   signing key" above.
 - ~~There is no download link for the backend, and there will not be one.~~
-  **Fixed 2026-10-06.** Until then the Python program Jarvis is made of existed
-  on the author's PC only, so a second person could not install Jarvis at all.
+  **Fixed 2026-10-06.** Until then the Python program Atlas is made of existed
+  on the author's PC only, so a second person could not install Atlas at all.
   It is now published in this repository as [`jarvis-backend\`](../jarvis-backend/README.md),
   as plain source - step 1.3, and `scripts\setup-jarvis.ps1` copies it into
   place for you. Nothing about the five rules changes: the published copy is
@@ -1826,13 +1826,13 @@ rather than your fault.
     Credential Manager for either token, just as it could read the old
     file. What changes is that neither sits on disk as readable text - in a
     backup, a copied or synced folder, or a file search.
-- **Do not run the OpenJarvis copy you downloaded.** It writes into the same `%USERPROFILE%\.openjarvis\` folder as Jarvis, including a `documents` table in `memory.db`; with `documents-owned.patch` applied Jarvis ignores that table, but nothing stops OpenJarvis changing the folder.
+- **Do not run the OpenJarvis copy you downloaded.** It writes into the same `%USERPROFILE%\.openjarvis\` folder as Atlas, including a `documents` table in `memory.db`; with `documents-owned.patch` applied Atlas ignores that table, but nothing stops OpenJarvis changing the folder.
 
 ---
 
 ## Appendix A: building the desktop app from source
 
-**You do not need this to install Jarvis.** Section 2.1 installs the signed
+**You do not need this to install Atlas.** Section 2.1 installs the signed
 download in a few clicks. This is for changing the app itself, or for a PC
 that must not run a downloaded installer (`scripts\setup-jarvis.ps1
 -FromSource` does the same thing for you, and `scripts\update-jarvis.ps1

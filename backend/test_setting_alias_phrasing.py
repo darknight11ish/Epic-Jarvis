@@ -93,7 +93,7 @@ def ask(text):
 #: The five names the ruling names, the intent/kind each must reach, and the
 #: Settings card the answer must point at.
 RULED = (
-    ("the personality", "choice", "personality", "how jarvis talks"),
+    ("the personality", "choice", "personality", "how atlas talks"),
     ("the voice speed", "choice", "voice_speed", "voice"),
     ("the focus preset", "choice", "focus_preset", "focus presets"),
     ("the hud layout", "area", "hud-window", "the big hud window"),
@@ -182,7 +182,7 @@ def t_an_unknown_x_still_falls_to_the_model():
         check(f'"{phrase}" still falls through to the model', got is None, got)
     # And an explicitly-unknown FEATURE keeps its honest sentence, rather than
     # being given a setting's facts.
-    got, _ = ask("jarvis how do i change the turbo feature?")
+    got, _ = ask("atlas how do i change the turbo feature?")
     check("an unknown feature keeps the honest feature_unknown answer",
           got is not None and got.intent == "feature_unknown", got)
 

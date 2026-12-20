@@ -549,7 +549,7 @@
       "focus": "clinical reading and patient-advocate questions",
       "what": "For reading clinical material carefully and in calm plain words: lab panels, letters, medication lists and health questions. It is a purpose-trained medical model on all three cards at once. It is not a doctor, gives no diagnosis and replaces no clinician.",
       "cost": "HEAVY MODE: it needs all three cards at once (17.31 GiB loaded entirely in video memory, 0 B spilled) and pauses the everyday 9B model while it runs. It is slow: a 46.8 s cold load, and the 2026-11-17 re-measurement read 11.4-11.7 tokens a second (the low end, 11.4, is the row's figure); the older 2026-11-09 coding-prompt run read 9.27 (11.1 on the measured ~150-word explanation, 7.89 on the four-token answer). Measured on this PC (model-bench run 20261109-105956, the medgemma window row).",
-      "worse": "It has NO tool calling - `ollama show` reports no `tools` capability, so it cannot use Jarvis's tools, browser or files. It reports vision (pictures), but its picture quality is not measured here. It is not a doctor: no diagnosis, no prescription and no replacement for your own clinician, and a model trained on clinical text can still be wrong about your case.",
+      "worse": "It has NO tool calling - `ollama show` reports no `tools` capability, so it cannot use Atlas's tools, browser or files. It reports vision (pictures), but its picture quality is not measured here. It is not a doctor: no diagnosis, no prescription and no replacement for your own clinician, and a model trained on clinical text can still be wrong about your case.",
       "model": "medgemma:27b",
       "lane": {
         "key": "pooled",

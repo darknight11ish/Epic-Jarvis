@@ -6,7 +6,7 @@ Chat recall asks the memory store for CURRENT facts only
 (memory-prefix.patch: `store().search(query, k=MEMORY_K)`). That is right
 for "where do I live?" and wrong for "where did I live before?": the old
 address is still in the store - facts are retired, never deleted - but a
-retired fact was never brought back into a chat. So Jarvis answered a
+retired fact was never brought back into a chat. So Atlas answered a
 question about the past with only the present.
 
 recall() below is what the chat turn calls now (past-recall.patch). For an
@@ -17,7 +17,7 @@ ALSO brings back up to PAST_K retired facts that match, each one with
 history for the present. When the question names a time ("in February"),
 a CURRENT fact that only became true after it is labelled too - "(true
 since <date>)", or "(known since <date>)" when the date is only the day
-Jarvis was told - so it is not handed over as the answer for then (the
+Atlas was told - so it is not handed over as the answer for then (the
 memory review of 2026-09-27, B1). A fact the owner FORGOT never comes
 back here at all: both apps promise it will not be used again (B15).
 
@@ -127,7 +127,7 @@ _PAST = [re.compile(p) for p in (
 #: "What did JARVIS know then" rather than "what was true then".
 _BELIEF = [re.compile(p) for p in (
     r"\bwhat did (?:i|you) (?:believe|think|say|tell|know)\b",
-    r"\bwhat did jarvis (?:believe|think|know)\b",
+    r"\bwhat did atlas (?:believe|think|know)\b",
     r"\bwhat (?:was i|were you) (?:told|thinking)\b",
     r"\bwhat had i (?:said|told)\b",
 )]
@@ -260,7 +260,7 @@ def is_past_question(text: str, now: Optional[float] = None) -> bool:
 
 
 def is_belief_question(text: str) -> bool:
-    """"What did I tell you / what did you think": about what Jarvis KNEW,
+    """"What did I tell you / what did you think": about what Atlas KNEW,
     not about what was true."""
     t = _norm(text)
     return any(rx.search(t) for rx in _BELIEF)
@@ -277,7 +277,7 @@ def _day(ts) -> str:
 
 def label(fact: dict) -> str:
     """A retired fact's words, with when it stopped being true on the end.
-    valid_to is that date (retire() sets it; retired_at is only when Jarvis
+    valid_to is that date (retire() sets it; retired_at is only when Atlas
     was told)."""
     text = str(fact.get("text", ""))
     day = _day(fact.get("valid_to") or fact.get("retired_at"))
@@ -309,7 +309,7 @@ def label_since(fact: dict) -> str:
     question about a time before that (the memory review, B1). "(true
     since <date>)" when the owner's own words gave the date (jarvis_memory
     true_from, meta "true_from": "said"); otherwise the date is only when
-    Jarvis was told, which says nothing about whether it was true before,
+    Atlas was told, which says nothing about whether it was true before,
     so "(known since <date>)"."""
     text = str(fact.get("text", ""))
     day = _day(fact.get("valid_from") or fact.get("created"))
@@ -386,7 +386,7 @@ def past_hits(store, query: str, *, k: int = PAST_K, now: Optional[float] = None
     now = time.time() if now is None else float(now)
     window = when(query, now)
     if window is not None and is_belief_question(query):
-        # What Jarvis believed at the END of that window - the latest moment
+        # What Atlas believed at the END of that window - the latest moment
         # the question covers, and never later than now.
         cands = _search(store, query, k=_WIDE, known_at=min(window[1], now) - 0.001)
     else:

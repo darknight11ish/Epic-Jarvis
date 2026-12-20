@@ -12,7 +12,7 @@ owner; a spare Google account, signed in once by hand. REVERSED 2026-09-29:
 the old "driven openly - nothing that hides the automation or dodges Google's
 bot checks" rule is gone (the headless browser runs with stealth on and the visible browser is a plain real browser; the ban risk is
 accepted). Still tested here: no proxy, no captcha solving, no spoofing code
-of Jarvis's own in the visible real browser.
+of Atlas's own in the visible real browser.
 
 The fake page mimics Gemini's shape: a message box (a contenteditable
 role="textbox"), a "Send message" button, a <model-response> that grows word
@@ -28,7 +28,7 @@ What it proves:
     sends half a message), and the reply comes back complete - not while
     it is still growing, and not while "Stop response" still shows; open()
     waits for a message box the page builds only after loading;
-  - only the NEWEST reply to Jarvis's own message is read - never an older
+  - only the NEWEST reply to Atlas's own message is read - never an older
     one, never the sidebar;
   - every "needs the owner" page: status says so with the right reason,
     send() refuses, and nothing on the page is clicked;
@@ -157,9 +157,9 @@ def _code_only(src: str) -> str:
 # stealth on and the visible browser is a plain real browser; the ban risk is accepted). This list is NOT that old rule
 # any more. It holds what is still true for THIS code (the chatbot driver's
 # visible, real browser):
-#   * never a proxy and never captcha solving (Jarvis hands a captcha to the
+#   * never a proxy and never captcha solving (Atlas hands a captcha to the
 #     owner - PC or phone "Solve it here");
-#   * a real browser that Jarvis writes no fingerprint-spoofing of its own
+#   * a real browser that Atlas writes no fingerprint-spoofing of its own
 #     for (the headless engine's stealth lives in jarvis_browser_engine*.py,
 #     not in the chatbot driver, which stays visible so the owner can take
 #     over at a captcha or sign-in).
@@ -176,7 +176,7 @@ FORBIDDEN = (
     "__proto__", "navigator.",
     # STILL TRUE: no proxy, no rotating addresses, no getting past a limit
     "proxy", "rotate_", "socks5", "bypass",
-    # STILL TRUE: Jarvis never solves a captcha
+    # STILL TRUE: Atlas never solves a captcha
     "2captcha", "twocaptcha", "anticaptcha", "anti-captcha", "capsolver", "capmonster",
     "deathbycaptcha", "solve_", "solve(", "solver", "recaptcha_token", "g-recaptcha-response",
 )
@@ -191,9 +191,9 @@ def t_still_true_no_proxy_no_captcha_solving_code():
     code = " ".join(_code_only(s) for s in SOURCES).lower()
     check("the module has no proxy code (still true after the 2026-09-29 reversal)",
           not [w for w in PROXY_WORDS if w in code], [w for w in PROXY_WORDS if w in code])
-    check("the module has no captcha-solving code (Jarvis never solves a captcha)",
+    check("the module has no captcha-solving code (Atlas never solves a captcha)",
           not [w for w in CAPTCHA_WORDS if w in code], [w for w in CAPTCHA_WORDS if w in code])
-    check("the visible real browser gets no fingerprint-spoofing of Jarvis's own (the "
+    check("the visible real browser gets no fingerprint-spoofing of Atlas's own (the "
           "headless engine's stealth lives in jarvis_browser_engine*.py, not here)",
           not [w for w in SPOOF_WORDS if w in code], [w for w in SPOOF_WORDS if w in code])
     check("... and its docstring records the reversal and what still holds (the check "
@@ -252,7 +252,7 @@ def t_registry_and_ready():
           "never hides that it is a program" not in info.card_note
           and "never changes how the browser looks" not in info.card_note
           and "captcha" in info.card_note and "spare account could be closed" in info.card_note)
-    check("the profile is its own folder under the Jarvis settings folder",
+    check("the profile is its own folder under the Atlas settings folder",
           G.profile_dir() == _TMP / "chatbot" / "gemini-profile")
     saved = sys.modules.get("playwright.sync_api", "absent")
     sys.modules["playwright.sync_api"] = None  # an import of it now fails
@@ -308,7 +308,7 @@ def t_shipped_and_listed():
     check("chatbot.patch gives the gate a _RISK line: outbound, cannot be undone",
           '+    "chatbot_session": ("no", "outbound",' in patch)
     import jarvis_reach as R
-    check("'What Jarvis can reach' has a row for it", "chatbot" in dict(R.KINDS))
+    check("'What Atlas can reach' has a row for it", "chatbot" in dict(R.KINDS))
     api = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("JARVIS-API.md section 87 names the adapter and the self-check",
           "jarvis_chatbot_gemini.py" in api and G.CHECK_LINE in api)
@@ -754,7 +754,7 @@ def t_through_the_driver():
           code == 202 and len(CARDS) == 1 and STATE["sent"] == ["What is 2 plus 2?"],
           (code, len(CARDS), STATE["sent"]))
     who = [(t["who"], t.get("outside_text")) for t in s.transcript]
-    check("the transcript holds Jarvis's message and Gemini's reply, marked outside text",
+    check("the transcript holds Atlas's message and Gemini's reply, marked outside text",
           who == [("jarvis", False), ("chatbot", True)]
           and s.transcript[1]["text"] == "2 plus 2 is 4.", s.transcript)
     check("it ended at its one-message limit and closed the window",

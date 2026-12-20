@@ -10,15 +10,15 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /**
- * "Folders Jarvis may look in" (the owner's decisions of 2026-09-26: asking
+ * "Folders Atlas may look in" (the owner's decisions of 2026-09-26: asking
  * about PDFs and Word files, and bringing in a Notion export; docs/JARVIS-API.md
  * section 35; backend `jarvis_documents.py`, `documents.patch`).
  *
- * ONE list of folders on the PC that Jarvis may find, search and read files
+ * ONE list of folders on the PC that Atlas may find, search and read files
  * in, empty by default. On the phone:
  *  - the list, in the PC's own words (`GET /api/folders`);
  *  - Remove on each folder - at once, never held on a stale link: it only
- *    lets Jarvis see less (`POST /api/folders/remove`);
+ *    lets Atlas see less (`POST /api/folders/remove`);
  *  - NO Add: adding a folder is the PC's alone (the PC refuses it from any
  *    other device), so the phone shows the PC's line saying where
  *    (ARCHITECTURE section 8, "One-sided on purpose").
@@ -28,7 +28,7 @@ import kotlinx.serialization.json.put
  *    folder list and never creates a grant; the second starts the PC's own
  *    Notion-import card. The PC's older path-taking import routes stay
  *    PC-only.
- * Asking Jarvis about the files works from the phone like any question: the
+ * Asking Atlas about the files works from the phone like any question: the
  * PC reads them, with the model on the PC.
  *
  * Pure Kotlin, no Android types, so `FoldersTest` runs it on a plain JVM
@@ -39,8 +39,8 @@ object Folders {
     const val REMOVE_PATH = "/api/folders/remove"
 
     // The desktop's words (folders.js), and the PC's.
-    const val TITLE = "Folders Jarvis may look in"
-    const val MISSING = "Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC."
+    const val TITLE = "Folders Atlas may look in"
+    const val MISSING = "Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC."
     const val REMOVE = "Remove"
     const val NOT_HERE = "Not found on this PC any more."
 

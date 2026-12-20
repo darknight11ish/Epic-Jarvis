@@ -1,6 +1,6 @@
 /**
  * "Animal options" - every animal option in one place, shared with the
- * phone where it should be, and Jarvis changing them when asked (the owner's
+ * phone where it should be, and Atlas changing them when asked (the owner's
  * decisions of 2026-09-28).
  *
  * The first part needs no browser (CI runs it with the backend job):
@@ -18,7 +18,7 @@
  *  - holds the sun, moon and weather and the per-computer sharpness and
  *    frame rate, each labelled with where it is kept, and a way to the
  *    animal's voice;
- * and the Jarvis bar applies "make the animal sharper" (X-Jarvis-Route
+ * and the Atlas bar applies "make the animal sharper" (X-Jarvis-Route
  * `face_tuning`) to this computer only, which Settings then shows.
  */
 import assert from "node:assert/strict";
@@ -169,7 +169,7 @@ if (!K) {
     await page.close();
   });
 
-  await check("'Go to the face's voice' lands on Jarvis's voice", async () => {
+  await check("'Go to the face's voice' lands on Atlas's voice", async () => {
     const page = await K.open(browser, base, "settings.html", {}, { width: 820, height: 900 });
     await page.click("#animal-voice-go");
     await page.waitForTimeout(300);
@@ -178,10 +178,10 @@ if (!K) {
       return a && (a.id === "voices" || a.id === "cv-face-switch" || (a.closest && !!a.closest("#voices")));
     });
     await page.close();
-    assert.ok(where, "focus did not land in Jarvis's voice");
+    assert.ok(where, "focus did not land in Atlas's voice");
   });
 
-  await check("'make the animal sharper' in the Jarvis bar changes this computer only, and Settings shows it", async () => {
+  await check("'make the animal sharper' in the Atlas bar changes this computer only, and Settings shows it", async () => {
     const route = (r) => "\u001fjarvis-route:" + JSON.stringify(r);
     const page = await K.open(browser, base, "index.html", {
       chatReplies: [[route({ lane: "no AI model", where: "local", quick: "animal_device", face_tuning: "sharper" }),

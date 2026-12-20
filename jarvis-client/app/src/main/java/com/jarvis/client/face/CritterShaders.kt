@@ -838,7 +838,7 @@ float4 critter(float2 p) {
     // size it freed went to the march, which shows far more.)
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
-    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // The orb is a real light: whatever colour Atlas is showing lands on
     // the animal's paws, chest and chin.
     float3 ol = uOrb.xyz - pos;
     float od = length(ol);
@@ -1699,7 +1699,7 @@ float4 critter(float2 p) {
     // size it freed went to the march, which shows far more.)
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
-    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // The orb is a real light: whatever colour Atlas is showing lands on
     // the animal's paws, chest and chin.
     float3 ol = uOrb.xyz - pos;
     float od = length(ol);
@@ -2608,7 +2608,7 @@ float4 critter(float2 p) {
     // size it freed went to the march, which shows far more.)
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
-    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // The orb is a real light: whatever colour Atlas is showing lands on
     // the animal's paws, chest and chin.
     float3 ol = uOrb.xyz - pos;
     float od = length(ol);
@@ -3537,7 +3537,7 @@ float4 critter(float2 p) {
     // size it freed went to the march, which shows far more.)
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
-    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // The orb is a real light: whatever colour Atlas is showing lands on
     // the animal's paws, chest and chin.
     float3 ol = uOrb.xyz - pos;
     float od = length(ol);
@@ -3871,7 +3871,7 @@ float3 aces(float3 x) {
 // NO MOUTH AND NO ORB. The eyes are its face: they carry the state's colour
 // (uHot, the colour every other face's orb glows in) and the expression -
 // happy arcs, wide round eyes, narrowed eyes, a concerned slant, lids half
-// down, a sleeping line - and while Jarvis speaks they pulse with the real
+// down, a sleeping line - and while Atlas speaks they pulse with the real
 // voice (uEyes2.w) instead of a mouth moving. The common part's orb (uOrb)
 // is kept only as a LIGHT: it sits just behind the visor's glass (so it
 // throws no glint on it), as small as a point (so it throws no halo), and
@@ -4390,7 +4390,7 @@ float4 critter(float2 p) {
     // size it freed went to the march, which shows far more.)
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
-    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // The orb is a real light: whatever colour Atlas is showing lands on
     // the animal's paws, chest and chin.
     float3 ol = uOrb.xyz - pos;
     float od = length(ol);

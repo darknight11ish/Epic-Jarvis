@@ -11,7 +11,7 @@ if everything was new. He chose BOTH:
   * full daily rollover, the DEFAULT: today's list is every open item written
     today or earlier, and each older one says how old it is;
   * day by day: each item stays on the day it was written;
-  * switchable from either app's Settings, and by asking Jarvis in chat.
+  * switchable from either app's Settings, and by asking Atlas in chat.
 
 Gemini's ruling 8 (2026-11-02) fixed the design this file proves:
 
@@ -227,7 +227,7 @@ check("both modes are offered in the PC's own words, for the Settings switch",
 print()
 
 # --------------------------------------------------------------------------
-# 4. Asking Jarvis in chat, and the Settings switch, are the same change
+# 4. Asking Atlas in chat, and the Settings switch, are the same change
 # --------------------------------------------------------------------------
 
 print("--- 4. a sentence and the switch cannot disagree ---")

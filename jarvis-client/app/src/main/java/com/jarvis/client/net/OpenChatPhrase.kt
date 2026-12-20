@@ -1,12 +1,12 @@
 package com.jarvis.client.net
 
 /**
- * "Open a chat" while Floating Jarvis is up - expands the bubble or overlay
+ * "Open a chat" while Floating Atlas is up - expands the bubble or overlay
  * avatar into the real chat screen (`docs/JARVIS-API.md` section 56).
  *
  * NOT a new speech-to-text path (CLAUDE.md: "a client must not do
  * speech-to-text"). The desktop already transcribes and voice-checks every
- * "hey Jarvis" clip and hands the words back as [com.jarvis.client.net.Heard.text]
+ * "hey Atlas" clip and hands the words back as [com.jarvis.client.net.Heard.text]
  * - the exact same field [com.jarvis.client.voice.VoiceSession] already
  * reads to send the turn on to the model. This only matches THAT text, on
  * the phone, against a short fixed phrase list, the same shape as
@@ -62,7 +62,7 @@ object OpenChatPhrase {
     // Either name: the product is Atlas, and a PC on the old wake phrase hears
     // "Jarvis".
     private val LEAD =
-        Regex("^(?:(?:hey|hi|ok|okay)\\s+(?:atlas|jarvis)\\b[\\s,]*|(?:atlas|jarvis)\\b[\\s,]*)+")
+        Regex("^(?:(?:hey|hi|ok|okay)\\s+(?:atlas)\\b[\\s,]*|(?:atlas)\\b[\\s,]*)+")
 
     /**
      * True when [text] - the words the desktop already transcribed and

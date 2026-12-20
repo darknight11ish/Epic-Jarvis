@@ -30,8 +30,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Protected from Jarvis" on the phone - the PC's owner-editable list of what
- * Jarvis may NOT touch (`.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`;
+ * "Protected from Atlas" on the phone - the PC's owner-editable list of what
+ * Atlas may NOT touch (`.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`;
  * shapes in [com.jarvis.client.net.Protected]).
  *
  * Deliberately small, and the smallness is the contract: this screen LISTS the
@@ -73,7 +73,7 @@ internal fun ProtectedSection(canAct: Boolean) {
         if (said != null && !said.removing) reads += 1
     }
 
-    Section("Protected from Jarvis", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
+    Section("Protected from Atlas", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(
                 "What Atlas may not touch. Each entry is a folder, a file or a program, " +

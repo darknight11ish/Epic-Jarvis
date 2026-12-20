@@ -1,5 +1,5 @@
 /**
- * voice.js — Jarvis's own voice, and the owner's, as motion.
+ * voice.js — Atlas's own voice, and the owner's, as motion.
  *
  * Section B of the work order: "The page exposes `setSpeechLevel(0..1)`; call
  * it per audio frame with the level of the TTS audio you are playing (a Web
@@ -119,7 +119,7 @@ function feed(level, want) {
 /* ── Mode ────────────────────────────────────────────────────────────────── */
 
 /**
- * Tells the envelope what Jarvis is doing. Pass the composed face state —
+ * Tells the envelope what Atlas is doing. Pass the composed face state —
  * `faceState()` in `jarvis-link.js` — and anything that is not `speaking` or
  * `listening` stops the loop and releases the face to rest.
  */

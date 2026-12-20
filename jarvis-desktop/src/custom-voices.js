@@ -1,17 +1,17 @@
 /**
- * Settings -> Jarvis's voice: custom voices, in words, with no page in them
+ * Settings -> Atlas's voice: custom voices, in words, with no page in them
  * (tests/custom-voices.mjs checks every sentence against the backend's real
  * GET /api/voice/voices and POST answers in tests/fixtures/
  * voice-training-cases.json).
  *
- * docs/JARVIS-API.md section 15. Jarvis can speak in a voice the owner
- * recorded: a sentence Jarvis shows, read aloud (the words ARE the shown
+ * docs/JARVIS-API.md section 15. Atlas can speak in a voice the owner
+ * recorded: a sentence Atlas shows, read aloud (the words ARE the shown
  * sentence - this app transcribes nothing), or a WAV file with its words
  * typed in. Adding a voice and switching to one each raise ONE approval
  * card; going back to the built-in voice and deleting a voice are
  * immediate. The better voice on the second graphics card is its own
  * switch: ON a card, OFF at once. A recording that sounds like the owner
- * is refused - Jarvis speaking in the owner's voice could pass its own "is
+ * is refused - Atlas speaking in the owner's voice could pass its own "is
  * it the owner?" check. How fast every voice speaks (Slower / Normal /
  * Faster) is the PC's `speed` block: no card either way. Which of Kokoro's
  * own voices the built-in one uses is the PC's `speaker` block, the same
@@ -74,13 +74,13 @@ export function speedView(status) {
 }
 
 /**
- * "Jarvis's built-in voice": which of Kokoro's own voices - the same
+ * "Atlas's built-in voice": which of Kokoro's own voices - the same
  * shape as speedView, from the PC's `speaker` block. No card either way.
  */
 export function speakerView(status) {
   const sk = obj(obj(status).speaker);
   // `detail`: the PC's one plain line under a voice's name - only Ashby and
-  // Clara, the two voices made for Jarvis, carry one ("" for every other).
+  // Clara, the two voices made for Atlas, carry one ("" for every other).
   const choices = (Array.isArray(sk.choices) ? sk.choices : [])
     .filter((c) => c && typeof c.id === "string" && c.id && typeof c.label === "string" && c.label)
     .map((c) => ({ id: c.id, label: c.label, detail: typeof c.detail === "string" ? c.detail.trim() : "" }));
@@ -91,7 +91,7 @@ export function speakerView(status) {
     show: true,
     choice: typeof sk.choice === "string" ? sk.choice : "",
     choices,
-    title: String(sk.title || "Jarvis's built-in voice"),
+    title: String(sk.title || "Atlas's built-in voice"),
     detail: String(sk.detail || ""),
     note: String(sk.note || ""),
   };
@@ -214,17 +214,17 @@ export function animalVoicesView(status) {
  * "Try it" for one animal, in words. The phone says exactly the same
  * (CustomVoices.kt `TRY_*`, held together by tests/custom-voices.mjs).
  * The sound plays in the window that asked for it - Settings here - and
- * never over Jarvis: it is refused while Jarvis is talking or listening,
+ * never over Atlas: it is refused while Atlas is talking or listening,
  * and stopped the moment a question or an answer starts.
  */
 /** While the PC makes the sound. */
 export const TRY_ASKING = "Asking the PC for the sound…";
-/** Refused: Jarvis is talking, or listening to the owner. */
+/** Refused: Atlas is talking, or listening to the owner. */
 export const TRY_BUSY = "Atlas is busy talking or listening. Try it again in a moment.";
 /** Cut short: a question or an answer started while it played. */
 export const TRY_STOPPED = "Stopped, because Atlas is talking or listening now.";
 /** A PC whose backend has no "Try it" route yet (said by the Rust, voice_training.rs). */
-export const TRY_UPDATE = "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+export const TRY_UPDATE = "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 /** While it plays. */
 export const tryPlaying = (name) => `Playing the ${name}'s voice.`;
 /** Once it has played to the end. */
@@ -232,21 +232,21 @@ export const tryDone = (name) => `That was the ${name}'s voice.`;
 
 /*
  * "Hear it" for one built-in voice (2026-09-29): a button on every voice in
- * "Jarvis's built-in voice". The PC says one fixed line in that voice, by
- * name, and the voice Jarvis uses does not change. It plays the way "Try it"
- * does - here, never over Jarvis, stopped when a question or answer starts -
+ * "Atlas's built-in voice". The PC says one fixed line in that voice, by
+ * name, and the voice Atlas uses does not change. It plays the way "Try it"
+ * does - here, never over Atlas, stopped when a question or answer starts -
  * and says the same words as "Try it" while it asks (`TRY_ASKING`) and when a
  * question cuts it short (`TRY_STOPPED`). The phone says exactly the same
  * (CustomVoices.kt `HEAR_*`, held together by tests/custom-voices.mjs).
  */
 /** The button on each voice. */
 export const HEAR_LABEL = "Hear it";
-/** Refused: Jarvis is talking, or listening to the owner, or Jarvis Live has the microphone. */
+/** Refused: Atlas is talking, or listening to the owner, or Atlas Live has the microphone. */
 export const HEAR_BUSY = "Atlas is busy talking or listening. Try again in a moment.";
 /** Refused: App lock would ask again (the button is out of reach then; belt and braces). */
 export const HEAR_LOCKED = "Atlas is locked right now. Unlock it, then try again.";
 /** A PC whose backend has no sample route yet (said by the Rust, voice_training.rs). */
-export const HEAR_UPDATE = "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+export const HEAR_UPDATE = "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 /** The button's words while a sample plays (pressing it again stops the sample). */
 export const HEAR_STOP = "Stop";
 /** Said next to the voice when the owner stops a sample. */
@@ -256,13 +256,13 @@ export const hearPlaying = (label) => `Playing ${label}.`;
 /** Once it has played to the end. */
 export const hearDone = (label) => `That was ${label}.`;
 
-/** Which voice Jarvis speaks in, and what makes the next sentence. */
+/** Which voice Atlas speaks in, and what makes the next sentence. */
 export function speakingLine(status) {
   const st = obj(status);
   const name = String(st.active_name || "").trim() || "Built-in voice";
   const engine = ENGINES[st.speaking_with] || "";
   const who = st.active === "builtin" || !st.active ? "its built-in voice" : `"${name}"`;
-  return `Jarvis speaks in ${who}.${engine && st.active !== "builtin" ? ` The next sentence is made with ${engine}.` : ""}`;
+  return `Atlas speaks in ${who}.${engine && st.active !== "builtin" ? ` The next sentence is made with ${engine}.` : ""}`;
 }
 
 /** Why the built-in voice is used instead of the chosen one, or null. */

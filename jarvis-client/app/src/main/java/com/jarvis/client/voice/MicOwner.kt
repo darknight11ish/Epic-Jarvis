@@ -3,8 +3,8 @@ package com.jarvis.client.voice
 /**
  * ONE microphone, five things that want it: the arbitration point.
  *
- * The phone has one microphone and this app has five capture paths - Jarvis
- * Live (`service/LiveService.kt`), "hey Jarvis" (`service/WakeWordService.kt`),
+ * The phone has one microphone and this app has five capture paths - Atlas
+ * Live (`service/LiveService.kt`), "hey Atlas" (`service/WakeWordService.kt`),
  * the talk button (`audio/Recorder.kt`), call recording
  * (`service/CallRecordService.kt`), and the hands-free answer window
  * (`service/HandsfreeService.kt`, 2026-11-04). Android does not hand out two:
@@ -131,7 +131,7 @@ object MicOwner {
         if (use == Use.HANDSFREE && state.capturing == Use.TALK) {
             return Decision(allowed = false, why = TALKING)
         }
-        // Live and "hey Jarvis" hold nothing: they pause for either of the two
+        // Live and "hey Atlas" hold nothing: they pause for either of the two
         // above and open again when it is over. Asked of those two only - a
         // holder asking again must never be refused by its own claim.
         if ((use == Use.LIVE || use == Use.WAKE) &&

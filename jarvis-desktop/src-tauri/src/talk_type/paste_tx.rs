@@ -3,7 +3,7 @@
 //! Adapted from Handy (https://github.com/cjpais/Handy,
 //! `src-tauri/src/paste_tx/mod.rs`, read 2026-09-28). What was changed: the
 //! macOS half, the "auto-submit" Enter and the paste-method setting are gone
-//! (Jarvis pastes with Ctrl+V only and never presses Enter for the owner);
+//! (Atlas pastes with Ctrl+V only and never presses Enter for the owner);
 //! the comments are rewritten for this project. The decision itself -
 //! [`evaluate`] and its timings - is Handy's, unchanged.
 //!

@@ -8,7 +8,7 @@
 //!
 //! **The picture carries the private address and nothing else.** No token, no
 //! one-time key, no query string, and never a public tunnel (CLAUDE.md rule 2:
-//! "no share my Jarvis"). That is not a simplification - it is the only honest
+//! "no share my Atlas"). That is not a simplification - it is the only honest
 //! version: a browser cannot be handed a credential by a picture that the page
 //! does not also show, and the address is already printed under the picture, so
 //! a photo of the code reveals exactly what the owner is looking at and signs
@@ -110,7 +110,7 @@ pub(crate) fn browser_bind(raw: Option<&str>) -> Result<String, String> {
     Ok(bind.to_string())
 }
 
-/// The port in the configured Jarvis address (`http://127.0.0.1:5005`), else
+/// The port in the configured Atlas address (`http://127.0.0.1:5005`), else
 /// [`DEFAULT_PORT`].
 ///
 /// The bind address is a bare host - the port is the backend's own

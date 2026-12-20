@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder
 # in the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, explain, require_rebuilt
 import _base  # noqa: E402
 
@@ -230,7 +230,7 @@ def t_recalled_facts_carry_a_date():
     # The sentence itself is the product's own wording, so there is nothing
     # structural to check - it is the data, and it is checked as data.
     check("and the block says what the date MEANS",
-          "when Jarvis was told" in src,
+          "when Atlas was told" in src,
           "an unexplained date invites the model to read it as when it became true")
 
     # Execute the helper rather than only reading it. Lifted by node, not by

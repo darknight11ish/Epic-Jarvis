@@ -3,10 +3,10 @@
  "failures": {
   "cloud_failed": "The cloud service could not mark the quiz. Your marks were not changed.",
   "cloud_timeout": "The cloud service took too long to answer. Your marks were not changed.",
-  "cloud_unreadable": "The service answered, but not with one mark for each question, so Jarvis used none of it. Your marks were not changed.",
+  "cloud_unreadable": "The service answered, but not with one mark for each question, so Atlas used none of it. Your marks were not changed.",
   "quiz_changed": "The quiz changed after the card was shown (an answer was added or it went private), so nothing was sent. Start again to see a new card.",
   "quiz_closed": "The quiz was closed before anything was sent. Nothing was sent.",
-  "service_missing": "This PC's Jarvis does not have the cloud services set up (jarvis_chatbot_api.py) - run apply-patches.ps1 on the PC. Nothing was sent."
+  "service_missing": "This PC's Atlas does not have the cloud services set up (jarvis_chatbot_api.py) - run apply-patches.ps1 on the PC. Nothing was sent."
  },
  "payload_max": 60000,
  "phases": {
@@ -34,11 +34,11 @@
    "status": 400
   },
   "bad_service": {
-   "message": "There is no such service. Leave it empty and Jarvis picks the cheapest one that is set up.",
+   "message": "There is no such service. Leave it empty and Atlas picks the cheapest one that is set up.",
    "status": 400
   },
   "card_unavailable": {
-   "message": "Jarvis could not raise the approval card. Nothing was sent.",
+   "message": "Atlas could not raise the approval card. Nothing was sent.",
    "status": 503
   },
   "no_service": {
@@ -54,11 +54,11 @@
    "status": 409
   },
   "outside_source_refused": {
-   "message": "This quiz was made from text Jarvis did not write or receive from you, other than YouTube captions, so it stays on this PC.",
+   "message": "This quiz was made from text Atlas did not write or receive from you, other than YouTube captions, so it stays on this PC.",
    "status": 409
   },
   "outside_text_turn": {
-   "message": "Jarvis has just read outside text or private things in this conversation, so it will not send a quiz anywhere now. Start from the Quiz page.",
+   "message": "Atlas has just read outside text or private things in this conversation, so it will not send a quiz anywhere now. Start from the Quiz page.",
    "status": 409
   },
   "private_material": {
@@ -66,7 +66,7 @@
    "status": 409
   },
   "private_unchecked": {
-   "message": "Jarvis could not check whether this quiz has private things in it, so it stays on this PC.",
+   "message": "Atlas could not check whether this quiz has private things in it, so it stays on this PC.",
    "status": 409
   },
   "quiz_not_found": {

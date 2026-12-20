@@ -11,7 +11,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * What Jarvis is doing while it answers - the `step` event
+ * What Atlas is doing while it answers - the `step` event
  * (`backend/jarvis_agent.py`, `_step_event`), shown on Mind the way the
  * desktop's Brain → Live shows it (`jarvis-desktop/src/brain.js`, `stepText`).
  *
@@ -35,7 +35,7 @@ object Steps {
         val named = (o["tool"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
             ?.takeIf { it.isNotEmpty() }
         val tool = named ?: "a tool"
-        val shown = if (tool == "unknown") "a tool Jarvis does not have" else tool
+        val shown = if (tool == "unknown") "a tool Atlas does not have" else tool
         val phase = (o["phase"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
         return when (phase) {
             "model" -> {
@@ -46,7 +46,7 @@ object Steps {
             "tool_finished" ->
                 if ((o["ok"] as? JsonPrimitive)?.booleanOrNull == false) "$shown failed" else "$shown done"
             "tool_refused" ->
-                if (tool == "unknown") "the model asked for a tool Jarvis does not have" else "$shown not allowed"
+                if (tool == "unknown") "the model asked for a tool Atlas does not have" else "$shown not allowed"
             "answer" -> "writing the answer"
             else -> "working"
         }

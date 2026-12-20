@@ -76,7 +76,7 @@ object JarvisWidgets {
     const val ADD_LABEL = "Add"
     const val DISCARD_LABEL = "Discard"
     const val DELETE_LABEL = "Delete"
-    const val HIDDEN_WORDS = "Hidden - open Jarvis to see it."
+    const val HIDDEN_WORDS = "Hidden - open Atlas to see it."
     const val NO_WORDS =
         "Say what the widget should show - for example, your next 3 reminders and a timer button."
     const val MAX_WORDS = 300

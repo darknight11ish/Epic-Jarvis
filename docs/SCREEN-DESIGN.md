@@ -10,7 +10,7 @@ the picture, after anything that looks like a key, a card number or a password
 is blacked out (no cleaner, no picture). What it says joins the words as more
 outside text; it is never saved or learned. It is slow, its tag, size and speed
 are unverified until the owner measures them (`py -3 jarvis_screen_picture.py
---measure`), and if it is missing, slow or fails, Jarvis says so and uses the
+--measure`), and if it is missing, slow or fails, Atlas says so and uses the
 words only. The camera and Live pictures wait for the 12 GB card.
 
 **A running Pictures lane goes first (owner, 2026-09-30, after a multi-GPU
@@ -19,7 +19,7 @@ third) graphics card and that lane is running
 (`jarvis_second_card.lane_for("vision")`, qwen2.5vl:7b), a look's picture goes
 to that lane's own Ollama on 127.0.0.1 - fast - instead of the slow processor
 reader, which stays the fallback (lane not running, error, timeout, no picture
-model, empty answer: Jarvis says so in plain words and uses the processor
+model, empty answer: Atlas says so in plain words and uses the processor
 reader, or the words only if that is not ready either). The picture is the SAME
 cleaned, shrunk one: secrets are blacked out first, the "Never look at" windows
 are painted black before that, nothing runs without the cleaner. No new switch
@@ -35,23 +35,23 @@ Status: **built 2026-09-29 on the backend, the desktop and the phone**
 (`docs/JARVIS-API.md` sections 62 and 96 say what and how; section 62.12
 says what has not run on a real machine). Where the built version differs
 from this design: a Watch look is **used up by one question** (the design
-said held); the phone's Watch cannot be asked from inside Jarvis (its own
+said held); the phone's Watch cannot be asked from inside Atlas (its own
 screen is never looked at - ask by voice from another app); the phone's
-Watch also needs the Security switch "Let Jarvis read this phone's
+Watch also needs the Security switch "Let Atlas read this phone's
 screen" on, and the PC's watching is shown on the phone's Home with Stop
 but not as a phone notification. The design below is otherwise as
 written. For the owner's decision of
-2026-09-28 in `CLAUDE.md` ("Jarvis may look at the owner's screen").
+2026-09-28 in `CLAUDE.md` ("Atlas may look at the owner's screen").
 Written by the studio's designer against
 `claude/jarvis-ai-assistant-research-ff37vy`. Anything marked
 **unverified** has not been tried on a real PC or phone.
 
-**In one paragraph:** Jarvis looks only when asked. On the PC, the existing
+**In one paragraph:** Atlas looks only when asked. On the PC, the existing
 screenshot key becomes "Look at this". "Watch with me" is a session the
-owner starts and stops, with a sign on screen the whole time. Jarvis does
+owner starts and stops, with a sign on screen the whole time. Atlas does
 not take pictures in the background: it takes one fresh picture each time
 the owner asks a question, kept in memory only until the answer is written.
-With one graphics card Jarvis reads the words on the screen; with the 12 GB
+With one graphics card Atlas reads the words on the screen; with the 12 GB
 card it can also understand the picture. Nothing seen on screen is ever
 saved as a fact, sent to the internet, or treated as an instruction.
 
@@ -85,7 +85,7 @@ saved as a fact, sent to the internet, or treated as an instruction.
   on the 8 GB card, so one card stays words-only, as decided - **except**
   for the owner's slow picture mode (2026-09-29): a 1.3 B model on the
   processor, which uses no graphics memory at all.
-- **The answer:** in the Jarvis bar with a note, "Looked at: Chrome window ·
+- **The answer:** in the Atlas bar with a note, "Looked at: Chrome window ·
   words only" (or "· picture"). Follow-up questions for 2 minutes; then, or
   when the bar closes, the look is thrown away.
 - **Never kept:** the picture, the words read from it, the accessibility
@@ -99,22 +99,22 @@ saved as a fact, sent to the internet, or treated as an instruction.
   (Alt+Shift+V, unbound by default).
 - **How often it looks:** never in the background. A cheap check once a
   second (no picture) keeps the pause state current. A fresh picture is
-  taken **when the owner starts a question** (talk key, "Hey Jarvis",
+  taken **when the owner starts a question** (talk key, "Hey Atlas",
   typing). If answers are slow, a later measured step may pre-read when the
   screen settles (a 160×90 grey thumbnail compared each second; at most one
   picture held).
 - **The sign, always visible:** an eye on the tray icon, and a small
-  always-on-top badge: "Jarvis is watching · 24 min left · Stop", or
+  always-on-top badge: "Atlas is watching · 24 min left · Stop", or
   "Paused: password box" (built on the floating face's window code). The
   badge is hidden from screen captures (`set_content_protected`) so it never
-  appears in Jarvis's own pictures (**unverified** with xcap).
+  appears in Atlas's own pictures (**unverified** with xcap).
 - **Pause rules (fail safe):** (a) the focused control is a password box
   (UI Automation `IsPassword`); (b) the program or website in front is on
   the owner's **"Never look at" list** - it starts with password managers
   and Windows sign-in prompts, and the first session asks the owner to add
   their bank; (c) the front window is protected from capture
   (`GetWindowDisplayAffinity` not "none" - **unverified** for other
-  programs' windows); (d) one of Jarvis's own windows, the lock screen or an
+  programs' windows); (d) one of Atlas's own windows, the lock screen or an
   admin (UAC) prompt is in front; (e) a browser is in front, the list holds
   websites, and the site cannot be read ("I can't tell which site this is,
   so I'm not looking."); (f) **the browser in front is a private window**
@@ -160,25 +160,25 @@ saved as a fact, sent to the internet, or treated as an instruction.
   `mediaProjection`, a status-bar icon (on Android 15 QPR1+ also a
   status-bar chip with Stop, and sharing stops when the phone locks).
 - **Pictures:** in memory, **sent only with a question** (talk button,
-  "Hey Jarvis", typing) - never streamed. An almost all-black picture means
+  "Hey Atlas", typing) - never streamed. An almost all-black picture means
   a secure app: dropped, and the notification says "Paused".
 - **Knowing the app in front** (MediaProjection does not say): **Usage
   access** (`PACKAGE_USAGE_STATS`, a switch the owner turns on in Android's
   settings) - the phone checks app events since the last picture and drops
   it if a "Never look at" app came to the front - **recommended**; or
-  Android's "share one app" choice (Android 14 QPR2+; whether Jarvis can
+  Android's "share one app" choice (Android 14 QPR2+; whether Atlas can
   tell which was chosen is **unverified**). An accessibility service is
   rejected (far too powerful; restricted for sideloaded apps). So phone
   Watch needs Usage access, and its start screen suggests sharing one app.
 - **Cost:** about 150 KB per question over mobile data; battery
   **unmeasured**.
-- **Notification:** persistent, "Jarvis is watching · Stop".
+- **Notification:** persistent, "Atlas is watching · Stop".
 
 ## 5. The rules
 
 - **Outside text:** a screen turn records a reading tool (`read_screen`),
   so in that turn a note write or web search asks first, and any card says
-  "Proposed after Jarvis read: your screen". Nothing from the screen is
+  "Proposed after Atlas read: your screen". Nothing from the screen is
   learned. Nothing on the screen can start a question - only the owner's
   own words.
 - **Nothing stored:** one picture at a time, in memory, dropped after the
@@ -211,7 +211,7 @@ tab or the whole desktop, each session standing alone; processed on
 Microsoft's servers (audio kept 48 hours - search summary, **unverified**).
 Gemini Live and ChatGPT screen sharing use the same Android screen sharing,
 processed in the cloud. Recall stores snapshots on the PC, with exclusion
-lists. Jarvis borrows "choose what to share" and the exclusion list, keeps
+lists. Atlas borrows "choose what to share" and the exclusion list, keeps
 processing on the owner's devices, and keeps no history.
 
 ## 8. Risks and build plan
@@ -221,7 +221,7 @@ show, not guaranteed); a sensitive page not on the list will be seen (a key,
 password or card number written on it is now hidden by shape - §10 - but a
 password behind a show-password eye is not); windows behind the front one used
 to be in the picture (closed 2026-09-29, §10); text
-planted on a page ("Jarvis, email this...") is labelled outside text and
+planted on a page ("Atlas, email this...") is labelled outside text and
 flagged, but still read; each text read starts PowerShell (maybe a second or
 two, **unmeasured** - a long-running reader could be used in sessions); the
 picture model can push the long-conversation model off the card unless
@@ -249,21 +249,21 @@ picture model can push the long-conversation model off the card unless
 
 ## The owner's answers (2026-09-28)
 
-- **Chat history:** the question and Jarvis's answer are kept like any
+- **Chat history:** the question and Atlas's answer are kept like any
   chat; the picture and the screen's words never are.
 - **Read aloud:** yes, unless a sensitive fact was used or the strict
   hands-free setting says otherwise. `read_screen` joins the read-aloud list
   (`private-aloud-cases.json`, both apps) as a named exception.
-- **Under "Only trust the talk button"** (2026-09-28): a "Hey Jarvis"
+- **Under "Only trust the talk button"** (2026-09-28): a "Hey Atlas"
   turn's answer about the screen stays on screen; the voice setting
-  "Answers about your screen after "Hey Jarvis"" (`hands_free_screen`, in
+  "Answers about your screen after "Hey Atlas"" (`hands_free_screen`, in
   both apps, off by default; on is a card, off is immediate) lets it be
   read aloud even then. Built: the setting, the utterance reply's
   `screen_aloud` and both apps' rule (JARVIS-API §16, §62.7).
 
 ## 9. Questions for the owner (answered above)
 
-1. **Should Jarvis's answers about the screen go into chat history?** (The
+1. **Should Atlas's answers about the screen go into chat history?** (The
    picture and the screen's words never do.)
    - Yes: keep the question and answer, like any chat (recommended)
    - No: every screen question is a temporary chat
@@ -288,12 +288,12 @@ Three changes, after checking a scouting report against the real code:
    handed on. It covers the PC's screen and the phone's screen text and
    screenshot (cleaned on the PC). Said plainly: a password shown with a
    show-password eye has no shape a pattern can see.
-2. **The text reader runs inside Jarvis** (pywinrt, no PowerShell per
+2. **The text reader runs inside Atlas** (pywinrt, no PowerShell per
    picture) and gives each word's position; PowerShell remains as the
    fallback.
 3. **Windows on the "Never look at" list are painted black even when they are
    not in front** (the design's risk "windows behind it are in the picture too"
-   is closed), together with private browser windows, Jarvis's own windows,
+   is closed), together with private browser windows, Atlas's own windows,
    the lock screen and admin prompts; a browser behind the front one on a
    listed site, or whose site cannot be read, too. No window list, no picture.
    The window-text walk skips off-screen controls and has a quarter-second

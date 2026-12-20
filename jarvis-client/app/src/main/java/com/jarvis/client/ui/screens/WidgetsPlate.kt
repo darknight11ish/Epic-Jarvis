@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  * The saved widgets (Delete, ONE per tap, at once), the previews waiting for
  * Add (Add keeps ONE exactly as shown; Discard drops it), a box to describe
  * a new one in the owner's own typed words, and which saved widget each
- * home-screen "Jarvis widget" slot shows. No approval card - the PC's own
+ * home-screen "Atlas widget" slot shows. No approval card - the PC's own
  * sentence says why. Add and Delete are held on a stale link; making a
  * preview is not (it adds nothing). "Hide memory lists and chat history"
  * hides the names and parts.

@@ -214,7 +214,7 @@ object NoteCapture {
 
     /**
      * A chat line that starts with one of these files the rest as a note
-     * instead of asking Jarvis anything - the desktop's quickbar prefixes,
+     * instead of asking Atlas anything - the desktop's quickbar prefixes,
      * word for word (`jarvis-desktop/src/main.js`, `NOTE_PREFIXES`). `#vault`
      * means Obsidian since 2026-09-24, on the desktop and in the backend
      * (`jarvis_note_capture._ALIASES`) alike.

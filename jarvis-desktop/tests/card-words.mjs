@@ -173,9 +173,9 @@ check("the label is on every desktop surface, and the code name is not the headi
   assert.match(page("widget.html"), />Needs your OK</);
   assert.doesNotMatch(page("widget.html"), /APPROVAL REQUIRED/);
   const html = hud.apprCardHtml({ id: "h", action: "switch_model", tier: "ask",
-    notice: { title: "Jarvis wants to switch to a different AI model" } }, 0);
+    notice: { title: "Atlas wants to switch to a different AI model" } }, 0);
   assert.match(html, /Needs your OK/);
-  assert.match(html, /Jarvis wants to switch to a different AI model/);
+  assert.match(html, /Atlas wants to switch to a different AI model/);
   assert.doesNotMatch(html, /switch_model|>ask</);
   assert.doesNotMatch(page("main.js"), /Approval required: \$\{approval\.action\}/);
   assert.doesNotMatch(page("widget.js"), /: approval\.action\}/);
@@ -185,12 +185,12 @@ check("\"Open the card\" names the newest card, says how many more, and opens by
   assert.equal(cardLinkView([]), null);
   assert.equal(cardLinkView(null), null);
   const items = [normaliseApproval({ id: "old", action: "switch_model", created: 5,
-    notice: { title: "Jarvis wants to switch to a different AI model" } }),
+    notice: { title: "Atlas wants to switch to a different AI model" } }),
   normaliseApproval({ id: "new", action: "learning_auto_enable", created: 9,
-    notice: { title: "Jarvis wants to turn on automatic learning" } })];
+    notice: { title: "Atlas wants to turn on automatic learning" } })];
   const v = cardLinkView(items);
   assert.equal(v.id, "new");
-  assert.equal(v.title, "Jarvis wants to turn on automatic learning");
+  assert.equal(v.title, "Atlas wants to turn on automatic learning");
   assert.equal(v.kicker, CARD_KICKER);
   assert.equal(v.more, "and 1 more waiting");
   assert.equal(v.button, OPEN_CARD);

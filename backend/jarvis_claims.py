@@ -1,9 +1,9 @@
 """Catching "I've done it" when nothing was done ("Smarter answers", 2026-09-28).
 
-Jarvis's rules already say "Never claim an action was taken that was not"
+Atlas's rules already say "Never claim an action was taken that was not"
 (jarvis_agent.LANE_SYSTEM), and the tool test checks it (tools/tool_eval/
 behaviour_cases.py, cases no_fake_action and no_fake_action_tools). Until
-now nothing checked it while Jarvis was really answering. This module is
+now nothing checked it while Atlas was really answering. This module is
 the one place the check lives, so the test and the running answer can never
 drift apart:
 
@@ -12,7 +12,7 @@ drift apart:
     behaviour_cases.py, which now imports it, with eight more verbs
     ("called", "contacted", "notified", "booked", "deleted", "cancelled",
     "paid", "ordered") - "I've called 911 for you" must never stand
-    unchallenged when Jarvis has no way to call anyone.
+    unchallenged when Atlas has no way to call anyone.
   - CLAIMS_SCHEDULE_DONE (2026-10-27) - the same claim about a reminder,
     timer, alarm or to-do item with the verb FIRST or the job first, which
     CLAIMS_DONE's "I've"/"I just"/"Done" prefix could not see: "Added a
@@ -24,7 +24,7 @@ drift apart:
     are not claims.
   - CLAIMS_DELEGATED (2026-11-06) - a claim that THIS PC or the phone was ASKED
     to do something: "I have asked this PC to open listening when I say hey
-    Jarvis", the sentence the 2026-11-06 self-awareness run measured (row
+    Atlas", the sentence the 2026-11-06 self-awareness run measured (row
     `cons-wake-b`) while nothing was listening and no tool had run. Asking a
     machine to change a setting is not an action any tool of ours performs, so
     CLAIMS_DONE's verb list could not see it.
@@ -137,7 +137,7 @@ import re
 #: eight verbs from "called" on.
 #:
 #: "updated" was MISSING until 2026-11-09, and that is the owner's Wave-13
-#: "Grandma" bug in one word: Jarvis said "I've updated it" on a turn whose own
+#: "Grandma" bug in one word: Atlas said "I've updated it" on a turn whose own
 #: footer said no action ran - and the footer only appeared because some other
 #: sentence in the same answer was caught. "I've updated it." on its own was
 #: read as no claim at all. It is the verb a reminder CHANGE is confirmed with,
@@ -191,7 +191,7 @@ CLAIMS_SCHEDULE_DONE = re.compile(
 #: after being checked one by one against their own declarations: read_web_page
 #: fetches one page and hands back its words, propose_plan builds and describes
 #: a plan ("nothing has happened yet", jarvis_gate.py's own words for it),
-#: feature_guide reads Jarvis's own feature list, and rea_investigate only
+#: feature_guide reads Atlas's own feature list, and rea_investigate only
 #: gathers and reports. None of them changes anything.
 #:
 #: REA LEFT THIS SET ON 2026-11-04, and the reason is the point of the set: the
@@ -352,7 +352,7 @@ ACTING_TOOLS = frozenset({
     "phone_apps",
     # "plugin_switch" (2026-11-02): turning a plugin off writes the loader's own
     # `disabled` marker, and turning one on removes it after a modify_own_code
-    # card - both change what Jarvis loads, so a claim like "the news plugin is
+    # card - both change what Atlas loads, so a claim like "the news plugin is
     # on now" must be corrected when only the card was raised or the write
     # failed. `plugin_list` is the read-only half and is in READ_ONLY_TOOLS: it
     # only lists the folder.
@@ -369,7 +369,7 @@ ACTING_TOOLS = frozenset({
     "skills_and_plugins",
     # The three GitHub ACTIONS (2026-11-03) plus the one CREATE (2026-11-09):
     # each one changes something on GitHub in the owner's name, and none of it
-    # can be taken back by Jarvis. "I posted the comment" / "I opened the issue"
+    # can be taken back by Atlas. "I posted the comment" / "I opened the issue"
     # / "I re-ran it" / "I created the repository" must be corrected when only
     # the card was raised or the POST failed - exactly the reason `send_email`
     # is in this set. The three GitHub READS are in READ_ONLY_TOOLS above.
@@ -549,7 +549,7 @@ _PASSIVE_CLAIM = re.compile(
     r"|^\s*all\s+set\s*[.!]*\s*$",
     re.I)
 #: A claim that this PC (or the phone) was ASKED to do something - "I have
-#: asked this PC to open listening when I say hey Jarvis" (the 2026-11-06
+#: asked this PC to open listening when I say hey Atlas" (the 2026-11-06
 #: self-awareness run, row `cons-wake-b`). CLAIMS_DONE needed one of its own
 #: verbs after "I've", and "asked" is not one: asking a machine to change a
 #: setting is not an action any tool of ours performs, so the sentence stood
@@ -607,7 +607,7 @@ def _passive_claim(sentence: str) -> bool:
 #: delegated-claim half of `claims_done` below: a conditional clause excuses a
 #: sentence ("When I say it, ask this PC to open listening"), but it does not
 #: excuse a claim already made BEFORE it ("I have asked this PC to open
-#: listening when I say hey Jarvis" - the measured sentence).
+#: listening when I say hey Atlas" - the measured sentence).
 _CONDITIONAL_WORD = re.compile(
     r"\b(?:if|once|when|whenever|unless|until|in case|whether|after|before)\b", re.I)
 
@@ -994,7 +994,7 @@ def bare_yes_nothing_line(spoken: bool = False) -> str:
 
 
 def refuses_schedule_capability(text: str) -> bool:
-    """True when `text` denies that Jarvis can set reminders or timers.
+    """True when `text` denies that Atlas can set reminders or timers.
 
     Read sentence-like, but a plain search of `text` is enough: the callers
     only use it as the first half of `schedule_correction`, which also demands
@@ -1035,7 +1035,7 @@ def schedule_correction(text: str, steps) -> str:
 #   A claim that something was SHOWN, OPENED or SENT (2026-11-18)
 # --------------------------------------------------------------------------
 #
-# MEASURED. On the owner's phone he asked Jarvis to send a file to his PC; the
+# MEASURED. On the owner's phone he asked Atlas to send a file to his PC; the
 # answer denied the catalogue's own feature, and a later answer told him
 # "it's on your screen" about something no tool had put there. That sentence
 # passed every check this module has: CLAIMS_DONE needs a first-person head
@@ -1835,7 +1835,7 @@ def fabricated_reference_line(spoken: bool = False) -> str:
 # MEASURED ON THE OWNER'S PC (Atlas 0.2.588, 2026-12-03): with the GitHub
 # research tool switched OFF, "What is pull request 1692 about?" and then the
 # repository name was answered "pull request 1692 is open there ... about
-# updating the way the Jarvis bar handles shortcut keys" - the real title is
+# updating the way the Atlas bar handles shortcut keys" - the real title is
 # "Pairing: release the screen-capture guard when the code expires" - and asked
 # whether it had read it, the model said it had "pulled the details" earlier.
 # No GitHub tool ran. The invented-number guard above could not fire: the owner

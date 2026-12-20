@@ -483,7 +483,7 @@ def t_the_utterance_route_refuses_client_dictation_in_words():
 
 
 def t_the_utterance_barge_in_branch():
-    """Interrupting Jarvis by talking: sound, never words."""
+    """Interrupting Atlas by talking: sound, never words."""
     frag = block(stack_text(), 'if src == "barge_in":')
     if not frag:
         return skip("barge-in branch", "voice-flow.patch no longer adds it")

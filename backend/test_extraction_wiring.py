@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder
 # in the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, missing, explain
 HUD = BACKEND / "jarvis_hud.py"
 
@@ -410,7 +410,7 @@ def t_the_approval_event_is_a_doorbell_too():
         "id": "a1", "action": "email_send", "tier": "ask", "created": 1.0,
         "raised": None, "risk": {"swipe_ok": False},
         "detail": '{"to": "doctor@clinic.example"}',
-        "prompt": "Jarvis wants to email doctor@clinic.example: "
+        "prompt": "Atlas wants to email doctor@clinic.example: "
                   "'my test came back positive'"}]
     sys.modules["jarvis_gate"] = gate
     bus = ev.Bus()
@@ -421,7 +421,7 @@ def t_the_approval_event_is_a_doorbell_too():
         "id": "a2", "action": "email_send", "tier": "ask", "created": 2.0,
         "raised": None, "risk": {"swipe_ok": False},
         "detail": '{"to": "doctor@clinic.example"}',
-        "prompt": "Jarvis wants to email doctor@clinic.example: "
+        "prompt": "Atlas wants to email doctor@clinic.example: "
                   "'my test came back positive'"}]
     ev._poll_approvals(bus)
     events = [e for e in bus.since(0)[0] if e.kind == "approval"]

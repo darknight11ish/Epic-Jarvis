@@ -658,7 +658,7 @@ def a_combination_with_no_rule_falls_through():
                   "do two settings ever conflict",
                   "what happens if i combine two settings",
                   "what breaks if i turn on everything",
-                  "can i use jarvis live and chat at the same time",
+                  "can i use atlas live and chat at the same time",
                   "does the big model work with the coding preset"):
         got = Q.match(words)
         check(f"{words!r} gets no invented pair rule",
@@ -872,7 +872,7 @@ def the_generic_two_entity_lookup_answers_honestly():
 
     # Unknown names are said to be unknown - never guessed at. The wording says
     # what really happened (the exact-name lookup missed); it does not claim the
-    # thing is not a feature, because "reminders" is one of Jarvis's features
+    # thing is not a feature, because "reminders" is one of Atlas's features
     # and simply has no catalogue ROW of that exact name.
     unknown = said("does my flux capacitor work with web search")
     check("an unknown half is said to be unknown, not invented",
@@ -880,8 +880,8 @@ def the_generic_two_entity_lookup_answers_honestly():
           and "flux capacitor" in unknown, unknown)
     check("... while the half that IS real still reports its live state",
           '"web search" is on' in unknown, unknown)
-    both = said("does jarvis flux capacitor work with a warp drive")
-    check("two unknown halves in a Jarvis question get the honest refusal",
+    both = said("does atlas flux capacitor work with a warp drive")
+    check("two unknown halves in an Atlas question get the honest refusal",
           "Neither" in both and "will not invent" in both, both)
     # A real capability whose catalogue name is not the word the owner used is
     # NOT denied: the answer says the NAME did not match, and still reads the
@@ -928,7 +928,7 @@ def the_generic_two_entity_lookup_answers_honestly():
     # Ordinary conversation still falls through to the model.
     for words in ("does a car work with water",
                   "does tea work with milk"):
-        check(f"{words!r} is not a Jarvis two-thing question",
+        check(f"{words!r} is not an Atlas two-thing question",
               Q.match(words) is None, str(Q.match(words)))
 
 

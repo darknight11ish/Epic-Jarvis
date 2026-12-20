@@ -12,7 +12,7 @@ import kotlinx.serialization.json.doubleOrNull
  * Focus sessions (the owner's decision of 2026-09-25; docs/JARVIS-API.md
  * section 31; backend `jarvis_focus.py`, `focus.patch`).
  *
- * A timer plus Quiet. On the PC, Jarvis watches which app or site is in front
+ * A timer plus Quiet. On the PC, Atlas watches which app or site is in front
  * and names a drift out loud - on the PC only. This phone starts and stops a
  * session and shows the countdown, the counts and the report card. It never
  * sees what was in front: the PC sends only booleans and counts, and the
@@ -20,7 +20,7 @@ import kotlinx.serialization.json.doubleOrNull
  * 8, "One-sided on purpose").
  *
  * Start, Resume and +10 minutes are held on a stale link (rule 4: they make
- * Jarvis watch, or watch longer); Pause and Stop are let through - they only
+ * Atlas watch, or watch longer); Pause and Stop are let through - they only
  * make it do less.
  *
  * Pure Kotlin, no Android types, so `FocusTest` runs it on a plain JVM
@@ -33,14 +33,14 @@ object Focus {
 
     const val TITLE = "Focus session"
     const val DETAIL =
-        "A timer plus Quiet. On the PC, Jarvis watches which app or site is in front " +
+        "A timer plus Quiet. On the PC, Atlas watches which app or site is in front " +
             "and says so when you drift - out loud, on the PC only. It keeps counts, never " +
             "what it saw, and nothing leaves the PC. Off unless you start it."
     const val PHONE_NOTE =
         "Watching what is in front happens on the PC only; this phone shows the " +
             "countdown and the counts."
     const val MISSING =
-        "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have focus sessions yet - run apply-patches.ps1 on the PC."
 
     const val DEFAULT_MINUTES = 25
     const val MIN_MINUTES = 1
@@ -63,7 +63,7 @@ object Focus {
     /** What the phone may ask for. "lock" is the desktop's alone: it is about the PC's screen. */
     val PHONE_ACTIONS = setOf("pause", "resume", "stop", "extend")
 
-    /** Held on a stale link: they make Jarvis watch, or watch for longer. */
+    /** Held on a stale link: they make Atlas watch, or watch for longer. */
     val HELD_WHEN_STALE = setOf("resume", "extend")
 
     data class Report(

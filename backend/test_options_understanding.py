@@ -388,7 +388,7 @@ def t_the_add_howto_questions_answer_the_real_route():
           "second PC cannot join" in pc and "pair my phone" in pc, pc)
     telegram = reply_of("how do i add telegram")
     check("a Telegram question says honestly that it is not built",
-          "not built into Jarvis" in telegram, telegram)
+          "not built into Atlas" in telegram, telegram)
     for phrase, want in B2_NOT_OURS:
         got = Q.match(phrase, now=0)
         check(f"{phrase!r} keeps its own answer ({want})",

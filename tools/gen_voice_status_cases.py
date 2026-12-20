@@ -60,7 +60,7 @@ import jarvis_voice_flow as F  # noqa: E402
 # The one PC-wide voice setting (the chosen voice, its speed, an animal face):
 # jarvis_speech reads it through _voices_mod(), which imports THIS module. Not
 # to be confused with V above - jarvis_voice.py is the owner's voice PRINT
-# (prove it is the owner talking), jarvis_voices.py is HOW Jarvis sounds.
+# (prove it is the owner talking), jarvis_voices.py is HOW Atlas sounds.
 import jarvis_voices as VOICES  # noqa: E402
 
 # The audit log is NOT part of the fixture, and the cases below drive the real
@@ -241,7 +241,7 @@ class World:
             # (voice-flow.json, jarvis_voice_flow.settings_path): left to the
             # machine, a PC - or a CI runner whose SHARED config folder an
             # earlier suite had already written to - rendered "switched off on
-            # the PC (you asked Jarvis to stop saying it)" into every case, and
+            # the PC (you asked Atlas to stop saying it)" into every case, and
             # the committed fixture went stale (measured 2026-11-02).
             mock.patch.object(F, "_config_dir", return_value=d),
             # THE VOICE-ID MODEL IS BUILT, NEVER THE MACHINE'S - both ways
@@ -300,7 +300,7 @@ class World:
         V.enroll([tone(freq + i) for i in range(clips)], embedder=emb, mic=mic)
 
     def verifier(self, mic: str, positives: int):
-        """A readable "hey Jarvis" check for `mic`, in the file format
+        """A readable "hey Atlas" check for `mic`, in the file format
         jarvis_wakeword reads (all-zero weights: nothing here scores audio)."""
         doc = {"version": W.VERIFIER_VERSION, "w": [0.0] * (W.EMB_WINDOW * 96), "b": 0.0,
                "threshold": 0.4, "positives": positives, "mic": mic}

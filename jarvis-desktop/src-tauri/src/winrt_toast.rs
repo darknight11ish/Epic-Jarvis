@@ -104,9 +104,9 @@
 //! Both end in `commands::deny_from_notification` - the same sending path
 //! `decide_approval` uses, with no way to approve - and both are needed:
 //!
-//! - **Jarvis already running** - `tauri-plugin-single-instance`'s callback
+//! - **Atlas already running** - `tauri-plugin-single-instance`'s callback
 //!   in `lib.rs` gets the relaunch's argv and answers there.
-//! - **Jarvis closed** - the click starts the app, so no second instance
+//! - **Atlas closed** - the click starts the app, so no second instance
 //!   exists and that callback never fires. [`decide_denied_at_startup`]
 //!   reads this process's own argv instead. Without it a Deny on a closed
 //!   app opened the window and answered nothing at all.
@@ -172,7 +172,7 @@ const OPEN_TOAST_PREFIX: &str = "jarvis-open";
 /// happens before it happens, and it is the same word the HUD's own row uses.
 ///
 /// The approval toast's own Open action (2026-11-13) uses this word too: one
-/// word for "open this in Jarvis", whichever notification carries it.
+/// word for "open this in Atlas", whichever notification carries it.
 pub(crate) const OPEN_LABEL: &str = "Open";
 
 /// True when this exe is sitting in a cargo output directory rather than
@@ -283,12 +283,12 @@ pub fn notify_approval(app: &AppHandle, title: &str, body: &str, id: &str, silen
 /// 2) - so the toast has to say so instead of looking broken.
 ///
 /// This is the toast's own short sentence. `jarvis-link.js`'s
-/// [`APPROVE_WHERE`] names the surfaces the card waits on ("in the Jarvis
+/// [`APPROVE_WHERE`] names the surfaces the card waits on ("in the Atlas
 /// bar, on the widget, or on your phone's Home screen"); a toast has no room
 /// for that list, and both say the same thing about the bar, which is where
 /// this app's own "Not denied" sentence already points the owner.
 const APPROVE_WHERE_TOAST: &str =
-    "Deny here, or open Jarvis to approve - approving needs your Windows Hello.";
+    "Deny here, or open Atlas to approve - approving needs your Windows Hello.";
 
 /// How many lines the card's own words may take in the toast. A compact toast
 /// shows only a few lines, so an unbounded paragraph pushes everything after it
@@ -313,7 +313,7 @@ const BODY_MAX_LINES: u8 = 2;
 /// OPEN CAME WITH THE BODY-CLICK REPORT (2026-11-13, see the module doc).
 /// Windows does not deliver a click on the body of an unpackaged app's toast
 /// without a toast activator, and this install has none, so the sentence
-/// "open Jarvis to approve" described a gesture nothing could receive. Open is
+/// "open Atlas to approve" described a gesture nothing could receive. Open is
 /// that gesture as a real action - the activation Windows DOES route, the same
 /// one Deny uses - and it carries the same marker the body does, so the two
 /// cannot open different things. It is placed first because it is the decision
@@ -341,7 +341,7 @@ fn approval_toast_xml(title: &str, body: &str, id: &str, silent: bool) -> String
         ""
     };
     // ONE marker for the body click and for the Open action: the card's id
-    // when this toast has one, so both open THAT card (and the Jarvis bar
+    // when this toast has one, so both open THAT card (and the Atlas bar
     // fallback names it too - `commands::open_approval_in_quickbar`).
     let marker = escape_xml(&open_marker(id));
     format!(
@@ -659,7 +659,7 @@ pub fn decide_denied_detached(app: &AppHandle, id: &str) {
 }
 
 /// Why a toast's button did nothing when the link never came back.
-const LINK_NEVER_CAME: &str = "Jarvis's live link did not come back within 45 seconds";
+const LINK_NEVER_CAME: &str = "Atlas's live link did not come back within 45 seconds";
 
 /// What the toast says when a notification Deny could not be sent: that it
 /// was NOT denied, why, and where the card still is. The reason is this
@@ -668,9 +668,9 @@ const LINK_NEVER_CAME: &str = "Jarvis's live link did not come back within 45 se
 pub fn deny_not_sent_words(why: &str) -> String {
     let why = why.trim().trim_end_matches('.');
     if why.is_empty() {
-        return "Not denied. The card is still waiting in the Jarvis bar.".to_string();
+        return "Not denied. The card is still waiting in the Atlas bar.".to_string();
     }
-    format!("Not denied: {why}. The card is still waiting in the Jarvis bar.")
+    format!("Not denied: {why}. The card is still waiting in the Atlas bar.")
 }
 
 /// Waits for the event stream to be live, up to [`STARTUP_DENY_WAIT`]:
@@ -696,12 +696,12 @@ async fn link_came_up(app: &AppHandle) -> bool {
 /// leave a task sitting there for the life of the process.
 const STARTUP_DENY_WAIT: std::time::Duration = std::time::Duration::from_secs(45);
 
-/// A Deny clicked on a toast while Jarvis was NOT running.
+/// A Deny clicked on a toast while Atlas was NOT running.
 ///
 /// This is the other half of the single-instance handler, and it did not
 /// exist: `deny_id_from_argv` had exactly one caller, inside the
 /// single-instance callback, which by design only fires when a process is
-/// already up. So a Deny clicked on a toast after Jarvis had been closed
+/// already up. So a Deny clicked on a toast after Atlas had been closed
 /// launched the app and answered nothing - silently paying the cost
 /// `docs/ARCHITECTURE.md`'s rule 2 reserves for Approve ("Approving means
 /// opening the app") while delivering the one thing rule 2 says a
@@ -963,7 +963,7 @@ pub fn snooze_detached(app: &AppHandle, id: &str) {
     });
 }
 
-/// A Snooze clicked on a toast while Jarvis was CLOSED: the same wait for
+/// A Snooze clicked on a toast while Atlas was CLOSED: the same wait for
 /// the event stream as a cold-start Deny ([`decide_denied_at_startup`]),
 /// because a change is refused while the link is stale.
 pub fn snooze_at_startup(app: &AppHandle) {
@@ -1046,7 +1046,7 @@ pub fn stop_detached(id: &str) {
     crate::logfile::log(&format!("[jarvis] Stop pressed on {id}'s toast"));
 }
 
-/// A Stop clicked on a toast while Jarvis was CLOSED. The single-instance
+/// A Stop clicked on a toast while Atlas was CLOSED. The single-instance
 /// callback above only fires with a process already running, so a cold start
 /// is the only place this launch can be seen - and, like Snooze, it must not
 /// leave a window up for a click that asks for nothing.
@@ -1069,9 +1069,9 @@ pub fn stop_at_startup(app: &AppHandle) {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ToastOpen {
     /// No card named - a timer, an alarm, a "heard late" notice, or an
-    /// approval whose toast had no id. Bring Jarvis forward.
+    /// approval whose toast had no id. Bring Atlas forward.
     Window,
-    /// An approval's card id. Bring Jarvis forward AND open that card, through
+    /// An approval's card id. Bring Atlas forward AND open that card, through
     /// the same command Settings' "Open the card" button calls.
     Card(String),
     /// A finished background job's toast (2026-11-16): the Brain, on its Work
@@ -1158,7 +1158,7 @@ pub(crate) fn open_from_toast(app: &AppHandle, request: &ToastOpen) {
         // Logged, not toasted: a toast about a toast that could not open is
         // noise, and the owner is already looking at the notification.
         crate::logfile::log(&format!(
-            "[jarvis] a notification click could not open Jarvis: {e}"
+            "[jarvis] a notification click could not open Atlas: {e}"
         ));
     }
 }
@@ -1167,7 +1167,7 @@ pub(crate) fn open_from_toast(app: &AppHandle, request: &ToastOpen) {
 ///
 /// The single-instance callback only fires when a process is already running -
 /// the same gap the Deny button had, and the reason `decide_denied_at_startup`
-/// exists. Without this, a click on a toast that started Jarvis opened the
+/// exists. Without this, a click on a toast that started Atlas opened the
 /// window and then did nothing about what was clicked, including an approval's
 /// card.
 pub fn open_at_startup(app: &AppHandle) {
@@ -1175,7 +1175,7 @@ pub fn open_at_startup(app: &AppHandle) {
     let Some(request) = open_request_from_argv(&argv) else {
         return;
     };
-    crate::logfile::log("[jarvis] a notification click started Jarvis");
+    crate::logfile::log("[jarvis] a notification click started Atlas");
     open_from_toast(app, &request);
 }
 
@@ -1240,7 +1240,7 @@ mod tests {
         let said = deny_not_sent_words("the event stream is stale.");
         assert_eq!(
             said,
-            "Not denied: the event stream is stale. The card is still waiting in the Jarvis bar."
+            "Not denied: the event stream is stale. The card is still waiting in the Atlas bar."
         );
         assert!(deny_not_sent_words("  ").starts_with("Not denied."));
         assert!(deny_not_sent_words(LINK_NEVER_CAME).contains("45 seconds."));
@@ -1452,11 +1452,11 @@ mod tests {
 
     #[test]
     fn the_toast_offers_open_and_deny_and_never_approve() {
-        // Two actions since 2026-11-13: Open (which opens the card in Jarvis,
+        // Two actions since 2026-11-13: Open (which opens the card in Atlas,
         // the gesture the body click cannot carry - see the module doc) and
         // Deny. Neither approves anything.
         for silent in [false, true] {
-            let xml = approval_toast_xml("Jarvis wants to search the web", "Why.", "a1", silent);
+            let xml = approval_toast_xml("Atlas wants to search the web", "Why.", "a1", silent);
             assert!(xml.contains(r#"<action content="Deny""#));
             assert!(xml.contains(&format!(r#"<action content="{OPEN_LABEL}""#)));
             assert_eq!(xml.matches("<action ").count(), 2);
@@ -1480,7 +1480,7 @@ mod tests {
         // test, so it says why they must not.
         for silent in [false, true] {
             let xml = approval_toast_xml(
-                "Jarvis wants to raise a chatbot's monthly spending limit",
+                "Atlas wants to raise a chatbot's monthly spending limit",
                 "Why.",
                 "a1",
                 silent,
@@ -1515,9 +1515,9 @@ mod tests {
         // App lock's toast is the title only: no card words, and no
         // where-to-approve line either, because that case deliberately says
         // nothing else.
-        let xml = approval_toast_xml("Jarvis wants to send an email", "", "a1", false);
+        let xml = approval_toast_xml("Atlas wants to send an email", "", "a1", false);
         assert_eq!(xml.matches("<text>").count(), 1);
-        assert!(xml.contains("<text>Jarvis wants to send an email</text>"));
+        assert!(xml.contains("<text>Atlas wants to send an email</text>"));
         assert!(!xml.contains(APPROVE_WHERE_TOAST));
     }
 
@@ -1538,12 +1538,12 @@ mod tests {
         //      even when the ordering is right.
         // Break either one and this test goes red - see the PR body for the
         // deliberately-broken run.
-        let long_body = "Jarvis wants to turn on automatic learning. This changes \
-                         how Jarvis remembers things across every conversation, and \
+        let long_body = "Atlas wants to turn on automatic learning. This changes \
+                         how Atlas remembers things across every conversation, and \
                          it takes effect immediately. Nothing has happened yet: your \
                          approval is what makes it happen.";
         let xml = approval_toast_xml(
-            "Jarvis wants to turn on automatic learning",
+            "Atlas wants to turn on automatic learning",
             long_body,
             "a1",
             false,
@@ -1631,7 +1631,7 @@ mod tests {
     // A click on the BODY, and the Open action (2026-11-13)
     // -----------------------------------------------------------------------
 
-    /// The owner's report of 2026-11-13, as a test. "Deny here, or open Jarvis
+    /// The owner's report of 2026-11-13, as a test. "Deny here, or open Atlas
     /// to approve" described a gesture Windows cannot deliver to this app (the
     /// module doc measures it), so the toast now carries the gesture as an
     /// action - and the action and the body click name the SAME marker, so the
@@ -1640,7 +1640,7 @@ mod tests {
     fn the_approval_toast_s_open_action_opens_the_card_and_never_approves() {
         let id = "07653f169571";
         let xml = approval_toast_xml(
-            "Jarvis wants to forget what it learned and delete chats from the days you chose",
+            "Atlas wants to forget what it learned and delete chats from the days you chose",
             "forgets the facts and deletes the chats listed on the card.",
             id,
             false,
@@ -1685,7 +1685,7 @@ mod tests {
     /// not a request this module can read back).
     #[test]
     fn an_id_less_approval_still_gets_a_working_open_and_a_body_marker() {
-        let xml = approval_toast_xml("Jarvis wants to restart", "", "", false);
+        let xml = approval_toast_xml("Atlas wants to restart", "", "", false);
         assert!(
             xml.contains(&format!(
                 r#"<toast activationType="foreground" launch="{OPEN_TOAST_PREFIX}">"#
@@ -1788,7 +1788,7 @@ mod tests {
                 .to_string()
         };
         // An approval names its card...
-        let approval = approval_toast_xml("Jarvis wants to restart", "Why.", "07653f169571", false);
+        let approval = approval_toast_xml("Atlas wants to restart", "Why.", "07653f169571", false);
         let marker = launch_of(&approval);
         assert_eq!(
             open_request_from_argv(std::slice::from_ref(&marker)),
@@ -1800,7 +1800,7 @@ mod tests {
             quiet_xml("Alarm", "Missed at 07:00."),
             alarm_xml("Alarm", "Wake up", Some(("s0123456789", "Snooze"))),
             fired_xml("Timer done", "Done.", "s0123456789", "Snooze", None),
-            approval_toast_xml("Jarvis wants to restart", "", "", false),
+            approval_toast_xml("Atlas wants to restart", "", "", false),
         ] {
             let marker = launch_of(&xml);
             assert_eq!(
@@ -1813,7 +1813,7 @@ mod tests {
 
     /// A body click goes through the app's EXISTING doors - never a new
     /// window, a new tray icon or a second focus path. A plain click uses the
-    /// one `show_hud` every other "show me Jarvis" press uses; an approval
+    /// one `show_hud` every other "show me Atlas" press uses; an approval
     /// uses the `open_approval_in_quickbar` command `card-link.js`'s "Open the
     /// card" already calls, with the same surface.
     #[test]
@@ -1850,7 +1850,7 @@ mod tests {
         assert_eq!(CARD_TARGET, "hud");
     }
 
-    /// A click that arrives while Jarvis is running (the single-instance
+    /// A click that arrives while Atlas is running (the single-instance
     /// callback) AND one that starts it (a cold start) must both answer a body
     /// click. Handling only one is the exact half-fix the Deny button had to
     /// learn, and it looks identical from the owner's chair.
@@ -1869,7 +1869,7 @@ mod tests {
         let callback = &lib[start..start + fallback];
         assert!(
             callback.contains("winrt_toast::open_request_from_argv(&_argv)"),
-            "a body click that reaches a running Jarvis is folded into an \
+            "a body click that reaches a running Atlas is folded into an \
              ordinary second launch:\n{callback}"
         );
         assert!(
@@ -1880,7 +1880,7 @@ mod tests {
         // The cold-start case: a click that started the app.
         assert!(
             lib.contains("winrt_toast::open_at_startup(&handle)"),
-            "a body click that STARTS Jarvis opens the window and does nothing \
+            "a body click that STARTS Atlas opens the window and does nothing \
              about what was clicked"
         );
         // ...and `open_at_startup` really does the work rather than logging.

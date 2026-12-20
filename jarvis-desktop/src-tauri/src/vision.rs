@@ -15,7 +15,7 @@
 //!
 //! HOW IT KNOWS. Two local requests, nothing else:
 //!
-//! 1. `GET /api/models` on the Jarvis server, for `current` - the model the
+//! 1. `GET /api/models` on the Atlas server, for `current` - the model the
 //!    local lane will use (the same field Brain -> Faculties shows).
 //! 2. `POST /api/show` on Ollama (`OLLAMA_URL`, loopback) with that name.
 //!    Ollama answers with `capabilities`, e.g. `["completion", "tools",
@@ -32,7 +32,7 @@
 //! model (`qwen2.5vl:7b` today) on the second card (docs/SECOND-CARD.md,
 //! JARVIS-API.md section 12). The two requests above would still say "cannot
 //! see pictures" about `current`, which would be wrong. So a third request
-//! comes FIRST: `GET /api/second-card` on the same Jarvis server. If its
+//! comes FIRST: `GET /api/second-card` on the same Atlas server. If its
 //! `vision` row says `available: true`, the answer is yes, and the reason
 //! names that model. Anything else - the switch off, the model not
 //! installed, an older backend with no such route (404), the module missing
@@ -148,7 +148,7 @@ pub fn second_card_check(model: String) -> VisionCheck {
     }
 }
 
-/// Asks the Jarvis server for its second-card status (which also says
+/// Asks the Atlas server for its second-card status (which also says
 /// whether it reads the words in a picture). Every failure is `None` - "not
 /// that way" - so the check carries on exactly as it did before the second
 /// card existed.
@@ -182,10 +182,10 @@ async fn read_current_model(app: &AppHandle, client: &reqwest::Client) -> Result
         .headers(jarvis_headers(app)?)
         .send()
         .await
-        .map_err(|e| format!("the Jarvis server did not answer ({e})"))?;
+        .map_err(|e| format!("the Atlas server did not answer ({e})"))?;
     if !response.status().is_success() {
         return Err(format!(
-            "the Jarvis server would not say which model is loaded (HTTP {})",
+            "the Atlas server would not say which model is loaded (HTTP {})",
             response.status().as_u16()
         ));
     }
@@ -193,7 +193,7 @@ async fn read_current_model(app: &AppHandle, client: &reqwest::Client) -> Result
         .json()
         .await
         .map_err(|e| format!("the model list was not readable ({e})"))?;
-    current_model(&body).ok_or_else(|| "the Jarvis server did not name a model".to_string())
+    current_model(&body).ok_or_else(|| "the Atlas server did not name a model".to_string())
 }
 
 async fn read_show(client: &reqwest::Client, model: &str) -> Result<serde_json::Value, String> {

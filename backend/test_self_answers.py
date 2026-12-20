@@ -6,7 +6,7 @@
 WHAT THIS PROVES (2026-11-04, the self-awareness audit's gap 4):
 
   - THE DOC'S PROMISED QUESTIONS REALLY ANSWER, without the model. The page
-    says "What can you do?", "Where do I change how Jarvis talks?", "What is
+    says "What can you do?", "Where do I change how Atlas talks?", "What is
     connected?", "What tools do you have?", "Which of your tools ask before
     they act?" and "refresh your abilities" already work. Three of those
     answered NOTHING (the sentence went to the local model, which has no state
@@ -47,7 +47,7 @@ WHAT THIS PROVES (2026-11-04, the self-awareness audit's gap 4):
     the nine tool-surface intent names is in jarvis_quick.READ_ONLY_INTENTS.
   - NEAR MISSES STILL GO TO THE MODEL. "what tools do I need for this job",
     "what is connected to my phone" and "refresh my browser" are not the
-    owner asking about Jarvis's own inventory, and none may be hijacked.
+    owner asking about Atlas's own inventory, and none may be hijacked.
 
 No network, no model, no live install: the config folder is a throwaway temp
 directory, and the memory/receipts databases are pointed there too.
@@ -204,7 +204,7 @@ def tools_answer_is_the_registry_and_the_live_file():
     # cloud-escalation door (2026-11-06) rides with change_setting instead of a
     # switch of its own; wave 13's one CREATE (2026-11-09, the carded
     # github_create_repo) joined after it, project_read - the read half of
-    # "Jarvis takes over dev work" - ships OFF like file_read, wave 16's three
+    # "Atlas takes over dev work" - ships OFF like file_read, wave 16's three
     # GitHub tools (2026-11-10: the PR cockpit, the carded merge and the carded
     # fix-and-push) also ship OFF, wave 16E's two local review tools (2026-11-10)
     # joined after them, and the parity pass added the full pull-request read and

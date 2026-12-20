@@ -55,7 +55,7 @@ def check(name, cond, detail=""):
 
 def _scratch_root() -> Path:
     """A disposable folder `jarvis_documents` will accept (the OS temp folder
-    can sit under AppData, which Jarvis refuses on purpose)."""
+    can sit under AppData, which Atlas refuses on purpose)."""
     root = Path(tempfile.mkdtemp(prefix="jarvis-qcache-"))
     try:
         D.check_folder(str(root))

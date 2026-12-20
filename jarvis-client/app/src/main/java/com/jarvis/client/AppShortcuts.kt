@@ -1,7 +1,7 @@
 package com.jarvis.client
 
 /**
- * The two app-icon shortcuts that ask Jarvis a question (res/xml/shortcuts.xml):
+ * The two app-icon shortcuts that ask Atlas a question (res/xml/shortcuts.xml):
  * "Brief me now" and "What did I miss?". Pure, so `AppShortcutsTest` can
  * check it without a phone.
  *

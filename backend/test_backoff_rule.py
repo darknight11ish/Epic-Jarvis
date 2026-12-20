@@ -1,4 +1,4 @@
-"""test_backoff_rule.py - an offer Jarvis makes on its own never asks for
+"""test_backoff_rule.py - an offer Atlas makes on its own never asks for
 more access or more data (the back-off's rule 4; the Muse audit,
 docs/COMPETITORS-MUSE-2026-09-25.md, idea 4).
 
@@ -17,7 +17,7 @@ What it proves:
     offer cannot skip the check without this test failing;
   - the overnight-tidy card is refused when its kind is not declared, and
     offered when it is;
-  - the two offers Jarvis makes while answering the owner (switch web
+  - the two offers Atlas makes while answering the owner (switch web
     search when it is down; the cloud lane) are not unprompted offers, and
     the web search one never points at a provider that needs a key.
 No network, no model.
@@ -210,7 +210,7 @@ def t_the_overnight_card_obeys_it():
 
 
 def t_answers_to_the_owner_never_point_at_a_key():
-    # Not offers Jarvis makes on its own: they answer the owner's own search
+    # Not offers Atlas makes on its own: they answer the owner's own search
     # or question. Still, the web search one never suggests a provider that
     # needs a key or a payment card.
     try:

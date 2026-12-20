@@ -80,7 +80,7 @@ VERSION = re.compile(r"^\d+(?:\.\d+){1,3}$")
 COMMIT_IN_BODY = re.compile(r"commit\s+[\[`]?([0-9a-fA-F]{7,40})")
 APK_ASSET = re.compile(r"jarvis-client-([0-9a-fA-F]{7,40})\.apk")
 DESKTOP_VERSION = re.compile(r"Jarvis Desktop\s*(?:-|\*\*)?\s*latest?\s*\(([\d.]+)\)")
-CLIENT_VERSION = re.compile(r"Jarvis for Android\s+([\d.]+)")
+CLIENT_VERSION = re.compile(r"Atlas for Android\s+([\d.]+)")
 
 
 class Refused(RuntimeError):
@@ -171,7 +171,7 @@ def release_info(tag: str, data: dict, repo: Path) -> dict:
             version = found.group(1)
             break
     if not version:
-        found = re.search(r"\*\*Jarvis (?:Desktop|for Android) ([\d.]+)\*\*", body)
+        found = re.search(r"\*\*Atlas (?:Desktop|for Android) ([\d.]+)\*\*", body)
         version = found.group(1) if found else ""
     if not version:
         raise Refused(f"the {tag} release does not name its version in the title "
@@ -348,7 +348,7 @@ def check_backend(repo, args, http, say, feature) -> dict:
         data = (http or _http_json)(url + "/api/version", headers)
         if not isinstance(data, dict) or not data.get("server"):
             raise Refused(f"{url}/api/version answered something that is not "
-                          f"Jarvis's handshake; Step 0 cannot be recorded")
+                          f"Atlas's handshake; Step 0 cannot be recorded")
         recorded = (f"{url} reachable - server={data.get('server')} "
                     f"api={data.get('api')} started={data.get('started')}")
     say(f"live backend: {recorded}")

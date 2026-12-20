@@ -9,7 +9,7 @@
  *   1. The words are pure functions (`src/model-resources.js`), so every honest
  *      state - the pooled three-card lane loaded at 0 spill, a spilled load, a
  *      lane that is not running, nothing loaded at all, a driver that does not
- *      report per-program video memory, an unreadable Jarvis process - is
+ *      report per-program video memory, an unreadable Atlas process - is
  *      proved here with no browser, no GPU and no backend.
  *
  *   2. The wiring is pinned by reading the REAL files: `brain.js` must import
@@ -139,15 +139,15 @@ ok("a driver that does not report per-program memory is said, not guessed",
   plate.share.some((line) => line.includes("13.5 GiB"))
   && plate.share.some((line) => line.includes("does not report how much of each card")),
   plate.share);
-ok("Jarvis's own RAM/CPU words carry the OS numbers",
+ok("Atlas's own RAM/CPU words carry the OS numbers",
   plate.jarvis.includes("211 MiB of RAM") && plate.jarvis.includes("3.0% of the processor"),
   plate.jarvis);
-ok("Jarvis's model servers' RAM is named too",
+ok("Atlas's model servers' RAM is named too",
   plate.jarvis.includes("4800 MiB more"), plate.jarvis);
 ok("an absent answer says why, and invents no row",
   R.plateModel({ available: false, why: "no resources module" }).available === false
   && R.plateModel({ available: false }).lanes.length === 0);
-ok("an unreadable Jarvis process is said in words",
+ok("an unreadable Atlas process is said in words",
   R.jarvisWords({ available: false }).includes("could not be read"),
   R.jarvisWords({ available: false }));
 ok("a known per-card share is named per card",

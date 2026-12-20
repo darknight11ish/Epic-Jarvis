@@ -7,8 +7,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * "Protected from Jarvis" on the phone - the PC's owner-editable list of what
- * Jarvis may NOT touch (`.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`;
+ * "Protected from Atlas" on the phone - the PC's owner-editable list of what
+ * Atlas may NOT touch (`.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`;
  * the PC's half is `jarvis_protection.py`).
  *
  * The owner's request, verbatim: *"add a list of file folders, and programs

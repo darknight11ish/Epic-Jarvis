@@ -359,7 +359,7 @@ def t_the_step_when_the_model_is_already_running():
         check("nothing to do when the setup's model is already the everyday one",
               st["kind"] == "none" and st["done"] is True and st["route"] is None, st)
         check("... and it says so in plain words",
-              "already the model Jarvis uses" in st["words"], st["words"])
+              "already the model Atlas uses" in st["words"], st["words"])
         w.set_choice("admin")
         s = W.status()
         check("the status agrees", s["chosen"] == "admin" and s["current_model"] == "qwen3.5:9b")

@@ -350,7 +350,7 @@ def t_every_refusal_says_why_and_starts_nothing():
             {"version": None, "why": "cannot tell: no recorded version"},
             PUBLISHED)), "cannot tell whether there is a newer version"),
         ("no backend folder", dict(backend=lambda: None),
-         "cannot find the Jarvis backend folder"),
+         "cannot find the Atlas backend folder"),
         ("no updater script", dict(script=lambda: None),
          "cannot find the folder this repository is cloned into"),
         ("a tier that is not ask", dict(tier_of=lambda action: "auto"),
@@ -682,13 +682,13 @@ def t_the_action_is_desktop_update_at_tier_ask():
 # 5. the card's words
 # ---------------------------------------------------------------------------
 
-EXPECTED_CARD = """Update Jarvis on the PC from 0.2.456 to 0.2.460?
+EXPECTED_CARD = """Update Atlas on the PC from 0.2.456 to 0.2.460?
 
-If you say yes: Jarvis on the PC closes while the update is applied - a few minutes, because every change is tried on a throwaway copy first and the tests run - and then starts again on the new version. This phone's link drops while that happens and comes back by itself; you do not need to pair again.
+If you say yes: Atlas on the PC closes while the update is applied - a few minutes, because every change is tried on a throwaway copy first and the tests run - and then starts again on the new version. This phone's link drops while that happens and comes back by itself; you do not need to pair again.
 
-The desktop app's installer is checked against Jarvis's own signing key before it is run, and the backend folder is changed only by this repository's own update script, which keeps a backup and refuses to leave it half done.
+The desktop app's installer is checked against Atlas's own signing key before it is run, and the backend folder is changed only by this repository's own update script, which keeps a backup and refuses to leave it half done.
 
-Nothing else on the PC changes: no other program is installed, and none of your documents, mail, notes, photos or saved memory is touched. Only Jarvis's own files and its logs are written.
+Nothing else on the PC changes: no other program is installed, and none of your documents, mail, notes, photos or saved memory is touched. Only Atlas's own files and its logs are written.
 
 If you say no: nothing changes, and nothing is downloaded."""
 
@@ -717,7 +717,7 @@ def t_the_card_says_exactly_what_a_person_reads():
             if (word in words if " " not in word else word in low)]
     check("the card reads in plain words, with no jargon in it", hits == [], hits)
     check("an unreadable installed version still reads as a sentence",
-          U.describe(None, "0.2.460").startswith("Update Jarvis on the PC to 0.2.460?"))
+          U.describe(None, "0.2.460").startswith("Update Atlas on the PC to 0.2.460?"))
 
     check("the gate's own title is the one written for this action",
           W.title_for(U.ACTION) ==
@@ -929,7 +929,7 @@ def t_the_helper_argv_is_fixed_and_owned_by_this_module():
     check("the backend folder is the one this module found",
           argv[argv.index("-BackendPath") + 1] == "C:\\backend"
           or argv[argv.index("-BackendPath") + 1] == "C:/backend", argv)
-    check("it closes a running Jarvis rather than waiting for a person",
+    check("it closes a running Atlas rather than waiting for a person",
           "-Force" in argv, argv)
     for skipped in ("-SkipTests", "-SkipDesktop", "-NoCheck"):
         check(f"it never passes {skipped} (the card promised a proven update)",
@@ -1154,10 +1154,10 @@ def t_the_step_markers_are_the_scripts_own_titles():
     for line, expected in (
             ("[1/6] Finding the backend folder", "starting"),
             ("[2/6] Getting the newest code", "starting"),
-            ("[3/6] Closing Jarvis", "closing"),
+            ("[3/6] Closing Atlas", "closing"),
             ("[4/6] Patching the backend", "patching"),
             ("[5/6] Updating the desktop app", "installing"),
-            ("[6/6] Starting Jarvis and checking it", "restarting"),
+            ("[6/6] Starting Atlas and checking it", "restarting"),
             ("Running the live check (it changes nothing).", "checking"),
             ("  ok    something else", None)):
         check(f"{line!r} maps to {expected!r}", U.phase_for_line(line) == expected,

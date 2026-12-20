@@ -23,7 +23,7 @@ package com.jarvis.client.voice
  * from a spoken/Live turn ([com.jarvis.client.voice.VoiceSession.answer]); a
  * model ANSWER never goes through it, so a model can never toggle the switch.
  *
- * A miss is harmless: the words go to Jarvis as an ordinary question, exactly
+ * A miss is harmless: the words go to Atlas as an ordinary question, exactly
  * as before. A hijack is not, so the matches are whole sentences.
  *
  * Pure Kotlin, no Android types: `ReadMemoriesCommandTest` runs it on a plain
@@ -89,7 +89,7 @@ object ReadMemoriesCommand {
     )
 
     /** "hey atlas" or "atlas" (or the old "jarvis"), with an optional separator, at the start. */
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
 
     private val WHITESPACE = Regex("""\s+""")
 

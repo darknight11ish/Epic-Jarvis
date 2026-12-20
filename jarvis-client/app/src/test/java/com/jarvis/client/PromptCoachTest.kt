@@ -100,7 +100,7 @@ class PromptCoachTest {
         assertEquals("A gentle nudge", v.settings[1].choices[0].name)
         assertEquals("Content too", v.settings[2].choices[1].name)
         assertEquals("Quieter on the phone", v.settings[3].choices[1].name)
-        // The list of AIs Jarvis has notes for rides with them.
+        // The list of AIs Atlas has notes for rides with them.
         assertEquals(
             listOf("local", "openai_api"),
             PromptCoach.parse(
@@ -260,7 +260,7 @@ class PromptCoachTest {
         assertEquals(emptyList<String>(), t.style)
         assertEquals("", t.checked)
         assertTrue(t.advice.contains("does not know"))
-        assertEquals(PromptCoach.UNKNOWN_TITLE, "Jarvis does not know this AI yet")
+        assertEquals(PromptCoach.UNKNOWN_TITLE, "Atlas does not know this AI yet")
         assertEquals(PromptCoach.TARGET_TITLE, "The AI this is going to")
     }
 

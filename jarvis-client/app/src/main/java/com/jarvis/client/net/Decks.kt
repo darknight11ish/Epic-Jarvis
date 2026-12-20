@@ -97,7 +97,7 @@ object Decks {
     const val MORE_WORDS = "More new cards a day"
     const val BACK_TO_DECKS = "Back to my decks"
     const val LOADING_CARD = "Getting the next card…"
-    const val MISSING = "Your PC's Jarvis does not have study decks yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have study decks yet - run apply-patches.ps1 on the PC."
     const val UNREADABLE = "Your PC sent something this phone could not read."
     /** Under the deck list when the rows' ready counts add up to more than the total (the desktop says the same). */
     const val PER_DECK_NOTE =
@@ -508,7 +508,7 @@ object Decks {
         messageFor(errorCode(reply))?.let { return it }
         return when {
             missing(reply) -> MISSING
-            reply.code == 503 -> "$lead Your PC's Jarvis cannot do this right now."
+            reply.code == 503 -> "$lead Your PC's Atlas cannot do this right now."
             else -> "$lead Your PC answered ${reply.code}."
         }
     }

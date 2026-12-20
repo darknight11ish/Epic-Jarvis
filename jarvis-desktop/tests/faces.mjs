@@ -384,7 +384,7 @@ await check("Undo puts the face that was in use back, and saves that", async () 
 });
 
 await check("a save that fails leaves the face NOT marked in use", async () => {
-  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
+  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Atlas could not be asked." },
     { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
   await page.locator('#grid canvas[data-face="redpanda"]').click();
@@ -432,7 +432,7 @@ await check("the faces come first: one closed \"Fine-tune\" line holds every oth
 });
 
 await check("a saved face that cannot be loaded is not hidden: Fine-tune opens to say why", async () => {
-  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
+  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Atlas could not be asked." },
     { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
   const open = await page.evaluate(() => document.getElementById("fine-tune").open);
@@ -464,7 +464,7 @@ await check("the animal voice question: the PC's words after an animal is picked
   const page = await open();
   await page.waitForTimeout(2500);
   await page.evaluate((o) => { window.__faceOffer = { offer: o, stale: false };
-    window.__vt.faceOfferAnswer = { ok: true, http: 200, message: "Jarvis's voice now follows the face" }; },
+    window.__vt.faceOfferAnswer = { ok: true, http: 200, message: "Atlas's voice now follows the face" }; },
   OFFER);
   await page.locator('#grid canvas[data-face="redpanda"]').click();
   await page.waitForTimeout(400);
@@ -486,7 +486,7 @@ await check("the animal voice question: the PC's words after an animal is picked
   assert.deepEqual(shown, { hidden: false, ...{ question: OFFER.question, use: OFFER.use, keep: OFFER.keep } });
   assert.deepEqual(sent, [{ face: "redpanda", answer: "use" }]);
   assert.equal(gone, true);
-  assert.equal(said, "Jarvis's voice now follows the face.");
+  assert.equal(said, "Atlas's voice now follows the face.");
 });
 
 await check("the animal voice question: greyed on a stale link; none for a face that is not an animal", async () => {

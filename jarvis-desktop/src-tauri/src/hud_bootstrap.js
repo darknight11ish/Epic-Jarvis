@@ -9,7 +9,7 @@
  * the page could read it and call the whole API - `POST /api/approve`
  * included, past Windows Hello and the stale check. Now section 1 sets the
  * page's token to empty, and section 2c sends every request the page makes to
- * Jarvis through Rust (src-tauri/src/hud_proxy.rs), which adds the token
+ * Atlas through Rust (src-tauri/src/hud_proxy.rs), which adds the token
  * itself and allows only the page's own reads, its chat, and the right/wrong
  * mark. Approve and Deny are not answered in this window at all (section 5).
  *
@@ -374,8 +374,8 @@
    * the stream's hello. So one failed read at load was that window's verdict
    * for the rest of the session, however healthy the link became. And
    * S.online is left at false by the same read, which is the page's whole
-   * idea of "am I talking to Jarvis": Send answers with sampleReply() -
-   * "Jarvis is not connected" - and the face is shown asleep.
+   * idea of "am I talking to Atlas": Send answers with sampleReply() -
+   * "Atlas is not connected" - and the face is shown asleep.
    *
    * The link is live and checked: Rust sets `connected` from the stream's
    * hello frame alone, and pushes it here on every change. So it, not a
@@ -437,7 +437,7 @@
   }
 
   /* The page's own beat, so a fallback left standing is still found when the
-   * link never changes again - a quiet Jarvis pushes no events at all, and
+   * link never changes again - a quiet Atlas pushes no events at all, and
    * the owner would be left reading the wrong word on an idle desktop.
    * `apprPoll` is a top-level function declaration, so the page's
    * `setInterval` resolves it on the global object and sees this wrapper -
@@ -465,7 +465,7 @@
    * facts: the PC's own /api/status verdict (which the page reads itself, on
    * this same beat) and this shell's live-stream verdict, which the page
    * cannot work out. That second one is only knowable here, and it is what
-   * separates "the PC is answering, its model is not" from "Jarvis is not
+   * separates "the PC is answering, its model is not" from "Atlas is not
    * answering at all" - two different things to tell the owner.
    *
    * The page reads the model field itself and never reloads on this: the
@@ -543,7 +543,7 @@
    * already produced, and the page only draws them.
    *
    * WHY A SYSTEM LINE, NOT AN ANSWER. These are the shell's status words, not
-   * something the owner asked and not Jarvis's reply: they go in the page's
+   * something the owner asked and not Atlas's reply: they go in the page's
    * own log through its own `addMessage`, under the "system" role, so the
    * chat's own spoken-reply and private rules never treat one as an answer.
    * The text is Rust's `detail`, which never says "updated" about a half that
@@ -622,7 +622,7 @@
    * reasoning as the fonts below.
    *
    * The local pipeline has landed - on the quickbar, not here (voice.rs:
-   * the microphone is recorded by the app and sent only to the Jarvis
+   * the microphone is recorded by the app and sent only to the Atlas
    * server on this machine). Section 2d below points this page's mic
    * button at it. This block stays: the page must never reach for the
    * browser recogniser again, whatever the next copy of it does.
@@ -647,7 +647,7 @@
    * With the recogniser gone (2b) the page's mic button did nothing at
    * all, while its tooltip still said "Hold to talk". The real, local
    * push-to-talk lives in the quickbar (voice.rs): the app records the
-   * microphone itself and sends the clip only to the Jarvis server on
+   * microphone itself and sends the clip only to the Atlas server on
    * this machine, which checks it is the owner's voice before turning it
    * into words.
    *
@@ -714,7 +714,7 @@
       mic.dataset.jarvisMic = "quickbar";
     }
     // The readout under "listening" said "unsupported", which was true of
-    // the browser recogniser and is not true of Jarvis.
+    // the browser recogniser and is not true of Atlas.
     var readout = document.getElementById("r-stt");
     if (readout) readout.textContent = "in quickbar";
   }
@@ -730,7 +730,7 @@
    *
    * THIS GATE NO LONGER SITS ON THE PAGE'S READ-ALOUD (TASK-51, 2026-11-09).
    * A tapped answer is now played as AUDIO the PC made in the configured
-   * Jarvis voice (`speak_reply`; jarvis_hud.html's own player), so it never
+   * Atlas voice (`speak_reply`; jarvis_hud.html's own player), so it never
    * touches `speechSynthesis` - and the page asks `private-speech.js` for
    * THAT answer before it starts. The wrapper below stays as the guard for
    * any speech synthesis that might return to this page (the page had one
@@ -745,7 +745,7 @@
    *
    * 1. **An answer that used a sensitive saved fact stays on screen**, and
    *    so does one the PC gated as private (`gate: "private"`). This is the
-   *    Jarvis bar's rule for a spoken answer - private-speech.js
+   *    Atlas bar's rule for a spoken answer - private-speech.js
    *    `mayReadAloud`, whose FIRST line is the sensitive check, and the
    *    owner's decision of 2026-09-24 - applied to the one surface that
    *    rule was missing. Read the scope honestly: the documented rule was
@@ -885,7 +885,7 @@
   );
 
   /* ---------------------------------------------------------------- *
-   * 2c. Every request to Jarvis goes through Rust, which holds the token
+   * 2c. Every request to Atlas goes through Rust, which holds the token
    *
    * (apps security audit M2.) The page has no token (section 1), so a
    * request it made itself would be refused. This replaces `window.fetch`
@@ -1117,7 +1117,7 @@
         function () {
           if (over) return;
           if (!headed) {
-            fail(new TypeError("the Jarvis server sent no answer"));
+            fail(new TypeError("the Atlas server sent no answer"));
             return;
           }
           // The reply can arrive before the channel's last frames: give
@@ -1248,7 +1248,7 @@
         return jsonReply(403, {
           ok: false,
           error:
-            "an approval is answered through Jarvis's own approval command, not " +
+            "an approval is answered through Atlas's own approval command, not " +
             "by this page - nothing was sent",
         });
       }
@@ -1278,21 +1278,21 @@
   }
 
   /* ---------------------------------------------------------------- *
-   * 6. The answer menu: one caret per Jarvis answer (the owner's request,
+   * 6. The answer menu: one caret per Atlas answer (the owner's request,
    *    2026-10-31)
    *
    * THE OWNER'S WORDS: "I don't want the 'Was this answer right? Right/Wrong'
-   * option always showing; have a caret menu button next to each Jarvis
+   * option always showing; have a caret menu button next to each Atlas
    * dialogue on the desktop HUD that includes things like 'was the answer
    * right?', 'read out loud', and the other options that should come with a
-   * dialogue response from Jarvis."
+   * dialogue response from Atlas."
    *
-   * So the always-visible row is gone. Each FINISHED Jarvis answer gets one
+   * So the always-visible row is gone. Each FINISHED Atlas answer gets one
    * small caret ("Answer options"); opening it shows only REAL per-answer
    * actions:
    *
    *   - Right / Wrong: the SAME feedback path as the old row - Rust's
-   *     `mark_answer`, the command the Jarvis bar uses, which checks the id
+   *     `mark_answer`, the command the Atlas bar uses, which checks the id
    *     and the mark and adds the token (the page has none). One answer, one
    *     mark; pressing the one already on takes it back. A backend without the
    *     route answers 404/503, `mark_answer` says `available: false`, and the
@@ -1308,7 +1308,7 @@
    *     before it speaks one word. An answer that must stay on screen is never
    *     read: the item's receipt is the rule's own line ("It's on your
    *     screen."). The receipt is "Reading." while it starts, like "Copied.".
-   *     Since TASK-51 (2026-11-09) the page reads it in Jarvis's configured
+   *     Since TASK-51 (2026-11-09) the page reads it in Atlas's configured
    *     voice - the PC's own (`speak_reply`), never the webview's voice list -
    *     and says so in one line when the PC cannot make the sound.
    *   - Pause / Resume and Stop reading: drawn beside it only while THIS answer
@@ -1456,7 +1456,7 @@
     setTimeout(function () { watch.disconnect(); }, 120000);
   }
 
-  /** The caret menu under ONE finished Jarvis answer. */
+  /** The caret menu under ONE finished Atlas answer. */
   function attachAnswerTools(msg, turnId, answerAt) {
     var tools = document.createElement("div");
     tools.className = "jarvis-answer-tools";
@@ -1662,7 +1662,7 @@
 
     /**
      * Send ONE mark through the shell's existing `mark_answer` - the same
-     * command the Jarvis bar uses, which adds the token the page does not have.
+     * command the Atlas bar uses, which adds the token the page does not have.
      *
      * `details` is Wave 10's optional addition: `{reason, correction}` from
      * the wrong-answer sheet. With NO details the body is byte-for-byte what
@@ -2262,7 +2262,7 @@
    *
    * The page draws each waiting approval with its own Approve and Deny. Those
    * buttons are real now, and they are NOT a second permission path: they go
-   * through the SAME Tauri command the Jarvis bar and the widget call,
+   * through the SAME Tauri command the Atlas bar and the widget call,
    * `decide_approval`, so every check written for that command applies
    * unchanged - the stale-link refusal and the cut-off refusal (commands.rs),
    * Windows Hello for the card the settings say needs it (lock.rs), and the
@@ -2274,7 +2274,7 @@
    *   - the stylesheet (hud-link.css, a file, so neither CSP objects) shows
    *     the buttons;
    *   - this capture-phase listener stops the page's own onclick - which
-   *     posts to a relative /api/approve that never reached Jarvis, an
+   *     posts to a relative /api/approve that never reached Atlas, an
    *     approval path with none of those checks - and sends the decision
    *     through `decide_approval` instead;
    *   - the fetch shim (2c) still refuses /api/approve and /api/deny, so a
@@ -2698,11 +2698,11 @@
    * The HUD's own chat box, with one button beside it
    *
    * The owner's decision of 2026-09-28 ("Chats, after the chat audit") was
-   * that the HUD's box should open the Jarvis bar instead, so the PC had
+   * that the HUD's box should open the Atlas bar instead, so the PC had
    * one chat box; this hid the box and its Send and put a button in their
    * place. The owner has since reversed that, and the box and its Send are
    * back: they work as the page always made them, and a button beside the
-   * box still opens the Jarvis bar ready to type (`hud_open_bar`, voice.rs
+   * box still opens the Atlas bar ready to type (`hud_open_bar`, voice.rs
    * - it shows a window and sends nothing). The mic button stays: it
    * already opens the bar.
    *
@@ -2716,11 +2716,11 @@
    * KNOWN LIMITATION of this window, not a reason to hide it. It is its
    * own conversation, with its own id, and it is filed in History as HUD
    * (jarvis_hud.html sends `device: "hud"` and a conversation id of its
-   * own). What it does NOT have, and the Jarvis bar does: no Temporary
+   * own). What it does NOT have, and the Atlas bar does: no Temporary
    * chat, no New conversation, no "Used in this answer", no crisis panel.
    *
    * Only with the shell (window.__TAURI__): the page served on its own, in
-   * a plain browser, has no Jarvis bar to open. There the button is not
+   * a plain browser, has no Atlas bar to open. There the button is not
    * added and the box was never hidden - the page's own composer, exactly
    * as it ships.
    *
@@ -2735,8 +2735,8 @@
    *
    * Cosmetic, so it changes at once and raises no approval card (CLAUDE.md):
    * the box, its Send and the mic button are untouched, and Alt+Space still
-   * opens the Jarvis bar. It is per computer, in this window origin's
-   * localStorage, like the floating face and "Interrupt Jarvis while it
+   * opens the Atlas bar. It is per computer, in this window origin's
+   * localStorage, like the floating face and "Interrupt Atlas while it
    * talks".
    *
    * This file cannot `import` src/hud-window.js: it is injected as a plain
@@ -2750,7 +2750,7 @@
   /* The localStorage key src/hud-window.js exports as OPEN_BAR_KEY. */
   var OPEN_BAR_KEY = "jarvis.hud.openBar";
 
-  /* Whether the Jarvis bar is on screen. NOT guessed and NOT remembered from
+  /* Whether the Atlas bar is on screen. NOT guessed and NOT remembered from
    * a click: the shell knows (src-tauri/src/windows.rs `publish_bar_state`)
    * and pushes it on the feed's own "bar" channel, because the bar can also
    * go away by itself - losing focus, its X, an open-a-chat call from another
@@ -2822,7 +2822,7 @@
         hudMicNote(
           "Could not " +
             (command === "hide_quickbar" ? "hide" : "open") +
-            " the Jarvis bar: " +
+            " the Atlas bar: " +
             String((err && err.message) || err) +
             (command === "hide_quickbar"
               ? ". Press Escape in it, or close it with its X."
@@ -2865,7 +2865,7 @@
 
   /* The HUD's box and Send stay exactly as the page made them: visible, in
    * the tab order, and working. This only adds the button that opens the
-   * Jarvis bar, before the box - when the owner's setting says to. */
+   * Atlas bar, before the box - when the owner's setting says to. */
   function hudChatBox() {
     var tauri = window.__TAURI__;
     if (!(tauri && tauri.core && typeof tauri.core.invoke === "function")) return;
@@ -2874,7 +2874,7 @@
     if (!input || !send) return;
     applyOpenBar();
     // A change made in Settings while this window is open. This computer's
-    // localStorage is shared by every Jarvis window on this origin, and a
+    // localStorage is shared by every Atlas window on this origin, and a
     // write in one of them fires `storage` in the others - so the button
     // appears or goes at once rather than at the next launch. Where a browser
     // does not deliver that event, the window obeys the setting the next time
@@ -2915,7 +2915,7 @@
    * icon rail and hides `.rail-nav`, `.rail-lanes` and `.rail-systems` by CSS,
    * so the left column is where the two controls can be found together, and
    * in every other shell the toolbar is in the same place. It calls exactly
-   * what the Jarvis bar's gear and the widget's gear call - plain_errors.rs's
+   * what the Atlas bar's gear and the widget's gear call - plain_errors.rs's
    * `open_fix_place {place: "settings"}`, navigation only, through the app
    * lock like every other way in - so there is NO new Tauri command and no
    * new Rust code. It keeps the same "Atlas settings" name for a screen
@@ -2932,7 +2932,7 @@
    * says why that matters (a new copy from the backend must need no
    * re-patching). This script is how the shell adapts the page without
    * forking it: it adds no buttons of its own beyond two - the "Open the
-   * Jarvis bar" control beside the chat box, and this gear. The Presets
+   * Atlas bar" control beside the chat box, and this gear. The Presets
    * button it now sits beside is the PAGE's, because it only has to
    * dispatch the page's own `jarvis:hud-presets-open` event - no shell
    * command, no grant, nothing a browser-served page cannot do.
@@ -2959,7 +2959,7 @@
         hudMicNote(
           "Could not open Atlas settings: " +
             String((err && err.message) || err) +
-            ". Open them from the Jarvis tray icon."
+            ". Open them from the Atlas tray icon."
         );
       });
   }
@@ -3001,7 +3001,7 @@
     gear.setAttribute("aria-label", GEAR_SAID);
     // The rail's own icon language, copied from the page's #rail-presets
     // glyph: a line drawing on the 24-unit grid, no fill, currentColor,
-    // stroke-width 1.8. The Jarvis bar's gear and the widget's gear keep
+    // stroke-width 1.8. The Atlas bar's gear and the widget's gear keep
     // their filled 16-unit one - they are different windows, and the owner
     // asked for THIS one to match the buttons beside it. The name for a
     // screen reader is unchanged, so all three still read alike.
@@ -3020,7 +3020,7 @@
   /* Only with the shell (window.__TAURI__): the page served on its own, in a
    * plain browser, has no Settings window to open and no `open_fix_place` to
    * call - there the gear is not added at all, exactly as the "Open the
-   * Jarvis bar" button is not. */
+   * Atlas bar" button is not. */
   function hudSettingsGear() {
     var tauri = window.__TAURI__;
     if (!(tauri && tauri.core && typeof tauri.core.invoke === "function")) return;
@@ -3035,7 +3035,7 @@
   /* ---------------------------------------------------------------- *
    * 6. Navigation, and more than one chat window (2026-11-03)
    *
-   * THE OWNER'S REQUIREMENT (F6, 2026-11-03): Jarvis must be able to open any
+   * THE OWNER'S REQUIREMENT (F6, 2026-11-03): Atlas must be able to open any
    * menu or setting area on request, and more than one conversation window may
    * be open at once. Two things this file does NOT do: it does not decide
    * which areas exist (that is `hud_nav.rs`'s ONE table, in Rust, shared with
@@ -3111,7 +3111,7 @@
    *  same `open_fix_place {place: "brain"}` the two Brain buttons use, with
    *  the Brain's own place key left first - exactly the shape the settings
    *  gear's `openSettingsAt` above uses for its card. The key is the one the
-   *  Jarvis bar already leaves for "earlier chats"/"forget a time frame", so
+   *  Atlas bar already leaves for "earlier chats"/"forget a time frame", so
    *  no field, no grant and no command is added.
    */
   function openBrainAt(place) {
@@ -3272,7 +3272,7 @@
       var nav = queued[i];
       if (!applyNav(nav.area, nav.anchor)) {
         hudNavNote(
-          'Jarvis asked to open "' + String(nav.area || "") +
+          'Atlas asked to open "' + String(nav.area || "") +
             '", but this HUD page cannot switch to it. Nothing was opened.'
         );
       }
@@ -3293,7 +3293,7 @@
     }
     if (!applyNav(area, payload.anchor || "")) {
       hudNavNote(
-        'Jarvis asked to open "' + area +
+        'Atlas asked to open "' + area +
           '", but this HUD page cannot switch to it. Nothing was opened.'
       );
     }

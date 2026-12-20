@@ -132,8 +132,8 @@ WHAT IT DOES NOT DO - the honest limits
       base, a snapshot of an older live folder with the stack already in it; writing
       it over the live files would move them BACKWARDS (the deploy tool refuses it
       for the same measured reason).
-    * It never restarts Jarvis and never probes a route. After `--apply`, restart
-      Jarvis yourself and read the start-up banner. A run that is killed part-way
+    * It never restarts Atlas and never probes a route. After `--apply`, restart
+      Atlas yourself and read the start-up banner. A run that is killed part-way
       leaves every file it had reached backed up beside itself
       (`<name>.before-reseal-<stamp>`) and the record untouched, so re-running
       `--apply` finishes the job; restoring by hand is the same copy back.
@@ -745,7 +745,7 @@ def run_reseal(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
     repo = Path(repo).resolve()
     live = Path(live).resolve()
     stamp = stamp or time.strftime("%Y%m%d-%H%M%S")
-    out(f"Jarvis live-install reseal - {'APPLY' if apply else 'DRY RUN'}")
+    out(f"Atlas live-install reseal - {'APPLY' if apply else 'DRY RUN'}")
     out(f"  repo: {repo}")
     out(f"  live: {live}")
     out(f"  ref : {ref}")
@@ -920,7 +920,7 @@ def run_reseal(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
         out("DRY RUN - nothing was written: no file in the live folder, no backup, no "
             "record change.")
         if writes or rehash or rebaseline:
-            out("Review the list above, then add --apply. Restart Jarvis after it and "
+            out("Review the list above, then add --apply. Restart Atlas after it and "
                 "read the start-up banner; this tool never restarts it.")
         return 1 if (unprovable or absent_unprovable) else 0
 
@@ -1016,7 +1016,7 @@ def run_reseal(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
         out("      Those are the patched base files the patch stack owns. Run "
             "scripts/apply-patches.ps1 when it can run, or --rebaseline-unprovable to "
             "record the folder's own bytes deliberately.")
-        out("      Restart Jarvis, then run the preflight: the module rows this tool "
+        out("      Restart Atlas, then run the preflight: the module rows this tool "
             "owns are gone; the ones above are not its to fix.")
         return 1
     if not final_record:
@@ -1025,12 +1025,12 @@ def run_reseal(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
             f"than fails; the patcher writes one on its next finished run.")
     else:
         out("RESULT: PASS - the folder holds this repository's bytes and every record "
-            "row agrees with it." + ("" if patch_stuck else " Restart Jarvis, then run "
+            "row agrees with it." + ("" if patch_stuck else " Restart Atlas, then run "
                                                            "the preflight."))
     if patch_stuck:
         out("      The module rows this tool owns are gone. The patch rows above are "
             "what a preflight may still report, and they move only when the patcher "
-            "runs. Restart Jarvis, then run the preflight and read both checks.")
+            "runs. Restart Atlas, then run the preflight and read both checks.")
     if backups:
         out(f"        Backups: {len(backups)} file(s) beside themselves with the "
             f"suffix {BACKUP_SUFFIX}{stamp}")
@@ -1039,7 +1039,7 @@ def run_reseal(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
 
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Re-seal a drifted live Jarvis backend onto the bytes this repository "
+        description="Re-seal a drifted live Atlas backend onto the bytes this repository "
                     "ships, and repair the installer's record rows the repository can "
                     "prove (dry run by default).")
     parser.add_argument("--backend-path", required=True,

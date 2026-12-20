@@ -15,7 +15,7 @@
  *   follow the owner's choice);
  * - the bar hands it the same state every other face surface is handed
  *   (`faceSignal`), so the bar cannot disagree with the widget, the floating
- *   face or the HUD: the hollow ring when Jarvis cannot be reached, the focus
+ *   face or the HUD: the hollow ring when Atlas cannot be reached, the focus
  *   session's awake rest, the serious weight of a crisis moment;
  * - the owner's chosen face reaches it, from the read-only command the bar's
  *   own permission set already allows;
@@ -96,7 +96,7 @@ await check("the bar hands the face the same state every other surface gets", as
   // The one function that already decides both of these for every surface.
   const src = read("src/jarvis-link.js");
   assert.match(src, /export function faceSignal/);
-  assert.match(src, /offline/, "faceSignal no longer says whether Jarvis is reachable");
+  assert.match(src, /offline/, "faceSignal no longer says whether Atlas is reachable");
   // And it is actually called on a state change.
   assert.match(main, /onLink\(\(link\)\s*=>\s*\{[\s\S]{0,400}?paintBarFace\(link\)/,
     "the link's changes never reach the bar's face");

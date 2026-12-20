@@ -313,7 +313,7 @@ def t_favourite_one_note_resolves_and_says_its_name():
         check(f"favourite: {phrase!r} is the same pick",
               got.get("ok") and got.get("tier") == "favourite"
               and got.get("path") == WORKOUT, got)
-    # A hand-written British key is the flag too, exactly like Jarvis's US one.
+    # A hand-written British key is the flag too, exactly like Atlas's US one.
     write(v, WORKOUT, "---\nfavourite: true\n---\n\n# Workout Log\n")
     got = N.resolve_note("my favourite note")
     check("favourite: a hand-written `favourite: true` counts too",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_github_self_knowledge.py - Jarvis knows its own GitHub, and never invents
+"""test_github_self_knowledge.py - Atlas knows its own GitHub, and never invents
 what it can do there.
 
     python3 backend/test_github_self_knowledge.py
@@ -573,7 +573,7 @@ def t_the_connect_card_summary_is_current():
 def t_your_latest_release_is_the_same_question():
     for question in ("what's the latest release", "what's your latest release",
                      "what is your latest release",
-                     "what is jarvis's latest release"):
+                     "what is atlas's latest release"):
         intent = Q.match(question)
         check(f"{question!r} -> update_ask",
               intent is not None and intent.name == "update_ask",

@@ -1,4 +1,4 @@
-//! The Brain — everything Jarvis knows and everything it can do, in one window.
+//! The Brain — everything Atlas knows and everything it can do, in one window.
 //!
 //! The backend exposes fourteen read-only surfaces that this desktop was
 //! ignoring entirely: the memory graph, the model catalogue, the compute plan,
@@ -20,7 +20,7 @@
 //! permission, because reverting a file, cancelling a job and removing a skill
 //! are three different powers and a window that needs one should not get all
 //! three. `/api/config` is a read here and a 501 on the server — the write path
-//! rewrites the tiers that decide what Jarvis may do unattended, and it needs
+//! rewrites the tiers that decide what Atlas may do unattended, and it needs
 //! its own review before any UI drives it.
 //!
 //! ## What this deliberately does not do
@@ -38,7 +38,7 @@ use crate::commands;
 pub mod about;
 pub mod auto_learn;
 pub mod briefing;
-// Jarvis's own local calendar's desktop half (2026-10-29): the HUD's two write
+// Atlas's own local calendar's desktop half (2026-10-29): the HUD's two write
 // bodies, every field capped, and the read's redaction under App lock.
 pub mod calendar;
 pub mod chatbot;
@@ -476,7 +476,7 @@ pub async fn brain_remove_skill(app: AppHandle, name: String) -> Result<serde_js
 /// Keeps or discards ONE proposed fact.
 ///
 /// The extractor fills this queue on its own, so the queue is the one place
-/// the owner ever sees what Jarvis wanted to remember about them. One integer
+/// the owner ever sees what Atlas wanted to remember about them. One integer
 /// id, one decision, and no list form anywhere in this file — forgetting is
 /// irreversible and a "keep all" would be an approve-all with another name.
 #[tauri::command]
@@ -563,7 +563,7 @@ fn erase_refusal(err: String) -> String {
     if err.starts_with("HTTP 404") && err.contains("no fact with that id") {
         "Atlas had no such fact any more.".to_string()
     } else if err.starts_with("HTTP 404") || err.starts_with("HTTP 501") {
-        "Not erased: your PC's Jarvis cannot erase words yet - run apply-patches.ps1 \
+        "Not erased: your PC's Atlas cannot erase words yet - run apply-patches.ps1 \
          on the PC to update it."
             .to_string()
     } else {
@@ -587,7 +587,7 @@ mod erase_tests {
             "HTTP 404",
             "HTTP 501: this PC's jarvis_memory.py",
         ] {
-            assert!(erase_refusal(old.into()).starts_with("Not erased: your PC's Jarvis cannot"));
+            assert!(erase_refusal(old.into()).starts_with("Not erased: your PC's Atlas cannot"));
         }
         assert_eq!(
             erase_refusal("HTTP 400: need an integer id".into()),
@@ -632,7 +632,7 @@ pub async fn brain_memory_learning(
     // Turning learning ON is held on a stale link (rule 4): the button's
     // label came from a read a stale link cannot confirm, and ON now raises
     // an approval card (learning-asks.patch). OFF is never held - it only
-    // narrows what Jarvis does, and a stop that refuses when the link is
+    // narrows what Atlas does, and a stop that refuses when the link is
     // unwell fails exactly when it is wanted.
     if enabled {
         require_link_live(&app)?;
@@ -665,7 +665,7 @@ pub async fn brain_memory_sleep_time(
     not_now: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     if enabled.is_none() && remind.is_none() && not_now == Some(true) {
-        // "Not now" only makes Jarvis quieter, so it is not held on a stale
+        // "Not now" only makes Atlas quieter, so it is not held on a stale
         // link - the phone sends it the same way (JarvisRuntime.sleepNotNow).
         return post(
             &app,
@@ -675,7 +675,7 @@ pub async fn brain_memory_sleep_time(
         .await;
     }
     if enabled == Some(false) && remind.is_none() && not_now.is_none() {
-        // Turning the overnight tidy OFF only makes Jarvis do less (no more
+        // Turning the overnight tidy OFF only makes Atlas do less (no more
         // nightly cards), so, like "not now", it is never held on a stale
         // link (2026-09-28; the phone's JarvisRuntime.setSleepTime agrees).
         return post(
@@ -724,7 +724,7 @@ pub async fn brain_memory_keep_both(app: AppHandle, id: i64) -> Result<serde_jso
 ///
 /// A FILE, not the clipboard. It used to be copied to the clipboard, and
 /// Windows can sync the clipboard to the owner's other devices through their
-/// Microsoft account ("Sync across your devices") - so everything Jarvis knows
+/// Microsoft account ("Sync across your devices") - so everything Atlas knows
 /// about the owner could leave the machine with nobody deciding it should
 /// (rule 1). The standard Windows "Save as" dialog is opened here, by the app,
 /// so the window itself gets no file access at all; the only file written is
@@ -800,7 +800,7 @@ pub(crate) const JSON_FILE: SaveAs = SaveAs {
     name: "JSON file",
     spec: "*.json",
     ext: "json",
-    title: "Save everything Jarvis remembers",
+    title: "Save everything Atlas remembers",
 };
 
 /// The Windows "Save as" dialog, and nothing else.
@@ -930,7 +930,7 @@ mod export_name_tests {
     }
 }
 
-/// What Jarvis believed at a past moment, right or wrong.
+/// What Atlas believed at a past moment, right or wrong.
 ///
 /// The transaction-time half of the bi-temporal store. `valid_from`/`valid_to`
 /// say when a fact was true; `created`/`retired_at` say when this machine
@@ -1022,7 +1022,7 @@ const RECOMMEND_TIMEOUT: Duration = Duration::from_secs(90);
 const OPINION_TIMEOUT: Duration = Duration::from_secs(150);
 const BENCHMARK_TIMEOUT: Duration = Duration::from_secs(540);
 
-/// A note to Jarvis about a proposed preset change is a sentence or two, not an
+/// A note to Atlas about a proposed preset change is a sentence or two, not an
 /// essay. Longer than this is not something the owner typed into the box, so it
 /// is refused here rather than sent.
 const OPINION_MAX_CHARS: usize = 2_000;

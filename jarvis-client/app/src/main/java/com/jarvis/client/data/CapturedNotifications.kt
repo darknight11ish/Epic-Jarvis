@@ -62,7 +62,7 @@ data class CapturedNotification(
  * the text goes in as its OWN message tagged `shared`, and the backend's
  * existing outside-text rule (only `typed` and `voice` are the owner's
  * own words) marks it as outside text on its own - no new backend
- * plumbing, and Jarvis never reads a captured notification any other way.
+ * plumbing, and Atlas never reads a captured notification any other way.
  */
 class CapturedNotifications(context: Context) {
 

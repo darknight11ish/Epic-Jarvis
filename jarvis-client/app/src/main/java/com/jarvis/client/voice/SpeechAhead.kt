@@ -28,7 +28,7 @@ import kotlinx.coroutines.coroutineScope
  *    ([privateLine]) is said instead, once, and nothing more of the answer.
  *  - **"Stop" wins** ([stopped], the turn's own `silenced` flag): nothing is
  *    asked for after it, and a sound that arrives after it is never played.
- *    A cancelled turn (the "hey Jarvis" interruption, slide-away) cancels
+ *    A cancelled turn (the "hey Atlas" interruption, slide-away) cancels
  *    this too, and a sound made ahead is dropped with it.
  *
  * Generic in the sound ([C]) so it has no Android in it: `SpeechAheadTest`.
@@ -51,7 +51,7 @@ class SpeechAhead<C>(
      */
     private val privateLine: () -> String = { PrivateAloud.ON_SCREEN },
     /**
-     * A line in Jarvis's own fixed words - "I need your OK for that..."
+     * A line in Atlas's own fixed words - "I need your OK for that..."
      * ([CardVoice]) - never the answer's: said whatever the private-answer
      * rule says, because it carries nothing from the answer or the card.
      */

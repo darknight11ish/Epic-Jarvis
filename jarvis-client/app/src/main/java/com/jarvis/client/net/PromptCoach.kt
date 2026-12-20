@@ -117,7 +117,7 @@ object PromptCoach {
      * same words.
      */
     const val MISSING =
-        "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
 
     // ---- The four settings (the owner's answers, 2026-10-09) ----------------
     //
@@ -230,13 +230,13 @@ object PromptCoach {
 
     /**
      * The heading over the line that says which AI the question is headed for
-     * and what Jarvis knows about that one (the owner's words, 2026-10-09).
+     * and what Atlas knows about that one (the owner's words, 2026-10-09).
      * Ours, not the PC's - the PC sends the SENTENCE; these are the two
      * headings it can sit under, and which one is used is decided by the PC's
      * own `known`, never guessed here.
      */
     const val TARGET_TITLE = "The AI this is going to"
-    const val UNKNOWN_TITLE = "Jarvis does not know this AI yet"
+    const val UNKNOWN_TITLE = "Atlas does not know this AI yet"
 
     /** The line under the target's own sentence, naming where it came from. */
     fun sourceLine(source: String): String = "What Atlas knows, from $source"
@@ -326,7 +326,7 @@ object PromptCoach {
          * had before, rather than a picker with nothing in it.
          */
         val settings: List<Group> = emptyList(),
-        /** The AIs Jarvis has notes for, so the card can say what it knows about. */
+        /** The AIs Atlas has notes for, so the card can say what it knows about. */
         val targets: List<String> = emptyList(),
         /**
          * The route answered at all. False only when `GET /api/prompt/coach`
@@ -413,11 +413,11 @@ object PromptCoach {
 
     /**
      * The last few turns of the conversation, oldest first, as the coach sees
-     * them: the owner's own question then Jarvis's answer, for each finished
+     * them: the owner's own question then Atlas's answer, for each finished
      * exchange. Capped at [MAX_TURNS] - the NEWEST ones, because a pronoun in
      * the question on screen points at what was just said, not at the start of
      * the chat. Nothing else of an exchange rides along: not the provenance
-     * tag, not the picture, not the shared text, and nothing Jarvis read from
+     * tag, not the picture, not the shared text, and nothing Atlas read from
      * a tool. Blank turns are dropped rather than sent as empty lines.
      *
      * A chat that has read outside text is not special-cased here: the words
@@ -465,12 +465,12 @@ object PromptCoach {
     data class Issue(val what: String, val why: String, val fix: String)
 
     /**
-     * Which AI the question is headed for, and what Jarvis knows about it.
+     * Which AI the question is headed for, and what Atlas knows about it.
      *
-     * `known` false is the case the owner asked for in as many words: Jarvis
+     * `known` false is the case the owner asked for in as many words: Atlas
      * SAYS SO rather than guessing. [advice] is then the PC's own sentence -
-     * "Jarvis does not know ... yet" - and [quirks] and [style] are empty, so
-     * no screen can show an invented claim about an AI Jarvis has never heard
+     * "Atlas does not know ... yet" - and [quirks] and [style] are empty, so
+     * no screen can show an invented claim about an AI Atlas has never heard
      * of. For a known one, [checked] is the date those notes were last
      * verified, and [stale] says the PC considers them old enough to warn
      * about.
@@ -516,7 +516,7 @@ object PromptCoach {
         val adviceGiven: Boolean = true,
         /** The PC's own line when [adviceGiven] is false; "" otherwise. */
         val said: String = "",
-        /** Which AI this was coached for, and what Jarvis knows about it. */
+        /** Which AI this was coached for, and what Atlas knows about it. */
         val target: Target? = null,
     )
 

@@ -497,12 +497,12 @@ def unknown_action_tier() -> str:
     or MORE PERMISSIVE than "ask".
 
     THIS CLAMPS, and an earlier version of this function did not - it is the
-    "no approve-all anywhere in Jarvis; do not build one" rule, applied to a
+    "no approve-all anywhere in Atlas; do not build one" rule, applied to a
     fallback rather than a feature. `[autonomy].unknown_action_tier = "auto"`
     used to be honoured after one stderr line, on the reasoning that
     jarvis_jobs._freeze_caps enforces a ceiling downstream and this module
     only reads config. That module is real - it is on the machine that runs
-    Jarvis, not in this repository - but nothing HERE can verify it, and a
+    Atlas, not in this repository - but nothing HERE can verify it, and a
     single edit to one config key is exactly the shape of "a control that
     approves everything nobody got round to classifying". The config's own
     comment already says the honest answer: "'ask' is the only defensible
@@ -517,7 +517,7 @@ def unknown_action_tier() -> str:
         _warn_once(
             f"[autonomy].unknown_action_tier is {val!r}: an action NOBODY "
             f"CLASSIFIED would be auto-approved. Refusing to honour it - "
-            f"there is no approve-all in Jarvis - and using "
+            f"there is no approve-all in Atlas - and using "
             f"{DEFAULT_UNKNOWN_TIER!r} instead.",
             key=f"unknown_tier_permissive:{val}")
         return DEFAULT_UNKNOWN_TIER

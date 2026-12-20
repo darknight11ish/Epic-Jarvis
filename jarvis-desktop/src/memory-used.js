@@ -1,5 +1,5 @@
 /**
- * Temporary chat, "Used in this answer" and "Jarvis remembered N things" -
+ * Temporary chat, "Used in this answer" and "Atlas remembered N things" -
  * the owner's decisions of 2026-09-25 (JARVIS-API.md sections 4, 6, 18.1
  * and 19.5).
  *
@@ -22,7 +22,7 @@
  * the words" (the Brain's one-fact commands, held on a stale link, asked
  * about first in the words both apps use). A pinned fact says so.
  *
- * The Brain's "Jarvis remembered 2 things" line opens the same list for the
+ * The Brain's "Atlas remembered 2 things" line opens the same list for the
  * facts automatic learning just saved (the `memory_saved` event's ids).
  *
  * This module holds the words and reads what the PC sends; main.js and
@@ -54,7 +54,7 @@ export const TEMPORARY_ENDED = "Incognito ended. Your next question starts a nor
 /** A PC whose backend has no temporary chat - commands.rs
  *  TEMPORARY_UNAVAILABLE, word for word. Nothing is sent. */
 export const TEMPORARY_UNAVAILABLE =
-  "Incognito isn't available on this PC's version of Jarvis, so nothing was sent. " +
+  "Incognito isn't available on this PC's version of Atlas, so nothing was sent. " +
   "Run apply-patches.ps1 on the PC to update it.";
 
 /** An answer to a temporary question whose route header does not confirm
@@ -120,7 +120,7 @@ export const NOT_CURRENT_TITLE =
 
 /** A PC without the read route (Rust answers `{available: false}`). */
 export const USED_MISSING =
-  "Your PC's Jarvis cannot show which facts these were yet - run apply-patches.ps1 on the PC " +
+  "Your PC's Atlas cannot show which facts these were yet - run apply-patches.ps1 on the PC " +
   "to update it.";
 
 /** While Windows Hello hides the memory lists. The quickbar cannot ask
@@ -262,7 +262,7 @@ export const SOURCES_LINE_TITLE = "Show what Atlas actually read for this answer
 
 /** A PC without the read route (Rust answers `{available: false}`). */
 export const SOURCES_MISSING =
-  "Your PC's Jarvis cannot show where this answer came from yet - run apply-patches.ps1 on " +
+  "Your PC's Atlas cannot show where this answer came from yet - run apply-patches.ps1 on " +
   "the PC to update it.";
 
 /** Beside a quoted phrase the PC could not find in what it read this turn -
@@ -275,7 +275,7 @@ export const QUOTE_WARNING_LABEL = "not found in what Atlas read";
 /** The plain-English label for each kind `jarvis_sources.py` gives out. */
 export const SOURCE_KIND_LABEL = { note: "Note", wiki: "Wiki page", web: "Web", file: "File" };
 
-/** A web source's host only - Jarvis never fetches the page to preview it,
+/** A web source's host only - Atlas never fetches the page to preview it,
  *  and neither does this app: the full link shows only once the owner taps
  *  it (a real navigation, `data-external`, opened in the real browser). */
 export function hostOf(url) {

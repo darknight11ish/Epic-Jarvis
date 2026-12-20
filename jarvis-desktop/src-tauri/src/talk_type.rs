@@ -1,9 +1,9 @@
-//! Talk-to-type on the PC: hold a key, speak, and Jarvis types what you said
+//! Talk-to-type on the PC: hold a key, speak, and Atlas types what you said
 //! into the program in front.
 //!
 //! The owner's decision (2026-09-27): "Talk-to-type on the PC: one approval
 //! card to switch it on, then no card each time. Hold a key, speak, and
-//! Jarvis types what was said into the program in front - speech-to-text on
+//! Atlas types what was said into the program in front - speech-to-text on
 //! the PC only, as always. Switching it off is immediate. Not on the phone
 //! (a client must not do speech-to-text)." docs/JARVIS-API.md section 72.
 //!
@@ -21,7 +21,7 @@
 //! 1. The key goes down (`Alt+Shift+T` unless the owner changed it). The
 //!    window in front is remembered. The synchronous gates are asked FIRST:
 //!    the event stream must be live (rule 4), App lock must not be locked,
-//!    Jarvis must be on THIS PC (the audio never leaves it), and nothing else
+//!    Atlas must be on THIS PC (the audio never leaves it), and nothing else
 //!    may hold the microphone. Then the microphone opens AT ONCE, and the
 //!    PC is asked whether the switch is on while it is already listening:
 //!    the words spoken during that request are kept in a bounded 300 ms
@@ -35,7 +35,7 @@
 //!    face, when it is shown) says "listening". Let go after a HOLD and it
 //!    stops; a quick TAP keeps it listening until the key is pressed again.
 //!    Two minutes at most, then it stops by itself.
-//! 3. The clip goes to the Jarvis server on this PC over loopback, as
+//! 3. The clip goes to the Atlas server on this PC over loopback, as
 //!    `source=talk_to_type`. The server does what it does for every clip:
 //!    is there speech, is it the owner's voice - and only then the words.
 //!    It cleans out "um" and "uh", keeps nothing (no chat history), and the
@@ -162,7 +162,7 @@ impl TalkTypeState {
     }
 
     /// Talk-to-type holds, or is about to hold, the microphone. Read by the
-    /// talk button, "hey Jarvis" listening and Settings' recorder, which
+    /// talk button, "hey Atlas" listening and Settings' recorder, which
     /// must not open a second capture on the same device.
     pub(crate) fn mic_busy(&self) -> bool {
         matches!(
@@ -328,9 +328,9 @@ fn may_act(app: &AppHandle) -> Result<(), &'static str> {
 }
 
 fn mic_free(app: &AppHandle) -> Result<(), &'static str> {
-    // Live first: its listener is the same one "hey Jarvis" uses, so the
-    // check below would blame "hey Jarvis" - and a paused Live has no
-    // listener open at all, yet will want the microphone back. (Jarvis Live
+    // Live first: its listener is the same one "hey Atlas" uses, so the
+    // check below would blame "hey Atlas" - and a paused Live has no
+    // listener open at all, yet will want the microphone back. (Atlas Live
     // owns the microphone while it is on, also while closed for a pause,
     // exactly as for the talk button - voice.rs start_voice_capture.)
     if crate::voice::LIVE_MODE.load(Ordering::SeqCst) {
@@ -377,7 +377,7 @@ async fn switch_on(app: &AppHandle) -> Result<(), String> {
 
 async fn start(app: AppHandle, gen: u64) {
     // The synchronous gates first: nothing opens a microphone while the link
-    // is stale, the app is locked, Jarvis is not on this PC, or another
+    // is stale, the app is locked, Atlas is not on this PC, or another
     // feature holds the device.
     if let Err(why) = may_act(&app).and_then(|()| mic_free(&app)) {
         end_if(&app, gen);

@@ -16,7 +16,7 @@ import java.io.File
  *
  * The owner's words (2026-10-11): "can i see the galaxy on the android phone?
  * I should be able to see it". Offered a choice, he picked a light, read-only
- * version built for the phone. The Galaxy is "the map of what Jarvis knows" -
+ * version built for the phone. The Galaxy is "the map of what Atlas knows" -
  * the people and things his saved facts mention - so the phone's version has
  * to show the same information the desktop's map carries, and it has to stay
  * read-only, which `CLAUDE.md`'s "do not build ... the memory graph ... on the
@@ -35,7 +35,7 @@ import java.io.File
  *    count on the heading both keep working. A plate with no heading is a
  *    plate nobody can find.
  *  * **Honest when empty** ([anEmptyGalaxySaysSoInsteadOfDrawingNothing]): a
- *    fresh Jarvis must say it has nothing here, in words that cannot be read
+ *    fresh Atlas must say it has nothing here, in words that cannot be read
  *    as "you have no memories".
  *  * **Draws what it was given** ([aPopulatedGalaxyDrawsTheNamesItWasGiven],
  *    [connectionsAreTheDesktopsEdgesInWords]): the names come from the read,
@@ -133,14 +133,14 @@ class PhoneGalaxyTest {
             call.substringBefore(") {").contains("drawn = { true }"),
         )
 
-        // Under a heading - and the heading that fits. "What Jarvis knows about
+        // Under a heading - and the heading that fits. "What Atlas knows about
         // you" is where the saved facts themselves live, so the names those
         // facts mention belong there with them: one tap to open the heading,
         // one to reach the plate.
         val heading = com.jarvis.client.ui.screens.BrainSections.sectionOf("people-and-things")
         assertTrue("no heading holds the Galaxy plate, so nothing can reach it", heading != null)
         assertEquals("knows", heading!!.key)
-        assertEquals("What Jarvis knows about you", heading.title)
+        assertEquals("What Atlas knows about you", heading.title)
 
         // The heading is drawn by the screen, so the plate is not placed under
         // a heading that does not exist.
@@ -172,7 +172,7 @@ class PhoneGalaxyTest {
 
     @Test
     fun anEmptyGalaxySaysSoInsteadOfDrawingNothing() {
-        // A fresh Jarvis has no names, and the screen says so in words rather
+        // A fresh Atlas has no names, and the screen says so in words rather
         // than drawing an empty list that reads like a fault. The empty branch
         // must really be there, not merely referenced: reading the source for
         // the check and the line that answers it, in that order.
@@ -184,7 +184,7 @@ class PhoneGalaxyTest {
         assertTrue("the empty message is blank", Entities.EMPTY.isNotBlank())
 
         // The words must not claim the owner has no memories: this list holds
-        // only the names saved facts mention, so a Jarvis that knows plenty but
+        // only the names saved facts mention, so an Atlas that knows plenty but
         // has never saved a fact naming anyone is empty here too.
         assertFalse(
             "the empty state must not say the owner has no memories: ${Entities.EMPTY}",
@@ -463,7 +463,7 @@ class PhoneGalaxyTest {
 
         // "open the galaxy", by voice or chat, finds it too - the same door as
         // the button, and the same plate. Without this it answered "only in
-        // Jarvis on your PC" while the plate sat on the phone (the defect the
+        // Atlas on your PC" while the plate sat on the phone (the defect the
         // "spending" line was added for).
         for (id in listOf("galaxy", "brain.tab.galaxy")) {
             assertTrue(

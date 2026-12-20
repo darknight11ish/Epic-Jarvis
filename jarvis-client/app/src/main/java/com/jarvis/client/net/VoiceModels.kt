@@ -37,7 +37,7 @@ data class VoiceStatus(
     val tts: VoiceEngine = VoiceEngine(),
     @SerialName("audio_in") val audioIn: VoiceAudioIn = VoiceAudioIn(),
     /**
-     * The owner-voice check: whether Jarvis knows the owner's voice yet, and
+     * The owner-voice check: whether Atlas knows the owner's voice yet, and
      * with which check. Read by "Train my voice" on the Checks screen. The
      * defaults say "not trained" - the refusing answer.
      */
@@ -160,7 +160,7 @@ enum class WakeWord {
 data class VoiceListening(
     @SerialName("push_to_talk") val pushToTalk: Boolean = false,
     /**
-     * Why [pushToTalk] is false, in the desktop's own plain words - "Jarvis
+     * Why [pushToTalk] is false, in the desktop's own plain words - "Atlas
      * has not learned your voice yet", "the PC has no speech-to-text set up".
      * Blank when it is true. Shown on the Checks screen's voice card, so a
      * missing talk button has a reason somewhere.
@@ -221,7 +221,7 @@ data class FlowStatus(
     @SerialName("barge_in") val bargeIn: FlowBargeIn = FlowBargeIn(),
     val moment: FlowMoment = FlowMoment(),
     /**
-     * This PC keeps listening after Jarvis asks a question aloud (section 17,
+     * This PC keeps listening after Atlas asks a question aloud (section 17,
      * part 6): the phone records the reply without waiting for "Hey Atlas"
      * only when this is true.
      */
@@ -248,7 +248,7 @@ data class FlowStatus(
     val momentUsable: Boolean get() = momentWanted && moment.ready
 }
 
-/** `flow.barge_in`: may the owner interrupt Jarvis by talking? */
+/** `flow.barge_in`: may the owner interrupt Atlas by talking? */
 @Serializable
 data class FlowBargeIn(
     /** `[voice] barge_in_enabled` on the PC. */
@@ -549,7 +549,7 @@ data class Heard(
      */
     @SerialName("question_private") val questionPrivate: Boolean = false,
     /**
-     * May an answer that uses what Jarvis REMEMBERS be read aloud, when
+     * May an answer that uses what Atlas REMEMBERS be read aloud, when
      * nothing else about it is private? True by default on the PC (the
      * owner's choice, 2026-09-24); false with "keep them on screen" - and
      * false when missing, from an older PC.
@@ -567,8 +567,8 @@ data class Heard(
     /**
      * May an answer about the SCREEN (`read_screen`, "Look at this" /
      * "Watch with me") be read aloud? True for the talk button, and for
-     * "Hey Jarvis" under "Same as the talk button"; under "Only trust the
-     * talk button", true for "Hey Jarvis" only when the owner allowed it
+     * "Hey Atlas" under "Same as the talk button"; under "Only trust the
+     * talk button", true for "Hey Atlas" only when the owner allowed it
      * (`hands_free_screen: screen_aloud`, the owner's decision of
      * 2026-09-28). False - and missing, from an older PC - keeps such an
      * answer on screen (voice/PrivateAloud.kt).
@@ -591,10 +591,10 @@ data class Heard(
     /** A "Hey Atlas" clip while Jarvis Live is on the other device: nothing was answered. */
     @SerialName("other_device") val otherDevice: Boolean = false,
     /**
-     * Jarvis Live (backend/jarvis_live.py; voice/LiveRules.kt): "" for a clip
+     * Atlas Live (backend/jarvis_live.py; voice/LiveRules.kt): "" for a clip
      * that has nothing to do with Live; for a `source=live` clip the session
      * after it ("on", "paused", "off", "ended"); "started" or "refused"
-     * for "Hey Jarvis, let's talk".
+     * for "Hey Atlas, let's talk".
      */
     val live: String = "",
     /** Why Live is paused ("card", "other_voices"...), when it is. */
@@ -609,7 +609,7 @@ data class Heard(
     @SerialName("live_ended") val liveEnded: String = "",
     /** A too-short Live clip, checked without words: "owner" or "other". */
     @SerialName("live_short") val liveShort: String = "",
-    /** "Hey Jarvis" here while Live is on the other device: which one ("desktop"). */
+    /** "Hey Atlas" here while Live is on the other device: which one ("desktop"). */
     @SerialName("live_elsewhere") val liveElsewhere: String = "",
 ) {
     enum class Outcome {

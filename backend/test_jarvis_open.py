@@ -1,4 +1,4 @@
-"""test_jarvis_open.py - "open Notion", "open settings", "open Jarvis
+"""test_jarvis_open.py - "open Notion", "open settings", "open Atlas
 settings" (jarvis_open.py; the owner's request of 2026-10-10).
 
     python3 backend/test_jarvis_open.py
@@ -12,7 +12,7 @@ module starts nothing at all - see its own docstring). What it proves:
    docs/BARS-AND-SETTINGS-AUDIT-2026-10-10.md), and "open Windows settings"
    is Windows' own screen.
 2. "settings" is disambiguated and said out loud: the answer names which one
-   it opened and how to ask for the other, on BOTH readings - and Jarvis's own
+   it opened and how to ask for the other, on BOTH readings - and Atlas's own
    sections still win when the owner names one ("open web search" is not an
    app).
 3. "Open ..." never becomes a guess: a name that matches nothing is passed on
@@ -26,7 +26,7 @@ module starts nothing at all - see its own docstring). What it proves:
    field X-Jarvis-Route needs - including the empty `open_place` that means
    "the top of the Settings window", which an empty string would otherwise
    drop on the floor.
-6. Jarvis's OWN windows (2026-10-31, the owner's HUD field report): "open the
+6. Atlas's OWN windows (2026-10-31, the owner's HUD field report): "open the
    second brain" / "open brain" / "open memory" / "open the memory map" open
    the Brain window; "open history" / "open earlier chats" open it on
    History; "open tutorials" / "open the FAQ" on Tutorials; "open my notes" /
@@ -34,7 +34,7 @@ module starts nothing at all - see its own docstring). What it proves:
    are. They ride on the route's EXISTING `open_brain` field - the same door
    main.js's `openBrainFromRoute` and plain_errors.rs's `open_fix_place`
    already use - so no new field, route or command is added. "open settings,
-   <section>" / "open Jarvis settings, <section>" jump Settings on that
+   <section>" / "open Atlas settings, <section>" jump Settings on that
    section (the registry's own ids), and a section that does not exist is
    answered honestly with NO route field ("open settings, sound"). The
    program path ("open Notion", "open Chrome", "open the calculator"),
@@ -81,14 +81,14 @@ def t_the_three_sentences_he_asked_for():
           where("open Notion")[:2] == ("app", "notion"))
     check("'open settings' is JARVIS's own Settings window after the flip",
           where("open settings")[:2] == ("jarvis", ""))
-    check("'open my settings' is Jarvis's too - the same default",
+    check("'open my settings' is Atlas's too - the same default",
           where("open my settings")[:2] == ("jarvis", ""))
-    check("'open Jarvis settings' is the same window, said explicitly",
-          where("open Jarvis settings")[:2] == ("jarvis", ""))
-    check("'open jarvis preferences' says the same thing",
+    check("'open Atlas settings' is the same window, said explicitly",
+          where("open Atlas settings")[:2] == ("jarvis", ""))
+    check("'open atlas preferences' says the same thing",
           where("open jarvis preferences")[:2] == ("jarvis", ""))
     # Punctuation, capitals and politeness are the owner's, not the name's.
-    for said in ("Open Notion.", "Jarvis, open Notion please", "can you open notion",
+    for said in ("Open Notion.", "Atlas, open Notion please", "can you open notion",
                  "launch notion", "please open Notion for me"):
         check(f"{said!r} is still Notion", where(said)[:2] == ("app", "notion"), where(said))
 
@@ -96,7 +96,7 @@ def t_the_three_sentences_he_asked_for():
 def t_settings_is_disambiguated_and_said_out_loud():
     # THE OWNER'S DECISION, said in the answer rather than left for him to
     # discover (2026-10-10, question 1 of the audit: "Flip it"). A bare "open
-    # settings" is Jarvis's own window, and the note names the one phrase that
+    # settings" is Atlas's own window, and the note names the one phrase that
     # reaches Windows' own. (Careful with the substring: the note quotes that
     # phrase, so `Windows settings` as one literal is split by the opening
     # quote mark - check the words, not the quoted sentence.)
@@ -107,7 +107,7 @@ def t_settings_is_disambiguated_and_said_out_loud():
     check("...and names Windows' own as the other door, in the words that reach it",
           "Windows" in note and "settings" in note, note)
     check("...and does NOT send him to the phrase he just said",
-          "open Jarvis settings" not in note, note)
+          "open Atlas settings" not in note, note)
     # The only words that reach Windows' own screen now. Both the whole phrase
     # and the phrase with a trailing kind-noun must land there: that peel is
     # the step that would otherwise let the app index take them.
@@ -120,13 +120,13 @@ def t_settings_is_disambiguated_and_said_out_loud():
           where("open display settings")[:2] == ("panel", "ms-settings:display"))
     check("'open sound' is the Sound page",
           where("open sound")[:2] == ("panel", "ms-settings:sound"))
-    # ...and its note names the other reading - the section jump inside Jarvis,
-    # NOT the bare phrase, which is Jarvis's own window already.
+    # ...and its note names the other reading - the section jump inside Atlas,
+    # NOT the bare phrase, which is Atlas's own window already.
     note = where("open sound")[2]
-    check("a word that is also a Jarvis section says so",
+    check("a word that is also an Atlas section says so",
           "Jarvis" in note, note)
     check("...and names the section jump, not the bare phrase",
-          "open Jarvis settings, sound" in note, note)
+          "open Atlas settings, sound" in note, note)
 
 
 def t_jarvis_sections_still_win_when_named():
@@ -157,7 +157,7 @@ def t_a_name_that_matches_nothing_is_not_claimed_to_exist():
     check("an unknown name is handed to the PC to resolve", kind == "app")
     check("...as the owner's own words, not as a program this PC is told it has",
           target == "flurblesoft" and O.resolve("flurblesoft").built is False)
-    check("Jarvis does not claim it exists anywhere in the answer",
+    check("Atlas does not claim it exists anywhere in the answer",
           "found" not in O.words(O.resolve("flurblesoft")).lower())
 
 
@@ -201,7 +201,7 @@ def t_a_sentence_that_is_not_an_open_request_is_not_ours():
 
 
 def t_a_trailing_kind_noun_is_peeled_once():
-    check("'open the settings app' is Jarvis's own Settings, like the bare phrase",
+    check("'open the settings app' is Atlas's own Settings, like the bare phrase",
           where("open the settings app")[:2] == ("jarvis", ""))
     check("'open the calculator program' is the calculator",
           where("open the calculator program")[:2] == ("app", "calc.exe"))
@@ -239,7 +239,7 @@ def t_no_card_by_construction():
 def t_the_fast_path_answers_without_the_model():
     check("'open notion' is answered by jarvis_quick.py, not the model",
           Q.match("open notion").name == "open_app")
-    for said in ("open notion", "open settings", "open Jarvis settings"):
+    for said in ("open notion", "open settings", "open Atlas settings"):
         intent = Q.match(said)
         check(f"{said!r} matched the open_app intent", intent is not None
               and intent.name == "open_app", said)
@@ -260,7 +260,7 @@ def t_the_route_carries_every_field_the_apps_need():
           r.get("open_app") == "notepad.exe" and r.get("open_app_built") is True)
 
     r = route("open settings")
-    check("after the flip: Jarvis's own Settings, with an EMPTY place that still rides along",
+    check("after the flip: Atlas's own Settings, with an EMPTY place that still rides along",
           r.get("open_app_kind") == "jarvis" and r.get("open_place") == "",
           r.get("open_app_kind"))
     check("...and no `open_app`, because the place field carries it",
@@ -269,7 +269,7 @@ def t_the_route_carries_every_field_the_apps_need():
           "Windows" in str(r.get("open_app_note", "")) and "settings" in str(
               r.get("open_app_note", "")).lower(), r.get("open_app_note"))
     check("...and that note never names the phrase he just said",
-          "open Jarvis settings" not in str(r.get("open_app_note", "")),
+          "open Atlas settings" not in str(r.get("open_app_note", "")),
           r.get("open_app_note"))
 
     # The one phrase that reaches Windows' own screen after the flip: a panel,
@@ -278,19 +278,19 @@ def t_the_route_carries_every_field_the_apps_need():
     check("'open Windows settings' is still the Windows panel",
           r.get("open_app") == "ms-settings:" and r.get("open_app_kind") == "panel", r)
 
-    r = route("open Jarvis settings")
-    check("Jarvis's own Settings, said explicitly: the kind, and an EMPTY place",
+    r = route("open Atlas settings")
+    check("Atlas's own Settings, said explicitly: the kind, and an EMPTY place",
           r.get("open_app_kind") == "jarvis" and r.get("open_place") == "")
     check("...and no `open_app`, because the place field carries it",
           "open_app" not in r)
 
-    # A Jarvis Settings section named by one of its own names: the settings
+    # An Atlas Settings section named by one of its own names: the settings
     # registry's own matcher takes it first (that is `settings_open`, and it
     # has not changed), and this module must resolve the SAME words to the SAME
     # id - that is the anti-drift check. Read through the resolver rather than
     # through the quick path, which the registry owns.
     r = where("open backups")
-    check("a Jarvis section name resolves to its own id, not to an app",
+    check("an Atlas section name resolves to its own id, not to an app",
           r[:2] == ("jarvis", "backup"), r)
 
     # ...and a section named with a trailing "settings" - which the registry's
@@ -302,7 +302,7 @@ def t_the_route_carries_every_field_the_apps_need():
 
 
 def t_the_reply_says_on_this_pc_because_the_phone_cannot():
-    for said in ("open settings", "open Jarvis settings", "open notepad"):
+    for said in ("open settings", "open Atlas settings", "open notepad"):
         reply = Q.run(Q.match(said), None, 0.0).reply
         check(f"{said!r} answers with 'on this PC'", "on this PC" in reply, reply)
     check("the phone's own sentence says where it happens",
@@ -387,7 +387,7 @@ def t_never_opening_when_nothing_can_be_opened():
 
 
 # --------------------------------------------------------------------------
-#   Jarvis's own windows and places (2026-10-31, the owner's HUD report)
+#   Atlas's own windows and places (2026-10-31, the owner's HUD report)
 # --------------------------------------------------------------------------
 
 #: The phrases the owner typed in the HUD, and the ONE `open_brain` place each
@@ -424,7 +424,7 @@ BRAIN_WORDS = {
 def t_the_brain_window_and_its_places_are_named_as_jarvis_windows():
     # THE BUG (measured through the running HUD, 2026-10-31): every one of
     # these was answered as a PROGRAM called the words, "I have asked this PC
-    # to open brain." - and nothing opened. They are Jarvis's own windows.
+    # to open brain." - and nothing opened. They are Atlas's own windows.
     for said, place in BRAIN_SENTENCES:
         got = where(said)
         check(f"{said!r} is the Brain's {place!r} place, not an app",
@@ -492,16 +492,16 @@ def t_the_route_carries_the_brain_place_the_apps_already_open():
 
 
 def t_settings_section_forms_and_the_honest_no_route_answer():
-    # "open settings, <section>" / "open Jarvis settings, <section>": the
+    # "open settings, <section>" / "open Atlas settings, <section>": the
     # section words go through the registry, so they land on its real id.
     for said, section in (("open settings, web search", "web-search"),
-                          ("open Jarvis settings, voice", "voice"),
+                          ("open Atlas settings, voice", "voice"),
                           ("open settings, backups", "backup")):
         got = where(said)
         check(f"{said!r} jumps Settings to {section!r}",
               got is not None and got[:2] == ("jarvis", section), got)
         r = Q.route_fields(Q.run(Q.match(said), None, 0.0))
-        check(f"{said!r} carries the jarvis kind and the section id",
+        check(f"{said!r} carries the atlas kind and the section id",
               r.get("open_app_kind") == "jarvis" and r.get("open_place") == section, r)
         check(f"...and no open_app, because the place field carries it",
               "open_app" not in r, r)
@@ -512,7 +512,7 @@ def t_settings_section_forms_and_the_honest_no_route_answer():
     # A section that does not exist is answered honestly - NO route field, so
     # no client may claim it opened anything (the owner's rule: never claim
     # an opening that does not happen).
-    for said in ("open settings, sound", "open Jarvis settings, door"):
+    for said in ("open settings, sound", "open Atlas settings, door"):
         got = where(said)
         check(f"{said!r} is only an answer, not a place",
               got is not None and got[0] == "answer", got)

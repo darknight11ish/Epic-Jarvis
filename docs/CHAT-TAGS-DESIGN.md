@@ -5,7 +5,7 @@ tags from line 455, `backend/jarvis_quick.py` the asking, and JARVIS-API section
 99 the shapes and words both apps build from; this page called itself a design
 until the claims register re-checked it). The owner asked (2026-09-30) for
 sections in History that separate tagged chats (educational, work and so on),
-for a "nice visual system" to organise them, and for a way to ask Jarvis to
+for a "nice visual system" to organise them, and for a way to ask Atlas to
 label a chat during the chat or later, including an older one.
 
 ## 1. The owner's answers (2026-09-30)
@@ -16,11 +16,11 @@ label a chat during the chat or later, including an older one.
 - **Look:** collapsible sections. Each tag is a coloured header with an icon,
   its name and a count; a row of tag chips at the top filters to one tag;
   "Untagged" sits at the bottom. Colour is never the only clue.
-- **Label by asking Jarvis:** applies at once, **no card**. Jarvis answers
+- **Label by asking Atlas:** applies at once, **no card**. Atlas answers
   "Done, filed under Work. You can change it in History."
-- **Older chats:** Jarvis never guesses. It shows the matching chats in History
+- **Older chats:** Atlas never guesses. It shows the matching chats in History
   and the owner **taps the one** to file under the chosen tag.
-- **No automatic tagging.** Jarvis tags only when asked.
+- **No automatic tagging.** Atlas tags only when asked.
 
 ## 2. Outside suggestions, checked (Gemini list, 2026-09-30)
 
@@ -31,7 +31,7 @@ All four exist but none is used.
 | VectifyAI/ChatIndex | Apache-2.0 | No. A model-written tree of summaries of past chats is an index over encrypted chats (ARCHITECTURE §11: "No index, ever"; anything handing past chat words to the model waits on memory ideas 1-4). It calls OpenAI/Anthropic by default and saves plain JSON. |
 | BERTopic | MIT | No. About 69 packages including torch and CUDA wheels; needs hundreds of documents to form topics; embeddings of chats are a content-leaking index. |
 | text-clustering-via-llm | none (all rights reserved) | No. Research code hard-wired to OpenAI. |
-| semantic-kernel reducers | MIT | No. They shorten the live prompt, and Jarvis never compresses stored transcripts (ARCHITECTURE line 1314). |
+| semantic-kernel reducers | MIT | No. They shorten the live prompt, and Atlas never compresses stored transcripts (ARCHITECTURE line 1314). |
 
 The tree index in the SQLite memory database: **no**. Revisit after memory
 ideas 1-4 are measured.
@@ -78,14 +78,14 @@ Routes go through `chat-history.patch`'s whitelists (or a shipped-whole module
 like `jarvis_brain_reads.py`); run `python3 tools/build_patch_history.py` after
 any patch edit. Add rows to `tools/check_parity.py`.
 
-## 5. Asking Jarvis (`backend/jarvis_quick.py`)
+## 5. Asking Atlas (`backend/jarvis_quick.py`)
 
 - New quick intent beside `_FROM_NOW_ON` and `_forget_range`, e.g. "label this
   chat Work", "file this under Learning", "tag this as Ideas". It acts on the
   conversation the request carries, at once, with no card, and only from the
   owner's newest typed or spoken words (`newest_own_words`): never after outside
   text, never from a pasted or shared message.
-- A tag name that does not exist: Jarvis lists the tags that do and says tags
+- A tag name that does not exist: Atlas lists the tags that do and says tags
   are made in History. It does not create tags by voice.
 - Older chat ("label my chat about the boiler as Home"): the quick answer sets
   `open_brain: "history"` with a pending "file under Home" and the search words;
@@ -203,7 +203,7 @@ write is held on a stale link (rule 4).
 `conversations.tag_id INTEGER` column; carried by every row-copy path incl.
 `take_out`/`put_back`; never in memory, facts, learner or search index.
 
-**Asking Jarvis** (`jarvis_quick.py`, backend only; the apps just show the reply).
+**Asking Atlas** (`jarvis_quick.py`, backend only; the apps just show the reply).
 Current chat: "label this chat Work", "file this under Learning", "tag this as Ideas",
 "remove the tag from this chat" -> acts on the request's conversation at once,
 reply `Done, filed under Work. You can change it in History.` Unknown name -> `I
@@ -302,7 +302,7 @@ build it.
 **What each app builds.**
 
 * *Both:* in the opened chat in History, a **Fork from here** button on every
-  message the owner sent and every answer Jarvis kept (turns with role `user` or
+  message the owner sent and every answer Atlas kept (turns with role `user` or
   `assistant`; never on a support, chatbot or comparison record, which are not
   forkable anyway). Pressing it sends the route with that turn's `idx`. On
   success the app **opens the new chat in History** (the same open as tapping

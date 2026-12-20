@@ -191,10 +191,10 @@ class TopicsTest {
 
     @Test
     fun `preview, review and hidden read what the PC sends`() {
-        val p = Topics.preview(obj("""{"ok": true, "id": 2, "mode": "off", "affected": 12, "pinned": 1, "stops_learning": true, "loosens": false, "needs_card": false, "private": true, "line": "12 things Jarvis knows about Work will be left out of answers.", "card_line": ""}"""))!!
+        val p = Topics.preview(obj("""{"ok": true, "id": 2, "mode": "off", "affected": 12, "pinned": 1, "stops_learning": true, "loosens": false, "needs_card": false, "private": true, "line": "12 things Atlas knows about Work will be left out of answers.", "card_line": ""}"""))!!
         assertEquals(12, p.affected)
         assertTrue(p.stopsLearning && p.isPrivate)
-        assertEquals("12 things Jarvis knows about Work will be left out of answers.", p.line)
+        assertEquals("12 things Atlas knows about Work will be left out of answers.", p.line)
         assertEquals("", p.cardLine)
         assertNull(Topics.preview(obj("""{"ok": false}""")))
 
@@ -360,8 +360,8 @@ class TopicsTest {
         assertTrue("no tags or notes while hidden", Topics.rowNotes(health, true).isEmpty())
         // The PC's preview sentence names the topic: the name is swapped out.
         assertEquals(
-            "12 things Jarvis knows about Topic 1 will be left out of answers.",
-            Topics.maskName("12 things Jarvis knows about Work will be left out of answers.", "Work", "Topic 1"),
+            "12 things Atlas knows about Topic 1 will be left out of answers.",
+            Topics.maskName("12 things Atlas knows about Work will be left out of answers.", "Work", "Topic 1"),
         )
     }
 
@@ -371,9 +371,9 @@ class TopicsTest {
         assertEquals(listOf("Private", "not used in answers"), Topics.rowNotes(v.byId(3)!!, false))
         assertEquals(listOf("41 facts kept, hidden", "3 new things not saved this week"), Topics.rowNotes(v.byId(2)!!, false))
         assertTrue(Topics.rowNotes(v.byId(1)!!, false).isEmpty())
-        assertEquals("Jarvis is still sorting 18 of your facts.", Topics.sortingLine(v))
+        assertEquals("Atlas is still sorting 18 of your facts.", Topics.sortingLine(v))
         assertEquals(
-            "Jarvis sorted 3 of your 230 facts by guessing from the words. Check them so switching a topic off works as you expect.",
+            "Atlas sorted 3 of your 230 facts by guessing from the words. Check them so switching a topic off works as you expect.",
             Topics.guessLine(v),
         )
         assertEquals("Check these (3)", Topics.checkButton(v))

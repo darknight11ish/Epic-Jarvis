@@ -263,12 +263,12 @@ class QuizTest {
         assertEquals("Quiz me on a text", Quiz.TITLE)
         assertEquals("Write questions", Quiz.START)
         assertEquals("Check my answer", Quiz.ANSWER)
-        assertEquals("Jarvis's guess", Quiz.GUESS)
+        assertEquals("Atlas's guess", Quiz.GUESS)
         assertEquals("Finish", Quiz.FINISH)
         assertEquals("Stop and forget this quiz", Quiz.STOP)
         assertEquals("Look at these again", Quiz.SUMMARY_TITLE)
         assertEquals("Nothing to look at again.", Quiz.SUMMARY_EMPTY)
-        assertEquals("This text is treated as outside text: Jarvis never learns facts from it.", Quiz.OUTSIDE_TEXT)
+        assertEquals("This text is treated as outside text: Atlas never learns facts from it.", Quiz.OUTSIDE_TEXT)
         assertEquals(cases["words"]!!.jsonObject["quiz_intro"]!!.jsonPrimitive.content, Quiz.INTRO)
         assertEquals("Got it", Quiz.levelWords("got_it"))
         assertEquals("Partly", Quiz.levelWords("partly"))
@@ -278,7 +278,7 @@ class QuizTest {
     @Test
     fun theGuessLabelStaysUntilTheGraderIsVerified() {
         val m = Quiz.Mark("partly", "c", "p")
-        assertEquals("Partly - Jarvis's guess", Quiz.markLine(m, verified = false))
+        assertEquals("Partly - Atlas's guess", Quiz.markLine(m, verified = false))
         assertEquals("Partly", Quiz.markLine(m, verified = true))
     }
 
@@ -303,7 +303,7 @@ class QuizTest {
         assertEquals("Apply", Quiz.kindWords("apply"))
         assertEquals("Close", Quiz.CLOSE)
         assertEquals("(hidden)", Quiz.HIDDEN_TEXT)
-        assertEquals("Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC.", Quiz.MISSING)
+        assertEquals("Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC.", Quiz.MISSING)
         assertEquals(Quiz.MISSING, Quiz.TOO_OLD)
         val q = Quiz.parseQuiz(obj(quizJson))!!
         assertEquals("Question 2 of 2 · 1 answered", Quiz.progressLine(q))
@@ -350,7 +350,7 @@ class QuizTest {
     // ---- Spanish practice and Keep (docs/QUIZ-DECKS-DESIGN.md, contract C2-C3, C5) ----
 
     private val spanishJson = """{"ok":true,"quiz":{"id":"q-es1","title":"Plantas","grader_verified":false,
-        "mode":"spanish","level":"B1","key_source":"model","notice":"Jarvis cannot recognise a crisis message written in Spanish.",
+        "mode":"spanish","level":"B1","key_source":"model","notice":"Atlas cannot recognise a crisis message written in Spanish.",
         "questions":[
           {"n":1,"kind":"blank","prompt":"Ella _____ en casa.","mark":
             {"level":"partly","comment":"Close.","passage":"Ella está en casa.","marked_by":"code",
@@ -368,7 +368,7 @@ class QuizTest {
         assertTrue(q.modeKnown)
         assertEquals("B1", q.level)
         assertEquals("model", q.keySource)
-        assertEquals("Jarvis cannot recognise a crisis message written in Spanish.", q.notice)
+        assertEquals("Atlas cannot recognise a crisis message written in Spanish.", q.notice)
         val blank = q.questions[0].mark!!
         assertEquals("code", blank.markedBy)
         assertEquals("está", blank.expected)
@@ -389,7 +389,7 @@ class QuizTest {
         assertNull(q.keySource)
         assertNull(q.notice)
         assertEquals(
-            "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC.",
+            "Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC.",
             Quiz.OLD_PC,
         )
         // A notice on a text quiz is not shown; an unknown level or key source is dropped.
@@ -406,7 +406,7 @@ class QuizTest {
     fun theGuessLabelShowsOnlyForAModelMarkOnAnUnverifiedGrader() {
         val model = Quiz.Mark("partly", "c", "p", markedBy = "model")
         val code = Quiz.Mark("partly", "c", "p", markedBy = "code")
-        assertEquals("Partly - Jarvis's guess", Quiz.markLine(model, verified = false))
+        assertEquals("Partly - Atlas's guess", Quiz.markLine(model, verified = false))
         assertEquals("Partly", Quiz.markLine(model, verified = true))
         assertEquals("Partly", Quiz.markLine(code, verified = false))
         // A missing marked_by fails toward showing the label.
@@ -414,7 +414,7 @@ class QuizTest {
             obj("""{"quiz":{"id":"a1","questions":[{"n":1,"prompt":"p","mark":{"level":"got_it"}}]}}"""),
         )!!.questions[0].mark!!
         assertEquals("model", bare.markedBy)
-        assertEquals("Got it - Jarvis's guess", Quiz.markLine(bare, verified = false))
+        assertEquals("Got it - Atlas's guess", Quiz.markLine(bare, verified = false))
     }
 
     @Test

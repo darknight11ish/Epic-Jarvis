@@ -1,4 +1,4 @@
-"""jarvis_voice_flow.py - around one spoken turn: interrupting Jarvis by
+"""jarvis_voice_flow.py - around one spoken turn: interrupting Atlas by
 talking, how long each step took, and a short "One moment." clip.
 
 NEW MODULE, shipped whole beside jarvis_hud.py (apply-patches.ps1 copies
@@ -10,9 +10,9 @@ the voice works exactly as before, with these three things missing.
 
 THE OWNER'S THREE DECISIONS (2026-09-24), in plain words:
 
-1. INTERRUPT BY TALKING. While Jarvis speaks, the app may send what its
+1. INTERRUPT BY TALKING. While Atlas speaks, the app may send what its
    microphone hears as `/api/voice/utterance?source=barge_in`. barge_in()
-   answers ONE question - "should Jarvis stop talking?" - and nothing else:
+   answers ONE question - "should Atlas stop talking?" - and nothing else:
 
        {"stop": bool, "available": bool, "source": "barge_in", "why": <code>,
         "reason": <a sentence>, "seconds": <clip length>, "ms": <time taken>}
@@ -21,8 +21,8 @@ THE OWNER'S THREE DECISIONS (2026-09-24), in plain words:
    a stop that should not have happened only cuts a reply short), and for
    the word "stop" said by anyone (the same stop-word model and the same
    30-second echo guard as a wake-word clip). It does NOT stop for the TV
-   or other people (the voice print), nor for Jarvis's own voice coming
-   back through the speakers: the clip is also compared with Jarvis's
+   or other people (the voice print), nor for Atlas's own voice coming
+   back through the speakers: the clip is also compared with Atlas's
    voices - the active custom voice's recording, the cached "One moment."
    clip, and a sentence of the built-in voice made on this PC - and a clip
    at least as close to one of them as to the owner's print is not the
@@ -31,7 +31,7 @@ THE OWNER'S THREE DECISIONS (2026-09-24), in plain words:
    NEVER TRANSCRIBED. There is no speech-to-text anywhere in this path (the
    tests spy on it), no words in the answer, nothing kept, nothing logged,
    and a yes does nothing on the PC: the app silences its own playback.
-   A barge-in clip is not a command. "Hey Jarvis, ..." said over a reply
+   A barge-in clip is not a command. "Hey Atlas, ..." said over a reply
    stops the reply here and is otherwise dropped; the app sends the same
    clip as `source=wake_word` if it wants the question answered, and that
    path makes every check it always made.
@@ -96,12 +96,12 @@ for whether to use them):
     warm_engines       = true     load the voice engines before they are needed
 
 None of the three acts on the world or sends anything anywhere, so none
-is an approval card: barge-in only stops Jarvis's own speech, and a switch
+is an approval card: barge-in only stops Atlas's own speech, and a switch
 turned off here only takes something away.
 
 THE OWNER'S OWN "One moment." ANSWER (2026-11-01), beside the TOML switch
-above and never instead of it. The owner asked to be able to tell Jarvis, in
-Jarvis Live, to stop saying "One moment." while it thinks - and until today
+above and never instead of it. The owner asked to be able to tell Atlas, in
+Atlas Live, to stop saying "One moment." while it thinks - and until today
 it could not be changed by asking at all: `jarvis_settings_registry.
 NOT_BY_ASKING` refused the Settings row in words, because the row's value was
 kept by the DESKTOP app (its own per-device toggle) and this backend had no
@@ -157,7 +157,7 @@ def _switch(key: str, default: bool = True) -> bool:
 # --------------------------------------------------------------------------
 #   THE OWNER'S OWN ANSWER for "One moment." (2026-11-01)
 # --------------------------------------------------------------------------
-# WHY THIS FILE KEEPS IT. The owner asked to tell Jarvis, in Jarvis Live, to
+# WHY THIS FILE KEEPS IT. The owner asked to tell Atlas, in Atlas Live, to
 # stop saying "One moment." while it thinks ("id like the ability to tell jarvis
 # in jarvis live to adjust any settings, includimg no longer saying one moment
 # while it comprehends or calculates something"). Two switches already existed
@@ -167,7 +167,7 @@ def _switch(key: str, default: bool = True) -> bool:
 #     switch, read here and written only by hand. It is inside the gate's own
 #     protected config, so it is NOT written from code.
 #   * each app's own per-device toggle (desktop: `jarvis.voice.oneMoment` in
-#     the desktop app's localStorage, read by the Jarvis bar;
+#     the desktop app's localStorage, read by the Atlas bar;
 #     phone: `ClientSettings.oneMoment`). A backend turn cannot write either
 #     one - they are not its state.
 #
@@ -189,7 +189,7 @@ def _switch(key: str, default: bool = True) -> bool:
 # switch lives here rather than in either app.
 #
 # NO APPROVAL CARD, EITHER WAY - the rule this file already states for its
-# three `[voice]` switches: the clip is one cosmetic sentence in Jarvis's own
+# three `[voice]` switches: the clip is one cosmetic sentence in Atlas's own
 # voice, it acts on nothing and sends nothing anywhere, and turning it off only
 # takes something away. Same class as the animal options and "voice follows the
 # face": immediate, from either app or by asking.
@@ -209,7 +209,7 @@ _OWNER_LOCK = threading.Lock()
 
 #: What the owner is told when their answer is what silenced the clip, and how
 #: to bring it back. One sentence, used by `moment()` and `moment_state()`.
-OWNER_OFF_WHY = ("switched off on the PC (you asked Jarvis to stop saying it - say "
+OWNER_OFF_WHY = ("switched off on the PC (you asked Atlas to stop saying it - say "
                  "\"start saying one moment again\" to bring it back)")
 
 
@@ -345,13 +345,13 @@ def request_one_moment(body=None) -> tuple:
                      "enabled": one_moment_enabled()}
     on = one_moment_enabled()
     if wanted:
-        said = ("On. Jarvis will say \"One moment.\" again if a spoken question has to wait."
+        said = ("On. Atlas will say \"One moment.\" again if a spoken question has to wait."
                 if on else
                 "Saved, but this PC's own switch has it off "
                 "([voice] one_moment_enabled = false in jarvis-framework.toml), "
                 "so nothing will play it.")
     else:
-        said = ("Off. Jarvis will not say \"One moment.\" while it looks something up - "
+        said = ("Off. Atlas will not say \"One moment.\" while it looks something up - "
                 "on either app, until you say \"start saying one moment again\".")
     return 200, {"ok": True, "enabled": on, "chosen": bool(wanted),
                  "text": MOMENT_TEXT, "why": "" if on else _off_why(), "said": said}
@@ -409,7 +409,7 @@ def _wav_samples(wav: bytes):
 
 
 # ==========================================================================
-#   1. Interrupting Jarvis by talking
+#   1. Interrupting Atlas by talking
 # ==========================================================================
 
 SOURCE = "barge_in"
@@ -419,10 +419,10 @@ SOURCE = "barge_in"
 #: reply short.
 MIN_SECONDS = 1.0
 #: The bar a barge-in clip is held to. Balanced, whatever the owner chose
-#: for commands: the only thing a yes can do is stop Jarvis talking.
+#: for commands: the only thing a yes can do is stop Atlas talking.
 BAR = "balanced"
-#: A sentence of the built-in voice, made once on this PC, to know Jarvis's
-#: own voice when it comes back through the speakers. Jarvis's words, never
+#: A sentence of the built-in voice, made once on this PC, to know Atlas's
+#: own voice when it comes back through the speakers. Atlas's words, never
 #: the owner's.
 REFERENCE_TEXT = ("Good evening. Here is what I found for you, and there is a little "
                   "more on your screen if you want it.")
@@ -442,7 +442,7 @@ def _embedder(V):
 
 def barge_state(mic: str = "", voice: Optional[dict] = None, check_model: bool = True) -> dict:
     """{enabled, available, why} - can the PC tell the owner's voice while
-    Jarvis talks? Cheap: settings and files, no model run. `voice`:
+    Atlas talks? Cheap: settings and files, no model run. `voice`:
     jarvis_voice.status(), when the caller already has it (then its
     `speaker_model` says whether a voice-ID model is installed, the same
     answer the talk button uses)."""
@@ -473,7 +473,7 @@ def barge_state(mic: str = "", voice: Optional[dict] = None, check_model: bool =
     except Exception:
         prof = None
     if prof is None:
-        return {**base, "why": ("Jarvis has not learned your voice yet. Use Train my voice; "
+        return {**base, "why": ("Atlas has not learned your voice yet. Use Train my voice; "
                                 "until then only \"stop\" interrupts it")}
     if not check_model:
         model_ok = True             # barge_in() asks the loaded model itself
@@ -509,14 +509,14 @@ def _stop_word(S, samples, rate: int, spoken: float, mic: str):
         ago, _said = echo
         left = max(1, int(round(S.STOP_ECHO_SECONDS - ago)))
         return (False, "stop_ignored",
-                f"that sounded like \"stop\", but Jarvis said the word \"stop\" itself "
+                f"that sounded like \"stop\", but Atlas said the word \"stop\" itself "
                 f"{int(ago)} seconds ago and its own voice may have reached the microphone, "
                 f"so it was ignored. Say it again in {left} seconds")
     return True, "stop_word", "stop"
 
 
 def _reference_sources() -> list:
-    """[(key, label, loader)] - every voice Jarvis may be speaking in now.
+    """[(key, label, loader)] - every voice Atlas may be speaking in now.
     Each loader returns (samples, rate) or None. Cheap to list; loading
     happens once per key."""
     out = []
@@ -590,7 +590,7 @@ def _reference_sources() -> list:
             # talking over it is checked against that voice too, not only
             # the animal's it no longer sounds like. Only then: an extra
             # voice to compare against is one more way for the owner's own
-            # words to be taken for Jarvis's.
+            # words to be taken for Atlas's.
             try:
                 plain_now = (hasattr(S, "plain_voice_now") and hasattr(S, "tts_voice")
                              and bool(S.plain_voice_now()))
@@ -640,7 +640,7 @@ def barge_in(raw: bytes, mic: str = "", *, embedder=None, strong=None) -> dict:
     """POST /api/voice/utterance?source=barge_in -> the answer above.
 
     Order: the switch, the WAV, the speech check (VAD), "stop" (anyone),
-    enough speech, the owner's print, then Jarvis's own voices. Each step
+    enough speech, the owner's print, then Atlas's own voices. Each step
     can only say "do not stop"; only the last two can say "stop". Never
     transcribes, never raises for bad input."""
     t0 = time.perf_counter()
@@ -690,7 +690,7 @@ def barge_in(raw: bytes, mic: str = "", *, embedder=None, strong=None) -> dict:
         if vec is None and "clip too short or silent" not in verdict.reason:
             return done(False, "not_ready", verdict.reason, available=False)
         return done(False, "not_owner",
-                    f"that did not sound like you ({verdict.reason}), so Jarvis kept talking")
+                    f"that did not sound like you ({verdict.reason}), so Atlas kept talking")
     closest = None
     for label, ref in _reference_vectors(model, V):
         s = float(V.cosine(vec, ref))
@@ -698,8 +698,8 @@ def barge_in(raw: bytes, mic: str = "", *, embedder=None, strong=None) -> dict:
             closest = (s, label)
     if closest is not None and closest[0] >= verdict.score:
         return done(False, "jarvis_voice",
-                    f"that sounded at least as much like Jarvis's own voice ({closest[1]}, "
-                    f"{closest[0]:.2f}) as like yours ({verdict.score:.2f}), so Jarvis kept "
+                    f"that sounded at least as much like Atlas's own voice ({closest[1]}, "
+                    f"{closest[0]:.2f}) as like yours ({verdict.score:.2f}), so Atlas kept "
                     f"talking")
     return done(True, "owner_voice", "your voice")
 
@@ -1089,7 +1089,7 @@ def warm(wait: bool = True, spawn: Optional[Callable] = None) -> dict:
             step("wake_word", lambda: bool(W.spot(_silence(1.0), 16000).ran))
             if hasattr(W, "spot_stop"):
                 step("stop_word", lambda: bool(W.spot_stop(_silence(1.0), 16000).ran))
-        # The voice Jarvis speaks in now: making the "One moment." clip
+        # The voice Atlas speaks in now: making the "One moment." clip
         # loads it (or one word, when the clip is switched off).
         if _switch("one_moment_enabled", True):
             step("voice", lambda: bool(moment().get("ok")))
@@ -1111,7 +1111,7 @@ def warm(wait: bool = True, spawn: Optional[Callable] = None) -> dict:
             return True
         step("voice_check", voice_check)
         if models and barge_state()["available"]:
-            # Jarvis's own voices, for barge-in (made and embedded once).
+            # Atlas's own voices, for barge-in (made and embedded once).
             step("jarvis_voice", lambda: bool(
                 [_reference_vectors(m, V) for m in models.values()]))
     if S is not None and bool(S._cfg("turn_enabled", True)):
@@ -1196,9 +1196,9 @@ def status(spawn: Optional[Callable] = None, voice: Optional[dict] = None) -> di
             "timings": timings(),
             "summary": summary(),
             # 2026-09-25 (docs/JARVIS-API.md section 17, parts 6 and 7).
-            # This PC opens the follow-up window after Jarvis asks a question
+            # This PC opens the follow-up window after Atlas asks a question
             # aloud (jarvis_speech._note_said) - the phone records the reply
-            # without waiting for "hey Jarvis" only when this is true.
+            # without waiting for "hey Atlas" only when this is true.
             "after_question": bool(S is not None and hasattr(S, "ends_with_question")),
             # This PC reads `interrupted` on a chat question and keeps it on
             # this PC (jarvis_agent.with_cut_off_note; chat-history.patch
@@ -1233,7 +1233,7 @@ def _measure() -> int:
         fb = "n/a" if b is None else f"{b:.0f}"
         print(f"  {name:<16} {fa:>16} {fb:>14}")
     print(f"  {'in all':<16} {first['seconds'] * 1000:>16.0f} {second['seconds'] * 1000:>14.0f}")
-    print("n/a: not installed on this PC, or switched off. jarvis_voice (Jarvis's own voices, for\n"
+    print("n/a: not installed on this PC, or switched off. jarvis_voice (Atlas's own voices, for\n"
           "interrupting by talking) is made once and kept, so its second number is near 0.")
     return 0
 

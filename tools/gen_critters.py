@@ -23,7 +23,7 @@ sleeping Zs drawn over an animal on standby (`zs` in `critter-pose.js`,
 `critter-zs-golden.json`, which the same test reads. And whether an idle
 happening is playing (`busy` in each pose file), which both apps' frame pacers
 read, and whether one of its own talking gestures is (`gesturing`), which both
-hosts read before handing the pose Jarvis's phrase ends:
+hosts read before handing the pose Atlas's phrase ends:
 `critter-busy-golden.json`. And the slow wander that replaces the shared sines
 (`noise`, `breathWave`) and the host's look-ahead for phrase ends (`aheadStep`):
 `critter-drift-golden.json`.
@@ -328,7 +328,7 @@ def behaviour_cases(sp):
         add("listening", 10.4 + n, {"heard": ago, "heardN": n})
     add("listening", 10.4, {"heard": 0.4, "heardN": 0, "calm": 1})
     add("listening", 10.4, {"heard": 0.4, "heardN": 0, "serious": 1})
-    # Gestures at Jarvis's phrase ends (in place of the random ones), and the
+    # Gestures at Atlas's phrase ends (in place of the random ones), and the
     # host tracking phrases before the first one ends (no gesture).
     for n, t in enumerate((20.0, 31.3, 44.6, 57.1, 63.9)):
         add("speaking", t, {"phraseEnd": 0.3 + 0.2 * n, "phraseN": n + 1})
@@ -384,7 +384,7 @@ def behaviour_cases(sp):
     add("idle", CUTE[sp][0] + 2.6, {"calm": 1}, since=1e6, amp=0.0)
     add("idle", CUTE[sp][0] + 2.6, {}, since=100.0, amp=0.0)
     # Added 2026-09-29 (the skeptical review): fewer idle happenings while
-    # Jarvis is not being used - each of the animal's happenings with
+    # Atlas is not being used - each of the animal's happenings with
     # `attention` 0 (thinned away or one of the quarter that stay, by its
     # slot) and part way - and its gestures landing ON a phrase end handed
     # over ahead of time (`phraseDue`: seconds until it, negative once past).
@@ -594,10 +594,10 @@ const out = { happening_s: C.HAPPENING_S, times, busy: {}, gesture_s: C.util.GES
 out.busy_att0 = {};
 for (const sp of Object.keys(C.species)) {
   out.busy[sp] = times.map(t => C.species[sp].busy('idle', t) ? '1' : '0').join('');
-  // ...and with the owner not using Jarvis (`attention` 0): about one in four.
+  // ...and with the owner not using Atlas (`attention` 0): about one in four.
   out.busy_att0[sp] = times.map(t => C.species[sp].busy('idle', t, undefined, { attention: 0 }) ? '1' : '0').join('');
   // Whether one of its own talking gestures plays (the host's check before
-  // it hands the pose Jarvis's phrase ends part way into an answer).
+  // it hands the pose Atlas's phrase ends part way into an answer).
   out.gesturing[sp] = times.map(t => C.species[sp].gesturing(t) ? '1' : '0').join('');
   // Never outside idle.
   for (const st of ['listening', 'thinking', 'speaking', 'approval', 'standby', 'error', 'banked'])

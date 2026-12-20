@@ -2,7 +2,7 @@
 into Windows Credential Manager (ease-of-use audit row 15, "Security G3"):
 the IMAP username and password (jarvis_email.py), the private calendar link
 (jarvis_calendar.py), the Home Assistant token (jarvis_home.py) - and, since
-the owner's ask of 2026-10-28 ("connect my accounts by talking to Jarvis"),
+the owner's ask of 2026-10-28 ("connect my accounts by talking to Atlas"),
 the CalDAV username and password (jarvis_calendar.py) and the GitHub personal
 access token (jarvis_research.py and jarvis_tellme.py). The last three had no
 Credential Manager entry at all before that: they were read ONLY from a
@@ -302,7 +302,7 @@ def t_the_connect_cards_entries_are_the_reading_modules_own_names():
 
     DEF-096 (2026-11-25) added the Gmail row: its two entries are
     `jarvis_email`'s own, the pair `imap_user()` / `imap_password()` already
-    resolve, so the card configures the mailbox the rest of Jarvis reads.
+    resolve, so the card configures the mailbox the rest of Atlas reads.
     """
     import jarvis_connect_account as CONNECT
     want = {"calendar_ics": {"url": CAL.ICS_URL_TARGET},

@@ -105,7 +105,7 @@ export const DELETE_REMOVES = "It is removed from this PC. This cannot be undone
  *  audit (2026-09-28) it points to "Forget a time frame", not to forgetting
  *  "one by one". */
 export const DELETE_KEEPS_FACTS =
-  "Deleting a chat does not forget facts Jarvis learned from it. To forget what Jarvis learned " +
+  "Deleting a chat does not forget facts Atlas learned from it. To forget what Atlas learned " +
   "over some days, use Forget a time frame. Copies in older backups stay until they age out.";
 
 /** The label for one action on one row - "Pin chat" or "Unpin chat" by what the

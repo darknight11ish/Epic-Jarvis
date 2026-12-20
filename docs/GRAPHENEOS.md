@@ -13,7 +13,7 @@ the switch happened.
 > **This is a paper evaluation: no GrapheneOS phone has ever run this app.**
 > Everything here was reached by reading the source, the manifest, the Gradle
 > dependencies and the shipped native libraries against GrapheneOS's own
-> documentation — so the ONNX "Hey Jarvis" wake word is **expected to work but
+> documentation — so the ONNX "Hey Atlas" wake word is **expected to work but
 > unproven** (see "The one real uncertainty" below).
 >
 > That evaluation is
@@ -39,7 +39,7 @@ because the failure it causes looks like something else entirely.
 
 **What changed in Android.** From Android 17, "local network protections" are
 mandatory for apps that target API 37 or higher: local-network access is
-blocked by default. Jarvis talks to the PC over Tailscale or NordVPN Meshnet,
+blocked by default. Atlas talks to the PC over Tailscale or NordVPN Meshnet,
 and Android's definition of a local network **includes the CGNAT range
 `100.64.0.0/10`** — which is exactly what those two mesh networks use.
 
@@ -93,7 +93,7 @@ keeps the app safe today.
 **A genuine ambiguity, to be settled by that test rather than assumed:**
 Android's guidance also says a local network "excludes cellular and **VPN**
 connections", and this app's traffic to the PC goes out over the VPN interface.
-If the rule follows the interface, Jarvis is exempt even at 37; if it follows
+If the rule follows the interface, Atlas is exempt even at 37; if it follows
 the address range, it is not. Both statements are in the official material, so
 step 5 is what decides it.
 
@@ -142,7 +142,7 @@ service for sending an app a message while it is closed). Checked both:
 
 ## The one real uncertainty
 
-The "Hey Jarvis" listener runs a small AI model right on the phone using
+The "Hey Atlas" listener runs a small AI model right on the phone using
 Microsoft's ONNX Runtime, which is a native-code library (not plain Kotlin).
 GrapheneOS's extra memory-safety hardening has, in rare cases, caused
 problems for native libraries in other apps. Nothing in how this app uses
@@ -170,11 +170,11 @@ In order, right after installing:
 1. **Install it exactly like `docs/INSTALL.md` already says** (`adb install`
    the APK from the latest `client-latest` release). No different steps for
    GrapheneOS.
-2. **Say "Hey Jarvis" a few times** with the app in the background. This is
+2. **Say "Hey Atlas" a few times** with the app in the background. This is
    the one part with a real, if small, chance of trouble (see above). If it
    crashes or the wake-word stops responding, that is the specific thing to
    report back.
-3. **Turn on the floating avatar** (Settings -> This app -> Floating Jarvis)
+3. **Turn on the floating avatar** (Settings -> This app -> Floating Atlas)
    and try both Bubble and Overlay. GrapheneOS will show its own permission
    screen for "draw over other apps" - allow it, the same as on stock
    Android.

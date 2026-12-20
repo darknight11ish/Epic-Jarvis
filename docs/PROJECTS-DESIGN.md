@@ -8,25 +8,25 @@ note), and PM4's desktop half - the plan board - is built (2026-11-21; the
 phone half is its own pull request against the same API).**
 For the owner's decision "Projects,
 like Claude's Projects and more" (`CLAUDE.md`, 2026-09-28): both coding and
-life projects, and Jarvis does real work on the PC with a card for every
+life projects, and Atlas does real work on the PC with a card for every
 change. Queued after the chatbot driver. Written by the studio's designer;
 file references were checked in the source unless marked.
 
-**Apps (2026-09-29):** an app Jarvis builds is a coding project whose tests
+**Apps (2026-09-29):** an app Atlas builds is a coding project whose tests
 are its benchmarks - one list, not two. Its tasks, the merge card and pasting a
 change in on the PC are in `docs/APPS-IN-PROJECTS-DESIGN.md` (backend built:
-`jarvis_apps.py`, `docs/JARVIS-API.md` section 92); Jarvis writing the code
+`jarvis_apps.py`, `docs/JARVIS-API.md` section 92); Atlas writing the code
 (step 5 and 7 below) still waits for the 12 GB card.
 
 **In short:** a project is one place for one thing the owner is working on -
 an app, or "run a half marathon". It holds instructions, files, chats,
-goals, measurements ("benchmarks") and a work list. Jarvis can do real work
+goals, measurements ("benchmarks") and a work list. Atlas can do real work
 on the PC - change files and run tests - and every change asks first, with
 a card showing exactly what will change.
 
 ## Three things to know first
 
-- **Jarvis can already run commands, but that tool is not safe enough for
+- **Atlas can already run commands, but that tool is not safe enough for
   projects.** `shell_exec` (`backend/jarvis_agent.py:804`, gate action
   `run_shell_on_host`, always asks) has no folder limit, no network block,
   runs through the shell (`shell=True`), and its time limit (at most 120 s)
@@ -35,15 +35,15 @@ a card showing exactly what will change.
 - **This replaces an earlier "no".** The feasibility audit turned down a
   "code helper" (I60, `docs/FEASIBILITY-AUDIT-2026-09-26.md`: "an editor is
   a separate, risky decision"). The owner has now made that decision.
-- **Jarvis has no file-writing tool today** (checked in `jarvis_agent.py`'s
+- **Atlas has no file-writing tool today** (checked in `jarvis_agent.py`'s
   tool list). The edit tool (§4) is new.
 
 ## 1. What a project is
 
 | Part | What it is | Built from |
 |---|---|---|
-| Name and instructions | "How Jarvis should work on this", in the owner's words, capped (~1,500 characters) | new `jarvis_projects.py`, `projects.db` |
-| Files | one folder (coding) or none (life) | must already be on "Folders Jarvis may look in" (`jarvis_documents.py`); adding one is PC-only with one `change_own_config` card; no second list |
+| Name and instructions | "How Atlas should work on this", in the owner's words, capped (~1,500 characters) | new `jarvis_projects.py`, `projects.db` |
+| Files | one folder (coding) or none (life) | must already be on "Folders Atlas may look in" (`jarvis_documents.py`); adding one is PC-only with one `change_own_config` card; no second list |
 | Chats | ordinary chats tagged with the project | `jarvis_chat_log.py`: a `project` id column on `conversations` |
 | Goals | the Goals feature | `jarvis_goals.py` (continuation branch) |
 | Benchmarks | named measurements with dated results | new, in `projects.db` |
@@ -68,11 +68,11 @@ weekly check-in stays model-free and reads the latest result ("tests: 41 of
 
 **Copied from Claude Projects** (general knowledge, not re-checked):
 instructions, files as background, chats grouped per project, memory per
-project. **Added:** goals, benchmarks with charts, a work list, and Jarvis
+project. **Added:** goals, benchmarks with charts, a work list, and Atlas
 doing the work on the PC.
 
 **Files, and the one gap.** Claude puts a project's files into what the
-model reads; Jarvis cannot in 8K tokens. It reads the folder with the
+model reads; Atlas cannot in 8K tokens. It reads the folder with the
 existing `my_files` tool (find, search, read one part at a time), limited to
 the project folder in project chats. `my_files` reads only `.md`, `.txt`,
 `.csv` and PDF/Word/Excel/PowerPoint (`TEXT_KINDS`, `DOC_KINDS`); code files
@@ -117,7 +117,7 @@ such as `.git` stay unread.
 
 **Coding projects.** A benchmark is a name, one exact command, a way to read
 its number, and a time limit. **Code reads the number, never the model**:
-the exit code (pass/fail), a test summary Jarvis recognises (pytest, cargo
+the exit code (pass/fail), a test summary Atlas recognises (pytest, cargo
 test), or a line the owner's script prints (`JARVIS_SCORE startup_ms=812`).
 Each run stores when, the git save point, the number, pass/fail, how long it
 took, and whether the chat model was busy (speed numbers are noisy then).
@@ -154,7 +154,7 @@ has one.
 
 ## 4. Building
 
-**How Jarvis changes code: a new tool, `project_edit`.** The model proposes
+**How Atlas changes code: a new tool, `project_edit`.** The model proposes
 one change (a file plus text to find and replace, or a new file). The
 backend turns it into a readable diff; the card shows the file name, removed
 lines in red, added lines in green and a little surrounding code.
@@ -177,7 +177,7 @@ Only inside the project folder; never `.git` or protected places
   pass. Switching models costs about 6 s, so switch once per session.
 
 **The fence - running code safely on Windows:**
-- Jarvis starts the program directly (no `cmd /c` unless the card shows
+- Atlas starts the program directly (no `cmd /c` unless the card shows
   it), with the environment from `jarvis_child_env.inherited()` - no keys,
   no token.
 - A **Windows job object** (a container for a group of processes): Stop or
@@ -193,11 +193,11 @@ Only inside the project folder; never `.git` or protected places
   never runs the project's own scripts.
 
 **Undo, in plain words.** Git keeps save points of a folder. If the folder
-is not a git folder yet, Jarvis asks once, with a card, to make it one. Each
+is not a git folder yet, Atlas asks once, with a card, to make it one. Each
 approved change becomes one save point named after its card. **Undo** adds a
 new save point that reverses the change (`git revert`), so nothing is lost;
 it is the owner's own tap and needs no card. If a file has unsaved edits by
-the owner, Jarvis leaves it alone and asks the owner to save first, or offers
+the owner, Atlas leaves it alone and asks the owner to save first, or offers
 a card to save them as "Your edits". `jarvis_undo` exists on the owner's PC
 (ARCHITECTURE §10, unverified) - read it first and reuse it if it fits.
 
@@ -205,7 +205,7 @@ a card to save them as "Your edits". `jarvis_undo` exists on the owner's PC
 tasks; Stop and "Stop everything" (`jarvis_stop_all.register`) close the job
 object, ending everything the run started.
 
-**How far Jarvis goes on its own: one step per request.** "Next step" means:
+**How far Atlas goes on its own: one step per request.** "Next step" means:
 read what it needs; propose up to 5 changes, each with its own card; run the
 tests (a card, or none if the owner started it); report back. Steps after
 reading files or test output say so on their cards under "What shaped this
@@ -254,7 +254,7 @@ Whether a git-undoable edit counts as risky depends on the risk table.
 - **Two cards:** the coding model and longer project chats (the
   `long_context` lane). The coding model gets a "Your second graphics card"
   switch (one card to turn on), off until the 12 GB card is installed and
-  measured. A benchmark that uses the graphics card competes with Jarvis's
+  measured. A benchmark that uses the graphics card competes with Atlas's
   models, so the run records it.
 
 ## 8. How it fits
@@ -266,7 +266,7 @@ Whether a git-undoable edit counts as risky depends on the risk table.
 - "What asks first" gets a Projects group: `project_edit` and `project_run`
   always ask (`MUST_ASK`, `HARD_LIMITS`); fixed no-card rows: "Re-running a
   saved benchmark you start yourself", "Logging your own number", "Undo of
-  Jarvis's change".
+  Atlas's change".
 - API: a new section 88 in `docs/JARVIS-API.md` (59 is Goals, 87 the chatbot driver). No new row in
   `jarvis_reach.KINDS` unless question 1 is "yes".
 
@@ -305,7 +305,7 @@ Whether a git-undoable edit counts as risky depends on the risk table.
 
 ## 10. Questions for the owner (answered above)
 
-1. **Sharing.** Jarvis could ask Gemini (or a web search) for help with your
+1. **Sharing.** Atlas could ask Gemini (or a web search) for help with your
    code, which means sending some project files off the PC and bends rule 1.
    - **Keep project files on the PC; only your typed question goes out**
      (recommended)
@@ -335,7 +335,7 @@ as `planned`.
 
 What each part does, checked against the code it reuses:
 
-- **Folder:** must be one of `jarvis_documents.folders()` ("Folders Jarvis
+- **Folder:** must be one of `jarvis_documents.folders()` ("Folders Atlas
   may look in") or a folder inside one, exist, and not be
   `jarvis_documents.protected()`. Chosen on the PC only
   (`jarvis_owner_check.from_this_pc`, failing closed like
@@ -346,7 +346,7 @@ What each part does, checked against the code it reuses:
   list, defaulting to the project's name when that is a valid list name.
   Items are added and read through the existing `/api/schedule` routes.
 - **Shareable:** off by default; ON is one `change_own_config` card (the
-  action "Folders Jarvis may look in" already uses, so `jarvis_gate.py`
+  action "Folders Atlas may look in" already uses, so `jarvis_gate.py`
   needed no new line); OFF is instant and withdraws a waiting card. The
   owner's answer did not say whether turning it on asks; every other
   switch that loosens a rule does, so it does here. Nothing is sent: the
@@ -552,7 +552,7 @@ screen the readout is the point, and a board would be a worse list.
   changes nothing, and an invalid status is refused in the store's own words.
 - **Safety follows §6.2's rule for the phone - summarize in substance, never weaken a
   rule:** nothing here speaks for the PC's permissions. Shareable ON and taking off
-  Jarvis's own private mark still raise their cards on the PC; the phone does not invent
+  Atlas's own private mark still raise their cards on the PC; the phone does not invent
   a bypass, a bulk action or a cardless version of a carded thing. What stays the PC's is
   unchanged: a coding project's folder, a benchmark's command, and the export hub note.
 - **Not built, and why:** no Kanban on the phone (the approved spec says the phone is the
@@ -618,7 +618,7 @@ existing hub export could only be raised from a model turn. It calls the same
 the editor's own undo receipt for a brand-new one, 202 while the card waits and
 200 with the path and the receipt when it ended; a NO writes nothing and takes
 no copy. No new card class, no second writer, no new gate action. The phone
-deliberately gets no export button in this slice (it can ask Jarvis in chat for
+deliberately gets no export button in this slice (it can ask Atlas in chat for
 the same one-way note), so that route is `deliberate` in `check_parity.py` and
 ARCHITECTURE section 8 says why.
 

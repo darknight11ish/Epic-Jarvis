@@ -1,9 +1,9 @@
-//! Jarvis Live on this PC: a back-and-forth voice conversation the owner
+//! Atlas Live on this PC: a back-and-forth voice conversation the owner
 //! starts and stops (the owner's decision and answers of 2026-09-28;
 //! docs/LIVE-DESIGN.md; backend/jarvis_live.py is the session).
 //!
 //! WHAT THIS DOES
-//! * **Start** (the Jarvis bar's Live button, or the tray's row): no card -
+//! * **Start** (the Atlas bar's Live button, or the tray's row): no card -
 //!   Live is the owner's own act - but refused while the event stream is
 //!   stale (rule 4) or App lock would ask Windows Hello, and refused by the
 //!   PC itself until the owner's voice is trained (one check verifies a Live
@@ -27,7 +27,7 @@
 //!     pause, so the owner's own voice carries on without a tap;
 //!   - mutes Live while another program is using the microphone (a call),
 //!     and unmutes it after - never undoing the owner's own Mute. When the
-//!     microphone's use cannot be read, the sign says "Jarvis can't tell
+//!     microphone's use cannot be read, the sign says "Atlas can't tell
 //!     when you're on a call - use Mute";
 //!   - when the PC says Live is not on here any more (the owner said
 //!     "that's all", 90 quiet seconds, the time ran out, Stop everything,
@@ -71,7 +71,7 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The actions `live_act` takes. Stop is `live_stop`, Mute is `live_mute`.
 /// "active": the owner typed or tapped in Live (the PC's quiet clock starts
-/// again); "open" / "show_card": the badge opens the Jarvis bar (at the
+/// again); "open" / "show_card": the badge opens the Atlas bar (at the
 /// card); "show": the bar comes on screen without the keyboard for a Live
 /// answer. None of them approves, starts or widens anything.
 pub(crate) const ACTIONS: &[&str] = &["extend", "resume", "active", "open", "show_card", "show"];
@@ -133,17 +133,17 @@ static WAS_STARTING: AtomicBool = AtomicBool::new(false);
 /// it is not ended as if the owner had ended it (the 2026-09-28 audit, #1).
 static TALK_TYPE_WAIT: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const LIVE_MISSING: &str = "This PC's Jarvis does not have Jarvis Live yet. Run \
+pub(crate) const LIVE_MISSING: &str = "This PC's Atlas does not have Atlas Live yet. Run \
      scripts\\apply-patches.ps1 on the PC to add it.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so Jarvis Live is held \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so Atlas Live is held \
      until it does - try again in a moment.";
 pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar \
-     and unlock it with Windows Hello, then start Jarvis Live.";
+     and unlock it with Windows Hello, then start Atlas Live.";
 /// The talk button while Live has the microphone (live-rules.js
 /// `SEEN.busy_mic`, the same words on the phone).
 pub(crate) const BUSY_MIC: &str = "Atlas Live is already listening - just talk";
 /// Shown under the Live sign while talk-to-type holds the microphone.
-pub(crate) const WAIT_TALK_TYPE: &str = "Talk-to-type is using the microphone. Jarvis Live \
+pub(crate) const WAIT_TALK_TYPE: &str = "Talk-to-type is using the microphone. Atlas Live \
      listens again when you let go of its key.";
 
 /// What the watcher does with Live's microphone after a look.
@@ -286,7 +286,7 @@ pub(crate) fn act_body(
     conversation_id: Option<&str>,
 ) -> Result<serde_json::Value, String> {
     if !ACTIONS.contains(&action) {
-        return Err(format!("Jarvis Live cannot {action:?}"));
+        return Err(format!("Atlas Live cannot {action:?}"));
     }
     let mut body = serde_json::json!({ "do": action });
     if action == "active" {
@@ -407,7 +407,7 @@ pub async fn live_status(app: AppHandle) -> Result<serde_json::Value, String> {
     Ok(payload(&app, &status, ""))
 }
 
-/// Starts Jarvis Live on this PC. No card; refused on a stale link and
+/// Starts Atlas Live on this PC. No card; refused on a stale link and
 /// while App lock would ask. `by`: "button" (the bar), "tray", "hotkey".
 #[tauri::command]
 pub async fn live_start(
@@ -460,7 +460,7 @@ pub(crate) async fn start(
     Ok(payload(app, &status, say))
 }
 
-/// "Hey Jarvis, let's talk" started Live on this PC (the PC's own session;
+/// "Hey Atlas, let's talk" started Live on this PC (the PC's own session;
 /// voice.rs saw `live: "started"`): the microphone moves into Live mode,
 /// and the badge and the watcher start, as for the button. Under App lock,
 /// or on a stale link, the PC's session is ended again at once.
@@ -509,7 +509,7 @@ pub(crate) fn adopt(app: &AppHandle) {
     });
 }
 
-/// Ends Jarvis Live. Never held, never a card.
+/// Ends Atlas Live. Never held, never a card.
 #[tauri::command]
 pub async fn live_stop(app: AppHandle) -> Result<serde_json::Value, String> {
     stop(&app, "owner").await
@@ -564,7 +564,7 @@ pub async fn live_act(
 }
 
 /// Mute / Unmute. The microphone closes HERE first; the session and its
-/// time carry on. Never held: muting makes Jarvis hear less, and unmuting
+/// time carry on. Never held: muting makes Atlas hear less, and unmuting
 /// only listens again in a session the owner already started.
 #[tauri::command]
 pub async fn live_mute(app: AppHandle, muted: bool) -> Result<serde_json::Value, String> {
@@ -606,7 +606,7 @@ pub async fn live_hold(app: AppHandle, what: String, on: bool) -> Result<(), Str
             SPEAKING.store(if on { now_ms() } else { 0 }, Ordering::SeqCst);
             return Ok(());
         }
-        other => return Err(format!("Jarvis Live cannot hold for {other:?}")),
+        other => return Err(format!("Atlas Live cannot hold for {other:?}")),
     }
     if !on_here() {
         return Ok(());
@@ -736,7 +736,7 @@ fn spawn_watcher(app: AppHandle) {
                 break;
             }
             // App lock first: it needs no network. Someone else at the PC
-            // must not talk to Jarvis through a session the owner left -
+            // must not talk to Atlas through a session the owner left -
             // unless the owner chose "Only when Windows locks" (a card on
             // the PC; the last status read says so), when Windows' own lock
             // below ends it instead.
@@ -1015,7 +1015,7 @@ mod reg {
 }
 
 // ---------------------------------------------------------------------------
-// The badge: "Jarvis Live · 24 min left", Mute and Stop, always on top
+// The badge: "Atlas Live · 24 min left", Mute and Stop, always on top
 // ---------------------------------------------------------------------------
 
 /// Opens the badge at the top of the main screen. It shows only what the
@@ -1089,7 +1089,7 @@ mod tests {
         assert_eq!(mic_step(false, true), MicStep::WaitForTalkType);
         assert_eq!(mic_step(false, false), MicStep::Open);
         assert!(WAIT_TALK_TYPE.contains("Talk-to-type"));
-        assert!(!WAIT_TALK_TYPE.contains("hey Jarvis"));
+        assert!(!WAIT_TALK_TYPE.contains("hey Atlas"));
     }
 
     #[test]

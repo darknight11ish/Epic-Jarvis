@@ -142,7 +142,7 @@ WHAT IT DOES, IN ORDER
 THE UPDATE LOCK (exclusive update, one PC)
 
 Before a file is patched, this tool takes `update-in-progress.lock` in the
-folder Jarvis keeps its own data in (`OPENJARVIS_CONFIG_DIR`, then
+folder Atlas keeps its own data in (`OPENJARVIS_CONFIG_DIR`, then
 `JARVIS_CONFIG_DIR`, then `~/.openjarvis`), holding
 `{pid, started_at, updated_at, pace}`. The take is atomic (one winner; an
 existing live file is never overwritten). The suites this update starts are told
@@ -210,7 +210,7 @@ WHAT IT WRITES, AND WHAT IT DOES NOT
 - Writes: the patcher's own `_jarvis-backup-*` folders (by the patcher), its
   own logs (by the patcher), `update-timings.json` beside them, the pre-proof
   model-lane record beside them (`lane-before-proof-suites.json`, removed once
-  the lane is back), and the `update-in-progress.lock` in the folder Jarvis
+  the lane is back), and the `update-in-progress.lock` in the folder Atlas
   keeps its own data in (it is removed when the update ends; a crash leaves it
   to the dead-pid rule).
   On the deploy route the write is the deploy tool's own: its
@@ -455,7 +455,7 @@ class UpdateRefused(Exception):
 # backend twice during a real 2h8m update, and the restarted process refused the
 # port while the first one still held it).
 #
-# THE FILE. `update-in-progress.lock` in the folder Jarvis keeps its own data
+# THE FILE. `update-in-progress.lock` in the folder Atlas keeps its own data
 # in: OPENJARVIS_CONFIG_DIR, then JARVIS_CONFIG_DIR, then `~/.openjarvis` - the
 # same order `jarvis_framework._config_dir`, `backup.rs` and every other reader
 # uses. It holds one JSON object:
@@ -511,7 +511,7 @@ LOCK_BYPASS_FLAG = "--ignore-update-lock"
 
 
 def settings_dir() -> Path:
-    """The folder Jarvis keeps its own data in - the repository's real rule.
+    """The folder Atlas keeps its own data in - the repository's real rule.
 
     `OPENJARVIS_CONFIG_DIR`, then `JARVIS_CONFIG_DIR`, then `~/.openjarvis`.
     The lock lives here, not in the clone or the backend folder: it is about
@@ -602,7 +602,7 @@ def lock_words(lock: dict) -> str:
     pace = str((lock or {}).get("pace") or "")
     if pace in MODES:
         pace = f"{pace} ({MODES[pace]['label']})"
-    return (f"A Jarvis backend update is already running (pid "
+    return (f"An Atlas backend update is already running (pid "
             f"{(lock or {}).get('pid')}, pace {pace or 'unknown'}, started "
             f"{_lock_words((lock or {}).get('started_at'))}).")
 
@@ -845,11 +845,11 @@ def acquire_lock(pace: str, *, path=None, now=None, pid=None, alive=None) -> dic
         # update did not get the lock. Say so plainly and do not run beside it.
         raise UpdateRefused(
             "update_running",
-            "Another Jarvis backend update started at the same moment and holds "
+            "Another Atlas backend update started at the same moment and holds "
             "the lock. Wait for it to finish; nothing was patched here.")
     raise UpdateRefused(
         "update_running",
-        "Another Jarvis backend update is starting at the same moment. Wait a "
+        "Another Atlas backend update is starting at the same moment. Wait a "
         "moment and try again; nothing was patched here.")
 
 
@@ -1442,7 +1442,7 @@ def preflight(repo, backend) -> None:
     if not (repo / PATCHER_REL).is_file():
         raise UpdateRefused(
             "no_patcher",
-            f"{repo} does not contain {PATCHER_REL}, so this is not the Jarvis "
+            f"{repo} does not contain {PATCHER_REL}, so this is not the Atlas "
             "program folder.")
     if not (repo / SUITES_REL).is_file():
         raise UpdateRefused("no_runner",
@@ -1452,7 +1452,7 @@ def preflight(repo, backend) -> None:
     if not (backend / "jarvis_hud.py").is_file():
         raise UpdateRefused(
             "no_backend",
-            f"{backend} does not contain jarvis_hud.py, so it is not the Jarvis "
+            f"{backend} does not contain jarvis_hud.py, so it is not the Atlas "
             "backend folder.")
 
 
@@ -1755,7 +1755,7 @@ def patch_refusal(lines) -> dict:
     only THAT shape switches the run to the deploy route: the transcript must
     say, in the patch program's own words, that the patches will not apply AND
     that no backend file was changed, and it must not carry the half-updated
-    warning. A refusal for another reason - Jarvis still running, a missing
+    warning. A refusal for another reason - Atlas still running, a missing
     file, a patch that failed part-way - is not evidence that the deploy route
     is the right answer, so it keeps today's behaviour and changes nothing.
     """
@@ -2265,7 +2265,7 @@ def emit_event(say, phase: str, **fields) -> dict:
 # At 07:55 PT - 48m 10s in - the desktop's silence bound ended that HEALTHY run:
 #
 #   "The patch run was ended by the silence bound after 48m 10s (no new output
-#    arrived for 15m) ... Restart Jarvis and it will read IN SYNC."
+#    arrived for 15m) ... Restart Atlas and it will read IN SYNC."
 #
 # The backend half had genuinely succeeded (the restart logged IN SYNC), and the
 # lane restore line was there. The only fault was that ONE proof suite can print
@@ -3091,7 +3091,7 @@ def probe_live_hud(backend, *, say=print) -> dict:
     `backend/selftest.py` starts one but reads a different route list, so it
     cannot answer this ruling's question. This is the smallest real command that
     does: the HUD file is the LIVE folder's own (`<backend>/jarvis_hud.py`, the
-    bytes the file half just proved), the port is spare so a Jarvis already
+    bytes the file half just proved), the port is spare so an Atlas already
     running is not disturbed, and the token is one-shot and never printed.
 
     READ-ONLY ROUTES ONLY. Three GETs, all to this PC's own loopback port. The
@@ -3543,7 +3543,7 @@ def _open_json(url: str):
     release feed the app's own updater already reads (see `updater_endpoint`).
     """
     request = urllib.request.Request(
-        url, headers={"User-Agent": "Jarvis-backend-update/1",
+        url, headers={"User-Agent": "Atlas-backend-update/1",
                       "Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=PUBLISHED_TIMEOUT_SECONDS) as answer:
         raw = answer.read(256 * 1024)

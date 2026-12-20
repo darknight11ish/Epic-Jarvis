@@ -1,4 +1,4 @@
-//! Taking the owner where Jarvis said it would.
+//! Taking the owner where Atlas said it would.
 //!
 //! ONE path reaches this module, and it is the app's existing, tested one: a
 //! chat answer's route line. The backend has told the desktop which place an
@@ -177,12 +177,12 @@ fn brain_place(anchor: Option<&str>) -> &'static str {
 pub fn unknown_words(area: &str) -> String {
     let area = area.trim();
     if area.is_empty() {
-        return "Jarvis asked the desktop to open a screen, but the request did not say \
+        return "Atlas asked the desktop to open a screen, but the request did not say \
                 which one. Nothing was opened."
             .to_string();
     }
     format!(
-        "Jarvis asked to open \"{area}\", but the desktop has no \"{area}\". \
+        "Atlas asked to open \"{area}\", but the desktop has no \"{area}\". \
          Nothing was opened."
     )
 }
@@ -260,7 +260,7 @@ pub fn dispatch(app: &AppHandle, area: &str, anchor: Option<&str>) -> NavOutcome
         },
         Target::Unknown => {
             words(&outcome);
-            // The owner asked Jarvis to open something, so show the window that
+            // The owner asked Atlas to open something, so show the window that
             // can carry the sentence. App lock still decides (show_hud asks).
             if let Err(err) = windows::show_hud(app) {
                 crate::logfile::log(&format!(
@@ -447,7 +447,7 @@ mod tests {
     fn the_unknown_sentence_names_what_was_asked_and_says_nothing_opened() {
         assert_eq!(
             unknown_words("dashboard"),
-            "Jarvis asked to open \"dashboard\", but the desktop has no \"dashboard\". \
+            "Atlas asked to open \"dashboard\", but the desktop has no \"dashboard\". \
              Nothing was opened."
         );
         assert!(unknown_words("").contains("did not say which one"));

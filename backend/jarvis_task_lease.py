@@ -2,7 +2,7 @@
 
 WHAT IT IS FOR
 
-Jarvis can already read a page (`jarvis_browser_control.py`), click a named
+Atlas can already read a page (`jarvis_browser_control.py`), click a named
 control inside another program (`jarvis_ui_control.py`) and drive the phone
 (`jarvis_android_control.py`), but every one of those asks for a card per
 plan, and the plan is decided afresh on every run. There is a middle shape
@@ -26,8 +26,8 @@ part that matters, and each part is a check in `check_step()`:
     quiet navigation;
   * a desktop lease names the WINDOWS it may touch, as `(pid, hwnd)` pairs -
     the same identity `jarvis_front.py` and `jarvis_ui_control.py` work in.
-    Jarvis's OWN windows are refused even when a caller puts one in the list,
-    because a lease over Jarvis's own controls is a grant to widen itself;
+    Atlas's OWN windows are refused even when a caller puts one in the list,
+    because a lease over Atlas's own controls is a grant to widen itself;
   * it names the ACTIONS it may take, and anything outside that set is
     refused;
   * it expires. The default TTL is 300 seconds and the hard ceiling is 900 - a
@@ -46,7 +46,7 @@ refused the moment any of these trips, and the refusal says which:
   1. the lease exists, is unrevoked, is unexpired, and has steps left;
   2. the step is inside the lease's own scope - its action is one the lease
      names, its host or its window is one the lease names - and its target is
-     not Jarvis's own window, page or package;
+     not Atlas's own window, page or package;
   3. the target is not a password field, a card or payment field, or a file
      upload/download control - read from the field's own type, from the
      caller's own flags (`password`, `sensitive`, `credit_card`, `file`,
@@ -151,10 +151,10 @@ STEP_UP = "step_up_ask"
 LEASE_GATE_NAME = "grant_task_lease"
 
 # --------------------------------------------------------------------------
-#   Jarvis's own surfaces - never a target, whoever asks
+#   Atlas's own surfaces - never a target, whoever asks
 # --------------------------------------------------------------------------
 
-#: Substrings that mean "this is Jarvis itself". Every one is somebody else's
+#: Substrings that mean "this is Atlas itself". Every one is somebody else's
 #: own constant, quoted so the reason is checkable:
 #:   jarvis_front.JARVIS_EXES            ("jarvis-desktop.exe", ...)
 #:   jarvis-desktop/src-tauri/tauri.conf.json  "label": "quickbar" / "widget"
@@ -167,17 +167,17 @@ _OWN_WINDOW_MARKERS = (
     "com.jarvis.",
 )
 
-#: Every window the desktop shell opens is TITLED "Jarvis ...". Measured in
+#: Every window the desktop shell opens is TITLED "Atlas ...". Measured in
 #: the shell's own source: `src-tauri/src/lib.rs:707` (the HUD),
-#: `windows.rs:686` ("Jarvis Desktop - Settings"), `:793` ("Jarvis - Brain"),
-#: `:839` ("Jarvis - Faces"), `:886` ("Jarvis - Everything Jarvis can do"),
-#: `:926` ("Jarvis - Welcome"), and `tauri.conf.json`'s "Jarvis Desktop
+#: `windows.rs:686` ("Jarvis Desktop - Settings"), `:793` ("Atlas - Brain"),
+#: `:839` ("Atlas - Faces"), `:886` ("Atlas - Everything Atlas can do"),
+#: `:926` ("Atlas - Welcome"), and `tauri.conf.json`'s "Jarvis Desktop
 #: Widget". A prefix rather than five more strings, so a window added to the
 #: shell later is refused without this list having to learn its name.
 #:
-#: Deliberately over-broad: a window the owner has titled "Jarvis - Wikipedia"
+#: Deliberately over-broad: a window the owner has titled "Atlas - Wikipedia"
 #: is refused too. A refusal costs one card; the other direction is a lease
-#: over Jarvis's own controls.
+#: over Atlas's own controls.
 _OWN_WINDOW_PREFIXES = ("jarvis",)
 
 # --------------------------------------------------------------------------
@@ -222,10 +222,10 @@ _STEP_UP_VERBS = re.compile(
 _SENSITIVE_LABEL_KEYS = ("label", "name", "text", "title", "placeholder", "aria_label")
 _STEP_UP_TEXT_KEYS = _SENSITIVE_LABEL_KEYS + ("value", "url")
 
-#: Where the TARGET's identity is read from, for the "is this Jarvis?" check.
+#: Where the TARGET's identity is read from, for the "is this Atlas?" check.
 #: Prose keys (`why`, `note`, `goal`, ...) are deliberately not here: a caller
-#: writing "why: click the Jarvis settings button" is describing a step, not
-#: aiming at Jarvis.
+#: writing "why: click the Atlas settings button" is describing a step, not
+#: aiming at Atlas.
 _TARGET_TEXT_KEYS = ("url", "address", "window", "window_title", "title", "exe",
                      "process", "package", "app", "name", "label", "text",
                      "placeholder", "aria_label", "path")
@@ -337,7 +337,7 @@ def _stepup_text(el: dict) -> str:
 
 
 def _target_texts(step: dict, el: dict) -> list:
-    """Every word that describes the TARGET, for the "is this Jarvis?" check.
+    """Every word that describes the TARGET, for the "is this Atlas?" check.
     Read from both the step and its element, so a window title beside the
     element is seen as well as one inside it."""
     out = []
@@ -352,7 +352,7 @@ def _target_texts(step: dict, el: dict) -> list:
 
 
 def own_window_reason(*texts: Any) -> str:
-    """The marker that says a piece of text is Jarvis itself, or "".
+    """The marker that says a piece of text is Atlas itself, or "".
 
     Public because the check is worth reusing and worth testing on its own -
     a caller about to aim a step at a window should be able to ask first.
@@ -448,12 +448,12 @@ def _window_of(step: dict) -> tuple:
 
 def _target_reason(lease: TaskLease, step: dict, el: dict) -> str:
     """Check 2: the step is inside this lease's scope, and its target is not
-    Jarvis. The Jarvis check comes first, so a step aimed at Jarvis's own HUD
+    Atlas. The Atlas check comes first, so a step aimed at Atlas's own HUD
     is refused as that rather than as an unlisted host."""
     hit = own_window_reason(*_target_texts(step, el))
     if hit:
-        return (f"this target is Jarvis's own (matched {hit!r}), and a lease "
-                f"never covers Jarvis itself")
+        return (f"this target is Atlas's own (matched {hit!r}), and a lease "
+                f"never covers Atlas itself")
 
     if lease.surface == "browser":
         url = _norm(step.get("url") or el.get("url"))
@@ -708,7 +708,7 @@ def create(goal: str,
 
     # ---- the person is asked BEFORE anything is recorded ----
     detail = {
-        "what": ("open a task lease: a bounded set of steps Jarvis may take "
+        "what": ("open a task lease: a bounded set of steps Atlas may take "
                  "without a card for each one"),
         "goal": goal[:300],
         "surface": surface,

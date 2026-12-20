@@ -5,7 +5,7 @@
 //! Three commands, settings window only (permissions/surfaces.toml,
 //! `settings-surface`):
 //!
-//! * [`get_asks_first`] - `GET /api/asks_first`: every action Jarvis can take
+//! * [`get_asks_first`] - `GET /api/asks_first`: every action Atlas can take
 //!   and whether it asks first, in the PC's own words, grouped; which ones
 //!   the apps may switch; whether this request may loosen (the PC decides:
 //!   only a request from the PC itself); a waiting card; the lights setting.
@@ -13,7 +13,7 @@
 //! * [`set_asks_first`] - `POST /api/asks_first/tier {"action", "ask"}` for
 //!   ONE action on the short safe list ([`SWITCHABLE`]). `ask: true` makes
 //!   it stricter - at once, never a card, and never held on a stale link: it
-//!   only makes Jarvis ask more. `ask: false` loosens it - the PC raises ONE
+//!   only makes Atlas ask more. `ask: false` loosens it - the PC raises ONE
 //!   approval card that needs Windows Hello on the PC - so it is held on a
 //!   stale link (rule 4). An action off the list is refused HERE too, before
 //!   anything is sent; the PC refuses it as well.
@@ -79,7 +79,7 @@ pub(crate) const SWITCHABLE: [&str; 13] = [
 /// Lockdown (2026-09-28, `jarvis_asks_first.LOCKDOWN`): not an action but
 /// every way out of the PC at once, sent through the same route and command
 /// as one action - `ask: true` turns it on at once (never held: it only makes
-/// Jarvis ask more), `ask: false` asks for the ONE loosening card, with
+/// Atlas ask more), `ask: false` asks for the ONE loosening card, with
 /// Windows Hello on the PC, that turns it off (held on a stale link).
 pub(crate) const LOCKDOWN: &str = "lockdown";
 
@@ -194,7 +194,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 92] = [
     // on this PC and write nothing.
     "review_changes",
     "check_records",
-    // Jarvis's own tools, which had no switch row before 2026-11-04 (23: the
+    // Atlas's own tools, which had no switch row before 2026-11-04 (23: the
     // original 12, plus the four pack-manager tools, hands-free's
     // send_text_message and the six on-demand GitHub tools)
     "goals_list",
@@ -294,7 +294,7 @@ pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 5] = [
     ),
     (
         "cloud_escalation",
-        "This one is not a switch of its own: it rides with \"Change one of Jarvis's own settings\", \
+        "This one is not a switch of its own: it rides with \"Change one of Atlas's own settings\", \
          and while that tool is offered the AI is offered this too. Its card is the Presets menu's \
          Cloud row switch, so nothing was changed here.",
     ),
@@ -302,7 +302,7 @@ pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 5] = [
 
 /// What a backend without `jarvis_asks_first.py` is told. The phone says
 /// the same (`AsksFirst.MISSING`), and so does the PC.
-pub(crate) const ASKS_FIRST_MISSING: &str = "Your PC's Jarvis cannot show what asks first yet - \
+pub(crate) const ASKS_FIRST_MISSING: &str = "Your PC's Atlas cannot show what asks first yet - \
      run apply-patches.ps1 on the PC.";
 
 /// An action off the list - `jarvis_asks_first.NOT_ON_LIST`, word for word.
@@ -319,7 +319,7 @@ pub(crate) const TOOLS_NOT_ON_LIST: &str =
     "This PC does not know a tool by that name, so nothing was changed.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -670,7 +670,7 @@ mod tests {
         assert_eq!(on["action"], "lockdown");
         assert_eq!(on["ask"], true);
         assert_eq!(tier_body(LOCKDOWN, false).unwrap()["ask"], false);
-        // Turning it on only makes Jarvis ask more: never held. Off is a card.
+        // Turning it on only makes Atlas ask more: never held. Off is a card.
         assert!(!held_on_stale(false));
         assert!(held_on_stale(true));
     }

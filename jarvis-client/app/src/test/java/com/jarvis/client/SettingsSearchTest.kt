@@ -266,7 +266,7 @@ class SettingsSearchTest {
     //     PROBE [memory lists]                      settings=[] find=[] rankSecurity=0
     //
     // The index carried the section's heading ("Security"), its prose ("Lock
-    // and fingerprint settings") and the names Jarvis answers to ("app lock",
+    // and fingerprint settings") and the names Atlas answers to ("app lock",
     // "windows hello") - and not one word printed on the screen itself. It is
     // the class of defect `d1531105` fixed one instance of (an index quoting a
     // sentence the app no longer says); here the index held sentences that were
@@ -296,14 +296,14 @@ class SettingsSearchTest {
         )
         // The other switch on the same screen, so this is not one special case.
         // Asserted by CONTAINMENT, not equality, and the difference is measured
-        // rather than assumed: on its own "Lock Jarvis" also matches Folders,
-        // because that section is literally titled "Folders Jarvis may look in"
+        // rather than assumed: on its own "Lock Atlas" also matches Folders,
+        // because that section is literally titled "Folders Atlas may look in"
         // and the word "jarvis" belongs to it. Two real matches for two typed
         // words is the AND rule working, not a defect - the defect this file
         // covers is the case that returned NOTHING. What must hold is that the
         // section drawing the switch is among the answers.
         assertTrue(
-            "\"Lock Jarvis\" must find the section that draws that switch",
+            "\"Lock Atlas\" must find the section that draws that switch",
             SettingsSearch.matching("Lock Atlas").contains("security"),
         )
         // ...and switches in ANOTHER section, to prove the field is searched
@@ -693,7 +693,7 @@ class SettingsSearchTest {
         val brain = repoFile(client + "ui/screens/BrainScreen.kt").readText()
         for (e in SettingsSearch.ELSEWHERE) {
             // The words are the catalogue's own, and a PHONE menu's - the same
-            // aliases Jarvis answers to by voice and the desktop's palette
+            // aliases Atlas answers to by voice and the desktop's palette
             // matches, generated from backend/jarvis_menus.py.
             val menu = MenuCatalog.MENUS.firstOrNull { it.id == e.menuId }
             assertNotNull("${e.menuId} is not a menu in this app's catalogue", menu)
@@ -818,7 +818,7 @@ class SettingsSearchTest {
     @Test
     fun `normalise folds the way the desktop folds`() {
         assertEquals("wi fi", SettingsSearch.normalise("Wi-Fi"))
-        assertEquals("jarvis s voice", SettingsSearch.normalise("Jarvis's voice"))
+        assertEquals("atlas s voice", SettingsSearch.normalise("Atlas's voice"))
         assertEquals("cafe", SettingsSearch.normalise("café"))
         assertEquals("a b", SettingsSearch.normalise("  A   B  "))
         assertEquals("", SettingsSearch.normalise("---"))

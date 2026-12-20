@@ -10,8 +10,8 @@ THE OWNER'S ASK (2026-11-03)
 
 So this module does three things, and refuses to do a fourth:
 
-  1. `scan()` - a bounded inventory: the disks, the folders Jarvis itself uses,
-     and a CANDIDATE list of things that look temporary (Python cache, Jarvis's
+  1. `scan()` - a bounded inventory: the disks, the folders Atlas itself uses,
+     and a CANDIDATE list of things that look temporary (Python cache, Atlas's
      own logs, old deploy snapshots and .before-/.backup-/.old- copies, and
      temporary files it made in %TEMP%), each with exact bytes, file counts and
      oldest/newest times. It also names the build caches it will NOT touch
@@ -21,7 +21,7 @@ So this module does three things, and refuses to do a fourth:
   2. `plan_cleanup()` - a DRY RUN. It builds the exact list of absolute paths
      from a short, explicit allowlist, and touches nothing. Every item is
      re-checked against `check_path()` before it is planned. It refuses
-     anything outside the live Jarvis folder, the repository and %TEMP%; all of
+     anything outside the live Atlas folder, the repository and %TEMP%; all of
      `~/.openjarvis` (memory, chat history, approvals, receipts, the voiceprint
      and projects); anything the repository tracks in git; the Downloads
      folder; and the live program's own files. A `.pyc` under a `__pycache__`
@@ -45,7 +45,7 @@ So this module does three things, and refuses to do a fourth:
 THE RULES THIS FOLLOWS (the 2026-11-03 storage prior-art research,
 `.dsh-scratch/F6-2026-11-03/STORAGE-RESEARCH.md`)
 
-  * The default category is only Python cache, and Jarvis's own %TEMP%
+  * The default category is only Python cache, and Atlas's own %TEMP%
     leftovers are age-gated: at least 7 days old on BOTH the creation time and
     the modification time (Windows copies preserve the modified time, so an
     old mtime alone would delete a file copied a minute ago).
@@ -63,7 +63,7 @@ THE RULES THIS FOLLOWS (the 2026-11-03 storage prior-art research,
     regenerable and never planned; Ollama models, encrypted backups, the
     owner's backup folder, .git, synced folders, Windows/Program Files, the
     Recycle Bin, browser profiles and the HuggingFace/PyTorch caches are never
-    candidates (most are unreachable because the roots are this PC's Jarvis
+    candidates (most are unreachable because the roots are this PC's Atlas
     folders, and `check_path()` refuses the rest in words).
   * One approval card, one plan, one run. There is no bulk card and no
     recurring/automatic cleanup in version 1 - the research calls that an open
@@ -198,13 +198,13 @@ CATEGORY_INFO = {
         "action": "delete",
         "default": True,
         "plain": "Python writes these so imports are faster. They rebuild by "
-                 "themselves the next time Jarvis runs, so deleting them is safe.",
+                 "themselves the next time Atlas runs, so deleting them is safe.",
     },
     "logs": {
-        "label": "Jarvis's own log files (_jarvis-logs)",
+        "label": "Atlas's own log files (_jarvis-logs)",
         "action": "quarantine",
         "default": False,
-        "plain": "Jarvis's own records of what it did. They are moved into a "
+        "plain": "Atlas's own records of what it did. They are moved into a "
                  "quarantine folder, never deleted, so you can look at them first.",
     },
     "old_deploy_snapshots": {
@@ -215,10 +215,10 @@ CATEGORY_INFO = {
                  "folder, never deleted, so you can look at them first.",
     },
     "temp_files": {
-        "label": "Temporary files Jarvis made in %TEMP%",
+        "label": "Temporary files Atlas made in %TEMP%",
         "action": "delete",
         "default": False,
-        "plain": "Scratch files with Jarvis's own prefixes (jarvis-, f6-, "
+        "plain": "Scratch files with Atlas's own prefixes (jarvis-, f6-, "
                  "openjarvis-). Nothing else in %TEMP% is touched.",
     },
 }
@@ -238,7 +238,7 @@ QUARANTINE_ENV = "JARVIS_STORAGE_QUARANTINE"
 #: One small file inside a quarantine run, saying why each item was moved
 #: instead of deleted - the `_why-refused.json` shape jarvis_skills.py uses.
 QUARANTINE_WHY = "_why-quarantined.json"
-#: Jarvis's own %TEMP% leftovers must be at least this old on BOTH their
+#: Atlas's own %TEMP% leftovers must be at least this old on BOTH their
 #: creation time and their modification time: Windows copies preserve the
 #: modified time, so "old mtime" alone would delete a file copied seconds ago.
 TEMP_MIN_AGE_SECONDS = 7 * 24 * 60 * 60
@@ -255,14 +255,14 @@ _SNAPSHOT_FILE = re.compile(r"(?:\.before-[^\\/]*|\.backup-[^\\/]*|\.old-[^\\/]*
                             re.IGNORECASE)
 #: Directory names an update left behind.
 _SNAPSHOT_DIR = re.compile(r"^_jarvis-deploy-backup-")
-#: Prefixes of throw-away files and folders Jarvis itself makes in %TEMP%.
+#: Prefixes of throw-away files and folders Atlas itself makes in %TEMP%.
 _TEMP_PREFIXES = ("jarvis-", "f6-", "openjarvis-")
 #: Build output. Reported as regenerable, never planned (rebuilding can take
 #: tens of minutes, so it is the owner's call, not a "temporary file").
 BUILD_CACHE_NAMES = ("node_modules", "target", "build", "out", "dist", ".gradle")
 
 #: Folders skipped by the general walk of a root. `.git` and `.dsh-scratch` are
-#: huge and are not Jarvis's own files; the build caches are counted separately
+#: huge and are not Atlas's own files; the build caches are counted separately
 #: as regenerable. The skipped names are said out loud in `notes`.
 REPO_WALK_SKIP = (".git", ".dsh-scratch") + BUILD_CACHE_NAMES
 
@@ -328,7 +328,7 @@ def _env_path(name: str) -> Optional[Path]:
 # ---------------------------------------------------------------------------
 
 def live_dir() -> Optional[Path]:
-    """The folder Jarvis's own program runs from, or None.
+    """The folder Atlas's own program runs from, or None.
 
     When this module is deployed it sits in that folder beside jarvis_hud.py;
     in the repository it sits in backend/, so the running jarvis_hud module
@@ -395,9 +395,9 @@ def temp_dir() -> Optional[Path]:
 def default_roots() -> tuple:
     """The five folders the inventory knows, in the order it reports them."""
     return (
-        {"id": LIVE, "label": "Jarvis's own folder", "path": live_dir()},
+        {"id": LIVE, "label": "Atlas's own folder", "path": live_dir()},
         {"id": REPO, "label": "The Epic-Jarvis repository", "path": repo_dir()},
-        {"id": USERDATA, "label": "Jarvis's saved data (memory, history, receipts)",
+        {"id": USERDATA, "label": "Atlas's saved data (memory, history, receipts)",
          "path": userdata_dir()},
         {"id": OLLAMA, "label": "Ollama's models", "path": ollama_dir()},
         {"id": TEMP, "label": "The Windows temporary folder", "path": temp_dir()},
@@ -535,12 +535,12 @@ def check_path(path, roots=None, *, category=None) -> tuple:
         return False, "a path with a '..' step in it is never cleared"
     for part in Path(norm).parts:
         if str(part).lower() in DENY_PARTS:
-            return False, "that path is in a place Jarvis never clears ({0})".format(part)
+            return False, "that path is in a place Atlas never clears ({0})".format(part)
 
     rmap = _roots_map(roots)
     userdata = rmap.get(USERDATA) or userdata_dir()
     if _inside(norm, userdata):
-        return False, ("Jarvis's saved data folder holds your memory, chat history, "
+        return False, ("Atlas's saved data folder holds your memory, chat history, "
                        "approvals, receipts and voiceprint, and is never cleared")
     downloads = _downloads_dir()
     if downloads is not None and _inside(norm, downloads):
@@ -549,7 +549,7 @@ def check_path(path, roots=None, *, category=None) -> tuple:
     candidates = allowed_roots(category, rmap) if category else [p for p in rmap.values()]
     candidates = [c for c in candidates if _inside(norm, c)]
     if not candidates:
-        return False, "that is outside the folders Jarvis is allowed to clean"
+        return False, "that is outside the folders Atlas is allowed to clean"
     root = candidates[0]
     if _has_reparse_in_chain(root, norm):
         return False, "a link or junction is in the way, so it is not safe to clear"
@@ -756,7 +756,7 @@ def _find_pycache(root, out: list, unsafe: list, skip_names=()) -> None:
             try:
                 if _is_reparse(entry.path):
                     unsafe.append({"path": entry.path,
-                                   "why": "a link or junction - Jarvis never follows one"})
+                                   "why": "a link or junction - Atlas never follows one"})
                     continue
                 if entry.is_dir(follow_symlinks=False):
                     if entry.name == "__pycache__":
@@ -833,7 +833,7 @@ def _no_reparse_inside(path, *, max_entries=400, max_seconds=0.15) -> bool:
 
 
 def _find_temp_items(temp: Path, out: list, unsafe: list) -> None:
-    """Files/folders Jarvis itself made in %TEMP%: the three fixed prefixes."""
+    """Files/folders Atlas itself made in %TEMP%: the three fixed prefixes."""
     try:
         entries = list(os.scandir(temp))
     except OSError:
@@ -844,7 +844,7 @@ def _find_temp_items(temp: Path, out: list, unsafe: list) -> None:
         try:
             if _is_reparse(entry.path):
                 unsafe.append({"path": entry.path,
-                               "why": "a link or junction - Jarvis never follows one"})
+                               "why": "a link or junction - Atlas never follows one"})
                 continue
             if entry.is_dir(follow_symlinks=False):
                 if not _no_reparse_inside(entry.path):
@@ -1007,7 +1007,7 @@ def _regenerable(repo: Optional[Path]) -> list:
                         "bytes": stats["bytes"],
                         "file_count": stats["files"],
                         "bytes_known": not stats["bounded"],
-                        "why": "regenerable, slow to rebuild - Jarvis will not plan to delete it",
+                        "why": "regenerable, slow to rebuild - Atlas will not plan to delete it",
                     })
                 elif depth < 2 and entry.name not in REPO_WALK_SKIP and entry.name != "__pycache__":
                     stack.append((entry.path, depth + 1))
@@ -1066,9 +1066,9 @@ def summary_line(inv: dict) -> str:
             except (TypeError, ValueError):
                 continue
     if clearable <= 0:
-        return ("Jarvis is using {0}; nothing it is allowed to clear is temporary "
+        return ("Atlas is using {0}; nothing it is allowed to clear is temporary "
                 "right now.".format(_size(total)))
-    return ("Jarvis is using {0}; about {1} of temporary files can be cleared "
+    return ("Atlas is using {0}; about {1} of temporary files can be cleared "
             "safely.".format(_size(total), _size(clearable)))
 
 
@@ -1102,7 +1102,7 @@ def scan(roots=None, *, now=None, refresh=False) -> dict:
     skipped = sum(r["skipped_reparse"] for r in built_roots)
     if skipped:
         notes.append("{0} link(s) or junction(s) were skipped during the scan; "
-                     "Jarvis never follows them.".format(skipped))
+                     "Atlas never follows them.".format(skipped))
     bounded = [r["label"] for r in built_roots if r["bounded"]]
     if bounded:
         notes.append("The scan reached its time/size budget in: {0}. Those counts "
@@ -1314,7 +1314,7 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
                 ok, why = False, "it does not look like a file this category clears"
             if ok and cat == "pycache" and repo is not None and _inside(path, repo):
                 if tracked is None:
-                    ok, why = False, ("Jarvis cannot prove this repository does not track "
+                    ok, why = False, ("Atlas cannot prove this repository does not track "
                                       "this file, so it will not clear it")
                 elif _code(path) in tracked:
                     ok, why = False, "the repository tracks this file, so it is never cleared"
@@ -1430,11 +1430,11 @@ def _stop(result: dict, path, why: str, changed: bool = False) -> dict:
     result["error"] = why
     if changed:
         result["changed"] = True
-        result["message"] = ("Something changed since the plan was made, so Jarvis "
+        result["message"] = ("Something changed since the plan was made, so Atlas "
                              "stopped. Nothing after {0} was touched; plan a fresh "
                              "cleanup.").format(os.fspath(path))
     else:
-        result["message"] = ("Something went wrong, so Jarvis stopped. Nothing after "
+        result["message"] = ("Something went wrong, so Atlas stopped. Nothing after "
                              "{0} was touched.").format(os.fspath(path))
     return result
 

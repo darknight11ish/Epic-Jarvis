@@ -7,8 +7,8 @@
 //!  * "read" - the choice, its two names, the PC's own lines and whether a card
 //!    is waiting. A read: never held on a stale link.
 //!  * "set"  - "stop_early" is applied at once and is NEVER held (it only makes
-//!    Jarvis do less); "keep_offering" raises ONE approval card on this PC,
-//!    decided in the Jarvis bar with Windows Hello, and is held on a stale link.
+//!    Atlas do less); "keep_offering" raises ONE approval card on this PC,
+//!    decided in the Atlas bar with Windows Hello, and is held on a stale link.
 //!
 //! THIS APP NEVER PICTURES A BROWSER WINDOW. The live picture of the paused page
 //! goes PC to the owner's own phone, and this settings window never asks for it
@@ -26,9 +26,9 @@ pub(crate) const ACTIONS: &[&str] = &["read", "set"];
 /// the phone's `Handoff.MODES`.
 pub(crate) const MODES: &[&str] = &["stop_early", "keep_offering"];
 
-pub(crate) const MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell on the \
-     PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so keeping the hand-off on \
+pub(crate) const MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on the \
+     PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+const STALE_HELD: &str = "The connection to Atlas is catching up, so keeping the hand-off on \
      offer for the full 15 minutes is held until it does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PATH: &str = "/api/chatbot/handoff_mode";
@@ -62,7 +62,7 @@ pub async fn handoff_mode(
 ) -> Result<serde_json::Value, String> {
     let body = body(&action, mode.as_deref())?;
     // Only the loosening waits for a fresh link: turning the setting back to
-    // "Stop early" only ever makes Jarvis do less.
+    // "Stop early" only ever makes Atlas do less.
     if action == "set" && mode.as_deref() != Some("stop_early") && look::stale(&app) {
         return Err(STALE_HELD.to_string());
     }
@@ -83,15 +83,15 @@ pub async fn handoff_mode(
 
 // What a captcha does about the browser window it is blocking, for Settings
 // (the owner's own decision of 2026-10-09: "1 by default with the option for 2
-// in the settings of Jarvis"; backend/jarvis_handoff_front.py;
+// in the settings of Atlas"; backend/jarvis_handoff_front.py;
 // docs/CAPTCHA-HANDOFF-DESIGN.md).
 //
 // ONE command, `handoff_front`, Settings only:
 //  * "read" - the choice, its two names, the PC's own lines and whether a card
 //    is waiting. A read: never held on a stale link.
 //  * "set"  - "leave_in_place" is applied at once and is NEVER held (it only
-//    makes Jarvis do less - it touches no window at all); "bring_to_front"
-//    raises ONE approval card on this PC, decided in the Jarvis bar with
+//    makes Atlas do less - it touches no window at all); "bring_to_front"
+//    raises ONE approval card on this PC, decided in the Atlas bar with
 //    Windows Hello, and is held on a stale link.
 //
 // THIS APP NEVER RAISES THAT WINDOW, and never pictures it. The browser window
@@ -106,10 +106,10 @@ pub(crate) const FRONT_ACTIONS: &[&str] = &["read", "set"];
 pub(crate) const FRONT_MODES: &[&str] = &["leave_in_place", "bring_to_front"];
 
 pub(crate) const FRONT_MISSING: &str =
-    "This PC's Jarvis is missing this feature. In PowerShell on \
-     the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+    "This PC's Atlas is missing this feature. In PowerShell on \
+     the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 const FRONT_STALE_HELD: &str =
-    "The connection to Jarvis is catching up, so bringing the window to \
+    "The connection to Atlas is catching up, so bringing the window to \
      the front is held until it does - try again in a moment.";
 const FRONT_PATH: &str = "/api/chatbot/handoff_front";
 
@@ -145,7 +145,7 @@ pub async fn handoff_front(
 ) -> Result<serde_json::Value, String> {
     let body = front_body(&action, mode.as_deref())?;
     // Only the loosening waits for a fresh link: turning the setting back to
-    // "Leave it where it is" only ever makes Jarvis do less.
+    // "Leave it where it is" only ever makes Atlas do less.
     if action == "set" && mode.as_deref() != Some("leave_in_place") && look::stale(&app) {
         return Err(FRONT_STALE_HELD.to_string());
     }

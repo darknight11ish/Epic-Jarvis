@@ -6,7 +6,7 @@ would be quicker.
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out. Copy this
 folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name auto-router`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name auto-router`) and restart Atlas.
 
 - Module the loader calls: `jarvis_auto_router.install()` - called with **no
   arguments**, because this manifest says `install: "none"`

@@ -80,7 +80,7 @@ function endedAgo() {
  * watching", the phone, the countdown running out, a watchdog - and the
  * `screen-status` event is only emitted when this app itself made the call
  * (look.rs run_watch -> on_status). A badge that only listened therefore
- * outlived the session for ever, still saying "Jarvis is watching" with a
+ * outlived the session for ever, still saying "Atlas is watching" with a
  * countdown running down (2026-10-11). So the sign re-reads on the tick it
  * already ran. A read that fails is not fatal: `invoke` shows its own line,
  * and render() runs again on the next tick.

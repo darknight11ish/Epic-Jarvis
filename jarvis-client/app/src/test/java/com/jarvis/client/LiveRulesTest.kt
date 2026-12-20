@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Jarvis Live's rules on the phone, held to the table both apps share
+ * Atlas Live's rules on the phone, held to the table both apps share
  * (`src/test/resources/contract/live-cases.json`, written by
  * tools/gen_live_cases.py from backend/jarvis_live.py; the desktop's
  * tests/jarvis-live.mjs runs the same file through live-rules.js).
@@ -234,13 +234,13 @@ class LiveRulesTest {
         assertFalse(LiveRules.onCall(1, ownVoiceCall = false))
         assertTrue(LiveRules.onCall(2, ownVoiceCall = false))
         assertTrue(LiveRules.onCall(3, ownVoiceCall = false))
-        assertFalse("Jarvis's own echo-cancelling mode is not a call", LiveRules.onCall(3, ownVoiceCall = true))
+        assertFalse("Atlas's own echo-cancelling mode is not a call", LiveRules.onCall(3, ownVoiceCall = true))
         // Live's own call mode for a car's hands-free microphone is not a
         // call either - it would otherwise close the microphone it just
         // opened (2026-11-02, the owner's car report).
         assertTrue("a real call still reads as one", LiveRules.onCall(2, ownVoiceCall = false, ownMicCall = true))
         assertTrue(
-            "a real call that arrives while Jarvis is replying is still a call",
+            "a real call that arrives while Atlas is replying is still a call",
             LiveRules.onCall(2, ownVoiceCall = true),
         )
         assertFalse(
@@ -279,7 +279,7 @@ class LiveRulesTest {
     @Test
     fun `the lock screen gets the fixed line, never the session's own state`() {
         // P-7 (privacy audit 2026-10-27). Live's foreground notice and "Live
-        // ended - Resume" were the only two Jarvis notices still PUBLIC while
+        // ended - Resume" were the only two Atlas notices still PUBLIC while
         // the lock was on. Their words are not the owner's own words, but they
         // ARE state (minutes left, Mic off/Mic on, the PC's why), and every
         // other notifier replaces state with a fixed line when the lock is on.

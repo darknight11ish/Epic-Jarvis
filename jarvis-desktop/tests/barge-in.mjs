@@ -1,14 +1,14 @@
 /**
- * "Interrupt Jarvis while it talks" on the PC (barge-in.js), the desktop
+ * "Interrupt Atlas while it talks" on the PC (barge-in.js), the desktop
  * twin of the phone's switch (StopWord.kt `BargeIn`).
  *
- * What it controls here: while this PC listens for "hey Jarvis", the words
- * "stop" and "hey Jarvis" cut a reply off (voice.rs emits
- * `voice-speech-started`), and a "hey Jarvis" sentence heard over the reply
+ * What it controls here: while this PC listens for "hey Atlas", the words
+ * "stop" and "hey Atlas" cut a reply off (voice.rs emits
+ * `voice-speech-started`), and a "hey Atlas" sentence heard over the reply
  * is sent as a new question (`voice-heard`). ON, the default, keeps that -
- * it is how the PC always behaved. OFF: while Jarvis is talking, all of it is
+ * it is how the PC always behaved. OFF: while Atlas is talking, all of it is
  * ignored; the reply plays to the end, or until Esc closes the bar. Only
- * while talking: once the reply ends, "hey Jarvis" works as before.
+ * while talking: once the reply ends, "hey Atlas" works as before.
  *
  * The same scenarios as tests/voice-speech.mjs's barge-in checks, with the
  * switch off.
@@ -63,7 +63,7 @@ await check("the setting: on unless saved off, and on when storage cannot be rea
   assert.equal(B.saveBargeIn(false, real), true);
   assert.equal(B.loadBargeIn(real), false);
   assert.equal(B.saveBargeIn(true, { setItem() { throw new Error("full"); } }), false);
-  // Ignored only with the switch off AND Jarvis talking.
+  // Ignored only with the switch off AND Atlas talking.
   assert.equal(B.ignoreWhileTalking(true, true), false);
   assert.equal(B.ignoreWhileTalking(false, false), false);
   assert.equal(B.ignoreWhileTalking(false, true), true);
@@ -74,7 +74,7 @@ await check("the setting: on unless saved off, and on when storage cannot be rea
   assert.doesNotMatch(B.describeBargeIn(false), /not listen/);
 });
 
-await check("Settings: ONE Interrupting Jarvis setting, three choices, by voice by default, and a choice is saved", async () => {
+await check("Settings: ONE Interrupting Atlas setting, three choices, by voice by default, and a choice is saved", async () => {
   const page = await settings();
   const read = () => page.evaluate(() => ({
     choices: [...document.querySelectorAll("#voice-interrupt button")].map((b) => [b.dataset.value, b.getAttribute("aria-pressed")]),
@@ -110,9 +110,9 @@ await check("Settings: an old switch turned off carries over as Don't interrupt"
   assert.equal(pressed, "off");
 });
 
-await check("Settings: the setting works even when Jarvis could not be asked about voice", async () => {
+await check("Settings: the setting works even when Atlas could not be asked about voice", async () => {
   const page = await K.open(browser, base, "settings.html",
-    { voice: { getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" } },
+    { voice: { getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" } },
     { width: 760, height: 1400 });
   const s = await page.evaluate(() => ({
     hidden: document.getElementById("voice-interrupt").offsetParent === null,
@@ -123,9 +123,9 @@ await check("Settings: the setting works even when Jarvis could not be asked abo
   assert.equal(s.count, 3);
 });
 
-/* ── The Jarvis bar ─────────────────────────────────────────────────────── */
+/* ── The Atlas bar ─────────────────────────────────────────────────────── */
 
-await check("ON (the default): \"stop\" or \"hey Jarvis\" still cuts a reply off, as before", async () => {
+await check("ON (the default): \"stop\" or \"hey Atlas\" still cuts a reply off, as before", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await talking(page);
   await page.evaluate(() => window.__emit("voice-speech-started", null));
@@ -135,7 +135,7 @@ await check("ON (the default): \"stop\" or \"hey Jarvis\" still cuts a reply off
   assert.ok(!said.includes("Two.") && !said.includes("Three."), `not cut off: ${JSON.stringify(said)}`);
 });
 
-await check("OFF: \"stop\" or \"hey Jarvis\" heard while Jarvis talks is ignored, and the reply plays to the end", async () => {
+await check("OFF: \"stop\" or \"hey Atlas\" heard while Atlas talks is ignored, and the reply plays to the end", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await switchOff(page);
   await talking(page);
@@ -146,7 +146,7 @@ await check("OFF: \"stop\" or \"hey Jarvis\" heard while Jarvis talks is ignored
   assert.deepEqual(said, ["One.", "Two.", "Three."], "the reply was cut off with the switch off");
 });
 
-await check("OFF: a \"hey Jarvis\" question heard while Jarvis talks is not sent", async () => {
+await check("OFF: a \"hey Atlas\" question heard while Atlas talks is not sent", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await switchOff(page);
   await talking(page);
@@ -159,7 +159,7 @@ await check("OFF: a \"hey Jarvis\" question heard while Jarvis talks is not sent
   assert.equal(after, 1, "a question heard over the reply was sent");
 });
 
-await check("OFF: once Jarvis has finished, \"hey Jarvis\" works as before", async () => {
+await check("OFF: once Atlas has finished, \"hey Atlas\" works as before", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await switchOff(page);
   await talking(page);
@@ -189,5 +189,5 @@ await check("OFF: the listening line says what is heard over a reply is ignored,
 
 await browser.close();
 close();
-console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\n\"Interrupt Jarvis while it talks\" holds");
+console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\n\"Interrupt Atlas while it talks\" holds");
 process.exit(fails.length ? 1 : 0);

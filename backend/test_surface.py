@@ -2,7 +2,7 @@
 
     python3 backend/test_surface.py
 
-THE OWNER'S REQUIREMENT (2026-10-31): *Jarvis must know whether the owner is
+THE OWNER'S REQUIREMENT (2026-10-31): *Atlas must know whether the owner is
 talking from the Android app or the desktop program, and tailor its answers and
 features accordingly - and it must work by default, with no setup.*
 
@@ -111,7 +111,7 @@ def main():
     try:
         S.set_current(S.PHONE)
         phone_brain = Q.answer_turn(_body("open the second brain"), sched=sched)
-        phone_settings = Q.answer_turn(_body("open jarvis settings"), sched=sched)
+        phone_settings = Q.answer_turn(_body("open atlas settings"), sched=sched)
         S.set_current(S.DESKTOP)
         desk_brain = Q.answer_turn(_body("open the second brain"), sched=sched)
         S.set_current(S.UNKNOWN)
@@ -124,7 +124,7 @@ def main():
     check("quick: the phone answer opens nothing on the PC", 
           phone_brain is not None and not getattr(phone_brain, "open_brain", None),
           f"open_brain={getattr(phone_brain, 'open_brain', None)!r}")
-    check("quick: 'open jarvis settings' from the phone names the phone's Settings",
+    check("quick: 'open atlas settings' from the phone names the phone's Settings",
           phone_settings is not None and "Settings on Home" in phone_settings.reply,
           f"got {getattr(phone_settings, 'reply', None)!r}")
     check("quick: from the desktop the Brain opens as it always did",
@@ -137,18 +137,18 @@ def main():
           phone_brain is not None and phone_brain.reply != desk_brain.reply)
 
     # --- 3b. "Can I edit the HUD in the jarvis app?" (the owner's screenshot) --
-    # The old answer ("Jarvis does not currently offer a built-in method...") was
+    # The old answer ("Atlas does not currently offer a built-in method...") was
     # false about the product: the HUD's layout is edited on the PC. From the
     # phone the true answer names those PC doors and this app's own Appearance;
     # with no header, or from the desktop, the old path is untouched.
     try:
         S.set_current(S.PHONE)
-        hud_phone = Q.answer_turn(_body("can i edit the hud in the jarvis app"), sched=sched)
+        hud_phone = Q.answer_turn(_body("can i edit the hud in the atlas app"), sched=sched)
         hud_phone_layout = Q.answer_turn(_body("hud layout"), sched=sched)
         S.set_current(S.DESKTOP)
-        hud_desktop = Q.answer_turn(_body("can i edit the hud in the jarvis app"), sched=sched)
+        hud_desktop = Q.answer_turn(_body("can i edit the hud in the atlas app"), sched=sched)
         S.set_current(S.UNKNOWN)
-        hud_unknown = Q.answer_turn(_body("can i edit the hud in the jarvis app"), sched=sched)
+        hud_unknown = Q.answer_turn(_body("can i edit the hud in the atlas app"), sched=sched)
     finally:
         S.reset()
     check("hud: from the phone, editing the HUD is answered with the PC's real doors",

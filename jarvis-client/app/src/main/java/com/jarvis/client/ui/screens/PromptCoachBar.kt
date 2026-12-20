@@ -427,7 +427,7 @@ private fun PromptCoachAdvice(
         // sure it is aware of what model of cloud AI I am using ... and make
         // sure this can stay up to date"). The PC's own sentence, word for
         // word - it names the target and, for an old set of notes, says they
-        // may be out of date. When Jarvis does not know the AI, `known` is
+        // may be out of date. When Atlas does not know the AI, `known` is
         // false and this line is the PC's own "it does not know this one yet",
         // which is the whole point: it says so rather than guessing.
         val target = critique.target

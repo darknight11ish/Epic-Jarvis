@@ -12,7 +12,7 @@ import java.io.File
 
 /**
  * The owner's screenshot of 2026-10-31: the top of Home carried, permanently,
- * a green dot + "Connected", the PC's own paragraph "Jarvis is not starting the
+ * a green dot + "Connected", the PC's own paragraph "Atlas is not starting the
  * local model by itself: automatic restarting is off." AND its "Restart it
  * automatically again" button, then a "History" link. He asked: *"what's with
  * the wording at the top of the screen? it's there all the time and unnecessary.

@@ -183,7 +183,7 @@ await check("the five buttons, private sources and limits are the PC's", async (
   for (const [id, label] of Object.entries(ACTIONS)) assert.ok(rs.includes(`("${id}", "${label}")`));
   assert.ok(rs.includes(`PRIVATE_HIDDEN: &str = "${HIDDEN_WORDS}"`));
   const py = readRepo("backend/jarvis_widgets.py");
-  assert.ok(py.includes(`MISSING = ("Your PC's Jarvis cannot make widgets yet`) ||
+  assert.ok(py.includes(`MISSING = ("Your PC's Atlas cannot make widgets yet`) ||
     readRepo("backend/jarvis_quick.py").includes(MISSING.slice(0, 40)));
   assert.ok(rs.includes(MISSING.slice(0, 40)));
 });
@@ -201,7 +201,7 @@ const ROW = { id: W, name: "Morning", said: "A widget called “Morning” showi
   parts: ["Heading: Good morning", "Button: 10-min timer"] };
 const DRAFT = { id: "dabcdef0123", name: "Desk", said: "A widget called “Desk”.",
   parts: ["Button: Stop everything"] };
-const NO_CARD = "No approval card: a widget only shows what Jarvis already shows you.";
+const NO_CARD = "No approval card: a widget only shows what Atlas already shows you.";
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
@@ -465,7 +465,7 @@ await check("widget window: App lock hides the private words, keeps counts", asy
   assert.ok(text.includes("412 GB free of 931 GB"));
 });
 
-await check("widget window: under App lock the tiles open the Jarvis bar and do not act; Stop everything still works", async () => {
+await check("widget window: under App lock the tiles open the Atlas bar and do not act; Stop everything still works", async () => {
   const { LOCKED_OPENS_BAR } = await import("../src/widget-board.js");
   const page = await widgetWindow({ ...BOARD, appLock: true });
   const timer = page.locator("#board-blocks button[data-action='timer']");
@@ -479,11 +479,11 @@ await check("widget window: under App lock the tiles open the Jarvis bar and do 
   const stopFlash = (await page.locator("#widget-flash").innerText()).trim();
   await page.close();
   assert.equal(flashText, LOCKED_OPENS_BAR);
-  assert.equal(opened, 1, "the Jarvis bar was opened, nothing set");
+  assert.equal(opened, 1, "the Atlas bar was opened, nothing set");
   assert.equal(stopFlash, "Stop everything sent.");
 });
 
-await check("Rust: under App lock the acting tiles only open the Jarvis bar, before anything is sent", async () => {
+await check("Rust: under App lock the acting tiles only open the Atlas bar, before anything is sent", async () => {
   const rs = readRepo("jarvis-desktop/src-tauri/src/brain/widgets.rs");
   const { LOCKED_OPENS_BAR } = await import("../src/widget-board.js");
   assert.ok(rs.includes(`"${LOCKED_OPENS_BAR}"`), "the same words in both");

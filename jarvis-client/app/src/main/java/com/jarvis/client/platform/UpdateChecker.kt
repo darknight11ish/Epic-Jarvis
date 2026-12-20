@@ -416,7 +416,7 @@ class UpdateChecker(private val settings: ClientSettings) {
      * unless [download] is `Ready` - the only state a matching certificate
      * produces - so an unverified file can never reach this.
      *
-     * Android asks the owner once to allow installs from Jarvis; that is
+     * Android asks the owner once to allow installs from Atlas; that is
      * Android's own screen, not a failure of this app.
      */
     fun install(context: Context): Boolean {

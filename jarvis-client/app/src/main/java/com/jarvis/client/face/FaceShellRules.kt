@@ -18,7 +18,7 @@ import kotlin.math.floor
 object FaceWords {
 
     /**
-     * Said while Jarvis cannot be reached - the link is down or stale (see
+     * Said while Atlas cannot be reached - the link is down or stale (see
      * [FaceLink]). The face then shows the standby pose plus a hollow ring,
      * and it must not be read out as "notes saved for later" or "idle": both
      * would be claims about a PC this phone cannot currently hear.
@@ -26,7 +26,7 @@ object FaceWords {
     const val OFFLINE = "Atlas isn't connected"
 
     /**
-     * Said while a focus session has put Jarvis on Quiet and the animal shows
+     * Said while a focus session has put Atlas on Quiet and the animal shows
      * its focus buddy (owner, 2026-09-29). Still true that it will not speak:
      * a focus session is on Quiet, and the one thing it does say is the short
      * line naming a distraction. The desktop says the same
@@ -47,10 +47,10 @@ object FaceWords {
 }
 
 /**
- * Whether a resting Jarvis is asleep (standby) or awake.
+ * Whether a resting Atlas is asleep (standby) or awake.
  *
  * Standby and Quiet both read as asleep, with one exception (owner,
- * 2026-09-29): a focus session puts Jarvis on Quiet, and it then shows the
+ * 2026-09-29): a focus session puts Atlas on Quiet, and it then shows the
  * focus buddy - awake, working beside the owner - not a sleeping animal that
  * wakes to say "YouTube can wait" and dozes off again. The PC records why it
  * is Quiet ([why]: `capabilities.power.why`); only its own sentence for a
@@ -82,7 +82,7 @@ object RestingFace {
  * which was not true.
  *
  * The 12 s grace is kept, for the reason it was written: a dropped radio on
- * a train or a hand-over between cell towers is not Jarvis going away, and
+ * a train or a hand-over between cell towers is not Atlas going away, and
  * the link bar already says "Reconnecting" in words. With one exception: an
  * approval face is never shown on a cut link, not even inside the grace -
  * the approval buttons are blocked the moment the link is cut
@@ -201,7 +201,7 @@ object DimRule {
 }
 
 /**
- * The animals' sleeping Zs while Jarvis cannot be reached (FaceHost's
+ * The animals' sleeping Zs while Atlas cannot be reached (FaceHost's
  * `zsRamp`, [FaceFrame.zsW]).
  */
 object ZsRule {

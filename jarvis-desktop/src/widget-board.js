@@ -43,7 +43,7 @@ export const HINT =
   "widget window's \"Your widget\" list, or on your phone's home screen as an Atlas widget.";
 export const EMPTY = "No widgets yet.";
 export const MISSING =
-  "Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot make widgets yet - run apply-patches.ps1 on the PC.";
 export const PREVIEW_TITLE = "Preview - not added yet";
 export const MAKE_LABEL = "Make a preview";
 export const MAKING_LABEL = "Making…";
@@ -51,8 +51,8 @@ export const ADD_LABEL = "Add";
 export const DISCARD_LABEL = "Discard";
 export const DELETE_LABEL = "Delete";
 export const PICK_LABEL = "Your widget";
-export const FACE_OPTION = "Jarvis's face";
-export const HIDDEN_WORDS = "Hidden - open Jarvis to see it.";
+export const FACE_OPTION = "Atlas's face";
+export const HIDDEN_WORDS = "Hidden - open Atlas to see it.";
 export const MAX_WORDS = 300;
 
 /** The four arrangements a widget can be drawn in (2026-10-30): a CLOSED
@@ -112,7 +112,7 @@ export const ACTIONS = {
   stop_everything: "Stop everything",
   pc_play_pause: "Play/pause PC",
 };
-/** Under App lock, every other button opens the Jarvis bar instead of acting
+/** Under App lock, every other button opens the Atlas bar instead of acting
  *  (the owner, 2026-09-28). brain/widgets.rs `LOCKED_OPENS_BAR`. */
 export const LOCKED_OPENS_BAR =
   "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";

@@ -709,7 +709,7 @@ def t_the_patch_applies_to_what_the_stack_wrote():
           and "def _activity_as_told(state: str" in out)
     # The wrapper really works as Python: exec just the two functions.
     j = out.index("def _activity(state")
-    k = out.index('"""Announce what Jarvis is doing', j)
+    k = out.index('"""Announce what Atlas is doing', j)
     src = out[j:k].rstrip(" ") + '    """."""\n    TOLD.append((state, detail))\n'
     ns = {"TOLD": []}
     exec(src, ns)

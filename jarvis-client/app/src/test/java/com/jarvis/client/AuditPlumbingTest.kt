@@ -295,7 +295,7 @@ class AuditPlumbingTest {
         // ...and these surfaces still carry every moved control, under the same
         // offer gates the controls themselves used. Since 2026-10-30 the three
         // chat modes sit one tap deeper in HomeMoreModes, and the rows that left
-        // the menu (Earlier chats, Pinned messages, Jarvis Presets) are gone.
+        // the menu (Earlier chats, Pinned messages, Atlas Presets) are gone.
         // Since 2026-11-01 the Photo row is gone too: its photo half lives in
         // the one Attach row, routed to the picture path by AttachFile.
         for (word in listOf(
@@ -371,7 +371,7 @@ class AuditPlumbingTest {
         // The owner, 2026-11-02: the phone's mic press - a short verbal message
         // - must not be "confirmed" through the voice print. The line shown
         // while the clip is with the PC is shared by every spoken turn, and
-        // "hey Jarvis" and Live ARE still checked, so it moved to one constant
+        // "hey Atlas" and Live ARE still checked, so it moved to one constant
         // that claims no check, and the old sentence must not come back here.
         val home = source("ui/screens/HomeScreen.kt")
         assertTrue(

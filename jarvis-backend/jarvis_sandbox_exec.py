@@ -60,7 +60,7 @@ THE THREE LAYERS (each is checked by backend/test_sandbox_exec.py)
     `python -B -I` process: `-B` writes no bytecode, `-I` keeps the current
     folder and the user's site-packages off `sys.path` and ignores the
     `PYTHON*` variables. Its environment is `jarvis_child_env.inherited()` -
-    Jarvis's own allow-list of what a child may inherit, which never carries a
+    Atlas's own allow-list of what a child may inherit, which never carries a
     token, a key or a password - filtered once more here for belt and braces.
     The child is also handed only a small set of built-ins (no `open`, no
     `eval`, no `type`, no `object`), so a bug in layer 1 does not become a hole.
@@ -778,7 +778,7 @@ def _main():
     allowed_builtins["__import__"] = safe_import
     namespace = {"__builtins__": allowed_builtins, "__name__": "__main__"}
     try:
-        exec(compile(code, "<jarvis sandbox>", "exec"), namespace)
+        exec(compile(code, "<atlas sandbox>", "exec"), namespace)
         result = {"ok": True, "figures": figures, "error": ""}
     except BaseException as exc:
         message = "your program stopped with an error: " + type(exc).__name__
@@ -836,7 +836,7 @@ _JOB_OBJECT_BASIC_UI_RESTRICTIONS = 4
 _JOB_OBJECT_UILIMIT_ALL = 0x000000FF
 
 #: What a Win32 Job Object CANNOT contain, in the module's own words - shown
-#: by "What Jarvis can reach", kept beside the feature it limits, and read by
+#: by "What Atlas can reach", kept beside the feature it limits, and read by
 #: the suite so the claim cannot quietly widen.
 OS_BOUNDARY_NOTE = (
     "A Windows Job Object stops a run touching the clipboard, the screen, a "
@@ -1227,11 +1227,11 @@ SWITCH_ALREADY_WORDS = "The data sandbox is already on."
 SWITCH_WAITING_WORDS = ("Waiting for your approval. The AI model is offered the data sandbox "
                         "only if you approve the card.")
 SWITCH_CARD = "\n".join([
-    "Let Jarvis offer its AI model the data and maths sandbox?",
+    "Let Atlas offer its AI model the data and maths sandbox?",
     "",
-    "Jarvis could then write and run a small Python script for sums, averages and percentages, "
+    "Atlas could then write and run a small Python script for sums, averages and percentages, "
     "in its own separate process. The sandbox has no network, writes no file and keeps no "
-    "secret: it may read only files you have already listed for Jarvis, and it has a hard time "
+    "secret: it may read only files you have already listed for Atlas, and it has a hard time "
     "limit, a hard output limit, a memory cap where this PC has one, and refuses dangerous code "
     "before it starts anything.",
     "",
@@ -1281,7 +1281,7 @@ def _config_dir() -> Path:
 
 
 def settings_path() -> Path:
-    """sandbox.json in the Jarvis settings folder (the owner's own data)."""
+    """sandbox.json in the Atlas settings folder (the owner's own data)."""
     return _config_dir() / SWITCH_FILE
 
 

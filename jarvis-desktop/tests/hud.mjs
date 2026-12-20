@@ -358,7 +358,7 @@ async function openHud(browser, status, pageOptions = {}) {
             return r.json();
           }
           // The card's own Approve and Deny (2026-10-16, the owner's ask):
-          // ONE command, the same one the Jarvis bar and the widget call,
+          // ONE command, the same one the Atlas bar and the widget call,
           // granted to this window by surfaces.toml's `hud-approvals`. Rust
           // adds the token, asks Windows Hello where the settings say so, and
           // refuses a stale link - stood in for here by the same POST made
@@ -457,7 +457,7 @@ async function openHud(browser, status, pageOptions = {}) {
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
       if ((await req.allHeaders())["x-jarvis-token"] !== "test-token") direct.push(`${req.method()} ${url.pathname}`);
       // `statusFails` is read at request time, not captured, so a check can
-      // start the window with Jarvis unreachable and then bring it up (the
+      // start the window with Atlas unreachable and then bring it up (the
       // demo-mode check below). `abort` is what makes the page's read THROW,
       // which is the only way it reaches its own "demo · not connected"
       // fallback: a 503 with a body is taken as a status object instead.
@@ -733,7 +733,7 @@ await check("the HUD's main script runs under Tauri's header CSP", async () => {
 // The HUD's own chat box (the owner's decision of 2026-10-06, reversing the
 // 2026-09-28 "the PC has one chat box"): with the shell, the box and Send are
 // shown and usable - its turns are its own conversation, filed in History as
-// HUD - and the button beside them still opens the Jarvis bar, which sends
+// HUD - and the button beside them still opens the Atlas bar, which sends
 // nothing itself. Its label follows what is on screen (the owner's ask of
 // 2026-10-09), and clicking it again hides the bar.
 await check("with the shell, the HUD's own chat box is usable, and the button opens and hides the bar", async () => {
@@ -764,7 +764,7 @@ await check("with the shell, the HUD's own chat box is usable, and the button op
   // The page's own polling and reads are interleaved with these, so only the
   // bar's own two commands are compared.
   const barCalls = (list) => list.filter((c) => c === "hud_open_bar" || c === "hide_quickbar");
-  // The button beside it opens the Jarvis bar, and still sends nothing.
+  // The button beside it opens the Atlas bar, and still sends nothing.
   await page.click("#hud-open-bar");
   await page.waitForTimeout(200);
   const invoked = await page.evaluate(() => window.__invokes.map((c) => c[0]));
@@ -952,18 +952,18 @@ await check("with nothing up, Send still answers - from sample replies, and says
   const log = await send(page, "hi");
   const spoken = await page.evaluate(() => window.__spoken);
   await page.close();
-  assert.equal(spoken, 0, "the offline sample was read aloud as if Jarvis said it");
+  assert.equal(spoken, 0, "the offline sample was read aloud as if Atlas said it");
   assert.equal(chats.length, 0, "offline must not POST a turn that cannot be answered");
   assert.ok(log.some((m) => m.who === "you" && m.body === "hi"), JSON.stringify(log));
-  // The reply is a labelled sample, never an answer in Jarvis's voice.
+  // The reply is a labelled sample, never an answer in Atlas's voice.
   const after = log.slice(log.findIndex((m) => m.who === "you"));
   assert.ok(!after.some((m) => m.who === "Atlas"),
-    `an offline sample was shown as Jarvis answering: ${JSON.stringify(after)}`);
+    `an offline sample was shown as Atlas answering: ${JSON.stringify(after)}`);
   const sample = after.find((m) => /sample reply/.test(m.who || ""));
   assert.ok(sample, `no reply labelled as a sample: ${JSON.stringify(after)}`);
   assert.match(sample.who, /not from Atlas/i);
   assert.match(sample.body, /^This is a sample reply, not an answer\./);
-  assert.doesNotMatch(sample.body, /\bsir\b|\bI am\b|\bI will\b/, "a sample written as Jarvis speaking");
+  assert.doesNotMatch(sample.body, /\bsir\b|\bI am\b|\bI will\b/, "a sample written as Atlas speaking");
 });
 
 /* The owner's live HUD, 2026-11-13: it booted while Ollama was down, the model
@@ -1103,7 +1103,7 @@ await check("every rule that sizes the face keeps its base and multiplies the sa
   // Comments out, so the words "#reactor (220px in Cockpit...)" in the style's
   // own prose cannot be mistaken for a rule.
   const css = page.replace(/\/\*[\s\S]*?\*\//g, "");
-  // THE STEPS WERE RAISED ON 2026-10-29 (the owner: "the Jarvis face models are
+  // THE STEPS WERE RAISED ON 2026-10-29 (the owner: "the Atlas face models are
   // too small on the HUD"). The three names and the three-step control are
   // unchanged; Small is what Medium used to draw, Medium is what Large used to
   // draw, and Large is 1.5x the layout's own base. The page's own default (no
@@ -1380,7 +1380,7 @@ await check("the 48-96px shells stay sane at every face size, and the keyboard c
  *
  * 2026-10-29, four sentences, measured on his own installed 0.2.356 at
  * 1280x650 in the Studio shell:
- *   1. "the Jarvis face models are too small on the HUD" - the face drew at
+ *   1. "the Atlas face models are too small on the HUD" - the face drew at
  *      48px (60 with Large chosen) beside a 671px conversation column.
  *   2. "when the Galaxy is hidden, the face model should take up that space
  *      instead of showing the 'The galaxy is hidden...' description + 'Show the
@@ -2028,9 +2028,9 @@ await check("the model truth and the link truth are said once, in ONE status row
   await K.until(page, "the row to say the link is reconnecting", async () =>
     (await brandOf(page)).includes("reconnecting"), { ms: 8000 });
   await page.evaluate(() => window.__jarvisFeed("link",
-    { connected: false, stale: true, error: "Jarvis is not running at http://127.0.0.1:4719. Start it." }));
+    { connected: false, stale: true, error: "Atlas is not running at http://127.0.0.1:4719. Start it." }));
   await K.until(page, "the row to say the link is offline", async () =>
-    /^offline · Jarvis is not running/.test((await brandOf(page)).trim()), { ms: 8000 });
+    /^offline · Atlas is not running/.test((await brandOf(page)).trim()), { ms: 8000 });
   await page.close();
   assert.deepEqual(problems, []);
 });
@@ -2435,13 +2435,13 @@ function brandOf(page) {
     .catch(() => "");
 }
 
-await check("a window that booted while Jarvis was unreachable stops claiming it is not connected", async () => {
+await check("a window that booted while Atlas was unreachable stops claiming it is not connected", async () => {
   // Reported from the owner's running app on 2026-10-09: the main window read
   // "DEMO · NOT CONNECTED" while the shell held a live, established stream to
   // the backend. boot() reads /api/status ONCE and never again, so one failed
   // read at load is that window's verdict for the rest of the session -
   // however healthy the link becomes. The same read is what S.online is left
-  // at, and S.online is the page's whole idea of "am I talking to Jarvis": it
+  // at, and S.online is the page's whole idea of "am I talking to Atlas": it
   // answers Send with sampleReply() and shows the face asleep.
   const backend = { jarvis: false, ollama: true, proxy: false, statusFails: true };
   const { page, problems, chats } = await openHud(browser, backend);
@@ -2451,7 +2451,7 @@ await check("a window that booted while Jarvis was unreachable stops claiming it
     "the window never reached its no-server state, so this check proves nothing");
   const sent = chats.length;
 
-  // Jarvis comes up. The stream's hello is the live, checked signal - Rust
+  // Atlas comes up. The stream's hello is the live, checked signal - Rust
   // sets `connected` from that frame and pushes the link to this window on
   // every change - and /api/status answers again. Both, as the real shell
   // reports them.
@@ -2462,7 +2462,7 @@ await check("a window that booted while Jarvis was unreachable stops claiming it
     (await brandOf(page)).trim().startsWith("online · local first"), { ms: 8000 });
 
   // And not only the words: the window is really out of its sample mode, so
-  // what the owner types from here reaches Jarvis.
+  // what the owner types from here reaches Atlas.
   await send(page, "are you there?");
   assert.equal(chats.length, sent + 1, "the window still answered with its own sample reply");
   await page.close();
@@ -2498,7 +2498,7 @@ await check("a HUD approval card is answered HERE, through the shell's own decid
   // The owner's ask of 2026-10-16: "i should also be able to approve any card
   // from the jarvis hud directly on my desktop and not need the jarvis widget
   // or jarvis bar to do so". The card's own Approve and Deny are shown, and
-  // they go through the SAME command the Jarvis bar and the widget call - so
+  // they go through the SAME command the Atlas bar and the widget call - so
   // Windows Hello, the stale-link refusal, the cut-off refusal and the
   // App-lock rule apply to this window unchanged. It is not a second
   // permission path: the page's own handler still does not run, and no
@@ -2528,7 +2528,7 @@ await check("a HUD approval card is answered HERE, through the shell's own decid
   }));
   assert.notEqual(shown.yes, "none", "the HUD still hides its own Approve");
   assert.notEqual(shown.no, "none", "the HUD still hides its own Deny");
-  assert.ok(!/Jarvis bar or the widget/.test(shown.note || ""),
+  assert.ok(!/Atlas bar or the widget/.test(shown.note || ""),
     `the card still sends the owner elsewhere to answer: ${shown.note}`);
   assert.equal(shown.card, "send it", "the card itself should stay");
 
@@ -2845,7 +2845,7 @@ await check("the Memory tab lists the cards with their own kind words; Keep is o
       replaces: "I drive a diesel", replaces_id: 8, replaces_text: "I drive a diesel" },
   ];
   const memorySetup = { sleep_time_offer: {
-    title: "Tidy up today's memories?", what: "Jarvis can sort today's new facts overnight.",
+    title: "Tidy up today's memories?", what: "Atlas can sort today's new facts overnight.",
     pro: ["keeps long-term memory tidy"], con: ["it is a slower answer while it runs"], how: "It asks first." } };
   const { page, problems, memoryReads, memoryWrites } = await openHud(browser,
     // Wave 15 (2026-11-09): the pending-card list lives in the right rail's
@@ -3293,7 +3293,7 @@ await check("typing 'was this answer right?' opens the LAST answer's menu, and s
 
 // The other half of the same field test: with NO finished answer on screen
 // there is nothing to mark, so the page says so in its own "system" voice
-// (never in Jarvis's, which would invent an answer) and still sends nothing.
+// (never in Atlas's, which would invent an answer) and still sends nothing.
 // The page's own boot greeting is a .msg.jarvis, but it is not an answer and
 // gets no caret - which is exactly what this path keys on.
 await check("with no answer yet, 'was this answer right?' says there is nothing to mark", async () => {
@@ -3380,7 +3380,7 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       "core:path:default", "core:webview:default", "core:window:default",
       "core:webview:allow-set-webview-zoom", "hud-voice",
       // TASK-51 (2026-11-09): ONE command from the voice area, `speak_reply` -
-      // the bar's own - so Read out loud plays the PC's configured Jarvis
+      // the bar's own - so Read out loud plays the PC's configured Atlas
       // voice instead of the webview's list (which the owner heard fall back
       // to Windows' index-0 `Microsoft David`). No microphone and no
       // recording command in this set; `voice` stays the quickbar's.
@@ -3461,7 +3461,7 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // grant came first.
       "hud-layout-write",
       // The left rail's Live button (2026-10-27, the OWNER'S ASK: "a live mode
-      // button in the left column of the Jarvis HUD"). The BAR'S own
+      // button in the left column of the Atlas HUD"). The BAR'S own
       // live_start/live_stop plus live_status so the button can say truthfully
       // whether the session is on - the same three verbs the bar's toggle uses,
       // and deliberately not the bar's whole set: live_act (more time, carry on),
@@ -3560,7 +3560,7 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // Windows Credential Manager; the page never holds the token.
       "allow-hud-connect-account-save",
       "allow-hud-connect-account-cancel",
-      // The "Personalize Jarvis" banner's "Not now" (Wave B, 2026-11-03):
+      // The "Personalize Atlas" banner's "Not now" (Wave B, 2026-11-03):
       // ONE write and nothing else - `POST /api/setup/progress {"dismiss":
       // true}`, whose whole effect is one timestamp in setup.json, made
       // through Rust because this page holds no token. It answers no question,
@@ -3646,7 +3646,7 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
   const perms = set.slice(set.indexOf("permissions = ["), set.indexOf("]") + 1);
   // The mic's command, the chat box's, and (the owner's ask of 2026-10-09,
   // one button that toggles) the hide that goes with it: all three only move
-  // the Jarvis bar.
+  // the Atlas bar.
   assert.deepEqual(perms.match(/allow-[a-z-]+/g),
     ["allow-summon-push-to-talk", "allow-hud-open-bar", "allow-hide-quickbar"]);
   const rust = readFileSync(join(HERE, "..", "src-tauri", "src", "voice.rs"), "utf8");
@@ -3685,7 +3685,7 @@ await check("the connect card draws the newest waiting card and saves it through
     kind: "connect_account", card_id: "ca_" + "a".repeat(24),
     service: "calendar_caldav",
     service_label: "Calendar - a CalDAV server (username and password)",
-    summary: "Jarvis reads this calendar itself, read-only, on this PC.",
+    summary: "Atlas reads this calendar itself, read-only, on this PC.",
     note: "", fields: [
       { name: "username", label: "CalDAV username", kind: "username", secret: false, hint: "" },
       { name: "password", label: "CalDAV password", kind: "password", secret: true,
@@ -3699,7 +3699,7 @@ await check("the connect card draws the newest waiting card and saves it through
   const newer = {
     kind: "connect_account", card_id: "ca_" + "b".repeat(24),
     service: "github", service_label: "GitHub (a personal access token)",
-    summary: "Jarvis uses this token for GitHub searches, private repositories and CI watches.",
+    summary: "Atlas uses this token for GitHub searches, private repositories and CI watches.",
     note: "The token is handled like a password: typed here, on this PC.",
     fields: [{ name: "token", label: "GitHub personal access token", kind: "token",
                secret: true, hint: "On github.com: Settings, Developer settings, Personal access tokens." }],
@@ -4808,7 +4808,7 @@ await check("one open-the-bar control is drawn; the duplicate pill and dock icon
   });
   await plain.page.close();
   assert.equal(withShell.present, true, "a duplicate launcher id was removed instead of being kept for old tests");
-  assert.equal(withShell.pillShown, false, "the footer Jarvis-bar pill is still drawn");
+  assert.equal(withShell.pillShown, false, "the footer Atlas-bar pill is still drawn");
   assert.equal(withShell.dockShown, false, "the Studio dock lightning is still drawn");
   assert.deepEqual(withShell.visibleControls, ["hud-open-bar"],
     "exactly one bar launcher should be visible (the shell's own button)");
@@ -6312,7 +6312,7 @@ await check("H3: copying and switching layouts on the page keeps the owner's exi
  * event), including the imported two-column-right shell; the checks cover
  * density, the opening view/tab, first-paint preview fallback, drawers at DPR
  * 1.5 / 900-1280 widths, reduced motion, the Ambient Navigation drawer and the
- * protected Jarvis-bar card while editing.
+ * protected Atlas-bar card while editing.
  * ========================================================================= */
 
 const H3_PRESETS = {
@@ -6485,7 +6485,7 @@ await check("H3: Edit HUD auto-reveals rails, so every protected control the pag
     }, PROTECTED);
     assert.equal(state.editing, "on", `${shell}: edit mode did not start`);
     assert.equal(state.approvals, true, `${shell}: approvals hidden in edit mode`);
-    assert.equal(state.bar, true, `${shell}: the Jarvis-bar button hidden in edit mode`);
+    assert.equal(state.bar, true, `${shell}: the Atlas-bar button hidden in edit mode`);
     assert.equal(state.mic, true, `${shell}: the voice control hidden in edit mode`);
     assert.equal(state.stop, true, `${shell}: the fixed Stop control hidden in edit mode`);
     const hit = await page.evaluate(() => {
@@ -6604,7 +6604,7 @@ await check("HUD stop: one fixed control invokes the existing stop command once,
   assert.deepEqual(problems, []);
 });
 
-await check("H3: Ambient keeps the protected Jarvis-bar card reachable in edit mode", async () => {
+await check("H3: Ambient keeps the protected Atlas-bar card reachable in edit mode", async () => {
   const { page, problems } = await openHud(browser,
     { jarvis: true, ollama: true, proxy: false, hudLayout: presetLayout("ambient") });
   await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
@@ -6619,7 +6619,7 @@ await check("H3: Ambient keeps the protected Jarvis-bar card reachable in edit m
   assert.equal(await page.evaluate(() => document.body.getAttribute("data-hud-edit")), "on",
     "Ambient: edit mode did not start");
   // H3-PM-2 (Gemini ruling): entering Edit HUD auto-reveals the slide-over
-  // rail, so the protected Jarvis-bar card is visible without another click.
+  // rail, so the protected Atlas-bar card is visible without another click.
   await K.until(page, "the Ambient left rail to reveal itself for editing", async () => {
     const box = await railBox(page, "rail-left");
     return box && box.x >= -1 && box.w > 200;
@@ -6629,7 +6629,7 @@ await check("H3: Ambient keeps the protected Jarvis-bar card reachable in edit m
     "Ambient: edit mode did not auto-reveal the left rail");
   const bar = await page.locator('[data-hud-card="bar_launcher"]');
   assert.equal(await bar.isVisible(), true,
-    "Ambient edit mode: the protected Jarvis-bar card is not visible in the revealed Navigation rail");
+    "Ambient edit mode: the protected Atlas-bar card is not visible in the revealed Navigation rail");
   await page.close();
   assert.deepEqual(problems, []);
 });
@@ -6893,11 +6893,11 @@ await check("H4: offline uses Rust's own first sentence, and Deny stays enabled"
   const { page, problems } = await openHud(browser,
     { jarvis: true, ollama: true, proxy: false, pending: [{ id: "92", action: "read_files",
       detail: { tool: "read_files", args: "path: Downloads" } }] });
-  await LINK(page, { connected: false, stale: true, error: "Jarvis is not answering. Start it on the PC." });
+  await LINK(page, { connected: false, stale: true, error: "Atlas is not answering. Start it on the PC." });
   await page.waitForTimeout(300);
   const words = await page.locator("#hud-safety-link").innerText();
   assert.ok(words.startsWith("No link to Atlas on your PC: "), words);
-  assert.ok(words.includes("Jarvis is not answering."), "Rust's own sentence was not carried");
+  assert.ok(words.includes("Atlas is not answering."), "Rust's own sentence was not carried");
   assert.equal(await page.locator("#approvals .appr .no").first().isEnabled(), true);
   assert.equal(await page.locator("#approvals .appr .yes").first().isDisabled(), true);
   await page.close();

@@ -10,9 +10,9 @@ requires_tools:
 
 # Reverse-engineer anything with REA, one approved step at a time
 
-Adapted for Jarvis from the upstream `reverse-engineer-anything` skill in
+Adapted for Atlas from the upstream `reverse-engineer-anything` skill in
 `morluto/rea` (MIT). The upstream text tells an agent to drive REA's 207 tools
-directly and to repair its own setup. Jarvis does neither: the model here calls
+directly and to repair its own setup. Atlas does neither: the model here calls
 ONE tool, `rea_investigate`, and a person approves every call. This is a note
 about when and how to ask, not a permission.
 
@@ -53,8 +53,8 @@ Call `rea_investigate` with:
   `doctor` (what this PC can do), `install` (put the pinned helper on this PC) and the
   seven friendlier names the first slice shipped.
 - `target` - the full path of the file or folder, when the action takes one. It
-  must be inside a folder the owner listed for Jarvis. Its private places
-  (Jarvis's data folder, browser profiles, credential stores, SSH keys) are
+  must be inside a folder the owner listed for Atlas. Its private places
+  (Atlas's data folder, browser profiles, credential stores, SSH keys) are
   refused even inside a listed folder.
 - `arguments` - the action's own settings, by name. `doctor` reports which
   actions are available; a wrong or unknown setting is refused before any card,
@@ -62,7 +62,7 @@ Call `rea_investigate` with:
   module's own rather than REA's: a live action takes `duration_limit_sec`
   (60 seconds by default, 300 at most), and it is what the card names.
 
-Every call asks a person first. `rea_investigate` is one of Jarvis's
+Every call asks a person first. `rea_investigate` is one of Atlas's
 `NEEDS_A_PERSON` tools, so the approval gate applies whatever the action's
 tier; the skill grants nothing and skips no question. A refusal or a cancelled
 card means stop, not retry around it.
@@ -136,7 +136,7 @@ The skill itself does not install anything, and neither does the model: the
 - **Nothing is written in place.** A debugger or Frida command that can write is
   refused unless it aims at a NEW `.patched` copy inside a listed folder, or the
   session's own file is already such a copy. Windows, Windows Defender and the
-  programs Jarvis itself runs from are never a patch target. An allowed write
+  programs Atlas itself runs from are never a patch target. An allowed write
   leaves a before/after SHA-256 receipt, so "the original is untouched" is
   measured rather than promised.
 - **A live session has a deadline.** The card names it, the call cannot outlast
@@ -144,12 +144,12 @@ The skill itself does not install anything, and neither does the model: the
   the time is up - with REA's own close tool, or by stopping the REA program
   itself when that is the only way.
 - **One card per call.** No bulk, no "approve all", no retry after a no.
-- **The phone's own changes stay with Jarvis's phone tools.** REA reads the
+- **The phone's own changes stay with Atlas's phone tools.** REA reads the
   phone (packages, logs, files, a screen capture) but installing, removing,
   pushing, starting or force-stopping an app is refused by name, because
-  Jarvis's own app controls own those acts and their allow-list.
+  Atlas's own app controls own those acts and their allow-list.
 - **Keys are never passed.** The REA program gets an allow-list environment of
-  paths and switches; never Jarvis's token or any API key.
+  paths and switches; never Atlas's token or any API key.
 
 ## Working an investigation
 

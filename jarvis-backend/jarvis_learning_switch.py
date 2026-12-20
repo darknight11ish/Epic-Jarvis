@@ -8,7 +8,7 @@ memory-pane.patch answered POST /api/memory/learning {"enabled": true} with
 `set_learning(True)` straight away: it wrote learning.json and started the
 learner, with no card. The owner chose, on 2026-09-24, that turning learning
 on asks first - the same as the second card, the big model and the wake
-word. Learning reads what is said to Jarvis and proposes facts about the
+word. Learning reads what is said to Atlas and proposes facts about the
 owner; every proposal still needs its own yes, but starting that reading is
 a change the owner decides, not one a tap on a stale screen makes.
 
@@ -18,7 +18,7 @@ THE SHAPE (the same as jarvis_second_card.request_change)
          decided on its own thread; only tier "ask" with outcome "approved"
          calls set_learning(True). Denied, timed out, refused, or turned off
          while the card waited: nothing changes.
-    OFF  immediate, never a card. It only narrows what Jarvis does, and an
+    OFF  immediate, never a card. It only narrows what Atlas does, and an
          off switch that could time out would leave learning running.
          Turning it off while an ON card waits also withdraws that card's
          effect.
@@ -39,7 +39,7 @@ ACTION = "learning_enable"
 CARD_TEXT = "\n".join([
     "Turn on learning.",
     "",
-    "Jarvis will read what you type or say to it, in the background on this "
+    "Atlas will read what you type or say to it, in the background on this "
     "PC, and learn facts about you. With \"Learn automatically\" on, facts "
     "from your own words are saved without asking - each one is listed with "
     "a Forget - and everything else, including sensitive topics, waits for "

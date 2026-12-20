@@ -26,7 +26,7 @@ far"*. It is rebuilt from the prompt on every turn and thrown away with the
 model. (`ARCHITECTURE.md:1073` calls the same number *"the 4,096-token context
 the primary model runs with today, re-read every turn"*.)
 
-**What Jarvis remembers is a different thing entirely.** Facts, chat history,
+**What Atlas remembers is a different thing entirely.** Facts, chat history,
 Forget and Erase the words live in files on your disk — `memory.db` and the
 encrypted `chat-history.db`. `chat-history.patch` and `jarvis_chat_log.py`
 keep your chats *"encrypted in a file on THIS PC"*
@@ -34,18 +34,18 @@ keep your chats *"encrypted in a file on THIS PC"*
 touched by anything in this document.
 
 So: **putting a summary in front of the model changes what the model is
-holding in mind for one answer. It does not change what Jarvis remembers.** The
+holding in mind for one answer. It does not change what Atlas remembers.** The
 two are separate, and this document is about the first one only.
 
 ## 1. What problem does this solve — in your words, and honestly
 
-**What you lose today.** When a conversation runs long, Jarvis quietly forgets
+**What you lose today.** When a conversation runs long, Atlas quietly forgets
 the *beginning* of it. It still answers, and it does not say anything. The
 earlier question and answer are simply not in front of the model any more.
 
 That is not a suspicion; it is what the code does, in two places:
 
-* **The app drops them.** The Jarvis bar's conversation is capped at ten
+* **The app drops them.** The Atlas bar's conversation is capped at ten
   question-and-answer pairs and 18,000 characters (`chat-history.js:66,103-105`;
   the phone's `ChatHistory.kt:113-116` is the same number for number). Past
   that, *"the oldest pairs go"* (`chat-history.js:50-51`).
@@ -81,7 +81,7 @@ Read that table twice, because it says two different things:
    PC runs at 16K, the honest answer to *"what do I lose today?"* is: **little,
    within one conversation.**
 2. **At 4,096 — which is what your PC actually runs today
-   (`MEASURED-2026-10-05-owner-pc.md:34-36`, `:55-60`) — Jarvis keeps about one
+   (`MEASURED-2026-10-05-owner-pc.md:34-36`, `:55-60`) — Atlas keeps about one
    exchange.** But the thing eating the window is **the tool list, not the
    length of the conversation.** The short list has been built since
    2026-09-27 and **ships off** (`jarvis_agent.py:4400-4403, 4458`), waiting for
@@ -194,7 +194,7 @@ by itself"* (`CLAUDE.md`).
 
 **Summarising should follow that rule, for a reason that is specific to it.**
 Automatic learning already saves facts without a per-fact yes — but a fact is
-*something Jarvis remembers about you*, it is listed in both apps, and it has
+*something Atlas remembers about you*, it is listed in both apps, and it has
 Forget and Erase the words. A summary is **words the model wrote about your own
 conversation**, and if it is wrong there is no Forget button for it: the
 conversation it describes is gone from the window and only the summary is
@@ -220,7 +220,7 @@ So:
   deleted.** The summary is an addition, not a replacement.
 * **If the switch is off, or a summary was denied,** the app sends the raw turns
   and the oldest of them get dropped exactly as they do today. Denying a
-  summary can therefore never make Jarvis remember *less* than it does now.
+  summary can therefore never make Atlas remember *less* than it does now.
 
 ## 4. What must never happen
 
@@ -247,10 +247,10 @@ be careful.
    leans on one belongs in the "stays on screen" list, and saying so is a
    one-line change to that list rather than a new rule.
 3. **You can always tell what was compressed.** The conversation shows where the
-   exact turns stop and the summary begins. There is no mode in which Jarvis
+   exact turns stop and the summary begins. There is no mode in which Atlas
    quietly speaks for words it has compressed.
 4. **A summary is never a fact, never a memory, never a note.** It does not
-   appear in "What Jarvis knows about you", it cannot be pinned, it is not
+   appear in "What Atlas knows about you", it cannot be pinned, it is not
    searched by `memory_search`, and `POST /api/memory/forget` has nothing to do
    with it. Forget keeps meaning what it means.
 5. **A crisis turn is never summarised, and a conversation that held one is
@@ -411,8 +411,8 @@ change. It touches:
 **The cost of being wrong.** A summary that drops the one thing you needed is
 worse than the silent trimming it replaces, because it *looks* like memory. The
 mitigations in section 4 (cards, originals never deleted, off by default,
-never learned from) are what make the worst case *"Jarvis forgot, and told me
-so"* rather than *"Jarvis confidently said a wrong thing about my own
+never learned from) are what make the worst case *"Atlas forgot, and told me
+so"* rather than *"Atlas confidently said a wrong thing about my own
 conversation."*
 
 ## 7. The risks, each with its mitigation
@@ -546,7 +546,7 @@ In order, and each step is its own piece of work:
 If all four hold, build it. If any one fails, there is a cheaper answer.
 
 **A second, smaller thing worth doing regardless:** the silent trimming itself.
-Today, at 4,096 with the full tool list, Jarvis keeps about one exchange of your
+Today, at 4,096 with the full tool list, Atlas keeps about one exchange of your
 conversation and says nothing (`fit_messages`). Whatever is decided about
 adaptive memory, **saying so** — one quiet line, *"I have dropped the start of
 this conversation to make room"* — is small, honest, needs no model call and no
@@ -559,7 +559,7 @@ Asked as multiple choice, and short. Two at a time is the rule; these four are
 listed together only because they can all be answered at once.
 
 **Q1. The measurement first.** Before deciding anything: roughly how many
-questions and answers are in your longest usual chat with Jarvis?
+questions and answers are in your longest usual chat with Atlas?
 
 * **I will check History and tell you** (recommended) — History shows the turn
   count on every kept chat; that single number decides this whole document.

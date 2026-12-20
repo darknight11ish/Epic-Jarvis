@@ -239,10 +239,10 @@ PHONE_WORDS = {
     "denied": "You said no on your PC. Nothing changed on this phone.",
     "collect_gone": ("The card on your PC ran out of time or was cancelled. Start again on "
                      "the PC."),
-    "qr_invalid": "That is not a Jarvis pairing code.",
-    "qr_newer": "This code is from a newer Jarvis - update the app.",
+    "qr_invalid": "That is not an Atlas pairing code.",
+    "qr_newer": "This code is from a newer Atlas - update the app.",
     "code_invalid": "The code is 8 letters and numbers, like K7QM-4TXD.",
-    "camera": ("Jarvis uses the camera only to read the code on your PC. Nothing is "
+    "camera": ("Atlas uses the camera only to read the code on your PC. Nothing is "
                "recorded or sent."),
 }
 
@@ -280,9 +280,9 @@ SESSION_WORDS = {
 
 #: The Devices page's own sentences (design 7.1 and 7.2).
 DEVICES_WORDS = {
-    "remove_confirm": ("Remove {name}? It stops reaching Jarvis at once. To use it again, "
+    "remove_confirm": ("Remove {name}? It stops reaching Atlas at once. To use it again, "
                        "pair it again with the QR code."),
-    "remove_self": ("This phone will stop reaching Jarvis at once and go back to the pairing "
+    "remove_self": ("This phone will stop reaching Atlas at once and go back to the pairing "
                     "screen."),
     "uses_it_yourself": ("This phone is still using the old shared key. Pair it with the QR "
                          "code first, or it would cut itself off."),
@@ -295,13 +295,13 @@ DEVICES_WORDS = {
         "The first device has its own key, so the old shared key now works on this PC only."),
     "unretire_first_pair": (
         "Every device has its own key now, so the old shared key cannot be let back out: "
-        "that is what keeps a copied key from reaching Jarvis. To use it again, remove every "
+        "that is what keeps a copied key from reaching Atlas. To use it again, remove every "
         "device below first (each one pairs again with the QR code afterwards)."),
     "unretire_waiting": ("Waiting for your approval. Other devices can use the old shared "
                          "key again only if you approve the card, on this PC."),
     "registry_unreadable": (
-        "The device list on this PC cannot be read (devices/registry.json in the Jarvis "
-        "settings folder), so no device key works and only this PC can reach Jarvis. To "
+        "The device list on this PC cannot be read (devices/registry.json in the Atlas "
+        "settings folder), so no device key works and only this PC can reach Atlas. To "
         "start fresh, run  py -3 jarvis_devices.py --start-fresh  on the PC - every phone "
         "then pairs again."),
     "no_owner_check": (
@@ -332,7 +332,7 @@ DEVICES_WORDS = {
     # curly quote or an ellipsis here would compare differently in one of
     # those readers and fail on one machine only. "..." is three full stops.
     "label_button": "Name this device...",
-    "label_prompt": ("What should Jarvis call this device? Leave it empty to go back to the "
+    "label_prompt": ("What should Atlas call this device? Leave it empty to go back to the "
                      "name it gave itself."),
     "label_done": "{name} is what this device is called now.",
 }
@@ -341,11 +341,11 @@ DEVICES_WORDS = {
 #: tools/gen_own_network_cases.py PHONE_MESSAGE (off the owner's networks)
 #: and jarvis-client data/PhoneAddress.kt MESSAGE (on them, but not a name
 #: the phone can reach). test_devices.py checks they match.
-ADDRESS_OFF_NETWORK = ("Jarvis's address {address} is not on your own networks, so this app "
+ADDRESS_OFF_NETWORK = ("Atlas's address {address} is not on your own networks, so this app "
                        "will not send your pairing key there: on this phone, use your PC's "
                        "Tailscale name (ending in .ts.net) or its NordVPN Meshnet name "
                        "(ending in .nord).")
-ADDRESS_NOT_A_NAME = ("Jarvis's address {address} is on your own network, but this phone can "
+ADDRESS_NOT_A_NAME = ("Atlas's address {address} is on your own network, but this phone can "
                       "only reach your PC by its Tailscale name (ending in .ts.net) or its "
                       "NordVPN Meshnet name (ending in .nord), not by a number or a "
                       "home-network name: type the name the Tailscale or NordVPN app shows "
@@ -400,10 +400,10 @@ KEY_REPLACE_CARD_TEXT = "\n".join([
 ])
 
 UNRETIRE_CARD_TEXT = "\n".join([
-    "Let devices that still have the old shared key reach Jarvis again.",
+    "Let devices that still have the old shared key reach Atlas again.",
     "",
     "Right now the old shared key works on this PC only. Approving lets any device on your "
-    "Tailscale or NordVPN Meshnet that has it talk to Jarvis again - including a copy of it "
+    "Tailscale or NordVPN Meshnet that has it talk to Atlas again - including a copy of it "
     "someone else may have made.",
     "",
     "Pairing each phone with the QR code (Settings, Devices) is safer: each gets its own "
@@ -2091,7 +2091,7 @@ def card_text(name: str, words: list) -> str:
     paired for the first time therefore has no label yet, and inventing one
     here would put words on a card that came from nowhere."""
     return "\n".join([
-        f"\"{name}\" is asking for its own key to talk to Jarvis.",
+        f"\"{name}\" is asking for its own key to talk to Atlas.",
         "Check that phone shows these four words: " + " · ".join(words),
         "",
         "Approve only if you are pairing that phone right now, on this PC. If you did not "
@@ -2706,7 +2706,7 @@ def paired_status() -> dict:
     `row_shown()`'s one name, the same one both apps show. `reach` is True
     for every row that has its own key: this design has no separate
     "also on my phone" switch (the string does not exist in this tree), so a
-    paired device with its own key IS the device that can reach Jarvis, and
+    paired device with its own key IS the device that can reach Atlas, and
     its last check-in is the evidence it still does. `approval_key` is
     `approval_key_state()`'s own answer - True (on), "waiting" (its
     register_approval_key card is up) or False (off) - added 2026-11-14 so the
@@ -3046,7 +3046,7 @@ CLEANUP_WORDS = {
 CLEANUP_CARD_TEXT = "\n".join([
     "Clean up duplicate or inactive devices?",
     "",
-    "Jarvis would remove these {n} device rows that have not been used in "
+    "Atlas would remove these {n} device rows that have not been used in "
     f"{ACTIVE_DAYS} days:",
     "{rows}",
     "",
@@ -3792,7 +3792,7 @@ POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/p
                CLEANUP_ROUTE, "/api/devices/approval-key",
                "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE,
                MINT_ROUTE, MINT_METHODS_ROUTE)
-#: The only routes in Jarvis that take no key: the phone has none yet, and
+#: The only routes in Atlas that take no key: the phone has none yet, and
 #: clearing your own browser cookie must work even after the key was revoked.
 KEYLESS = ("/api/pair/claim", "/api/pair/collect", WEB_LOGOUT_ROUTE)
 
@@ -4062,7 +4062,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     _ARMED = True
     doc, why = load()
     if why:
-        return "  devices    the device list cannot be read - only this PC can reach Jarvis"
+        return "  devices    the device list cannot be read - only this PC can reach Atlas"
     n = sum(1 for r in doc["devices"] if not r.get("removed") and r.get("token_sha256"))
     if doc["shared"]["retired"]:
         retired = " ; old shared key retired (this PC only)"
@@ -4088,7 +4088,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 # This command opens NO network surface: a route for it would be a second,
 # remote way to create credentials, which is exactly what the pair_device
 # card exists to gate. A terminal on this PC is already full control of
-# Jarvis (the owner can run --start-fresh, which rewrites the registry
+# Atlas (the owner can run --start-fresh, which rewrites the registry
 # wholesale), so no card is raised; the key is printed ONCE to the terminal
 # that asked for it, never written to a file, and only its SHA-256 reaches
 # the registry. Say it back to the owner in those terms in the CLI.

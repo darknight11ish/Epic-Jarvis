@@ -1,6 +1,6 @@
-"""jarvis_self_portrait.py - what Jarvis is made of on this PC, right now.
+"""jarvis_self_portrait.py - what Atlas is made of on this PC, right now.
 
-THE OWNER'S ASK (2026-11-03): "Jarvis must be as flexible and versatile as it
+THE OWNER'S ASK (2026-11-03): "Atlas must be as flexible and versatile as it
 reasonably can be - open any menu or setting area on request, pull up any old
 conversation, have multiple conversation windows open at once, clear any memory
 or conversation on request, and be aware of every setting, function and ability
@@ -197,7 +197,7 @@ _CLEAR_STATE: dict = {"pending": None, "last": None}
 
 #: Said once when a clear was approved. Counts only, never the title or words.
 _LAST_WORDS = {
-    "done": "Deleted that one conversation from this PC. The facts Jarvis "
+    "done": "Deleted that one conversation from this PC. The facts Atlas "
             "learned from it are kept.",
     "denied": "You said no, so nothing was deleted.",
     "timed_out": "Nobody answered the card, so nothing was deleted.",
@@ -786,7 +786,7 @@ def stores(*, lock: Optional[dict] = None) -> list:
     withheld = bool(lock.get("locked"))
     out = []
 
-    mem = {"id": "memory", "label": "What Jarvis learned",
+    mem = {"id": "memory", "label": "What Atlas learned",
            "available": False, "count": None, "counts": {},
            "how_to_clear": ("Forget one fact in Memory, or say \"forget what you "
                             "learned last week\" for Forget a time frame.")}
@@ -810,7 +810,7 @@ def stores(*, lock: Optional[dict] = None) -> list:
             "available": False, "count": None,
             "how_to_clear": ("One conversation at a time: ask me to clear one, "
                              "and it is deleted only after you approve ONE card. "
-                             "Deleting a chat does not forget facts Jarvis "
+                             "Deleting a chat does not forget facts Atlas "
                              "learned from it.")}
     try:
         import jarvis_chat_log as CL
@@ -1142,7 +1142,7 @@ def refresh(*, client: str = "", app_locked=None,
             hide_memory_lists=None) -> dict:
     """POST /api/self/refresh - re-read the inventory and live state NOW.
 
-    The owner asked (2026-11-03) that Jarvis can "refresh its function and
+    The owner asked (2026-11-03) that Atlas can "refresh its function and
     capabilities awareness". This clears the two caches, rebuilds the portrait
     from the modules as they are at this moment, and answers ONE plain
     sentence naming what moved (the counts and the version). No card: it reads
@@ -1255,7 +1255,7 @@ def clear_card_text(conv: dict) -> str:
         f'"{title}" - {count} {plural}.',
         "",
         "It is removed from this PC and this cannot be undone.",
-        "The facts Jarvis learned from it are KEPT - deleting a chat never "
+        "The facts Atlas learned from it are KEPT - deleting a chat never "
         "forgets them. To forget those too, use Forget a time frame.",
         "Copies in older backups stay until they age out.",
         "",
@@ -1523,7 +1523,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     patch and no change to jarvis_hud.py."""
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(post0, "_jarvis_self_portrait", False):
-        return "  self       What Jarvis knows about itself (already on)"
+        return "  self       What Atlas knows about itself (already on)"
 
     def _allowed(self) -> bool:
         try:

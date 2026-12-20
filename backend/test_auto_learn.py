@@ -582,8 +582,8 @@ def t_only_conversation_and_remember_sources():
                    "extracted", "auto", ""):
         w = World()
         try:
-            w.say("I do not want Jarvis to send email without asking me first")
-            res = w.learn(["I do not want Jarvis to send email without asking me first"],
+            w.say("I do not want Atlas to send email without asking me first")
+            res = w.learn(["I do not want Atlas to send email without asking me first"],
                           source=source)
             check(f"source {source!r}: a card", carded(res), res)
             pid = list(res["cards"])[0]
@@ -668,7 +668,7 @@ def t_voice_counts_only_when_very_strict_strong_and_owner():
 
 
 def t_hands_free_voice_follows_the_owners_setting():
-    """The owner's decision, 2026-09-24: hands-free voice ("hey Jarvis") is as
+    """The owner's decision, 2026-09-24: hands-free voice ("hey Atlas") is as
     trusted as the talk button by default. Under "only trust the talk
     button", a voice turn that was not started with the button - or whose
     start the speech route did not say - is never learned from without a
@@ -822,7 +822,7 @@ def t_words_split_across_tool_turn_boundary_still_card():
 def t_paraphrase_in_tainted_tool_pass_still_cards():
     """Gemini Q1's second hardening (2026-11-03): when a turn of the pass ran a
     tool (or the words were re-sent), the extractor was fed those turns too, so
-    "Save facts even when Jarvis had to reword them" may not bypass the
+    "Save facts even when Atlas had to reword them" may not bypass the
     grounding check for that pass. Control: in a CLEAN pass the same reworded
     fact saves."""
     w = World()
@@ -1412,7 +1412,7 @@ def t_the_memory_audit_attack_cases_end_as_cards():
          [("I'm learning Kotlin this month", "typed")], ["The owner is learning Kotlin"],
          {"model": "kimi-k2:1t-cloud"}),
         ("a gate denial proposal", [("thanks", "typed")],
-         ["I do not want Jarvis to send email without asking me first"],
+         ["I do not want Atlas to send email without asking me first"],
          {"source": "gate_denial"}),
         ("an imported conversation", [("Summarise https://example.com/page for me", "typed")],
          ["The owner banks with Acme Offshore"], {"source": "import:claude"}),
@@ -1548,19 +1548,19 @@ def t_cards_carry_their_reason():
               card["auto_reason"] == "from pasted text", card)
         # A card automatic learning did not look at carries no reason of its
         # own. (This used `source="gate_denial"` until 2026-10-10, when a
-        # denial's proposal started carrying the reason "Jarvis's guess, ..."
+        # denial's proposal started carrying the reason "Atlas's guess, ..."
         # - see the check below, and test_memory_intake.py's.)
         other = w.queue("an untouched card", source="conversation")
         card = w.card(other["id"])
         check("a card automatic learning never looked at: auto_reason is ''",
               card["auto_reason"] == "", card)
-        # A denial's proposal is Jarvis's guess, and the row has to say so
+        # A denial's proposal is Atlas's guess, and the row has to say so
         # (the owner's decision of 2026-10-10) - here, through the real route.
         guess = w.queue("a guessed card", source="gate_denial")
         card = w.card(guess["id"])
         check("a denial's proposal is marked as a guess on the row",
               card.get("guessed") is True
-              and "Jarvis's guess, not something you said" in card["auto_reason"], card)
+              and "Atlas's guess, not something you said" in card["auto_reason"], card)
     finally:
         w.done()
 
@@ -2623,7 +2623,7 @@ def t_the_chat_is_noted_even_while_learning_is_off():
 
 # ============================ the third switch (2026-11-02, option C1)
 #
-# "Save facts even when Jarvis had to reword them" - ONE named switch, off by
+# "Save facts even when Atlas had to reword them" - ONE named switch, off by
 # default, that relaxes ONE check and none of the others. Every other card
 # trigger is named below with the switch ON, so a future change that relaxes
 # one of them has to delete a test to do it.
@@ -2646,7 +2646,7 @@ PARAPHRASE_CASES = (
 
 def t_the_third_switch_relaxes_only_the_owners_own_words():
     """2026-11-02 (C1, option C of the memory-card research). Off by default;
-    ON saves a fact in Jarvis's own words with the mark both apps show; and
+    ON saves a fact in Atlas's own words with the mark both apps show; and
     every OTHER card trigger is untouched - proved here, one by one."""
     w = World()
     try:
@@ -2742,10 +2742,10 @@ def t_the_third_switch_relaxes_only_the_owners_own_words():
                  "The owner has two dogs", "The owner reads science fiction",
                  "The owner plays the cello", "The owner collects stamps"]
         res = w.learn(facts, turns=["hello there"])
-        check(f"at most {A.REWORDED_MAX_PER_PASS} facts in Jarvis's own words in one pass",
+        check(f"at most {A.REWORDED_MAX_PER_PASS} facts in Atlas's own words in one pass",
               len(res["saved"]) == A.REWORDED_MAX_PER_PASS, res)
         check("... the rest stay cards, and the reason names the ceiling",
-              carded({"cards": res["cards"]}, "facts in Jarvis's own words in one pass")
+              carded({"cards": res["cards"]}, "facts in Atlas's own words in one pass")
               and "sensitive" not in " ".join(res["cards"].values()), res["cards"])
     finally:
         w.done()
@@ -2859,7 +2859,7 @@ def t_a_sensitive_check_that_timed_out_is_asked_again_first():
 
 def t_pending_reworded_cards_save_when_the_switch_turns_on():
     """Gemini Q3 (2026-11-03): a card that only waited for "Save facts even
-    when Jarvis had to reword them" graduates by itself once the switch is on -
+    when Atlas had to reword them" graduates by itself once the switch is on -
     the owner does not have to accept the old cards by hand. The other two old
     card reasons need the pass's turns, which were never stored, so they stay
     cards; the recheck's own docstring says that plainly."""

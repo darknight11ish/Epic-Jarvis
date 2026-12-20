@@ -20,7 +20,7 @@ import android.content.Context
  *
  *  - [isLocked]: is the phone locked RIGHT NOW? Read once, at the moment the
  *    owner presses the mic, for the owner's setting of 2026-11-05 ("read an
- *    answer that uses what Jarvis remembers aloud on my unlocked phone").
+ *    answer that uses what Atlas remembers aloud on my unlocked phone").
  *    Any failure reads as TRUE there, because that answer would SPEAK: see
  *    the method's own comment.
  */

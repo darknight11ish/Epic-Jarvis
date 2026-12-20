@@ -2,7 +2,7 @@
   "_about": "Real output of backend/jarvis_speech.status() (GET /api/voice/status) in named cases, and of set_wake_enabled() (POST /api/voice/wake) under `answers`, made by tools/gen_voice_status_cases.py. Voice prints are trained from synthesised tones with the basic check; model files are empty stand-ins. Folders and times are made the same on every machine. Do not edit by hand: re-run the tool.",
   "answers": {
     "train_needs_model": {
-      "error": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
+      "error": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
       "needs_model": true,
       "pending": false
     },
@@ -51,7 +51,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
+          "why": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
         },
         "cut_off": true,
         "moment": {
@@ -275,7 +275,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -699,7 +699,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -839,7 +839,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "pending": false,
@@ -894,7 +894,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -1113,7 +1113,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -1532,7 +1532,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -1672,7 +1672,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "pending": false,
@@ -1727,7 +1727,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
+          "why": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
         },
         "cut_off": true,
         "moment": {
@@ -1951,7 +1951,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -2375,7 +2375,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -2515,7 +2515,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "pending": false,
@@ -2570,7 +2570,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
+          "why": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
         },
         "cut_off": true,
         "moment": {
@@ -2794,7 +2794,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -3218,7 +3218,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -3358,7 +3358,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "pending": false,
@@ -3572,7 +3572,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out",
+        "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -3637,7 +3637,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -3995,7 +3995,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out",
+      "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -4061,7 +4061,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -4201,7 +4201,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": true,
         "pending": false,
@@ -4256,7 +4256,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
+          "why": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
         },
         "cut_off": true,
         "moment": {
@@ -4480,7 +4480,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -4915,7 +4915,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -5055,7 +5055,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "pending": false,
@@ -5110,7 +5110,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
+          "why": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
         },
         "cut_off": true,
         "moment": {
@@ -5334,7 +5334,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -5758,7 +5758,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -5898,7 +5898,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "pending": false,
@@ -5953,7 +5953,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
+          "why": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")"
         },
         "cut_off": true,
         "moment": {
@@ -6177,7 +6177,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -6601,7 +6601,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -6741,7 +6741,7 @@
           "engine": "microWakeWord (pymicro-wakeword)",
           "note": "",
           "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "enabled": false,
         "expires_in": 170,

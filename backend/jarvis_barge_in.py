@@ -9,7 +9,7 @@ route calls it; no switch it reads is on. The owner's ``[voice] aec_barge_in``
 switch (default **false**) is the one the real wiring will read; here it only
 decides whether the detector will process a frame at all.
 
-WHAT IT DOES, IN ONE PARAGRAPH. Jarvis's own speech can be taken out of what
+WHAT IT DOES, IN ONE PARAGRAPH. Atlas's own speech can be taken out of what
 the microphone hears, because we made it: ``jarvis_speech.say()`` already has
 the exact 16-bit PCM it is about to play. A normalized least-mean-squares
 (NLMS) adaptive filter, fed that PCM as its reference, learns the echo path
@@ -22,7 +22,7 @@ the owner's voice, the detector returns ONE decision dict saying
 would cut the reply and treat the interruption as the next turn.
 
 WHY NO NEW DEPENDENCY YET. The exact-TTS-PCM reference is a perfect reference
-for Jarvis's own voice, and a small NLMS filter over numpy (already needed by
+for Atlas's own voice, and a small NLMS filter over numpy (already needed by
 every voice module) is enough to be measured deterministically. speexdsp or
 the WebRTC canceller is only justified if this prototype fails the numbers in
 the design (residual echo level, false-cut rate, barge-in latency); adding one
@@ -41,14 +41,14 @@ microphone, so it is treated like every other clip in this project:
   * nothing is transcribed, and no words are stored - the owner check is a
     speaker-embedding comparison on the residual, exactly as
     ``jarvis_voice_flow.barge_in()`` does today;
-  * the reference is Jarvis's own voice, not the owner's.
+  * the reference is Atlas's own voice, not the owner's.
 
 WHY IT IS SEPARATE FROM THE SHIPPED BARGE-IN. ``jarvis_voice_flow.barge_in()``
-(2026-09-24) answers "should Jarvis stop talking?" for a 2-second clip the
+(2026-09-24) answers "should Atlas stop talking?" for a 2-second clip the
 desktop sends when it thinks the owner is talking over a reply. That path is
 already live and unchanged: the desktop's own loudness trigger, Windows'
 communications echo cancelling when the machine has it (``aec.rs``), the
-server's owner-print check, its "Jarvis's own voices" comparison, and the
+server's owner-print check, its "Atlas's own voices" comparison, and the
 ``_SPEAKING_UNTIL`` self-echo gate in ``jarvis_speech``. This prototype is the
 next step the audit asked for: use the EXACT reference we generate so the
 residual is clean enough to judge 350 ms of speech and cut in one round trip
@@ -131,7 +131,7 @@ EPS = 1e-9
 
 #: A residual frame is a speech CANDIDATE only when its RMS is this many times
 #: the echo-only residual floor - the subtraction error that is left when
-#: only Jarvis's voice is in the room. Someone speaking over it lifts the
+#: only Atlas's voice is in the room. Someone speaking over it lifts the
 #: residual far above that floor; the filter's own echo estimate is NOT used
 #: for this test, because during double talk the filter must not adapt.
 SPEECH_OVER_FLOOR = 3.0
@@ -161,7 +161,7 @@ MOD_WINDOW = 15
 FLOOR_FRAMES = 40
 
 #: A speech run is never held longer than this (3 s) - bounded memory, and a
-#: run that long is not a barge-in, it is the owner talking while Jarvis talks.
+#: run that long is not a barge-in, it is the owner talking while Atlas talks.
 MAX_RUN_S = 3.0
 MAX_RUN_FRAMES = int(MAX_RUN_S * SAMPLE_RATE / FRAME)
 
@@ -209,7 +209,7 @@ def enabled() -> bool:
 # ==========================================================================
 
 class EchoCanceller:
-    """One adaptive echo path, learned from Jarvis's own reference PCM.
+    """One adaptive echo path, learned from Atlas's own reference PCM.
 
     ``cancel_frame(mic, ref)`` returns the residual for one frame and updates
     the filter. The reference history is kept because the echo path has a

@@ -10,7 +10,7 @@ and calls that module's own `install()`, exactly as the patch would have.
 1. **The template.** `POST /api/projects/<id>/app/tasks/<task>/android/template`
    writes a FIXED, minimal Android project into that task's copy: the Gradle
    files, the manifest, one WebView activity and the owner's own
-   `assets/index.html`, `app.js` and `app.css`. Jarvis writes no Gradle file,
+   `assets/index.html`, `app.js` and `app.css`. Atlas writes no Gradle file,
    no Kotlin file and no manifest of its own: the model supplies three web
    files and a name, and nothing else. No card - the files land in a task's
    copy and nothing runs them.
@@ -32,7 +32,7 @@ and the two commands a card would run.
 No release signing, no Play Store (rule 5), no `adb shell`, no arbitrary
 command, no npm, no Capacitor, and no network call of its own. The app it
 makes declares **no permission at all** - not even INTERNET - so what the
-owner sideloads cannot reach the internet or Jarvis's own routes.
+owner sideloads cannot reach the internet or Atlas's own routes.
 
 ## Taking it out
 

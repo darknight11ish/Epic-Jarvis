@@ -19,7 +19,7 @@
  * node test with no browser and no GPU.
  *
  * WHAT IT MUST NEVER SAY. A number it was not given is "not reported" - never
- * 0. A per-card split of Jarvis's models is shown only when the driver reported
+ * 0. A per-card split of Atlas's models is shown only when the driver reported
  * it (`gpu_share.known`); otherwise the loaded model's own total video memory
  * is shown and the missing split is said out loud. A lane that does not answer
  * is "not running", not a model with an empty memory figure. And the COMPUTE
@@ -95,18 +95,18 @@ export function loadedLaneWords(lane) {
   return bits.join("; ");
 }
 
-/** How much video memory Jarvis's own loaded models hold, and whether the
+/** How much video memory Atlas's own loaded models hold, and whether the
  *  per-card split was measured - said honestly either way. */
 export function shareWords(payload) {
   const share = (payload && payload.gpu_share) || {};
   const lines = [];
   if (!share.known) {
     if (Number(share.loaded_vram_gib) > 0) {
-      lines.push(`Jarvis's loaded model holds ${share.loaded_vram_gib} GiB of video `
+      lines.push(`Atlas's loaded model holds ${share.loaded_vram_gib} GiB of video `
         + "memory in total across " + cardsWords(share.cards) + ".");
     }
     lines.push("This PC's graphics driver does not report how much of each card "
-      + "belongs to which program, so Jarvis's share of each card is not shown "
+      + "belongs to which program, so Atlas's share of each card is not shown "
       + "as a number.");
     return lines;
   }
@@ -119,7 +119,7 @@ export function shareWords(payload) {
   return lines;
 }
 
-/** Per-card free/total and Jarvis's share, as strings (never a 0 for unknown). */
+/** Per-card free/total and Atlas's share, as strings (never a 0 for unknown). */
 export function gpuLines(payload) {
   const lines = [];
   for (const gpu of (payload && payload.gpus) || []) {
@@ -135,17 +135,17 @@ export function gpuLines(payload) {
   return lines;
 }
 
-/** Jarvis's own resident memory and processor use, in the OS's numbers. */
+/** Atlas's own resident memory and processor use, in the OS's numbers. */
 export function jarvisWords(jarvis) {
   if (!jarvis || jarvis.available === false) {
-    return "Jarvis's own memory and processor use could not be read on this PC.";
+    return "Atlas's own memory and processor use could not be read on this PC.";
   }
   const bits = [];
   if (Number.isFinite(Number(jarvis.rss_mb))) bits.push(`${Math.round(Number(jarvis.rss_mb))} MiB of RAM`);
   if (Number.isFinite(Number(jarvis.cpu_percent))) {
     bits.push(`${Number(jarvis.cpu_percent).toFixed(1)}% of the processor on average since it started`);
   }
-  let said = bits.length ? `Jarvis itself is using ${bits.join(" and ")}.`
+  let said = bits.length ? `Atlas itself is using ${bits.join(" and ")}.`
     : "Atlas's own memory use was not reported on this PC.";
   if (Number.isFinite(Number(jarvis.model_servers_rss_mb))) {
     said += ` The Ollama model servers it runs are using ${Math.round(Number(jarvis.model_servers_rss_mb))} MiB more.`;

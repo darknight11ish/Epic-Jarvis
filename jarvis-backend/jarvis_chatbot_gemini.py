@@ -1,5 +1,5 @@
 """jarvis_chatbot_gemini.py - the Gemini adapter for the chatbot driver:
-Jarvis types into gemini.google.com in a browser window the owner can see.
+Atlas types into gemini.google.com in a browser window the owner can see.
 
 NEW MODULE, shipped whole (like jarvis_chatbot.py, which it plugs into).
 STEP 2 OF THE CHATBOT DRIVER. Reachable from both apps through
@@ -17,7 +17,7 @@ THE OWNER'S DECISIONS (CLAUDE.md, 2026-09-28 and 2026-09-29;
 docs/CHATBOT-DRIVER-DESIGN.md, "The owner's answers (2026-09-28)")
   * Gemini first, through its WEBSITE. The owner chose this knowing Google's
     terms forbid automated access and that the account could be closed.
-  * A SPARE Google account used only by Jarvis, so a ban cannot touch the
+  * A SPARE Google account used only by Atlas, so a ban cannot touch the
     owner's Gmail, and the owner's email and Gemini's memory of them stay
     out of these chats. (Advice the owner took, not a rule.)
   * REVERSED 2026-09-29 (owner, after being told the ban risk several
@@ -42,11 +42,11 @@ test_chatbot_gemini.py checks each one, over both files)
 
 WHAT IT TOUCHES AND READS
   * One browser profile folder used ONLY for this:
-    <Jarvis settings folder>/chatbot/gemini-profile (normally
+    <Atlas settings folder>/chatbot/gemini-profile (normally
     %USERPROFILE%\\.openjarvis\\chatbot\\gemini-profile). The owner signs in
     to the spare Google account once, by hand, with
         py -3 jarvis_chatbot_gemini.py sign-in
-    Jarvis never types, sees or stores the password.
+    Atlas never types, sees or stores the password.
   * A NEW chat every conversation (it opens gemini.google.com/app fresh);
     only the newest reply that appeared AFTER its own message is read.
   * It clicks exactly two things: the message box and the send button.
@@ -120,7 +120,7 @@ NO_BROWSER = W.NO_BROWSER
 #   stop           "stop response", shown while it writes      read_reply(), send()
 #   reply          ONE reply from Gemini (the newest is last)  read_reply()
 #   reply_text     the words inside one reply                 read_reply()
-#   own            one of Jarvis's own messages (never read    status() (skipped)
+#   own            one of Atlas's own messages (never read    status() (skipped)
 #                  for warnings)
 #   sign_in_form   an email or password box: a sign-in page   status()
 #   signed_out     a "Sign in" button: nobody is signed in    status()
@@ -195,7 +195,7 @@ SITE = W.Site(
     # Google's "unusual traffic" page (google.<tld>/sorry/...).
     blocked_page=W.is_google_sorry,
     browser_env="JARVIS_GEMINI_BROWSER",
-    card_note=("Jarvis types at a person's pace, in a window you can see, and never "
+    card_note=("Atlas types at a person's pace, in a window you can see, and never "
                "solves or skips a captcha - at a captcha, a sign-in or an \"unusual activity\" page it stops "
                "and asks you. It opens a new chat and reads only the replies to its own "
                "messages. Google's terms forbid automated use of its services, so the "
@@ -212,7 +212,7 @@ playwright_installed = W.playwright_installed
 
 
 def profile_dir() -> Path:
-    """The browser profile used ONLY for Jarvis's Gemini window."""
+    """The browser profile used ONLY for Atlas's Gemini window."""
     return W.profile_dir(SITE)
 
 

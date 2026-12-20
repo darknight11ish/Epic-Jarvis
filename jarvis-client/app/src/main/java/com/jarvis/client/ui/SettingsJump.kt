@@ -121,17 +121,17 @@ object SettingsJump {
         // Atlas Live's own section (2026-12-14): the PC's Live timings, drawn
         // by LimitsPlate.kt with `liveOnly`. The label is its own heading.
         Entry("Atlas Live", "live"),
-        Entry("How Jarvis talks", "manner"),
+        Entry("How Atlas talks", "manner"),
         Entry("Prompt coach", "prompt-coach"),
         // The desktop's own words for the same section (settings.html, `#idle-new`).
         Entry("A new conversation starts after", "idle-new"),
         // The two learning switches, the same ones Brain's Memory tab draws.
         Entry("Learning", "learning"),
         // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).
-        Entry("Personalize Jarvis", "setup-questionnaire"),
+        Entry("Personalize Atlas", "setup-questionnaire"),
         // ── What Atlas may do ──
         Entry("What asks first", "asks-first"),
-        Entry("What Jarvis can reach", "reach"),
+        Entry("What Atlas can reach", "reach"),
         // Phone-only (the accessibility service as an OPTION, with an allow-list
         // the owner fills in by hand), so the label is its own title.
         Entry("App control", "app-control"),
@@ -140,13 +140,13 @@ object SettingsJump {
         // The two captcha rows, in the desktop jump list's own words
         // (settings.html, `#handoff` and `#handoff-front`).
         Entry("When the phone does not answer", "handoff"),
-        Entry("When a captcha stops Jarvis", "handoff-front"),
+        Entry("When a captcha stops Atlas", "handoff-front"),
         Entry("Sending email", "email-sending"),
-        Entry("Folders Jarvis may look in", "folders"),
-        // ONE file Jarvis sent after its own approval card (JARVIS-API 172).
+        Entry("Folders Atlas may look in", "folders"),
+        // ONE file Atlas sent after its own approval card (JARVIS-API 172).
         Entry("File from your PC", "files"),
-        // The PC's owner-editable list of what Jarvis may not touch.
-        Entry("Protected from Jarvis", "protection"),
+        // The PC's owner-editable list of what Atlas may not touch.
+        Entry("Protected from Atlas", "protection"),
         Entry("Look at this and Watch with me", "screen-look"),
         Entry("Data and maths sandbox", "sandbox"),
         // ── Security, devices and backups ──
@@ -159,7 +159,7 @@ object SettingsJump {
         Entry("Smartwatch notifications", "watch-notify"),
         Entry("Phone notifications", "phone-notify"),
         // Points at Android's own per-app notification screen.
-        Entry("Notifications from Jarvis", "jarvis-notify"),
+        Entry("Notifications from Atlas", "jarvis-notify"),
         // ── How it looks ──
         Entry("Appearance", "appearance"),
         // How much of an approval card is shown at first.
@@ -167,8 +167,8 @@ object SettingsJump {
         // The phone's own Edit HUD. Phone-only, so the label is its own title.
         Entry("Home screen", "edit-hud"),
         Entry("Show or hide menus", "menu-visibility"),
-        Entry("Floating Jarvis", "floating-avatar"),
-        // Its own row: it and Floating Jarvis may both be on (PIP-DESIGN §2.2).
+        Entry("Floating Atlas", "floating-avatar"),
+        // Its own row: it and Floating Atlas may both be on (PIP-DESIGN §2.2).
         Entry("Picture-in-picture", "pip-mode"),
         Entry("Quick Settings tiles", "quick-tiles"),
         // Phone-only: the desktop draws on a monitor.
@@ -177,9 +177,9 @@ object SettingsJump {
         Entry("The local model", "model-lane"),
         Entry("On-device AI model", "on-device-model"),
         // The PC's own limits table (backend/jarvis_limits.py).
-        Entry("Limits and how often Jarvis does things", "limits"),
+        Entry("Limits and how often Atlas does things", "limits"),
         // The calendar's own ON/OFF switch.
-        Entry("Jarvis Calendar", "calendar"),
+        Entry("Atlas Calendar", "calendar"),
         Entry("All features and abilities", "all-features"),
     )
 }

@@ -540,17 +540,17 @@ def strict_cases():
         # as the talk button by default. "Only trust the talk button" is
         # immediate; going back is the voice card. Under it, a clip from the
         # talk button (hear()'s default source) still reads memory answers
-        # aloud - a "hey Jarvis" clip would not (backend/test_voice_strict.py).
+        # aloud - a "hey Atlas" clip would not (backend/test_voice_strict.py).
         answers["hands_free_button_only"] = scrub(answer(post(
             {"mode": "hands_free", "value": "button_only"})), w)
         status["hands_free_button_only"] = scrub(S.status(), w)
         heard["button_only_talk_button"] = hear("What time is it?")
         # The owner's decision (2026-09-28): under "Only trust the talk
-        # button", answers about the screen after "hey Jarvis" stay on
+        # button", answers about the screen after "hey Atlas" stay on
         # screen; reading them aloud even then is the voice card, keeping
         # them on screen again is immediate. (The talk button's own clips
         # carry screen_aloud true either way - backend/test_voice_strict.py
-        # has the "hey Jarvis" clips.)
+        # has the "hey Atlas" clips.)
         answers["screen_aloud_waiting"] = scrub(answer(post(
             {"mode": "hands_free_screen", "value": "screen_aloud"}, spawn=never)), w)
         E._reset_for_tests()
@@ -564,9 +564,9 @@ def strict_cases():
             {"mode": "hands_free_screen", "value": "screen_on_screen"})), w)
         status["screen_back_on_screen"] = scrub(S.status(), w)
         # The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "Only
-        # trust the talk button", Jarvis Live is trusted like the talk button
+        # trust the talk button", Atlas Live is trusted like the talk button
         # by default however it started; "Only when I start it with the
-        # button" and "Be as careful as with Hey Jarvis" are stricter and
+        # button" and "Be as careful as with Hey Atlas" are stricter and
         # immediate; each looser choice is the voice card.
         status["live_default"] = scrub(S.status(), w)
         answers["live_button_start_only"] = scrub(answer(post(

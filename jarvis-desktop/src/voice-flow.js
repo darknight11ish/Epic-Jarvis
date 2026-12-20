@@ -1,6 +1,6 @@
 /**
  * The voice flow on this PC (docs/JARVIS-API.md section 17): interrupting
- * Jarvis by talking, "One moment." when a tool starts, and a small "I heard
+ * Atlas by talking, "One moment." when a tool starts, and a small "I heard
  * you" sound. The rules here are pure - no Tauri, no audio - so they are
  * tested (tests/voice-flow.mjs), and they are the phone's rules word for
  * word (jarvis-client voice/VoiceFlow.kt): both apps are held to one list of
@@ -8,8 +8,8 @@
  *
  * INTERRUPTING BY TALKING - "pause first, decide second" (LiveKit agents'
  * shape, voice/agent_activity.py; the voice research of 2026-09-24,
- * recommendation 4). While Jarvis speaks and this PC listens for "hey
- * Jarvis", voice.rs tells the Jarvis bar when half a second of speech has
+ * recommendation 4). While Atlas speaks and this PC listens for "hey
+ * Atlas", voice.rs tells the Atlas bar when half a second of speech has
  * been heard (`voice-barge-onset`). The bar PAUSES the reply at once - it
  * does not keep talking over the owner for the two seconds the check needs -
  * and asks voice.rs to send about two seconds of that speech to the PC
@@ -19,7 +19,7 @@
  * No answer within `WAIT_MAX_MS` of pausing: it carries on too.
  *
  * The first `GRACE_MS` of a reply are ignored: that is when the echo
- * canceller is still learning the room and Jarvis's own voice is most
+ * canceller is still learning the room and Atlas's own voice is most
  * likely to come back through the microphone (kyutai unmute waits 3 s for
  * the same reason). "Stop" is not affected by that: the stop word has its
  * own path (the PC answers `stop: true` to a short clip) and works from the
@@ -248,7 +248,7 @@ export function replyTimingView(status) {
   };
 }
 
-/* ── The "One moment." switch - this PC's own, like "Interrupt Jarvis while it talks" ── */
+/* ── The "One moment." switch - this PC's own, like "Interrupt Atlas while it talks" ── */
 
 /** The localStorage key. */
 export const MOMENT_KEY = "jarvis.voice.oneMoment";

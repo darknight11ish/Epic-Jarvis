@@ -2,10 +2,10 @@
  * Every element id in settings.html is used by ONE element.
  *
  * Why this exists (2026-12-03): the "Hands-free mode" card and the "When a
- * captcha stops Jarvis" card both used `hf-state`, `hf-body`, `hf-status` and
+ * captcha stops Atlas" card both used `hf-state`, `hf-body`, `hf-status` and
  * `hf-title`, and `document.getElementById` answers with the FIRST one in the
  * page. So the Hands-free code wrote into the captcha card, and the Hands-free
- * card sat on "Asking Jarvis…" for good. The Account secrets card and the Long
+ * card sat on "Asking Atlas…" for good. The Account secrets card and the Long
  * answers card shared `as-status` the same way.
  */
 import { readFileSync } from "node:fs";

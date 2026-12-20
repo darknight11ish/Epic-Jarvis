@@ -2,7 +2,7 @@
 
     python3 test_gate_egress.py
 
-docs/PEERS.md, "what Jarvis is probably getting wrong", item 1: the gate is
+docs/PEERS.md, "what Atlas is probably getting wrong", item 1: the gate is
 enforced in more places than have been audited, and two leaks had already been
 found there - the ntfy push and the SSE event. The recommendation was to
 enumerate the sites and put a test on each, the way cline pinned theirs after
@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder
 # in the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, explain
 import _base  # noqa: E402
 

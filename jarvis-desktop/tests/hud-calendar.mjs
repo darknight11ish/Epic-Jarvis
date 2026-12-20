@@ -4,7 +4,7 @@
  *   node tests/hud-calendar.mjs
  *
  * WHAT THIS IS. The owner asked for "a full fledged easy to use calendar built
- * into Jarvis", local only, drawn in the HUD, with month / week / day views, an
+ * into Atlas", local only, drawn in the HUD, with month / week / day views, an
  * add and an edit, ON by default and disableable. The store and the four
  * `/api/calendar*` routes are the backend slice's; THIS suite is the desktop
  * half: the card, the sheet, the three views, the one form, the two writes, and
@@ -332,16 +332,16 @@ const live = await settle(runCalendar({ body: READ_BODY }));
 await check("the switch being OFF is said in words, and nothing is deleted by it", async () => {
   const off = await settle(runCalendar({ body: { ...READ_BODY, on: false, events: [] } }));
   const card = off.card();
-  assert.match(card, /The Jarvis Calendar is off\./, card);
+  assert.match(card, /The Atlas Calendar is off\./, card);
   assert.match(card, /Nothing was deleted/, card);
-  assert.match(card, /Turn it on in Jarvis Settings/, card);
+  assert.match(card, /Turn it on in Atlas Settings/, card);
   assert.equal(off.nodes.get("rail-calendar").hidden, false,
     "the card hid itself when the switch went off - a vanishing card reads as a fault");
   assert.equal(off.nodes.get("cal-card-actions").hidden, true,
     "the off card still offers an Add button that can only fail");
   // And the sheet says the same thing if it is open.
   off.api.open();
-  assert.match(off.panel(), /The Jarvis Calendar is off/);
+  assert.match(off.panel(), /The Atlas Calendar is off/);
   assert.equal(off.nodes.get("cal-form").hidden, true, "the form opened while off");
 });
 
@@ -381,7 +381,7 @@ await check("the locked read keeps the days and takes every word away", async ()
   }));
   const card = locked.card();
   assert.match(card, /2 events/, card);
-  assert.match(card, /Hidden - open Jarvis to see them\./, card);
+  assert.match(card, /Hidden - open Atlas to see them\./, card);
   assert.doesNotMatch(card, /Dentist|Trip/, card);
 });
 
@@ -881,7 +881,7 @@ await check("the shell holds exactly those two commands, and its own read", () =
 await check("the read is on the proxy's fixed list, with one bounded query", () => {
   // `15` with both appends in: main's `/api/self`, `/api/self/version` and
   // `/api/conversations` (2026-11-03), plus Wave B's `/api/setup` for the
-  // "Personalize Jarvis" banner (2026-11-03). The count is part of the line on
+  // "Personalize Atlas" banner (2026-11-03). The count is part of the line on
   // purpose: a wrong one is a compile error, not a route that quietly stops
   // being read.
   assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 16\]/);

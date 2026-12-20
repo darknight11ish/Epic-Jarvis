@@ -258,11 +258,11 @@ function assertHasPattern(files, pattern, why) {
   return hits;
 }
 
-describe("safety: cards are answered nowhere but Jarvis", () => {
+describe("safety: cards are answered nowhere but Atlas", () => {
   test("no /api/approve or /api/deny call exists in src/", () => {
     const files = sources();
-    assertNoText(files, "/api/approve", "the plugin must never call /api/approve: a card is approved in Jarvis only");
-    assertNoText(files, "/api/deny", "the plugin must never call /api/deny: a card is denied in Jarvis only");
+    assertNoText(files, "/api/approve", "the plugin must never call /api/approve: a card is approved in Atlas only");
+    assertNoText(files, "/api/deny", "the plugin must never call /api/deny: a card is denied in Atlas only");
     // The proof is only worth something if the routes that DO exist are there.
     assertHasPattern(files, /ROUTES\.(insert|format|replace|customize|tag|create|change)\b/, "the plugin's writes must go through ROUTES");
   });
@@ -289,7 +289,7 @@ describe("safety: the vault is never written", () => {
   test("no editor write method is called", () => {
     const files = sources();
     // main.ts's own header promises this; an editor write would change a note
-    // without Jarvis, its card, or its undo.
+    // without Atlas, its card, or its undo.
     for (const banned of ["editor.replaceSelection", "editor.replaceRange", "editor.insertText"]) {
       assertNoText(files, banned, "the plugin must never edit the open note itself (" + banned + ")");
     }

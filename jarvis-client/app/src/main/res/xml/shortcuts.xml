@@ -38,7 +38,7 @@
             android:targetClass="com.jarvis.client.MainActivity" />
     </shortcut>
 
-    <!-- Jarvis Live (docs/LIVE-DESIGN.md section 2: "Phone: a Live button on
+    <!-- Atlas Live (docs/LIVE-DESIGN.md section 2: "Phone: a Live button on
          Home; an app-icon shortcut" - missing until the review of
          2026-09-28). Opens the Live screen, the same action as the Live
          notification's own tap (MainActivity.kt readLiveIntent). It does

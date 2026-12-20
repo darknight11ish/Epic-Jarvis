@@ -36,7 +36,7 @@ object QuizCloud {
         "is ever sent."
     const val CANCEL = "Cancel"
     const val MARK_LABEL_PREFIX = "Marked by "
-    const val MISSING = "Your PC's Jarvis does not have cloud quiz grading yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have cloud quiz grading yet - run apply-patches.ps1 on the PC."
 
     // ---- Phone's own words ----
     const val STARTING = "Asking…"

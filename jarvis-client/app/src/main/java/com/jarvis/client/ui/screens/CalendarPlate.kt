@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * The Jarvis Calendar screen (the owner's ask of 2026-10-29; design brief
+ * The Atlas Calendar screen (the owner's ask of 2026-10-29; design brief
  * `.dsh-scratch/JARVIS-CALENDAR-DESIGN-2026-10-29/REPORT.md` Part 5.6; API
  * section 163).
  *

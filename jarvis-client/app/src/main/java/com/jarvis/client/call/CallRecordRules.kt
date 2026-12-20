@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter
  * Recording a phone call: the whole decision, in one pure file.
  *
  * WHAT THIS FEATURE IS, and the one thing it cannot do. The owner says
- * *"record call"* to Jarvis. The phone arms, waits for a call to start,
+ * *"record call"* to Atlas. The phone arms, waits for a call to start,
  * records the microphone while the call is on speaker, uploads the pieces to
  * the PC as they are made, and the PC turns them into words, dates them,
  * works out who was speaking and writes ONE note in the owner's Obsidian
@@ -458,7 +458,7 @@ object CallRecordRules {
 
     /**
      * The notification's words, redacted on a locked phone by the ONE shared
-     * rule every other Jarvis notice uses (`SecurityRules.notificationsLocked`).
+     * rule every other Atlas notice uses (`SecurityRules.notificationsLocked`).
      * A call recording is one of the most private things this app ever shows,
      * so with the lock on the notice says the app's name and one fixed line,
      * exactly like Live's.

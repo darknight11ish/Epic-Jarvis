@@ -22,7 +22,7 @@
  *
  *   * the nine local-AI focus presets (`GET /api/presets`, JARVIS-API section
  *     145), with the PC's own `chosen_preset` marking the chosen one;
- *   * Jarvis's ten personalities plus the owner's own "My personalities"
+ *   * Atlas's ten personalities plus the owner's own "My personalities"
  *     (`GET /api/manner`), with the PC's own `personality` marking the current
  *     one.
  *
@@ -1307,7 +1307,7 @@ export function mountHudPresets(options = {}) {
     // the older shape (2026-10-27 audit F8).
     if (pcPresets.available === false) {
       group.appendChild(note(pcPresets.error || pcPresets.why
-        || "This PC's Jarvis cannot list presets yet."));
+        || "This PC's Atlas cannot list presets yet."));
       return group;
     }
     const rows = modelPresetRows(pcPresets);
@@ -1575,7 +1575,7 @@ export function mountHudPresets(options = {}) {
     if (target && typeof target.focus === "function") target.focus();
   }
 
-  /** Jarvis's ten personalities (GET /api/manner), then the owner's own
+  /** Atlas's ten personalities (GET /api/manner), then the owner's own
    *  "My personalities" as their own section when there are any. A click is
    *  immediate - no card - and the mark comes from the PC's own `personality`. */
   function renderPersonalities() {
@@ -1585,7 +1585,7 @@ export function mountHudPresets(options = {}) {
       return group;
     }
     if (pcManner.available === false) {
-      group.appendChild(note(pcManner.why || "This PC's Jarvis cannot list its personalities yet."));
+      group.appendChild(note(pcManner.why || "This PC's Atlas cannot list its personalities yet."));
       return group;
     }
     const { rows } = personalityRows(pcManner);
@@ -2119,7 +2119,7 @@ function focusWords(presets) {
     // The PC's own reason key is `error` (a 503 body); `why` is the older
     // shape and is still read (2026-10-27 audit F8).
     return [{ text: stringOf(body.error) || stringOf(body.why)
-      || "This PC's Jarvis cannot list focus presets.", dim: true }];
+      || "This PC's Atlas cannot list focus presets.", dim: true }];
   }
   const chosen = stringOf(body.chosen_preset);
   if (!chosen) return [{ text: NO_PRESET_CHOSEN, dim: false }];
@@ -2305,7 +2305,7 @@ export function mountCurrentModels(options = {}) {
     panel.appendChild(nodeOf(doc, "p", "hud-presets-title", "Current Models"));
     panel.appendChild(nodeOf(doc, "div", "hud-presets-scroll"));
     const actions = nodeOf(doc, "div", "hud-models-actions");
-    // Q3 (Gemini packet #8, 2026-10-26): the panel answers "what is Jarvis
+    // Q3 (Gemini packet #8, 2026-10-26): the panel answers "what is Atlas
     // using"; switching the model preset or the Cloud lane stays ONE click
     // away in the rail's own Presets menu, which already owns both. This door
     // only asks that page's own button to open - it copies no lane list, sends

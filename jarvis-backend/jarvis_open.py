@@ -1,4 +1,4 @@
-"""jarvis_open.py - "open Notion", "open settings", "open Jarvis settings":
+"""jarvis_open.py - "open Notion", "open settings", "open Atlas settings":
 opening a program or a Windows panel from the owner's own words.
 
 NEW MODULE, shipped whole (no patch of its own). jarvis_quick.py (already
@@ -15,8 +15,8 @@ the owner's own words." jarvis_media.py (already SHIPPED) is that feature,
 and this file is the same shape for the same reason:
 
   * NO CARD. Opening a program the owner already has is not a change to
-    anything Jarvis holds - no memory, no file, no setting, no account -
-    and it is the owner's own sentence, not something Jarvis decided. A
+    anything Atlas holds - no memory, no file, no setting, no account -
+    and it is the owner's own sentence, not something Atlas decided. A
     card here would be asking the owner to confirm what he just said.
   * NO MODEL TOOL, and no route of its own. Nothing in jarvis_agent.py's
     tool loop mentions this file, so the AI model cannot open anything on
@@ -29,13 +29,13 @@ and this file is the same shape for the same reason:
 WHAT "OPEN SETTINGS" MEANS, AND WHY (the disambiguation, said plainly)
 There are two Settings on this PC and one phrase for both. The owner settled
 which one the bare phrase means on 2026-10-10, answering question 1 of
-docs/BARS-AND-SETTINGS-AUDIT-2026-10-10.md ("Flip it"): Jarvis is his own app,
+docs/BARS-AND-SETTINGS-AUDIT-2026-10-10.md ("Flip it"): Atlas is his own app,
 so "open settings" in it means ITS settings, and Windows' own screen is named
 in so many words.
   * "open settings", "open my settings" -> JARVIS's own Settings window, at
     the TOP (no section). This is the owner's decision, not an accident of
     wording, and the answer says so.
-  * "open Jarvis settings" and the other explicit Jarvis words, or one of the
+  * "open Atlas settings" and the other explicit Atlas words, or one of the
     registry's own section names ("open web search", "open voice settings"),
     -> the same window. Those section names are matched FIRST, by
     jarvis_quick.py's own `_settings_open`, so every phrase that already
@@ -45,13 +45,13 @@ in so many words.
     that reach Windows' own screen, so it is matched EXPLICITLY, by
     `_WINDOWS_SAID` below, and never left to the app index - a Start-menu
     shortcut that happened to be called that must not steal it.
-  * Every word that is BOTH a Windows panel and a Jarvis section (security,
+  * Every word that is BOTH a Windows panel and an Atlas section (security,
     sound, camera, backup, ...) still opens the WINDOWS page by name and
-    says, in the same answer, how to ask for the one inside Jarvis ("open
-    Jarvis settings, sound"). That note was kept truthful through the flip:
-    it used to send the owner to "open Jarvis settings" for the bare word,
+    says, in the same answer, how to ask for the one inside Atlas ("open
+    Atlas settings, sound"). That note was kept truthful through the flip:
+    it used to send the owner to "open Atlas settings" for the bare word,
     which is now the very thing he said.
-  * Words that name neither -> Jarvis does NOT guess. They are treated as an
+  * Words that name neither -> Atlas does NOT guess. They are treated as an
     app name, and the PC resolves that honestly or says it is not there.
 
 WHAT IS NEVER DONE
@@ -90,9 +90,9 @@ class Opened:
       "app"      - a program. `target` is its name (see `built`) or one of
                    `BUILT_IN`'s own values.
       "panel"    - a Windows panel. `target` is its `ms-settings:` address.
-      "jarvis"   - Jarvis's own Settings window. `target` is a settings.html
+      "jarvis"   - Atlas's own Settings window. `target` is a settings.html
                    section id, or "" for the top of the window.
-      "brain"    - one of Jarvis's own windows an "open ..." sentence may name
+      "brain"    - one of Atlas's own windows an "open ..." sentence may name
                    (2026-10-31, the owner's HUD report): "open the second
                    brain", "open history", "open tutorials", "open my notes".
                    `target` is the place the desktop already opens: "brain"
@@ -108,7 +108,7 @@ class Opened:
       "answer"   - the answer IS the sentence and nothing is opened (the
                    honest fallback, 2026-10-31): used when the words name a
                    place this PC has no route to ("open settings, sound" - no
-                   such Jarvis section). No client is told to open anything, so
+                   such Atlas section). No client is told to open anything, so
                    no sentence can claim an opening that will not happen.
     built:
       True when `target` is already a program the shell can start by itself
@@ -118,7 +118,7 @@ class Opened:
     note:
       One extra plain sentence to say after the answer, or "". Used by the
       phrase with two real readings ("open settings" and the panel words that
-      are also Jarvis sections), to say which one was opened and how to ask
+      are also Atlas sections), to say which one was opened and how to ask
       for the other. Never an error and never a card: it is one answer either
       way, said plainly.
     """
@@ -130,11 +130,11 @@ class Opened:
     note: str = ""
 
 
-#: Said after the bare "open settings" now that it means Jarvis's own window
+#: Said after the bare "open settings" now that it means Atlas's own window
 #: (the owner's decision of 2026-10-10): which one it opened, and the one
 #: phrase that reaches Windows' instead. Both readings stay one sentence away,
 #: so nothing is guessed and nothing is hidden.
-_JARVIS_NOTE = ('That is Jarvis\'s own settings window. Say "open Windows '
+_JARVIS_NOTE = ('That is Atlas\'s own settings window. Say "open Windows '
                 'settings" for Windows\' own.')
 
 #: The words that mean WINDOWS Settings since the flip - matched as the whole
@@ -220,22 +220,22 @@ PANELS = {
 }
 
 #: The words that mean JARVIS's own Settings rather than Windows'. Since the
-#: owner's decision of 2026-10-10, the bare "open settings" means Jarvis's too,
+#: owner's decision of 2026-10-10, the bare "open settings" means Atlas's too,
 #: and `resolve` treats it as the default - it is not listed here because it is
 #: matched before `PANELS` can claim it, not because it is less than the rest.
-#: A section of Jarvis Settings named by its own name ("open voice settings")
+#: A section of Atlas Settings named by its own name ("open voice settings")
 #: is matched BEFORE this file is ever asked - jarvis_quick.py's
 #: `_settings_open` runs first and hands it to jarvis_settings_registry.py.
 JARVIS_SETTINGS = (
-    "jarvis settings",
-    "jarvis's settings",
-    "my jarvis settings",
-    "the jarvis settings",
-    "jarvis setup",
-    "jarvis's setup",
-    "jarvis preferences",
-    "jarvis's preferences",
-    "settings for jarvis",
+    "atlas settings",
+    "atlas's settings",
+    "my atlas settings",
+    "the atlas settings",
+    "atlas setup",
+    "atlas's setup",
+    "atlas preferences",
+    "atlas's preferences",
+    "settings for atlas",
 )
 
 #: A shell target that is neither an app nor a panel: File Explorer and the
@@ -290,11 +290,11 @@ BUILT_IN = {
     "microsoft store": "ms-windows-store:",
 }
 
-#: Words whose Windows panel and Jarvis Settings section share a NAME, so the
+#: Words whose Windows panel and Atlas Settings section share a NAME, so the
 #: answer has to say which one it opened and how to ask for the other. Only
 #: ever consulted for a word that is a panel: the panel is opened, and the
 #: note names the other reading rather than hiding it. The bare word
-#: "settings" is deliberately absent: after the owner's flip it is Jarvis's
+#: "settings" is deliberately absent: after the owner's flip it is Atlas's
 #: own window and is matched before `PANELS` is consulted at all.
 _AMBIGUOUS_SECTIONS = ("security", "notifications", "storage",
                        "accounts", "display", "language", "keyboard", "mouse",
@@ -307,7 +307,7 @@ _AMBIGUOUS_SECTIONS = ("security", "notifications", "storage",
 # --------------------------------------------------------------------------
 
 _LEAD = re.compile(
-    r"^(?:please\s+)?(?:jarvis[\s,]+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
+    r"^(?:please\s+)?(?:atlas[\s,]+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
     r"(?:open|launch|start|run|fire\s+up|bring\s+up|pull\s+up)\s+(?:the\s+|my\s+|a\s+|an\s+)?(.+?)$"
 )
 
@@ -319,7 +319,7 @@ _CALLED = re.compile(r"^(?:app|application|program|tool)\s+"
 
 _TAIL = re.compile(
     r"(?:\s*,\s*)?(?:\s+(?:please|thanks|thank\s+you|for\s+me|now|"
-    r"up|jarvis|real\s+quick|quickly))+$"
+    r"up|atlas|real\s+quick|quickly))+$"
 )
 
 #: "the settings app/screen/window/page" and "the x program/app" are the
@@ -386,7 +386,7 @@ def _clean(what: str) -> str:
 def parse(text: str) -> Optional[tuple]:
     """`(name, is_jarvis)` for an "open ..." sentence, or None.
 
-    `is_jarvis` is True only when the owner said Jarvis's own Settings in so
+    `is_jarvis` is True only when the owner said Atlas's own Settings in so
     many words. `name` is the thing on its own, lower case, with the lead-in
     and the politeness taken off - NOT with a trailing "settings" removed,
     because for several of these that word is part of the name ("Windows
@@ -511,11 +511,11 @@ def _applied(what: str) -> Opened:
 #: the app's own windows, reached by the navigation door the Settings gear and
 #: "Earlier chats" already use. A real program named in the owner's words
 #: ("open Notion", "open Chrome") never reaches this table - it only holds
-#: Jarvis's own words.
+#: Atlas's own words.
 _BRAIN_PLACES = {
     "brain": "brain",
     "second brain": "brain",
-    "jarvis brain": "brain",
+    "atlas brain": "brain",
     "memory": "brain",
     "memory map": "brain",
     "memory graph": "brain",
@@ -547,7 +547,7 @@ def _settings_section_words(key: str) -> Optional[str]:
     """The section words in "settings, <section>" / "jarvis settings, <section>".
 
     The owner's own shape for a section jump (2026-10-31): "open settings,
-    sound" and "open Jarvis settings, web search". The words after the comma
+    sound" and "open Atlas settings, web search". The words after the comma
     are handed to the SAME registry lookup every other section phrase uses
     (`_section_for`), so a section that does not exist gets an honest sentence
     rather than an app called "settings, sound".
@@ -555,7 +555,7 @@ def _settings_section_words(key: str) -> Optional[str]:
     None when the sentence is not this shape at all. `""` never comes back: a
     bare "open settings" is the whole window and is matched before this.
     """
-    for lead in ("jarvis settings", "settings"):
+    for lead in ("atlas settings", "settings"):
         if not key.startswith(lead):
             continue
         rest = key[len(lead):]
@@ -571,7 +571,7 @@ def _settings_section_words(key: str) -> Optional[str]:
 
 
 def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
-    """What to open for `name`, or a `Choice` when Jarvis must not guess.
+    """What to open for `name`, or a `Choice` when Atlas must not guess.
 
     Never returns None for a name that got past `parse`: "I do not know what
     that is" is a real answer, and it is `Opened("app", name, False, name)`
@@ -587,9 +587,9 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
 
     key = " ".join(name.split())
 
-    # Jarvis's own Settings said any other way ("jarvis preferences"), and the
+    # Atlas's own Settings said any other way ("jarvis preferences"), and the
     # bare "open settings" itself - the owner's decision of 2026-10-10: in
-    # Jarvis's own app that phrase means Jarvis's own window, at the top.
+    # Atlas's own app that phrase means Atlas's own window, at the top.
     if key == "settings" or key in _JARVIS_LOWER:
         return Opened("jarvis", "", True, key, _JARVIS_NOTE)
 
@@ -600,9 +600,9 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
         return Opened("panel", "ms-settings:", True, key)
 
     # The rest of the Windows panels, by their plain names - the whole phrase
-    # first. A word that is BOTH a panel and a Jarvis section ("sound",
+    # first. A word that is BOTH a panel and an Atlas section ("sound",
     # "security") opens the panel and says, in the same answer, how to ask for
-    # the one inside Jarvis (`_other_reading`).
+    # the one inside Atlas (`_other_reading`).
     panel = PANELS.get(key)
     if panel is not None:
         note = _other_reading(key) if key in _AMBIGUOUS_SECTIONS else ""
@@ -618,7 +618,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
     if program is not None:
         return Opened("app", program, True, key)
 
-    # Jarvis's own windows and places (2026-10-31): "open the second brain",
+    # Atlas's own windows and places (2026-10-31): "open the second brain",
     # "open history", "open tutorials", "open my notes". Checked after the
     # tables above, so no Windows panel, shell target or accessory named with
     # the same word can be taken from it; checked before the app fallback, so
@@ -631,7 +631,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
 
     # "open the settings app" / "the display settings screen": take one
     # trailing kind-noun off and try all of the above again, in the same
-    # order, so the bare "open settings" keeps meaning Jarvis's window here
+    # order, so the bare "open settings" keeps meaning Atlas's window here
     # too. Repeated at most twice, because a name can carry two of these
     # nouns ("the display settings app" is the Display page, not a program
     # called "display settings") - and a word that really is a panel's whole
@@ -663,7 +663,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
             return Opened("brain", "brain", True, bare, _NOTES_NOTE)
         key = bare
 
-    # "open settings, <section>" / "open Jarvis settings, <section>" (2026-10-31):
+    # "open settings, <section>" / "open Atlas settings, <section>" (2026-10-31):
     # the owner naming a section by hand. The words after the comma go through
     # the same registry lookup as every other section phrase; a section that
     # does not exist is answered honestly instead of becoming an app called
@@ -674,12 +674,12 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
         if section is None:
             return Opened(
                 "answer", "", False,
-                f'There is no Jarvis Settings section called "{section_words}", so '
+                f'There is no Atlas Settings section called "{section_words}", so '
                 f'nothing was opened. Say "open settings" to open it at the top.')
         return Opened("jarvis", section, True, section_words)
 
     # Anything else is an app by name, resolved on the PC itself - unless the
-    # words name one of Jarvis's own Settings sections ("open web search",
+    # words name one of Atlas's own Settings sections ("open web search",
     # "open the morning briefing"), which is navigation and not a program.
     # jarvis_quick.py's own `_settings_open` has already had its turn by the
     # time this is reached; this only catches the section names it did not
@@ -703,7 +703,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
 
 
 def _section_for(words: str) -> Optional[str]:
-    """The id of the Jarvis Settings section these words name, or None.
+    """The id of the Atlas Settings section these words name, or None.
 
     Read from the one list of sections the apps already share
     (jarvis_settings_registry.SECTIONS), never from a second copy here - the
@@ -711,7 +711,7 @@ def _section_for(words: str) -> Optional[str]:
     simply has no section to name, and the words are treated as an app.
 
     A section marked `openable=False` is skipped: it is the feature's own
-    switch, not a place to open (the Jarvis Calendar row - its words are the
+    switch, not a place to open (the Atlas Calendar row - its words are the
     feature's, and docs/JARVIS-API.md section 21.13 says "open my calendar" still
     opens it), so those words go on to be an app's name, which is what they
     were before that row existed. `getattr` keeps a registry without the field
@@ -736,15 +736,15 @@ def _other_reading(key: str) -> str:
     """The sentence that names the OTHER reading of an ambiguous word.
 
     "open sound" opens WINDOWS' sound page; this says so and says how to get
-    the one inside Jarvis - which is the section jump "open Jarvis settings,
+    the one inside Atlas - which is the section jump "open Atlas settings,
     sound", not the bare "open settings" that used to be meant here before
     the owner's flip of 2026-10-10. "open security" and every other word with
     two places says the same thing about its own two. No question mark and no
     button: the request was answered, not refused - the note is so the owner
     learns the other door rather than having to guess at it.
     """
-    return (f'That is Windows\' own {key} page. Say "open Jarvis settings, {key}" '
-            f'for the one inside Jarvis.')
+    return (f'That is Windows\' own {key} page. Say "open Atlas settings, {key}" '
+            f'for the one inside Atlas.')
 
 
 def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str:
@@ -753,7 +753,7 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
     Says "on this PC" on purpose: the same answer goes to the phone, which
     cannot open a program on the PC, and its own line says so separately
     (`ON_PC`). A sentence that claimed "Opening Notion." on a phone that
-    opened nothing would be a claim Jarvis cannot support.
+    opened nothing would be a claim Atlas cannot support.
 
     D4 (the live campaign of 2026-10-25, architect ruling Q6). The promise is
     only made where it can be kept:
@@ -762,10 +762,10 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
       * `said` alone for a sentence that only ever ANSWERS (`kind ==
         "answer"`): it names a place this PC has no door to, so it promises
         nothing and no client is told to open anything;
-      * "Opening the Brain ..." for one of Jarvis's own windows (`kind ==
+      * "Opening the Brain ..." for one of Atlas's own windows (`kind ==
         "brain"`, 2026-10-31): the app that asked owns that window and opens
         it through the door it already has (`open_fix_place`), so this is the
-        same kept promise as "Opening Jarvis settings on this PC." A `note`
+        same kept promise as "Opening Atlas settings on this PC." A `note`
         (the notes words) says where inside the window to look;
       * `ON_PC` when the request did not come from this PC, for every kind
         that is opened by an app on the PC;
@@ -796,15 +796,15 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
         if not this_pc:
             return ON_PC
         # `said` carries the section's own name when a section was named
-        # ("Opening Web search in Jarvis settings on this PC."), and "" for
+        # ("Opening Web search in Atlas settings on this PC."), and "" for
         # the whole window - the same shape jarvis_quick._run_settings_open
         # already uses, so a cut-off spoken answer still says where it went.
         # The bare word "settings" is the whole window, not a section, so it
-        # is not repeated back at the owner ("Opening settings in Jarvis
+        # is not repeated back at the owner ("Opening settings in Atlas
         # settings" would say the same thing twice).
         if opened.said and opened.said != "settings" and not opened.said.startswith("jarvis"):
-            return f"Opening {opened.said} in Jarvis settings on this PC."
-        return "Opening Jarvis settings on this PC."
+            return f"Opening {opened.said} in Atlas settings on this PC."
+        return "Opening Atlas settings on this PC."
     if not this_pc or not can_open:
         # The phone, or a PC where opening programs from chat is not built.
         if not this_pc and opened.kind == "app":
@@ -820,7 +820,7 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
 
 
 def _section_name(section_id: str) -> str:
-    """What the owner calls a Jarvis Settings section, from the one list both
+    """What the owner calls an Atlas Settings section, from the one list both
     apps share (jarvis_settings_registry.SECTIONS). The raw id is only ever
     the last resort, for an install whose registry does not know it."""
     try:
@@ -833,7 +833,7 @@ def _section_name(section_id: str) -> str:
     return section_id.replace("-", " ")
 
 
-#: Jarvis's own name for a panel, so the answer reads as the screen the owner
+#: Atlas's own name for a panel, so the answer reads as the screen the owner
 #: asked for and not as its address.
 _PANEL_NAMES = {
     "ms-settings:": "Windows Settings",
@@ -885,7 +885,7 @@ def _panel_name(opened: Opened) -> str:
 #: sentence, its own shape, exactly like OpenPlace.ON_PC's for a setting that
 #: lives only on the PC.
 ON_PC = ("Opening programs and Windows panels happens on your PC, not on this "
-         "phone. Ask Jarvis on your PC.")
+         "phone. Ask Atlas on your PC.")
 
 #: Added to `ON_PC` for a program named from the phone (2026-12-08): the phone
 #: has a way of its own, so the answer says so instead of ending at "ask the PC".
@@ -897,7 +897,7 @@ def resolve(name: str, is_jarvis: bool = False) -> object:
     """What to open for `name`, refused when the program is protected.
 
     ``jarvis_protection`` (2026-10-31): a program the owner put on the
-    Protected from Jarvis list as blocked is never opened, and one they made
+    Protected from Atlas list as blocked is never opened, and one they made
     read-only may be seen but never started - so both kinds are refused here,
     in this module's own words, before any client is told what to open.
     """

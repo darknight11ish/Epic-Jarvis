@@ -15,7 +15,7 @@ import com.jarvis.client.R
 import com.jarvis.client.data.WakeResume
 
 /**
- * The ONE quiet "\"Hey Jarvis\" is off since the phone restarted - tap to turn
+ * The ONE quiet "\"Hey Atlas\" is off since the phone restarted - tap to turn
  * it back on" notification ([WakeResume], docs/JARVIS-API.md section 81.1).
  *
  * Posted by [BootReceiver] only. It starts nothing: its tap opens

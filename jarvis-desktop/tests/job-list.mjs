@@ -463,7 +463,7 @@ if (playwright) {
     ticking: true,
     status: { handlers: ["watch_github"], pending_grants: 1 },
     jobs: [
-      { id: PARKED_ID, label: "watch the jarvis repo", state: "waiting_approval",
+      { id: PARKED_ID, label: "watch the atlas repo", state: "waiting_approval",
         handler: "watch_github", caps: [], tainted: false, progress: 0, created: 1 },
     ],
     grants: [

@@ -29,7 +29,7 @@ and the one Delete:
 (`backend/jarvis_media_index.py`) is shipped by `scripts\apply-patches.ps1`
 exactly as before; its route existed as no patch because it needs none. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name media-index`) and restart Jarvis - the same
+`scripts\add-plugin.ps1 -Name media-index`) and restart Atlas - the same
 mechanism `plugins/ready/sandbox` uses.
 
 - Module the loader calls: `jarvis_media_index.install()` (takes the core's Handler)

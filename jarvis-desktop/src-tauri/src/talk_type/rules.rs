@@ -13,7 +13,7 @@ use crate::voice::HeardReply;
 pub(crate) const TAP: Duration = Duration::from_millis(350);
 
 /// The longest talk-to-type listens, held or tapped - the same two minutes
-/// as the Jarvis bar's talk button (a longer clip would pass the server's
+/// as the Atlas bar's talk button (a longer clip would pass the server's
 /// size limit). Listening stops by itself here, and what was said is typed.
 pub(crate) const MAX_LISTEN: Duration = Duration::from_secs(120);
 
@@ -55,17 +55,17 @@ pub(crate) const TITLE: &str = "Talk-to-type";
 pub(crate) const OFF: &str =
     "Talk-to-type is off. Turn it on in Settings, Voice - it shows you an approval card first.";
 pub(crate) const NOT_ON_THIS_PC: &str =
-    "Jarvis on this PC does not have talk-to-type yet. Update the backend by running \
+    "Atlas on this PC does not have talk-to-type yet. Update the backend by running \
      apply-patches.ps1, then try again.";
 pub(crate) const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing was typed. Try again in a moment.";
+    "The connection to Atlas is catching up, so nothing was typed. Try again in a moment.";
 pub(crate) const LOCKED: &str = "Jarvis is locked, so it did not listen. Open the Atlas bar \
      and unlock it with Windows Hello, then try again.";
-pub(crate) const NOT_THIS_PC: &str = "Talk-to-type works only when Jarvis runs on this PC, so \
-     your voice never leaves it. Settings, Connection points Jarvis somewhere else.";
+pub(crate) const NOT_THIS_PC: &str = "Talk-to-type works only when Atlas runs on this PC, so \
+     your voice never leaves it. Settings, Connection points Atlas somewhere else.";
 pub(crate) const MIC_WAKE: &str = "Atlas is listening for \"hey Atlas\", and both cannot use \
-     the microphone at once. Turn listening off in the Jarvis bar, then try again.";
-/// Jarvis Live has the microphone - also while it is closed for a pause, so
+     the microphone at once. Turn listening off in the Atlas bar, then try again.";
+/// Atlas Live has the microphone - also while it is closed for a pause, so
 /// a pause ending never finds talk-to-type holding it (the 2026-09-28 audit).
 pub(crate) const MIC_LIVE: &str = "Atlas Live is using the microphone. End Live first, or \
      just talk to Atlas.";
@@ -74,20 +74,20 @@ pub(crate) const MIC_TALK: &str =
 pub(crate) const NOT_YOU: &str = "That did not sound like you, so nothing was typed.";
 pub(crate) const NOTHING_HEARD: &str = "Nothing was heard, so nothing was typed.";
 pub(crate) const NO_WORDS: &str =
-    "Jarvis on this PC could not turn that into words, so nothing was typed.";
+    "Atlas on this PC could not turn that into words, so nothing was typed.";
 pub(crate) const TOO_LONG: &str =
     "That was over two minutes, so nothing was typed. Say a long piece in parts.";
-pub(crate) const MOVED: &str = "You moved to another window while Jarvis was listening, so \
+pub(crate) const MOVED: &str = "You moved to another window while Atlas was listening, so \
      nothing was typed. Try again in the window you want.";
 pub(crate) const NO_TARGET: &str = "No program was in front to type into, so nothing was typed.";
 pub(crate) const PASSWORD: &str =
-    "That box is for a password, so Jarvis did not type into it. Type passwords yourself.";
+    "That box is for a password, so Atlas did not type into it. Type passwords yourself.";
 pub(crate) const KEYS_HELD: &str =
     "Keys were still held down, so nothing was typed. Let go of every key, then try again.";
 pub(crate) const NOT_TAKEN: &str = "The program in front did not take the words. If it runs as \
-     administrator, Jarvis cannot type into it.";
+     administrator, Atlas cannot type into it.";
 pub(crate) const KEYS_REFUSED: &str =
-    "Windows would not let Jarvis press Ctrl+V, so nothing was typed.";
+    "Windows would not let Atlas press Ctrl+V, so nothing was typed.";
 #[cfg(not(windows))]
 pub(crate) const NEEDS_WINDOWS: &str = "Talk-to-type needs Windows.";
 pub(crate) const MIC_SLOW: &str = "The microphone was still starting when you let go, so \

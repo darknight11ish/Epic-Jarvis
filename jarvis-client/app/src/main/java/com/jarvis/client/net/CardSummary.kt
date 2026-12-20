@@ -12,7 +12,7 @@ import kotlinx.serialization.json.contentOrNull
  * be changeable in the settings".
  *
  * THE SETTING IS THE PC'S, NOT THIS PHONE'S. It lives in card-prefs.json in the
- * Jarvis settings folder, beside appearance.json and animal.json, and is read
+ * Atlas settings folder, beside appearance.json and animal.json, and is read
  * over `GET /api/card-prefs` (backend/jarvis_card_summary.py, `card-prefs.patch`).
  * The desktop reads the same route, so the phone and the PC cannot disagree
  * about how a card is drawn, and nothing here keeps a second copy. Cosmetic, so
@@ -47,7 +47,7 @@ object CardSummary {
     const val LESS_LABEL = "Show less"
 
     const val MISSING =
-        "Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on the PC."
 
     /** This phone's own words for the two choices, used only when the PC sends none. */
     val LABELS = mapOf(

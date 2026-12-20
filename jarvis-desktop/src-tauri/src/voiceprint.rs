@@ -54,7 +54,7 @@ fn action_route(action: &str) -> Option<&'static str> {
 /// Writes are held while the link catches up (CLAUDE.md rule 4): the same
 /// sentence every other Settings write uses, and the page greys its controls
 /// with the same words. A READ is never held.
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so nothing can be sent \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so nothing can be sent \
      until it does.";
 
 /// Why one of the three writes may not be sent now, or `None` when it may.

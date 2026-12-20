@@ -23,7 +23,7 @@
 //!
 //! ## Task Manager's Startup tab
 //!
-//! Turning Jarvis off in Task Manager does not delete the value above. It
+//! Turning Atlas off in Task Manager does not delete the value above. It
 //! leaves it where it is and records "disabled" beside it, under
 //!
 //! ```text
@@ -31,7 +31,7 @@
 //!   JarvisDesktop = 03 00 00 00 <when, 8 bytes>     (02 or 06 = enabled)
 //! ```
 //!
-//! Reading only the Run value, Settings said "on" for a Jarvis Windows would
+//! Reading only the Run value, Settings said "on" for an Atlas Windows would
 //! not start (studio integration scout, 2026-09-27; the same byte test as the
 //! MIT `auto-launch` crate's `src/windows.rs`, the idea, not its code). So
 //! [`is_enabled`] also reads that marker, and turning it on here clears a
@@ -50,7 +50,7 @@
 //!
 //! The `Alt+Space` race. Registering a global hotkey at login competes with
 //! every other Run-key program doing the same, and the Run key has no ordering
-//! guarantee. Autostart makes Jarvis *present* after a reboot; it does not
+//! guarantee. Autostart makes Atlas *present* after a reboot; it does not
 //! make it first. That is a separate problem and this file does not claim it.
 
 #[cfg(windows)]
@@ -93,7 +93,7 @@ pub fn launched_at_login() -> bool {
 ///
 /// And has it not been switched off in Task Manager's Startup tab? That
 /// leaves the Run entry in place (see the module docs), so without this check
-/// Settings said "on" for a Jarvis Windows would not start.
+/// Settings said "on" for an Atlas Windows would not start.
 #[cfg(windows)]
 pub fn is_enabled() -> bool {
     match (read_value(), command_line()) {
@@ -282,7 +282,7 @@ mod imp {
             unsafe { RegSetValueExW(key.0, name.as_ptr(), 0, REG_SZ, data.as_ptr().cast(), bytes) };
         if rc != ERROR_SUCCESS {
             return Err(format!(
-                "could not add Jarvis to the Windows startup list (error {rc})"
+                "could not add Atlas to the Windows startup list (error {rc})"
             ));
         }
         Ok(())
@@ -296,13 +296,13 @@ mod imp {
         // and then toggled it off here too.
         if rc != ERROR_SUCCESS && rc != ERROR_FILE_NOT_FOUND {
             return Err(format!(
-                "could not remove Jarvis from the Windows startup list (error {rc})"
+                "could not remove Atlas from the Windows startup list (error {rc})"
             ));
         }
         Ok(())
     }
 
-    /// Has Task Manager's Startup tab switched Jarvis off? Any failure to
+    /// Has Task Manager's Startup tab switched Atlas off? Any failure to
     /// read - the key is absent until the owner first opens that tab - is
     /// "not switched off", the state Windows itself assumes then.
     pub fn approved_disabled() -> bool {
@@ -330,7 +330,7 @@ mod imp {
     }
 
     /// Write back the "enabled" bytes Windows itself writes, so a "disabled"
-    /// left by Task Manager does not keep Jarvis off after the owner turned
+    /// left by Task Manager does not keep Atlas off after the owner turned
     /// it on here.
     pub fn clear_approved_disabled() -> Result<(), String> {
         let key = open_at(APPROVED_KEY, KEY_SET_VALUE)?;
@@ -347,7 +347,7 @@ mod imp {
         };
         if rc != ERROR_SUCCESS {
             return Err(format!(
-                "Jarvis was added to the Windows startup list, but Task Manager \
+                "Atlas was added to the Windows startup list, but Task Manager \
                  still has it switched off (error {rc}). Turn it on in Task \
                  Manager's Startup tab."
             ));

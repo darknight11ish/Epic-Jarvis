@@ -35,7 +35,7 @@ import kotlinx.serialization.json.JsonElement
  * word and the reason for each one).
  *
  * WHERE IT SITS, AND WHY THERE. It is drawn inside Settings' one
- * "Notifications from Jarvis" row, directly under that row's own paragraph -
+ * "Notifications from Atlas" row, directly under that row's own paragraph -
  * which ends "Which kinds your PC sends at all is the PC's own Notifications
  * card." This is that card, so the two sentences and the card itself sit
  * together: the row above says what Android decides on this phone, and this

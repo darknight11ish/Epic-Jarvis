@@ -50,7 +50,7 @@ patch stack - so a route's precedence is unchanged.
 
 **Failure is isolated.** A folder with no manifest, a manifest that will not
 parse, a module that is not there, a module whose `install()` raises: each is
-named in the banner and skipped. Jarvis still starts, and every other module
+named in the banner and skipped. Atlas still starts, and every other module
 still loads.
 
 **Two folders are ignored on purpose:** any starting with `.` or `_`. To

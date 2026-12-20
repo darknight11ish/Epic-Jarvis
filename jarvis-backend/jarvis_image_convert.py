@@ -3,7 +3,7 @@ picture format, on this PC, with one approval card per file written.
 
 WHAT IT IS FOR
 
-The owner's question of 2026-11-18: *"Can Jarvis convert certain formats of
+The owner's question of 2026-11-18: *"Can Atlas convert certain formats of
 files to other formats? like to pdf from an image and so forth?"* The research
 lane settled the two answers this module implements, and they are deliberately
 different tools for two different jobs:
@@ -38,9 +38,9 @@ WHAT IS MEASURED AND SAFE HERE
   * Sources are checked by SNIFFED CONTENT (Pillow opens the file and reads
     its header), not by extension. A text file called `photo.png` is refused
     in one plain sentence.
-  * Every source must be inside a folder on "Folders Jarvis may look in", the
+  * Every source must be inside a folder on "Folders Atlas may look in", the
     same `jarvis_documents.allowed_path()` rule every reader uses, and the
-    same "Protected from Jarvis" keep-out (`write=True` for the output, so a
+    same "Protected from Atlas" keep-out (`write=True` for the output, so a
     read-only folder refuses to gain a file).
   * Bounded: at most MAX_IMAGES pictures, MAX_IMAGE_BYTES per picture,
     MAX_TOTAL_BYTES for one PDF, MAX_PIXELS per picture; a 120-second clock
@@ -53,7 +53,7 @@ The conversion itself runs in a SEPARATE Python program (`sys.executable -I
 MarkItDown), never in the backend process:
 
   * it gets a scrubbed environment (`jarvis_child_env.inherited()`): no
-    token, key or Jarvis setting is passed on;
+    token, key or Atlas setting is passed on;
   * its inputs are the explicit file names, its output is one temporary file
     in the destination folder, and it returns one small JSON line;
   * `img2pdf` and `pikepdf` (and Pillow) are imported THERE, so a broken or
@@ -201,16 +201,16 @@ NOT_IN_A_FOLDER = ("\"{name}\" is not inside a folder on your list, so nothing "
 PROTECTED = ("{said}")
 FOLDER_GONE = ("The folder \"{folder}\" is not there any more, so nothing was "
                "converted.")
-CANNOT_WRITE = ("Jarvis cannot write into \"{folder}\", so nothing was converted.")
+CANNOT_WRITE = ("Atlas cannot write into \"{folder}\", so nothing was converted.")
 ALREADY_THERE = ("There is already a file at {path}, so nothing was written and "
                  "nothing was overwritten.")
 BAD_TARGET = ("\"{to}\" is not a picture format this PC can write; it can write "
               "PNG, JPEG, WebP, AVIF or TIFF, or make a PDF from pictures.")
 NO_TARGET = ("Say what to convert it to: pdf, png, jpeg, webp, avif or tiff.")
-SAME_PLACE = ("The new file would be the same file as \"{name}\", and Jarvis "
+SAME_PLACE = ("The new file would be the same file as \"{name}\", and Atlas "
               "never writes over a picture - choose another name or format.")
 TOO_MANY_NAMES = ("Give full paths for the pictures, not names - \"{name}\" is "
-                  "not a path Jarvis can find.")
+                  "not a path Atlas can find.")
 CHILD_FAILED = ("The converter could not read {what} (it may be damaged, or a "
                 "format this PC cannot open), so nothing was written.")
 CHILD_FAILED_PDF = ("The converter could not make a PDF from {what} (a picture may "
@@ -218,7 +218,7 @@ CHILD_FAILED_PDF = ("The converter could not make a PDF from {what} (a picture m
                     "nothing was written.")
 CHILD_TIMEOUT_WORDS = ("The converter took longer than {seconds} seconds and was "
                        "stopped, so nothing was written.")
-CHILD_ANSWER = ("The converter did not answer in a way Jarvis can read, so nothing "
+CHILD_ANSWER = ("The converter did not answer in a way Atlas can read, so nothing "
                 "was written.")
 CHILD_TOO_LOUD = ("The converter produced more than this reader allows, so nothing "
                   "was written.")
@@ -242,7 +242,7 @@ class Refused(ValueError):
 
 #: The whole child program. It reads one JSON job from argv[1], writes exactly
 #: one file (the temporary path it is given), and prints one JSON line. It
-#: never sees a Jarvis setting, never opens a network connection and never
+#: never sees an Atlas setting, never opens a network connection and never
 #: touches a file the job did not name.
 _CHILD = r'''
 import json, os, sys
@@ -301,7 +301,7 @@ _main()
 
 def _child_env() -> dict:
     """A scrubbed environment: the project's own child allow-list when it is
-    there, otherwise the few names Windows needs. No token, key or Jarvis
+    there, otherwise the few names Windows needs. No token, key or Atlas
     setting is passed on."""
     try:
         import jarvis_child_env
@@ -440,7 +440,7 @@ def _protection():
 
 
 def _refusal_for_write(path: str) -> str:
-    """The "Protected from Jarvis" answer for a path about to be WRITTEN."""
+    """The "Protected from Atlas" answer for a path about to be WRITTEN."""
     P = _protection()
     if P is None:
         return ""

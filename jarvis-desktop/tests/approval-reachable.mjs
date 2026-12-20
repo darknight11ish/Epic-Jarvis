@@ -1,6 +1,6 @@
 /**
  * The card opened from a notification must be READABLE and ANSWERABLE in the
- * Jarvis bar.
+ * Atlas bar.
  *
  * The owner's report, 2026-10-16: "when i click open the card from the
  * notification, it opens the jarvis bar with no additional information. it
@@ -66,7 +66,7 @@ const TALL = {
     { id: "opt_third", label: "Wait for the supplier to answer", summary: "3 steps: a, b, c.", weight: "normal" },
     { id: "opt_fourth", label: "Escalate it and ask for a refund", summary: "4 steps: a, b, c, d.", weight: "heavy" },
   ],
-  notice: { title: "Jarvis wants to reply to the support chat", weight: "heavy", deny_ok: true, approve_ok: false,
+  notice: { title: "Atlas wants to reply to the support chat", weight: "heavy", deny_ok: true, approve_ok: false,
             body: "A long body line that wraps over a couple of lines because it keeps going and going and going." },
   detail: JSON.stringify({
     text: Array.from({ length: 40 }, (_, i) => `Step ${i + 1}: read the page and act on it.`).join("\n"),

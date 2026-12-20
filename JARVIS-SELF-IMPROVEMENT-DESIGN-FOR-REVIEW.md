@@ -1,11 +1,11 @@
-# Jarvis Self-Improvement — Design Document for Review
+# Atlas Self-Improvement — Design Document for Review
 
 **Status:** DESIGN FOR REVIEW — nothing built, nothing committed
 **Author:** Lead session, 2026-10-15
 **Repository:** darknight11ish/Epic-Jarvis (main = 8f55058a)
 **Reviewer:** Gemini
-**Owner's instruction that prompted this:** "have Jarvis itself adapt to any updates from Ollama by running a
-local AI model to do the work? Eventually I would like to get Jarvis to do any work on itself using the local ai
+**Owner's instruction that prompted this:** "have Atlas itself adapt to any updates from Ollama by running a
+local AI model to do the work? Eventually I would like to get Atlas to do any work on itself using the local ai
 models."
 
 > **Transcribed into the repository on 2026-10-16** by the DeepSeek session, because the document existed only
@@ -22,7 +22,7 @@ models."
 
 ## 0. Read this first — the one-sentence shape
 
-Jarvis may read its own source, diagnose problems, and draft changes, using the local model; it may never
+Atlas may read its own source, diagnose problems, and draft changes, using the local model; it may never
 apply a change to itself without the owner's explicit yes, and every change it proposes must be reversible
 in one click and recorded in the log he already has.
 
@@ -35,7 +35,7 @@ His sentence contains three asks of very different risk. They must not be built 
 
 | # | Feature | Risk | Verdict |
 |---|---|---|---|
-| A | Adapt to Ollama updates — notice when the running Ollama is not the one Jarvis understands, and say so | Low | Build now. Mostly a detection + reporting problem |
+| A | Adapt to Ollama updates — notice when the running Ollama is not the one Atlas understands, and say so | Low | Build now. Mostly a detection + reporting problem |
 | B | Diagnose itself — read its own source and logs, explain what is broken, propose a fix | Moderate | Build now, read-only. This is where the value is |
 | C | Change itself — apply a proposed edit to its own code | High | Build last, and only with the boundary in §5. This is the one that can break the owner's machine |
 
@@ -62,7 +62,7 @@ Three facts about this repository make self-diagnosis unusually valuable here:
 
 ### 3.1 The current design, and why it is already right
 
-Jarvis is capability-driven, not version-gated (verified in source):
+Atlas is capability-driven, not version-gated (verified in source):
 
 - `jarvis_hardware.py:606` calls `/api/version` and reports it as `ollama_version` at `:1339` — for display
   only. No code branches on it.
@@ -81,7 +81,7 @@ This means most Ollama updates need nothing. A new model is asked, not assumed.
 ### 3.2 The actual gap
 
 Unrecognised capability vocabulary degrades silently. If a future Ollama renames "tools", or changes the
-shape of `/api/show`, `_model_can_use_tools()` starts returning None and Jarvis quietly stops offering tools.
+shape of `/api/show`, `_model_can_use_tools()` starts returning None and Atlas quietly stops offering tools.
 No error, no failing test, no signal to the owner.
 
 The same applies to response fields the code reads directly, which the module cites against Ollama's own
@@ -90,25 +90,25 @@ model/parsers/qwen3.go`).
 
 ### 3.3 What to build
 
-1. A static contract guard (already dispatched): pin the exact capability strings and response fields Jarvis
+1. A static contract guard (already dispatched): pin the exact capability strings and response fields Atlas
    reads, and fail loudly if the comparison changes. Static, so it needs no running Ollama — the guard is
    about the contract, not the connection.
 2. A runtime compatibility probe. On startup and on model change, ask `/api/show` and classify what
    comes back:
-   - **Understood** — every capability Jarvis relies on is present and named as expected.
-   - **Unknown capabilities present** — the list contains words Jarvis does not recognise. Not an error: log
+   - **Understood** — every capability Atlas relies on is present and named as expected.
+   - **Unknown capabilities present** — the list contains words Atlas does not recognise. Not an error: log
      them, surface them once in the HUD's diagnostics, and continue.
    - **Expected capability missing that the model plainly has** — e.g. the model file is known to be a tool-
      calling model but capabilities has no tools. This is the case worth telling the owner about, because
-     it means Jarvis is about to under-use his model.
+     it means Atlas is about to under-use his model.
 3. Report it where he already looks — the existing status/diagnostics surface, not a new window. One
    line, plain words, with the Ollama version and what was not understood.
 4. Never a version comparison. A guard that pinned a version number would be worse than none: it
-   would make Jarvis refuse a working newer Ollama.
+   would make Atlas refuse a working newer Ollama.
 
 ### 3.4 Acceptance criteria for A
 
-- The static guard fails when a capability string Jarvis compares against is changed, and passes
+- The static guard fails when a capability string Atlas compares against is changed, and passes
   unchanged.
 - A stubbed `/api/show` returning an unknown capability produces a reported condition, not a silent None.
 - A stubbed `/api/show` missing `capabilities` entirely keeps today's behaviour exactly (proceed, three-
@@ -116,7 +116,7 @@ model/parsers/qwen3.go`).
 - No new network call on the hot path; the probe is cached the way `_CTX_CACHE`/`_TOOLS_CACHE` already
   are.
 
-## 4. Feature B — Jarvis diagnoses itself (read-only)
+## 4. Feature B — Atlas diagnoses itself (read-only)
 
 This is the feature with the most value per unit of risk, and it is read-only by construction.
 
@@ -125,7 +125,7 @@ This is the feature with the most value per unit of risk, and it is read-only by
 Given a question from the owner — "why did my last backup fail?", "is the jobs queue actually running?",
 "what is broken right now?" — the local model:
 
-1. Reads the relevant subset of Jarvis's own source, logs, and state.
+1. Reads the relevant subset of Atlas's own source, logs, and state.
 2. Answers with citations: file:line and a quoted line, never a paraphrase presented as fact.
 3. Says plainly when it cannot tell, rather than guessing.
 
@@ -168,7 +168,7 @@ will hallucinate. So the design is:
 - The taint latch applies: a question touching memory, credentials or the owner's documents cannot be
   escalated to a cloud lane.
 
-## 5. Feature C — Jarvis changes itself, with the boundary
+## 5. Feature C — Atlas changes itself, with the boundary
 
 This is the part that needs the owner's decision, and the boundary is the design.
 
@@ -220,7 +220,7 @@ the thing being changed.
 
 ### 5.4 What this explicitly does NOT do
 
-- It does not let Jarvis run unattended. Every change needs the owner present. That is deliberate and is
+- It does not let Atlas run unattended. Every change needs the owner present. That is deliberate and is
   not a limitation to be engineered away later.
 - It does not create a second permission path. If it needs a new tier, that is a change to `jarvis_gate.py`
   — which the model may not make, so it requires the owner to build it.
@@ -272,7 +272,7 @@ reported green.
 | 4 | Proposal drafting, no application (§5.1–5.2 steps 1–3) | Diff shown; no test, no card; the gate/tier/test refusal checker bites |
 | 5 | Application with approval + verification + receipt (§5.2 steps 4–8) | Cannot apply unapproved; failure cannot be reported as success; one-click undo works |
 
-**Phases 1–3 are safe to build now. Phase 4 is safe and useful on its own** — a Jarvis that drafts fixes for the
+**Phases 1–3 are safe to build now. Phase 4 is safe and useful on its own** — an Atlas that drafts fixes for the
 owner to apply by hand is already valuable. Phase 5 is the one to argue about, and it should not start until
 phases 1–4 are real and the claims in §6 have survived review.
 
@@ -282,7 +282,7 @@ phases 1–4 are real and the claims in §6 have survived review.
 - No self-reported confidence. The model says where it read it, or says it does not know.
 - No new permission path. One gate, one card, one tier table.
 - No auto-approval, no bulk approval, no "trust this model" switch. Rule 4 is absolute.
-- No version pinning of Ollama — it would make Jarvis refuse a newer, working Ollama.
+- No version pinning of Ollama — it would make Atlas refuse a newer, working Ollama.
 - No phone involvement.
 
 ## 9. Open questions for the reviewer
@@ -290,7 +290,7 @@ phases 1–4 are real and the claims in §6 have survived review.
 1. **Is the boundary in §5.1 drawn in the right place?** Specifically: should the model be allowed to draft a
    change to `tools/check_*.py` (the checkers)? It is not the gate, but it is the thing that decides whether a
    change is safe.
-2. **Is phase 4 useful enough on its own?** A Jarvis that drafts and explains, for the owner to apply by hand,
+2. **Is phase 4 useful enough on its own?** An Atlas that drafts and explains, for the owner to apply by hand,
    has most of the value and none of the risk. Should phase 5 exist at all?
 3. **What is the smallest test that proves "cannot apply unapproved"?** The design says "attempt it and
    fail" — is there a cheaper, stronger proof?
@@ -302,7 +302,7 @@ phases 1–4 are real and the claims in §6 have survived review.
 
 ## 10. The one-paragraph summary for a busy reviewer
 
-Jarvis is already capability-driven rather than version-gated, so it adapts to most Ollama updates for free;
+Atlas is already capability-driven rather than version-gated, so it adapts to most Ollama updates for free;
 the gap is that unrecognised capabilities degrade silently, and the fix is a contract guard plus a visible
 compatibility report. Self-diagnosis is the high-value, low-risk feature — the local model reads its own
 source and logs, and answers with file:line citations or an explicit "I could not find it", which directly

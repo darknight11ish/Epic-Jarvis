@@ -5,7 +5,7 @@ adds the /api/history routes; docs/JARVIS-API.md section 18).
 
 WHAT IT IS FOR
 The owner decided on 2026-09-24 that chat history, including what is said to
-Jarvis by voice, is kept on the PC by default, encrypted, with a switch to
+Atlas by voice, is kept on the PC by default, encrypted, with a switch to
 turn it off. Until now the only copy of a conversation was the one an app
 held in memory, and it was gone when the app closed.
 
@@ -41,7 +41,7 @@ WHAT IS KEPT, per /api/chat request
     jarvis_agent.run_local_turn and it finished. A cloud answer is NOT kept:
     the user turn is recorded with answer_kept false.
   - `read_outside`: true when any tool ran in that turn (every tool result
-    is text Jarvis did not get from the owner). From that turn on the
+    is text Atlas did not get from the owner). From that turn on the
     conversation is `tainted`.
   - when, which app (`device`, informational only), which model (`lane`),
     and the turn's number in the conversation.
@@ -78,7 +78,7 @@ is written in plain text, and status() says why in plain words
 
 What is NOT encrypted, said plainly: the plain columns - conversation id,
 turn number, times, role, provenance, device, model name, read_outside,
-answer_kept. They say when and how often you talked to Jarvis, not what
+answer_kept. They say when and how often you talked to Atlas, not what
 about. The settings file (on/off and how long to keep) is plain too; it
 holds no chat text.
 
@@ -95,7 +95,7 @@ or a Forget-a-time-frame whose ten-minute Undo expired (data-integrity audit
 F2, 2026-10-28 - the sweep and the expired Undo used to skip that scrub).
 
 WHAT KIND OF CONVERSATION (the chat audit, 2026-09-28; JARVIS-API section
-18.2): each conversation has a plain `kind` - chat, live (Jarvis Live),
+18.2): each conversation has a plain `kind` - chat, live (Atlas Live),
 support (a customer-support record), chatbot (a conversation with another
 AI) or compare (a comparison) - and a `project`, empty until Projects step 4.
 A history kept before them is given both in place on first use (_migrate).
@@ -184,14 +184,14 @@ KEY_TARGET = "Jarvis Backend/chat history key"
 #: owner's own words to everything that cares.
 PROVENANCES = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption")
 #: The authors of a customer-support chat's rows (record_support, role
-#: "support"): the company's side (outside text), Jarvis writing in the
+#: "support"): the company's side (outside text), Atlas writing in the
 #: owner's name, the owner's own words (typed in the window or in an app),
-#: and Jarvis's notes (the details card, offer cards, the reference).
+#: and Atlas's notes (the details card, offer cards, the reference).
 SUPPORT_PROVENANCES = ("support_company", "support_jarvis", "support_owner", "support_note")
 SUPPORT_MAX_ROWS = 600
 #: The authors of a kept chatbot conversation or comparison's rows
 #: (record_chatbot, role "chatbot" - never "user", so the learner never reads
-#: a word of it): what Jarvis sent the chatbot, the chatbot's reply (outside
+#: a word of it): what Atlas sent the chatbot, the chatbot's reply (outside
 #: text), a note (the goal, how it ended), and the summary this PC wrote from
 #: the replies (outside text too).
 CHATBOT_PROVENANCES = ("chatbot_jarvis", "chatbot_reply", "chatbot_note", "chatbot_summary")
@@ -201,16 +201,16 @@ CHATBOT_MAX_ROWS = 600
 #: chat audit"). One column, `conversations.kind`:
 #:   chat     an ordinary chat, typed or spoken (every row kept before this
 #:            column existed, except support records, is one)
-#:   live     a Jarvis Live session (its first message came with `live: true`)
+#:   live     an Atlas Live session (its first message came with `live: true`)
 #:   support  a customer-support chat's record (record_support)
-#:   chatbot  a conversation Jarvis had with another AI chatbot for the owner
+#:   chatbot  a conversation Atlas had with another AI chatbot for the owner
 #:   compare  "Ask several and compare": every chatbot's conversation, and the
 #:            summary
 #: Chats brought in from ChatGPT, Claude, Gemini or DeepSeek (JARVIS-API
 #: section 85) are NOT added to History, so there is no "imported" kind.
 KINDS = ("chat", "live", "support", "chatbot", "compare")
 #: The kinds "Continue this chat" may carry on. Support, chatbot and compare
-#: records are read-only: the other side of those was not Jarvis answering
+#: records are read-only: the other side of those was not Atlas answering
 #: the owner, and re-sending them would hand outside text to the model as if
 #: it were the owner's conversation.
 CONTINUABLE = ("chat", "live")
@@ -279,13 +279,13 @@ TITLE_CHARS = 80
 #: temporary chat: a jarvis_chat_log.py without it would keep one.
 TEMPORARY_CHAT = True
 TEMPORARY_WHY = "a temporary chat is never kept"
-#: Jarvis Live's side talk (the owner's answer of 2026-09-28): a remark the
+#: Atlas Live's side talk (the owner's answer of 2026-09-28): a remark the
 #: model called "not for me" (jarvis_agent's `side_talk`) is not kept in chat
 #: history at all - neither the owner's words nor the marker. It goes in the
 #: live-turn registry (a hash, in memory) as "temporary", like a temporary
 #: chat's turn, so if an app ever re-sent it, automatic learning would make
 #: it a card, never a saved fact. jarvis_live.was_side_talk skips it anyway.
-SIDE_TALK_WHY = "a side remark in Jarvis Live is never kept"
+SIDE_TALK_WHY = "a side remark in Atlas Live is never kept"
 LIST_DEFAULT, LIST_MAX = 30, 100
 _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")   # used with fullmatch: no trailing newline
 _SWEEP_EVERY = 86400
@@ -299,7 +299,7 @@ _CHECK_AAD = b"check"
 CARD_TEXT = "\n".join([
     "Turn chat history back on?",
     "",
-    "Jarvis will keep your chats, including voice, on this PC, encrypted. "
+    "Atlas will keep your chats, including voice, on this PC, encrypted. "
     "Nothing leaves this PC.",
     "",
     "If you say no: chat history stays off.",
@@ -710,9 +710,9 @@ CONTINUE_WHY = {
     "support": "A customer-support record can't be continued: it is the company's words "
                "and what was sent in your name, kept as your record.",
     "chatbot": "A chat with another AI can't be continued here: its replies are outside "
-               "text, not a conversation with Jarvis.",
+               "text, not a conversation with Atlas.",
     "compare": "A comparison can't be continued here: its replies are outside text, not a "
-               "conversation with Jarvis.",
+               "conversation with Atlas.",
 }
 
 
@@ -736,7 +736,7 @@ CRISIS_CONTINUE_WHY = ("This chat is kept as your own record. It is not carried 
 #: What the fork's title starts with (shared word, both apps).
 FORK_PREFIX = "Fork of "
 #: Said in place of the button under a chat of a kind that is not the owner's
-#: own conversation with Jarvis (a support record, a chat with another AI, a
+#: own conversation with Atlas (a support record, a chat with another AI, a
 #: comparison), and in the not_forkable answer.
 FORK_WHY_KIND = ("A customer-support record, a chat with another AI and a comparison can't "
                  "be forked: they hold another side's words, kept as your record.")
@@ -756,7 +756,7 @@ FORK_MESSAGES = {
 # "New section here" (owner, 2026-09-30; docs/OVERNIGHT-TAGS-DESIGN.md
 # section 5, JARVIS-API section 106): a divider the owner puts above one of
 # their messages in a long chat. VIEW-ONLY (owner, 2026-09-30: "only a
-# divider"): Jarvis still reads the whole chat the same way, nothing here
+# divider"): Atlas still reads the whole chat the same way, nothing here
 # reaches a model, the learner, memory or a search index. The marker is a turn
 # number kept in the `marks` table, sealed with the turns' own key
 # (AAD = id|"marks"), so a copy of the file shows how many chats have markers
@@ -1526,7 +1526,7 @@ class ChatLog:
                     raise KeyUnavailable(
                         "the key in Credential Manager does not open the chat history "
                         "kept on this PC (it was replaced or deleted), so nothing new is "
-                        "kept. To start again with an empty history, stop Jarvis and "
+                        "kept. To start again with an empty history, stop Atlas and "
                         f"delete {self.db_path}")
         self._aead = aead
         return aead
@@ -1655,7 +1655,7 @@ class ChatLog:
         as "voice"; otherwise as "voice_unverified". Only a hash is kept.
 
         `source` is how the clip started: "push_to_talk" (the talk button)
-        or "wake_word" ("hey Jarvis") or, since 2026-09-28, "live" (Jarvis
+        or "wake_word" ("hey Atlas") or, since 2026-09-28, "live" (Atlas
         Live, jarvis_live.py), kept with the voice check's facts so
         automatic learning can honour the owner's "hands-free" voice setting
         (jarvis_auto_learn.check_voice). "" when the speech route did not
@@ -2140,7 +2140,7 @@ class ChatLog:
                 for text, prov, vc in rows]
         if not rows:
             return {"recorded": False, "why": "no words in the user message"}
-        # Jarvis Live marks each spoken message it sends (`live: true`, the
+        # Atlas Live marks each spoken message it sends (`live: true`, the
         # apps' JARVIS-API section 63): a conversation that starts with one
         # is a Live session in History.
         kind = "live" if any(isinstance(m, dict) and m.get("live") is True for m in live) \
@@ -2262,7 +2262,7 @@ class ChatLog:
         only), each with its author as `provenance` (SUPPORT_PROVENANCES),
         read_outside true (the company's words are outside text, so the
         whole record is tainted) and answer_kept false. It never touches the
-        live-turn registry: nothing here was said to Jarvis by the owner.
+        live-turn registry: nothing here was said to Atlas by the owner.
         Encrypted like every other turn; a pasted password or code in any
         row is masked first (_mask_for_storage). Writing the same chat
         again replaces it (a Resume after a pause ends in one record)."""
@@ -2272,7 +2272,7 @@ class ChatLog:
 
     # -- a chatbot conversation or comparison (jarvis_chatbot*.py) ----------
     def record_chatbot(self, cid, title, rows, *, kind: str = "chatbot") -> dict:
-        """Keep a finished conversation Jarvis had with another AI chatbot
+        """Keep a finished conversation Atlas had with another AI chatbot
         (kind "chatbot") or a whole comparison (kind "compare") as ONE
         conversation of its own - the owner's decision of 2026-09-28 ("Chats
         with other AIs and comparisons are kept in History, encrypted, marked
@@ -3208,7 +3208,7 @@ class ChatLog:
         chat `cid` into a NEW conversation, "Fork of <title>".
 
         * A fork point is a message: `upto` may be any kept turn (the apps
-          offer it on the owner's messages and on Jarvis's answers). Stopping
+          offer it on the owner's messages and on Atlas's answers). Stopping
           at a user message copies that message without its answer; its
           `answer_kept` mark is then cleared, because no answer is kept here.
         * Each turn is opened with its old seal and sealed again under the new

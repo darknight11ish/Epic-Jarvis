@@ -10,7 +10,7 @@ screen of its own: it only answers a question in chat.
 
 THE OWNER'S DECISION: feasibility idea I131, "Now" - "Instant, honest, no
 model. Fixed text; no romance." (docs/FEASIBILITY-AUDIT-2026-09-26.md).
-Sits beside round 2's "About Jarvis" answers (jarvis_sayable.py,
+Sits beside round 2's "About Atlas" answers (jarvis_sayable.py,
 jarvis_reach.py: "what can you do?" / "what can you reach?" answered from
 the PC's own settings, not guessed by the model) - the model never
 improvises its own nature, what it can reach, or what it was told.
@@ -23,12 +23,12 @@ questions - "what are you really?" and emotionally vulnerable turns
 It also cannot be talked into calling itself J.A.R.V.I.S., saying "sir",
 or claiming feelings it does not have, however the question is phrased -
 the character block (jarvis_agent.LANE_SYSTEM) asks the model for the same
-thing, but this is the one place Jarvis does not have to trust it to hold.
+thing, but this is the one place Atlas does not have to trust it to hold.
 
 NO ROMANCE
 The owner's own condition. ANSWER below declines feelings, a body, a past,
 romance and companionship in one plain paragraph, the same shape LANE_SYSTEM
-uses ("What Jarvis never does": claims feelings, plays romance, calls
+uses ("What Atlas never does": claims feelings, plays romance, calls
 itself J.A.R.V.I.S. or says "sir") - so the chat answer and the model's own
 rules never disagree about this.
 
@@ -43,7 +43,7 @@ from __future__ import annotations
 #: The one fixed answer - deliberately one paragraph, not a menu: it is a
 #: short honest statement, not a settings screen. It never names a specific
 #: model (that changes with hardware and presets, jarvis_hardware.py) and
-#: never claims what Jarvis can reach (jarvis_reach.py already answers
+#: never claims what Atlas can reach (jarvis_reach.py already answers
 #: that, live, from the PC's own settings - repeating it here would be a
 #: second copy that could drift from the first).
 ANSWER = (

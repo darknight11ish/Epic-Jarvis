@@ -18,7 +18,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Jarvis's own calendar - events kept on the PC, read by both apps and by the
+ * Atlas's own calendar - events kept on the PC, read by both apps and by the
  * Android home-screen widget (the design brief of 2026-10-29,
  * `.dsh-scratch/JARVIS-CALENDAR-DESIGN-2026-10-29/REPORT.md`;
  * backend `jarvis_local_calendar.py`; docs/JARVIS-API.md section 163).
@@ -27,7 +27,7 @@ import java.util.Locale
  * `CalendarContract` provider, so the app asks for no calendar permission at
  * all: the events live in one SQLite file on the PC, beside `schedule.db`, and
  * this file only ever speaks to `/api/calendar`. That is the whole design - a
- * calendar Jarvis owns, not a window onto a Google account (the research in
+ * calendar Atlas owns, not a window onto a Google account (the research in
  * Part 4 of the brief says every serious Android calendar is a
  * `CalendarContract` client and that is exactly what to avoid).
  *
@@ -68,7 +68,7 @@ object Calendar {
     const val EVENT = "calendar"
 
     /** The section's own name, on both apps and in the widget's picker entry. */
-    const val TITLE = "Jarvis Calendar"
+    const val TITLE = "Atlas Calendar"
 
     /**
      * What the calendar is, under its heading. Says "on your PC" rather than
@@ -81,7 +81,7 @@ object Calendar {
             "widget shows today."
 
     /** The PC's own switch is off: the screen still opens and says so. */
-    const val OFF = "The Jarvis calendar is off."
+    const val OFF = "The Atlas calendar is off."
     const val OFF_DETAIL = "Nothing is deleted. Turning it back on shows everything again."
     const val TURN_ON = "Turn it on"
 
@@ -101,12 +101,12 @@ object Calendar {
      * chat history" on, the widget draws these instead of a title - the board
      * widget's own rule, in the same words: it is ONE sentence split into a
      * headline and a sub-line, exactly as the board widget splits its own
-     * ("Hidden - open Jarvis to see it"). The two halves must not repeat each
+     * ("Hidden - open Atlas to see it"). The two halves must not repeat each
      * other, so the headline is the single word and the sub-line carries the
      * instruction.
      */
     const val HIDDEN = "Hidden"
-    const val HIDDEN_SUB = "open Jarvis to see it"
+    const val HIDDEN_SUB = "open Atlas to see it"
 
     /**
      * What a title reads while App lock or "Hide memory lists and chat history"
@@ -136,7 +136,7 @@ object Calendar {
     const val STALE_SUB = "Tap to open Atlas and reconnect"
 
     /** The widget while the feature is off (design decision D5). */
-    const val OFF_WIDGET = "Jarvis Calendar is off"
+    const val OFF_WIDGET = "Atlas Calendar is off"
     const val OFF_WIDGET_SUB = "tap to turn it on"
 
     /** The buttons on the screen. */
@@ -837,9 +837,9 @@ object Calendar {
     private fun defaultSaid(b: JsonObject?): String = when {
         b?.get("event") is JsonObject -> "Saved."
         b != null && (b.flag("on") != null) -> if (b.flag("on") == true) {
-            "The Jarvis calendar is on."
+            "The Atlas calendar is on."
         } else {
-            "The Jarvis calendar is off. Nothing was deleted."
+            "The Atlas calendar is off. Nothing was deleted."
         }
         else -> "Done."
     }

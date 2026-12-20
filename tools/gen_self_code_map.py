@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build `backend/jarvis-self-code.json`: a map of Jarvis's own code.
+"""Build `backend/jarvis-self-code.json`: a map of Atlas's own code.
 
     py -3 tools/gen_self_code_map.py
     py -3 tools/gen_self_code_map.py --check       # main's snapshot, not a PR
@@ -11,7 +11,7 @@ answered "I don't have a public GitHub repository of my own" - it had no idea
 that the code it runs IS this repository. `jarvis_repomap.py` can map a folder
 the owner names; `jarvis_self_portrait.py` knows its version and its tools;
 `jarvis_feature_catalogue.py` knows what features DO. None of them knows which
-module implements which part of Jarvis. This generator writes that down, so a
+module implements which part of Atlas. This generator writes that down, so a
 shipped reader (`backend/jarvis_self_code.py`) can answer from it with no model
 and no code execution.
 
@@ -113,7 +113,7 @@ TWIN_REL = "jarvis-backend/jarvis-self-code.json"
 #: history the squash actually lands on.
 MAIN_REF = "origin/main"
 
-#: The public repository the map says Jarvis's code lives in. This is the one
+#: The public repository the map says Atlas's code lives in. This is the one
 #: fact the live backend got wrong before the map existed.
 OWNER_REPO = "darknight11ish/Epic-Jarvis"
 
@@ -192,7 +192,7 @@ SUBSYSTEMS = (
         "title": "Memory: facts, recall and the learning that feeds them",
         "group": "runtime",
         "areas": ("backend",),
-        "purpose": "What Jarvis remembers about the owner, where each fact came from, "
+        "purpose": "What Atlas remembers about the owner, where each fact came from, "
                    "how it is recalled and how it is forgotten - learned from the "
                    "owner's own words, never from pages or tool output.",
         "modules": (
@@ -325,7 +325,7 @@ SUBSYSTEMS = (
     },
     {
         "id": "tools",
-        "title": "The tools Jarvis can run on the PC",
+        "title": "The tools Atlas can run on the PC",
         "group": "runtime",
         "areas": ("backend",),
         "purpose": "The hands: opening programs, clicking and typing in other "
@@ -382,7 +382,7 @@ SUBSYSTEMS = (
         "purpose": "Finding and reading the owner's files and documents, reading one "
                    "code file inside a folder he listed, bringing one "
                    "in from the phone, sending one out, and keeping a backup of what "
-                   "Jarvis changes.",
+                   "Atlas changes.",
         "modules": (
             "jarvis_documents", "jarvis_project_read", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
@@ -401,7 +401,7 @@ SUBSYSTEMS = (
         "title": "Calendar, accounts and the GitHub connection",
         "group": "runtime",
         "areas": ("backend",),
-        "purpose": "The calendar Jarvis owns and the real one it may read, plus the "
+        "purpose": "The calendar Atlas owns and the real one it may read, plus the "
                    "accounts it can connect to and the one GitHub integration with its "
                    "four small actions.",
         "modules": (
@@ -545,7 +545,7 @@ SUBSYSTEMS = (
         "title": "Self-knowledge and awareness",
         "group": "runtime",
         "areas": ("backend",),
-        "purpose": "What Jarvis can say about itself from a measured value rather than "
+        "purpose": "What Atlas can say about itself from a measured value rather than "
                    "a guess: its version, stores, tools, hardware, and the map of its "
                    "own code this file's neighbour reads.",
         "modules": (
@@ -571,7 +571,7 @@ SUBSYSTEMS = (
         "title": "The feature catalogue and the guide",
         "group": "runtime",
         "areas": ("backend", "docs"),
-        "purpose": "The one list of what Jarvis can do, what each feature asks before "
+        "purpose": "The one list of what Atlas can do, what each feature asks before "
                    "it acts, where its switch is, and the tutorial that teaches it.",
         "modules": ("jarvis_feature_catalogue", "jarvis_feature_guide",
                     "jarvis_tutorials"),
@@ -913,7 +913,7 @@ TOP_LEVEL = {
     "tools": "the generators and checkers that keep the records true",
     "scripts": "the installer, the patch applier and the Windows checks",
     "contract": "the cross-app fixtures both clients are compared against",
-    "docker": "the one container Jarvis may run (a private search engine)",
+    "docker": "the one container Atlas may run (a private search engine)",
     "server": "the old Android app's WebSocket server, kept for reference",
     "videos": "every numbered launch video, kept rather than replaced",
     "obsidian-plugin": "the Obsidian plug-in for the note vault",
@@ -1269,7 +1269,7 @@ def build_map(root: Path, files: list, *, ref: str, built_at: str,
         "built_at": built_at,
         "version": version,
         "generated_by": "tools/gen_self_code_map.py",
-        "about": ("A map of Jarvis's own code as it stood at this commit: the major "
+        "about": ("A map of Atlas's own code as it stood at this commit: the major "
                   "parts, the files each part owns, the module to start reading for "
                   "each, and the suites and documents that go with it. It names code; "
                   "it does not hold code and it runs nothing."),

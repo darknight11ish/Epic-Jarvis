@@ -632,7 +632,7 @@ class Decks:
                             "deck_unavailable",
                             "The key in Credential Manager does not open the study decks kept "
                             "on this PC (it was replaced or deleted), so nothing new is kept. "
-                            f"To start again with no decks, stop Jarvis and delete {self.path}")
+                            f"To start again with no decks, stop Atlas and delete {self.path}")
             self._aead = aead
             return aead
 

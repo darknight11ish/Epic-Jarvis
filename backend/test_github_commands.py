@@ -342,8 +342,8 @@ def t_the_gate_reads_the_raw_message():
           _shape(Q.match(question)) == "merge", Q.match(question))
     check("the COMMAND is the model's turn",
           Q.match("merge a pull request") is None, Q.match("merge a pull request"))
-    for sentence in ("please merge a pull request", "jarvis, merge a pull request",
-                     "hey jarvis merge a pull request"):
+    for sentence in ("please merge a pull request", "atlas, merge a pull request",
+                     "hey atlas merge a pull request"):
         check(f"an addressed/polite command is still a command: {sentence!r}",
               Q.match(sentence) is None, Q.match(sentence))
 

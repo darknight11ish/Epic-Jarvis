@@ -8,8 +8,8 @@ phone"): when a chatbot website or a customer-support chat pauses at a
 captcha, a sign-in page or an "unusual activity" page, the phone gets an
 alert and offers "Solve it here" - a live picture of THAT ONE browser window
 only, sent PC to phone over Tailscale/Meshnet, never saved, and the owner's
-taps and typing passed to that window only while Jarvis is paused there.
-Solving it on the PC still works. Jarvis itself never solves a captcha.
+taps and typing passed to that window only while Atlas is paused there.
+Solving it on the PC still works. Atlas itself never solves a captcha.
 
 IN PLAIN WORDS, WHAT HAPPENS
   * A conversation (jarvis_chatbot.py) or a support chat (jarvis_support.py)
@@ -29,7 +29,7 @@ IN PLAIN WORDS, WHAT HAPPENS
     on disk, not in memory after the answer. At most FRAMES_PER_S a second.
   * input() passes ONE tap, a few typed characters, one key from a short
     list or one scroll to that page - the owner's own input, nothing else.
-    Jarvis adds nothing, clicks nothing by itself and reads nothing it types.
+    Atlas adds nothing, clicks nothing by itself and reads nothing it types.
   * EVERY picture and every input first checks, again, that the session is
     STILL paused at that same page's code with the same window, and that the
     window still shows one of the fixed hosts. When any of that stops being
@@ -43,7 +43,7 @@ HOW LONG "NOBODY LOOKING" IS, AND THE CEILING, ARE THE OWNER'S SETTING
   for both options with 1 as the default"). Until then both numbers were
   constants chosen by hand - 45 s and 15 minutes - and neither was measured.
     * "Stop early" (the DEFAULT, and the stricter one): about a minute of no
-      interaction ends the hand-off AND the PC says plainly that Jarvis is
+      interaction ends the hand-off AND the PC says plainly that Atlas is
       stuck on a puzzle in that window, naming it, leaving the window for the
       owner to solve there. The window on the PC is the fallback this feature
       already promises, so the owner is never left without a way through.
@@ -106,7 +106,7 @@ JPEG_QUALITY = 60
 #: read from it at every check, so changing the setting takes effect on the
 #: next hand-off - and on one already running - with no restart:
 #:   * "Stop early" (the DEFAULT): about a minute of no interaction, then it
-#:     ends and the PC says which window Jarvis is stuck on (`STUCK`).
+#:     ends and the PC says which window Atlas is stuck on (`STUCK`).
 #:   * "Keep offering it": the full 15-minute ceiling, so the owner can pick
 #:     their phone up late (one approval card plus Windows Hello to choose).
 #: These two are the fallbacks for a PC whose backend is older than this
@@ -146,14 +146,14 @@ ENDED = {
     "replaced": "A new hand-off started.",
 }
 
-#: The PC's own line once the hand-off has ended the "Stop early" way: Jarvis
+#: The PC's own line once the hand-off has ended the "Stop early" way: Atlas
 #: is stuck on a puzzle in THAT window, named, and the owner solves it there.
 #: Shown by both apps in place of the offer - this is what keeps "Stop early"
 #: safe rather than merely shorter: the owner is told exactly where to go.
 #: `{site}` is the site's name and `{reason}` one of the reason phrases.
 STUCK = {
     "title": "{site} is waiting on this PC",
-    "text": ("Jarvis is stuck on {reason} in that window, so the hand-off to your phone has "
+    "text": ("Atlas is stuck on {reason} in that window, so the hand-off to your phone has "
              "ended. Solve it in the browser window on this PC, then press Resume. Your phone "
              "can start it again (Solve it here) if you need it."),
 }
@@ -163,8 +163,8 @@ STUCK = {
 WORDS = {
     "title": "Solve it here",
     "alert_title": "{site} needs you",
-    "alert_locked": "A website Jarvis is using needs you",
-    "alert_text": "Jarvis paused: {reason}. Solve it here, or in the window on the PC.",
+    "alert_locked": "A website Atlas is using needs you",
+    "alert_text": "Atlas paused: {reason}. Solve it here, or in the window on the PC.",
     "reason_captcha": "a captcha (a \"prove you are a person\" check)",
     "reason_login": "a sign-in page",
     "reason_unusual": "an \"unusual activity\" page",
@@ -172,7 +172,7 @@ WORDS = {
     "pc_button": "Solve it on the PC instead",
     "detail": ("A live picture of that one browser window on your PC, sent only to this "
                "phone and never saved. Your taps and typing go to that window only, and "
-               "only while Jarvis is paused there. Jarvis never solves it for you."),
+               "only while Atlas is paused there. Atlas never solves it for you."),
     "may_refuse": ("Some captchas refuse taps passed on from a phone this way. If it keeps "
                    "saying no, solve it on the PC instead."),
     "then_resume": "When it is done, press Resume. Resume asks with a card, as always.",
@@ -184,10 +184,10 @@ WORDS = {
     "end": "End",
     "held_stale": ("The link to your PC is catching up, so your taps and typing are held "
                    "until it is back."),
-    "locked": "Unlock Jarvis to see the page.",
+    "locked": "Unlock Atlas to see the page.",
     "waiting": "Getting the picture...",
     "pc_title": "{site} needs you on this PC",
-    "pc_text": ("Jarvis paused: {reason}. Deal with it in the browser window, then press "
+    "pc_text": ("Atlas paused: {reason}. Deal with it in the browser window, then press "
                 "Resume. Your phone can do it too (Solve it here)."),
     "new_window": ("If the site opens a new window or tab, finish there on the PC - only the "
                    "first window is passed on."),
@@ -343,7 +343,7 @@ def patient() -> bool:
 
 
 def stuck_line(site: str, reason: str) -> dict:
-    """The PC's own line for an offer that ended the "Stop early" way: Jarvis
+    """The PC's own line for an offer that ended the "Stop early" way: Atlas
     is stuck on a puzzle in THAT window, named, and the owner solves it there.
     Both apps show it word for word (tools/gen_handoff_cases.py carries it)."""
     return {"title": STUCK["title"].format(site=site),
@@ -394,7 +394,7 @@ def _last_id() -> str:
 
 
 def _stuck_now(row=None) -> Optional[dict]:
-    """The PC's own line for the window Jarvis is stuck on, or None.
+    """The PC's own line for the window Atlas is stuck on, or None.
 
     Shown only when the last hand-off ended because nobody was looking
     (`idle`) - that is the "Stop early" moment the design promises: the offer
@@ -725,7 +725,7 @@ def send_input(hid, body) -> tuple:
 
 
 def end(hid, why: str = "owner") -> tuple:
-    """End the hand-off. Never held, never a card: it only makes Jarvis do
+    """End the hand-off. Never held, never a card: it only makes Atlas do
     less. Ending one that already ended is fine."""
     hid = str(hid or "")
     with _LOCK:

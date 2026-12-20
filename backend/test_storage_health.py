@@ -7,7 +7,7 @@ selfscan it's ... take inventory of storage and to see if it can clear any
 temporary files up safely."
 
 What this proves, on made-up folders in a temporary directory (never the real
-Jarvis folder and never ~/.openjarvis):
+Atlas folder and never ~/.openjarvis):
 
   1. `scan()` reports per-disk space and per-folder file counts/bytes, and it
      finds the candidate categories with exact counts, bytes and oldest/newest
@@ -133,7 +133,7 @@ def build_world(tmp: Path) -> dict:
     write(userdata / "memory.db", USER_MEMORY)
     write(userdata / "history.db", USER_HISTORY)
 
-    # %TEMP%: two entries Jarvis made (one folder, one file) and one it did not.
+    # %TEMP%: two entries Atlas made (one folder, one file) and one it did not.
     write(temp / "jarvis-run-123" / "scratch.txt", TEMP_DIR_FILE)
     write(temp / "jarvis-run-123" / "nested" / "more.txt", TEMP_DIR_NESTED)
     write(temp / "f6-scratch.tmp", TEMP_FILE)
@@ -273,7 +273,7 @@ def t_scan_reports_folders_and_disks():
               by_id[H.LIVE]["top_subfolders"])
         check("scan's summary is the one-liner a status line reads",
               inv.get("summary") == H.summary_line(inv)
-              and "Jarvis is using" in inv["summary"], inv.get("summary"))
+              and "Atlas is using" in inv["summary"], inv.get("summary"))
 
 
 def t_build_cache_search_has_a_total_time_limit():
@@ -317,7 +317,7 @@ def t_scan_finds_the_candidate_categories():
           snaps["bytes"] == len(DEPLOY_FILE) + len(BEFORE_FILE) + len(OLD_FILE)
           + len(STATE_BEFORE), snaps["bytes"])
     temps = cands["temp_files"]
-    check("%TEMP%: only Jarvis's own prefixed entries (the folder and the file)",
+    check("%TEMP%: only Atlas's own prefixed entries (the folder and the file)",
           temps["count"] == 2
           and {os.path.basename(i["path"]) for i in temps["items"]}
           == {"jarvis-run-123", "f6-scratch.tmp"},
@@ -395,7 +395,7 @@ def t_dry_run_is_exactly_the_allowlist():
     with tempfile.TemporaryDirectory() as raw:
         world = build_world(Path(raw))
         young = H.plan_cleanup(["temp_files"], world["roots"], now=time.time())
-    check("Jarvis's own %TEMP% leftovers are age-gated on BOTH times (7 days)",
+    check("Atlas's own %TEMP% leftovers are age-gated on BOTH times (7 days)",
           young["ok"] and young["count"] == 0
           and any("younger than 7 days" in str(r.get("why") or "")
                   for r in young.get("refused") or ()), young.get("refused"))

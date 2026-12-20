@@ -164,7 +164,7 @@ internal fun PhoneNotificationsSwitch(canAct: Boolean, refresh: Int) {
  * Explained BEFORE the button that opens Android's "Notification access"
  * screen is ever shown, always - `Settings.ACTION_NOTIFICATION_LISTENER_
  * SETTINGS` is unusually broad (once granted, this app COULD read every
- * notification on the phone; the allow list below, and Jarvis's own switch
+ * notification on the phone; the allow list below, and Atlas's own switch
  * above, are what actually narrows that down to nothing until the owner
  * chooses otherwise).
  */

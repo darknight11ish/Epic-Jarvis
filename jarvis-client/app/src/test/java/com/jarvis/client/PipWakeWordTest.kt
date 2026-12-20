@@ -12,7 +12,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "Hey Jarvis" said at the picture-in-picture window (the owner's ask,
+ * "Hey Atlas" said at the picture-in-picture window (the owner's ask,
  * 2026-11-01 ~21:47 PT): *"whenever jarvis is in picture-in-picture mode ...
  * I would like to be able to say hey jarvis to be able to say something to
  * jarvis and have jarvis process what I said. if it's not in live mode don't
@@ -22,12 +22,12 @@ import java.io.File
  * worktree, 2026-11-02; line numbers are from `9a971f3e6`):
  *
  *  - the listener keeps running while the window is up. Its two pause
- *    conditions are the talk button owning the microphone and Jarvis Live
+ *    conditions are the talk button owning the microphone and Atlas Live
  *    running on this phone (`service/WakeWordService.kt`, the
  *    `voice.phase.value == CAPTURING || JarvisRuntime.liveOnHere()` line and the
  *    `while (running && voice.phase.value == OFF && !liveOnHere())` loop). A
  *    picture-in-picture window is neither, and the service never mentions PiP.
- *  - one heard "hey Jarvis" is one clip, posted to
+ *  - one heard "hey Atlas" is one clip, posted to
  *    `/api/voice/utterance?source=wake_word` (`VoiceSession.deliverWakeClip`,
  *    then `deliver`'s single `api.utterance(...)` call) - the SAME route and
  *    path as outside the window. Nothing there starts Live, and nothing starts

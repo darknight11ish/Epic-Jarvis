@@ -19,7 +19,7 @@ import kotlinx.serialization.json.contentOrNull
  * it ON on the PC (an approval card, the same shape as [MemoryCounts]'s
  * learning switch) so that side's `.setLocalOnly(...)` calls stop refusing
  * Android's own, already-built-in notification bridging. There is no
- * Jarvis watch app and none is needed - Android does the copying to
+ * Atlas watch app and none is needed - Android does the copying to
  * whatever companion device is paired.
  *
  * - `GET /api/notifications/watch` - `{"enabled", "waiting", "last", "why"}`.
@@ -29,7 +29,7 @@ import kotlinx.serialization.json.contentOrNull
  *
  * A route this old does not have (a PC without `watch-notifications.patch`)
  * answers 404, which [JarvisRuntime] reads as "not on this PC's version of
- * Jarvis yet" - the same way every other switch here degrades.
+ * Atlas yet" - the same way every other switch here degrades.
  *
  * THE PHONE STORES THE LAST KNOWN ANSWER ONLY, IN [ClientSettings], so a
  * notification can be built without a network round trip; it is a CACHE of

@@ -120,7 +120,7 @@ fn main() {
             // ("move the calendar card left"): a report of what the page did,
             // no setting and no card (hud_proxy.rs).
             "hud_ui_command_answer",
-            // The HUD's "Not now" on the "Personalize Jarvis" banner (Wave B,
+            // The HUD's "Not now" on the "Personalize Atlas" banner (Wave B,
             // 2026-11-03): the page holds no token and its own POSTs stay
             // refused, so this command is the ONE way it records a dismissal -
             // `POST /api/setup/progress {"dismiss": true}`, one timestamp, no
@@ -228,7 +228,7 @@ fn main() {
             // the job was fixed.
             "hud_set_galaxy_look",
             // App lock and the widget: is the lock on, and "Approve in the
-            // Jarvis bar" (apps security audit M3).
+            // Atlas bar" (apps security audit M3).
             "get_app_lock",
             // App lock and "Hide memory lists", two yes/no answers: a face's
             // nod on a saved fact never plays while either is on.
@@ -254,7 +254,7 @@ fn main() {
             "get_digest",
             "mark_digest_seen",
             "set_attention_muted",
-            // How many times a day Jarvis may speak up unasked, and the hour
+            // How many times a day Atlas may speak up unasked, and the hour
             // the brief arrives (2026-10-08). The Brain's budget card sets
             // them; the write is the backend's to decide - raising a number is
             // a loosening and the backend puts one card to the owner first.
@@ -315,7 +315,7 @@ fn main() {
             "brain_memory_auto_list",
             "brain_memory_learning_auto",
             "brain_memory_learning_sensitive",
-            // "Save facts even when Jarvis had to reword them" (2026-11-02).
+            // "Save facts even when Atlas had to reword them" (2026-11-02).
             // Its own command and its own route; ON is one approval card.
             "brain_memory_learning_paraphrase",
             // The ONE learning-fault banner's button (2026-11-09): re-runs
@@ -342,7 +342,7 @@ fn main() {
             // 2026-12-06): Wrong / Not relevant here / Don't bring this up
             // on ONE fact. Held on a stale link; no card.
             "brain_memory_feedback",
-            // "Used in this answer" / "Jarvis remembered N things" (the
+            // "Used in this answer" / "Atlas remembered N things" (the
             // owner's decision, 2026-09-25): the words of a few facts, by id.
             // A read. The quickbar and the Brain.
             "memory_used",
@@ -373,7 +373,7 @@ fn main() {
             "brain_history_tag_suggest",
             "brain_history_fork",
             // "Continue this chat" (the chat audit, 2026-09-28): the Brain
-            // tells the Jarvis bar which chat to carry on (the id only), and
+            // tells the Atlas bar which chat to carry on (the id only), and
             // the bar reads that one chat - never a support, chatbot or
             // comparison record.
             "brain_continue_chat",
@@ -381,7 +381,7 @@ fn main() {
             "brain_fact_chat",
             "chat_continue_open",
             // Is the private lists' "Hide" on? Yes or no, nothing read. The
-            // Jarvis bar hides its thread of earlier answers with it.
+            // Atlas bar hides its thread of earlier answers with it.
             "chat_thread_hidden",
             // "History of this fact" (section 71): every version of one
             // fact, hidden like every memory list. Brain only.
@@ -422,11 +422,11 @@ fn main() {
             // editable-HUD design, 2026-10-22): shows the HUD window and
             // tells it to enter edit mode. Navigation only.
             "open_hud_edit",
-            // Settings' "Everything Jarvis can do" button, and the same row in
+            // Settings' "Everything Atlas can do" button, and the same row in
             // the tray menu (2026-10-08, docs/FEATURES-LIST-DESIGN.md). The page
             // this opens holds no command of its own.
             "open_features",
-            // Taking the owner where Jarvis said it would, and more than one
+            // Taking the owner where Atlas said it would, and more than one
             // conversation window at once (2026-11-03, the owner's ask). ONE
             // navigation command through ONE area table (hud_nav.rs) - the
             // route-field path only, never a card, a setting or an approval -
@@ -527,7 +527,7 @@ fn main() {
             "get_tutorials",
             "mark_tutorial",
             "get_faq",
-            // "What's new in Jarvis" (Task-50, Wave 12): the generated
+            // "What's new in Atlas" (Task-50, Wave 12): the generated
             // recent-changes module's own bullets, read by the Brain's
             // Tutorials tab. Without this line the command has no permission
             // at all and the pane's read is refused at the ACL - the silent
@@ -586,8 +586,8 @@ fn main() {
             // name before a request is even built. Settings window only.
             "get_account_addresses",
             "save_account_address",
-            // Settings' "What Jarvis can reach" (backend/reach.patch): every
-            // way Jarvis can reach something outside itself, written by the
+            // Settings' "What Atlas can reach" (backend/reach.patch): every
+            // way Atlas can reach something outside itself, written by the
             // PC from its settings. Read only. Settings window only.
             "get_reach",
             // Settings' "Limits and frequency" (backend/limits-read.patch and
@@ -717,12 +717,12 @@ fn main() {
             // by tools/check_command_acl.py in CI's `backend` job.
             "get_handsfree",
             "set_handsfree",
-            // The Jarvis bar's "Coach this" (src/prompt-coach-panel.js): one
+            // The Atlas bar's "Coach this" (src/prompt-coach-panel.js): one
             // critique of the words in the box plus the last few turns, from
             // the same local model, through the same route. It sends nothing
             // and decides nothing (the owner's own two buttons do the
             // sending), raises no card and is never held on a stale link.
-            // Jarvis bar only - "quickbar-surface".
+            // Atlas bar only - "quickbar-surface".
             "coach_prompt",
             // Settings' "Sending email" (backend/email-send.patch): whether
             // sending is set up - from which address, through which server -
@@ -730,7 +730,7 @@ fn main() {
             // window only. Each email is its own approval card, answered
             // through decide_approval like every other.
             "get_email_sending",
-            // Settings' "Folders Jarvis may look in" (backend/documents.patch):
+            // Settings' "Folders Atlas may look in" (backend/documents.patch):
             // the list (a read); add ONE folder through the Windows folder
             // picker (one approval card on the PC, held on a stale link);
             // remove one (at once); bring in a Notion export through the
@@ -749,7 +749,7 @@ fn main() {
             "notion_sync_check",
             "notion_sync_apply",
             "prepare_file_for_phone",
-            // Settings' "Protected from Jarvis" (protected.rs; the owner's
+            // Settings' "Protected from Atlas" (protected.rs; the owner's
             // request of 2026-10-31, contract
             // `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`). The list
             // (a read); the Windows folder and file pickers - run in Rust, so
@@ -765,9 +765,9 @@ fn main() {
             "remove_protection",
             // "Spending summaries" (backend/spending.patch; JARVIS-API section
             // 100; the owner's decision of 2026-09-30). The chat table: read
-            // by id once the stream announced it (the Jarvis bar only; not
+            // by id once the stream announced it (the Atlas bar only; not
             // asked for at all while the private lists are hidden or App lock
-            // has locked Jarvis). The Settings box: read the layouts and
+            // has locked Atlas). The Settings box: read the layouts and
             // categories, read the columns of a waiting file, and save or
             // forget a layout, save or reset the categories, ask for
             // suggestions. PC only on the backend; no card; writes held on a
@@ -829,7 +829,7 @@ fn main() {
             // confirm is an ACTION that ends in the PC's own `devices_cleanup`
             // approval card. Settings window only.
             "devices_cleanup",
-            // Settings' "How Jarvis talks" (backend/manner.patch): warm and
+            // Settings' "How Atlas talks" (backend/manner.patch): warm and
             // brief, or plain. One change at a time, no approval card either
             // way (it changes wording only). Settings window only.
             "get_manner",
@@ -850,7 +850,7 @@ fn main() {
             // trained, the wake word, the stop word, Smart Turn. Read only.
             // Settings window only.
             "get_voice_status",
-            // Settings' "Voice": the PC's "hey Jarvis" switch. OFF at once
+            // Settings' "Voice": the PC's "hey Atlas" switch. OFF at once
             // (and this PC stops listening); ON only raises an approval card,
             // and is held while the event stream is stale. Settings only.
             "set_wake_word",
@@ -1149,7 +1149,7 @@ fn main() {
             // "Photo to reminder" (photo-reminder.patch, 2026-09-28): the
             // dates in a picture, read on the PC and PROPOSED (a scan sets
             // nothing up), and the owner's tap adding ONE reminder - no
-            // card, held on a stale link. The Jarvis bar and the Brain.
+            // card, held on a stale link. The Atlas bar and the Brain.
             "photo_scan",
             "photo_add_reminder",
             // "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek"
@@ -1163,7 +1163,7 @@ fn main() {
             // Projects (backend/projects.patch; JARVIS-API section 88; the
             // owner's decision of 2026-09-28): read the projects, ONE change
             // named by an action from a fixed list (the PC raises the only
-            // cards: Shareable ON, and taking off a mark Jarvis made), and a
+            // cards: Shareable ON, and taking off a mark Atlas made), and a
             // coding project's folder by the Windows picker. Every change
             // held on a stale link except Shareable OFF. Brain only.
             "projects_read",
@@ -1179,9 +1179,9 @@ fn main() {
             "forget_range_write",
             // "Inbox tidy by voice" (backend/inbox-tidy.patch; JARVIS-API
             // section 95; the owner's decision of 2026-09-28): the Undo
-            // strip under the Jarvis bar's input. Read whether a tidy is
+            // strip under the Atlas bar's input. Read whether a tidy is
             // open to Undo (counts and the PC's words, taken out in Rust
-            // while Jarvis is locked or the lists are hidden) and Undo it -
+            // while Atlas is locked or the lists are hidden) and Undo it -
             // one tap, no card, held on a stale link and while the words
             // are hidden. The tidy itself is an ordinary approval card.
             "inbox_tidy_read",
@@ -1195,8 +1195,8 @@ fn main() {
             // It approves nothing.
             "undo_change_read",
             "undo_change_undo",
-            // The picture of a filled-in web form, shown on the "Jarvis wants
-            // to submit this form" card in the Jarvis bar (docs/FORM-REVIEW-
+            // The picture of a filled-in web form, shown on the "Atlas wants
+            // to submit this form" card in the Atlas bar (docs/FORM-REVIEW-
             // DESIGN.md, 2026-09-30). A read; nothing when App lock is on.
             "form_review_picture",
             // Focus sessions (backend/focus.patch): read one, start one
@@ -1290,10 +1290,10 @@ fn main() {
             "start_automatic_listening",
             "stop_automatic_listening",
             "speak_reply",
-            // Jarvis Live (live.rs): read the session, start it (no card;
+            // Atlas Live (live.rs): read the session, start it (no card;
             // held on a stale link and under App lock), stop it (never
             // held), more time / carry on, mute, and hold the microphone
-            // closed while the bar shows a card. The Jarvis bar's and the
+            // closed while the bar shows a card. The Atlas bar's and the
             // Live badge's; neither records or reads any words.
             "live_status",
             "live_start",
@@ -1305,7 +1305,7 @@ fn main() {
             // (fixed words and minutes, never a word from the screen), one
             // verb on it (start - no card, held on a stale link and under App
             // lock; stop and drop never held), and the Never look at list
-            // (add at once, remove is ONE card). The Jarvis bar and the
+            // (add at once, remove is ONE card). The Atlas bar and the
             // Watch badge hold the first two; only Settings holds the list.
             // The floating progress box's switch (progress_box.rs). Settings only.
             "get_progress_box",
@@ -1354,7 +1354,7 @@ fn main() {
             "todo_carryover",
             "big_coder",
             "history_settings",
-            // The Jarvis Calendar's switch (calendar_settings.rs; 2026-10-30;
+            // The Atlas Calendar's switch (calendar_settings.rs; 2026-10-30;
             // JARVIS-API section 168): read the switch and set it, one field
             // per request, no card either way. Settings only, and it never
             // returns an event.
@@ -1389,15 +1389,15 @@ fn main() {
             // The HUD's mic button. Shows the quickbar with push-to-talk
             // ready; records nothing. The one command the HUD holds.
             "summon_push_to_talk",
-            // The HUD's "Open the Jarvis bar" button, beside that window's
+            // The HUD's "Open the Atlas bar" button, beside that window's
             // own chat box (reversed 2026-10-06). Sends nothing. The HUD only.
             "hud_open_bar",
-            // Lip-sync: hands the Jarvis bar's mouth track and playback
+            // Lip-sync: hands the Atlas bar's mouth track and playback
             // clock to every window's face (voice.rs `face_voice`). Checked
             // shape only; no words, no audio. Quickbar only.
             "face_voice",
             // Before a screen capture is sent: can the local model see it?
-            // Asks the Jarvis server and loopback Ollama; quickbar only.
+            // Asks the Atlas server and loopback Ollama; quickbar only.
             "local_model_vision",
             // How long "Solve it here" stays on offer (handoff.rs; the owner's
             // decision of 2026-10-08). One command for the setting alone: read
@@ -1408,7 +1408,7 @@ fn main() {
             "handoff_mode",
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:
-            // "1 by default with the option for 2 in the settings of Jarvis").
+            // "1 by default with the option for 2 in the settings of Atlas").
             // One command for the setting alone: read it, put it back to
             // "Leave it where it is" at once, or ask to bring that one window
             // to the front (ONE card on this PC). Settings only, and it carries
@@ -1429,7 +1429,7 @@ fn main() {
             // gallery goes out with the private lists and the bytes are never
             // fetched while they are hidden. The Brain holds the gallery and
             // Settings holds the three controls; the folder picker runs in
-            // Rust, the same Windows "Select folder" dialog "Folders Jarvis
+            // Rust, the same Windows "Select folder" dialog "Folders Atlas
             // may look in" uses, so the page only ever sees the path the owner
             // chose.
             "brain_pictures",
@@ -1439,7 +1439,7 @@ fn main() {
             // "File history" (LM-2C; JARVIS-API section 140,
             // brain/guardian.rs): the module's own bounded diff, and the ONE
             // write - a restore that asks the PC, which raises the EXISTING
-            // undo_action card in the Jarvis bar. The list itself rides on
+            // undo_action card in the Atlas bar. The list itself rides on
             // brain_read's allowlist, so its read needs no command of its own.
             // The whole drawer hides under App lock and the hidden lists, in
             // Rust, before any of this is asked.
@@ -1457,13 +1457,13 @@ fn main() {
             // the owner's decisions of 2026-10-13 and 2026-10-14). Three
             // commands: read the lane's state and whether a press would really
             // start something; ask the PC to start it; and the owner's own
-            // switch for whether Jarvis starts a lane that died by itself.
+            // switch for whether Atlas starts a lane that died by itself.
             // Reading it starts nothing. Starting it runs the owner's OWN
             // Windows logon task - the same one his logon already runs
             // unattended - so it raises NO card, and the switch moves in the
             // same second the Start button beside it takes the same action.
             // The standing "the local model isn't running" line is drawn by the
-            // Jarvis bar and the widget, so both hold these; the HUD keeps the
+            // Atlas bar and the widget, so both hold these; the HUD keeps the
             // line and offers no button, because hud_proxy.rs gives that page
             // exactly five reads and one POST /api/chat, and a command that
             // starts a program on the PC is not added to that allow-list in

@@ -10,7 +10,7 @@
  *    closed); a replayed event never nods twice; the Widget, the floating
  *    face and the HUD all relay them, and may read the two lock answers;
  *  - faces.html hands the pose every input: variety, the owner's switches
- *    (eased), the pauses in the owner's talking (listening) and in Jarvis's
+ *    (eased), the pauses in the owner's talking (listening) and in Atlas's
  *    real voice (speaking - only when a real voice starts the answer), the
  *    moments as "seconds since", a focus session and its stretch once idle,
  *    being stroked (a press that moves, or is held), and the frame pacer's
@@ -275,7 +275,7 @@ if (!K) {
     const idle = await opts(page);
     await done();
     assert.equal(on.focus, 1);
-    assert.ok(!("focusEnd" in busy), "no stretch while Jarvis is busy");
+    assert.ok(!("focusEnd" in busy), "no stretch while Atlas is busy");
     assert.ok(idle.focusEnd >= 0 && idle.focusEnd < 1, `the stretch, once idle: ${idle.focusEnd}`);
   });
 
@@ -583,7 +583,7 @@ if (!K) {
     assert.equal(busy, true);
   });
 
-  await check("attention: as it was for five minutes, then the happenings thin out; a pointer on the face or using Jarvis brings them back", async () => {
+  await check("attention: as it was for five minutes, then the happenings thin out; a pointer on the face or using Atlas brings them back", async () => {
     const { page, done } = await open();
     await post(page, { type: "jarvis-hud-face", state: "idle" });
     await page.waitForTimeout(500);
@@ -608,7 +608,7 @@ if (!K) {
     }, { state, want });
     // Six minutes on with nothing happening (LAST_ACTIVE is the page's own memory of when it last was).
     // A pointer that headless Chromium reports as already over the face would
-    // count as using Jarvis (it did on the runner), so this test says it is not.
+    // count as using Atlas (it did on the runner), so this test says it is not.
     await page.evaluate(() => { POINTER_ON = false; LAST_ACTIVE -= 360; });
     // It starts to ease: the first value below 1 is part way down, never a snap to 0.
     const easing = { attention: await attnDrive(page, "idle", "below1") };
@@ -622,7 +622,7 @@ if (!K) {
     await page.evaluate(() => { POINTER_ON = false; });
     await attnDrive(page, "idle", 0);
     const gone = await opts(page);
-    // Using Jarvis (a question being asked) counts, and stays for five minutes.
+    // Using Atlas (a question being asked) counts, and stays for five minutes.
     await attnDrive(page, "listening", 1);
     await attnDrive(page, "idle", 1);
     const used = await opts(page);

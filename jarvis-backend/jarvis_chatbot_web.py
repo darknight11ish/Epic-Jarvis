@@ -1,4 +1,4 @@
-"""jarvis_chatbot_web.py - what every chatbot WEBSITE adapter shares: Jarvis
+"""jarvis_chatbot_web.py - what every chatbot WEBSITE adapter shares: Atlas
 types into a chatbot's website in a browser window the owner can see.
 
 NEW MODULE, shipped whole (like jarvis_chatbot.py, which it plugs into).
@@ -28,7 +28,7 @@ docs/CHATBOT-DRIVER-DESIGN.md)
   * Gemini first, through its WEBSITE; then "the chatbot driver becomes
     versatile": ChatGPT, Claude, Microsoft Copilot, Perplexity and other
     commonly used chatbot websites, driven in a visible window like Gemini,
-    each with its own SPARE account used only by Jarvis. The owner chose
+    each with its own SPARE account used only by Atlas. The owner chose
     this knowing each company's terms restrict automated access and that an
     account could be blocked or closed.
   * REVERSED 2026-09-29 (owner, after being told the ban risk several
@@ -59,11 +59,11 @@ check each one, over this file and every site file)
 
 WHAT IT TOUCHES AND READS (per site)
   * One browser profile folder used ONLY for that site:
-    <Jarvis settings folder>/chatbot/<site>-profile (normally
+    <Atlas settings folder>/chatbot/<site>-profile (normally
     %USERPROFILE%\\.openjarvis\\chatbot\\<site>-profile). The owner signs in
     to that site's spare account once, by hand, with
         py -3 jarvis_chatbot_<site>.py sign-in
-    Jarvis never types, sees or stores the password: the site's sign-in
+    Atlas never types, sees or stores the password: the site's sign-in
     cookie lives in that profile folder, as it would in any browser.
   * A NEW chat every conversation (it opens the site's new-chat address
     fresh), never an old one. It never reads the sidebar, the chat list or
@@ -159,9 +159,9 @@ BROWSERS = ("chromium", "msedge", "chrome")
 MOST_SOURCES = 20
 
 INSTALL_LINE = "py -3 -m pip install playwright; py -3 -m playwright install chromium"
-NOT_INSTALLED = ("Playwright (the program Jarvis uses to work a browser window) is not "
+NOT_INSTALLED = ("Playwright (the program Atlas uses to work a browser window) is not "
                  "installed on this PC. To install it, run this one line in PowerShell in "
-                 "Jarvis's folder: " + INSTALL_LINE)
+                 "Atlas's folder: " + INSTALL_LINE)
 NO_BROWSER = ("Playwright is installed, but its browser is not. Run this one line in "
               "PowerShell: py -3 -m playwright install chromium")
 
@@ -303,33 +303,33 @@ class Site:
 
     @property
     def not_signed_in(self) -> str:
-        return (f"Jarvis's {self.name} window has never been signed in. Sign in once, by "
-                f"hand, to the spare {self.account} used only by Jarvis: run this one line "
-                f"in PowerShell in Jarvis's folder: {self.sign_in_line}")
+        return (f"Atlas's {self.name} window has never been signed in. Sign in once, by "
+                f"hand, to the spare {self.account} used only by Atlas: run this one line "
+                f"in PowerShell in Atlas's folder: {self.sign_in_line}")
 
     @property
     def sign_in_unfinished(self) -> str:
         """The profile folder is there but no finished sign-in was recorded:
-        the sign-in window was closed early, or it was set up before Jarvis
+        the sign-in window was closed early, or it was set up before Atlas
         recorded a finished sign-in (2026-09-28). Running sign-in again is
         quick when the window is in fact signed in: it sees the message box
         at once."""
-        return (f"Jarvis's {self.name} window was opened, but its sign-in was never "
-                f"finished (or it was set up before Jarvis kept a note of a finished "
-                f"sign-in). Run this one line in PowerShell in Jarvis's folder and sign in "
-                f"to the spare {self.account} used only by Jarvis - if it is already signed "
+        return (f"Atlas's {self.name} window was opened, but its sign-in was never "
+                f"finished (or it was set up before Atlas kept a note of a finished "
+                f"sign-in). Run this one line in PowerShell in Atlas's folder and sign in "
+                f"to the spare {self.account} used only by Atlas - if it is already signed "
                 f"in, it finishes as soon as {self.name}'s message box shows: "
                 f"{self.sign_in_line}")
 
     @property
     def profile_busy(self) -> str:
-        return (f"Jarvis's {self.name} window is already open (the sign-in window, or a "
+        return (f"Atlas's {self.name} window is already open (the sign-in window, or a "
                 "check). Close that window first, then try again.")
 
     @property
     def how(self) -> str:
         return ("through its website, in a browser window you can see, signed in with the "
-                f"spare {self.account} used only by Jarvis")
+                f"spare {self.account} used only by Atlas")
 
     @property
     def note(self) -> str:
@@ -339,12 +339,12 @@ class Site:
         that it is a program", so the note no longer promises it.)"""
         if self.card_note:
             return self.card_note
-        return ("Jarvis types at a person's pace in a window you can see, and it never "
+        return ("Atlas types at a person's pace in a window you can see, and it never "
                 "solves or skips a captcha - at a captcha, a sign-in or an \"unusual activity\" "
                 "page it stops and asks you. It opens a "
                 "new chat and reads only the replies to its own messages. "
                 + (self.terms.strip() + " " if self.terms.strip() else "")
-                + f"It uses a spare {self.account} used only by Jarvis, never your own, and "
+                + f"It uses a spare {self.account} used only by Atlas, never your own, and "
                   "that account may be blocked or closed.")
 
 
@@ -455,7 +455,7 @@ def norm(text: str) -> str:
 
 def skip_js(site: Site) -> str:
     """The page-side test for "never look here" in the warning check:
-    inside a reply, inside one of Jarvis's own messages, or the sidebar.
+    inside a reply, inside one of Atlas's own messages, or the sidebar.
     So a site's "reply" and "own" selectors must stay NARROW: anything
     inside a match is skipped, and one that matched a page-wide wrapper
     would hide every warning on the page."""
@@ -534,7 +534,7 @@ def _egress_refusal(url: str, text: str) -> str:
                                      local_only=False,
                                      no_money_cap="jarvis_chatbot_web")
     except Exception:
-        return ("Nothing was sent: Jarvis could not check whether this may leave this "
+        return ("Nothing was sent: Atlas could not check whether this may leave this "
                 "PC, so it kept it on this PC.")
     return "" if decision.allowed else decision.words
 
@@ -693,7 +693,7 @@ class WebAdapter(CB.Adapter):
     def _goto_here(self, url: str) -> None:
         host, _ = host_path(url)
         if host not in self.chat_hosts:
-            raise PermissionError(f"Jarvis's {self.site.name} window only opens "
+            raise PermissionError(f"Atlas's {self.site.name} window only opens "
                                   f"{', '.join(self.chat_hosts)} by itself, not "
                                   f"{host or 'that address'}")
         # Reaching the site IS the request leaving this PC, so the gate is asked
@@ -749,7 +749,7 @@ class WebAdapter(CB.Adapter):
     def _texts(self, role: str, most: int = 12) -> list:
         """Short texts of VISIBLE headings/alerts/dialogs - for the warning
         check only. Never kept, never handed on. Anything inside a reply, a
-        message of Jarvis's, or the sidebar is skipped: a reply that talks
+        message of Atlas's, or the sidebar is skipped: a reply that talks
         about "unusual activity" is not a warning page, and the sidebar
         (the account's other chats) is never read."""
         out = []
@@ -1040,8 +1040,8 @@ def register(site: Site, factory: Callable[[], CB.Adapter], ready_fn: Callable[[
 
 def sign_in(site: Site, cls: type, *, out=print, adapter: Optional[WebAdapter] = None,
             wait: float = SIGN_IN_WAIT) -> int:
-    """Open Jarvis's window for `site` and wait while the owner signs in, by
-    hand, to the spare account. Jarvis types nothing and reads no password;
+    """Open Atlas's window for `site` and wait while the owner signs in, by
+    hand, to the spare account. Atlas types nothing and reads no password;
     it only watches whether the message box has appeared."""
     try:
         import_playwright()
@@ -1049,10 +1049,10 @@ def sign_in(site: Site, cls: type, *, out=print, adapter: Optional[WebAdapter] =
         out(exc.owner_words)
         return 1
     a = adapter if adapter is not None else cls(open_wait=5)
-    out(f"Opening Jarvis's own {site.name} window (a profile used only for this, in "
+    out(f"Opening Atlas's own {site.name} window (a profile used only for this, in "
         f"{profile_dir(site)}).")
     out(f"In that window: click Sign in, and sign in to the SPARE {site.account} used only by "
-        "Jarvis - not your main one. Jarvis does not see or keep the password.")
+        "Atlas - not your main one. Atlas does not see or keep the password.")
     out(f"When {site.name}'s message box shows, close the window. Waiting up to 30 minutes.")
     try:
         a.open()
@@ -1075,7 +1075,7 @@ def sign_in(site: Site, cls: type, *, out=print, adapter: Optional[WebAdapter] =
                 signed = True
                 folder = a.profile if a.profile is not None else profile_dir(site)
                 if not mark_signed_in(folder):
-                    out(f"(Jarvis could not note the finished sign-in in {folder}, so it "
+                    out(f"(Atlas could not note the finished sign-in in {folder}, so it "
                         "may still say the window is not signed in.)")
                 out(f"Signed in: {site.name}'s message box is showing. You can close the "
                     "window now.")
@@ -1083,7 +1083,7 @@ def sign_in(site: Site, cls: type, *, out=print, adapter: Optional[WebAdapter] =
     finally:
         a.close()
     if signed:
-        out(f"Done. Jarvis's {site.name} window stays signed in. To check it works, run: "
+        out(f"Done. Atlas's {site.name} window stays signed in. To check it works, run: "
             + site.check_line)
         return 0
     out(f"The window closed before {site.name}'s message box showed, so it may not be signed "
@@ -1127,7 +1127,7 @@ def self_check(site: Site, cls: type, *, out=print, adapter: Optional[WebAdapter
     if a is None:
         why = ready(site)
         if why:
-            step(False, f"Jarvis's {site.name} window has been signed in once", why)
+            step(False, f"Atlas's {site.name} window has been signed in once", why)
             return _finish(lines, report, out)
         a = cls()
     try:
@@ -1181,7 +1181,7 @@ def _check_steps(site: Site, a: WebAdapter, step: Callable, note: Callable, sel:
         if site.selectors.get("sources"):
             # Not a PASS or a FAIL: a simple sum may come back with no sources.
             note(f"Sources read as text: {sel('sources')}" if "sources" in a.matched
-                 else f"No sources were listed with this reply, so how Jarvis reads "
+                 else f"No sources were listed with this reply, so how Atlas reads "
                       f"{site.name}'s sources is not checked by this question")
     if reply is None:
         return
@@ -1249,7 +1249,7 @@ def main(site: Site, cls: type, argv: list) -> int:
         return sign_in(site, cls)
     if cmd == "check":
         return self_check(site, cls)
-    print(f"Jarvis's {site.name} window. Two commands, run in Jarvis's folder:\n"
+    print(f"Atlas's {site.name} window. Two commands, run in Atlas's folder:\n"
           f"  {site.sign_in_line}   sign in once, by hand, to the spare {site.account}\n"
           f"  {site.check_line}     send two harmless questions and print PASS/FAIL per step")
     return 2

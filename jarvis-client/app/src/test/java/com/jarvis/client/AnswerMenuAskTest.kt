@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * The owner's field test of 2026-11-01: they typed "was this answer right?"
- * into the phone's chat and it went to the PC as a question - Jarvis answered
+ * into the phone's chat and it went to the PC as a question - Atlas answered
  * it, and the answer's own menu stayed shut. These are the sentences that must
  * open that menu on the phone instead, and the near misses that must NOT (a
  * real question is never swallowed by a menu).
@@ -52,9 +52,9 @@ class AnswerMenuAskTest {
 
     @Test
     fun `a leading hey jarvis or jarvis is allowed`() {
-        assertTrue(AnswerMenuAsk.matches("hey jarvis, was this answer right?"))
+        assertTrue(AnswerMenuAsk.matches("hey atlas, was this answer right?"))
         assertTrue(AnswerMenuAsk.matches("Hey Atlas was that right"))
-        assertTrue(AnswerMenuAsk.matches("jarvis, was the last answer right?"))
+        assertTrue(AnswerMenuAsk.matches("atlas, was the last answer right?"))
         assertTrue(AnswerMenuAsk.matches("JARVIS was this right"))
         // The product's own name, the same way.
         assertTrue(AnswerMenuAsk.matches("Hey Atlas, was that right?"))

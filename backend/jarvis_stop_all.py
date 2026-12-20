@@ -1,9 +1,9 @@
-"""jarvis_stop_all.py - "Stop everything": one press halts whatever Jarvis is
+"""jarvis_stop_all.py - "Stop everything": one press halts whatever Atlas is
 doing, and asks nobody first.
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after reviewing the "Build
-Your Own Jarvis" prompt pack): a "stop everything" hotkey on the desktop that
-halts any action Jarvis is taking on the screen at once. The phone gets a
+Your Own Atlas" prompt pack): a "stop everything" hotkey on the desktop that
+halts any action Atlas is taking on the screen at once. The phone gets a
 "Stop everything" button that calls the same route, with the same words.
 
 WHAT ONE PRESS DOES (POST /api/stop_all)
@@ -20,7 +20,7 @@ WHAT ONE PRESS DOES (POST /api/stop_all)
     4. Speech is stopped by each app itself, on its own speaker - the PC's
        backend does not play sound. The desktop's hotkey and the phone's
        button stop their own speech before they even call this route, so a
-       dead link never keeps Jarvis talking.
+       dead link never keeps Atlas talking.
 
 It answers what it stopped, in plain sentences, and "Nothing was running"
 when there was nothing.
@@ -32,7 +32,7 @@ WHAT IT NEVER DOES
       stopped answer act.
     - It never starts, resumes or wakes anything.
     - It never needs a card, and it is never held on a stale event stream:
-      stopping only ever makes Jarvis do less (rule 4 blocks ACTING on a
+      stopping only ever makes Atlas do less (rule 4 blocks ACTING on a
       stale stream, and this is the opposite of acting).
     - It needs the pairing token, like every other route.
 

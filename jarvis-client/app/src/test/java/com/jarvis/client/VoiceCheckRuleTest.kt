@@ -43,12 +43,12 @@ class VoiceCheckRuleTest {
     }
 
     @Test
-    fun `hi Jarvis on a LOCKED phone checks - the only check left`() {
+    fun `hi Atlas on a LOCKED phone checks - the only check left`() {
         assertTrue(VoiceCheckRule.checks(VoiceCheckRule.WAKE_WORD, true, settingOn = true))
     }
 
     @Test
-    fun `hi Jarvis on an UNLOCKED phone does not check while the setting is ON`() {
+    fun `hi Atlas on an UNLOCKED phone does not check while the setting is ON`() {
         assertFalse(VoiceCheckRule.checks(VoiceCheckRule.WAKE_WORD, false, settingOn = true))
         // ...but a phone that did not say keeps the check (fail closed).
         assertTrue(VoiceCheckRule.checks(VoiceCheckRule.WAKE_WORD, null, settingOn = true))

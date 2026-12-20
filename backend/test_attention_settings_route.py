@@ -9,7 +9,7 @@ stood in for, exactly as backend/test_chatbot_limits.py stands in for it).
 The rule this file exists to hold (the owner's, from every other setting):
 **turning something DOWN is immediate and asks nothing; turning it UP is a
 loosening and waits for one approval card.** For this setting "down" means
-Jarvis speaks up less often, and "up" means more often - and which one a
+Atlas speaks up less often, and "up" means more often - and which one a
 request is comes from the NUMBER against the budget already in force, never
 from anything the caller sends. The money limits had exactly this hole once
 (a `lower` label carrying a bigger number walked straight past the card; bug
@@ -144,7 +144,7 @@ def t_every_refusal_leaves_the_file_exactly_as_it_was():
         ("a card that timed out", Gate(Verdict(False, "timed_out")), "ask", 6, "times a day"),
         # These two never reached the owner at all, so the words are about the
         # card, not about the budget: the budget was not the thing that failed.
-        ("a PC whose Jarvis cannot ask", Gate(Verdict(True, "approved")), "auto", 6,
+        ("a PC whose Atlas cannot ask", Gate(Verdict(True, "approved")), "auto", 6,
          "nothing was changed"),
         ("a gate that cannot be reached", Gate(raises=True), "ask", 6,
          "nothing was changed"),

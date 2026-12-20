@@ -186,13 +186,13 @@ await check("a refusal is shown in the PC's own words, and the warning stands", 
 
 await check("a press that never reached the PC says something plain, and does not claim success", async () => {
   const pc = {
-    ask: async () => { throw new Error("The Jarvis backend did not answer."); },
+    ask: async () => { throw new Error("The Atlas backend did not answer."); },
     read: async () => { throw new Error("should not be read"); },
   };
   const out = await startUntilSettled(pc.ask, pc.read, noWait);
   assert.equal(out.ok, false);
   assert.equal(out.settled, true);
-  // The shell's own sentence is already plain words for the owner ("the Jarvis
+  // The shell's own sentence is already plain words for the owner ("the Atlas
   // backend did not answer" - `plain_errors::unreachable_words`), so it is what
   // is shown rather than being replaced by a vaguer one.
   assert.match(out.words, /did not answer/, out.words);

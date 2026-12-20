@@ -1,6 +1,6 @@
 {
   "name": "live",
-  "summary": "Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no \"hey Jarvis\" between turns.",
+  "summary": "Atlas Live: a back-and-forth voice conversation the owner starts and stops, with no \"hey Atlas\" between turns.",
   "module": "jarvis_live",
   "install": "handler",
   "replaces_patch": "live.patch",

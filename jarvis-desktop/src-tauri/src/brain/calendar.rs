@@ -1,4 +1,4 @@
-//! Jarvis's own local calendar (2026-10-29, the owner's desktop HUD request):
+//! Atlas's own local calendar (2026-10-29, the owner's desktop HUD request):
 //! the request bodies the HUD's two commands are allowed to send, and the read
 //! the HUD shows while App lock is on.
 //!
@@ -25,7 +25,7 @@
 use serde::Deserialize;
 
 /// The longest title the calendar reader itself accepts (`jarvis_calendar.py`),
-/// so an event Jarvis writes can never be one its own reader would refuse.
+/// so an event Atlas writes can never be one its own reader would refuse.
 const TITLE_MAX: usize = 300;
 const PLACE_MAX: usize = 300;
 const NOTES_MAX: usize = 2_000;

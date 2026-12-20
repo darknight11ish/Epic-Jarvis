@@ -9,7 +9,7 @@ package com.jarvis.client.net
  * and with no words typed Send is disabled - so the strip is the only thing
  * on screen. On 2026-11-02 the owner attached a photo and a document,
  * expected an analysis, and sent this screenshot: the two strips under the
- * chat, an empty box, and no answer. They read as Jarvis's reply because
+ * chat, an empty box, and no answer. They read as Atlas's reply because
  * nothing in them said they had not been sent.
  *
  * So every staged strip now opens with [HEAD] - the same sentence for a file

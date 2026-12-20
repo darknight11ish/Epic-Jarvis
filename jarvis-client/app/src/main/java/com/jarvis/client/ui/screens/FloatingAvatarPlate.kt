@@ -16,9 +16,9 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.theme.LocalChrome
 
 /**
- * "Floating Jarvis" (Settings -> This app; `data/FloatingAvatar.kt`,
+ * "Floating Atlas" (Settings -> This app; `data/FloatingAvatar.kt`,
  * `docs/JARVIS-API.md` section 56): a small avatar that stays on screen
- * while using other apps, so the owner can talk to Jarvis without switching
+ * while using other apps, so the owner can talk to Atlas without switching
  * back to it. Voice only - no text box, and it never asks for anything or
  * shows a card; it only opens the real app.
  *
@@ -43,7 +43,7 @@ internal fun FloatingAvatarSection(
     onOpenBubbleSettings: () -> Unit,
 ) {
     val chrome = LocalChrome.current
-    Section("Floating Jarvis") {
+    Section("Floating Atlas") {
         Plate {
             Text(
                 "A small Atlas avatar that stays on your screen while you use other " +
@@ -95,7 +95,7 @@ internal fun FloatingAvatarSection(
 /**
  * Android's own chat-bubble notification (`Notification.BubbleMetadata`). No
  * dialog from this app - the one thing standing in the way is Android's own,
- * separate "Allow bubbles" switch for Jarvis, which nothing in this app can
+ * separate "Allow bubbles" switch for Atlas, which nothing in this app can
  * flip for the owner. Said plainly rather than glossed over: the bubble may
  * simply not appear until that switch, too, is on.
  */
@@ -133,9 +133,9 @@ internal const val ANDROID_17_BUBBLE_LINE =
         "your phone does not offer it."
 
 /**
- * `TYPE_APPLICATION_OVERLAY` - a window Jarvis draws on top of every other
+ * `TYPE_APPLICATION_OVERLAY` - a window Atlas draws on top of every other
  * app. Explained, in full, before [onRequestOverlay] is ever called: what
- * the permission means, why Jarvis wants it, and the honest caveat that
+ * the permission means, why Atlas wants it, and the honest caveat that
  * Android shows its own warning screen for it too, because some
  * advertising-heavy apps have misused exactly this permission.
  */

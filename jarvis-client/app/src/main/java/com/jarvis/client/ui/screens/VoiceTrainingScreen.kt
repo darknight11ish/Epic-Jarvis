@@ -58,7 +58,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the last one raises ONE approval card for all of them. An older PC gets
  * today's single round.
  *
- * Also here: "Train more" (one more round in a condition Jarvis struggles
+ * Also here: "Train more" (one more round in a condition Atlas struggles
  * with, ADDED to the voice), "Record them again" (the recordings the PC left
  * out because they did not sound like the rest), picking up an unfinished
  * training the PC is still holding, and Cancel, which deletes everything

@@ -1,13 +1,13 @@
 /**
  * Settings -> "Check for tool updates" (the owner's own request, made
  * directly: "a feature that allows me to run it on request that looks for
- * updates of current tools that are integrated into Jarvis already (through
+ * updates of current tools that are integrated into Atlas already (through
  * GitHub)."; backend jarvis_tool_updates.py, tool-updates.patch;
  * JARVIS-API.md section 53).
  *
- * A DIFFERENT thing from "Updates" above it on this same page (Jarvis
+ * A DIFFERENT thing from "Updates" above it on this same page (Atlas
  * Desktop's own version, update.rs) - this checks the Python packages, Rust
- * building blocks and any pinned GitHub tool Jarvis is BUILT FROM.
+ * building blocks and any pinned GitHub tool Atlas is BUILT FROM.
  *
  * Report only: it never installs or changes a file itself. It shows the
  * exact command to run yourself, and stops there.

@@ -27,7 +27,7 @@ use crate::commands;
 /// What the page says for a PC whose backend cannot list a fact's versions
 /// yet (no `brain-reads.patch`).
 pub(crate) const FACT_HISTORY_MISSING: &str =
-    "Your PC's Jarvis cannot show a fact's history yet - run apply-patches.ps1 on the PC to \
+    "Your PC's Atlas cannot show a fact's history yet - run apply-patches.ps1 on the PC to \
      update it.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
@@ -68,7 +68,7 @@ pub(crate) fn fact_history_answer(status: u16, body: &str) -> Result<serde_json:
         return Ok(v);
     }
     if status == 404 && body.contains("no such fact") {
-        return Err("That fact is not in Jarvis's memory any more. Refresh the list.".to_string());
+        return Err("That fact is not in Atlas's memory any more. Refresh the list.".to_string());
     }
     if status == 404 || status == 501 {
         return Ok(serde_json::json!({ "available": false, "why": FACT_HISTORY_MISSING }));
@@ -137,7 +137,7 @@ mod tests {
             r#"{"error": "no such fact - it may never have been saved"}"#,
         )
         .unwrap_err();
-        assert!(gone.contains("not in Jarvis's memory"), "{gone}");
+        assert!(gone.contains("not in Atlas's memory"), "{gone}");
         for status in [404, 501] {
             let old = fact_history_answer(status, r#"{"error": "no such route"}"#).unwrap();
             assert_eq!(old["available"], false);

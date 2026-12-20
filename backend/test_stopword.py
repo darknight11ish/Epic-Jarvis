@@ -1,4 +1,4 @@
-""""Stop" while Jarvis talks: the stop head, and where hear() asks it.
+""""Stop" while Atlas talks: the stop head, and where hear() asks it.
 
     python3 test_stopword.py
 
@@ -17,9 +17,9 @@ No network, no microphone. What it proves:
   4. spot_stop(): no head or no models is said, not crashed; the first
      scores after a start (primed on silence) never count.
   5. hear(): a SHORT wake-word clip that is "stop" answers stop and nothing
-     else - no "hey Jarvis" spotter, no owner check, no speech-to-text. A
+     else - no "hey Atlas" spotter, no owner check, no speech-to-text. A
      longer clip is never asked; push-to-talk is never asked; switched off
-     asks nothing; "stop" just after Jarvis itself said "stop" is ignored.
+     asks nothing; "stop" just after Atlas itself said "stop" is ignored.
   6. status() reports the stop word; nothing is written or logged.
   7. With the real models: Kokoro saying "Stop." is heard, and through
      hear() answers stop; ordinary sentences are not.
@@ -237,7 +237,7 @@ def heard_stop(*a, **k):
 def t_hear_short_stop_does_nothing_else():
     with Env():
         with mock.patch.object(W, "spot_stop", heard_stop), \
-                mock.patch.object(W, "spot", boom("the 'hey Jarvis' spotter")), \
+                mock.patch.object(W, "spot", boom("the 'hey Atlas' spotter")), \
                 mock.patch.object(V, "verify", boom("the owner check")), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(seconds=1.0), source="wake_word")
@@ -280,10 +280,10 @@ def t_hear_ignores_jarvis_saying_stop():
         with mock.patch.object(S, "_tts_engine", return_value=None):
             S.say("I will stop the timer now.")
         with mock.patch.object(W, "spot_stop", heard_stop), \
-                mock.patch.object(W, "spot", boom("the 'hey Jarvis' spotter")), \
+                mock.patch.object(W, "spot", boom("the 'hey Atlas' spotter")), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(), source="wake_word")
-        check("'stop' just after Jarvis said 'stop' itself: ignored, and said why",
+        check("'stop' just after Atlas said 'stop' itself: ignored, and said why",
               not h.stop and "itself" in h.reason, h)
         with S._SAYS_LOCK:
             S._RECENT_SAYS[:] = [(t - S.STOP_ECHO_SECONDS - 1, s, m)
@@ -303,7 +303,7 @@ def t_only_the_whole_word_stop_counts():
             with mock.patch.object(S, "_tts_engine", return_value=None):
                 S.say(said)
             got = S._jarvis_said_stop() is not None
-            check(f"Jarvis said {said!r}: counts as saying 'stop' = {want}", got == want)
+            check(f"Atlas said {said!r}: counts as saying 'stop' = {want}", got == want)
     with Env():
         with mock.patch.object(S, "_tts_engine", return_value=None):
             S.say("The download stopped.")
@@ -321,7 +321,7 @@ def t_the_stop_echo_window_is_per_app():
             desk = S.hear(tone(), source="wake_word", mic="desktop")
             phone = S.hear(tone(), source="wake_word", mic="phone")
             unnamed = S.hear(tone(), source="wake_word")
-        check("Jarvis said 'stop' on the phone: the desktop's stop is still acted on",
+        check("Atlas said 'stop' on the phone: the desktop's stop is still acted on",
               desk.stop and not desk.stop_ignored, desk)
         check("... the phone's is ignored, with the reason as a field and in words",
               not phone.stop and phone.stop_ignored and "said the word \"stop\" itself" in
@@ -352,7 +352,7 @@ def t_hear_not_stop_goes_on_as_before():
         with mock.patch.object(W, "spot_stop", stop), mock.patch.object(W, "spot", spot), \
                 mock.patch.object(V, "verify", boom("the owner check")):
             h = S.hear(tone(), source="wake_word")
-        check("not 'stop': the stop word first, then the 'hey Jarvis' spotter as before",
+        check("not 'stop': the stop word first, then the 'hey Atlas' spotter as before",
               order == ["stop", "spot"] and not h.stop and not h.wake_heard, order)
 
 
@@ -438,7 +438,7 @@ def t_real_models():
             with kokoro_voice(6):
                 wav = S.say("Stop.")
             with S._SAYS_LOCK:
-                S._RECENT_SAYS.clear()  # that was the test speaking, not Jarvis
+                S._RECENT_SAYS.clear()  # that was the test speaking, not Atlas
             with mock.patch.object(S, "_cfg", fake), \
                     mock.patch.object(V, "verify", boom("the owner check")), \
                     mock.patch.object(S, "_transcribe", boom("speech-to-text")):

@@ -68,7 +68,7 @@ WHAT IT DELIBERATELY DOES NOT DO.
 
 THIS IS A WORKAROUND FOR A SANDBOX, NOT A PRODUCT FIX.
     Nothing the owner runs needs it. The fault is in the container's file
-    sandbox - not in Jarvis, not in Python, and not in the suites: on the
+    sandbox - not in Atlas, not in Python, and not in the suites: on the
     owner's PC and on CI, ``mkdtemp`` already works. Do not import this from a
     shipped module, do not add it to an installer list, and do not copy it
     into ``jarvis-backend/``. It belongs to how the suites are RUN here, and

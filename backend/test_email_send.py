@@ -3,7 +3,7 @@
     python3 backend/test_email_send.py
 
 The owner's decision of 2026-09-25 (CLAUDE.md, "Decided 2026-09-25, after
-the audit against Meta's Muse"): Jarvis may send email, one approval card per
+the audit against Meta's Muse"): Atlas may send email, one approval card per
 email, the card showing the exact recipients, subject and full text; never
 an "always allow"; the card says plainly when the conversation has read
 outside text. What this proves, against a stand-in mail server on 127.0.0.1
@@ -858,8 +858,8 @@ def t_the_card_says_when_outside_text_shaped_it():
           card.startswith(AG.SEND_EMAIL_READ), card[:300])
     check("... and lists what was read under 'What shaped this request'",
           "What shaped this request:" in card and "email_check" in card)
-    check("... and says the address came from what Jarvis read",
-          f"“{ALEX}” came from what Jarvis read" in card, card[-600:])
+    check("... and says the address came from what Atlas read",
+          f"“{ALEX}” came from what Atlas read" in card, card[-600:])
     for label, kw, words in (("an earlier turn read outside text", {"tainted": True},
                               AG.SEND_EMAIL_READ),
                              ("a pasted message", {"provenance": "pasted"}, "was pasted in"),
@@ -967,7 +967,7 @@ def t_the_password_goes_only_to_the_mail_server():
         check("... and SMTP's base64 form of it, registered when sending",
               form not in jarvis_scrub.scrub_text(f"AUTH PLAIN {form}"))
     child = jarvis_child_env.inherited()
-    check("a program Jarvis starts never inherits it", SEND.PASSWORD_ENV not in child
+    check("a program Atlas starts never inherits it", SEND.PASSWORD_ENV not in child
           and FAKE_PW not in json.dumps(child))
     check("nor does an approved shell command", FAKE_PW not in json.dumps(AG.shell_env()))
 

@@ -1,7 +1,7 @@
 """jarvis_repomap.py - a READ-ONLY repository map: the files and symbols of one
 project folder, ranked for a question and packed into a bounded block of text.
 
-NEW MODULE, shipped whole. It is the first piece of "Jarvis as a project
+NEW MODULE, shipped whole. It is the first piece of "Atlas as a project
 worker" (the owner's approved design: a read-only repo map FIRST, before
 project-scoped chat and staged diffs; the 2026-11-05 project-management audit,
 section 5 item 2, and the decision `decisions.d/2026-11-05-project-repomap-
@@ -17,10 +17,10 @@ WHAT A MAP IS, IN PLAIN WORDS
   function's body. It is a table of contents, not a book.
 
 WHERE IT MAY LOOK - the SAME boundary the files tool uses, not a copy of it
-  * The folder must be on "Folders Jarvis may look in" (jarvis_documents.py),
+  * The folder must be on "Folders Atlas may look in" (jarvis_documents.py),
     or inside one of those folders. That check is `jarvis_documents.
     allowed_path()` - THE one boundary the `my_files` tool already uses, so
-    hidden folders, "never looks in" places, "Protected from Jarvis" items,
+    hidden folders, "never looks in" places, "Protected from Atlas" items,
     reserved Windows names and links that lead outside are all refused by the
     existing code rather than by a second list here.
   * The project's own folder is checked the way `jarvis_projects.check_folder`
@@ -226,8 +226,8 @@ TEXT_SUFFIXES = (".md", ".txt", ".toml", ".cfg", ".ini", ".json", ".yml", ".yaml
 
 #: One plain sentence for a folder that is not on the owner's list. It is the
 #: WHOLE refusal: the walk starts only after the boundary check passes.
-REFUSED = ("That folder is not on \"Folders Jarvis may look in\", so Jarvis does not map it - "
-           "the folder is added on the PC first, in Settings, Folders Jarvis may look in.")
+REFUSED = ("That folder is not on \"Folders Atlas may look in\", so Atlas does not map it - "
+           "the folder is added on the PC first, in Settings, Folders Atlas may look in.")
 
 #: A project's id is uuid4().hex in projects.db: 32 hex characters, no folder
 #: separator, and never the name of a folder that exists - which is how the
@@ -295,7 +295,7 @@ def words_of(text) -> list:
 def _documents():
     """jarvis_documents, or None when this backend does not ship it.
 
-    A missing copy means there is no "Folders Jarvis may look in" list at all,
+    A missing copy means there is no "Folders Atlas may look in" list at all,
     so there is nothing this module may read: the caller refuses in words.
     """
     try:
@@ -854,7 +854,7 @@ def _pack(name: str, question: str, files: list, question_words: list, *,
 
 def map_folder(folder, question: str = "", *, roots=None,
                budget=TOKENS_DEFAULT, clock=None) -> dict:
-    """The map of ONE folder on "Folders Jarvis may look in".
+    """The map of ONE folder on "Folders Atlas may look in".
 
     `ok: False` and one plain sentence when the folder is not on that list -
     the walk does not start, and nothing is guessed.
@@ -949,7 +949,7 @@ def describe(args: dict) -> str:
     pid = str(args.get("project") or "").strip()
     if not where and pid:
         where = f"project {pid}"
-    return ("Jarvis would like to " + WHAT.format(where=where or "one of your folders")
+    return ("Atlas would like to " + WHAT.format(where=where or "one of your folders")
             + " Nothing is changed, nothing is written, and nothing is sent anywhere.")
 
 

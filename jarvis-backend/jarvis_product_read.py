@@ -5,7 +5,7 @@ the offline engine already knows how to build.
 WHERE THIS SITS (slice 2, 2026-10-26)
 The engine (`backend/jarvis_product_research.py`, PR #849) takes review records
 and returns a reasons-based report. This module is the missing read path: it
-takes ONE string - the HTML of a product page captured from Jarvis's own
+takes ONE string - the HTML of a product page captured from Atlas's own
 browser session after the owner has signed in once - and produces
 (a) the listing facts the page states, (b) review records in the engine's own
 schema, (c) honest warnings about what could not be read, and (d) a small
@@ -72,7 +72,7 @@ VERSION = 1
 #: error: the read path never fetches a page itself.
 CAPTURE_MESSAGE = (
     "Reading a product page needs the owner's own browser session: sign in, "
-    "open the product page, and hand Jarvis the page HTML it can capture from "
+    "open the product page, and hand Atlas the page HTML it can capture from "
     "that window. This module does not fetch pages, so there is nothing to "
     "read yet."
 )
@@ -156,7 +156,7 @@ class CaptureNeedsOwnerBrowser(RuntimeError):
 
     Raised by `capture_with_owner_browser()`. Nothing here starts a browser,
     signs in, or fetches a URL: the later wired slice fills this seam with a
-    capture from Jarvis's own browser session, and until then the honest answer
+    capture from Atlas's own browser session, and until then the honest answer
     is this error, never a silent network call."""
 
 

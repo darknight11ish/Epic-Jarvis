@@ -167,7 +167,7 @@ def cases() -> dict:
            "mode_words": dict(HM.WORDS), "modes": list(HM.MODES),
            "mode_default": HM.DEFAULT, "mode_patient": HM.KEEP_OFFERING,
            # The owner's setting of 2026-10-09 ("1 by default with the option
-           # for 2 in the settings of Jarvis"): what a captcha does about the
+           # for 2 in the settings of Atlas"): what a captcha does about the
            # window it is blocking. Read from the real module too, so neither
            # app can carry a different pair of names or a different default.
            "front_words": dict(HF.WORDS), "front_modes": list(HF.MODES),
@@ -219,7 +219,7 @@ def cases() -> dict:
     # ---- the owner's setting (2026-10-08) --------------------------------
     # "Stop early" is the default: nobody looking for about a minute ends the
     # hand-off AND the status carries the PC's own line naming the window
-    # Jarvis is stuck on. Both apps show that line word for word, so it is
+    # Atlas is stuck on. Both apps show that line word for word, so it is
     # worked out here from the real code, not typed twice.
     fresh()
     s = chatbot("captcha")

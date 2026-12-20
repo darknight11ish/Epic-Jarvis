@@ -5,7 +5,7 @@
  * desktop"* - found this the hard way round: the PHONE had been right since
  * DEF-010 (2026-10-11). It draws no buttons once a card's deadline passes,
  * because a faded control captioned by a line the reader has not connected to
- * it does not read as "you cannot act". The three desktop surfaces (the Jarvis
+ * it does not read as "you cannot act". The three desktop surfaces (the Atlas
  * bar, the widget and the HUD page) still drew live Approve and Deny, so the
  * same expired request could be pressed on the PC and not on the phone.
  *

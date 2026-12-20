@@ -32,7 +32,7 @@
  * WHAT H2 EDITS (honest scope, said in the page's own words too). The cards
  * whose DOM is a self-contained section - the six Bento inspector cards, the
  * three left-rail panels, the approvals queue and (when the shell creates it)
- * the Jarvis-bar button - can move between three regions (left rail, stage
+ * the Atlas-bar button - can move between three regions (left rail, stage
  * top, right rail), collapse and (except protected) hide.
  * The MAIN STAGE (conversation, the Galaxy view, the composer and the stage
  * tabs) is the stage: its registry rows still round-trip, but H2 does not
@@ -302,7 +302,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "topics",
     label: "Topics",
-    about: "A mode for each topic of what Jarvis learns.",
+    about: "A mode for each topic of what Atlas learns.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "S",
@@ -313,7 +313,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "wiki",
     label: "Wiki",
-    about: "The wiki Jarvis builds from your notes.",
+    about: "The wiki Atlas builds from your notes.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",
@@ -480,7 +480,7 @@ export const HOME_CARDS = Object.freeze([
 const BY_KEY = new Map(HOME_CARDS.map((card) => [card.key, card]));
 
 /** What `about` says when a build is asked for a card it does not have. */
-const UNKNOWN_ABOUT = "This build of Jarvis does not have that card.";
+const UNKNOWN_ABOUT = "This build of Atlas does not have that card.";
 
 /** The catalogue entry for one key, or null. */
 export function homeCard(key) {
@@ -1345,7 +1345,7 @@ export function mountHudEditor(options = {}) {
       const region = regionEls.get(EDIT_REGIONS.includes(card.region) ? card.region : "right_rail");
       if (region) region.appendChild(shell);
     }
-    // The Jarvis-bar button is created by the shell bootstrap after this page
+    // The Atlas-bar button is created by the shell bootstrap after this page
     // runs; catch it the first time we render after it appears.
     if (MOVABLE_SET.has("bar_launcher") && !cardShells.has("bar_launcher") && byId("hud-open-bar")) {
       const shell = makeShell("bar_launcher");

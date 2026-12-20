@@ -50,7 +50,7 @@ class GalaxyBandTest {
             entity("c", "Cara", null, 3, 4, 5),
         )
         // Fact 1 names BOTH Ana and Ben, so adding each name's own count would
-        // say 6 links; Jarvis holds 5 facts, and the headline is facts (AND-2).
+        // say 6 links; Atlas holds 5 facts, and the headline is facts (AND-2).
         assertEquals(5, Entities.totalFacts(list))
         assertEquals(0, Entities.totalFacts(emptyList()))
         // When every name shares one fact, the headline is still one fact.

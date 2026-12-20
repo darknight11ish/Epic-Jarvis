@@ -167,10 +167,10 @@ protect against, and why the pre-check cannot be replaced by catching
 
 **Refusal the owner reads:**
 
-> Jarvis will not open this file: it is a zip holding more than 2,000 separate
+> Atlas will not open this file: it is a zip holding more than 2,000 separate
 > parts, which is more than a normal document or book has. Nothing was opened.
 
-> Jarvis will not open this file: it carries instructions for defining its own
+> Atlas will not open this file: it carries instructions for defining its own
 > text shortcuts (a DOCTYPE or ENTITY). A real document never needs those, and
 > they can make one small file expand until the PC runs out of memory. Nothing
 > was opened.
@@ -396,12 +396,12 @@ modes itself and adds them to the card.
 
 **Refusal the owner reads:**
 
-> Jarvis will not send this change to GitHub: the request does not say which
+> Atlas will not send this change to GitHub: the request does not say which
 > version of the repository it starts from. Without that, GitHub would make a
 > new repository holding only the files in this change, and every other file
 > would be deleted. Nothing was sent.
 
-> Jarvis will not send this change to GitHub: it would delete 2 file(s) that
+> Atlas will not send this change to GitHub: it would delete 2 file(s) that
 > are in the repository now ('old.md', 'src/gone.py'). Nothing was sent. If
 > you really asked for those files to be deleted, name them in the request.
 
@@ -421,7 +421,7 @@ modes itself and adds them to the card.
 
 **The attack, in two sentences.** A project folder can contain a directory
 junction (`mklink /J`) or a symbolic link that looks like an ordinary folder
-but points at `~/.ssh` or Jarvis's own settings. A walker that follows it reads
+but points at `~/.ssh` or Atlas's own settings. A walker that follows it reads
 and stages private files from outside the project, and a naive
 `os.walk(followlinks=False)` can still descend into a junction because a
 junction is not a symlink on every Python version.
@@ -471,8 +471,8 @@ is not a local file yet - and should be said in the card, not worked around.
 
 **Refusal the owner reads:**
 
-> Jarvis will not read this project folder: it contains a shortcut (a link to
-> another place on the PC) at 'linked'. A shortcut like that can make Jarvis
+> Atlas will not read this project folder: it contains a shortcut (a link to
+> another place on the PC) at 'linked'. A shortcut like that can make Atlas
 > read private files outside the project, so nothing was read.
 
 **Tests that prove it:** `test_a_normal_tree_walks`,
@@ -543,7 +543,7 @@ then rebuilds the markup from a closed world:
 
 **Refusal the owner reads:**
 
-> Jarvis will not build this chapter: the picture
+> Atlas will not build this chapter: the picture
 > 'file:///C:/Users/me/secret.png' points at a file on this PC, which a book
 > chapter may not do. A picture path can make the previewer read a file
 > elsewhere on the PC, so nothing was built. Move the picture into the book's

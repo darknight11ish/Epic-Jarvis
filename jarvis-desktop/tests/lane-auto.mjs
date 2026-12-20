@@ -1,5 +1,5 @@
 /**
- * Jarvis restarts a dead model lane by itself - the desktop half, and the
+ * Atlas restarts a dead model lane by itself - the desktop half, and the
  * switch that tells an automatic restart apart from a deliberate stop.
  *
  * WHAT THIS HOLDS, and why each one matters. The owner's decision of
@@ -15,7 +15,7 @@
  *    (`docs/ARCHITECTURE.md` §3). A CONTROL below fails if this file ever
  *    starts assembling a sentence out of fields.
  * 2. **It can be said while the lane is UP.** The standing warning clears the
- *    moment the model answers, and "it went down and Jarvis started it again"
+ *    moment the model answers, and "it went down and Atlas started it again"
  *    is exactly that moment - which is why the line is its own element and not
  *    a line inside the warning.
  * 3. **The switch is the honest half.** A dead process carries no intent, so
@@ -49,13 +49,13 @@ const check = async (name, fn) => {
 };
 
 /** The sentence the backend writes when it restarts a lane by itself. */
-const RESTARTED = "Jarvis started the local model again at 08:19, because it was not running. "
+const RESTARTED = "Atlas started the local model again at 08:19, because it was not running. "
   + "It is waiting for it to answer.";
 /** And the one it leaves when it has stopped trying. */
-const GAVE_UP = "Jarvis started the local model 3 times and it did not come up, so it has "
+const GAVE_UP = "Atlas started the local model 3 times and it did not come up, so it has "
   + "stopped trying. You can still start it yourself.";
 /** And the one for "you turned this off". */
-const OFF = "Jarvis is not starting the local model by itself: automatic restarting is off.";
+const OFF = "Atlas is not starting the local model by itself: automatic restarting is off.";
 
 /** A lane reading, as the backend sends it. Defaults: up, switch on, quiet. */
 const lane = (over = {}) => ({
@@ -78,7 +78,7 @@ const lane = (over = {}) => ({
 
 /* ── 1. The rule: the backend's sentence, drawn as it stands ─────────────── */
 
-await check("a lane Jarvis restarted is said in the backend's own words", async () => {
+await check("a lane Atlas restarted is said in the backend's own words", async () => {
   const view = autoNotice(lane({ auto_note: RESTARTED, auto_attempts: 1 }));
   assert.equal(view.show, true);
   assert.equal(view.words, RESTARTED, "the sentence was rewritten on the way to the screen");
@@ -237,7 +237,7 @@ await check("the bar and the widget both draw it, from the one file", async () =
 
 await check("the lane is read on the beat whether or not the warning is drawn", async () => {
   // The old shape read `/api/model-lanes` only while the standing line was
-  // drawn - which is exactly when the "Jarvis restarted it and it came back"
+  // drawn - which is exactly when the "Atlas restarted it and it came back"
   // sentence can never be said.
   const barJs = read("src/main.js");
   const widgetJs = read("src/widget.js");
@@ -304,4 +304,4 @@ if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join("; ")}`);
   process.exit(1);
 }
-console.log("\nA dead lane is restarted by Jarvis, and said");
+console.log("\nA dead lane is restarted by Atlas, and said");

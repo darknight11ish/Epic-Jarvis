@@ -252,7 +252,7 @@ if ($VerifyApk) {
         Good "MATCH. This APK was signed with the key in the keystore above."
         Say  "  (match on: $(Show-Grouped $key.Fingerprint))"
         Say  ""
-        Say  "So it will install over any copy of Jarvis already signed with that same"
+        Say  "So it will install over any copy of Atlas already signed with that same"
         Say  "key. If that keystore is the project's own - the fingerprint is the one CI"
         Say  "prints - the app on the phone keeps its pairing token, device id and"
         Say  "offline queue."

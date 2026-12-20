@@ -142,7 +142,7 @@
     <string name="widget_board_desc">A widget you described to Atlas - choose which under Brain,
         Widgets. Its buttons are the small Quick Settings tile actions only.</string>
 
-    <!-- "Jarvis Calendar" (widget/CalendarWidget.kt; JARVIS-API.md section 163): the
+    <!-- "Atlas Calendar" (widget/CalendarWidget.kt; JARVIS-API.md section 163): the
          sixth widget, and the only one that shows the plan for the day. Under App
          lock, or with "Hide memory lists and chat history" on, it draws one
          sentence and no title at all - the home screen is public. -->

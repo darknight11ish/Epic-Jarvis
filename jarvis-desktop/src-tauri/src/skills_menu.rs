@@ -49,7 +49,7 @@
 //! never held.
 //!
 //! This window never gets a file system of its own: the pickers run here, and
-//! only the path the owner chose is sent - to this PC's Jarvis, nowhere else.
+//! only the path the owner chose is sent - to this PC's Atlas, nowhere else.
 //! There is no download, no marketplace and no auto-install anywhere in it.
 
 use std::time::Duration;
@@ -74,16 +74,16 @@ const CREATOR_INSTALL_PATH: &str = "/api/creator/install";
 /// What a backend without `jarvis_skill_menu.py` is told. The same sentence the
 /// Settings card shows, so the window and the page cannot drift.
 pub(crate) const SKILLS_MENU_MISSING: &str =
-    "Your PC's Jarvis cannot show the skills menu yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot show the skills menu yet - run apply-patches.ps1 on the PC.";
 
 /// What a PC without `jarvis_creator.py` is told, in the same words the card
 /// shows. Creator mode is part of the same Settings card, so the answer names
 /// the same one command.
 pub(crate) const CREATOR_MISSING: &str =
-    "Your PC's Jarvis cannot show Creator mode yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot show Creator mode yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -326,7 +326,7 @@ pub(crate) fn creator_answer(status: u16, body: &str) -> Result<serde_json::Valu
 ///
 /// `backend_refusal` reads `error` and nothing else. This module answers a
 /// refusal with `reason` - and so do the `jarvis_skills.install()` results it
-/// passes straight back - so without this the page would show "Jarvis refused
+/// passes straight back - so without this the page would show "Atlas refused
 /// the request (HTTP 409)" for a skill that is merely waiting for the owner to
 /// accept its warnings. Both keys are the PC's words; the first letter is
 /// raised here exactly as `backend_refusal` does it.

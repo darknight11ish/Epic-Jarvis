@@ -1,12 +1,12 @@
-# "Everything Jarvis can do" — one list, both apps (design note, 2026-10-08)
+# "Everything Atlas can do" — one list, both apps (design note, 2026-10-08)
 
 The owner asked, on 2026-10-08: *"is there a button where I can find the entire
-feature set of Jarvis on my desktop or android phone? It's important I can know
+feature set of Atlas on my desktop or android phone? It's important I can know
 all the features, with an extend button on each feature where I can get
 additional info."*
 
 There is nothing like it today. Tutorials, FAQ and PC help exist in both apps
-and each covers a subset. The only complete inventory of what Jarvis can do
+and each covers a subset. The only complete inventory of what Atlas can do
 lives in the code — when this note was written, 249 backend route calls on the
 desktop and 222 on the phone; on 2026-10-27 the same checker reported **294 and
 259** on a tree of `main` — and it already proves the two agree. The owner
@@ -16,7 +16,7 @@ listed.
 
 ## What it is
 
-One page per app — **"Everything Jarvis can do"** — reachable by a real button:
+One page per app — **"Everything Atlas can do"** — reachable by a real button:
 
 * Desktop: a row in Settings, plus a tray menu item, opening `src/features.html`.
 * Phone: a row on Home next to Tutorials, opening a new `FeaturesScreen`.
@@ -146,7 +146,7 @@ the other Python suites.
 * Nothing secret: the list names features, never keys, tokens, addresses or
   the owner's data.
 * It is not a tutorial: Tutorials stay as they are, for "how do I do this".
-  This answers "what can Jarvis do, and does it ask first?"
+  This answers "what can Atlas do, and does it ask first?"
 * Deep config editing is still off the phone (standing rule) — the page is
   read-only on both apps.
 

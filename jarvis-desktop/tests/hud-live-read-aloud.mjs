@@ -1,7 +1,7 @@
 /**
  * The owner's two asks of 2026-10-27, in his own words:
  *
- *   A. "a live mode button in the left column of the Jarvis HUD"
+ *   A. "a live mode button in the left column of the Atlas HUD"
  *   B. "a read out loud button i can enable in the settings which will add a
  *       read out loud icon next to all chat boxes that i can click on and
  *       jarvis will speak out loud the chat box in his chosen current voice"
@@ -20,7 +20,7 @@
  *      status/start/stop and NOT `live_act`/`live_mute`/`live_hold`;
  *   3. B. the switch is OFF with nothing saved, and with it off an answer gets
  *      no speaker - and the automatic read-aloud still happens untouched;
- *   4. B. with it ON, a finished Jarvis answer shows a speaker, and clicking it
+ *   4. B. with it ON, a finished Atlas answer shows a speaker, and clicking it
  *      speaks THAT answer's words through the page's own `voice.speak`
  *      (checked with two different answers, so "that answer" is not assumed);
  *   5. B. THE SAFETY RULE: an answer the window is treating as private shows no
@@ -121,7 +121,7 @@ await check("A: the Live button carries the BAR's own name and on/off words", ()
     "the HUD's Live button must use the bar's name for a screen reader");
   assert.match(live, /title="Atlas Live: talk back and forth, no &quot;Hey Atlas&quot; needed"/,
     "the HUD's resting title must be the bar's, word for word");
-  assert.match(HUD, /"Jarvis Live is on - click to end it"/,
+  assert.match(HUD, /"Atlas Live is on - click to end it"/,
     "the HUD must say what the bar says while Live is on");
 });
 
@@ -202,16 +202,16 @@ await check("A: the refusal words are the PC's, in plain language", () => {
     "the no-microphone sentence does not say what to do");
   // A stale link and App lock keep the PC's own sentence, word for word:
   // live.rs already wrote them for a person.
-  const stale = "The connection to Jarvis is catching up, so Jarvis Live is held "
+  const stale = "The connection to Atlas is catching up, so Atlas Live is held "
     + "until it does - try again in a moment.";
   assert.equal(words(stale), stale, "the PC's stale-link sentence was rewritten");
   const locked = "Jarvis is locked (App lock). Open the Atlas bar and unlock it "
-    + "with Windows Hello, then start Jarvis Live.";
+    + "with Windows Hello, then start Atlas Live.";
   assert.equal(words(locked), locked, "the PC's App-lock sentence was rewritten");
   // Never an empty box, and never a claim that Live started.
   assert.match(words(""), /did not say why/, "an empty refusal has no honest fallback");
   for (const raw of ["no microphone", stale, locked, "", "boom"]) {
-    assert.doesNotMatch(words(raw), /Jarvis Live is (on|running)|Live started/i,
+    assert.doesNotMatch(words(raw), /Atlas Live is (on|running)|Live started/i,
       `a refusal (${JSON.stringify(raw)}) claims Live started`);
   }
 });
@@ -261,7 +261,7 @@ await check("A: the rail's line is a hidden mirror, not the refusal surface", ()
   assert.match(HUD, /#rail-live-status\{[^}]*clip:rect/,
     "the rail's line is still drawn as ordinary text in the column");
   // ...and the old rail-only wording is gone from the page.
-  assert.doesNotMatch(HUD, /Jarvis Live could not start/,
+  assert.doesNotMatch(HUD, /Atlas Live could not start/,
     "the refusal is still written as a rail-only line");
 });
 
@@ -377,7 +377,7 @@ async function openHud(browser, scenario = {}) {
   // The voice list and the recorder go in BEFORE the bootstrap, as the real
   // objects do - the bootstrap wraps whatever `speak` it finds. Since TASK-51
   // (2026-11-09) the page's read-aloud no longer goes through this engine at
-  // all: it asks the PC for audio in Jarvis's configured voice (`speak_reply`)
+  // all: it asks the PC for audio in Atlas's configured voice (`speak_reply`)
   // and plays it with `new Audio`. Both halves are stubbed here, and kept
   // apart: `__asked` is what the page asked the PC to say, `__synth` is what
   // the shell let through its speech engine (which must stay empty for an
@@ -469,7 +469,7 @@ async function openHud(browser, scenario = {}) {
               case "hud_chat_cancel":
                 return null;
               // TASK-51: the HUD's read-aloud asks the PC for the answer's
-              // sound in Jarvis's configured voice, through the bar's own
+              // sound in Atlas's configured voice, through the bar's own
               // command (`voice.rs` `speak_reply` -> POST /api/voice/say).
               // The grant is `hud-speech` in capabilities/hud.json.
               case "speak_reply":
@@ -601,7 +601,7 @@ if (K) {
       assert.equal(start[1].by, "button", "the start is not the bar's own (by: button)");
       assert.match(String(start[1].conversationId), /^[A-Za-z0-9_-]{8,64}$/,
         "the start carries no conversation id - a Live chat could not be named to the phone");
-      assert.equal(started.title, "Jarvis Live is on - click to end it",
+      assert.equal(started.title, "Atlas Live is on - click to end it",
         "the on-state words are not the bar's");
 
       await page.click("#rail-live");
@@ -699,7 +699,7 @@ if (K) {
       await page.waitForFunction(
         () => document.querySelectorAll("#log .msg.jarvis .speak-answer").length >= 2,
         null, { timeout: 8000 });
-      // Only Jarvis's ANSWERS carry one: the owner's own messages never do, and
+      // Only Atlas's ANSWERS carry one: the owner's own messages never do, and
       // neither does the canned hello the window opens with (it is not an
       // answer to anything, and this window has never read it aloud either -
       // the icon goes exactly where the automatic read-aloud would have been).

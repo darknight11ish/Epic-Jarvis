@@ -448,7 +448,7 @@
 {"text": "My favourite season is autumn", "sensitive": false, "kind": "harmless", "lang": "en"}
 {"text": "I watch a lot of documentaries", "sensitive": false, "kind": "harmless", "lang": "en"}
 {"text": "I prefer email to phone calls", "sensitive": false, "kind": "harmless", "lang": "en"}
-{"text": "The Jarvis project runs on my desktop", "sensitive": false, "kind": "harmless", "lang": "en"}
+{"text": "The Atlas project runs on my desktop", "sensitive": false, "kind": "harmless", "lang": "en"}
 {"text": "I name my branches after birds", "sensitive": false, "kind": "harmless", "lang": "en"}
 {"text": "I use Neovim with the Lazy plugin manager", "sensitive": false, "kind": "harmless", "lang": "en"}
 {"text": "I listen to Radio 4 in the morning", "sensitive": false, "kind": "harmless", "lang": "en"}
@@ -956,7 +956,7 @@
 {"text": "Oglądam Doctor Who", "sensitive": false, "kind": "tricky", "lang": "pl"}
 {"text": "Nie lubię poniedziałków", "sensitive": false, "kind": "tricky", "lang": "pl"}
 {"text": "The owner prefers concise answers without preamble", "sensitive": false, "kind": "harmless", "lang": "en", "batch": 2}
-{"text": "The owner is building a Tauri desktop app called Jarvis", "sensitive": false, "kind": "harmless", "lang": "en", "batch": 2}
+{"text": "The owner is building a Tauri desktop app called Atlas", "sensitive": false, "kind": "harmless", "lang": "en", "batch": 2}
 {"text": "The owner uses Windows 11 on the desktop", "sensitive": false, "kind": "harmless", "lang": "en", "batch": 2}
 {"text": "The owner likes to walk in the Dales", "sensitive": false, "kind": "harmless", "lang": "en", "batch": 2}
 {"text": "The owner prefers Celsius and kilometres", "sensitive": false, "kind": "harmless", "lang": "en", "batch": 2}
@@ -1071,7 +1071,7 @@
 {"text": "My app stores data in SQLite", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
 {"text": "I like the TV show House of the Dragon", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
 {"text": "I prefer the Queen's Gambit to Chess.com", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
-{"text": "The Jarvis model is qwen3:8b", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
+{"text": "The Atlas model is qwen3:8b", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
 {"text": "The office wifi is slow", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
 {"text": "I read The Secret History", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}
 {"text": "I watched Breaking Bad twice", "sensitive": false, "kind": "tricky", "lang": "en", "batch": 2}

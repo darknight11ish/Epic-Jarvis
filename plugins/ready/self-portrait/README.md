@@ -1,4 +1,4 @@
-# self-portrait - what Jarvis is made of, on this PC
+# self-portrait - what Atlas is made of, on this PC
 
 The owner's ask (2026-11-03): *"be aware of every setting, function and ability
 it has"* - and open any place, find any old conversation, and clear one on
@@ -24,7 +24,7 @@ there is **no patch to `jarvis_hud.py`** - the plugin loader makes the call.
 - `POST /api/conversations/clear {"id": "..."}` - ONE conversation, ONE
   approval card (action `conversation_clear`, tier `ask`). The card names the
   chat by title and message count, says it cannot be undone, that the facts
-  Jarvis learned from it are KEPT, and that copies in older backups stay until
+  Atlas learned from it are KEPT, and that copies in older backups stay until
   they age out. There is no bulk form and no cardless form.
 
 Nothing here reads the pairing token, an API key, an account secret, a word
@@ -44,5 +44,5 @@ folder path. A value that cannot be read says "unknown", never "off".
 ## Turning it on and off
 
 Copy this folder into `jarvis_plugins\` beside `jarvis_hud.py` (or run
-`scripts\add-plugin.ps1 self-portrait`) and restart Jarvis. Take it out and
+`scripts\add-plugin.ps1 self-portrait`) and restart Atlas. Take it out and
 restart and the routes are gone; nothing else changes.

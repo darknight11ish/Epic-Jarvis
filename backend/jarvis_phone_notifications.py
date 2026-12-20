@@ -20,9 +20,9 @@ cutting-edge groups and the security audit; built 2026-09-28):
 only: off by default, turning it on raises an approval card, turning it
 off is immediate; only apps the owner chooses (never banking); one-time
 codes hidden before anything reaches the model; treated as outside text -
-never makes Jarvis act and is never saved as a fact; shown or summarised
+never makes Atlas act and is never saved as a fact; shown or summarised
 only when the owner asks; nothing leaves the owner's own devices. Never
-text messages (SMS), and Jarvis never replies or sends."
+text messages (SMS), and Atlas never replies or sends."
 
 WHAT THIS MODULE ACTUALLY IS, AND WHAT IT IS NOT
 
@@ -60,7 +60,7 @@ Android's own Settings, because Android treats it as unusually broad
 per-app allow list - empty by default - narrows it first). Turning this
 setting OFF does not revoke that OS permission (only Android's own
 Settings screen can); it tells the phone to stop reading notifications and
-to stop offering them to Jarvis, at once.
+to stop offering them to Atlas, at once.
 
 Reading a captured notification INTO a chat, so the model can see it, is
 not this route at all: it rides the existing "shared text" mechanism
@@ -101,9 +101,9 @@ ACTION = "phone_notifications_read"
 PATH = "/api/notifications/phone"
 
 CARD_TEXT = "\n".join([
-    "Let Jarvis read notifications from apps you choose, on your phone.",
+    "Let Atlas read notifications from apps you choose, on your phone.",
     "",
-    "Right now Jarvis never sees a phone notification. Turning this on lets "
+    "Right now Atlas never sees a phone notification. Turning this on lets "
     "your phone save the notifications from apps YOU add to a list - "
     "nothing is read until you add at least one app, and the list starts "
     "empty.",
@@ -113,11 +113,11 @@ CARD_TEXT = "\n".join([
     "guarantee for every app's wording. Text messages (SMS) are never "
     "read, even if you try to add your Messages app.",
     "",
-    "Jarvis cannot always tell a banking app from any other. Known banking "
+    "Atlas cannot always tell a banking app from any other. Known banking "
     "and payment apps are blocked from the list on this phone; for "
     "anything else, please do not add a banking app.",
     "",
-    "Saved notifications stay on your phone. Jarvis only sees one when you "
+    "Saved notifications stay on your phone. Atlas only sees one when you "
     "ask about it in chat, and it never replies to one, dismisses one, or "
     "acts on one - and it is never saved as a remembered fact.",
     "",

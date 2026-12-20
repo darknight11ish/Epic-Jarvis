@@ -5,18 +5,18 @@
 //! the receipts it made: `undo` in `X-Jarvis-Route` for a quick answer
 //! ([`crate::commands::route_line_from_header`] passes it on), a
 //! `: jarvis-undo <id>` line in a model turn's stream, or `receipt` on a note
-//! change's follow once its card was approved. The Jarvis bar then reads
+//! change's follow once its card was approved. The Atlas bar then reads
 //! those receipts here and offers Undo for each one that can still be undone.
 //! It replaces the Brain's empty "Changes you can still undo" shelf.
 //!
-//! Two commands, for the Jarvis bar (`permissions/surfaces.toml`,
+//! Two commands, for the Atlas bar (`permissions/surfaces.toml`,
 //! `undo-change`):
 //!
 //! * [`undo_change_read`] - `GET /api/receipts?ids=`: whether those receipts
 //!   can still be undone, and how the last Undo card ended. A read, never
 //!   held. Only the ids, `undoable`, `undone`, the receipt's one-line
 //!   summary, `waiting` and the PC's own sentence about the last card reach
-//!   the page - never a receipt's path or before/after snapshot. While App lock has locked Jarvis, or the private lists
+//!   the page - never a receipt's path or before/after snapshot. While App lock has locked Atlas, or the private lists
 //!   are hidden, the PC is not asked and the answer is `{hidden: true}`.
 //! * [`undo_change_undo`] - `POST /api/receipts/<id>/undo`: the PC raises ONE
 //!   `undo_action` approval card and puts the change back only on the gate's
@@ -41,22 +41,22 @@ const SUMMARY_MAX: usize = 200;
 /// A PC without the receipts routes (an older backend, or the receipts
 /// plugin off). The page then offers no Undo at all.
 pub(crate) const MISSING: &str =
-    "Your PC's Jarvis cannot undo changes from here yet - update the backend on the PC.";
+    "Your PC's Atlas cannot undo changes from here yet - update the backend on the PC.";
 
 pub(crate) const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-/// Undo, while the words are hidden: the owner unlocks Jarvis first.
-pub(crate) const LOCKED: &str = "Unlock Jarvis to undo this.";
+/// Undo, while the words are hidden: the owner unlocks Atlas first.
+pub(crate) const LOCKED: &str = "Unlock Atlas to undo this.";
 
 /// The PC's 404 for this id: the receipt is gone (kept receipts are pruned).
 pub(crate) const GONE: &str =
-    "This change can no longer be undone - Jarvis no longer has its record.";
+    "This change can no longer be undone - Atlas no longer has its record.";
 
 /// The PC's 409: someone already put it back.
 pub(crate) const ALREADY: &str = "This change was already undone.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend on the PC.";
 
 /// A receipt id as the PC makes them (`jarvis_receipts._ID`): it goes into a

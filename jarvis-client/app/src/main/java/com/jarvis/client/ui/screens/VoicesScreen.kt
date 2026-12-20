@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * "Jarvis's voice": which voice Jarvis speaks in, the owner's custom voices,
+ * "Atlas's voice": which voice Atlas speaks in, the owner's custom voices,
  * adding one, and "the better voice" (docs/JARVIS-API.md section 15).
  *
  * The same permission shape as everything else: adding a voice, switching
@@ -168,10 +168,10 @@ fun VoicesScreen(
     }
 
     Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
-        TopBar("Jarvis's voice", onBack = {
+        TopBar("Atlas's voice", onBack = {
             stopFlag.set(true)
             onBack()
-        }, subtitle = "Which voice Jarvis speaks in")
+        }, subtitle = "Which voice Atlas speaks in")
 
         Column(
             Modifier
@@ -568,7 +568,7 @@ private fun SpeedPlate(
 }
 
 /**
- * "Jarvis's built-in voice": which of Kokoro's own voices - the PC's own
+ * "Atlas's built-in voice": which of Kokoro's own voices - the PC's own
  * choices (by name) and words, the same title, detail, choice and note as
  * [SpeedPlate] right next to it, but one ROW per voice: the choice chip and a
  * "Hear it" button beside it (2026-09-29). No card either way; held on a stale
@@ -612,7 +612,7 @@ private fun SpeakerPlate(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (c in sk.choices) {
                 // A row, and under it the PC's one plain line when it has one
-                // (only Ashby and Clara, the voices made for Jarvis, do).
+                // (only Ashby and Clara, the voices made for Atlas, do).
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OptionChip(
@@ -677,7 +677,7 @@ private fun SpeakerPlate(
             Text(sk.note, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         }
         // The line that makes Ashby and Clara: copy it, paste it into PowerShell
-        // on the PC, then restart Jarvis (the same way the picture-mode line works).
+        // on the PC, then restart Atlas (the same way the picture-mode line works).
         if (sk.makeLine.isNotBlank()) {
             Quiet(
                 "Copy the line",

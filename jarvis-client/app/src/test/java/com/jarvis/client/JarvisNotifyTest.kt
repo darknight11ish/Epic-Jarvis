@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "Notifications from Jarvis" - the phone row the owner chose on 2026-10-09,
+ * "Notifications from Atlas" - the phone row the owner chose on 2026-10-09,
  * after `docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md` (GAP 1) found the PC's
  * Notifications card had no phone counterpart.
  *
@@ -21,7 +21,7 @@ import java.io.File
  *    "notifications" Section is desktop-only, because the four switches and
  *    quiet hours really are the PC's);
  *  - the button opens `Settings.ACTION_APP_NOTIFICATION_SETTINGS` under
- *    Jarvis's own package, with Android's Settings as the fallback;
+ *    Atlas's own package, with Android's Settings as the fallback;
  *  - the words name which app owns which half, because that is the confusing
  *    part of two notification screens on one phone.
  *
@@ -48,7 +48,7 @@ class JarvisNotifyTest {
         assertTrue(
             "the jump list has no entry for the row (SettingsJumpTest would also fail)",
             repoFile(JUMP).readText()
-                .contains("Entry(\"Notifications from Jarvis\", \"jarvis-notify\")"),
+                .contains("Entry(\"Notifications from Atlas\", \"jarvis-notify\")"),
         )
     }
 

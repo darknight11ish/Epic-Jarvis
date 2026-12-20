@@ -133,7 +133,7 @@ def t_the_crisis_sentence_is_intact():
     check("it says plainly that harm is bigger than Atlas",
           "If harm comes up, say it is bigger than Atlas" in block, block)
     check("... and that a real person can help", "a real person can help" in block, block)
-    check("... and that Jarvis is not a therapist",
+    check("... and that Atlas is not a therapist",
           "never call yourself a therapist" in block, block)
     hint = reflect()["post_history_hint"].lower()
     for word in CRISIS_WORDS:

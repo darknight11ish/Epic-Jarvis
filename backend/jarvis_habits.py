@@ -10,7 +10,7 @@ the drop-in folder `plugins/ready/habits` - there is no patch to
 WHAT IT IS FOR, IN PLAIN WORDS
 A habit is a repeating thing the owner wants to do - walk, stretch, practise -
 with a frequency in their own words and a time they picked. Once it exists,
-Jarvis asks at that time (the one scheduler already owns the clock), and a
+Atlas asks at that time (the one scheduler already owns the clock), and a
 single tap on either app writes ONE row saying "this happened on this day".
 That is the entire feature. There is no score, no streak, no percentage and no
 "longest run": this project has removed a streak twice on purpose
@@ -40,7 +40,7 @@ WHAT IT DELIBERATELY DOES NOT DO
     the absence is pinned by a test.
 
 WHAT IS KEPT, AND WHERE
-`habits.db` in the Jarvis settings folder, beside goals.db, schedule.db and
+`habits.db` in the Atlas settings folder, beside goals.db, schedule.db and
 memory.db (JARVIS_HABITS_DB overrides it, for the tests). Two tables:
 `habits` (one row per habit: the owner's own words, the repeating rule as
 accepted, the scheduler job id, and when it was stopped) and `ticks` (one row

@@ -6,13 +6,13 @@
    should also be able to approve any card from the jarvis hud directly on my
    desktop and not need the jarvis widget or jarvis bar to do so". The page's
    own Approve and Deny are shown, and the bootstrap sends them through the
-   SAME `decide_approval` the Jarvis bar and the widget use, so Windows Hello,
+   SAME `decide_approval` the Atlas bar and the widget use, so Windows Hello,
    the stale-link refusal, the cut-off refusal and the App-lock rule are the
    ones already written for that command. The page's own relative POST to
    /api/approve is still stopped, so nothing in this page can decide anything
    behind the command's back.
 
-   This file used to hide the buttons and say "Answer this in the Jarvis bar or
+   This file used to hide the buttons and say "Answer this in the Atlas bar or
    the widget." in their place (apps security audit M2, 2026-09-25) - which
    left the one window the owner watches the one window he could not act from.
 
@@ -29,7 +29,7 @@
 }
 
 /* What the HUD shows instead of reading a private answer aloud - "It's on your
-   screen.", the Jarvis bar's own sentence (hud_bootstrap.js section 2e, the
+   screen.", the Atlas bar's own sentence (hud_bootstrap.js section 2e, the
    owner's instruction of 2026-10-16). It sits under the answer it is about,
    exactly like the right/wrong mark below, and inherits the HUD's colours. */
 .jarvis-kept {
@@ -48,7 +48,7 @@
 
 /* The per-answer caret menu (hud_bootstrap.js section 6). The owner's request
    of 2026-10-31: the always-visible "Was this answer right? Right Wrong" row
-   is gone; a small caret beside each Jarvis answer opens that answer's real
+   is gone; a small caret beside each Atlas answer opens that answer's real
    options. The caret is quiet until hover/focus so it never clutters the
    conversation. Colours are the HUD's own tokens - no hard-coded colour. */
 .jarvis-answer-tools {

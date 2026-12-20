@@ -12,7 +12,7 @@ import java.io.File
  * MEASURED ON THE OWNER'S PHONE 2026-11-28 (the lead's field test, audited in
  * `~/.openjarvis/logs/jarvis-2026-11-29.jsonl`): while a `change_own_config`
  * card waited, the phone showed "Connected · 1 waiting / Needs your OK /
- * Jarvis wants to change one of its settings / Open the card →", and a probe
+ * Atlas wants to change one of its settings / Open the card →", and a probe
  * tap on that waiting line ended in `{"event": "gate.approved", "by": "phone",
  * "id": "0c2cfe10dc76"}`. The banner's promise is "open", so the tap must not
  * be able to approve a `tier=ask` card - the owner's ruling of the same day:
@@ -158,7 +158,7 @@ class CardBannerTapTest {
         // Measured from `uiautomator dump` on the owner's phone (1080x2412,
         // density 480 = 3 px to the dp) while the wake-word card waited:
         //   kicker  "Needs your OK"          [72,2103][346,2149]
-        //   title   "Jarvis wants to ..."    [72,2149][919,2202]
+        //   title   "Atlas wants to ..."    [72,2149][919,2202]
         //   link    "Open the card →"        [102,2257][404,2303]
         //   the link's own clickable         [72,2208][434,2352]
         // So the old target was the link's 48 dp row and the band the line

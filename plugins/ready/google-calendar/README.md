@@ -3,10 +3,10 @@
 Your own Google Calendar, both ways, and you pick one:
 
 - **Private link (read-only)** - the secret iCal address Google gives every
-  calendar. One box in Settings, Accounts; Jarvis can read it and cannot
+  calendar. One box in Settings, Accounts; Atlas can read it and cannot
   change it.
 - **Google sign-in (read/write)** - a real OAuth sign-in over a redirect that
-  comes back to **this PC only** (127.0.0.1). Jarvis can then read the
+  comes back to **this PC only** (127.0.0.1). Atlas can then read the
   calendar and add, change or delete an event. Every change waits on its own
   approval card showing the exact event.
 
@@ -27,7 +27,7 @@ click.
 
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this: the feature was born as a folder. Copy this folder into
-the backend's `jarvis_plugins\` folder and restart Jarvis.
+the backend's `jarvis_plugins\` folder and restart Atlas.
 
     Copy-Item plugins\ready\google-calendar "$env:JARVIS_BACKEND\jarvis_plugins\" -Recurse
 
@@ -72,17 +72,17 @@ About ten minutes, free, and only you can do it (it needs your Google
 account). `docs/GOOGLE-CALENDAR-SETUP.md` walks through it click by click:
 create a project, enable the Calendar API, fill in the OAuth consent screen,
 add yourself as a test user, create a **Desktop app** OAuth client, and then
-give the two strings to Jarvis with `jarvis_google_calendar.py client <id>`
+give the two strings to Atlas with `jarvis_google_calendar.py client <id>`
 in the backend folder (it asks for the secret with the typing hidden). There
 is no Settings card for this yet, which is why the commands above are the way
 in.
 
 **Said plainly:** `calendar.events` is a *sensitive* scope. In "Testing" mode
 with yourself as a test user it works, and only you can use it - but Google
-deletes a Testing-mode refresh token after about 7 days, after which Jarvis
+deletes a Testing-mode refresh token after about 7 days, after which Atlas
 says "the saved Google permission has expired - connect again". Publishing the
 app ("In production") with this scope means Google's verification review. That
-is Google's rule, not Jarvis's.
+is Google's rule, not Atlas's.
 
 ## Adding it: the catalogue, or the folder by hand
 

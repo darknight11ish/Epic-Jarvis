@@ -9,7 +9,7 @@ import java.time.ZoneId
  * own Clock app, or a reminder handed to its calendar as an event - by the
  * owner's TAP only, never on its own.
  *
- * WHY. The PC is Jarvis's only clock: a timer, alarm or reminder goes off on
+ * WHY. The PC is Atlas's only clock: a timer, alarm or reminder goes off on
  * the PC, and the phone hears of it only while it is connected (JARVIS-API
  * section 21.1). A copy in the phone's own Clock app rings even when the PC
  * is off or out of reach.
@@ -22,8 +22,8 @@ import java.time.ZoneId
  * screen (`EXTRA_SKIP_UI` false). The two things the feasibility audit said
  * the button must warn about are one line, [NOTE]: keep both and BOTH ring;
  * and the phone's calendar may copy the event to the owner's Google account.
- * Jarvis's own late-alarm rule (a job heard of more than 10 minutes late
- * shows a silent "Missed at" notice) stays on Jarvis's own alarms.
+ * Atlas's own late-alarm rule (a job heard of more than 10 minutes late
+ * shows a silent "Missed at" notice) stays on Atlas's own alarms.
  *
  * WHAT IS OFFERED ([offer]):
  *  - an ALARM that is active, with its words shown (not while the private

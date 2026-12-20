@@ -23,7 +23,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 private const val SHOWN = 20
 
 /**
- * "What Jarvis is doing" on Mind - the tool loop's `step` events, newest
+ * "What Atlas is doing" on Mind - the tool loop's `step` events, newest
  * last, the way the desktop's Brain → Live shows them
  * ([com.jarvis.client.net.Steps]). Tool names only. Clear forgets this
  * phone's copy and sends nothing.
@@ -33,7 +33,7 @@ internal fun StepsSection() {
     val chrome = LocalChrome.current
     val steps by JarvisRuntime.steps.collectAsState()
     Section(
-        "What Jarvis is doing",
+        "What Atlas is doing",
         trailing = {
             if (steps.isNotEmpty()) Quiet("Clear", onClick = { JarvisRuntime.clearSteps() })
         },

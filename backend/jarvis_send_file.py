@@ -1,5 +1,5 @@
 """jarvis_send_file.py - send ONE file from the owner's own listed folders to
-the Jarvis phone app, after ONE approval card, without ever putting a raw path
+the Atlas phone app, after ONE approval card, without ever putting a raw path
 on the phone's route.
 
 THE OWNER'S REQUEST (2026-10-31, their own words): *"am i able to ask jarvis to
@@ -18,9 +18,9 @@ lost-final-reply hole: the last piece marks `final_served_at`, and the id is
 consumed by the phone's receipt (after its own SHA-256 check) or by the grace
 running out - whichever is first. This module is the backend half:
 
-  1. SEARCH reuses the existing "Folders Jarvis may look in" allow-list
+  1. SEARCH reuses the existing "Folders Atlas may look in" allow-list
      (`jarvis_documents.folders()` + `jarvis_documents.allowed_path()`), so a
-     file outside it is never a candidate. When the "Protected from Jarvis"
+     file outside it is never a candidate. When the "Protected from Atlas"
      module (PR #1019, not on this tree yet) is importable, its ONE keep-out
      check is asked as a soft hook - this module never duplicates it.
   2. Each candidate gets an EPHEMERAL opaque `file_id` (random, in memory,
@@ -87,7 +87,7 @@ NAMED LIMITS (also in docs/JARVIS-API.md section 172)
   - `CAP_BYTES`: over it is a plain refusal, never a truncation;
   - at most `MAX_PENDING` (8) ids alive, oldest dropped first;
   - in memory only: a restart clears every id (the phone lane then shows
-    "ask Jarvis again" - this is deliberate, not a bug);
+    "ask Atlas again" - this is deliberate, not a bug);
   - the phone's View / Save to Downloads UI, `FileProvider`, `ACTION_VIEW` and
     `MediaStore.Downloads` are the PHONE lane's work; this module only makes
     the bytes reachable by an approved id.
@@ -165,7 +165,7 @@ _GIB = 1024 * 1024 * 1024
 #: Words with no number in them, so they cannot drift from a constant.
 GONE_WORDS = "That file is not on this PC any more, so there is nothing to send."
 CHANGED_WORDS = ("That file changed since the card was approved, so nothing was sent. "
-                 "Ask Jarvis again.")
+                 "Ask Atlas again.")
 NO_SEARCH_WORDS = ("No file in your listed folders matches {query!r}. Nothing was sent.")
 BAD_NUMBERS_WORDS = ("Give 'offset' and 'length' as whole numbers of bytes - offset 0 "
                      "or more, length at least 1. Nothing was sent.")
@@ -287,7 +287,7 @@ def empty_file_words(name: str) -> str:
 def unknown_id_words() -> str:
     """What an unknown, expired or already-completed id answers."""
     return (f"That file is not waiting for your phone any more - the {ttl_label()} "
-            "window has passed, or the transfer has already finished. Ask Jarvis "
+            "window has passed, or the transfer has already finished. Ask Atlas "
             "again.")
 
 
@@ -306,7 +306,7 @@ def _audit(what: str, detail: dict) -> None:
 
 
 def _protection():
-    """The "Protected from Jarvis" module, when this backend has it (PR #1019).
+    """The "Protected from Atlas" module, when this backend has it (PR #1019).
 
     Deliberately a soft hook: this lane is based before that PR exists, so the
     check is asked only when the module is importable, and never duplicated
@@ -335,7 +335,7 @@ def _allowed(path, roots=None):
 
 
 #: Nothing is sent when the owner's protected list cannot be read (2026-12-04).
-PROTECTION_UNKNOWN = ("I could not check your \"Protected from Jarvis\" list, so no "
+PROTECTION_UNKNOWN = ("I could not check your \"Protected from Atlas\" list, so no "
                       "file is sent. Run Update everything on the PC.")
 
 
@@ -496,7 +496,7 @@ def search(query, *, roots=None, limit: int = SEARCH_LIMIT) -> dict:
         raise ValueError("say which file to look for, in a few words")
     roots = _folders() if roots is None else list(roots)
     if not roots:
-        raise ValueError("There are no folders on your \"Folders Jarvis may look in\" "
+        raise ValueError("There are no folders on your \"Folders Atlas may look in\" "
                          "list yet, so there is nothing to search. Add one in Settings.")
     found, scanned = [], 0
     for item in _walks(roots):
@@ -650,7 +650,7 @@ def prepare(args: dict):
         got = _allowed(str(raw_path))
         if got is None:
             raise ValueError("That file is not in a folder on your "
-                             "\"Folders Jarvis may look in\" list, so it cannot be sent.")
+                             "\"Folders Atlas may look in\" list, so it cannot be sent.")
         real, root = got
         probe = {"path": real, "folder": str(root),
                  "name": os.path.basename(real), "size": os.path.getsize(real),

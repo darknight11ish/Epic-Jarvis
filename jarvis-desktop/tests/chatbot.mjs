@@ -239,7 +239,7 @@ await check("an answer the money limit's cap cut short is read as cut off, and o
     "a website conversation grew a cut-off note");
   const forged = readChatbot({ ...CASES.cut_off, session: { ...CASES.cut_off.session,
     transcript: [{ who: "jarvis", n: 1, text: "x", cut_off: true }] } }).session.transcript;
-  assert.equal(forged[0].cutOff, false, "Jarvis's own message was marked cut off");
+  assert.equal(forged[0].cutOff, false, "Atlas's own message was marked cut off");
 });
 
 await check("an API service's money limit reads as the PC wrote it; reached, and never set", async () => {

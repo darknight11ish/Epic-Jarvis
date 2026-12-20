@@ -37,7 +37,7 @@ Runs anywhere; no Home Assistant, no model, no network, no Windows Hello
    jarvis_intake.owner_turns never learns one of these as a fact.
 8. The settings.html jump list is still a map of that page, after the
    owner's 2026-10-06 tidy-up: all the editable cards first, then the
-   page's one remaining heading ("What Jarvis does") and its cards, every
+   page's one remaining heading ("What Atlas does") and its cards, every
    link a real card on the page, none listed twice and none missing
    (t_jump_list_matches_the_page). The Everyday/Rare bands went on
    2026-10-27 - see that test's docstring.
@@ -152,7 +152,7 @@ def t_every_feature_settings_claim_names_a_section():
     says and the place it opens through `section_by_id` - falling back to the
     raw id when the section is missing. That fallback hid a real gap for
     months: `settings.floating-avatar` was claimed with no Section, so "open
-    Floating Jarvis" answered "Opening floating-avatar in Settings." and named
+    Floating Atlas" answered "Opening floating-avatar in Settings." and named
     nothing either app could find (measured 2026-10-08: five claimed ids had no
     section - four are rows inside the second-card card, listed above with the
     reason, and the fifth was this one)."""
@@ -240,7 +240,7 @@ def t_every_real_settings_card_is_listed():
     # the same screen reached through Appearance / Voice / the top.
     # "jarvis-notify" (2026-10-09) is the same shape for the same reason: it is a
     # row that opens Android's OWN per-app notification screen and is
-    # deliberately not a Jarvis setting at all (the owner's decision of
+    # deliberately not an Atlas setting at all (the owner's decision of
     # 2026-10-09, docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1). The
     # registry's "notifications" Section stays desktop-only, because the five
     # per-kind switches and quiet hours really are the PC's, and
@@ -261,7 +261,7 @@ def t_every_real_settings_card_is_listed():
     # nothing sent to the PC - so the desktop registry has no card for it and
     # the row is always drawn.
     # "phone-backup" (2026-11-13, the copy-over wave) is NOT one of these: the
-    # phone's settings backup is a real Jarvis Settings card, so it has its own
+    # phone's settings backup is a real Atlas Settings card, so it has its own
     # phone-only Section ("phone-backup") and is deliberately left out of this
     # allow-list - take that Section away and the check above fails rather than
     # quietly passing. Its desktop half really does not exist (no route, no
@@ -296,13 +296,13 @@ def _check_phone_declines_the_pc_only_cards():
     desktop_ids`), so one id could be "both" for a reason that only ever held
     on the PC. `jarvis-client`'s own `ui/OpenPlace.kt` had the right answer all
     along ("notifications" is in its PC_ONLY set, so the phone answers "only in
-    Jarvis on your PC"); this reads that same file as text and holds the
+    Atlas on your PC"); this reads that same file as text and holds the
     registry to it, the way OpenPlaceTest reads this file.
 
     2026-10-29 (the settings wrong-app audit's finding 7): the 2026-10-09
     reading was itself incomplete. The phone DOES change the PC's own seven
     kinds - SettingsScreen.kt's `PcNotifySection`, drawn inside the phone's
-    "Notifications from Jarvis" row, every line saying "(on your PC)" - and the
+    "Notifications from Atlas" row, every line saying "(on your PC)" - and the
     desktop's card says so out loud ("Your phone can change them too"). So the
     section is `app="both"` again, and "notifications" left OpenPlace.PC_ONLY
     for a real phone place (the `jarvis-notify` row). Both halves are pinned
@@ -337,7 +337,7 @@ def t_jump_list_matches_the_page():
     general clasification of everyday settings with things like everyday or
     rare in settings, search bar should search for matching terms." The page
     used to divide the same cards into three bands (Everyday, Rare, What
-    Jarvis does) and this test held the list to all three. The two frequency
+    Atlas does) and this test held the list to all three. The two frequency
     bands are gone from the page AND from the list; the one heading left is a
     fact about those cards (they report, they change nothing), not a guess
     about how often you need them. The list still has two groups because the
@@ -546,7 +546,7 @@ def t_open_is_pure_navigation():
                         ("show me the security settings", "security"),
                         ("go to accounts", "account-secrets"),
                         ("take me to what asks first", "asks-first"),
-                        ("show me how jarvis talks", "manner")):
+                        ("show me how atlas talks", "manner")):
         i = Q.match(phrase)
         check(f"{phrase!r} opens {want!r}", i is not None and i.name == "settings_open"
               and i.f.get("id") == want, i)
@@ -602,8 +602,8 @@ def t_reach_wins_over_open_reach_settings():
     # Settings. _settings_open used to run first in _match's dispatch
     # chain, so those exact sentences opened Settings instead and the
     # older phrase became silently unreachable.
-    for phrase in ("show me what jarvis can reach", "show me what jarvis can access",
-                  "what can jarvis reach", "tell me what jarvis can access"):
+    for phrase in ("show me what atlas can reach", "show me what atlas can access",
+                  "what can atlas reach", "tell me what atlas can access"):
         i = Q.match(phrase)
         check(f"{phrase!r} still reads the reach list aloud, not Settings",
               i is not None and i.name == "reach_list", (phrase, i))
@@ -614,7 +614,7 @@ def t_reach_wins_over_open_reach_settings():
     # (reach_list is the more useful, more specific answer), but a real
     # gap, not a false "everything still works". A future alias for this
     # section that does not repeat _REACH's own wording would close it.
-    for phrase in ("show me what jarvis can reach", "show me what jarvis can access"):
+    for phrase in ("show me what atlas can reach", "show me what atlas can access"):
         i = Q.match(phrase)
         check(f"{phrase!r} no longer opens Settings (traded away on purpose)",
               i is None or i.name != "settings_open", i)
@@ -664,7 +664,7 @@ def t_ambiguous_phrasing_is_left_alone():
     # A near-miss of a real bool setting's wording, and a made-up setting -
     # neither may be guessed at.
     for phrase in ("turn on the learning thing", "turn off my calendar",
-                  "enable the special mode", "turn on jarvis"):
+                  "enable the special mode", "turn on atlas"):
         i = Q.match(phrase)
         check(f"{phrase!r} is not guessed at", i is None or i.name != "settings_bool", i)
 
@@ -845,7 +845,7 @@ def t_the_backend_behind_check():
 # ================================== 7. the universal-control pass (2026-10-22)
 #
 # The owner's requirement: every function or feature can be turned on, off or
-# adjusted by typing at Jarvis on either app. These tests prove the COMMAND
+# adjusted by typing at Atlas on either app. These tests prove the COMMAND
 # side is real: every switch's phrase resolves and dispatches to its own
 # registered setter (a spy), every named-choice option resolves and dispatches
 # to its own setter, an unknown value is answered with the real options rather
@@ -1045,7 +1045,7 @@ def t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter():
     check("Ashby and Clara are real blend ids, not names guessed at",
           ashby in K.MIX_SLOTS and clara in K.MIX_SLOTS, (ashby, clara))
 
-    for words in ("your voice", "his voice", "jarvis's voice"):
+    for words in ("your voice", "his voice", "atlas's voice"):
         found = R.find_choice_setting(words)
         check(f"{words!r} names the built-in voice setting",
               found is not None and found.key == "voice_speaker", found)
@@ -1075,7 +1075,7 @@ def t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter():
                 ("change your voice to Ashby", ashby),
                 ("set your voice to Ashby", ashby),
                 ("change his voice to Ashby", ashby),
-                ("change jarvis's voice to Ashby", ashby),
+                ("change atlas's voice to Ashby", ashby),
                 ("use the Clara voice", clara),
                 ("switch to the Ashby voice", ashby)):
             got = Q.match(sentence)
@@ -1349,7 +1349,7 @@ def t_the_two_settings_only_exceptions_are_refused_in_plain_words():
 
 # ================================== 9. the two settings outside the tables
 #
-# 2026-10-26. The PC's own "hey Jarvis" switch and which browser Jarvis uses
+# 2026-10-26. The PC's own "hey Atlas" switch and which browser Atlas uses
 # are real routes, but they are not BOOL_SETTINGS/CHOICE_SETTINGS rows (the
 # contract pins those keys, and the desktop draws the wake word as a button,
 # not a toggle). They are reachable by asking all the same, and that is what
@@ -1397,13 +1397,13 @@ def t_the_wake_words_own_title_points_at_the_working_phrase():
     (review of 2026-10-26).
 
     `jarvis_feature_guide.switch_target` cannot see a switch for the wake-word
-    row - its switch is not a BoolSetting - so "turn on Say "Hey Jarvis"" fell
+    row - its switch is not a BoolSetting - so "turn on Say "Hey Atlas"" fell
     to the old refusal, which said the ability is Command-Only and "there is no
     fixed sentence for it" while "turn on the wake word" does work. The row now
     names that phrase instead, and changes nothing."""
     import jarvis_quick as Q
     for verb in ("turn on", "turn off"):
-        phrase = f'{verb} Say "Hey Jarvis"'
+        phrase = f'{verb} Say "Hey Atlas"'
         got = Q.match(phrase)
         words = str(((got.f or {}) if got is not None else {}).get("words") or "")
         check(f"{phrase!r} names the real phrase, not the Command-Only sentence",
@@ -1432,7 +1432,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
               got is not None and got.name == "settings_browser_mode"
               and got.f.get("mode") == want, got)
     bad = Q.match("set the browser to the kitchen sink")
-    check("a browser Jarvis does not have is a refusal, not a guess",
+    check("a browser Atlas does not have is a refusal, not a guess",
           bad is not None and bad.name == "settings_browser_mode_bad", bad)
     refused = Q._run_settings_browser_mode_bad(bad.f if bad else {})
     check("the refusal names the three real ones",
@@ -1447,7 +1447,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
 
     def spy(mode, *, peer=None, local=None):
         calls.append((mode, peer, local))
-        return R.Outcome(True, "Done - which browser Jarvis uses is now the "
+        return R.Outcome(True, "Done - which browser Atlas uses is now the "
                                "windowless browser when it can run. That is a PC "
                                "setting, so both apps follow it, and it needed no card.")
 
@@ -1460,7 +1460,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
     check("the runner calls the setting's own setter",
           calls == [("headless", "peer-b", False)], calls)
     check("a success says what changed, that both apps follow it, and that no card was needed",
-          out is not None and "which browser Jarvis uses" in out.reply
+          out is not None and "which browser Atlas uses" in out.reply
           and "both apps" in out.reply and "no card" in out.reply,
           out.reply if out else None)
 
@@ -1471,8 +1471,8 @@ def t_the_honest_count_includes_them():
     words = data["words"].lower()
     check("the answer to 'what can I change?' names the wake word",
           "wake word" in words, data["words"][:400])
-    check("...and which browser Jarvis uses",
-          "which browser jarvis uses" in words, data["words"][:400])
+    check("...and which browser Atlas uses",
+          "which browser atlas uses" in words, data["words"][:400])
     check("the count is at least the switches + the two families",
           data["count"] >= len(R.BOOL_SETTINGS) + 2, data["count"])
     check("the number in the sentence is the measured number",
@@ -1612,7 +1612,7 @@ def t_a_blend_that_is_not_made_says_so_instead_of_the_voice_list():
     answered "That is not one of the choices for the built-in voice. Say one of:
     af bella, ... british male lewis." - a 22-name refusal that never said Ashby
     exists - while the Voices screen said "Ashby and Clara, two voices made for
-    Jarvis, are not made yet. To make them, run the one line under 'Make Ashby
+    Atlas, are not made yet. To make them, run the one line under 'Make Ashby
     and Clara'..." (jarvis_kokoro.BLENDS_TO_MAKE, the picker's own note).
 
     The two chat shapes the owner uses both answer with that picker sentence,
@@ -1645,7 +1645,7 @@ def t_a_blend_that_is_not_made_says_so_instead_of_the_voice_list():
         said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby")
         check("the blend is named, in the picker's own words",
               said == K.BLENDS_TO_MAKE, said)
-        said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby (made for Jarvis)")
+        said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby (made for Atlas)")
         check("...and by its picker label too", said == K.BLENDS_TO_MAKE, said)
         check("a name that is no blend is left to the generic refusal",
               R.choice_not_made_words(R._choice("voice_speaker"), "Nobody") == "", None)
@@ -1913,7 +1913,7 @@ def t_every_setting_reads_back_and_never_guesses():
                   number.now() is None, number.now())
             check("...and the explain answer says the fixed sentence",
                   R.UNREADABLE_VALUE_WORDS in R.explain_setting_words(
-                      R.find_explain_setting("the jarvis live timeout") or {}))
+                      R.find_explain_setting("the atlas live timeout") or {}))
         finally:
             if saved == "absent":
                 sys.modules.pop("jarvis_live", None)

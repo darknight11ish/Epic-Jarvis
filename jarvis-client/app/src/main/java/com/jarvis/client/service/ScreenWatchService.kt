@@ -56,7 +56,7 @@ import java.io.ByteArrayOutputStream
  * "Watch with me" on this phone (the owner's decision of 2026-09-28,
  * docs/SCREEN-DESIGN.md section 4): Android's own screen sharing
  * (MediaProjection), started by the owner, with Android's own question every
- * time, a notification that says "Jarvis is watching this phone" with Stop for
+ * time, a notification that says "Atlas is watching this phone" with Stop for
  * as long as it runs, and an end by itself after [ScreenWatch.MAX_MINUTES],
  * when the screen goes off, when Android ends the sharing, or on Stop / Stop
  * everything.
@@ -260,7 +260,7 @@ class ScreenWatchService : Service() {
      * after (the picture is not black; the same app is still in front).
      */
     private suspend fun grab(): ScreenWatch.Grab = withContext(Dispatchers.Default) {
-        // The owner turned "Let Jarvis read this phone's screen" off while it
+        // The owner turned "Let Atlas read this phone's screen" off while it
         // ran: that ends it, and nothing is taken.
         if (JarvisRuntime.isInitialized && !JarvisRuntime.settings.security.value.screenRead) {
             main.post { end(null) }
@@ -468,7 +468,7 @@ class ScreenWatchService : Service() {
             }
         }
 
-        /** True when the owner has turned on Usage access for Jarvis (Android's own switch). */
+        /** True when the owner has turned on Usage access for Atlas (Android's own switch). */
         fun usageAccessGranted(context: Context): Boolean {
             val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
             return runCatching {
@@ -479,9 +479,9 @@ class ScreenWatchService : Service() {
         }
 
         /**
-         * Can the owner SEE the "Jarvis is watching" notification? Watch never
+         * Can the owner SEE the "Atlas is watching" notification? Watch never
          * starts when it cannot be seen: the sign is the safeguard. False when
-         * notifications are off for Jarvis, or this channel is switched off.
+         * notifications are off for Atlas, or this channel is switched off.
          */
         fun signVisible(context: Context): Boolean {
             ensureChannel(context)

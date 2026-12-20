@@ -1,8 +1,8 @@
 /**
- * Jarvis's voice, for the faces in the other windows (lip-sync, 2026-09-28).
+ * Atlas's voice, for the faces in the other windows (lip-sync, 2026-09-28).
  *
- * The problem this solves: the Jarvis bar (main.js) is the one window that
- * PLAYS Jarvis's voice, but the faces that should move with it live in other
+ * The problem this solves: the Atlas bar (main.js) is the one window that
+ * PLAYS Atlas's voice, but the faces that should move with it live in other
  * windows - the Widget's tray, the floating face and the HUD, each a
  * `faces.html?mode=display&feed=parent` frame. Before this, none of them was
  * told anything about the sound: every face's "speaking" ran a made-up
@@ -11,7 +11,7 @@
  *
  * How it works, in three steps (docs/LIPSYNC.md has the analysis itself):
  *
- *  1. SENDER (main.js, `followClip`). Every spoken clip reaches the Jarvis
+ *  1. SENDER (main.js, `followClip`). Every spoken clip reaches the Atlas
  *     bar as a complete WAV before it plays. It is analysed once, up front,
  *     into a "mouth track" (lipsync.js: 100 frames a second of loudness,
  *     open, wide, round; open/wide/round come instead from the voice
@@ -119,7 +119,7 @@ function wavBytes(uri) {
   return out;
 }
 
-/** Clip ids only ever go up - even across a reload of the Jarvis bar,
+/** Clip ids only ever go up - even across a reload of the Atlas bar,
  *  because they start from the wall clock - so a frame can tell a message
  *  about an older clip from one about the clip playing now. */
 let lastId = 0;
@@ -191,7 +191,7 @@ export function followClip(audio, uri, { send, latency = 0 } = {}) {
 /* ── The relay: widget.js, floating.js, jarvis_hud.html ──────────────────── */
 
 /**
- * Passes Jarvis's voice and the owner's microphone level into one face
+ * Passes Atlas's voice and the owner's microphone level into one face
  * frame, for a window that shows one.
  *
  * - `frame`  the `<iframe>` holding `faces.html?mode=display&feed=parent`.

@@ -1,12 +1,12 @@
 /**
- * Jarvis Live on this PC (the owner's decision and answers of 2026-09-28;
+ * Atlas Live on this PC (the owner's decision and answers of 2026-09-28;
  * docs/LIVE-DESIGN.md; live-rules.js, live.rs, main.js, live-badge.html).
  *
  * Part 1 holds live-rules.js to the table both apps share
  * (tests/fixtures/live-cases.json, written by tools/gen_live_cases.py from
  * backend/jarvis_live.py; the phone's LiveRulesTest reads the same file).
  * Part 2 reads the Rust and the pages for the wiring the rules depend on.
- * Part 3 drives the real Jarvis bar: the sign, a Live question marked as
+ * Part 3 drives the real Atlas bar: the sign, a Live question marked as
  * such, a long answer after a tool call spoken to the end, side talk never
  * spoken, tap buttons sent as typed words, and the fixed lines.
  *
@@ -285,7 +285,7 @@ await check("talk-to-type and Live on the microphone: two-sided, and the words n
   const tt = read("src-tauri/src/talk_type.rs");
   const free = tt.slice(tt.indexOf("fn mic_free"), tt.indexOf("/// Is the switch on?"));
   const liveAt = free.indexOf("LIVE_MODE");
-  assert.ok(liveAt > 0 && liveAt < free.indexOf("AutoListenState"), "Live is asked before the hey Jarvis listener");
+  assert.ok(liveAt > 0 && liveAt < free.indexOf("AutoListenState"), "Live is asked before the hey Atlas listener");
   assert.ok(free.includes("Err(MIC_LIVE)"));
   const rules = read("src-tauri/src/talk_type/rules.rs");
   const m = rules.match(/const MIC_LIVE: &str = "([^;]*)";/s);
@@ -301,7 +301,7 @@ await check("talk-to-type and Live on the microphone: two-sided, and the words n
   assert.ok(emitAt > 0 && emitAt < start.indexOf("open_microphone(opener"), "Try it stops first");
   // #2: Settings recording during Live says Live ended.
   const vt = read("src-tauri/src/voice_training.rs");
-  assert.ok(vt.includes('"Jarvis Live ended because Settings is recording."'));
+  assert.ok(vt.includes('"Atlas Live ended because Settings is recording."'));
   assert.ok(vt.includes("LIVE_MODE") && vt.includes("LIVE_ENDED_FOR_SETTINGS"));
 });
 
@@ -350,19 +350,19 @@ await check("Settings -> Voice: the Live trust setting's three choices, the same
   const rules = read("../jarvis-client/app/src/main/java/com/jarvis/client/voice/LiveRules.kt")
     .replace(/"\s*\+\s*\n\s*"/g, "").replace(/\\"/g, '"');
   for (const c of R.INTERRUPT) assert.ok(rules.includes(`"${c.label}"`) && rules.includes(c.detail), c.id);
-  // The PC's own setting: when Jarvis Live ends on this PC with App lock on.
+  // The PC's own setting: when Atlas Live ends on this PC with App lock on.
   assert.deepEqual(VT.LIVE_END.map((c) => c.id), ["live_end_app_lock", "live_end_windows_lock"]);
   assert.equal(VT.loosens("live_end", "live_end_windows_lock"), true);
   assert.equal(VT.loosens("live_end", "live_end_app_lock"), false);
 });
 
-/* ── 3. The Jarvis bar ───────────────────────────────────────────────── */
+/* ── 3. The Atlas bar ───────────────────────────────────────────────── */
 
 let K;
 try {
   K = await import("./uikit.mjs");
 } catch (e) {
-  console.log(`skip  the Jarvis bar (${e.message.split("\n")[0]})`);
+  console.log(`skip  the Atlas bar (${e.message.split("\n")[0]})`);
 }
 
 if (K) {
@@ -386,7 +386,7 @@ if (K) {
 
   await check("talk-to-type holding the microphone: the sign says Live is waiting for it", async () => {
     const page = await K.open(browser, base, "index.html", { chatReplies: [] });
-    const WAIT = "Talk-to-type is using the microphone. Jarvis Live listens again when you let go of its key.";
+    const WAIT = "Talk-to-type is using the microphone. Atlas Live listens again when you let go of its key.";
     await page.evaluate(([st, w]) => window.__emit("live-status", { status: st, stale: false, micWait: w }), [ON, WAIT]);
     await page.waitForTimeout(100);
     assert.equal((await page.textContent("#jarvis-live-detail")).trim(), WAIT);
@@ -401,13 +401,13 @@ if (K) {
     await page.evaluate(() => {
       const real = window.__TAURI__.core.invoke;
       window.__TAURI__.core.invoke = (cmd, args) => cmd === "live_stop"
-        ? Promise.reject(new Error("The connection to Jarvis is catching up.")) : real(cmd, args);
+        ? Promise.reject(new Error("The connection to Atlas is catching up.")) : real(cmd, args);
     });
     await page.evaluate((st) => window.__emit("live-status", { status: st, stale: false }), ON);
     await page.waitForTimeout(50);
     await page.click("#stop");
     await page.waitForTimeout(50);
-    const WORDS = "The connection to Jarvis is catching up.";
+    const WORDS = "The connection to Atlas is catching up.";
     assert.equal((await page.textContent("#detail")).trim(), WORDS);
     // The watcher repaints every second: the words stay.
     await page.evaluate((st) => window.__emit("live-status", { status: st, stale: false }), ON);
@@ -481,13 +481,13 @@ if (K) {
     await page.close();
   });
 
-  await check("side talk: \"[not for me]\" is never spoken, shows (not for Jarvis), and is not kept", async () => {
+  await check("side talk: \"[not for me]\" is never spoken, shows (not for Atlas), and is not kept", async () => {
     const page = await bar([[delta("[not "), delta("for me]")], [delta("Sure. ")]]);
     await hear(page, { ...HEARD, text: "no I said the blue one" });
     await page.waitForTimeout(500);
     assert.deepEqual(await speakCalls(page), []);
     assert.ok((await page.textContent("#answer")).includes(R.SEEN.not_for_me));
-    await hear(page, { ...HEARD, text: "Jarvis, what time is it" });
+    await hear(page, { ...HEARD, text: "Atlas, what time is it" });
     await page.waitForTimeout(500);
     const sent = await chats(page);
     assert.equal(sent.length, 2);
@@ -566,7 +566,7 @@ if (K) {
     await page.close();
   });
 
-  await check("hey Jarvis here while Live is on the phone: the offer to move it, one click", async () => {
+  await check("hey Atlas here while Live is on the phone: the offer to move it, one click", async () => {
     const page = await K.open(browser, base, "index.html", { chatReplies: [] });
     await hear(page, { ...K.HEARD_OWNER, source: "wake_word", text: "", wakeHeard: false, liveElsewhere: "phone" });
     await page.waitForTimeout(100);
@@ -638,7 +638,7 @@ if (K) {
     await page.close();
   });
 
-  await check("side talk after an answer: the answer (and a crisis panel) stays on screen, the sign says (not for Jarvis)", async () => {
+  await check("side talk after an answer: the answer (and a crisis panel) stays on screen, the sign says (not for Atlas)", async () => {
     const page = await bar([[delta("It is sunny today.")], [delta("[not for me]")]]);
     await hear(page, { ...HEARD, text: "what's the weather" });
     await page.waitForTimeout(500);
@@ -746,7 +746,7 @@ if (K) {
     const detail = (await page.textContent("#jarvis-live-detail")).trim();
     assert.ok(detail.startsWith(R.NEEDS_VOICE), detail);
     assert.equal(await page.isHidden("#jarvis-live-fix"), false);
-    assert.equal(await page.isHidden("#answer-problem"), true, 'not "Jarvis could not answer"');
+    assert.equal(await page.isHidden("#answer-problem"), true, 'not "Atlas could not answer"');
     await page.click("#jarvis-live-fix");
     const opened = await page.evaluate(() => (window.__calls || []).some((c) => c[0] === "open_fix_place"));
     assert.ok(opened);
@@ -757,5 +757,5 @@ if (K) {
   close();
 }
 
-console.log(`\nJarvis Live: ${passed} passed, ${failed} failed`);
+console.log(`\nAtlas Live: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

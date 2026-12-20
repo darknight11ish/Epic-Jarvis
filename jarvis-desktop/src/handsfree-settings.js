@@ -55,7 +55,7 @@ export const DETAIL =
 
 export const HEADING = "Hands-free mode";
 
-/** This app's own line for a PC whose Jarvis has no such route yet - byte for
+/** This app's own line for a PC whose Atlas has no such route yet - byte for
  *  byte Rust's `handsfree::HANDSFREE_MISSING`. */
 export const MISSING =
   "Your PC's Atlas does not have hands-free mode yet - run apply-patches.ps1 on the PC.";
@@ -88,7 +88,7 @@ const IN_WINDOW = typeof document !== "undefined" && typeof globalThis.document 
 
 let view = null;
 let busy = false;
-/** A carded ON may still be waiting in the Jarvis bar. While this is true the
+/** A carded ON may still be waiting in the Atlas bar. While this is true the
  *  tick is drawn UNCONFIRMED and the line says so; `live` keeps re-reading. */
 let awaiting = false;
 /** The ONE refresh rule (`settings-live.js`); it owns when to ask again. */

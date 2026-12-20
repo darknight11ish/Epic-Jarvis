@@ -117,7 +117,7 @@ function wsBridge(scenario) {
       case "test_web_search": {
         window.__wsCalls.push({ cmd, ...args });
         const link = await invoke("get_link_state");
-        if (link.stale) throw new Error("The connection to Jarvis is catching up, so nothing can be sent until it does.");
+        if (link.stale) throw new Error("The connection to Atlas is catching up, so nothing can be sent until it does.");
         if (cmd === "test_web_search") return w.test;
         if (args.provider) {
           w.view.provider = args.provider;
@@ -125,7 +125,7 @@ function wsBridge(scenario) {
         }
         if (args.enabled === false) {
           w.view.enabled = false;
-          return { ok: true, said: "Web search is off. Jarvis searches nothing." };
+          return { ok: true, said: "Web search is off. Atlas searches nothing." };
         }
         if (args.enabled === true) {
           w.view.enable_waiting = true;
@@ -137,7 +137,7 @@ function wsBridge(scenario) {
         }
         if (args.askEveryTime === true) {
           w.view.ask_every_time = true;
-          return { ok: true, said: "Jarvis now asks before every web search." };
+          return { ok: true, said: "Atlas now asks before every web search." };
         }
         return { ok: true, said: "SearXNG address set." };
       }

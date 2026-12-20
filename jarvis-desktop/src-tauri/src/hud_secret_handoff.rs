@@ -56,7 +56,7 @@ fn card_id_ok(handoff_id: &str, prefix: &str) -> bool {
 /// backend's host-only route takes. No other field can leave this command.
 pub(crate) fn fill_body(handoff_id: &str, secret: &str) -> Result<serde_json::Value, String> {
     if !card_id_ok(handoff_id, "sh_") {
-        return Err("That card is no longer valid; ask Jarvis for a new one.".to_string());
+        return Err("That card is no longer valid; ask Atlas for a new one.".to_string());
     }
     if secret.is_empty() {
         return Err("Type the secret first.".to_string());
@@ -93,7 +93,7 @@ pub(crate) fn save_body(
     values: &std::collections::BTreeMap<String, String>,
 ) -> Result<serde_json::Value, String> {
     if !card_id_ok(card_id, "ca_") {
-        return Err("That card is no longer valid; ask Jarvis for a new one.".to_string());
+        return Err("That card is no longer valid; ask Atlas for a new one.".to_string());
     }
     if values.is_empty() {
         return Err("Fill in the card first.".to_string());

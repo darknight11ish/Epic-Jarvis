@@ -1,18 +1,18 @@
 /**
- * Settings -> "Jarvis Calendar" (2026-10-30; JARVIS-API section 168;
+ * Settings -> "Atlas Calendar" (2026-10-30; JARVIS-API section 168;
  * backend `jarvis_local_calendar.py`'s POST /api/calendar/settings).
  *
  * WHY THIS EXISTS. The PHONE has drawn this switch since its own slice
  * (`CalendarSettingsPlate.kt`); the DESKTOP's calendar is the HUD's card, and
  * the HUD is a different window with no Settings page. So before this, "turn
- * the Jarvis Calendar off" had no desktop control at all - the owner's own rule
+ * the Atlas Calendar off" had no desktop control at all - the owner's own rule
  * of 2026-10-22 ("every switch findable AND adjustable in Settings too") was
  * not met for it, and the feature row in features.json said so.
  *
  * ONE ROUTE, ONE FIELD. Both controls call the new `calendar_settings` Tauri
  * command, which posts `{"on": true|false}` to `/api/calendar/settings` - the
  * same route (and the same `jarvis_local_calendar.set_switch` function) the
- * phone's row and the typed sentence "turn off the Jarvis calendar" use.
+ * phone's row and the typed sentence "turn off the Atlas calendar" use.
  *
  * NO CARD, EITHER DIRECTION, and that is the owner's ruling of 2026-10-29: it
  * is a preference he can change back in one press, the same shape as the
@@ -55,8 +55,8 @@ const el = {
 const ON_SAID = "On. The Calendar card is drawn in the HUD, and the phone's Calendar screen works.";
 const OFF_SAID = "Off. Nothing was deleted - every event is still on this PC - and no app draws it until you turn it back on.";
 /** What the switch's own button reads, and the state it reports. */
-const TURN_ON = "Turn the Jarvis Calendar on";
-const TURN_OFF = "Turn the Jarvis Calendar off";
+const TURN_ON = "Turn the Atlas Calendar on";
+const TURN_OFF = "Turn the Atlas Calendar off";
 
 let view = null;
 let busy = false;
@@ -140,7 +140,7 @@ async function flip() {
     if (!answer || answer.ok !== true) throw new Error("the PC did not confirm the change");
     ok = true;
     const said = String(answer.said || (want
-      ? "The Jarvis Calendar is on." : "The Jarvis Calendar is off."));
+      ? "The Atlas Calendar is on." : "The Atlas Calendar is off."));
     say(el.status, said, "ok");
     announce(said);
   } catch (error) {
@@ -158,7 +158,7 @@ async function flip() {
 
 if (el.sw) el.sw.addEventListener("click", flip);
 
-// A change made anywhere else - the phone's row, or "turn on the Jarvis
+// A change made anywhere else - the phone's row, or "turn on the Atlas
 // calendar" typed into chat - arrives on the bus as one "calendar" frame. The
 // frame is a doorbell, so this re-reads rather than trusting its payload.
 onEvent((frame) => {

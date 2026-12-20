@@ -36,7 +36,7 @@ Measured on `main`, not assumed:
   `[SILENT]` to be silent *in*.
 - **`[SILENT]` does not exist in this repository at all.** A whole-tree search
   finds only the word "silently" in prose and IMAP's `FLAGS.SILENT`. It is not a
-  Jarvis convention; importing it would invent one.
+  Atlas convention; importing it would invent one.
 - **`notify` in these files is not a notification.** It is a **permission tier**
   — `jarvis_news.py:374`, `jarvis_briefing.py:493`, `jarvis_tellme.py:95` all read
   `tier_of(...) in ("auto", "notify")`. Reading "notify" as "sends a
@@ -114,7 +114,7 @@ there is no channel left to report it in.
 
 **Warning-tier notices are unaffected.** `jarvis_briefing.py:796` and
 `jarvis_news.py:384` route on the tier, and the quiet rule must not gain the power
-to suppress a `notify`-tier notice — Rule 4 is that Jarvis never acts unattended,
+to suppress a `notify`-tier notice — Rule 4 is that Atlas never acts unattended,
 and a scheduled read that silently stops reporting is a Rule 4 problem, not a
 tidiness problem.
 
@@ -124,7 +124,7 @@ tidiness problem.
 
 **Revised, and this is the change to carry forward:**
 
-- **Do not add `[SILENT]`.** It is not a Jarvis convention (0 hits), it has no
+- **Do not add `[SILENT]`.** It is not an Atlas convention (0 hits), it has no
   chat turn to live in, and adding it means building a layer to hold a
   suppression the app already performs.
 - **Do build:** the shared `first_seen` comparison in `jarvis_news.py` and

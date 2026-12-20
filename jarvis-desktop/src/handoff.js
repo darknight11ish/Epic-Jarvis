@@ -19,16 +19,16 @@
 export const WORDS = {
   title: "Solve it here",
   alert_title: "{site} needs you",
-  alert_locked: "A website Jarvis is using needs you",
-  alert_text: "Jarvis paused: {reason}. Solve it here, or in the window on the PC.",
+  alert_locked: "A website Atlas is using needs you",
+  alert_text: "Atlas paused: {reason}. Solve it here, or in the window on the PC.",
   reason_captcha: "a captcha (a \"prove you are a person\" check)",
   reason_login: "a sign-in page",
   reason_unusual: "an \"unusual activity\" page",
   here_button: "Solve it here",
   pc_button: "Solve it on the PC instead",
   detail: "A live picture of that one browser window on your PC, sent only to this phone and "
-    + "never saved. Your taps and typing go to that window only, and only while Jarvis is "
-    + "paused there. Jarvis never solves it for you.",
+    + "never saved. Your taps and typing go to that window only, and only while Atlas is "
+    + "paused there. Atlas never solves it for you.",
   may_refuse: "Some captchas refuse taps passed on from a phone this way. If it keeps saying "
     + "no, solve it on the PC instead.",
   then_resume: "When it is done, press Resume. Resume asks with a card, as always.",
@@ -40,10 +40,10 @@ export const WORDS = {
   end: "End",
   held_stale: "The link to your PC is catching up, so your taps and typing are held until it "
     + "is back.",
-  locked: "Unlock Jarvis to see the page.",
+  locked: "Unlock Atlas to see the page.",
   waiting: "Getting the picture...",
   pc_title: "{site} needs you on this PC",
-  pc_text: "Jarvis paused: {reason}. Deal with it in the browser window, then press Resume. "
+  pc_text: "Atlas paused: {reason}. Deal with it in the browser window, then press Resume. "
     + "Your phone can do it too (Solve it here).",
   new_window: "If the site opens a new window or tab, finish there on the PC - only the first "
     + "window is passed on.",
@@ -53,7 +53,7 @@ const REASONS = new Set(["captcha", "login", "unusual"]);
 const KINDS = new Set(["chatbot", "support"]);
 
 /**
- * The PC's own line for a window Jarvis is stuck on (jarvis_handoff.STUCK,
+ * The PC's own line for a window Atlas is stuck on (jarvis_handoff.STUCK,
  * added 2026-10-08 with the "Stop early" setting): shown when the hand-off
  * ended the "Stop early" way, naming the site and the reason, so the owner
  * knows exactly which browser window on the PC to solve it in. Both apps show
@@ -61,7 +61,7 @@ const KINDS = new Set(["chatbot", "support"]);
  */
 export const STUCK = {
   title: "{site} is waiting on this PC",
-  text: "Jarvis is stuck on {reason} in that window, so the hand-off to your phone has ended. "
+  text: "Atlas is stuck on {reason} in that window, so the hand-off to your phone has ended. "
     + "Solve it in the browser window on this PC, then press Resume. Your phone can start it "
     + "again (Solve it here) if you need it.",
 };
@@ -115,7 +115,7 @@ export function pcLine(h, kind, id) {
 }
 
 /**
- * The PC's own line for a window Jarvis is stuck on, for the session with
+ * The PC's own line for a window Atlas is stuck on, for the session with
  * [kind] and [id] - or null. Set on `handoff.stuck` (the PC's `_stuck_now`)
  * only when the hand-off ended the "Stop early" way while that page is still
  * paused: the offer is gone and the owner is told exactly which window to

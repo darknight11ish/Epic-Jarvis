@@ -9,7 +9,7 @@
 //! * `quiet` - don't bring it up unless the question says a word of it
 //!   (`on` turns it on or off).
 //!
-//! No approval card: each tap can only make Jarvis say LESS. Held while the
+//! No approval card: each tap can only make Atlas say LESS. Held while the
 //! event stream is stale (rule 4), like every memory write in this window,
 //! and one fact per call - there is no list form.
 //!

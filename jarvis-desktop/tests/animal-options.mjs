@@ -2,7 +2,7 @@
  * The animals' sleeping Zs, "Keep the animal still" and the serious moment
  * on every desktop surface - the owner's decisions of 2026-09-28.
  *
- *  - Zs rise over a sleeping animal on standby, never while Jarvis cannot be
+ *  - Zs rise over a sleeping animal on standby, never while Atlas cannot be
  *    reached (the hollow ring alone says that), and are gone when it wakes.
  *    They come from the pose's own point beside the head, so they follow it.
  *  - "Keep the animal still" is saved on this computer, reaches every face

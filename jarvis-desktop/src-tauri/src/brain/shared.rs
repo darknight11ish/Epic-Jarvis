@@ -25,11 +25,11 @@ use crate::commands;
 /// What the page says for a PC whose backend has no such list yet. The
 /// phone says the same (`MemoryShared.MISSING`).
 pub(crate) const SHARED_MISSING: &str =
-    "Your PC's Jarvis does not have the \"Between us\" list yet.";
+    "Your PC's Atlas does not have the \"Between us\" list yet.";
 
 /// A tag/untag refused because the PC cannot do it at all (no route, or an
 /// older `jarvis_memory.py`). Nothing changed.
-pub(crate) const SHARED_TOO_OLD: &str = "Not changed: your PC's Jarvis cannot tag \"Between us\" \
+pub(crate) const SHARED_TOO_OLD: &str = "Not changed: your PC's Atlas cannot tag \"Between us\" \
      facts yet - run apply-patches.ps1 on the PC to update it.";
 
 /// The fact was not there any more (a 404 that says so).

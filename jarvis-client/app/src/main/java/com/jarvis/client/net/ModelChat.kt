@@ -3,7 +3,7 @@ package com.jarvis.client.net
 /**
  * Can this installed model hold a conversation? An embedding model such as
  * nomic-embed-text only turns text into numbers for memory search; switching
- * to it would leave Jarvis unable to answer anything (play tester,
+ * to it would leave Atlas unable to answer anything (play tester,
  * 2026-09-27: Brain › Model offered "Use" on it, on the desktop and here).
  *
  * The same rule as the desktop's `src/model-chat.js`, and the same words.

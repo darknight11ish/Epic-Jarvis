@@ -19,7 +19,7 @@ RULING 8.5 CHANGED WHAT A CONTROL CAN EXPECT. A hand-run `test_*.py` main no
 longer writes the owner's real log at all: `jarvis_framework.log_dir()` moves
 it to a throwaway directory and says so on stderr. So the CONTROL that used to
 prove "a direct run DOES write HOME's log" now proves the new truth - the
-guard redirected it, and HOME holds nothing of Jarvis's. The older lesson (the
+guard redirected it, and HOME holds nothing of Atlas's. The older lesson (the
 config's `log_directory` alone does not move the log, because the shipped
 config names ~/.openjarvis/logs/) is kept by a control whose `__main__` is a
 PRODUCTION-STYLE script, not a test file - the guard never touches those.
@@ -90,7 +90,7 @@ def _written(home: Path) -> list:
 
 
 def _jarvis_files(home: Path) -> list:
-    """Only Jarvis's own folder: onnxruntime (which the voice suites load)
+    """Only Atlas's own folder: onnxruntime (which the voice suites load)
     keeps a cache in ~/.cache whatever anyone does."""
     return [p for p in _written(home) if not p.startswith(".cache")]
 
@@ -159,7 +159,7 @@ def t_a_ci_run_leaves_home_alone():
                 r_direct = _run([HERE / suite], _env(home, JARVIS_BACKEND=str(staged)))
                 before = _jarvis_files(home)
                 check(f"CONTROL (Ruling 8.5): {suite} run on its own writes NOTHING "
-                      f"of Jarvis's into HOME", before == [], before)
+                      f"of Atlas's into HOME", before == [], before)
                 where_direct = _redirected(r_direct)
                 check("... and the guard says it moved the audit log to a temporary folder",
                       where_direct is not None and where_direct.is_dir()
@@ -176,10 +176,10 @@ def t_a_ci_run_leaves_home_alone():
                 home.mkdir()
                 r = _run([HERE / "run_suites.py", suite], _env(home))
                 check(f"run_suites.py {suite} passes", r.returncode == 0, r.stdout[-800:])
-                # Only Jarvis's own folder counts: onnxruntime (which the voice
+                # Only Atlas's own folder counts: onnxruntime (which the voice
                 # suites load) keeps a cache in ~/.cache whatever anyone does.
                 left = [p for p in _written(home) if not p.startswith(".cache")]
-                check(f"and {suite} writes nothing of Jarvis's into HOME", left == [], left)
+                check(f"and {suite} writes nothing of Atlas's into HOME", left == [], left)
             finally:
                 shutil.rmtree(home, ignore_errors=True)
     finally:

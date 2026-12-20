@@ -1,5 +1,5 @@
 /**
- * "What Jarvis can reach" on the desktop (the Muse audit, 2026-09-25;
+ * "What Atlas can reach" on the desktop (the Muse audit, 2026-09-25;
  * JARVIS-API.md section 24; src/reach.js, src/reach-settings.js,
  * src-tauri/src/reach.rs).
  *
@@ -194,4 +194,4 @@ if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
   process.exit(1);
 }
-console.log("\nWhat Jarvis can reach: the PC's words, every row, a read only");
+console.log("\nWhat Atlas can reach: the PC's words, every row, a read only");

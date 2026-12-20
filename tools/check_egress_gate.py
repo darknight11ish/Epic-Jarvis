@@ -4,7 +4,7 @@
     py -3 tools/check_egress_gate.py [-v]
 
 WHAT THIS IS, IN PLAIN WORDS
-Jarvis is local-first, but it is not local-only: many features reach a company's
+Atlas is local-first, but it is not local-only: many features reach a company's
 service on the internet. Until 2026-11-16 there was no single place that decided
 whether a request may leave. That place is `backend/jarvis_egress_gate.py`; a
 sender asks it by calling `check_egress(...)` before it opens a socket.
@@ -334,7 +334,7 @@ ALLOWED = {
         " replaced seam, so no socket is opened",
 
     # ------------------------------------------------------------------
-    # Suites. A suite is not a sender Jarvis runs; the host is fixture
+    # Suites. A suite is not a sender Atlas runs; the host is fixture
     # data, an expected value, or a URL whose transport is replaced.
     # ------------------------------------------------------------------
     "backend/test_account_addresses.py":
@@ -450,7 +450,7 @@ ALLOWED = {
 
     # ------------------------------------------------------------------
     # Desk-side tools. They run at a desk, not on the owner's PC as part of
-    # Jarvis; the ones that do send read public release data.
+    # Atlas; the ones that do send read public release data.
     # ------------------------------------------------------------------
     "tools/check_egress_gate.py":
         "this checker itself: it names the outbound hosts only in order to search"

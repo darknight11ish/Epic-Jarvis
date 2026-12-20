@@ -2,7 +2,7 @@
 
 WHAT THIS IS FOR
 
-Every optional Jarvis feature arrives as two things: a module copied beside
+Every optional Atlas feature arrives as two things: a module copied beside
 `jarvis_hud.py`, and a patch that adds ONE line to `jarvis_hud.py` calling
 that module's own `install()`. The module already wraps the Handler and
 serves its own routes; the patch exists only to make that call.
@@ -10,7 +10,7 @@ serves its own routes; the patch exists only to make that call.
 This module makes the call instead, for every module in a folder. So a
 feature whose only wiring was that one call no longer needs a patch at all:
 drop its folder into `jarvis_plugins\\` beside `jarvis_hud.py`, restart
-Jarvis, and it is on. Take the folder out and it is off.
+Atlas, and it is on. Take the folder out and it is off.
 
     jarvis_hud.py
     jarvis_news.py          <- the module this repository already ships
@@ -183,7 +183,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     Same shape as every other module's install(): the core passes its own
     Handler and its own three checks, and this returns the lines the
     start-up banner prints. A module that fails is named and skipped; the
-    others still load, and Jarvis still starts."""
+    others still load, and Atlas still starts."""
     global _ARMED
     ctx = {"handler_cls": handler_cls, "origin_ok": origin_ok,
            "token_ok": token_ok, "read_body": read_body}

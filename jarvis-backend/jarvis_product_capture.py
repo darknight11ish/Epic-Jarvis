@@ -1,4 +1,4 @@
-"""jarvis_product_capture.py - reading one Amazon product page from Jarvis's
+"""jarvis_product_capture.py - reading one Amazon product page from Atlas's
 own browser session, and the honest refusal when it cannot.
 
 WHAT THIS MODULE IS, AND WHAT IT IS NOT
@@ -15,7 +15,7 @@ returns a driver backed by the repository's own visible browser session:
 documented, read-only seam. The window is the owner's own signed-in Chromium
 (the persistent profile lives in the config folder), so reading a product
 page reuses the sign-in the owner completed once; `open_owner_login()` opens
-the sign-in page and leaves it on screen, and Jarvis never sees or types the
+the sign-in page and leaves it on screen, and Atlas never sees or types the
 password. The driver is still INJECTED into `capture_page()`, so every test
 can (and does) supply a fake one and no test opens a window or fetches a page.
 
@@ -29,7 +29,7 @@ solved, never retried and never typed into: `capture_page()` raises
 The page it is given is classified into four states by `classify_page()`:
   * "product_page"          - the read half found a product title/rating/reviews;
   * "owner_login_required"  - a sign-in page: the owner must sign in once in the
-                              browser; Jarvis never sees the password and never
+                              browser; Atlas never sees the password and never
                               types it;
   * "challenge"             - a CAPTCHA / "are you human" page: stop; never solve
                               it, never retry in a loop;
@@ -68,7 +68,7 @@ import jarvis_product_read as READ
 #: never shared with a `browser_control` plan's session.
 PRODUCT_SESSION = "product-check"
 
-#: Where the one-time sign-in page is opened. The owner signs in; Jarvis types
+#: Where the one-time sign-in page is opened. The owner signs in; Atlas types
 #: nothing and keeps nothing of it. This is Amazon's own public sign-in address.
 SIGNIN_URL = "https://www.amazon.com/ap/signin"
 
@@ -76,7 +76,7 @@ SIGNIN_URL = "https://www.amazon.com/ap/signin"
 #: these words - never silently turned into "no reviews found".
 BROWSER_UNAVAILABLE_MESSAGE = (
     "The browser session could not open that page, so nothing was fetched and "
-    "nothing was stored. Jarvis reads a product page in its own visible browser "
+    "nothing was stored. Atlas reads a product page in its own visible browser "
     "window; if Playwright is not installed on this PC it cannot open one (the "
     "browser-control feature needs it). Try again, or open the page yourself.")
 
@@ -85,14 +85,14 @@ BROWSER_UNAVAILABLE_MESSAGE = (
 #: `OwnerLoginRequired` message when no login driver has been supplied.
 OWNER_LOGIN_MESSAGE = (
     "Reading a product page needs the owner's own browser session: sign in to "
-    "Amazon once in Jarvis's browser window, then run the product check again. "
-    "Jarvis never sees or types the password, and it never solves a CAPTCHA."
+    "Amazon once in Atlas's browser window, then run the product check again. "
+    "Atlas never sees or types the password, and it never solves a CAPTCHA."
 )
 
 #: What a caller sees when no browser driver has been supplied at all.
 UNAVAILABLE_MESSAGE = (
     "No browser driver is wired to this capture seam yet. The page HTML must "
-    "come from Jarvis's own signed-in browser session; this module does not "
+    "come from Atlas's own signed-in browser session; this module does not "
     "fetch pages, open windows or start a browser by itself."
 )
 
@@ -111,7 +111,7 @@ NOT_A_PRODUCT_MESSAGE = (
 
 #: What a caller sees when a challenge page is recognised.
 CHALLENGE_MESSAGE = (
-    "This page is a CAPTCHA or 'are you human' challenge. Jarvis does not solve "
+    "This page is a CAPTCHA or 'are you human' challenge. Atlas does not solve "
     "challenges and did not retry: open the product page yourself in the "
     "browser, complete the challenge once, then run the check again."
 )
@@ -147,7 +147,7 @@ class CaptureUnavailable(RuntimeError):
 
 
 class OwnerLoginRequired(RuntimeError):
-    """The owner must sign in once in Jarvis's own browser before a read."""
+    """The owner must sign in once in Atlas's own browser before a read."""
 
 
 class ChallengeDetected(RuntimeError):
@@ -376,7 +376,7 @@ def capture_page(url, *, driver=None, source_url=None) -> str:
 
 
 def open_owner_login(driver=None) -> None:
-    """The one-time-login seam: the OWNER signs in; Jarvis never sees the
+    """The one-time-login seam: the OWNER signs in; Atlas never sees the
     password. A caller that has a real driver may pass it, and its
     `open_owner_login()` is called - `real_driver()` does, by opening the
     site's sign-in page in the persistent browser window and leaving it there
@@ -396,7 +396,7 @@ def open_owner_login(driver=None) -> None:
 
 
 class BrowserSessionDriver:
-    """The real driver: one page's HTML from Jarvis's own signed-in browser.
+    """The real driver: one page's HTML from Atlas's own signed-in browser.
 
     It is injected into `capture_page()` like any other driver (a `get_html`
     callable is the only shape that seam assumes), so nothing else changes and
@@ -437,7 +437,7 @@ class BrowserSessionDriver:
         return html
 
     def open_owner_login(self) -> None:
-        """Open the site's sign-in page for the OWNER; Jarvis types nothing.
+        """Open the site's sign-in page for the OWNER; Atlas types nothing.
 
         The page stays on screen in the visible persistent window, so the
         owner signs in once and the next read is signed in. A failure is

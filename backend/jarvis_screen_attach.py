@@ -14,7 +14,7 @@ could not spot a password box, and painted nothing black; its own comment says
 the same cleaning must come first if it is ever wired to a model. Nothing here
 takes a picture. The PC does, exactly as it already does for an ordinary look
 - `Screen._grab`, the ONE place the pause rules run in their ONE order (the
-Never look at list, the lock screen and admin prompts, Jarvis's own windows,
+Never look at list, the lock screen and admin prompts, Atlas's own windows,
 capture protection, the password box, and the same check again after the
 grab) - and the picture that comes back is `jarvis_screen.clean_picture(...,
 want_png=True)`, the ONE cleaner every picture of the screen already goes
@@ -84,7 +84,7 @@ NOT_MADE = ("The picture of your screen could not be prepared, so it was not att
             "Nothing from it was sent. Your question can still be asked without it.")
 BLOCKED = ("That window does not allow a picture of itself to be taken, so nothing was "
            "attached. Your question can still be asked without it.")
-LOOK_FAILED = ("Jarvis could not finish looking at your screen just now, so nothing was read "
+LOOK_FAILED = ("Atlas could not finish looking at your screen just now, so nothing was read "
                "and nothing was attached. Try again.")
 
 #: The most pixels a picture of a screen may claim (a 4K screen is 8.3 M; the

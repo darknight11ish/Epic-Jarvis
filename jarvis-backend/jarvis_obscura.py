@@ -1,5 +1,5 @@
 """jarvis_obscura.py - the DRIVER for Obscura, the headless browser (no window)
-that Jarvis can use for plain reading and quick lookups on the web.
+that Atlas can use for plain reading and quick lookups on the web.
 
 NEW MODULE, shipped whole (apply-patches.ps1 copies it beside jarvis_hud.py).
 It holds no permission logic at all: whether Obscura may run, and what each step
@@ -33,7 +33,7 @@ WHAT THIS FILE ALWAYS DOES
     and the 100.64.0.0/10 block Tailscale and NordVPN Meshnet use. `--allow-
     private-network` and OBSCURA_ALLOW_PRIVATE_NETWORK are never passed, and
     the environment says `0` for it explicitly.
-  * NO PROXY. There is no proxy setting anywhere in Jarvis for it: nothing the
+  * NO PROXY. There is no proxy setting anywhere in Atlas for it: nothing the
     owner browses would pass through a company that sells proxies. (It ignores
     HTTP_PROXY on its own; `--proxy` and OBSCURA_PROXY are never passed.)
   * Nothing is remembered between sessions: `--storage-dir` is never passed, so
@@ -59,7 +59,7 @@ WHAT THIS FILE ALWAYS DOES
     before every start, so turning the switch off between two steps of a plan
     cannot be undone by the next step quietly starting it again.
   * The program's environment is an allow-list (jarvis_child_env.py): none of
-    Jarvis's own settings, keys or tokens reach it.
+    Atlas's own settings, keys or tokens reach it.
 
 WHAT IT CANNOT DO (said plainly)
   It has no window, so a captcha or a sign-in page cannot be handed to the owner
@@ -170,7 +170,7 @@ ALLOWED_TOOLS = frozenset({
 #: The ones that change which page is showing (counted against the page cap).
 PAGE_CALLS = frozenset({"browser_navigate", "browser_click"})
 #: A tool that runs a little script inside the page - `browser_extract` - may be
-#: called ONLY with exactly this argument, which Jarvis wrote (a fixed list of
+#: called ONLY with exactly this argument, which Atlas wrote (a fixed list of
 #: CSS selectors; no word from the model or from a page is in it). Any other
 #: argument is refused before anything is sent, so it can never become
 #: "run this script" (browser_evaluate stays off the list).
@@ -199,11 +199,11 @@ REFUSED_TOOLS = (
 WHY = {
     "not_installed": ("Obscura (the windowless browser) is not installed on this PC yet. "
                       "Settings shows the one line that installs it."),
-    "not_checked": ("Obscura is installed but not checked yet, so Jarvis will not start it. "
+    "not_checked": ("Obscura is installed but not checked yet, so Atlas will not start it. "
                     "The install line printed a long code (a checksum, a fingerprint of the "
                     "file). Check it matches the one on the release page. Then run the check "
                     "command the line printed."),
-    "changed": ("Obscura's file is not the one Jarvis checked, so Jarvis will not start it. "
+    "changed": ("Obscura's file is not the one Atlas checked, so Atlas will not start it. "
                 "If you did not update it yourself, delete it. If you did, run the install "
                 "line again, then the check command with --accept-new."),
     "start_failed": ("The windowless browser (Obscura) could not start. Nothing was opened. "
@@ -218,7 +218,7 @@ WHY = {
     "limit_pages": ("The windowless browser (Obscura) reached its limit of pages for one "
                     "run, so it was stopped. Try again with a smaller job, or ask for the "
                     "visible browser."),
-    "refused_tool": "Jarvis refused a step that this browser is not allowed to do.",
+    "refused_tool": "Atlas refused a step that this browser is not allowed to do.",
     "switched_off": "The windowless browser is switched off, so Obscura was not started",
     "error": ("The windowless browser (Obscura) ran into an error. Try again, or ask for "
               "the visible browser."),
@@ -393,7 +393,7 @@ def command(exe: Optional[str] = None) -> list:
 
 
 def child_env(base: Optional[dict] = None) -> dict:
-    """The environment for the program: an allow-list (nothing of Jarvis's), the
+    """The environment for the program: an allow-list (nothing of Atlas's), the
     private-network guard held ON in words, and its own time limits set."""
     if jarvis_child_env is not None:
         env = jarvis_child_env.inherited(base)
@@ -858,16 +858,16 @@ def stop_all(why: str = "switched off") -> None:
 
 def install_line() -> str:
     """The ONE PowerShell line the owner pastes. Downloads the archive of the ONE
-    named release (RELEASE_TAG), unpacks it into Jarvis's own folder, and COMPARES
+    named release (RELEASE_TAG), unpacks it into Atlas's own folder, and COMPARES
     the archive's SHA-256 with RELEASE_ZIP_SHA256 (the value the release page
     lists) BEFORE unpacking - a different file is deleted, not unpacked - and
-    PRINTS both checksums. It does NOT run the program and does not tell Jarvis to
+    PRINTS both checksums. It does NOT run the program and does not tell Atlas to
     trust it: the owner compares first, then runs the check command the line
-    prints (`--accept-new` only when replacing a file checked before). Jarvis's
+    prints (`--accept-new` only when replacing a file checked before). Atlas's
     backend never downloads it. One line, kept to what Windows PowerShell 5.1
     has (no `??`, no `&&`)."""
     here = str(Path(__file__).resolve().parent).replace("'", "''")
-    # The folder Jarvis really looks in (its own settings folder's `obscura`),
+    # The folder Atlas really looks in (its own settings folder's `obscura`),
     # so the line is right even when the settings folder is not the default.
     dest = str(install_dir()).replace("'", "''")
     page = f"{PROJECT_URL}/releases/tag/{RELEASE_TAG}"
@@ -893,7 +893,7 @@ def install_line() -> str:
 
 
 def _self_test_page() -> str:
-    return "data:text/html,<title>Jarvis check</title><h1>Hello from a test page</h1>" \
+    return "data:text/html,<title>Atlas check</title><h1>Hello from a test page</h1>" \
            "<a href='https://example.com/'>a link</a><input name='q' aria-label='Search'>"
 
 
@@ -916,9 +916,9 @@ def check(say: Callable[[str], None] = print, *, accept_new: bool = False,
     ok = True
     if PINNED_DIGEST:
         if d == PINNED_DIGEST:
-            say("  Checksum: matches the one this Jarvis was built for.")
+            say("  Checksum: matches the one this Atlas was built for.")
         else:
-            say("  Stopped: the checksum is NOT the one this Jarvis was built for.")
+            say("  Stopped: the checksum is NOT the one this Atlas was built for.")
             return 1
     else:
         rem = checked()
@@ -926,8 +926,8 @@ def check(say: Callable[[str], None] = print, *, accept_new: bool = False,
             say("  Stopped: this file is not the one that was checked before (its checksum "
                 "differs). If you updated it yourself on purpose, run the install line again.")
             return 1
-        say("  Checksum: Jarvis has no official fingerprint for this file to compare with, "
-            "so it will remember this one. If the file ever changes, Jarvis will refuse it.")
+        say("  Checksum: Atlas has no official fingerprint for this file to compare with, "
+            "so it will remember this one. If the file ever changes, Atlas will refuse it.")
     run = run_cli or _run_cli
     code, text = run([str(exe), "--version"])
     version = text.strip().splitlines()[0][:60] if text.strip() else ""

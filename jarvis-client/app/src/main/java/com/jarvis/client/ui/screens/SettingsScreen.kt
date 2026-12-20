@@ -81,9 +81,9 @@ import kotlinx.coroutines.launch
  * setup" - that rename has not actually landed on this branch; see this
  * task's report).
  *
- * Moved HERE, in full, from Brain's old "Settings" group: "How Jarvis
- * talks", web search, "What asks first", "What Jarvis can reach", "Sending
- * email", "Folders Jarvis may look in" and the smartwatch notification
+ * Moved HERE, in full, from Brain's old "Settings" group: "How Atlas
+ * talks", web search, "What asks first", "What Atlas can reach", "Sending
+ * email", "Folders Atlas may look in" and the smartwatch notification
  * setting. All seven are the exact composables Brain used to render
  * ([MannerSection], [WebSearchSection], [AsksFirstSection], [ReachSection],
  * [EmailSendingSection], [FoldersSection], [WatchNotifySection]) - moved
@@ -173,7 +173,7 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
 /**
  * The Voice section's line about Android 17's assistant volume slider. Said
  * with its one exception: while "Listen on this phone" is on together with
- * "Interrupt Jarvis while it talks", an answer plays as a voice call
+ * "Interrupt Atlas while it talks", an answer plays as a voice call
  * (WakeWordService -> Speaker.beginVoiceCall), so the call volume sets it.
  * The slider's name on the phone is Android's, not checked on a real
  * Android 17 phone - so the line does not quote one.
@@ -181,7 +181,7 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
 internal const val ASSISTANT_VOLUME_LINE =
     "On Android 17 and later, Atlas's spoken answers have their own volume " +
         "slider for assistants in the phone's volume panel, apart from music. When " +
-        "this phone listens with \"Interrupt Jarvis while it talks\" on, answers play " +
+        "this phone listens with \"Interrupt Atlas while it talks\" on, answers play " +
         "as a call, so the call volume sets them instead."
 
 @Composable
@@ -214,7 +214,7 @@ fun SettingsScreen(
      */
     privateHidden: Boolean = false,
     /**
-     * "Train my voice", "Voice check: how strict...", and "Jarvis's voice" -
+     * "Train my voice", "Voice check: how strict...", and "Atlas's voice" -
      * null until a desktop is paired, the same rule
      * [com.jarvis.client.MainActivity] already applies for the same three
      * buttons on "Platform checks".
@@ -236,7 +236,7 @@ fun SettingsScreen(
      * the five read-only presets, the owner's own copies and the JSON
      * (ui/screens/EditHudScreen.kt).
      *
-     * Saved on this phone only, so - like Floating Jarvis and unlike Appearance
+     * Saved on this phone only, so - like Floating Atlas and unlike Appearance
      * - it needs no `canAct` gate and nothing is sent to the PC: it is a display
      * preference, the same class as the theme, so it raises no approval card and
      * no pairing token is involved. Null only for previews and tests, where the
@@ -274,7 +274,7 @@ fun SettingsScreen(
      * "Phone settings backup" (2026-11-13, the copy-over wave): this phone's
      * OWN settings, sealed into one password-locked file and restored from
      * one. The row is always drawn, like "File from your PC" and "Protected
-     * from Jarvis", because there is no catalogue menu id for it: the phone's
+     * from Atlas", because there is no catalogue menu id for it: the phone's
      * settings are not a PC switch, and hiding the row that restores them
      * would leave a wiped phone with no way back in.
      *
@@ -292,14 +292,14 @@ fun SettingsScreen(
     backupBusy: Boolean = false,
     onSavePhoneBackup: ((CharArray) -> Unit)? = null,
     onRestorePhoneBackup: ((CharArray) -> Unit)? = null,
-    /** "Floating Jarvis" - saved on this phone only, so it needs no `canAct` gate. */
+    /** "Floating Atlas" - saved on this phone only, so it needs no `canAct` gate. */
     floatingAvatar: FloatingAvatarMode = FloatingAvatarMode.OFF,
     onFloatingAvatarChange: (FloatingAvatarMode) -> Unit = {},
     /**
      * "Picture-in-picture" (2026-10-30, `docs/PIP-DESIGN.md`): the small window
      * that stays on screen while the owner uses other apps. Saved on this phone
-     * only, like Floating Jarvis - no `canAct` gate, nothing sent to the PC.
-     * Its own row right under Floating Jarvis (§2.1, §9.3), and the two are
+     * only, like Floating Atlas - no `canAct` gate, nothing sent to the PC.
+     * Its own row right under Floating Atlas (§2.1, §9.3), and the two are
      * independent: both may be on (§2.2).
      */
     pipMode: PipMode = PipMode.DEFAULT,
@@ -307,14 +307,14 @@ fun SettingsScreen(
     overlayGranted: Boolean = false,
     onRequestOverlay: () -> Unit = {},
     onOpenBubbleSettings: () -> Unit = {},
-    /** "Quick Settings tiles" - saved on this phone only, like Floating Jarvis. */
+    /** "Quick Settings tiles" - saved on this phone only, like Floating Atlas. */
     quickTiles: List<TileAction?> = List(QuickTiles.SLOTS) { null },
     onQuickTileChange: (slot: Int, action: TileAction?) -> Unit = { _, _ -> },
     /**
      * "A new conversation starts after ..." (the audit of 2026-10-08): how long
      * a conversation can sit idle before the next question starts a new one -
      * one of [com.jarvis.client.net.ChatHistory.IDLE_NEW_CHOICES]'s five ids.
-     * Saved on this phone only, like Floating Jarvis, so it needs no `canAct`
+     * Saved on this phone only, like Floating Atlas, so it needs no `canAct`
      * gate and nothing is sent anywhere. The default - and what a missing,
      * empty, unknown or unreadable stored value reads as - is
      * `ChatHistory.IDLE_NEW_DEFAULT` (30 minutes), never "never".
@@ -357,9 +357,9 @@ fun SettingsScreen(
     notificationAccessGranted: Boolean = false,
     onOpenNotificationAccess: () -> Unit = {},
     /**
-     * "Notifications from Jarvis" (the owner's decision of 2026-10-09, after
+     * "Notifications from Atlas" (the owner's decision of 2026-10-09, after
      * docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1): opens Android's own
-     * per-app notification screen - under Jarvis's own entry - where this
+     * per-app notification screen - under Atlas's own entry - where this
      * phone's real per-kind switches live (Android's own channels: alarm,
      * schedule, approval, handoff). Nothing here reaches the desktop, so it
      * needs no pairing and no `canAct` gate.
@@ -372,7 +372,7 @@ fun SettingsScreen(
      * null. A new (distinct) value scrolls to that item once. Since the
      * phone walk-through of 2026-09-27 only ids with a row here arrive -
      * [com.jarvis.client.ui.OpenPlace] sends the rest to Help, Checks,
-     * Brain or "Jarvis's voice", or says the place is only on the PC - but
+     * Brain or "Atlas's voice", or says the place is only on the PC - but
      * an unknown id (one newer than this app) is still a harmless no-op
      * here. Voice, Security and Appearance (above) are real
      * `item(key = ...)` rows too, listed in [SETTINGS_ITEM_INDEX] like every
@@ -390,7 +390,7 @@ fun SettingsScreen(
      */
     onSectionConsumed: () -> Unit = {},
     /**
-     * The "hey Jarvis" switches (turn it on or off, Listen on this phone,
+     * The "hey Atlas" switches (turn it on or off, Listen on this phone,
      * interrupting, "One moment", the "I heard you" sound), drawn under Voice.
      * They moved here from Platform checks (settings audit 2026-09-30) and need
      * a desktop, so this is null until one is paired.
@@ -594,7 +594,7 @@ fun SettingsScreen(
                                 color = chrome.textMid,
                             )
                             val voiceCheck = onVoiceCheck?.takeIf { menus.shows("entry.voice-check") }
-                            // "Jarvis's voice" (the parity audit of 2026-10-10):
+                            // "Atlas's voice" (the parity audit of 2026-10-10):
                             // ONE id for ONE feature. This row used to be
                             // `entry.voices` while the desktop's card for the
                             // same feature was `settings.voices` - two ids for
@@ -617,7 +617,7 @@ fun SettingsScreen(
                                 Gap(8)
                             }
                             voices?.let {
-                                Secondary("Jarvis's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
+                                Secondary("Atlas's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
                             }
                             // Not "paired": a row the owner hid is not the same as no desktop.
                             if (onTrainVoice == null && onVoiceCheck == null && onVoices == null) {
@@ -629,7 +629,7 @@ fun SettingsScreen(
                                 )
                             }
                             Gap(8)
-                            // Android 17 (docs/JARVIS-API.md section 81.3): Jarvis
+                            // Android 17 (docs/JARVIS-API.md section 81.3): Atlas
                             // already plays its answers as assistant sound
                             // (audio/Speaker.kt, USAGE_ASSISTANT), which Android 17
                             // gives its own volume slider. Nothing to switch on.
@@ -649,7 +649,7 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        // "Hey Jarvis" and how this phone listens: moved here from
+                        // "Hey Atlas" and how this phone listens: moved here from
                         // Platform checks, next to the other voice settings.
                         voiceSwitches?.let {
                             Gap(12)
@@ -694,7 +694,7 @@ fun SettingsScreen(
                     // "Anti-Slop filter" (2026-10-28, jarvis_antislop.py;
                     // JARVIS-API section 159): the master switch and the
                     // During/After mode, under this same card - the desktop's
-                    // Settings -> How Jarvis talks -> Anti-Slop filter, in the
+                    // Settings -> How Atlas talks -> Anti-Slop filter, in the
                     // same words. It sits HERE rather than as its own row
                     // because the desktop keeps it inside the same card, and
                     // the two apps' settings are meant to read alike.
@@ -748,7 +748,7 @@ fun SettingsScreen(
                 }
             }
 
-            // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
+            // "Personalize Atlas" (S2, 2026-10-20, renamed 2026-11-03;
             // JARVIS-API section 147): the PC's twenty-five questions in seven
             // sections, its read-only plan and one progress line, drawn by
             // SetupQuestionnairePlate.kt. It is NOT a hideable menu: no menu id
@@ -779,7 +779,7 @@ fun SettingsScreen(
             if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }
 
             // The headless browser, Obscura (the owner's decision of 2026-09-29):
-            // Jarvis may choose a browser with no window for plain reading.
+            // Atlas may choose a browser with no window for plain reading.
             if (menus.shows("settings.browser-engine")) if (drawn("browser-engine")) if (menus.shows("settings.browser-engine")) item(key = "browser-engine") { MenuFrame(menus, "settings.browser-engine") { BrowserEngineSection(canAct = canAct) } }
 
             // How long the captcha hand-off stays on offer (the owner's own
@@ -792,7 +792,7 @@ fun SettingsScreen(
 
             // What a captcha does about the browser window it is blocking (the
             // owner's own decision of 2026-10-09: "1 by default with the option
-            // for 2 in the settings of Jarvis"). "Leave it where it is" is the
+            // for 2 in the settings of Atlas"). "Leave it where it is" is the
             // default and touches no window; "Bring it to the front" is one
             // approval card on the PC with Windows Hello.
             //
@@ -810,7 +810,7 @@ fun SettingsScreen(
             if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) ; if (menus.shows("settings.media-index")) MediaIndexSection() } }
 
             // "File from your PC" (2026-10-31, the owner's ask; Gemini Q7;
-            // docs/JARVIS-API.md section 172; SendFilePlate.kt): ONE file Jarvis
+            // docs/JARVIS-API.md section 172; SendFilePlate.kt): ONE file Atlas
             // sent after its own approval card, waiting ten minutes and working
             // once. View/Save are this phone's steps; the card was the PC's.
             // No menu id in the catalogue yet (the backend lane owns the
@@ -821,9 +821,9 @@ fun SettingsScreen(
                 SendFileSection(canAct = canAct, privateHidden = privateHidden)
             }
 
-            // "Protected from Jarvis" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-
+            // "Protected from Atlas" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-
             // 2026-10-31/CONTRACT.md; ProtectedPlate.kt): the PC's owner-editable
-            // list of folders, files and programs Jarvis may not touch. The phone
+            // list of folders, files and programs Atlas may not touch. The phone
             // lists it and can ASK for one entry to be removed (one approval card,
             // never decided here); the pickers are on the PC. No menu id in the
             // catalogue yet, so it is always drawn, like "App control" above.
@@ -946,9 +946,9 @@ fun SettingsScreen(
                 }
             }
 
-            // "Notifications from Jarvis" (the owner's decision of 2026-10-09,
+            // "Notifications from Atlas" (the owner's decision of 2026-10-09,
             // after docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1): the PC's
-            // Notifications card owns which kinds Jarvis sends and when it stays
+            // Notifications card owns which kinds Atlas sends and when it stays
             // quiet; on the phone those same kinds are Android's own per-app
             // switches, so this row points at Android's screen instead of
             // building a second copy that would then have to agree with it.
@@ -973,7 +973,7 @@ fun SettingsScreen(
                 //
                 // Inside THIS item rather than a new row of its own, because the
                 // value rows themselves already exist in the limits table (and
-                // in "Limits and how often Jarvis does things"): this card is
+                // in "Limits and how often Atlas does things"): this card is
                 // where they belong on the phone, and giving it a new item key
                 // would move every index below it for no gain.
                 PcNotifySection(canAct = canAct)
@@ -1072,7 +1072,7 @@ fun SettingsScreen(
 
             // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md §2.1, §9.3):
             // the small window that stays on screen while the owner uses other
-            // apps. Its own row right under Floating Jarvis - the owner's own
+            // apps. Its own row right under Floating Atlas - the owner's own
             // choice over folding it into that row - and the two are separate:
             // both may be on (§2.2). Saved on this phone only, so it needs no
             // `canAct` gate, and the window itself is MainActivity's (it draws
@@ -1093,9 +1093,9 @@ fun SettingsScreen(
             }
 
             // "Screen refresh rate" (2026-10-09): what the PANEL is asked to run
-            // at while Jarvis is on screen (ScreenRatePlate.kt,
+            // at while Atlas is on screen (ScreenRatePlate.kt,
             // data/ScreenRate.kt). Phone-only and saved on this phone only, like
-            // Floating Jarvis and Quick Settings tiles above it, so it needs no
+            // Floating Atlas and Quick Settings tiles above it, so it needs no
             // `canAct` gate - nothing here reaches the PC. It is NOT the animal's
             // frame rate, which lives in Appearance; ScreenRate.kt's own doc says
             // why the two must never be merged.
@@ -1134,7 +1134,7 @@ fun SettingsScreen(
                 OnDeviceModelPlate()
             }
 
-            // "Limits and how often Jarvis does things" (the PC's own
+            // "Limits and how often Atlas does things" (the PC's own
             // backend/jarvis_limits.py table, 2026-10-08): the limits and
             // frequencies the owner can change, in the PC's own words. It reads
             // and writes through JarvisRuntime directly (LimitsPlate.kt), so
@@ -1161,10 +1161,10 @@ fun SettingsScreen(
                 TodoCarryoverSection(canAct = canAct)
             }
 
-            // "Jarvis Calendar" (2026-10-29): the one switch that turns the
+            // "Atlas Calendar" (2026-10-29): the one switch that turns the
             // feature on or off for BOTH apps and the home-screen widget. On by
             // default, because the owner asked for a calendar built into
-            // Jarvis; OFF hides rather than deletes (CalendarSettingsPlate.kt).
+            // Atlas; OFF hides rather than deletes (CalendarSettingsPlate.kt).
             // It is NOT a hideable menu - no menu id exists for it and none is
             // invented here - so, like "What asks first" and "App control", the
             // row is always drawn.

@@ -6,7 +6,7 @@ WHY THIS SUITE EXISTS (2026-11-03, DEF-031). `changeable_words()` has told the
 owner 'say "undo" in the same chat if you change your mind' since the settings
 registry was written. Most settings changes write that receipt now - but NINE
 families reach their module's setter directly and wrote none, so for a wake-word
-change, which browser Jarvis uses, an anti-slop scope, the voice speed, the two
+change, which browser Atlas uses, an anti-slop scope, the voice speed, the two
 captcha hand-off choices, "ask me first" for one action, the approval-card
 style, or offering a reading tool to the model, "undo" had nothing to take back.
 
@@ -161,7 +161,7 @@ def _after_value(row):
 
 
 # ---------------------------------------------------------------------------
-#   1. The PC's "hey Jarvis" wake-word switch (jarvis_speech.py)
+#   1. The PC's "hey Atlas" wake-word switch (jarvis_speech.py)
 # ---------------------------------------------------------------------------
 
 def t_wake_word_change_leaves_one_receipt_and_its_card_guards_the_way_back():
@@ -283,7 +283,7 @@ def t_wake_word_no_op_change_writes_no_receipt_and_undo_leaves_the_mic_alone():
 
 
 # ---------------------------------------------------------------------------
-#   2. Which browser Jarvis uses (jarvis_browser_engine.py)
+#   2. Which browser Atlas uses (jarvis_browser_engine.py)
 # ---------------------------------------------------------------------------
 
 def t_browser_mode_change_leaves_one_receipt_and_undo_puts_it_back():
@@ -309,7 +309,7 @@ def t_browser_mode_change_leaves_one_receipt_and_undo_puts_it_back():
           ((row or {}).get("before"), (row or {}).get("after")))
     undo = _undo(conv)
     check("undo puts the previous mode back through the same setter",
-          undo is not None and "which browser Jarvis uses" in undo.reply
+          undo is not None and "which browser Atlas uses" in undo.reply
           and BE.settings().get("mode") == "visible",
           (None if undo is None else undo.reply, BE.settings()))
     BE.set_mode("auto")
@@ -696,7 +696,7 @@ def t_asks_first_change_leaves_one_receipt_and_undo_respects_its_card():
               R.asks_first_now("calendar_read") is False,
               R.asks_first_now("calendar_read"))
         count = _receipt_count()
-        intent, res = _drive("ask me first before jarvis reads my calendar", conv)
+        intent, res = _drive("ask me first before atlas reads my calendar", conv)
         check("the stricter sentence reaches the asks-first runner",
               intent is not None and intent.name == "settings_asks_first"
               and intent.f.get("action") == "calendar_read"
@@ -819,7 +819,7 @@ def t_no_reader_means_no_receipt_and_the_answer_still_tells_the_truth():
         check("...and NO receipt is written for it",
               _receipt_count() == count, (count, _receipt_count()))
         check("...and the answer is the setter's own true sentence",
-              res is not None and "which browser Jarvis uses" in res.reply,
+              res is not None and "which browser Atlas uses" in res.reply,
               None if res is None else res.reply)
         check("...so 'undo' has nothing to guess at",
               _undo(conv) is not None and _undo(conv).reply == Q.UNDO_NOTHING_SAID,

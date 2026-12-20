@@ -23,7 +23,7 @@ internal typealias Moves = (FloatArray, FaceState, Float, Float, Float, Float, F
 
 /**
  * The red panda's body language: where its head, ears, eyes, paws, tail and
- * orb are on any frame, for any of Jarvis's eight states - and the helpers
+ * orb are on any frame, for any of Atlas's eight states - and the helpers
  * every animal shares.
  *
  * A line-for-line copy of the desktop's `jarvis-desktop/src/critter-pose.js`.
@@ -320,7 +320,7 @@ object CritterPose {
      * The desktop's happeningV(): happening() for the idle happenings, with a
      * size (0.75 to 1), a length (the same clip played 0.8 to 1.25 times as
      * long: the time comes back already divided by it) and thinning when
-     * Jarvis is not being used ([att], the host's `attention`). Returns
+     * Atlas is not being used ([att], the host's `attention`). Returns
      * [kind, seconds since it started, the clock it starts at, weight]; the
      * weight is size times the thinning. [NONE4] for none. [vsalt] is the
      * first of three salts for the thinning, the size and the length.
@@ -469,7 +469,7 @@ object CritterPose {
         /**
          * The moments, each as SECONDS SINCE it happened ([NEVER]: none) - a
          * pause in your talking ([heardN] counts them), the end of one of
-         * Jarvis's phrases ([phraseN]), a fact saved, a long answer ready, a
+         * Atlas's phrases ([phraseN]), a fact saved, a long answer ready, a
          * focus session ending. [norm] turns each into the CLOCK it happened
          * at, which is what they hold inside the pose.
          */
@@ -485,7 +485,7 @@ object CritterPose {
         /** Which small reaction an arrival plays (set by the pose itself; -1: none). */
         internal val arrive: Int = -1,
         /**
-         * How much the owner is using Jarvis, 0..1 (the desktop's `attention`; 1
+         * How much the owner is using Atlas, 0..1 (the desktop's `attention`; 1
          * as it always was): at 0 about one idle happening in four is left
          * (happeningV).
          */
@@ -603,7 +603,7 @@ object CritterPose {
         }
         return floatArrayOf(-w * 0.03f * (bump(x / 0.5f) + 0.8f * bump((x - 0.5f) / 0.5f)), 0f, 0.5f * w * bump((x - 0.1f) / 0.8f), 0f)
     }
-    /** A talking gesture at the end of one of Jarvis's phrases - the desktop's phraseBeat(). */
+    /** A talking gesture at the end of one of Atlas's phrases - the desktop's phraseBeat(). */
     internal fun phraseBeat(t: Float, o: Opts, salt: Int, gazeSalt: Int, lo: Float, hi: Float, contact: Float): FloatArray {
         val k = bagKind(max(0, o.phraseN), 3, salt)
         // With the end known in advance the gesture starts early enough for its strongest moment to land on it.
@@ -706,9 +706,9 @@ object CritterPose {
 
     /**
      * The pause finder's numbers - the desktop's PAUSE: the owner's pauses
-     * (a nod at most every 3 s) and Jarvis's phrase ends (a gesture at most
+     * (a nod at most every 3 s) and Atlas's phrase ends (a gesture at most
      * every 2 s). [PHRASE_QUIET] is 0.05 s, not 0.15 s: at 0.15 s the
-     * quiet between two of Jarvis's sentences at the normal pace and faster
+     * quiet between two of Atlas's sentences at the normal pace and faster
      * was too short to find (the voice-speed check, 2026-09-28; the
      * desktop's PAUSE says more).
      */
@@ -726,7 +726,7 @@ object CritterPose {
     /**
      * One step of finding the pauses in someone talking - the desktop's
      * pauseStep(): put [PauseRec.ago] and [PauseRec.n] in [Opts] (heard and
-     * heardN for the microphone, phraseEnd and phraseN for Jarvis's voice).
+     * heardN for the microphone, phraseEnd and phraseN for Atlas's voice).
      */
     fun pauseStep(rec: PauseRec?, dt: Float, level: Float, quietMin: Float, gapMin: Float): PauseRec {
         val r = rec ?: PauseRec()
@@ -743,7 +743,7 @@ object CritterPose {
     }
 
     /**
-     * The host's side of gestures that land ON Jarvis's sentence ends when it
+     * The host's side of gestures that land ON Atlas's sentence ends when it
      * knows them in advance - the desktop's aheadStep(). [n] counts the ends
      * handed over, [due] is when the latest one is, in seconds from now
      * (negative once it has passed; null before the first). Hand it to the
@@ -834,7 +834,7 @@ object CritterPose {
     const val GESTURE_S = 2f
     /**
      * Whether one of the panda's own talking gestures ([beat]: the timing
-     * used until the host hands it Jarvis's phrase ends) is playing at clock
+     * used until the host hands it Atlas's phrase ends) is playing at clock
      * [t] - the desktop's gesturing(t). The host asks before it switches the
      * gestures over to the phrase ends part way into an answer, so a gesture
      * is never cut off half way.

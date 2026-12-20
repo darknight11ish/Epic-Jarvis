@@ -1,8 +1,8 @@
 # Development-only tools for building and checking the third-party notices.
 #
-# Nothing here is ever a Jarvis dependency, and nothing here goes into
+# Nothing here is ever an Atlas dependency, and nothing here goes into
 # backend/requirements.lock: none of it is installed on the owner's PC for
-# Jarvis to run. Install it for yourself, from the repository root, with:
+# Atlas to run. Install it for yourself, from the repository root, with:
 #
 #     py -3 -m pip install -r tools/requirements-dev.txt
 #

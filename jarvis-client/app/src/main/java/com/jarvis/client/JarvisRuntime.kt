@@ -130,7 +130,7 @@ data class BrainSnapshot(
      * The ONE learning-fault banner (2026-11-09, JARVIS-API.md section 213):
      * the PC's own sentence when a batch learning check failed, or a body
      * with `active: false`. Never a fact's words, and not hidden with the
-     * memory lists - it says nothing about what Jarvis knows.
+     * memory lists - it says nothing about what Atlas knows.
      */
     val memoryFault: kotlinx.serialization.json.JsonObject? = null,
     val memoryFaultRead: SectionRead = SectionRead.Reading,
@@ -214,11 +214,11 @@ data class InboxRead(
     val refreshing: Boolean = false,
 )
 
-/** Whether the event stream is up. Separate from whether Jarvis is busy. */
+/** Whether the event stream is up. Separate from whether Atlas is busy. */
 enum class LinkState { OFFLINE, RECONNECTING, CONNECTED }
 
 /**
- * What Jarvis is *doing*, which is a different question from whether it is
+ * What Atlas is *doing*, which is a different question from whether it is
  * available. The visual spec binds a colour to this one, never to power mode.
  */
 enum class Activity {
@@ -552,7 +552,7 @@ object JarvisRuntime {
      * sentence, and that read is what starts or stops the service.
      *
      * ON is held on a stale link ([actionBlocker]) because it decides what
-     * Jarvis does from now on; OFF is never held, because it only ever narrows.
+     * Atlas does from now on; OFF is never held, because it only ever narrows.
      */
     suspend fun setHandsfree(on: Boolean): String {
         if (on) actionBlocker()?.let { return it }
@@ -580,7 +580,7 @@ object JarvisRuntime {
     }
 
     /**
-     * "Turn on/off hands-free" typed in chat or said in Jarvis Live
+     * "Turn on/off hands-free" typed in chat or said in Atlas Live
      * ([com.jarvis.client.net.Handsfree.command]).
      *
      * Answered on the phone rather than sent to the model: it is one sentence
@@ -605,7 +605,7 @@ object JarvisRuntime {
 
     /**
      * "Stop reading remembered answers out loud" / "read everything out loud" /
-     * "are you reading everything out loud?", typed in chat or said in Jarvis
+     * "are you reading everything out loud?", typed in chat or said in Atlas
      * Live ([com.jarvis.client.voice.ReadMemoriesCommand], the owner's decision
      * of 2026-11-07).
      *
@@ -1012,7 +1012,7 @@ object JarvisRuntime {
     val activity: StateFlow<Activity> = _activity.asStateFlow()
 
     /**
-     * What Jarvis is doing right now, in words, or null when it has nothing to
+     * What Atlas is doing right now, in words, or null when it has nothing to
      * say. AUTONOMY-PROPOSALS §3c: the backend's per-step `announce()`
      * sentence, carried as `activity_detail` beside `activity`. Read off the
      * activity event when it carries one and off `/api/status` otherwise.
@@ -1300,7 +1300,7 @@ object JarvisRuntime {
     /**
      * The PC's "Watch with me" status - `{on, state, left_s, ...}`, never a
      * word from the screen ([com.jarvis.client.net.ScreenRules], JARVIS-API
-     * section 62) - so Home can show the same "Jarvis is watching" sign the
+     * section 62) - so Home can show the same "Atlas is watching" sign the
      * PC shows, with Stop. Null before the first read or on a PC without it.
      */
     private val _screenWatch = MutableStateFlow<JsonObject?>(null)
@@ -1336,7 +1336,7 @@ object JarvisRuntime {
      *
      * THE SETTING IS THE PC'S, kept in card-prefs.json beside appearance.json,
      * and read over `GET /api/card-prefs` - read again on every refresh of the
-     * approval queue, so a change made on the PC (or by asking Jarvis) is
+     * approval queue, so a change made on the PC (or by asking Atlas) is
      * picked up here without a restart, and a click that arrives from the PC's
      * own event stream is honoured too.
      *
@@ -1382,7 +1382,7 @@ object JarvisRuntime {
      * Choose how much of a card is shown at first. COSMETIC, so it is at once
      * in both directions with no approval card and no `actionBlocker` - it
      * approves nothing, starts nothing and reaches nothing, which is the same
-     * rule the animal options and "How Jarvis talks" follow.
+     * rule the animal options and "How Atlas talks" follow.
      *
      * @return the sentence to show, which is the PC's own ([CardSummary.said]).
      */
@@ -1512,9 +1512,9 @@ object JarvisRuntime {
     private val _faceOffline = MutableStateFlow(false)
 
     /**
-     * Jarvis cannot be reached: the link has been down or stale past the
+     * Atlas cannot be reached: the link has been down or stale past the
      * grace ([com.jarvis.client.face.FaceLink]). [face] is STANDBY while this
-     * is true; the face adds its hollow ring and TalkBack says "Jarvis isn't
+     * is true; the face adds its hollow ring and TalkBack says "Atlas isn't
      * connected" (FaceView's `offline`).
      */
     val faceOffline: StateFlow<Boolean> = _faceOffline.asStateFlow()
@@ -1647,7 +1647,7 @@ object JarvisRuntime {
             onNoteWaiting = { job, question, waiting -> followNoteAnswer(job, question, waiting) },
         )
         // The link check is a lambda, not a value: it is read at the moment
-        // "hey Jarvis" ON is asked for, and `actionBlocker` reads the flows.
+        // "hey Atlas" ON is asked for, and `actionBlocker` reads the flows.
         val voiceSession = VoiceSession(
             app,
             jarvisApi,
@@ -1672,12 +1672,12 @@ object JarvisRuntime {
             heardSoundOn = { clientSettings.heardSound.value },
             // "Stop speaking when I press the mic" ([MicBargeIn]) - this
             // phone's own switch, ON by default (the owner's ask of
-            // 2026-11-13): a press while Jarvis talks stops the reply at once
+            // 2026-11-13): a press while Atlas talks stops the reply at once
             // and starts listening for the next thing, as the desktop's own
             // talk button always has. Read at the press, so a change applies to
             // the very next one.
             micBargeInOn = { clientSettings.micBargeIn.value },
-            // "Read out answers that use what Jarvis remembers" (Settings,
+            // "Read out answers that use what Atlas remembers" (Settings,
             // Voice) - the owner's setting of 2026-11-05, this phone's own
             // and OFF by default. Read per sentence, so a switch changed
             // mid-answer applies at the next sentence, and only ever used for
@@ -1686,12 +1686,12 @@ object JarvisRuntime {
             // Where the owner cut a spoken answer off: sent once, with the
             // next question (typed or spoken), as `interrupted`.
             onCutOff = { said -> chatSession.cutOff.cut(said, android.os.SystemClock.elapsedRealtime()) },
-            // "Open a chat" while Floating Jarvis is up (JARVIS-API §56).
+            // "Open a chat" while Floating Atlas is up (JARVIS-API §56).
             // Gated here, not in VoiceSession, on the setting being
             // anything but OFF: the phrase always still reaches the model
             // like any other sentence (see the constructor param's own
             // doc) - this only decides whether it ALSO pops the app to the
-            // front, which nobody who never turned Floating Jarvis on
+            // front, which nobody who never turned Floating Atlas on
             // should see happen out of nowhere.
             onOpenChatPhrase = {
                 if (clientSettings.floatingAvatar.value != com.jarvis.client.data.FloatingAvatarMode.OFF) {
@@ -1704,13 +1704,13 @@ object JarvisRuntime {
                     runCatching { app.startActivity(intent) }
                 }
             },
-            // "Turn on/off hands-free" said in Jarvis Live (2026-11-04): the
+            // "Turn on/off hands-free" said in Atlas Live (2026-11-04): the
             // phone answers it, the same parser the typed chat uses, so the two
             // surfaces cannot say different things about one switch.
             onHandsfreeCommand = { asked -> handsfreeCommand(asked) },
             // "stop reading remembered answers out loud" / "read everything out
-            // loud" / the state question, said in Jarvis Live or by "hey
-            // Jarvis" (the owner's decision of 2026-11-07): the switch is this
+            // loud" / the state question, said in Atlas Live or by "hey
+            // Atlas" (the owner's decision of 2026-11-07): the switch is this
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
@@ -1728,7 +1728,7 @@ object JarvisRuntime {
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
             phoneHearing = phoneHearing,
-            // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
+            // Atlas Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
             // used to hide them for good); every reply that is about Live,
@@ -1743,7 +1743,7 @@ object JarvisRuntime {
             // The value `send` returns, not the shared flow read afterwards.
             // There is one `_reply`, so a typed message sent mid-answer would
             // cancel the spoken one and leave its own partial reply in there —
-            // and Jarvis would say it aloud as the answer to the question that
+            // and Atlas would say it aloud as the answer to the question that
             // was spoken. `onDelta` is this same call's own local callback,
             // not a subscription to that shared flow - see ChatSession.send's
             // own doc for why that distinction is the whole point. `onRoute`
@@ -1755,7 +1755,7 @@ object JarvisRuntime {
             chatSession.send(
                 text, onDelta, onRoute = onRoute, provenance = com.jarvis.client.net.Provenance.VOICE,
                 onStatus = onStatus,
-                // Said in Jarvis Live: `live: true` on the message.
+                // Said in Atlas Live: `live: true` on the message.
                 live = live,
             )?.takeIf { it.isNotBlank() }
         }
@@ -1767,7 +1767,7 @@ object JarvisRuntime {
         appearance = AppearanceStore(app)
         menus = com.jarvis.client.data.MenuPrefs(app)
         modelsCacheStore = modelsStore
-        // Read once, at startup - so a cold start with Jarvis off has
+        // Read once, at startup - so a cold start with Atlas off has
         // something to paint at once instead of a blank screen while the
         // first live read times out. Never re-read after this except as a
         // side effect of a live read succeeding, in refreshModels().
@@ -1775,12 +1775,12 @@ object JarvisRuntime {
         updates = UpdateChecker(clientSettings)
         chat = chatSession
         voice = voiceSession
-        // Jarvis Live: a call ringing or starting while Jarvis talks takes
-        // the audio focus - Jarvis stops, and Live pauses for the call.
+        // Atlas Live: a call ringing or starting while Atlas talks takes
+        // the audio focus - Atlas stops, and Live pauses for the call.
         voiceSession.speaker.onFocusLost = { liveFocusLost() }
         // A question that starts ends a read-aloud that is still playing (the
         // review's F1, 2026-10-27): the recorder has no echo canceller, so the
-        // clip would enter the question as Jarvis's own voice. Guarded, because
+        // clip would enter the question as Atlas's own voice. Guarded, because
         // `Speaker.stop()` stops WHICHEVER path is playing - this must never
         // cut the voice path's own speech.
         voiceSession.onQuestionStarting = { if (readingAloud.value) stopReadingAloud() }
@@ -1900,13 +1900,13 @@ object JarvisRuntime {
                 runCatching { refreshModelState() }
                 // And the lane the PC's chat uses, on the SAME beat - so the one
                 // action beside that line can be offered (the owner's decision of
-                // 2026-10-13), and so the phone can say what Jarvis did about a
+                // 2026-10-13), and so the phone can say what Atlas did about a
                 // dead lane by itself (the owner's decision of 2026-10-14:
                 // "Also restart the lane automatically when it dies").
                 //
                 // Read whether or not the line is drawn. It used to be read only
                 // while the line was up, which is exactly when "the model went
-                // down and Jarvis started it again" can never be said: that is
+                // down and Atlas started it again" can never be said: that is
                 // news about a lane that has just come BACK. It is one more small
                 // read of one route on a beat that already exists, not a second
                 // timer.
@@ -2106,12 +2106,12 @@ object JarvisRuntime {
                 }
             }
         }
-        // "Jarvis widget" 1-3 (docs/JARVIS-API.md section 86): redrawn - and
+        // "Atlas widget" 1-3 (docs/JARVIS-API.md section 86): redrawn - and
         // so read again from the PC - when the link comes or goes stale, when
         // a timer or reminder changes, when the saved widgets change here,
         // when a slot is given another widget, or when App lock or "Hide
         // memory lists" changes (so the words hide, and the buttons turn into
-        // "open Jarvis", at once - not up to 30 minutes later). Never on a
+        // "open Atlas", at once - not up to 30 minutes later). Never on a
         // clock of its own beyond the launcher's half-hourly update.
         boardJob?.cancel()
         boardJob = scope.launch {
@@ -2217,7 +2217,7 @@ object JarvisRuntime {
      * tools/gen_plain_error_cases.py): what happened, then what to do - never
      * a raw error, an exception's text or a status number. The fix button and
      * the scrubbed technical detail are kept in [problem] for Home's notice.
-     * [handshake]: `GET /api/version`, where a 404 means "not Jarvis at all".
+     * [handshake]: `GET /api/version`, where a 404 means "not Atlas at all".
      */
     internal fun describe(e: ApiError, handshake: Boolean = false): String {
         if (e == ApiError.AlreadyHandled) return "Already handled elsewhere."
@@ -2652,7 +2652,7 @@ object JarvisRuntime {
             com.jarvis.client.face.AnimalNow.focusUnknown()
         }
 
-        // A client that connects mid-turn has no other way to learn what Jarvis
+        // A client that connects mid-turn has no other way to learn what Atlas
         // is doing, so take it from hello rather than assuming idle.
         hello?.activity?.let { _activity.value = Activity.from(it) }
         hello?.power?.let { _power.value = it }
@@ -2721,7 +2721,7 @@ object JarvisRuntime {
                 if (_focusPresets.value is FocusPresets.Read.Loaded) {
                     scope.launch { refreshFocusPresets() }
                 }
-                // And the voice cards: "hey Jarvis" ON and a voice training.
+                // And the voice cards: "hey Atlas" ON and a voice training.
                 // Neither has an event of its own either, so without this the
                 // Checks screen said "Waiting" over a card already decided.
                 if (voice.answered.value && voice.status.value.cardWaiting) {
@@ -2818,7 +2818,7 @@ object JarvisRuntime {
             // A smart memory switch was changed somewhere else - chat, Live,
             // the desktop's Learning card. A doorbell: the plate re-reads.
             com.jarvis.client.net.SmartMemory.EVENT -> _smartMemoryTick.update { it + 1 }
-            // How Jarvis talks was changed somewhere else: a personality
+            // How Atlas talks was changed somewhere else: a personality
             // switched from the PC's Settings page, the HUD's Presets menu or
             // the chat sentence, the manner word, humour, the voice-sync
             // switch or a dial. One `manner` frame, a doorbell like the rest:
@@ -2910,7 +2910,7 @@ object JarvisRuntime {
                 val status = (event.data as? JsonObject)?.takeIf { it.containsKey("state") }
                 if (status != null) _screenWatch.value = status else scope.launch { refreshScreenWatch() }
             }
-            // Jarvis Live changed (`{"state", "device", "paused", "muted"...}`
+            // Atlas Live changed (`{"state", "device", "paused", "muted"...}`
             // only - a doorbell, never anything said): read it again.
             "live" -> liveRead()
             // Face and bindings changed on another device. Each device renders
@@ -2919,12 +2919,12 @@ object JarvisRuntime {
             // anything directly.
             "appearance" -> refreshAppearance()
             // The sun, moon or weather changed on the PC (a change made on
-            // the desktop, or asked of Jarvis; `{"changed": true}` only - a
+            // the desktop, or asked of Atlas; `{"changed": true}` only - a
             // doorbell, never the town or the weather): read them again so
             // the face and Appearance show it now, not at the next poll.
             "sky" -> runCatching { sky() }
             // One step of the tool loop - asking the model, a tool starting,
-            // finishing or refused - kept for Mind's "What Jarvis is doing".
+            // finishing or refused - kept for Mind's "What Atlas is doing".
             // It used to fall through to "unhandled" below.
             "step" -> {
                 // Counted for "private answers stay on screen": an answer a
@@ -2932,7 +2932,7 @@ object JarvisRuntime {
                 if (com.jarvis.client.voice.PrivateAloud.isToolRun(event.data)) toolRuns += 1
                 // ...unless the tool is web search or home status (owner, 2026-09-27).
                 if (com.jarvis.client.voice.PrivateAloud.isPrivateToolRun(event.data)) privateToolRuns += 1
-                // ...and an answer about the screen, which "Hey Jarvis" under
+                // ...and an answer about the screen, which "Hey Atlas" under
                 // "Only trust the talk button" keeps on screen (owner, 2026-09-28).
                 if (com.jarvis.client.voice.PrivateAloud.isScreenRead(event.data)) screenReads += 1
                 // A tool starting during a spoken question: "One moment."
@@ -3047,7 +3047,7 @@ object JarvisRuntime {
     /**
      * "Stop watching" on the sign: ends the PC's Watch with me. **Never held
      * on a stale link and never a card**, like Stop and Stop everything -
-     * ending it only ever makes Jarvis look at less. The status is read
+     * ending it only ever makes Atlas look at less. The status is read
      * again afterwards, so the sign follows the PC's own answer.
      */
     suspend fun stopScreenWatch(): String? {
@@ -3199,7 +3199,7 @@ object JarvisRuntime {
 
     /**
      * Reads the lane the PC's chat uses, for the standing model line's one
-     * action AND for what Jarvis did about a dead lane by itself. Called on the
+     * action AND for what Atlas did about a dead lane by itself. Called on the
      * same beat as `/api/status`, whether or not that line is drawn: the PC's
      * own `auto_note` is news about a lane that has come BACK, which is exactly
      * when the line has cleared. A read that fails leaves what was last known: a
@@ -3217,7 +3217,7 @@ object JarvisRuntime {
      * cannot say whether it crashed or was stopped on purpose).
      *
      * Both directions are immediate and neither raises a card: OFF only narrows
-     * what Jarvis does, and ON is the same action the Start button beside it
+     * what Atlas does, and ON is the same action the Start button beside it
      * takes in the same second. The phone never changes its own words to claim
      * a change: only the PC's own answer is kept, and a refusal is said plainly
      * in [laneAutoFailure] with the switch exactly as it was.
@@ -3398,7 +3398,7 @@ object JarvisRuntime {
             }
             // describeDraft, not describe: a 404 here almost certainly means a
             // desktop old enough to predate this route, and describe's own
-            // wording for that - "not a Jarvis server" - reads as the
+            // wording for that - "not an Atlas server" - reads as the
             // connection being hijacked. amendPending and pauseTask already
             // draw this distinction for the same reason; install missed it
             // because it was written by copying switchModel/rollbackModel,
@@ -3498,7 +3498,7 @@ object JarvisRuntime {
 
     /**
      * "When to suggest the bigger model" (2026-09-27): one signal on or off.
-     * NO approval card either way - it only changes whether Jarvis may
+     * NO approval card either way - it only changes whether Atlas may
      * OFFER [SecondCard.COMBINED] on its own, never what it may do without
      * a person's yes, so there is no [refreshPending] here, unlike
      * [setSecondCard]. Refused while the link is down or stale
@@ -4184,7 +4184,7 @@ object JarvisRuntime {
      *
      * The PC's own refusal is the PC's own sentence ([PromptCoach.Read.Refused]):
      * "That is too short to coach - write a little more and try again.", "The
-     * prompt coach is switched off." (the PC's `OFF_LINE`), "Jarvis could not
+     * prompt coach is switched off." (the PC's `OFF_LINE`), "Atlas could not
      * find the model on this PC, so there is nothing to coach with.", or the
      * sentence that says the model stayed silent. None of them is re-worded
      * here, and none of them is a generic failure.
@@ -4202,9 +4202,9 @@ object JarvisRuntime {
             }
         }
 
-    // ------------------------------------------------ what Jarvis can reach ----
+    // ------------------------------------------------ what Atlas can reach ----
     // The Muse audit, 2026-09-25 - see [com.jarvis.client.net.Reach] and
-    // ui/screens/ReachPlate.kt. Every way Jarvis can reach something outside
+    // ui/screens/ReachPlate.kt. Every way Atlas can reach something outside
     // itself, written by the PC from its settings, never by the model.
 
     /** `GET /api/reach`. A read: never held. */
@@ -4333,7 +4333,7 @@ object JarvisRuntime {
 
     /**
      * "Ask me first" ON for ONE action - the desktop's `set_asks_first` with
-     * `ask: true`. Never held on a stale link: it only makes Jarvis ask more.
+     * `ask: true`. Never held on a stale link: it only makes Atlas ask more.
      * @return the sentence to show.
      */
     suspend fun makeAskFirst(action: String): String {
@@ -4372,7 +4372,7 @@ object JarvisRuntime {
     /**
      * Lockdown ON (2026-09-28) - the desktop's `set_asks_first` with the
      * action "lockdown" and `ask: true`. Never held on a stale link: it only
-     * makes Jarvis ask more. The phone never turns it off.
+     * makes Atlas ask more. The phone never turns it off.
      * @return the sentence to show.
      */
     suspend fun turnOnLockdown(): String {
@@ -4497,12 +4497,12 @@ object JarvisRuntime {
      */
     suspend fun emailSending(): ApiResult<JsonObject> = api.emailSending()
 
-    /** "Folders Jarvis may look in" - `GET /api/folders` ([com.jarvis.client.net.Folders]). */
+    /** "Folders Atlas may look in" - `GET /api/folders` ([com.jarvis.client.net.Folders]). */
     suspend fun folders(): ApiResult<JsonObject> = api.folders()
 
     /**
-     * Take ONE folder off "Folders Jarvis may look in". At once, never held
-     * on a stale link: it only lets Jarvis see less (the desktop's
+     * Take ONE folder off "Folders Atlas may look in". At once, never held
+     * on a stale link: it only lets Atlas see less (the desktop's
      * `remove_folder`). @return the sentence to show.
      */
     suspend fun removeFolder(path: String): String =
@@ -4980,7 +4980,7 @@ object JarvisRuntime {
     }
 
     // ----------------------------------------------------------- manner ----
-    // "How Jarvis talks" (the owner's decision of 2026-09-25) - see
+    // "How Atlas talks" (the owner's decision of 2026-09-25) - see
     // [com.jarvis.client.net.Manner] and ui/screens/MannerPlate.kt. Warm and
     // brief, or plain: wording only, so no card either way.
 
@@ -5030,7 +5030,7 @@ object JarvisRuntime {
     // "Anti-Slop filter" (2026-10-28) - see
     // [com.jarvis.client.net.Antislop] and ui/screens/AntislopPlate.kt. The
     // master switch, the em-dash exemption and the During/After mode, under
-    // "How Jarvis talks". NO
+    // "How Atlas talks". NO
     // approval card either way: it changes only the wording of an answer, so
     // rule 4's stale-link hold is the only holding that applies - and "at once"
     // means no card, not "works while the link is down", the same reading
@@ -5128,7 +5128,7 @@ object JarvisRuntime {
 
     /**
      * Humour, on or off (the owner's decision, 2026-09-27): "a switch in
-     * 'How Jarvis talks', off to start." No approval card either way, but
+     * 'How Atlas talks', off to start." No approval card either way, but
      * held on a stale link like [setManner] and every other change sent to
      * the PC ([actionBlocker], rule 4). The SAME `/api/manner` route, so
      * setting this never resets the manner choice.
@@ -5142,7 +5142,7 @@ object JarvisRuntime {
     // -------------------------------------------------- write like me ----
     // "Write like me" (jarvis_voiceprint.py) - see
     // [com.jarvis.client.net.WriteLikeMe] and ui/screens/VoiceprintPlate.kt.
-    // The samples and the local switch, under "How Jarvis talks". NO approval
+    // The samples and the local switch, under "How Atlas talks". NO approval
     // card anywhere: these are local settings, so rule 4's stale-link hold is
     // the only holding that applies. A read is never held; each of the three
     // writes is held on a stale link like every change sent to the PC
@@ -5218,7 +5218,7 @@ object JarvisRuntime {
     }
 
     /**
-     * Changes WHEN Jarvis thinks - "Only when I ask" or "Always" (the owner's
+     * Changes WHEN Atlas thinks - "Only when I ask" or "Always" (the owner's
      * decision of 2026-10-11; [com.jarvis.client.net.Thinking.WHEN_MODES]).
      * One small object, no approval card either way, and it opens no new way
      * out of this PC: it changes how much of one answer's conversation room
@@ -5234,7 +5234,7 @@ object JarvisRuntime {
     }
 
     /**
-     * "Think about this one" - ask Jarvis to think about the NEXT question,
+     * "Think about this one" - ask Atlas to think about the NEXT question,
      * then forget it (the owner's decision of 2026-10-11). It sends NOTHING,
      * holds no card and is never written down: it lights the key beside the
      * chat box, and the question that follows carries `"think": true` to the
@@ -5251,7 +5251,7 @@ object JarvisRuntime {
     // ------------------------------------------ limits and frequencies ----
 
     /**
-     * `GET /api/limits` - "Limits and how often Jarvis does things" on the
+     * `GET /api/limits` - "Limits and how often Atlas does things" on the
      * phone's Settings (the PC's own `jarvis_limits.py` table). The PC answers
      * with this phone's own view, and [com.jarvis.client.net.Limits.offered]
      * filters `pc_only` again. A read: never held on a stale link.
@@ -5321,7 +5321,7 @@ object JarvisRuntime {
 
     /**
      * ONE change to the interruption budget ([com.jarvis.client.net.AttentionSettings.body]):
-     * how many times a day Jarvis may speak up unasked, or the hour the morning
+     * how many times a day Atlas may speak up unasked, or the hour the morning
      * brief arrives - the two numbers the Attention card used to be able to read
      * and not change.
      *
@@ -5379,7 +5379,7 @@ object JarvisRuntime {
      * ONE sky change ([com.jarvis.client.net.SkySettings]'s bodies: show on or
      * off, forget the town, a weather source). Adding something is held on a
      * stale link ([actionBlocker], rule 4); hiding, forgetting and "off" never
-     * are - they only make Jarvis do less. Open-Meteo ON approves nothing
+     * are - they only make Atlas do less. Open-Meteo ON approves nothing
      * here: the PC raises ONE approval card.
      */
     suspend fun setSky(body: String): String {
@@ -5445,7 +5445,7 @@ object JarvisRuntime {
         }
         if (actionBlocker() != null) return
         // Only while nobody has chosen anything on the PC yet: a switch
-        // changed there since (on the desktop, or by asking Jarvis) is newer
+        // changed there since (on the desktop, or by asking Atlas) is newer
         // than this phone's old choice, and wins.
         val now = api.animal()
         if (now !is ApiResult.Ok) return
@@ -5849,9 +5849,9 @@ object JarvisRuntime {
     /**
      * "Hear it" for one built-in voice (2026-09-29): the PC says one fixed
      * line in the voice named [id] and it plays here ([VoiceSession.hearVoiceSample]).
-     * It changes nothing - the voice Jarvis uses stays as it is - so it is not
+     * It changes nothing - the voice Atlas uses stays as it is - so it is not
      * held on a stale link ("Try it"'s rule). Refused while App lock would ask
-     * again, and (in [VoiceSession]) while a question, an answer or Jarvis
+     * again, and (in [VoiceSession]) while a question, an answer or Atlas
      * Live has the microphone or the speaker. Returns the words to show.
      */
     suspend fun hearVoice(id: String, label: String, playing: (String) -> Unit): String {
@@ -6264,7 +6264,7 @@ object JarvisRuntime {
     /**
      * 404 and 503 mean "not on this backend"; everything else is a failure
      * worth a Retry. Worded by [describe], the same sentences every notice
-     * uses - except NotFound, whose notice wording ("not a Jarvis server")
+     * uses - except NotFound, whose notice wording ("not an Atlas server")
      * is about the address as a whole and would be wrong for one route.
      */
     private fun readOf(e: ApiError): SectionRead = when (e) {
@@ -6473,7 +6473,7 @@ object JarvisRuntime {
      * Switch the desktop to Active, Quiet or Standby (`backend/power-mode.patch`).
      *
      * Going quieter always goes through. Waking ("active") is held while the
-     * link is stale - rule 4 - because it is the direction that makes Jarvis
+     * link is stale - rule 4 - because it is the direction that makes Atlas
      * do more. The desktop still decides through its gate (`power_manage`,
      * "auto" in the owner's own config: the safe direction either way). The
      * Power field changes when the desktop's `power` event says so, not here.
@@ -6646,8 +6646,8 @@ object JarvisRuntime {
      *
      * Deliberately not applied to `markDigestSeen` or `setMuted`: marking a
      * brief read is idempotent and claims nothing about the brief, and mute is
-     * a setting on this device's relationship with Jarvis rather than a
-     * verdict on anything Jarvis is holding. Refusing those on a stale link
+     * a setting on this device's relationship with Atlas rather than a
+     * verdict on anything Atlas is holding. Refusing those on a stale link
      * would be ceremony, not safety.
      *
      * Turning the wake word ON is NOT in that list any more. It used to be,
@@ -6906,7 +6906,7 @@ object JarvisRuntime {
      * AUTONOMY-PROPOSALS.md §3b, matching the desktop's own `amend()`.
      *
      * Deliberately not gated on [decisionBlocker] the way [decide] is: a
-     * note is never itself a verdict on anything Jarvis is holding, only a
+     * note is never itself a verdict on anything Atlas is holding, only a
      * message attached to one - the same reasoning that already excuses
      * `markDigestSeen`/`setMuted` from that gate.
      *
@@ -6929,7 +6929,7 @@ object JarvisRuntime {
     }
 
     /**
-     * Pause, resume, stop, or add a note to whatever Jarvis is running -
+     * Pause, resume, stop, or add a note to whatever Atlas is running -
      * AUTONOMY-PROPOSALS.md §3d, served by the desktop's
      * `backend/task-control.patch`. Pause, Stop and the note are never gated
      * on [decisionBlocker]: sending "please stop" is safe to attempt
@@ -6967,12 +6967,12 @@ object JarvisRuntime {
     /**
      * "Stop everything" (the owner's decision of 2026-09-25; the desktop's
      * Alt+Shift+X calls the same route). The phone's own speech stops first,
-     * before the PC is asked, so a dead link never keeps Jarvis talking; then
+     * before the PC is asked, so a dead link never keeps Atlas talking; then
      * `POST /api/stop_all`, and the notice says what the PC stopped, in its
      * own words - see [com.jarvis.client.net.StopEverything].
      *
      * **Never gated on [decisionBlocker] or a stale link**, like Stop and
-     * Pause: stopping only ever makes Jarvis do less. It approves nothing and
+     * Pause: stopping only ever makes Atlas do less. It approves nothing and
      * starts nothing, and neither does the route.
      */
     suspend fun stopEverything(): ApiResult<JsonObject> {
@@ -7005,7 +7005,7 @@ object JarvisRuntime {
      * desktop's own words (see [com.jarvis.client.net.NoteCapture]).
      *
      * Not gated on [decisionBlocker]: filing a note is not an answer to
-     * anything Jarvis is holding, and the write itself goes through the
+     * anything Atlas is holding, and the write itself goes through the
      * desktop's approval gate under the owner's own rules. If a card is up,
      * this keeps asking on the runtime's own scope - so leaving the screen
      * does not lose the answer - until it is final or [NoteCapture.GIVE_UP_MS]
@@ -7134,7 +7134,7 @@ object JarvisRuntime {
     /**
      * A chat line that starts with `#log`, `#obs`, `#joplin` (and the rest of
      * [com.jarvis.client.net.NoteCapture.PREFIXES]) files the rest as a note
-     * instead of asking Jarvis - the desktop's quickbar does the same.
+     * instead of asking Atlas - the desktop's quickbar does the same.
      *
      * Asks the desktop which note apps are set up first, then follows the
      * desktop's own decision ([com.jarvis.client.net.NoteCapture.chatNote]):
@@ -7303,8 +7303,8 @@ object JarvisRuntime {
     }
 
     // --------------------------------------------------------- protection ----
-    // "Protected from Jarvis" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-2026-10-31/
-    // CONTRACT.md): the PC's owner-editable list of what Jarvis may not touch.
+    // "Protected from Atlas" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-2026-10-31/
+    // CONTRACT.md): the PC's owner-editable list of what Atlas may not touch.
     // The phone lists it and can ASK for one entry to be removed; removal is
     // loosening, so the PC raises ONE approval card and this phone never decides
     // it. There is no add path here - adding is the PC's pickers or a chat
@@ -7643,7 +7643,7 @@ object JarvisRuntime {
     /**
      * The learning switch. ON is held on a stale link (rule 4) and raises an
      * approval card on the PC; OFF is never held - it only narrows what
-     * Jarvis does. @return the sentence to show under the switch.
+     * Atlas does. @return the sentence to show under the switch.
      */
     suspend fun setLearning(on: Boolean): String {
         if (on) actionBlocker()?.let { return it }
@@ -7771,7 +7771,7 @@ object JarvisRuntime {
     }
 
     /**
-     * Which browser Jarvis uses by default: "auto", "visible" or "headless".
+     * Which browser Atlas uses by default: "auto", "visible" or "headless".
      * No approval card (both browsers still ask on every plan), but held on a
      * stale link like every change sent to the PC ([actionBlocker], rule 4).
      */
@@ -7861,7 +7861,7 @@ object JarvisRuntime {
     /**
      * The choice. "Keep offering it" is held on a stale link (rule 4) and
      * raises an approval card on the PC; "Stop early" is NEVER held - it only
-     * makes Jarvis do less (@return the sentence to show under the choices).
+     * makes Atlas do less (@return the sentence to show under the choices).
      */
     suspend fun setHandoffMode(mode: String): String {
         val body = com.jarvis.client.net.HandoffMode.body(mode)
@@ -7884,7 +7884,7 @@ object JarvisRuntime {
 
     // --------------- what a captcha does about its browser window ---------
     // The owner's decision of 2026-10-09 ("1 by default with the option for 2
-    // in the settings of Jarvis"); backend/jarvis_handoff_front.py; see
+    // in the settings of Atlas"); backend/jarvis_handoff_front.py; see
     // [com.jarvis.client.net.HandoffFront]. This phone shows what the PC says
     // and sends one word: "Leave it where it is" (the default) touches no
     // window at all, while "Bring it to the front" raises and activates that
@@ -7898,7 +7898,7 @@ object JarvisRuntime {
     /**
      * The choice. "Bring it to the front" is held on a stale link (rule 4) and
      * raises an approval card on the PC; "Leave it where it is" is NEVER held -
-     * it only makes Jarvis do less (@return the sentence to show under the
+     * it only makes Atlas do less (@return the sentence to show under the
      * choices).
      */
     suspend fun setHandoffFront(mode: String): String {
@@ -8313,7 +8313,7 @@ object JarvisRuntime {
 
     /**
      * How many facts the PC has saved automatically since the owner last
-     * looked, for Mind's quiet "Jarvis remembered N things" line. A count,
+     * looked, for Mind's quiet "Atlas remembered N things" line. A count,
      * never the words: no fact's text reaches a notification or this line.
      */
     val autoRemembered: StateFlow<Int> = _autoRemembered.asStateFlow()
@@ -8519,7 +8519,7 @@ object JarvisRuntime {
     /**
      * Turns a temporary chat on or off on the chat both Home and the voice
      * loop send through ([com.jarvis.client.net.ChatSession.setTemporary]).
-     * No card and no hold: it only ever makes Jarvis stricter. ON only when
+     * No card and no hold: it only ever makes Atlas stricter. ON only when
      * the PC says it has one. @return the sentence to show, or null.
      */
     fun setTemporaryChat(on: Boolean): String? = chat.setTemporary(on)
@@ -8584,7 +8584,7 @@ object JarvisRuntime {
      * "Learn automatically" or "Also remember sensitive topics
      * automatically" - the same shape as [setLearning]. ON is held on a
      * stale link (rule 4) and raises an approval card on the PC; OFF is never
-     * held - it only narrows what Jarvis does. @return the sentence to show.
+     * held - it only narrows what Atlas does. @return the sentence to show.
      */
     suspend fun setAutoLearn(which: com.jarvis.client.net.AutoLearn.Which, on: Boolean): String {
         if (on) actionBlocker()?.let { return it }
@@ -8619,7 +8619,7 @@ object JarvisRuntime {
 
     /**
      * Forgets ONE automatically saved fact, after Mind's confirm - or, since
-     * 2026-09-25, one fact shown under "Used in this answer" or "Jarvis
+     * 2026-09-25, one fact shown under "Used in this answer" or "Atlas
      * remembered N things" ([com.jarvis.client.net.MemoryUsed]), after the
      * same confirm. Held on a
      * stale link (rule 4), the same as the desktop's Forget
@@ -9033,7 +9033,7 @@ object JarvisRuntime {
      *
      * It can only ever touch a schedule notification: [ScheduleNotifier.posted]
      * hands back just the notifications this app posted on its own id that
-     * carry a schedule kind, so an approval card, the Jarvis link, "Live
+     * carry a schedule kind, so an approval card, the Atlas link, "Live
      * ended" and a morning briefing's notice are never cancelled. A job
      * merely snoozed, deleted or done while its notification was up is
      * already handled by the `changed` event and by [scheduleAct] - this adds
@@ -9054,7 +9054,7 @@ object JarvisRuntime {
 
     /**
      * ONE job: pause, resume, delete or done. No card - none of them can make
-     * Jarvis do more - but held on a stale link (rule 4), like every change,
+     * Atlas do more - but held on a stale link (rule 4), like every change,
      * and the desktop's `brain_schedule_act`. @return whether it changed, and
      * the sentence to show.
      */
@@ -9243,7 +9243,7 @@ object JarvisRuntime {
     }
 
     /**
-     * The owner's tap on "Add a Jarvis reminder": ONE one-off reminder, no
+     * The owner's tap on "Add an Atlas reminder": ONE one-off reminder, no
      * card, the date and time read on the PC's clock. Held on a stale link.
      */
     suspend fun addPhotoReminder(what: String, date: String, time: String): Pair<Boolean, String> {
@@ -9258,8 +9258,8 @@ object JarvisRuntime {
         }
     }
 
-    // ----------------------------------------------------- Jarvis Calendar ----
-    // Jarvis's OWN calendar (2026-10-29; net/Calendar.kt, ui/screens/
+    // ----------------------------------------------------- Atlas Calendar ----
+    // Atlas's OWN calendar (2026-10-29; net/Calendar.kt, ui/screens/
     // CalendarPlate.kt, widget/CalendarWidget.kt; docs/JARVIS-API.md section
     // 163). Events are kept on the PC beside `schedule.db` - not in Android's
     // own calendar provider, so the app asks for no calendar permission, and
@@ -9428,7 +9428,7 @@ object JarvisRuntime {
 
     /**
      * A new draft, in the owner's own words - with their own plan once they
-     * have typed one (or asked Jarvis to suggest one first, in ordinary
+     * have typed one (or asked Atlas to suggest one first, in ordinary
      * chat, and pasted it in). No card: a draft is content, not action,
      * exactly like an email draft. Held on a stale link (rule 4), like
      * every change. @return whether it was started, the new goal if so, and
@@ -10427,7 +10427,7 @@ object JarvisRuntime {
 
     /**
      * The board's said-I'd-do switch. Held on a stale link (rule 4): turning
-     * it ON lets Jarvis read the owner's own words from recent kept chats, so
+     * it ON lets Atlas read the owner's own words from recent kept chats, so
      * it is a change like every other - and the PC answers it with ONE
      * `change_own_config` approval card, which this phone NEVER decides.
      *
@@ -10712,13 +10712,13 @@ object JarvisRuntime {
         )
     }
 
-    // ------------------------------------------------- Jarvis Live ----
+    // ------------------------------------------------- Atlas Live ----
     // The owner's decision and answers of 2026-09-28 (docs/LIVE-DESIGN.md):
     // a back-and-forth voice conversation the owner starts and stops. The
     // session is the PC's (GET/POST /api/voice/live); the phone's microphone
     // is service/LiveService.kt, its rules voice/LiveRules.kt, its screen
     // ui/screens/LiveScreen.kt (and a strip on Home). While Live is on here,
-    // "hey Jarvis" listening lets go of the microphone (WakeWordService).
+    // "hey Atlas" listening lets go of the microphone (WakeWordService).
 
     private val _liveStatus = MutableStateFlow<JsonObject?>(null)
 
@@ -10744,7 +10744,7 @@ object JarvisRuntime {
     /**
      * Which microphone Live listens through on this phone ("Microphone: your
      * Bluetooth headset (Buds)"), set by LiveService each time it opens one;
-     * null while Live is not listening here (the Jarvis Live extras).
+     * null while Live is not listening here (the Atlas Live extras).
      */
     val liveMic: StateFlow<String?> = _liveMic.asStateFlow()
 
@@ -10861,7 +10861,7 @@ object JarvisRuntime {
     }
 
     /**
-     * Start Jarvis Live on this phone. No card - the owner's own act - but
+     * Start Atlas Live on this phone. No card - the owner's own act - but
      * held on a stale link (rule 4). The PC refuses it until the owner's
      * voice is trained (the voice check runs on every clip), and says so.
      * Null when it started, or why not in words. [resume]: "Resume Live" or
@@ -10992,7 +10992,7 @@ object JarvisRuntime {
     }
 
     /**
-     * End Jarvis Live. Never held, never a card. The microphone closes here
+     * End Atlas Live. Never held, never a card. The microphone closes here
      * first, and the phone shows Live as ended at once; if the PC cannot be
      * reached, the end is sent again in the background until it is (the
      * review's B1 and B2: an End could be lost, and a bad link left the
@@ -11147,7 +11147,7 @@ object JarvisRuntime {
     /**
      * The switch. ON is held on a stale link (rule 4) and raises ONE approval
      * card on the PC - nothing is on until the owner approves it. OFF is never
-     * held: it only narrows what Jarvis checks.
+     * held: it only narrows what Atlas checks.
      *
      * @return the PC's own sentence to show under the switch.
      */
@@ -11204,8 +11204,8 @@ object JarvisRuntime {
 
     /**
      * This phone lost the audio focus while Live is on here - a call ringing
-     * or starting while Jarvis talks (the review's B6: the audio mode alone
-     * was only read between answers). Jarvis stops talking, and Live pauses
+     * or starting while Atlas talks (the review's B6: the audio mode alone
+     * was only read between answers). Atlas stops talking, and Live pauses
      * for the call; the service unmutes it when the call is over.
      */
     private fun liveFocusLost() {
@@ -11225,7 +11225,7 @@ object JarvisRuntime {
         }
     }
 
-    /** Jarvis's first sound for a Live answer: "Heard you - thinking" goes (the review's C9). */
+    /** Atlas's first sound for a Live answer: "Heard you - thinking" goes (the review's C9). */
     fun liveAnswerSounded() {
         if (_liveFlash.value.thinking) _liveFlash.value = LiveFlash()
     }
@@ -11236,7 +11236,7 @@ object JarvisRuntime {
     }
 
     /**
-     * "Hey Jarvis" to this phone while Live runs on the PC (the review's #2
+     * "Hey Atlas" to this phone while Live runs on the PC (the review's #2
      * and bug 7: it used to be silently ignored). Said in fixed words, and a
      * notification offers to move Live here; both go after 30 seconds.
      */
@@ -11271,7 +11271,7 @@ object JarvisRuntime {
         val now = SystemClock.elapsedRealtime()
         when (reply.action) {
             com.jarvis.client.voice.LiveRules.Action.START -> {
-                // "Hey Jarvis, let's talk" while App lock would lock the app
+                // "Hey Atlas, let's talk" while App lock would lock the app
                 // (or, under "End Live when: Only when the phone's screen
                 // locks", while the screen is locked): ended again at once,
                 // and nothing is said.
@@ -11885,7 +11885,7 @@ object JarvisRuntime {
 
     /**
      * "Read aloud" on the last finished typed answer: the PC synthesises the
-     * answer in Jarvis's chosen voice ([com.jarvis.client.net.JarvisApi.say],
+     * answer in Atlas's chosen voice ([com.jarvis.client.net.JarvisApi.say],
      * one request per sentence, capped by
      * [com.jarvis.client.voice.ReadAloud.READ_ALOUD_SENTENCE_CAP]) and it plays
      * here. Returns the one sentence to show when it did not speak; "" when it
@@ -12190,7 +12190,7 @@ object JarvisRuntime {
                 if (!here && failures == 0) {
                     val line = com.jarvis.client.voice.LiveRules.transition(before, now)
                     endLiveHere(cancelWatch = false)
-                    // "Live ended - Resume" (the Jarvis Live extras): after an
+                    // "Live ended - Resume" (the Atlas Live extras): after an
                     // end here the PC can resume, for the rest of its 10 minutes.
                     com.jarvis.client.voice.LiveExtras.resumeFor(now)?.let { ms ->
                         val words = (now?.get("ended_words") as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
@@ -12247,7 +12247,7 @@ object JarvisRuntime {
 
     /**
      * A fixed line while Live runs. "Two minutes left..." used to be skipped
-     * when Jarvis was talking (the review's #3): it waits for the answer to
+     * when Atlas was talking (the review's #3): it waits for the answer to
      * end, for up to a minute.
      */
     private suspend fun sayLiveLine(line: String) {
@@ -12262,7 +12262,7 @@ object JarvisRuntime {
         }
     }
 
-    private const val LIVE_MISSING = "This PC's Jarvis does not have Jarvis Live yet. Run " +
+    private const val LIVE_MISSING = "This PC's Atlas does not have Atlas Live yet. Run " +
         "scripts\\apply-patches.ps1 on the PC to add it."
 
     /**
@@ -12345,7 +12345,7 @@ object JarvisRuntime {
 
     /**
      * Start a session of [minutes], optionally "on" something. Held on a
-     * stale link (rule 4): it makes Jarvis watch. No approval card - the
+     * stale link (rule 4): it makes Atlas watch. No approval card - the
      * owner asked, and the PC reads only which app or site is in front and
      * keeps only counts (docs/JARVIS-API.md section 31).
      */
@@ -12359,7 +12359,7 @@ object JarvisRuntime {
     /**
      * ONE thing to the running session: pause, resume, extend or stop.
      * Resume and extend are held on a stale link; pause and stop are let
-     * through - they only make Jarvis do less.
+     * through - they only make Atlas do less.
      */
     suspend fun focusAct(action: String): Pair<Boolean, String> {
         if (action in com.jarvis.client.net.Focus.HELD_WHEN_STALE) {
@@ -12380,7 +12380,7 @@ object JarvisRuntime {
 
     // ------------------------------------------ Talk to a chatbot for me ----
     // The owner's decisions of 2026-09-27 and 2026-09-28 - see
-    // [com.jarvis.client.net.Chatbot] and ui/screens/ChatbotPlate.kt. Jarvis
+    // [com.jarvis.client.net.Chatbot] and ui/screens/ChatbotPlate.kt. Atlas
     // asks an AI chatbot about something for the owner, within limits
     // approved on ONE card on the PC. This phone starts one, shows it, pauses,
     // resumes and stops it, asks for new limits, and keeps an ongoing
@@ -12438,7 +12438,7 @@ object JarvisRuntime {
         }
     }
 
-    /** Stop the whole comparison. Never held, never a card: it only makes Jarvis do less. */
+    /** Stop the whole comparison. Never held, never a card: it only makes Atlas do less. */
     suspend fun chatbotCompareStop(id: String): Pair<Boolean, String> {
         val body = com.jarvis.client.net.Chatbot.compareStopBody(id)
             ?: return false to "That is not a comparison this phone knows."
@@ -12473,7 +12473,7 @@ object JarvisRuntime {
         }
     }
 
-    /** Stop one conversation. Never held, never a card: it only makes Jarvis do less. */
+    /** Stop one conversation. Never held, never a card: it only makes Atlas do less. */
     suspend fun chatbotStop(id: String): Pair<Boolean, String> {
         val body = com.jarvis.client.net.Chatbot.stopBody(id)
             ?: return false to "That is not a conversation this phone knows."
@@ -12570,7 +12570,7 @@ object JarvisRuntime {
 
     // ------------------------------- Chat with customer support for me ----
     // The owner's decisions of 2026-09-28 - see [com.jarvis.client.net.Support]
-    // and ui/screens/SupportPlate.kt. Jarvis chats with a company's customer
+    // and ui/screens/SupportPlate.kt. Atlas chats with a company's customer
     // support in the owner's name, on the PC; ONE card lists every detail it
     // may give, and every offer gets its own card. This phone starts one,
     // shows it, takes over, resumes (the task's own card) and stops it, and
@@ -12620,14 +12620,14 @@ object JarvisRuntime {
         }
     }
 
-    /** Stop a support chat. Never held, never a card: it only makes Jarvis do less. */
+    /** Stop a support chat. Never held, never a card: it only makes Atlas do less. */
     suspend fun supportStop(id: String): Pair<Boolean, String> {
         val body = com.jarvis.client.net.Support.idBody(id)
             ?: return false to "That is not a support chat this phone knows."
         return supportPost(com.jarvis.client.net.Support.STOP_PATH, body)
     }
 
-    /** Take over: Jarvis stops sending. Never held, never a card. */
+    /** Take over: Atlas stops sending. Never held, never a card. */
     suspend fun supportTakeover(id: String): Pair<Boolean, String> {
         val body = com.jarvis.client.net.Support.idBody(id)
             ?: return false to "That is not a support chat this phone knows."
@@ -12697,7 +12697,7 @@ object JarvisRuntime {
     // website or a support chat paused at a captcha, a sign-in page or an
     // "unusual activity" page: an alert (site and reason only; generic under
     // App lock), and "Solve it here" - a live picture of that one browser
-    // window and the owner's own taps and typing to it, only while Jarvis is
+    // window and the owner's own taps and typing to it, only while Atlas is
     // paused there (the PC checks that on every picture and every input).
 
     private val _handoffOffer = MutableStateFlow<com.jarvis.client.net.Handoff.Offer?>(null)
@@ -12711,7 +12711,7 @@ object JarvisRuntime {
     private val _handoffStuck = MutableStateFlow<Pair<String, String>?>(null)
 
     /**
-     * The PC's own line for the window Jarvis is stuck on (the owner's setting
+     * The PC's own line for the window Atlas is stuck on (the owner's setting
      * of 2026-10-08: "Stop early"), read from `handoff.stuck` - or null. Shown
      * on the "Solve it here" screen once the offer has ended that way, so the
      * owner is told plainly which window to solve the puzzle in on the PC.
@@ -12868,7 +12868,7 @@ object JarvisRuntime {
 
     /**
      * "What did I miss?" - the briefing's builder on the PC, since the owner
-     * last talked to Jarvis on either app. A read, like "Brief me now", so
+     * last talked to Atlas on either app. A read, like "Brief me now", so
      * not held on a stale link (the desktop's `brain_briefing_now` with
      * `missed`).
      */
@@ -12960,7 +12960,7 @@ object JarvisRuntime {
     /**
      * The overnight-tidy card's "Not now" (since 2026-09-25): tell the PC,
      * which keeps the offer quiet for a day, then a week, then a month
-     * (jarvis_backoff.py). Not held on a stale link - it only makes Jarvis
+     * (jarvis_backoff.py). Not held on a stale link - it only makes Atlas
      * quieter - and nothing is shown if it fails: the card is dismissed here
      * either way and may simply come back tomorrow, as it did before.
      */
@@ -13201,7 +13201,7 @@ object JarvisRuntime {
      * ONE change to a project, a benchmark or a number. Held on a stale link
      * (rule 4), like the desktop's `projects_write`, except Shareable OFF
      * ([com.jarvis.client.net.Projects.heldOnStale]). The PC decides what
-     * asks first (Shareable ON, taking off Jarvis's own private mark); when
+     * asks first (Shareable ON, taking off Atlas's own private mark); when
      * it raised a card, the queue is read at once so the card shows here.
      * [quiet] keeps a private number out of the sentence TalkBack reads out.
      */
@@ -13616,7 +13616,7 @@ object JarvisRuntime {
                     com.jarvis.client.net.PicturesMake(false, answer.said, null)
                 // 403 pc_only - a PC still on the rule before 2026-10-24. Its
                 // sentence, then the phone's line saying it needs the newer
-                // Jarvis; no retry and no status code.
+                // Atlas; no retry and no status code.
                 is com.jarvis.client.net.PicturesAnswer.OldPc ->
                     com.jarvis.client.net.PicturesMake(false, answer.said, null, oldPc = true)
                 is com.jarvis.client.net.PicturesAnswer.Missing ->
@@ -14563,7 +14563,7 @@ object JarvisRuntime {
     }
 
     /**
-     * Keeps or discards one fact Jarvis proposed to remember. Mirrors
+     * Keeps or discards one fact Atlas proposed to remember. Mirrors
      * [decide]'s own shape - the same "not connected" refusal, since the
      * desktop's `brain_memory_decide` requires a live link before it will
      * act on this queue either - but against `BrainSnapshot.memory` rather
@@ -14810,7 +14810,7 @@ object JarvisRuntime {
      * connection this queue is.
      */
     suspend fun setSleepTime(enabled: Boolean? = null, remind: Boolean? = null): ApiResult<Unit> {
-        // Turning the overnight tidy OFF only makes Jarvis ask less (no more
+        // Turning the overnight tidy OFF only makes Atlas ask less (no more
         // nightly cards), so, like "Not now", it is not held on a stale link
         // (2026-09-28; the desktop's brain_memory_sleep_time agrees). It
         // still needs the PC to be connected at all.
@@ -14838,15 +14838,15 @@ object JarvisRuntime {
     /**
      * The face state, resolved the way the server resolves it.
      *
-     * `banked` replaces only a *resting* face: if Jarvis is mid-sentence to
+     * `banked` replaces only a *resting* face: if Atlas is mid-sentence to
      * somebody who asked it something, that is foreground and keeps its own
-     * state. The budget governs what Jarvis *starts*, never what it is in the
+     * state. The budget governs what Atlas *starts*, never what it is in the
      * middle of.
      */
     fun faceState(): FaceState = _face.value
 
     /**
-     * Works out the face and whether Jarvis is out of reach, and publishes
+     * Works out the face and whether Atlas is out of reach, and publishes
      * both. @return how long until that answer changes by itself (the rest
      * of the reconnect grace), or 0.
      *
@@ -14857,7 +14857,7 @@ object JarvisRuntime {
      * grace and to BANKED after three minutes - which TalkBack read as
      * "notes saved for later", about a PC nobody could hear.
      *
-     * The grace itself is kept: a dropped radio on a train is not Jarvis
+     * The grace itself is kept: a dropped radio on a train is not Atlas
      * going away, and inside it the face holds whatever it was doing while
      * the link bar says "Reconnecting" in words - except an approval face,
      * which goes at once, since its buttons are already blocked (rule 4).
@@ -14900,10 +14900,10 @@ object JarvisRuntime {
         val resting = act == Activity.IDLE
         return when {
             // Precedence, highest first: an error, then anything waiting on the
-            // human, then what Jarvis is doing, then whether it is awake at all.
+            // human, then what Atlas is doing, then whether it is awake at all.
             //
             // Approval sits above activity and above banked, both deliberately.
-            // Above activity because a question for the human outranks Jarvis
+            // Above activity because a question for the human outranks Atlas
             // talking to itself. Above banked because banked is the state that
             // exists to be ignored and approval is the state that exists to pull
             // the eye — and they are separate queues, so `banked == true` with

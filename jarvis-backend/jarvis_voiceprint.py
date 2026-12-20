@@ -2,7 +2,7 @@
 
 WHAT THIS IS
 
-Jarvis writes a lot of prose *as* the owner: email drafts, notes, messages.
+Atlas writes a lot of prose *as* the owner: email drafts, notes, messages.
 This module is the engine that makes those drafts sound like him. It does that
 in three steps, all of them local, all of them plain code:
 
@@ -118,7 +118,7 @@ THE PERMISSION MODEL, SAID PLAINLY
 
 `POST /api/voiceprint/sample` and `POST /api/voiceprint/learn_edit` write the
 owner's OWN words into a store on his OWN PC. They raise NO approval card, and
-that matches the owner's decision of 2026-09-24 ("Jarvis learns automatically
+that matches the owner's decision of 2026-09-24 ("Atlas learns automatically
 by default ... facts ... learned from the owner's own words only ... are saved
 without a per-fact yes"). Nothing leaves the PC: this is a memory write, not an
 action on the world.
@@ -611,7 +611,7 @@ REGISTER_BONUS = 3
 
 
 def drafting_request(text: str) -> bool:
-    """True when this turn asks Jarvis to COMPOSE something, not to answer."""
+    """True when this turn asks Atlas to COMPOSE something, not to answer."""
     return bool(_DRAFT_REQUEST.search(str(text or "")))
 
 
@@ -1010,7 +1010,7 @@ WORDS = {
                    "\"confirm\": true to mean yes."),
     "unknown": "no sample with that id",
     "no_scrubber": ("The scrubber is not available, so nothing was written. "
-                    "Jarvis would rather keep no sample than keep one it could "
+                    "Atlas would rather keep no sample than keep one it could "
                     "not check for passwords and keys."),
     "forgotten": "That sample is gone. It cannot be brought back.",
     "too_long": f"A sample may be at most {MAX_TEXT} characters.",
@@ -1221,7 +1221,7 @@ def add_owner_edit(before: str, after: str, *, prompt: str = "",
     """Learn from the owner changing a draft: HIS final words are the sample.
 
     The draft itself is kept only as a length, never as text - what teaches the
-    style is the version he chose, not the one Jarvis proposed. An edit that
+    style is the version he chose, not the one Atlas proposed. An edit that
     changed nothing is not a sample.
     """
     if str(before or "").strip() == str(after or "").strip():
@@ -2072,7 +2072,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         #
         # The local ON/OFF switch is EXEMPT on the owner's decision of
         # 2026-10-20: it carries none of the owner's words, it is an ordinary
-        # client setting like "How Jarvis talks" (which the paired phone may
+        # client setting like "How Atlas talks" (which the paired phone may
         # also change), and the phone plate's switch has to keep working -
         # turning it off is instant, and neither direction raises a card.
         if route in PC_ONLY_PATHS:

@@ -7,7 +7,7 @@
  * only:
  *  - read: the switch and the PC's own line about it (on, off, a card
  *    waiting, or what the last card did - denied, timed out, refused).
- *  - on:   ONE normal approval card on the PC, decided in the Jarvis bar;
+ *  - on:   ONE normal approval card on the PC, decided in the Atlas bar;
  *    nothing changes before a person says yes. Held on a stale link.
  *  - off:  at once, and never held.
  *

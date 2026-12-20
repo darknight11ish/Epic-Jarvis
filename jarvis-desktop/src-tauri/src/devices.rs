@@ -36,7 +36,7 @@
 //!   with Windows Hello on the PC - and held on a stale link.
 //!
 //! The approval itself - "Atlas wants to connect a new device" - is an
-//! ordinary card, answered in the Jarvis bar or the widget through
+//! ordinary card, answered in the Atlas bar or the widget through
 //! [`crate::commands::decide_approval`] like every other one, with Windows
 //! Hello asked by the backend. Nothing here approves anything.
 //!
@@ -76,20 +76,20 @@ pub(crate) const ADDRESS_KEY: &str = "pair_phone_address";
 
 /// What a PC whose backend has no `jarvis_devices.py` answers (a 404 - the
 /// route is not there, design 6).
-pub(crate) const PAIRING_MISSING: &str = "Your PC's Jarvis cannot pair phones by QR code yet - \
+pub(crate) const PAIRING_MISSING: &str = "Your PC's Atlas cannot pair phones by QR code yet - \
      run apply-patches.ps1 on this PC. Until then, your phone keeps using the old shared key \
      (Settings, Connection).";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The QR text did not have the design's shape (8.4). The session is
 /// cancelled rather than a picture drawn of something unexpected.
-pub(crate) const NOT_A_CODE: &str = "That is not a Jarvis pairing code.";
-pub(crate) const NEWER_CODE: &str = "This code is from a newer Jarvis - update the app.";
+pub(crate) const NOT_A_CODE: &str = "That is not an Atlas pairing code.";
+pub(crate) const NEWER_CODE: &str = "This code is from a newer Atlas - update the app.";
 
 /// A device key refused because the owner removed it (design 5.3). The
 /// design's sentence speaks to a phone; this app is a computer, so it says
@@ -97,14 +97,14 @@ pub(crate) const NEWER_CODE: &str = "This code is from a newer Jarvis - update t
 /// by pairing (only phones pair), so this is a key typed into Settings by
 /// hand.
 pub(crate) const KEY_REMOVED: &str = "The key this app uses was removed on the PC running \
-     Jarvis, so Jarvis no longer answers it. In Settings, Connection, clear the token to go \
-     back to Jarvis's own.";
+     Atlas, so Atlas no longer answers it. In Settings, Connection, clear the token to go \
+     back to Atlas's own.";
 
 /// The old shared key, used from another computer after the owner retired
 /// it (design 5.3). Only a Jarvis Desktop on a DIFFERENT computer can hit
 /// this: from the PC itself the shared key always works (design 2.3).
 pub(crate) const SHARED_RETIRED: &str = "This computer was using the old shared key, which \
-     has been retired on the PC running Jarvis, so Jarvis no longer answers it from here. On \
+     has been retired on the PC running Atlas, so Atlas no longer answers it from here. On \
      that PC, open Settings, Devices, and press Bring it back.";
 
 /// The design's 409 `uses_it_yourself` sentence (6.4), for an answer that
@@ -622,7 +622,7 @@ fn reason(body: &str) -> Option<String> {
 }
 
 /// The words for a key the backend refused with a reason (design 5.3), or
-/// `None` for any other answer. Read wherever this app shows why Jarvis
+/// `None` for any other answer. Read wherever this app shows why Atlas
 /// refused it: the event stream's 401 and [`backend_refusal`].
 pub(crate) fn refused_key_words(body: &str) -> Option<&'static str> {
     match json_object(body)?.get("key")?.as_str()? {
@@ -835,7 +835,7 @@ pub(crate) fn cleanup_answer(status: u16, body: &str) -> Result<serde_json::Valu
 // ARCHITECTURE section 3).
 
 // It is not a Win32 call made here any more, either. Since 2026-10-11 the same
-// attribute is also what keeps every Jarvis window out of a capture while App
+// attribute is also what keeps every Atlas window out of a capture while App
 // lock is on (the owner's decision; see `lock.rs`'s own section), and the two
 // features wrote it without knowing about each other. They fought: the unlock
 // sweep put every window back as capturable, so a pairing code that was still
@@ -1545,7 +1545,7 @@ mod tests {
     #[test]
     fn the_typed_address_is_made_into_a_name_and_a_port() {
         assert_eq!(
-            split_address(" Jarvis-PC.tail1234.ts.net ").unwrap(),
+            split_address(" Atlas-PC.tail1234.ts.net ").unwrap(),
             ("jarvis-pc.tail1234.ts.net".to_string(), None)
         );
         assert_eq!(
@@ -1572,7 +1572,7 @@ mod tests {
 
     #[test]
     fn the_tailscale_name_is_read_from_self() {
-        let out = r#"{"Version":"1.80.0","Self":{"DNSName":"Jarvis-PC.tail1234.ts.net.","TailscaleIPs":["100.101.2.3"]}}"#;
+        let out = r#"{"Version":"1.80.0","Self":{"DNSName":"Atlas-PC.tail1234.ts.net.","TailscaleIPs":["100.101.2.3"]}}"#;
         assert_eq!(
             tailscale_name(out).as_deref(),
             Some("jarvis-pc.tail1234.ts.net")
@@ -1608,7 +1608,7 @@ mod tests {
 
         // A resolver that names this address, but whose name does NOT resolve
         // back to it, is not proof: somebody else's name (or a stale record)
-        // must never reach a QR code. This is "garbage Jarvis cannot verify".
+        // must never reach a QR code. This is "garbage Atlas cannot verify".
         let elsewhere = |_: &str| vec![IpAddr::V4(Ipv4Addr::new(203, 0, 113, 7))];
         assert_eq!(mesh_name_from(&[address], &real_reverse, &elsewhere), None);
         let nothing_at_all = |_: &str| Vec::new();

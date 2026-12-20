@@ -86,7 +86,7 @@ class ChatSession(
 ) {
 
     /**
-     * Where the owner last cut Jarvis's spoken answer off (the voice flow,
+     * Where the owner last cut Atlas's spoken answer off (the voice flow,
      * docs/JARVIS-API.md section 17, 6), set by VoiceSession and sent once,
      * with the next question, as `interrupted`.
      */
@@ -301,12 +301,12 @@ class ChatSession(
      * One quiet line about the chat itself, or null (the chat audit,
      * 2026-09-28): a new conversation after 30 quiet minutes, a chat carried
      * on from History ("Continue this chat") or from Live's "Move it here",
-     * the chat Home was in deleted elsewhere. The desktop's Jarvis bar shows
+     * the chat Home was in deleted elsewhere. The desktop's Atlas bar shows
      * the same words (tools/gen_history_cases.py). Words only; memory only.
      */
     val chatNote: StateFlow<String?> = _chatNote.asStateFlow()
 
-    /** The conversation id the next question goes with - for Jarvis Live,
+    /** The conversation id the next question goes with - for Atlas Live,
      *  which names its chat to the PC so "Move it here" carries it on. */
     fun conversationIdNow(): String = conversationId
 
@@ -397,7 +397,7 @@ class ChatSession(
     private val _thinkOnce = MutableStateFlow(false)
 
     /**
-     * "Think about this one": the owner asked Jarvis to think about the NEXT
+     * "Think about this one": the owner asked Atlas to think about the NEXT
      * question before answering it (the owner's decision, 2026-10-11;
      * [Thinking.ONE_SHOT]).
      *
@@ -437,7 +437,7 @@ class ChatSession(
     /**
      * The crisis help line (`jarvis_wellbeing.py`, the owner's decision of
      * 2026-09-27; docs/JARVIS-API.md section 38): true only while the
-     * answer on screen is the one Jarvis is showing after the owner
+     * answer on screen is the one Atlas is showing after the owner
      * mentioned wanting to hurt themselves - so Home can draw it as a
      * calm, plain panel. The word check, the help message and never
      * learning from it all run on the PC regardless of this flag; it only
@@ -678,7 +678,7 @@ class ChatSession(
     }
 
     /**
-     * Jarvis Live started here with a fresh conversation (a spoken "let's
+     * Atlas Live started here with a fresh conversation (a spoken "let's
      * talk", or a session with no chat to carry on): Home's chat goes, and
      * says so - it used to go without a word (the second chat audit,
      * 2026-09-28, phone worst-three #1).
@@ -689,7 +689,7 @@ class ChatSession(
         if (kept) _chatNote.value = ChatHistory.LIVE_STARTED_NOTE
     }
 
-    /** Jarvis Live ended here: its session is its own chat in History. */
+    /** Atlas Live ended here: its session is its own chat in History. */
     fun noteLiveEnded() {
         _chatNote.value = ChatHistory.LIVE_ENDED_NOTE
     }
@@ -707,7 +707,7 @@ class ChatSession(
      * `chat.reply.value` after `send` came back, and there is only one shared
      * `_reply`. A typed message sent while a spoken one was still streaming
      * cancels the voice call — so the read picked up the *typed* question's
-     * half-streamed answer, and Jarvis spoke it aloud as the answer to
+     * half-streamed answer, and Atlas spoke it aloud as the answer to
      * something else entirely.
      *
      * [onDelta], if given, is called with the reply text accumulated SO FAR
@@ -763,10 +763,10 @@ class ChatSession(
          */
         cloudYes: Boolean = false,
         /**
-         * Jarvis Live: this spoken question was said in a Live conversation
+         * Atlas Live: this spoken question was said in a Live conversation
          * (`live: true` on it - ChatHistory.messages). An answer that is only
          * the side-talk marker ("[not for me]") is then shown as "(not for
-         * Jarvis)" and not kept in the conversation.
+         * Atlas)" and not kept in the conversation.
          */
         live: Boolean = false,
         /** The document attached to this one question ([AttachFile]), or null. */
@@ -777,7 +777,7 @@ class ChatSession(
         // "A new conversation starts after ..."; 30 quiet minutes by DEFAULT -
         // the owner's decision, 2026-09-28, and what a missing or unreadable
         // choice reads as; idleWaitMs() is read here, so a change takes effect
-        // with the next question) - never in the middle of Jarvis Live, which
+        // with the next question) - never in the middle of Atlas Live, which
         // ends itself when it goes quiet. The old one stays in History;
         // "Continue this chat" brings it back. Said once, quietly, above the
         // new question. "Never" is a real choice: then this fires only when the
@@ -1475,7 +1475,7 @@ class ChatSession(
     }
 
     /**
-     * "Continue this chat" (from History) and Jarvis Live's "Move it here"
+     * "Continue this chat" (from History) and Atlas Live's "Move it here"
      * (the owner's decisions, 2026-09-28): Home carries on a kept
      * conversation - the SAME conversation id, so the PC files what follows
      * with it and its "read outside text" mark carries over (the PC decides

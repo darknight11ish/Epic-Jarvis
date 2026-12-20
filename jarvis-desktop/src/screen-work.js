@@ -1,9 +1,9 @@
 /**
- * "Jarvis is working on your screen, 0:42 - Stop" (the owner's choice of
+ * "Atlas is working on your screen, 0:42 - Stop" (the owner's choice of
  * 2026-09-28; docs/RESEARCH-AUDIT-2026-09-28.md idea 17).
  *
  * The widget shows this one line while an approved Windows screen-control
- * plan runs - Jarvis moving the mouse and typing in another program - with
+ * plan runs - Atlas moving the mouse and typing in another program - with
  * how long it has been going and a Stop button. Stop is the "Stop
  * everything" key, not a second kind of stop (screen_work.rs).
  *
@@ -22,7 +22,7 @@ export const STOP_TITLE =
 /** Said once, to a screen reader, when the line appears. */
 export const APPEARED_WORDS = `${WORKING_WORDS}. Press Stop to stop it.`;
 
-/** How often the widget asks the PC while Jarvis reports it is working. */
+/** How often the widget asks the PC while Atlas reports it is working. */
 export const POLL_MS = 2000;
 
 /**

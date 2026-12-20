@@ -319,11 +319,11 @@ def t_the_older_doors_keep_their_own_sentences():
         # test_capability_answers.py): the `cloud-escalation` CATALOGUE row's
         # own ordinary shapes. "what is cloud escalation?" is that row's id
         # words in a "What is X?" shape, and "does jarvis escalate to the
-        # cloud?" is its "escalate to the cloud" alias in a "Does Jarvis X?"
+        # cloud?" is its "escalate to the cloud" alias in a "Does Atlas X?"
         # shape. Both must reach the catalogue lane, never this settings lane:
         # a definition/capability question about the feature is not a read of
         # the switch's state.
-        ("does jarvis escalate to the cloud?", "capability_answer"),
+        ("does atlas escalate to the cloud?", "capability_answer"),
         ("what is cloud escalation?", "feature_explain"),
     )
     for sentence, name in cases:

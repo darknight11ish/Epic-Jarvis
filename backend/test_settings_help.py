@@ -8,10 +8,10 @@ THE OWNER'S DECISION (2026-10-10), WIDENED ON 2026-11-07
     plug-ins, manner) because the owner asked for full awareness of everything
     changeable; everything that names SETTINGS still gets the settings-only
     answer this suite was written for.
-    He asked to change every setting by talking to Jarvis. Most of that already
+    He asked to change every setting by talking to Atlas. Most of that already
     worked - "turn off web search" and ten more phrases act through
     jarvis_settings_registry.BOOL_SETTINGS, and each setting's own setter
-    decides whether it needs an approval card. What was missing is that Jarvis
+    decides whether it needs an approval card. What was missing is that Atlas
     could not TELL him what he may change: "what can I change?" reached the AI
     model, which invented an answer - naming switches that do not exist, and
     never saying that a change which loosens a rule still raises a card.
@@ -82,7 +82,7 @@ print("--- a loosening is still a card, and is not a 'change' ---")
 # never one of the action sentences below.)
 for phrase, want in (("turn on lights without asking", "settings_bool"),
                      ("turn off web search", "settings_bool"),
-                     ("stop asking before jarvis reads my calendar", "settings_asks_first"),
+                     ("stop asking before atlas reads my calendar", "settings_asks_first"),
                      ("turn off weather", "animal_weather")):
     m = Q.match(phrase)
     check(f"'{phrase}' still goes to {want}",
@@ -163,15 +163,15 @@ _MUST_APPEAR = [
     ("weather", "the weather source"),
     ("approval card is shown", "how much of a card is shown"),
     ("speak up", "the interruption budget"),
-    ("how Jarvis talks", "the manner"),
+    ("how Atlas talks", "the manner"),
     ("menu", "menu visibility"),
     ("thinks before answering", "the thinking level"),
     ("Lockdown", "Lockdown"),
     # 2026-10-26: the two switches that are not BOOL_SETTINGS/CHOICE_SETTINGS
     # rows. If either stops being counted, the answer understates what can be
     # changed - the exact failure the 13 -> 42 fix above was about.
-    ("wake word", "the wake word (\"hey Jarvis\")"),
-    ("which browser Jarvis uses", "which browser Jarvis uses"),
+    ("wake word", "the wake word (\"hey Atlas\")"),
+    ("which browser Atlas uses", "which browser Atlas uses"),
 ]
 for needle, label in _MUST_APPEAR:
     check(f"the answer mentions {label}",
@@ -202,7 +202,7 @@ _REACHABLE_BY = [
     ("switch to exa for search", "the web search provider"),
     # 2026-10-26 - the two that are not table rows.
     ("turn on the wake word", "the wake word"),
-    ("set the browser to headless", "which browser Jarvis uses"),
+    ("set the browser to headless", "which browser Atlas uses"),
 ]
 for phrase, label in _REACHABLE_BY:
     m = Q.match(phrase)

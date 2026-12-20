@@ -1,6 +1,6 @@
 //! Settings -> "Backups" (the owner's decision of 2026-09-27, CLAUDE.md:
 //! "one locked backup file into a folder the owner picks ... locked with a
-//! recovery code only the owner has (shown once) ... Jarvis keeps only the
+//! recovery code only the owner has (shown once) ... Atlas keeps only the
 //! last few"; backend/jarvis_backup.py, backup.patch; JARVIS-API.md section
 //! 44).
 //!
@@ -16,12 +16,12 @@
 //!   ([`crate::folders::picker`], not a second copy of it), the PC's own checks
 //!   on the folder ([`destination_problem`]), and then `POST
 //!   /api/backup/folder {"path"}`: the PC raises ONE approval card. Held on
-//!   a stale link (before the picker even opens): it lets Jarvis write
+//!   a stale link (before the picker even opens): it lets Atlas write
 //!   somewhere new.
 //!
 //!   **The folder is checked here, before the card**, in the words the owner
-//!   reads on the panel: it must be a folder that is there, Jarvis must be able
-//!   to write into it, and it must be outside Jarvis's own data folder and
+//!   reads on the panel: it must be a folder that is there, Atlas must be able
+//!   to write into it, and it must be outside Atlas's own data folder and
 //!   outside the program folders. A folder on a drive that is not the one
 //!   Windows is on is allowed and comes back as a question rather than a
 //!   refusal. The backend's own `check_folder` still runs and is still the
@@ -47,7 +47,7 @@
 //!   settings and notes.
 //!
 //! The window never gets a file system of its own: the folder picker runs in
-//! Rust, and only the path the owner chose is sent - to this PC's Jarvis,
+//! Rust, and only the path the owner chose is sent - to this PC's Atlas,
 //! nowhere else.
 
 use std::path::{Component, Path, PathBuf};
@@ -78,10 +78,10 @@ const COMMIT_PATH: &str = "/api/backup/commit";
 /// What a backend without `jarvis_backup.py` / `backup.patch` is told. The
 /// phone says the same about its read-only status line.
 pub(crate) const BACKUP_MISSING: &str =
-    "Your PC's Jarvis cannot make backups yet - run apply-patches.ps1 on this PC.";
+    "Your PC's Atlas cannot make backups yet - run apply-patches.ps1 on this PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -251,7 +251,7 @@ pub(crate) fn destination_problem(
     }
     if !writable {
         return Some(format!(
-            "Jarvis cannot write into {}. Pick another folder, or check that the disk is \
+            "Atlas cannot write into {}. Pick another folder, or check that the disk is \
              not full.",
             folder.display()
         ));
@@ -259,7 +259,7 @@ pub(crate) fn destination_problem(
     if let Some(settings) = settings_dir {
         if inside(folder, settings) {
             return Some(format!(
-                "{} is inside Jarvis's own data folder - the very thing being backed up. A \
+                "{} is inside Atlas's own data folder - the very thing being backed up. A \
                  backup kept inside what it is backing up is not a backup, so pick a folder \
                  outside it.",
                 folder.display()
@@ -269,7 +269,7 @@ pub(crate) fn destination_problem(
     for program in program_dirs {
         if inside(folder, program) {
             return Some(format!(
-                "{} is inside {}, where Jarvis's own program lives. A backup kept there is \
+                "{} is inside {}, where Atlas's own program lives. A backup kept there is \
                  lost with the program - pick a folder outside it.",
                 folder.display(),
                 program.display()
@@ -315,7 +315,7 @@ fn writable_dir(dir: &Path) -> bool {
     }
 }
 
-/// The folder Jarvis keeps its own data in - `OPENJARVIS_CONFIG_DIR`, then
+/// The folder Atlas keeps its own data in - `OPENJARVIS_CONFIG_DIR`, then
 /// `JARVIS_CONFIG_DIR`, then `~/.openjarvis`: the same order, and the same two
 /// variables, that the backend (`jarvis_framework._config_dir`) and the
 /// snapshot tool use, so this check is about the folder the data is really in.
@@ -377,7 +377,7 @@ pub async fn list_backups(app: AppHandle) -> Result<serde_json::Value, String> {
 }
 
 /// Runs the Windows folder picker on its own thread (the same reason as
-/// "Folders Jarvis may look in": the dialog needs a single-threaded COM
+/// "Folders Atlas may look in": the dialog needs a single-threaded COM
 /// apartment). Held on a stale link before the picker even opens.
 ///
 /// The folder is then checked (`check_chosen_folder`) before the backend is

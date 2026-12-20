@@ -1,4 +1,4 @@
-"""Interrupting Jarvis by talking, the delay in numbers, and "One moment."
+"""Interrupting Atlas by talking, the delay in numbers, and "One moment."
 (jarvis_voice_flow.py, voice-flow.patch - the owner's three decisions of
 2026-09-24).
 
@@ -13,10 +13,10 @@ code. What it proves:
      check that counts towards the owner's repeat rate) is booby-trapped for
      every case below, through barge_in() and through hear().
   2. It stops for the owner's voice, and does NOT stop for a stranger, for
-     Jarvis's own custom voice coming back through the speakers (even one
+     Atlas's own custom voice coming back through the speakers (even one
      close enough to the owner to pass the print), for too little speech,
      in broad mode, or with the switch off. "stop" said by anyone stops it,
-     except right after Jarvis itself said the word.
+     except right after Atlas itself said the word.
   3. The route (voice-flow.patch, rehearsed on the whole patch stack):
      `source=barge_in` answers barge_in()'s dict and never reaches hear(),
      even with an older jarvis_speech.py; `waited_ms` reaches hear().
@@ -79,7 +79,7 @@ def unit(v):
 
 OWNER = unit([1.0, 0.2, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0])
 STRANGER = unit([0.0, 0.0, 1.0, 0.0, 0.0, 0.3, 0.0, 0.0])
-#: Jarvis's custom voice: close enough to the owner to pass the print
+#: Atlas's custom voice: close enough to the owner to pass the print
 #: (cosine 0.70 against a bar of 0.35) - the case the comparison is for.
 JARVIS = unit([0.75, 0.2, 0.0, 0.62, 0.1, 0.0, 0.0, 0.0])
 AMP = {"owner": 0.8, "jarvis": 0.55, "stranger": 0.3}
@@ -247,7 +247,7 @@ def t_it_stops_for_the_owner_only():
 def t_it_does_not_stop_for_jarvis_own_voice():
     with World(custom=True):
         r, trap = barge(wav(1.5, "jarvis"))
-        check("Jarvis's custom voice through the speakers: no stop, although it passes the "
+        check("Atlas's custom voice through the speakers: no stop, although it passes the "
               "owner's print", r["stop"] is False and r["why"] == "jarvis_voice"
               and trap.calls == [], r)
         verdict, _v, _m = V.judge(V._pcm(S._read_wav(wav(1.5, "jarvis"))[0]), Table(),
@@ -260,12 +260,12 @@ def t_it_does_not_stop_for_jarvis_own_voice():
         check("the same clip with no custom voice active DOES stop (so the comparison is "
               "what said no)", r["stop"] is True, r)
     with World():
-        # The "One moment." clip is Jarvis's voice too, once it is made.
+        # The "One moment." clip is Atlas's voice too, once it is made.
         with mock.patch.object(S, "_synthesise", lambda text, **k: (
                 tone(1.5, AMP["jarvis"]), 16000, "kokoro", "builtin", "", "", "")):
             F.moment()
         r, _ = barge(wav(1.5, "jarvis"))
-        check("the cached \"One moment.\" clip counts as Jarvis's voice", r["stop"] is False
+        check("the cached \"One moment.\" clip counts as Atlas's voice", r["stop"] is False
               and r["why"] == "jarvis_voice", r)
 
 
@@ -280,7 +280,7 @@ def t_the_word_stop_and_its_echo_guard():
               and r["why"] == "stop_word" and trap.calls == [], r)
         S._remember_said("I will stop the timer now.")
         r, _ = barge(wav(1.2, "stranger"))
-        check("...but not right after Jarvis said the word itself", r["stop"] is False
+        check("...but not right after Atlas said the word itself", r["stop"] is False
               and r["why"] == "stop_ignored", r)
         with S._SAYS_LOCK:
             S._RECENT_SAYS.clear()
@@ -617,11 +617,11 @@ def t_the_owner_can_stop_one_moment_by_asking():
         st = F.moment_state()
         check("status: the PC no longer offers it, and says why and how to undo",
               st["enabled"] is False and st["ready"] is False
-              and "asked Jarvis" in st["why"] and "start saying one moment again" in st["why"],
+              and "asked Atlas" in st["why"] and "start saying one moment again" in st["why"],
               st)
         code, body = S.moment_reply()
         check("the clip route answers 503 with that reason, and makes nothing",
-              code == 503 and "asked Jarvis" in body.get("why", "") and len(made) == 1,
+              code == 503 and "asked Atlas" in body.get("why", "") and len(made) == 1,
               (code, body, len(made)))
         check("it is SAVED on the PC, not held in memory",
               F.settings()["one_moment"] is False and F.settings_path().is_file()

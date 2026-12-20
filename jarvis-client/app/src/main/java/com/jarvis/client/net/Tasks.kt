@@ -45,7 +45,7 @@ object Tasks {
         "each step still asks you before it acts, and it carries on where it left off even " +
         "after a restart."
 
-    const val UPDATE = "This PC's Jarvis does not have the job list yet. Update the backend " +
+    const val UPDATE = "This PC's Atlas does not have the job list yet. Update the backend " +
         "by running apply-patches.ps1, then try again."
 
     /** A 409 from /api/tasks/act: the job was not in the state the button assumed. */

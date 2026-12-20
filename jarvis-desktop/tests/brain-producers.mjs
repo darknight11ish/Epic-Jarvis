@@ -233,7 +233,7 @@ await check("CONTROL: there is no catalogue - no list of models that could be in
 
 // Play tester, 2026-09-27: "Use" was offered on nomic-embed-text, a model
 // that only turns text into numbers for memory search. Switching to it would
-// leave Jarvis unable to answer anything.
+// leave Atlas unable to answer anything.
 const modelRow = (page, ref) =>
   page.locator("#models .row-item").filter({ has: page.locator(".row-title", { hasText: ref }) });
 

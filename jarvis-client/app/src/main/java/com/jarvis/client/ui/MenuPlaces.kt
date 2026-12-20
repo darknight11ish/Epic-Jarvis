@@ -19,7 +19,7 @@ object MenuPlaces {
         // The Voice item (SettingsScreen.kt, `item(key = "voice")`) holds TWO
         // hideable menus, and this map holds ONE id per item key. This line is
         // the item itself - the Voice section, `settings.voice`. The button
-        // drawn INSIDE it, "Jarvis's voice" (`settings.voices`, read at
+        // drawn INSIDE it, "Atlas's voice" (`settings.voices`, read at
         // SettingsScreen.kt's `menus.shows("settings.voices")`), is in INSIDE
         // below, which is the place the phone-only `entry.voices` used to have
         // - now under the one id both apps use.
@@ -40,7 +40,7 @@ object MenuPlaces {
         // otherwise be an undecided item key. MenuVisibilityTest checks both
         // halves, which is how the pair is kept in step.
         "approval-cards" to "settings.approval-cards",
-        // "Protected from Jarvis" (2026-10-31, the owner's own request): its own
+        // "Protected from Atlas" (2026-10-31, the owner's own request): its own
         // Settings row (SettingsScreen.kt, item "protection") that READS the list
         // and asks the PC to remove one entry - so the finder must reach it, and
         // hiding it would hide the row that reads a blocklist (the catalogue says
@@ -55,7 +55,7 @@ object MenuPlaces {
         "floating-avatar" to "settings.floating-avatar",
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): its own
         // Settings row (SettingsScreen.kt, item "pip-mode") next to Floating
-        // Jarvis, saved on this phone only - so like that row it needs a PLACE
+        // Atlas, saved on this phone only - so like that row it needs a PLACE
         // here, or MenuVisibilityTest would report it as un-hideable.
         "pip-mode" to "settings.pip-mode",
         "manner" to "settings.manner",
@@ -87,7 +87,7 @@ object MenuPlaces {
         // phone could not hide it and its row was an undecided item key -
         // MenuVisibilityTest caught both halves in CI.
         "handoff" to "settings.handoff",
-        // "When a captcha stops Jarvis" (2026-10-09): SettingsScreen.kt draws it
+        // "When a captcha stops Atlas" (2026-10-09): SettingsScreen.kt draws it
         // behind `menus.shows("settings.handoff-front")` with a MenuFrame of its
         // own, and without this line the new section would have no PLACE here -
         // the phone could not hide it and its row would be an undecided item key
@@ -95,7 +95,7 @@ object MenuPlaces {
         "handoff-front" to "settings.handoff-front",
         "devices" to "settings.devices",
         "quick-tiles" to "settings.quick-tiles",
-        // "Screen refresh rate" (2026-10-09): the panel's rate while Jarvis is
+        // "Screen refresh rate" (2026-10-09): the panel's rate while Atlas is
         // on screen. Its own row on the phone, and phone-only - there is no
         // desktop row to generate, because the desktop draws on a monitor whose
         // mode the Windows app already owns. Declared here rather than added to
@@ -115,7 +115,7 @@ object MenuPlaces {
         // checks both halves, and Find anything lists every phone menu with a
         // place.
         "learning" to "settings.learning",
-        // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
+        // "Personalize Atlas" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. Its own Settings
         // row on the phone (SettingsScreen.kt, item "setup-questionnaire") and a
@@ -135,7 +135,7 @@ object MenuPlaces {
         // the screen's rows, and a row here is what makes it findable in
         // FindAnything (which lists every phone menu that has a place).
         "all-features" to "settings.all-features",
-        // "Jarvis Calendar" (2026-10-29): the phone's own calendar row
+        // "Atlas Calendar" (2026-10-29): the phone's own calendar row
         // (SettingsScreen.kt, `item(key = "calendar")`, CalendarSettingsPlate.kt)
         // and the registry's phone-only Section `calendar`, which
         // test_menu_visibility now requires to be a menu as well
@@ -294,7 +294,7 @@ object MenuPlaces {
         "settings.media-index" to "SettingsScreen: the Searchable recordings and videos block inside the Folders row (2026-12-12, read-only)",
         // `settings.notifications` (2026-10-29, the settings wrong-app audit's
         // finding 7): the phone DOES change the PC's own seven kinds, inside its
-        // Notifications from Jarvis row (SettingsScreen.kt, item jarvis-notify,
+        // Notifications from Atlas row (SettingsScreen.kt, item jarvis-notify,
         // which is why that row stays a `settings-row.*` in FindAnything rather
         // than becoming this menu's place). It is never hideable (`hide` False in
         // backend/jarvis_menus.py), so no screen reads `menus.shows(...)` for it;

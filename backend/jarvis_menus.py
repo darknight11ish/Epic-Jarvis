@@ -40,7 +40,7 @@ row that hides nothing. A `(DESKTOP,)` id must have a reason the phone lacks
 it, recorded in tools/check_registry_phone.py's PHONE_LACKS.
 
 WHAT HIDING IS: hiding only tidies. Nothing is turned off; the feature still
-works when the owner asks Jarvis. A menu has two independent states -
+works when the owner asks Atlas. A menu has two independent states -
 HIDDEN (gone from the rail / list / jump links) and COLLAPSED (header stays,
 body folds to a line).
 
@@ -144,29 +144,29 @@ MENUS: tuple = (
        hide=False, collapse=False, kind="card",
        why="Acting is blocked when the link is stale (rule 4), so its status is always visible.",
        names=("connection", "connection settings", "pairing", "the server address")),
-    # "Set up Jarvis" (the parity audit of 2026-10-10). This card, "Starting
-    # Jarvis for you" and "Hang and crash notes" were the three of the audit's
+    # "Set up Atlas" (the parity audit of 2026-10-10). This card, "Starting
+    # Atlas for you" and "Hang and crash notes" were the three of the audit's
     # FOUR cards that appeared in no registry that tools/check_feature_list.py
     # reads (`settings.notifications`, the fourth, is below and is the one the
     # audit's GAP list came from). They are all here now, desktop-only and with
     # the reason written down, so their absence from the phone is a recorded
     # decision rather than silence - and `tools/check_registry_phone.py` fails
     # if a future card is left out of the registry again.
-    _m("settings.first-run", "Set up Jarvis",
+    _m("settings.first-run", "Set up Atlas",
        "The first-run card: the five choices that matter on a new install.", (DESKTOP,),
        hide=False, collapse=False,
        why="Desktop only, and never hideable: it is the page a new owner meets first.",
-       names=("set up jarvis", "first run setup", "the setup page",
-              "getting started with jarvis")),
+       names=("set up atlas", "first run setup", "the setup page",
+              "getting started with atlas")),
     # "First-time setup" (S2, 2026-10-20; JARVIS-API section 147): the fourteen
     # questions in one card, with the read-only plan before anything is applied.
-    # A MENU on BOTH apps, and never hideable - like "Set up Jarvis" above, it
+    # A MENU on BOTH apps, and never hideable - like "Set up Atlas" above, it
     # is a start-here card. The phone's row is the same questions and the same
     # read-only plan (its changes are applied on the PC, ARCHITECTURE section
     # 8), so the phone really has this menu; being never-hideable is the same
     # answer on both apps.
     _m("settings.setup-questionnaire", "First-time setup",
-       "Fourteen questions about how you want Jarvis to behave, with a read-only plan before anything is applied.",
+       "Fourteen questions about how you want Atlas to behave, with a read-only plan before anything is applied.",
        hide=False, collapse=False,
        why="Never hideable on either app: it is a start-here setup card. The phone's row is the read-only plan; the changes are applied on the PC.",
        names=("first time setup", "the setup questionnaire", "the setup questions")),
@@ -182,13 +182,13 @@ MENUS: tuple = (
     # heading. "feature list" has no menu-id feature row to cover it, and that
     # is the truthful shape: the directory is navigation, not an ability.
     _m("settings.all-features", "All features and abilities",
-       "Every ability Jarvis has, in the PC's own words, and where to change it.",
+       "Every ability Atlas has, in the PC's own words, and where to change it.",
        (PHONE,), kind="row", collapse=False, hide=False,
        why="Never hideable: it is the phone's map of where every feature and setting lives, so hiding it would strand the way to find the rest.",
        names=("all features and abilities", "all features", "abilities and commands",
               "the feature directory")),
-    # "Jarvis Calendar" (2026-10-29, the owner's ask: a full calendar of
-    # Jarvis's own, ON by default and "disableable in Settings"). PHONE ONLY for
+    # "Atlas Calendar" (2026-10-29, the owner's ask: a full calendar of
+    # Atlas's own, ON by default and "disableable in Settings"). PHONE ONLY for
     # this slice, like the row above: the phone's Settings row
     # (SettingsScreen.kt, item "calendar"; CalendarSettingsPlate.kt) holds the
     # feature's own ON/OFF switch, and `jarvis_settings_registry.SECTIONS` names
@@ -198,42 +198,42 @@ MENUS: tuple = (
     # with no way to switch it on, which the phone's own MenuVisibilityTest
     # writes down in the same words - so it is always drawn, like Security and
     # Limits, with `kind="row"` and no fold (a row is not a card body).
-    _m("settings.calendar", "Jarvis Calendar",
+    _m("settings.calendar", "Atlas Calendar",
        "Your own events, kept on your PC: the month view, the day list and the home-screen widget.",
        (PHONE,), kind="row", collapse=False, hide=False,
        why="Never hideable: it is the feature's own ON/OFF switch, and hiding the row that turns the feature back on would leave a switched-off calendar with no way to switch it on.",
-       names=("jarvis calendar", "the jarvis calendar")),
+       names=("atlas calendar", "the atlas calendar")),
     _m("settings.devices", "Devices", "Every paired device with its own key.",
        hide=False, kind="card", names=("devices", "paired devices"),
        why="Removing a lost phone must stay reachable."),
-    # "Protected from Jarvis" (2026-10-31, the owner's own request): the list of
-    # folders, files and programs Jarvis may not touch. A card on the desktop and
+    # "Protected from Atlas" (2026-10-31, the owner's own request): the list of
+    # folders, files and programs Atlas may not touch. A card on the desktop and
     # the same row on the phone. Never hideable matters here more than anywhere:
     # hiding the row that READS the list would leave a blocklist the owner could
     # not see, and removing an entry is the only way to loosen it.
-    _m("settings.protection", "Protected from Jarvis",
-       "The folders, files and programs Jarvis may not touch, and what it may do with them.",
+    _m("settings.protection", "Protected from Atlas",
+       "The folders, files and programs Atlas may not touch, and what it may do with them.",
        hide=False, kind="card",
-       names=("protected from jarvis", "the protected list", "protection",
-              "what jarvis may not touch"),
+       names=("protected from atlas", "the protected list", "protection",
+              "what atlas may not touch"),
        why="Removing an entry always needs this row; hiding it would hide the list itself."),
     # "File from your PC" (2026-10-31, the owner's ask; Gemini Q7; docs/JARVIS-API.md
-    # section 172): the ONE file Jarvis sent to this phone after its own approval
+    # section 172): the ONE file Atlas sent to this phone after its own approval
     # card, with View and Save to Downloads. PHONE ONLY on purpose - a Windows PC
     # has no reason to fetch a file it already has, and the desktop's half is the
     # chat request and the same card (docs/ARCHITECTURE.md section 8). Never
     # hideable: it is the only place the sent file is listed and downloaded.
     _m("settings.files", "File from your PC",
-       "The one file Jarvis sent to this phone, with View and Save to Downloads.",
+       "The one file Atlas sent to this phone, with View and Save to Downloads.",
        (PHONE,), kind="row", collapse=False, hide=False,
        why="Never hideable: this row is the only place the sent file is listed, viewed or saved.",
-       names=("file from your pc", "files from your pc", "the file jarvis sent")),
+       names=("file from your pc", "files from your pc", "the file atlas sent")),
     # "settings.faq" ("Help and FAQ") lived here until 2026-10-08. It was NOT a
     # duplicate way in - it held the fifteen questions only the desktop answers
-    # (Quiet against Standby, Alt+Space, "I closed the window but Jarvis is
+    # (Quiet against Standby, Alt+Space, "I closed the window but Atlas is
     # still running", the pairing token, a lost phone), it was the palette's
     # only Help destination, and it was the only non-tray way in to "Everything
-    # Jarvis can do". So the owner chose to fold it PROPERLY rather than delete
+    # Atlas can do". So the owner chose to fold it PROPERLY rather than delete
     # it: the questions moved, word for word, into the desktop's own half of the
     # Brain's "Tutorials and the FAQ" (jarvis-desktop/src/desktop-help.js), the
     # button moved with them, and Help itself now names that place. One Help
@@ -268,9 +268,9 @@ MENUS: tuple = (
               "the explain more button", "how much of a card is shown")),
     _m("settings.voice", "Voice", "Talk, read aloud, hands-free and sounds.",
        names=("voice", "voice settings")),
-    _m("settings.manner", "How Jarvis talks",
+    _m("settings.manner", "How Atlas talks",
        "Ten personalities and four dials, warm and brief by default.",
-       names=("how jarvis talks", "manner")),
+       names=("how atlas talks", "manner")),
     # "A new conversation starts after" (the audit of 2026-10-08): the one
     # timing the owner could not change anywhere. A CLIENT-SIDE choice, the
     # same five on both apps - 30 minutes (the default), 10 minutes, 1 hour,
@@ -305,15 +305,15 @@ MENUS: tuple = (
     # Brain's Memory tab with no Settings row on either app. An ordinary card,
     # so it is hideable like the rest of the Settings list.
     _m("settings.learning", "Learning",
-       "The two learning switches: what Jarvis learns by itself.",
+       "The two learning switches: what Atlas learns by itself.",
        names=("learning", "the learning switches", "background learning",
               "automatic learning", "learn automatically")),
-    # "Jarvis's voice" (the parity audit of 2026-10-10). ONE id for ONE
+    # "Atlas's voice" (the parity audit of 2026-10-10). ONE id for ONE
     # feature: it was `(DESKTOP,)` here while the phone had the SAME feature
-    # under a second id, `entry.voices` ("Jarvis's voice row", further down),
+    # under a second id, `entry.voices` ("Atlas's voice row", further down),
     # which broke this file's own rule that one id means one feature. The
     # second id is gone and this one is what both apps use: the desktop's
-    # Settings card, and the phone's "Jarvis's voice" button, which
+    # Settings card, and the phone's "Atlas's voice" button, which
     # SettingsScreen.kt draws INSIDE its Voice item and hides with
     # `menus.shows("settings.voices")`. The phone keeps that button hideable
     # under this id, exactly as it was hideable under the old one.
@@ -342,12 +342,12 @@ MENUS: tuple = (
        "The second voice program, and what it can be asked to do.",
        (DESKTOP,), names=("voicestudio", "voice studio",
                           "the second voice program")),
-    _m("settings.voices", "Jarvis's voice", "Custom voices and the voice pack.",
-       names=("jarvis's voice", "jarvis's voices", "custom voices")),
+    _m("settings.voices", "Atlas's voice", "Custom voices and the voice pack.",
+       names=("atlas's voice", "atlas's voices", "custom voices")),
     _m("settings.prompt-coach", "Prompt coach",
        "Checks a prompt before you send it.",
        names=("prompt coach menu", "show the prompt coach")),
-    _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
+    _m("settings.web-search", "Web search", "Which search provider Atlas uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",
        (DESKTOP,), names=("accounts", "account secrets", "credentials")),
@@ -396,15 +396,15 @@ MENUS: tuple = (
               "leave it to ollama", "pin everyday chat")),
     _m("settings.big-model", "Big model (slow)", "One bigger model split across both cards.",
        group="graphics-cards", names=("big model", "the big model")),
-    _m("settings.folders", "Folders Jarvis may look in", "The folders and the Notion export.",
-       names=("folders", "folders jarvis may look in")),
+    _m("settings.folders", "Folders Atlas may look in", "The folders and the Notion export.",
+       names=("folders", "folders atlas may look in")),
     _m("settings.spending", "Spending", "Spending summaries from a bank file you drop in.",
        group="finance", names=("spending", "spending summaries")),
     _m("settings.screen-look", "Look at this and Watch with me",
        "The screen feature's lists and picture mode.",
        names=("look at this", "watch with me", "screen settings")),
     _m("settings.browser-engine", "Browser without a window",
-       "Which browser Jarvis uses for plain reading.",
+       "Which browser Atlas uses for plain reading.",
        names=("browser without a window", "headless browser", "browser settings")),
     # "Pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129): the switch ("Making pictures"), which program on
@@ -428,8 +428,8 @@ MENUS: tuple = (
        "How long the captcha hand-off stays on offer.",
        names=("when the phone does not answer", "the captcha hand-off",
               "how long the hand-off stays on offer", "solve it here settings")),
-    # "When a captcha stops Jarvis" (the owner's decision of 2026-10-09: "1 by
-    # default with the option for 2 in the settings of Jarvis"): what a captcha
+    # "When a captcha stops Atlas" (the owner's decision of 2026-10-09: "1 by
+    # default with the option for 2 in the settings of Atlas"): what a captcha
     # does about the browser window it is blocking - leave that one window
     # exactly where it is (the default, touching nothing) or bring it to the
     # front, which takes the owner's screen and keyboard and is therefore one
@@ -437,9 +437,9 @@ MENUS: tuple = (
     # inside "When the phone does not answer": that one is about how long the
     # phone may watch a window; this one is about whether the window moves at
     # all. Same id in both apps, like every other settings row.
-    _m("settings.handoff-front", "When a captcha stops Jarvis",
+    _m("settings.handoff-front", "When a captcha stops Atlas",
        "Whether the stuck browser window comes to the front.",
-       names=("when a captcha stops jarvis", "the captcha window",
+       names=("when a captcha stops atlas", "the captcha window",
               "does the browser window come to the front",
               "bring the window to the front", "leave it where it is")),
     _m("settings.backup", "Backups", "One locked backup file into a folder you pick.",
@@ -465,18 +465,18 @@ MENUS: tuple = (
     _m("settings.more-options", "More options", "Startup, logs and crash notes.", (DESKTOP,),
        hide=False, collapse=False, kind="card",
        why="Already a fold of its own; it stays where it is."),
-    # "Starting Jarvis for you" and "Hang and crash notes" (the parity audit of
+    # "Starting Atlas for you" and "Hang and crash notes" (the parity audit of
     # 2026-10-10, the other two of the four cards no registry knew about). Both
     # are rows inside the desktop's "More options" fold, so they are
     # never-hideable: the fold itself is the thing the owner hides. The phone
     # has the same two things in its own way - it can neither start the PC's
     # process nor watch it, and it keeps its own crash screen
     # (CrashScreen.kt, platform/CrashLog.kt), which is its own id, not this one.
-    _m("settings.start-jarvis", "Starting Jarvis for you",
-       "Let Jarvis start and stop the backend on this PC.", (DESKTOP,),
+    _m("settings.start-jarvis", "Starting Atlas for you",
+       "Let Atlas start and stop the backend on this PC.", (DESKTOP,),
        hide=False, collapse=False,
        why="A row inside the desktop's own More options fold, which is what is hidden.",
-       names=("starting jarvis for you", "start jarvis automatically")),
+       names=("starting atlas for you", "start atlas automatically")),
     _m("settings.crash-notes", "Hang and crash notes",
        "What the PC's own process wrote when it hung or crashed.", (DESKTOP,),
        hide=False, collapse=False,
@@ -486,17 +486,17 @@ MENUS: tuple = (
        hide=False, collapse=False, kind="card",
        why="Safety: what asks first must always be reachable.",
        names=("what asks first", "asks first", "what asks first settings")),
-    _m("settings.reach", "What Jarvis can reach", "Which tools Jarvis may use.",
-       names=("what jarvis can reach", "reach")),
+    _m("settings.reach", "What Atlas can reach", "Which tools Atlas may use.",
+       names=("what atlas can reach", "reach")),
     # The skills menu (2026-11-02, JARVIS-API section 178): the PC's Settings
-    # card that lists the skills Jarvis may follow, installs one from a folder
+    # card that lists the skills Atlas may follow, installs one from a folder
     # or a .zip, imports what is in the PC's own Hermes folder, turns one off
     # and back on and edits one. Desktop only - every door that writes runs the
     # PC's scanner and raises ONE card on the PC - so the phone's
     # MenuVisibilityTest/FindAnythingTest must not treat it as a phone menu it
     # cannot reach (OpenPlace.kt has the same decision in PC_ONLY).
     _m("settings.skills-menu", "Skills",
-       "The skills Jarvis may follow: install one, import your Hermes skills, "
+       "The skills Atlas may follow: install one, import your Hermes skills, "
        "turn one off and back on, and edit one.", (DESKTOP,),
        names=("skills", "the skills menu", "my skills", "hermes skills",
               "install a skill")),
@@ -533,13 +533,13 @@ MENUS: tuple = (
     # ONE table on the PC behind one read route and one write route. The
     # Both apps have a screen for it, so this is one menu for both.
     _m("settings.limits", "Limits and frequency",
-       "How long an Undo stays possible, how much Jarvis gets on with at once, "
+       "How long an Undo stays possible, how much Atlas gets on with at once, "
        "and the other numbers you can change.",
        names=("limits", "the limits", "limits and frequencies",
-              "limits and frequency", "how often jarvis does things")),
+              "limits and frequency", "how often atlas does things")),
     _m("settings.email-sending", "Sending email", "Sending email, one card per email.",
        names=("sending email", "email sending")),
-    # "About Jarvis" (the parity audit of 2026-10-10): the phone HAS this card
+    # "About Atlas" (the parity audit of 2026-10-10): the phone HAS this card
     # - FaqScreen.kt's `AboutCard()` at the end of Help, described in its own
     # comment as mirroring the desktop's About section, and reached by "open
     # about" (OpenPlace.kt) - so it is a BOTH feature, not a desktop one.
@@ -547,10 +547,10 @@ MENUS: tuple = (
     # it on the phone would mean hiding the whole Help screen. `hide` is False
     # on both apps for that reason (the desktop's own About card is the only
     # place its version is shown since the Help card was folded away, 2026-10-08).
-    _m("settings.about", "About Jarvis", "Version, licences and credits.", BOTH,
+    _m("settings.about", "About Atlas", "Version, licences and credits.", BOTH,
        hide=False, collapse=False,
        why="The version and the licence: on the phone it is the end of the Help screen, which is not hideable.",
-       names=("about jarvis", "about")),
+       names=("about atlas", "about")),
     # "Notifications" (the parity audit of 2026-10-10, and the card six real
     # desktop controls were missing from the phone behind). The card was in NO
     # registry that tools/check_feature_list.py reads, so nothing failed when
@@ -558,7 +558,7 @@ MENUS: tuple = (
     #
     # BOTH, not desktop-only (2026-10-29, the settings wrong-app audit's
     # finding 7): the phone really does change the SAME seven kinds. Its
-    # "Notifications from Jarvis" row draws SettingsScreen.kt's PcNotifySection
+    # "Notifications from Atlas" row draws SettingsScreen.kt's PcNotifySection
     # under the PC's own words, every line saying "(on your PC)" - and the
     # desktop's card already promises it ("Your phone can change them too, in
     # its own Settings"). Android's own per-channel screen sits beside them, so
@@ -566,10 +566,10 @@ MENUS: tuple = (
     # still not hideable on either app (`hide` False), because the PC's card is
     # the PC's and the phone's row is a way in, not a menu.
     _m("settings.notifications", "Notifications",
-       "Which notifications Jarvis shows on this PC, quiet hours, and a test.",
+       "Which notifications Atlas shows on this PC, quiet hours, and a test.",
        BOTH, hide=False, collapse=False,
        why="Both apps change the same seven kinds: on the phone they are drawn under "
-           "\"Notifications from Jarvis\", each row saying it is the PC's; neither app has a "
+           "\"Notifications from Atlas\", each row saying it is the PC's; neither app has a "
            "hide row for them, so `hide` is False on both.",
        names=("notifications", "notification settings", "desktop notifications")),
     # "To-do list carry-over" (2026-11-02, the todo-carry-over lane; JARVIS-API
@@ -609,13 +609,13 @@ MENUS: tuple = (
     # PC's place is already recorded, honestly, as settings.appearance-card. One
     # feature, two shapes, two menu rows - the same shape as
     # settings.animal-options, which is the phone's row inside Appearance.
-    _m("settings.floating-avatar", "Floating Jarvis", "The floating face or bubble.", (PHONE,),
-       names=("floating jarvis", "floating face", "the bubble")),
+    _m("settings.floating-avatar", "Floating Atlas", "The floating face or bubble.", (PHONE,),
+       names=("floating atlas", "floating face", "the bubble")),
     # "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md; the owner's choice of
-    # 2026-10-11, §9.3): Android's own PiP window - a small Jarvis that stays on
+    # 2026-10-11, §9.3): Android's own PiP window - a small Atlas that stays on
     # screen while other apps are in front, showing the face and the answer, the
-    # conversation, or Jarvis Live. It is its OWN Settings row next to Floating
-    # Jarvis, and the two may both be on (§2.2).
+    # conversation, or Atlas Live. It is its OWN Settings row next to Floating
+    # Atlas, and the two may both be on (§2.2).
     #
     # PHONE ONLY, and the reason is the platform's: picture-in-picture is an
     # Android window over other APPS. The desktop's nearest equivalent is the
@@ -625,14 +625,14 @@ MENUS: tuple = (
     # command, no capability: the mode is saved on that phone only, so a
     # desktop menu row would offer to hide a card neither app draws.
     _m("settings.pip-mode", "Picture-in-picture",
-       "A small Jarvis window that stays on screen over other apps: the face and the answer, "
-       "the conversation, or Jarvis Live.", (PHONE,),
+       "A small Atlas window that stays on screen over other apps: the face and the answer, "
+       "the conversation, or Atlas Live.", (PHONE,),
        names=("picture in picture", "picture-in-picture", "pip", "the small window",
               "the little window over other apps", "the floating window")),
     _m("settings.quick-tiles", "Quick Settings tiles", "The tiles in the phone's quick panel.",
        (PHONE,), names=("quick settings tiles", "quick tiles")),
     # "Screen refresh rate" (2026-10-09): what the PANEL is asked to run at
-    # while Jarvis is on screen (jarvis-client's data/ScreenRate.kt and
+    # while Atlas is on screen (jarvis-client's data/ScreenRate.kt and
     # ui/screens/ScreenRatePlate.kt). Phone only, and deliberately so: it is
     # about a phone's own display modes, read from that phone's
     # Display.getSupportedModes(), and the desktop draws on a monitor the
@@ -641,7 +641,7 @@ MENUS: tuple = (
     # under settings.appearance-card), which is how often the animal is DRAWN;
     # ScreenRate.kt's own doc says why the two must never be merged.
     _m("settings.screen-rate", "Screen refresh rate",
-       "The rate the screen is asked to run at while Jarvis is on screen.",
+       "The rate the screen is asked to run at while Atlas is on screen.",
        (PHONE,), names=("screen refresh rate", "refresh rate", "the refresh rate")),
     _m("settings.menu-visibility", "Show or hide menus",
        "The list you are looking at.", kind="card",
@@ -652,12 +652,12 @@ MENUS: tuple = (
     # box, and the one switch for whether the "Open the Atlas bar" button is
     # drawn beside it. Desktop only, like the card itself.
     _m("settings.hud-window", "The big HUD window",
-       "Its own chat box, and the button that opens the Jarvis bar.", (DESKTOP,),
+       "Its own chat box, and the button that opens the Atlas bar.", (DESKTOP,),
        names=("the big hud window", "big hud window", "the hud window", "hud window",
-              "the big jarvis window", "big jarvis window")),
+              "the big atlas window", "big atlas window")),
 
     # ---- Brain: the desktop's rail ------------------------------------
-    _m("brain.tab.memory", "Memory", "What Jarvis knows and how it learns.", (DESKTOP,),
+    _m("brain.tab.memory", "Memory", "What Atlas knows and how it learns.", (DESKTOP,),
        area="brain", view="memory", kind="tab", names=("memory",)),
     _m("brain.tab.history", "History", "Your past chats.", (DESKTOP,),
        area="brain", view="history", kind="tab", names=("history", "chat history")),
@@ -675,7 +675,7 @@ MENUS: tuple = (
     # it is the same words in both apps (test_menu_visibility.py, "no spoken
     # name means two things"): they are one place in two layouts.
     _m("brain.tab.tutorials", "Tutorials and the FAQ",
-       "How Jarvis works, step by step, and the answers to the usual questions.",
+       "How Atlas works, step by step, and the answers to the usual questions.",
        (DESKTOP,), area="brain", view="tutorials", kind="tab",
        # "faq", "the faq" and "frequently asked questions" moved here from the
        # Settings card "Help and FAQ" on 2026-10-08: they are the names the
@@ -683,9 +683,9 @@ MENUS: tuple = (
        # answer with. Nothing else in the catalogue claims them.
        names=("tutorials", "tutorials and the faq", "faq", "the faq",
               "frequently asked questions")),
-    _m("brain.tab.galaxy", "Galaxy", "The map of what Jarvis knows.", (DESKTOP,),
+    _m("brain.tab.galaxy", "Galaxy", "The map of what Atlas knows.", (DESKTOP,),
        area="brain", view="galaxy", kind="tab", names=("galaxy",)),
-    _m("brain.tab.now", "Now", "What Jarvis is doing right now.", (DESKTOP,),
+    _m("brain.tab.now", "Now", "What Atlas is doing right now.", (DESKTOP,),
        area="brain", view="now", kind="tab", names=("now",)),
     _m("brain.tab.trust", "Trust", "Content risk and the audit chain.",
        (DESKTOP,), area="brain", view="trust", kind="tab", hide=False,
@@ -695,27 +695,27 @@ MENUS: tuple = (
        why="It holds pending attention, so it can never be hidden."),
 
     # ---- Brain: Memory -------------------------------------------------
-    _m("brain.memory.learning", "Learning", "How much Jarvis remembers and whether it learns.",
+    _m("brain.memory.learning", "Learning", "How much Atlas remembers and whether it learns.",
        area="brain", view="memory", names=("learning", "memory counts")),
     _m("brain.memory.history-import", "Bring in old chats", "Import chats from another AI.",
        (DESKTOP,), area="brain", view="memory", names=("bring in old chats", "history import")),
-    _m("brain.memory.topics", "Topics", "A mode for each topic of what Jarvis learns.",
+    _m("brain.memory.topics", "Topics", "A mode for each topic of what Atlas learns.",
        area="brain", view="memory", names=("topics",)),
-    _m("brain.memory.auto", "Saved automatically", "Facts Jarvis saved without asking.",
+    _m("brain.memory.auto", "Saved automatically", "Facts Atlas saved without asking.",
        area="brain", view="memory", names=("saved automatically",)),
     _m("brain.memory.profile", "Always keep in mind", "Facts pinned to every answer.",
        area="brain", view="memory", names=("always keep in mind", "pinned facts")),
     _m("brain.memory.between-us", "Between us", "Inside jokes and shared references.",
        area="brain", view="memory", names=("between us", "inside jokes")),
     _m("brain.memory.people-things", "People and things",
-       "The people and things Jarvis has heard about.", (PHONE,), area="brain", view="memory",
+       "The people and things Atlas has heard about.", (PHONE,), area="brain", view="memory",
        names=("people and things", "people")),
     _m("brain.memory.waiting", "Waiting for you", "Facts waiting for your yes.",
        area="brain", view="memory", hide=False, kind="card",
        why="Something is waiting on you; it must not be hidden away."),
-    _m("brain.memory.known", "What Jarvis knows about you", "The facts, by topic.",
-       (DESKTOP,), area="brain", view="memory", names=("what jarvis knows about you",)),
-    _m("brain.memory.wiki", "Wiki", "The wiki Jarvis builds from your notes.",
+    _m("brain.memory.known", "What Atlas knows about you", "The facts, by topic.",
+       (DESKTOP,), area="brain", view="memory", names=("what atlas knows about you",)),
+    _m("brain.memory.wiki", "Wiki", "The wiki Atlas builds from your notes.",
        area="brain", view="memory", names=("wiki", "the wiki")),
     _m("brain.memory.deep", "Deep questions", "Slow questions and their answers.",
        area="brain", view="memory", names=("deep questions",)),
@@ -752,7 +752,7 @@ MENUS: tuple = (
        area="brain", view="history", names=("forget a time frame",)),
 
     # ---- Brain: Model --------------------------------------------------
-    _m("brain.model.models", "Models", "The models Jarvis can use.",
+    _m("brain.model.models", "Models", "The models Atlas can use.",
        area="brain", view="faculties", names=("models list", "model list")),
     # The two cards the owner asked for on 2026-11-08 (JARVIS-API sections
     # 160.1 and 160.2). Both answer from THIS PC's own reads. They were the
@@ -760,8 +760,8 @@ MENUS: tuple = (
     # main app: the phone now shows the PC's own words for both, read-only
     # (jarvis_model_recommendations.PHONE_READABLE; ModelStatusPlate.kt).
     _m("brain.model.resources", "Loaded now / Resources",
-       "What is loaded into Jarvis right now, on which graphics card, at which "
-       "context, and what Jarvis itself is using.",
+       "What is loaded into Atlas right now, on which graphics card, at which "
+       "context, and what Atlas itself is using.",
        area="brain", view="faculties",
        names=("loaded now", "resources")),
     _m("brain.model.measured", "Measured results",
@@ -803,7 +803,7 @@ MENUS: tuple = (
     _m("brain.work.focus", "Focus session", "Start and stop a focus session.",
        area="brain", view="work", names=("focus", "focus session")),
     _m("brain.work.chatbot", "Talk to a chatbot for me",
-       "Jarvis holds a conversation with another AI for you.", area="brain", view="work",
+       "Atlas holds a conversation with another AI for you.", area="brain", view="work",
        group="chatbots", names=("chatbot driver", "talk to a chatbot")),
     _m("brain.work.support", "Chat with customer support for me",
        "Customer-support chats, one card per offer.", area="brain", view="work",
@@ -835,7 +835,7 @@ MENUS: tuple = (
        area="brain", view="work", group="finance", names=("retirement", "retirement what-if")),
     _m("brain.work.briefing", "Morning briefing", "What the morning briefing said.",
        area="brain", view="work", names=("morning briefing", "briefing")),
-    _m("brain.work.jobs", "Background jobs", "Long jobs Jarvis is running.",
+    _m("brain.work.jobs", "Background jobs", "Long jobs Atlas is running.",
        area="brain", view="work", names=("background jobs", "background work")),
     # "Undo shelf" (`brain.work.undo`) was retired on 2026-12-13: nothing ever
     # put an entry on it (jarvis_undo.py's record() has no caller), so both
@@ -848,7 +848,7 @@ MENUS: tuple = (
     # is a BOTH feature. NOT separately hideable on the phone: the Inbox is a
     # never-hideable screen of its own and this is a row on it, the same shape
     # `settings.about` (above) and `brain.history.tags` (below) have.
-    _m("brain.work.activity", "Activity", "What Jarvis did lately.", BOTH,
+    _m("brain.work.activity", "Activity", "What Atlas did lately.", BOTH,
        area="brain", view="work", hide=False, collapse=False,
        why="On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
        names=("activity",)),
@@ -871,14 +871,14 @@ MENUS: tuple = (
               "making pictures")),
 
     # ---- Brain: Now, Trust, Watch --------------------------------------
-    _m("brain.now.right-now", "Right now", "What Jarvis is doing and its power state.",
+    _m("brain.now.right-now", "Right now", "What Atlas is doing and its power state.",
        area="brain", view="now", names=("right now",)),
     _m("brain.now.budget", "Attention budget", "How many interruptions are left.",
        area="brain", view="now", hide=False, kind="card",
        why="Pending attention is counted here, so it stays visible."),
-    _m("brain.now.trace", "What Jarvis is doing", "The tool steps, newest last.",
-       area="brain", view="now", names=("trace", "what jarvis is doing")),
-    _m("brain.now.findings", "Findings", "What Jarvis noticed on its own.", (PHONE,),
+    _m("brain.now.trace", "What Atlas is doing", "The tool steps, newest last.",
+       area="brain", view="now", names=("trace", "what atlas is doing")),
+    _m("brain.now.findings", "Findings", "What Atlas noticed on its own.", (PHONE,),
        area="brain", view="now", names=("findings",)),
     _m("brain.trust.rush-latch", "Rush latch banner", "Outside text that tried to raise the tier.",
        (PHONE,), area="brain", view="trust", hide=False, collapse=False, kind="answer",
@@ -889,7 +889,7 @@ MENUS: tuple = (
     _m("brain.trust.ledger", "Audit chain", "The ledger's chain status.",
        area="brain", view="trust", hide=False,
        why="Inside Trust, which can never be hidden."),
-    _m("brain.watch.watchlist", "GitHub watchlist", "The repos Jarvis watches.",
+    _m("brain.watch.watchlist", "GitHub watchlist", "The repos Atlas watches.",
        area="brain", view="watch", hide=False,
        why="Inside Watch, which can never be hidden."),
 
@@ -939,7 +939,7 @@ MENUS: tuple = (
     _m("safety.stop-everything", "Stop everything", "The hotkey, tray entry and phone control.",
        area="safety", kind="answer", hide=False, collapse=False,
        why="Stop must always work.", names=("stop everything",)),
-    _m("safety.live-stop", "Stop button in Jarvis Live", "End Live.", (PHONE,),
+    _m("safety.live-stop", "Stop button in Atlas Live", "End Live.", (PHONE,),
        area="safety", kind="answer", hide=False, collapse=False,
        why="Stop must always work."),
 )
@@ -1030,8 +1030,8 @@ def known(id_: str, app: Optional[str] = None) -> bool:
 WORDS: dict = {
     "title": "Show or hide menus",
     "device_note": "This hides menus on this device only.",
-    "help": ("Hiding a menu only tidies it away. Nothing is turned off, and Jarvis can still "
-             "do it when you ask. Asking Jarvis to hide or show a menu changes every device "
+    "help": ("Hiding a menu only tidies it away. Nothing is turned off, and Atlas can still "
+             "do it when you ask. Asking Atlas to hide or show a menu changes every device "
              "that hears it."),
     "never_note": ("Some things always stay visible: approvals, security, What asks first, "
                    "and the connection status."),
@@ -1054,7 +1054,7 @@ WORDS: dict = {
     "folded_line": "Folded. Tap Open to see it.",
 }
 
-#: What Jarvis says (jarvis_quick.py). The same for every device: the backend
+#: What Atlas says (jarvis_quick.py). The same for every device: the backend
 #: does not know which app asked, so the words say "on the devices that are open".
 REPLIES: dict = {
     "hide": "Done. On the devices that are open, the {title} menu is hidden. Nothing is turned "
@@ -1113,7 +1113,7 @@ ALL_MENUS_PHRASES = re.compile(
 
 
 def aliases() -> dict:
-    """name -> menu id or group id, every name Jarvis understands."""
+    """name -> menu id or group id, every name Atlas understands."""
     return dict(_ALIASES)
 
 
@@ -1317,7 +1317,7 @@ def visit_set(id_: str) -> frozenset:
 
 
 # --------------------------------------------------------------------------
-#   Asking Jarvis (jarvis_quick.py calls these; no model)
+#   Asking Atlas (jarvis_quick.py calls these; no model)
 # --------------------------------------------------------------------------
 def voice_change(action: str, name: str) -> tuple:
     """(reply, route) for "hide the finance menu". `route` is None when nothing is to

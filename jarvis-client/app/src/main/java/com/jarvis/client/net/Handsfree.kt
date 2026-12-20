@@ -13,7 +13,7 @@ import kotlinx.serialization.json.intOrNull
  * Hands-free mode, as the phone sees it (owner's request, 2026-11-04).
  *
  * WHAT IT IS, in the owner's words: a setting he can turn off, and in that mode
- * ANY approval card for a task he asked Jarvis to do is read out loud, and he
+ * ANY approval card for a task he asked Atlas to do is read out loud, and he
  * answers "confirm" or "deny" with his voice. The phone is the ears, the mouth
  * and the SMS hand; the PC decides. That split is not a preference here - it is
  * the project's own rule that a client never does speech-to-text (CLAUDE.md),

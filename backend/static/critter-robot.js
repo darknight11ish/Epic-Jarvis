@@ -1,5 +1,5 @@
 /**
- * The robot's body language, for each of Jarvis's eight states.
+ * The robot's body language, for each of Atlas's eight states.
  *
  * Loaded after critter-pose.js, like the animals' files; adds the robot to
  * CritterPose.species. The phone runs a line-for-line Kotlin copy
@@ -96,7 +96,7 @@
   const SMALL = [22, 20, 18, 18, 22];
   const K_ZIP = 5;
   // (`att`: the host's attention, 0..1 - critter-pose.js happeningV. The fourth
-  // number is the happening's weight: its size, thinned when Jarvis is not
+  // number is the happening's weight: its size, thinned when Atlas is not
   // being used. The zip keeps its own length, which its path is worked out in.)
   function idleEvent(t, att) {
     const n = Math.floor(t / SLOT), m = n & 255, pos = m & 15;
@@ -167,7 +167,7 @@
     return b;
   }
   /**
-   * The same five kinds from a gesture landing on one of Jarvis's phrase
+   * The same five kinds from a gesture landing on one of Atlas's phrase
    * ends (phraseBeat's three kinds: a nod; one mitten - which one from the
    * phrase's own number; both mittens, or a tilt with a fin flick).
    */

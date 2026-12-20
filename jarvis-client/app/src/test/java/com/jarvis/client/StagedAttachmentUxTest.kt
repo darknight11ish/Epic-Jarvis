@@ -15,7 +15,7 @@ import org.junit.Test
  * an empty box. Nothing had been sent - a staged attachment waits for the
  * next typed question, and Send is disabled while the box has no words
  * (HomeScreen's `canSend`) - but neither strip said so, so both read as
- * Jarvis's answer.
+ * Atlas's answer.
  *
  * The words half calls the real functions. The wiring half reads the two
  * Android sources, because the picker callbacks and the send path live in

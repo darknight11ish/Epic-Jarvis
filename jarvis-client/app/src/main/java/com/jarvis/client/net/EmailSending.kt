@@ -11,12 +11,12 @@ import kotlinx.serialization.json.contentOrNull
  * docs/JARVIS-API.md section 26; backend `jarvis_email_send.py`,
  * `email-send.patch`).
  *
- * Jarvis may send an email from the owner's own account, ONE approval card
+ * Atlas may send an email from the owner's own account, ONE approval card
  * per email, the card showing the recipients, the subject and every word.
  * On the phone that card is an ordinary approval card: [PendingRows] puts
  * the whole text in its summary, shown in full and scrollable, and the
  * notification and the home-screen widget show only the PC's `notice` -
- * "Jarvis wants to send email" - never a recipient or a word of it.
+ * "Atlas wants to send email" - never a recipient or a word of it.
  *
  * What this adds is the Settings line, on Mind: whether sending is set up,
  * from which address and through which server, in the PC's own words

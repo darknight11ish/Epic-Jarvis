@@ -1,6 +1,6 @@
 """jarvis_model_lanes.py - the button that starts the model lane that is down.
 
-WHAT THIS IS FOR, in the owner's own situation. His Jarvis talks to one Ollama
+WHAT THIS IS FOR, in the owner's own situation. His Atlas talks to one Ollama
 lane, on `OLLAMA_URL` (`http://127.0.0.1:11436` on his PC, not Ollama's own
 11434). Each lane is started by HIS OWN Windows logon task - `Jarvis Ollama -
 Everyday model (RTX 2060)` and `Jarvis Ollama - Coding model (RTX 2080
@@ -23,7 +23,7 @@ way to run it.
 
 WHICH LANE. `target()` asks the address the CHAT uses, which is
 `jarvis_hud.OLLAMA_URL` when this module is beside it - so the lane that is
-started is the lane Jarvis would talk to, never a guessed one and never both.
+started is the lane Atlas would talk to, never a guessed one and never both.
 Only a lane that does NOT answer `/api/tags` is started. A lane that answers
 is left completely alone.
 
@@ -66,7 +66,7 @@ is one of three independent guards - `start()`'s own refusals and the Task
 Scheduler's own "Running" are the other two); and it does not restart in a tight
 loop: `DOWN_BEATS` beats of being down before the first attempt, then
 `COOLDOWN_S` doubling between attempts, and at most `AUTO_ATTEMPTS` automatic
-starts in one episode. **What happens at the cap:** Jarvis stops trying, the
+starts in one episode. **What happens at the cap:** Atlas stops trying, the
 state goes back to plain `down`, and what remains is exactly the standing
 warning PR #409 built - still drawing on both apps, with the button still
 there - plus one plain sentence saying it has stopped and why. The episode ends
@@ -81,7 +81,7 @@ cleverer test. It is the owner's own switch (`automatic()`, on by default
 because he asked for this, off in one press from either app and immediate), plus
 the fact that every automatic restart is SAID - in the apps, in the backend's
 own plain words, which is what `auto_note` carries. THE RESIDUAL RISK IS REAL
-AND IS NOT HIDDEN: with the switch on, Jarvis will start a lane the owner
+AND IS NOT HIDDEN: with the switch on, Atlas will start a lane the owner
 stopped deliberately, and will tell him it did. `docs/ARCHITECTURE.md` §8 and
 `docs/JARVIS-API.md` §137.3 say the same thing in the same words.
 
@@ -102,17 +102,17 @@ would be asking for. Two things decide the tier (`auto`, no card):
 So there is no new tier line to loosen, on purpose, and no card. What is NOT
 done, because it is forbidden outright: no bulk action, no "start both lanes",
 nothing that approves in bulk and nothing that clears a rush latch. One lane -
-the one Jarvis talks to - one press.
+the one Atlas talks to - one press.
 
 THE AUTOMATIC RESTART IS A DIFFERENT CASE, and it is argued rather than
 assumed, because the press above is gone. The house rule that governs it is the
 one `jarvis-framework.toml` already carries for Docker: *"starting a service
-gives Jarvis more, so it asks"* (`docker_service_start = "ask"`). This module
+gives Atlas more, so it asks"* (`docker_service_start = "ask"`). This module
 does not go through the gate as that action, and the difference is the thing to
 argue, not to wave away. Four reasons, in the order they decide it:
 
-  * WHAT IS STARTED IS NOT A NEW GRANT. A container is a capability Jarvis was
-    given and did not have; this lane is the capability Jarvis *is*, the one the
+  * WHAT IS STARTED IS NOT A NEW GRANT. A container is a capability Atlas was
+    given and did not have; this lane is the capability Atlas *is*, the one the
     chat is pointed at, and the one this PC already starts by itself at every
     logon, unattended, with no card and nobody asked. A card here would be
     stricter than the machine's own behaviour, and it would be a card whose only
@@ -820,7 +820,7 @@ def start_pooled_lane(*, gate=None, engine=None, by: str = "",
 
     THE LIVE FAILURE THIS FIXES (2026-11-17, measured on the owner's PC at
     02:3x, source 02332ecc). A Coding click on the apps' own route answered:
-    "the pooled lane did not start: Jarvis did not pause every model it must ...
+    "the pooled lane did not start: Atlas did not pause every model it must ...
     still loaded - qwen3.5:9b on port 11436 ... The two models were not put back
     exactly as they were: qwen3.5:9b is not loaded on port 11436". Two things
     were wrong, and neither was the card:
@@ -937,7 +937,7 @@ def start_pooled_lane(*, gate=None, engine=None, by: str = "",
     if paused.get("ok") is not True or still:
         why = str(paused.get("why") or "") if paused.get("ok") is not True else ""
         if still:
-            why = ("Jarvis did not pause every model it must, so the big coding "
+            why = ("Atlas did not pause every model it must, so the big coding "
                    "model was NOT started: still loaded - " + "; ".join(still)
                    + ". Nothing was loaded, and what was unloaded is being put "
                    "back.")
@@ -1104,7 +1104,7 @@ def stop_pooled_lane(*, engine=None, by: str = "", restore: bool = True,
     }
 
 
-def sleep(why: str = "Jarvis is on standby", *, engine=None,
+def sleep(why: str = "Atlas is on standby", *, engine=None,
           probe_fn=None) -> dict:
     """Free the pooled lane for standby: unload the 30B and stop the server
     this app started, and leave the two single-card lanes stopped.
@@ -1172,7 +1172,7 @@ def _port_of(url: Optional[str]) -> int:
         return POOLED_PORT
 
 
-#: The address Jarvis itself talks to when `jarvis_hud.OLLAMA_URL` cannot be
+#: The address Atlas itself talks to when `jarvis_hud.OLLAMA_URL` cannot be
 #: read - Ollama's own default, which is what `jarvis_hud.py` falls back to.
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 
@@ -1208,7 +1208,7 @@ CHECK_S = 30.0
 #: intent is not readable from a dead process).
 DOWN_BEATS = 2
 
-#: How many automatic starts Jarvis will spend on ONE episode - the run of
+#: How many automatic starts Atlas will spend on ONE episode - the run of
 #: attempts between one real recovery and the next. Three: enough that a single
 #: failed launch, a stuck task or a slow first load is survivable, few enough
 #: that a lane which is genuinely broken is not hammered. At this number it
@@ -1233,7 +1233,7 @@ SETTLED_S = 600.0
 #: an hour, and it is the backend that decides - so the desktop and the phone
 #: cannot disagree about whether it is still worth mentioning, and neither has
 #: to keep a clock of its own. A note that is still TRUE does not expire: the
-#: gave-up sentence stands while Jarvis really has given up.
+#: gave-up sentence stands while Atlas really has given up.
 NOTE_S = 1800.0
 
 #: This module's one switch, in the owner's own config folder - never in the
@@ -1284,7 +1284,7 @@ _SETTING_FILE: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
-#   The lane Jarvis itself uses
+#   The lane Atlas itself uses
 # ---------------------------------------------------------------------------
 
 def _hud_ollama_url() -> str:
@@ -1646,7 +1646,7 @@ def status(lane: Optional[Lane] = None, *, probe_fn: Optional[Callable] = None,
     }
 
     if lane is None:
-        out["why"] = ("Jarvis is not pointed at a model lane on this PC, so "
+        out["why"] = ("Atlas is not pointed at a model lane on this PC, so "
                       "there is nothing here to start.")
         out["message"] = out["why"]
         return out
@@ -1781,7 +1781,7 @@ def start(lane: Optional[Lane] = None, *, probe_fn: Optional[Callable] = None,
     lane = lane or target()
 
     if lane is None:
-        return 409, _refused("Jarvis is not pointed at a model lane on this PC, "
+        return 409, _refused("Atlas is not pointed at a model lane on this PC, "
                              "so there is nothing here to start.")
 
     if check(lane.port):
@@ -1897,7 +1897,7 @@ def _publish(lane: Lane, up: bool, waited: float) -> None:
 
 
 # ---------------------------------------------------------------------------
-#   The one switch: does Jarvis start it again by itself?
+#   The one switch: does Atlas start it again by itself?
 # ---------------------------------------------------------------------------
 
 def _config_dir() -> Path:
@@ -1922,7 +1922,7 @@ def _setting_path() -> Path:
 
 
 def automatic() -> bool:
-    """Does Jarvis start the lane again by itself when it finds it down?
+    """Does Atlas start the lane again by itself when it finds it down?
 
     ON by default, because the owner decided it in those words on 2026-10-14 -
     *"Also restart the lane automatically when it dies"* - and a feature that
@@ -1947,7 +1947,7 @@ def automatic() -> bool:
 def set_automatic(on: bool) -> bool:
     """Turn it off, or back on. Immediate in both directions, and no card.
 
-    OFF only narrows what Jarvis does, so it is never gated ("stopping is never
+    OFF only narrows what Atlas does, so it is never gated ("stopping is never
     gated", ARCHITECTURE §3). ON adds nothing the owner's own press does not do
     in the same second - the button beside this switch runs the very same task,
     with no card - so a card here would be stricter than the button it sits
@@ -2051,13 +2051,13 @@ def _clock(now: float) -> str:
 
 #: Said while the switch is off and the lane is down. The apps show it with the
 #: one press that turns it back on, so the reason and the remedy are one line.
-OFF_NOTE = ("Jarvis is not starting the local model by itself: automatic "
+OFF_NOTE = ("Atlas is not starting the local model by itself: automatic "
             "restarting is off.")
 
 
 def _gave_up_note(attempts: int) -> str:
     """What remains when the cap is reached: the warning, and this."""
-    return (f"Jarvis started the local model {int(attempts)} times and it did "
+    return (f"Atlas started the local model {int(attempts)} times and it did "
             f"not come up, so it has stopped trying. You can still start it "
             f"yourself.")
 
@@ -2097,12 +2097,12 @@ def _note_for_start(now: float, code, out) -> tuple:
     when = _clock(now)
     if code in (200, 202):
         if (out or {}).get("changed"):
-            return (f"Jarvis started the local model again at {when}, because "
+            return (f"Atlas started the local model again at {when}, because "
                     f"it was not running. It is waiting for it to answer.", True)
-        return (f"Jarvis found the task that starts the local model already "
+        return (f"Atlas found the task that starts the local model already "
                 f"running at {when}, so it started nothing and is waiting for "
                 f"the model to answer.", True)
-    return (f"Jarvis tried to start the local model at {when} and your PC "
+    return (f"Atlas tried to start the local model at {when} and your PC "
             f"would not run its own task"
             + (f": {said}" if said else "."), False)
 
@@ -2150,7 +2150,7 @@ def auto_tick(now: Optional[float] = None, *,
         if state.get("awaiting"):
             change.update(
                 awaiting=False, note_kind="came-back", note_at=now,
-                note=(f"Jarvis restarted the local model by itself at "
+                note=(f"Atlas restarted the local model by itself at "
                       f"{_clock(state.get('attempt_at') or now)}, and it is "
                       f"answering now."))
         elif state.get("note_kind") == "gave-up":
@@ -2181,7 +2181,7 @@ def auto_tick(now: Optional[float] = None, *,
             # never came up", so the sentence claims neither.
             change.update(
                 awaiting=False, note_kind="failed", note_at=now,
-                note=(f"Jarvis started the local model at "
+                note=(f"Atlas started the local model at "
                       f"{_clock(state.get('attempt_at') or now)}, and it is not "
                       f"answering now, so it is still down."))
 
@@ -2208,7 +2208,7 @@ def auto_tick(now: Optional[float] = None, *,
     # become a loop.
     change.update(attempts=attempts + 1, last_attempt_at=now, attempt_at=now,
                   awaiting=True, note_kind="starting", note_at=now,
-                  note=f"Jarvis is starting the local model again at "
+                  note=f"Atlas is starting the local model again at "
                        f"{_clock(now)}, because it was not running.")
     _auto_put(**change)
     try:
@@ -2266,7 +2266,7 @@ def watch_stop() -> bool:
     """Stop the automatic restarter, if one is armed. True when one was.
 
     Nothing in the running backend calls this. It is here for the tests, and
-    for anyone who wants the watcher off without stopping Jarvis.
+    for anyone who wants the watcher off without stopping Atlas.
     """
     global _WATCHER, _WATCHER_STOP
     stop, _WATCHER_STOP = _WATCHER_STOP, None
@@ -2310,11 +2310,11 @@ def handle_post(body=None) -> tuple:
         unknown = [k for k in body if k != "why"]
         if unknown:
             return 400, _refused(
-                "that route takes no options: it starts the one lane Jarvis "
+                "that route takes no options: it starts the one lane Atlas "
                 f"talks to. Not understood: {', '.join(sorted(unknown))}")
     lane = target()
     if lane is None:
-        return 409, _refused("Jarvis is not pointed at a model lane on this PC, "
+        return 409, _refused("Atlas is not pointed at a model lane on this PC, "
                              "so there is nothing here to start.")
     code, out = _START_FOR_ROUTES(lane)
     if code in (200, 202) and isinstance(out, dict):
@@ -2337,10 +2337,10 @@ _ROUTE_URL: str = ""
 
 
 def handle_auto_post(body=None) -> tuple:
-    """`POST /api/model-lanes/auto` - whether Jarvis starts the lane itself.
+    """`POST /api/model-lanes/auto` - whether Atlas starts the lane itself.
 
     `{"on": true}` or `{"on": false}`. Both are immediate and neither raises a
-    card - OFF only narrows what Jarvis does, and ON is the same action the
+    card - OFF only narrows what Atlas does, and ON is the same action the
     button beside it takes in the same second. It takes no lane name and no
     "all": this is one fact about this PC's one lane, so there is nothing here
     to aim at another lane or at both. `docs/JARVIS-API.md` §137.3 has the whole
@@ -2361,10 +2361,10 @@ def handle_auto_post(body=None) -> tuple:
                              "nothing changed.")
     lane = target()
     return 200, dict(status(lane, probe_fn=_PROBE_FOR_ROUTES), changed=True,
-                     message=("Jarvis will start the local model again by itself "
+                     message=("Atlas will start the local model again by itself "
                               "when it finds it is not running."
                               if on else
-                              "Jarvis will leave the local model alone and say "
+                              "Atlas will leave the local model alone and say "
                               "it is not running - you can still start it "
                               "yourself."))
 
@@ -2381,7 +2381,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body, url: str = "") -> st
     All three are behind the backend's own origin and token checks - the same
     gate as `/api/status` - because one of them can start a program, even
     though the program is the owner's own task, and another can decide that
-    Jarvis starts it by itself.
+    Atlas starts it by itself.
 
     This does NOT arm the automatic restarter. That is `watch_start()`, called
     one line later by the same install block - so nothing that merely installs
@@ -2443,4 +2443,4 @@ def install(handler_cls, *, origin_ok, token_ok, read_body, url: str = "") -> st
     do_POST._jarvis_model_lanes = True  # type: ignore[attr-defined]
     handler_cls.do_GET, handler_cls.do_POST = do_GET, do_POST
     return ("  model lanes ready - a lane that is down can be started from "
-            "either app, and Jarvis starts it again by itself when you let it")
+            "either app, and Atlas starts it again by itself when you let it")

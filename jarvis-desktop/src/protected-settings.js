@@ -1,5 +1,5 @@
 /**
- * Settings -> "Protected from Jarvis" (the owner's request of 2026-10-31;
+ * Settings -> "Protected from Atlas" (the owner's request of 2026-10-31;
  * contract `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`).
  *
  * Five Rust commands, Settings only (src-tauri/src/protected.rs):

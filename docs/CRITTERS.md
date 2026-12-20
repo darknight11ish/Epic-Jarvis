@@ -1,6 +1,6 @@
 # Animal faces ("critters")
 
-Jarvis had twenty faces: animated pictures that show what it is doing, all
+Atlas had twenty faces: animated pictures that show what it is doing, all
 of them instruments - rings, orbits, a drum skin. Now it also has **four
 animals**, small cartoon characters that sleep, listen, think and talk: a
 **red panda**, a **pygmy owl**, a **sea otter** and a **monkey** - and a
@@ -16,7 +16,7 @@ this file covers it too, unless its own section says otherwise.
 ## How to switch to one
 
 - **Desktop:** open the Faces window, click the Red Panda, Pygmy Owl, Sea
-  Otter, Monkey or Robot card, then choose it as Jarvis's face - the same as picking any
+  Otter, Monkey or Robot card, then choose it as Atlas's face - the same as picking any
   other face. The widget, the floating face and the HUD all show whatever
   face is chosen there.
 - **Phone:** Appearance, then pick the animal from the faces.
@@ -38,7 +38,7 @@ by the shader (see "Two still rings" below).
 
 ![The red panda in all eight states](critters/redpanda-states.png)
 
-| Jarvis is... | The panda... |
+| Atlas is... | The panda... |
 |---|---|
 | Idle | Sits holding its orb in its lap. Looks at one thing, then another - its eyes move first and its head follows - and holds each look for a few seconds. Its weight shifts now and then; its tail swishes slowly, the swing running out to the tip. About every 20 seconds it does one small thing - most often a flick of its tail or an ear turning toward a sound before its head does; now and then a stretch (leaning back, paws out) or a scratch. |
 | Listening | Perks both ears up, tilts its head about 15 degrees and leans in, its eyes on you. Your voice lifts its ears a little and makes the orb glow brighter. |
@@ -58,7 +58,7 @@ orb floats beside it. Its cream chest fades into the brown of its neck and
 shoulders over the top fifth of the body, instead of ending in a straight
 hem (2026-09-29; +8 shader size; only the chest's band of colour changed).
 
-| Jarvis is... | The owl... |
+| Atlas is... | The owl... |
 |---|---|
 | Idle | Its head does the looking: it turns to something and holds still there, the way owls do (up to about 20 degrees either way). Its weight shifts on the branch now and then. About every 20 seconds: most often a curious tilt of the head or a long slow blink; now and then a ruffle of its feathers or a wing lifted and folded back. |
 | Listening | Tilts its head right over and opens its eyes wide, looking at you, its brows level. The orb comes close. |
@@ -112,7 +112,7 @@ nothing of the phone's size limit (below):
   flat pool). Only the options - each state already sets its own strength
   (asleep is half).
 
-| Jarvis is... | The otter... |
+| Atlas is... | The otter... |
 |---|---|
 | Idle | Floats and rocks gently with the water and looks about. About every 20 seconds it does one small thing: most often rubs its pebble, kicks its feet or rolls a little to one side; now and then washes its face (its pebble resting on its chest meanwhile). |
 | Listening | Lifts and tilts its head, its pebble held in its paws. |
@@ -147,7 +147,7 @@ middle of its head travels at most 6.6 percent of the animal's height
 (the panda's, 4.5: 1.47 times); the swing itself is about 1 degree each
 way, 1.4 at its widest.
 
-| Jarvis is... | The monkey... |
+| Atlas is... | The monkey... |
 |---|---|
 | Idle | Hangs and swings gently (one swing every 3.5 seconds, about 1 degree each way), its legs and tail trailing the swing a moment behind. Looks at one thing, then another, a little more often than the others, with a curious tilt of its head. About every 19 seconds it does one small thing - most often kicks its legs, turns to something with one ear first, or curls its tail tip; now and then looks at its banana (lifts it, tips its head, turns it) or swings a little wider for a few swings; once in a while scratches the top of its head. |
 | Listening | Leans in, its head tilted about 15 degrees, its ears turned forward to you, its eyes on you; its swing settles to about half. |
@@ -195,14 +195,14 @@ their eyes' average colour where they were 9. The picture
 draws it, so it now also shows the Zs asleep and the waiting-on-you ring.) The common
 shader's orb is kept only as a light, a point just behind the glass: it
 throws no glint and no halo, but lights the robot's chest, mittens and fins
-in the eyes' colour, as the animals' orbs light their fur. **While Jarvis
+in the eyes' colour, as the animals' orbs light their fur. **While Atlas
 speaks, the eyes pulse with the real voice** - a touch brighter, a touch
 bigger and a small hop on each opening - taken from the same mouth track the
 animals' mouths follow (docs/LIPSYNC.md), scaled by how much it is
 speaking. No real voice (a typed answer, Quiet, an answer kept on screen):
 no pulse, exactly as a mouth stays shut.
 
-| Jarvis is... | The robot... |
+| Atlas is... | The robot... |
 |---|---|
 | Idle | Hovers, bobbing gently (once every 3.4 seconds, about 2 percent of its height), happy arcs for eyes, looking about - the eyes first, the head after - its fins swaying a little. About every 20 seconds one small thing: a fin flicks, then the other; a curious look to one side with round eyes; a small dip and rise with a blink; it lifts its left mitten, looks at it and wiggles it; a happy squint. Now and then it zips round its space, and its two cute moments take turns (below). |
 | Listening | Wide, round eyes on you, its fins leaning in, its mittens up and open ("go on"), its head tilted; your voice makes its eyes and fins glow brighter. |
@@ -258,7 +258,7 @@ serious and Still weights; every new behaviour below (listening nods,
 gestures on sentence ends, the focus buddy, the fact-saved nod, the
 long-answer glow, petting, the two cute moments, hello and goodbye, and
 variety in every kind of move), with the same inputs and the same rules;
-the Zs (rising from beside its head); the hollow ring and no Zs when Jarvis
+the Zs (rising from beside its head); the hollow ring and no Zs when Atlas
 is not connected; the dimming on standby and banked; the sky behind it; the
 sharpness and frame-rate settings; the GPU watchdog and a flat drawing when
 the graphics card cannot keep up (a flat robot in the same pose, its eyes
@@ -361,7 +361,7 @@ stands out on any taskbar (a new test in `tray.rs` proves it) - and an error
 on the tray is still its red disc, since the tray is not a face.
 
 **A focus session shows the focus buddy, not a sleeping animal.** A focus
-session puts Jarvis on Quiet, and Quiet reads as asleep - but the focus
+session puts Atlas on Quiet, and Quiet reads as asleep - but the focus
 buddy only plays on an idle face, so the animal used to sleep, wake to say
 "YouTube can wait", and doze off again. The PC records why it is Quiet
 (`why` in `capabilities.power`: "the focus session" for a focus session,
@@ -386,16 +386,16 @@ on its own as the picture's label (`face-words.js`; the phone's `FaceWords`):
 
 | State | Said |
 |---|---|
-| Error | Jarvis has a problem |
-| Waiting on you | Jarvis is waiting for your decision |
-| Listening | Jarvis is listening |
-| Thinking | Jarvis is working |
-| Speaking | Jarvis is speaking |
-| Banked | Jarvis has notes saved for later |
-| Asleep | Jarvis is on standby and will not speak |
-| Idle | Jarvis is idle |
-| Not connected (any pose) | Jarvis isn't connected |
-| Focus session (resting) | Jarvis is working beside you in your focus session and will not speak, except to name a distraction |
+| Error | Atlas has a problem |
+| Waiting on you | Atlas is waiting for your decision |
+| Listening | Atlas is listening |
+| Thinking | Atlas is working |
+| Speaking | Atlas is speaking |
+| Banked | Atlas has notes saved for later |
+| Asleep | Atlas is on standby and will not speak |
+| Idle | Atlas is idle |
+| Not connected (any pose) | Atlas isn't connected |
+| Focus session (resting) | Atlas is working beside you in your focus session and will not speak, except to name a distraction |
 
 `jarvis-desktop/tests/fixtures/face-words.json` holds both apps to this one
 list. (The focus sentence keeps "will not speak" true: a focus session is on
@@ -410,7 +410,7 @@ Zs overlay pulls each z toward the centre until the whole letter is inside
 touched.
 
 **The bar's miniature (the owner's request, 2026-10-10).** The far-left mark on
-the Jarvis bar used to be an abstract symbol, not an animal: an SVG of two
+the Atlas bar used to be an abstract symbol, not an animal: an SVG of two
 dashed rings, eight vanes round a glowing core, drawn at 34 px. It was never
 decoration - `style.css` coloured it per state (ember while listening, an amber
 ring knocking at an approval, red rings turning backward at an error, a spin
@@ -422,7 +422,7 @@ place, and what the symbol *meant* had to survive at 40 px.
   the HUD already embed (`#reactor-face`, 40 px in an 80 px bar, `index.html`),
   driven the same way - `main.js`'s `paintBarFace` posts the state, and it is
   `faceSignal`'s, the one function all four surfaces use, so the bar cannot
-  disagree with them about what Jarvis is doing or whether it can be reached.
+  disagree with them about what Atlas is doing or whether it can be reached.
   There is no picture on disk: a stored image could not follow the owner's
   choice or the state colour.
 - **The states the symbol showed still read here.** Measured with the real
@@ -491,7 +491,7 @@ on a desk, not a busy mascot. What they do, and the limits they keep to:
   the swing runs out along it to the tip; its ears swing a little behind
   the head when it turns.
 - **Small happenings.** (Since 2026-09-29, when the owner has not used
-  Jarvis for five minutes, only about one in four of these plays - see
+  Atlas for five minutes, only about one in four of these plays - see
   "Motion that does not repeat" below.) When idle, about every 20 seconds
   (never closer than 10) one animal does one small thing - listed in the tables above -
   easing in and settling out. The small ones (an ear, a tail flick, a
@@ -513,11 +513,11 @@ on a desk, not a busy mascot. What they do, and the limits they keep to:
   the head round.
 - **Asleep** only the breathing moves (and a rare sigh); **dozing**, the
   head sinks slowly and catches itself now and then.
-- **Waking up and nodding off** (the owner, 2026-09-28). When Jarvis
+- **Waking up and nodding off** (the owner, 2026-09-28). When Atlas
   leaves standby - by the schedule, by hand, or when the link comes back
   after "not connected", which shows standby too - the animal wakes up in
   about two seconds; when it goes to standby it nods off in about three.
-  Calm, never busy, and **the mouth never moves** (it follows Jarvis's real
+  Calm, never busy, and **the mouth never moves** (it follows Atlas's real
   voice and nothing else, so no yawn):
 
   | | Waking up (about 2 s) | Nodding off (about 3 s) |
@@ -611,7 +611,7 @@ slant rather than into the top edge. They are in the colour bound to
 standby (the neutral grey unless you chose another), lightened toward white
 so they read on the dark ground beside the dimmed animal.
 
-- **Never while Jarvis cannot be reached.** Then the face shows standby
+- **Never while Atlas cannot be reached.** Then the face shows standby
   with the hollow ring alone - "not connected" is not "asleep". If the link
   drops while the animal sleeps, the Zs fade out in half a second, and come
   back when it returns - but only if it returns to standby. A link that
@@ -619,7 +619,7 @@ so they read on the dark ground beside the dimmed animal.
   wakes (before, they flashed back for about 0.7 s during the wake-up).
 - **Calm** (the desktop's reduced motion, the phone's calm motion): one
   still z beside the head instead, nothing drifting across the screen.
-- **Screen readers** hear "Jarvis is on standby and will not speak" - the
+- **Screen readers** hear "Atlas is on standby and will not speak" - the
   phone's sentence, said by the desktop too since 2026-09-29 (see "What a
   screen reader is told" below).
 - **Both apps draw the same Zs.** Where each z is, how big, how see-through
@@ -632,7 +632,7 @@ so they read on the dark ground beside the dimmed animal.
   shape in both. Drawn flat over the picture (the shader is at its size
   limit), on every animal surface: on the desktop every face page (Faces
   window, widget, floating face, HUD), on the phone Home and the Appearance
-  preview. (The phone's "Floating Jarvis" is the app's icon with a status
+  preview. (The phone's "Floating Atlas" is the app's icon with a status
   dot, not the animal, so it has no Zs.)
 
 Each animal's pose code says where the Zs rise from and how much:
@@ -694,7 +694,7 @@ animal.
 #### New behaviours (the owner, 2026-09-28)
 
 The owner chose all of these after the ideas research: listening nods,
-gestures on Jarvis's sentence ends, a focus buddy, small acknowledgements,
+gestures on Atlas's sentence ends, a focus buddy, small acknowledgements,
 petting, two cute idle moments per animal, a hello and a goodbye when the
 face is switched, and more variety in every kind of move. They are all in
 the pose code (`critter-pose.js` and each animal's file on the PC, the
@@ -715,7 +715,7 @@ The rules each one keeps:
   Nothing while asleep or dozing. A face switch then is the quick gentle
   cross-fade, as in a serious moment (2026-09-28; before, the animal bowed
   and dropped out of view).
-- **The mouth is never touched.** It follows Jarvis's real voice only.
+- **The mouth is never touched.** It follows Atlas's real voice only.
 - **Within the comfort limits.** Eased (no sudden change of speed, checked
   at 240 frames a second), nothing but a blink faster than three times a
   second, a talking nod about 3 degrees, at most one gesture every 2
@@ -794,7 +794,7 @@ host gives it. Tests: `jarvis-desktop/tests/animal-motion.mjs`,
 `animal-behaviours.mjs` (the desktop's feeds), `CritterPoseTest`,
 `AnimalFeedTest`, `LipSyncTest` (the phone's).
 
-**1. Fewer small idle moves when Jarvis is not being used** (the owner's
+**1. Fewer small idle moves when Atlas is not being used** (the owner's
 decision). A new optional input, `attention` (0..1, default 1: a host that
 passes nothing, or 1, draws exactly what it drew before). At 0, each
 16-second slot keeps its happening only one time in four - by its own hash,
@@ -872,7 +872,7 @@ lift is at its top from 0.4 to 0.7 s, a tilt at 0.6 s). An end found too late
 (under 0.65 s ahead - the host started listening part way into a clip) is left
 out rather than played half way. Now: median 0.01 s late at the slowest pace,
 0.03 at normal, 0.09 at the fastest; 90 percent within 0.14 s. The existing
-rules stay: gestures wait for Jarvis's first real voice, none starts while
+rules stay: gestures wait for Atlas's first real voice, none starts while
 one of the animal's own is playing (`gesturing`), at least 2 s apart, none
 within 1.5 s of a look; a typed answer and the phone's own voice (no track)
 keep the old level-listening finder; the heard-time clock the mouth already
@@ -900,13 +900,13 @@ into the clock it happened at itself.
 | `nods`, `focus_buddy`, `acks`, `petting`, `cute_moments` (phone: `nods`, `focusBuddy`, `acks`, `petting`, `cute`) | weight, default 1 | the owner's switches, by their ids in `jarvis_animal.SWITCHES`. Pass the switch eased (1 on, 0 off). |
 | `variety` | weight, default 0 | the variants of listening and thinking and the arrival reactions. Not an owner option (the owner decided variety for every face): **hosts pass 1**. It is an input only so that a host that passes nothing draws exactly what it drew before. |
 | `heard`, `heardN` | moment + count | the latest pause in the owner's talking, and how many there have been (`heardN` -1 or left out: none). Worked out from the microphone level the host already has, with `CritterPose.pauseStep` (below). Listening only. |
-| `phraseEnd`, `phraseN` | moment + count | the latest end of one of Jarvis's phrases, and how many. **Passing `phraseN` (0 or more) switches the talking gestures over** from their own random timing to the phrase ends: with `phraseN` 0 and no phrase ended yet, no gesture. From `pauseStep` on Jarvis's voice level, or from the lip-sync track's phrase ends (Kokoro knows where each sentence and comma is). Start passing it only while none of the animal's own gestures is playing (`gesturing(t)`, below), so none is cut off half way, and only while the "nods" switch is on; stop at the end of the answer. |
+| `phraseEnd`, `phraseN` | moment + count | the latest end of one of Atlas's phrases, and how many. **Passing `phraseN` (0 or more) switches the talking gestures over** from their own random timing to the phrase ends: with `phraseN` 0 and no phrase ended yet, no gesture. From `pauseStep` on Atlas's voice level, or from the lip-sync track's phrase ends (Kokoro knows where each sentence and comma is). Start passing it only while none of the animal's own gestures is playing (`gesturing(t)`, below), so none is cut off half way, and only while the "nods" switch is on; stop at the end of the answer. |
 | `phraseDue` (with `phraseN`) | seconds, signed | (2026-09-29) the next phrase end still to come, in seconds from now (negative once past), when the host has read the whole clip: it takes the place of `phraseEnd`, and the gesture LANDS on it instead of starting at it. See "The 2026-09-29 motion pass". Helper: `CritterPose.aheadStep(rec, dt, next)`. |
-| `attention` | weight, default 1 | (2026-09-29) how much the owner is using Jarvis; 0 keeps about one idle happening in four. Eased by the host over 2 s. |
+| `attention` | weight, default 1 | (2026-09-29) how much the owner is using Atlas; 0 keeps about one idle happening in four. Eased by the host over 2 s. |
 | `ackNod` | moment | a fact was just saved (`memory_saved`). **The host must not pass it while App lock or "Hide memory lists" is on** (the owner's rule). |
 | `ackGlow` | moment | a long answer is ready (`deep` done). |
 | `focus` | weight | a focus session is on (the `focus` event), eased. |
-| `focusEnd` | moment | the focus session ended. Pass it when Jarvis is idle again: the stretch plays only in idle. |
+| `focusEnd` | moment | the focus session ended. Pass it when Atlas is idle again: the stretch plays only in idle. |
 | `pet`, `petX`, `petDir` | weight, -1..1, -1..1 | being stroked (ease in over about 0.3 s, out over about 1 s); where the hand is across the face (-1 the viewer's left, 1 the right) and which way it is stroking. Not while waiting on you, something wrong, asleep or dozing - the pose ignores it then. |
 | `goodbye`, `hello` | 0..1 progress | the face switch: the host plays the leaving face's `goodbye` from 0 to 1 over `GOODBYE_S` (1 s), swaps faces, then the new face's `hello` from 0 to 1 over `HELLO_S` (1 s). `hello` 0 is out of view; left out it counts as done (1); `goodbye` left out is 0. The same shape as the robot's. |
 
@@ -920,7 +920,7 @@ Helpers for the host, in the same files:
   seconds after at least 0.6 s over 0.10, and the last one counted was at
   least `gapMin` seconds before. Use `PAUSE.NOD_QUIET`/`NOD_GAP` (0.3 s, 3 s)
   for the microphone and `PAUSE.PHRASE_QUIET`/`PHRASE_GAP` (0.05 s, 2 s) for
-  Jarvis's voice. (`PHRASE_QUIET` was 0.15 s until the voice-speed check,
+  Atlas's voice. (`PHRASE_QUIET` was 0.15 s until the voice-speed check,
   2026-09-28: two sentences spoken back to back leave only about 0.1 s of
   quiet at the normal pace and faster, and 0.15 s found 10 of 36 of them at
   1.0x and 1 of 36 at 1.3225x; 0.05 s finds 34 and 25 - the rest are
@@ -1044,19 +1044,19 @@ so they never show for a second under Still as a page opens.
 | `nods`, `focus_buddy`, `acks`, `petting`, `cute_moments` | the switches this computer keeps from the PC (`animal-shared.js`, read with Still), each eased over a second | `AppearanceStore.animal`, handed to `AnimalNow` by JarvisRuntime, eased the same way |
 | `variety` | 1, always | 1, always |
 | `heard`, `heardN` | `pauseStep` on the microphone's level as heard (the `voice-level` event's, under the room's gate), while listening | the same, on the recorder's level (`micLevel`) |
-| `phraseEnd`, `phraseN` | `pauseStep` on Jarvis's voice as heard (the lip-sync track's level), while speaking. The face turns to "speaking" as the answer's text starts streaming, before any sound, so this is not decided at that change: while speaking it switches ON the first time a real voice is heard, if "Listening nods" is on and none of the animal's own talking gestures is playing at that moment (`gesturing(t)`; with one playing it waits for the next frame clear of one), and OFF when the speaking stretch ends (until 2026-09-28 it was decided at the change to speaking, and so almost never came on). A typed or quiet answer keeps the gestures' own timing | the same, on the speaker's level (`speechMouth` / `speechLevel`) |
+| `phraseEnd`, `phraseN` | `pauseStep` on Atlas's voice as heard (the lip-sync track's level), while speaking. The face turns to "speaking" as the answer's text starts streaming, before any sound, so this is not decided at that change: while speaking it switches ON the first time a real voice is heard, if "Listening nods" is on and none of the animal's own talking gestures is playing at that moment (`gesturing(t)`; with one playing it waits for the next frame clear of one), and OFF when the speaking stretch ends (until 2026-09-28 it was decided at the change to speaking, and so almost never came on). A typed or quiet answer keeps the gestures' own timing | the same, on the speaker's level (`speechMouth` / `speechLevel`) |
 | `attention` | `attentionWant` (faces.html): 1 within 5 minutes of the face showing listening, thinking, speaking or waiting on you, or while the pointer is on the display face; the Faces window always 1; eased over 2 s | `AnimalNow.activeAt` (set by `AnimalFeed.onState`) and a finger on the face; `AnimalFeed`, eased over 2 s |
 | `phraseDue` | `LIP.ends` (`JarvisLipSync.phraseEnds` when a clip's track arrives) and `lipNextEnd()`, through `CritterPose.aheadStep`, while speaking and a clip's track is playing | `Speaker.mouthNow`'s fifth number (`LipSync.phraseEnds` at the start of each clip) through `AnimalFeed.stepFrame(ahead = ...)` |
 | `ackNod` | the `memory_saved` event, relayed by the window around the face (`face-moments.js`); never while App lock or "Hide memory lists and chat history" is on, or before the app knows (a new two-answer command, `get_lock_flags`, then the `security-changed` event); a replayed event never nods twice; at least 1.2 s apart | the same event (`JarvisRuntime.onMemorySaved`, fresh ids only), held back while App lock or "Hide memory lists" is on |
 | `ackGlow` | the `deep` event with `state: "done"`, relayed the same way; at least 1.8 s apart | the same event |
 | a to-do ticked off (2026-12-12) | the `schedule` event with `kind: "todo"`, `state: "changed"` and `done: true` (`face-moments.js`'s `cheer`), a replayed one never cheering twice; it sets both `ackNod` and `ackGlow`, each keeping its own gap. Not held back by App lock: it is not memory | the same event (`AnimalNow.scheduleEvent`, never for a replayed one) |
-| `focus`, `focusEnd` | the `focus` event (`started` / `changed`: on; `ended`: off), eased; the stretch is handed on once Jarvis is idle again (dropped after a minute of waiting) | the same |
+| `focus`, `focusEnd` | the `focus` event (`started` / `changed`: on; `ended`: off), eased; the stretch is handed on once Atlas is idle again (dropped after a minute of waiting) | the same |
 | `pet`, `petX`, `petDir` | a press on the Widget's face that moves, or is held half a second; in the Faces window, only a held press (a quick drag still turns the face round). In over 0.3 s, out over 1 s | a long press on the face (half a second), then moving the finger strokes; a quick drag still turns it round. The long press never opens the Brain (Home's tap does, only when short) |
 | `goodbye`, `hello` | the face switch below | the face switch below |
 | `busy(state, t, since, opts)` | the frame pacer (`dueFrame`, display mode's tick) passes how long the face has rested (idle) or been in its state, and its opts, so a cute moment is drawn at the full rate - and, with `CritterPose.momentsBusy`, a stroke, a fact's nod, the glow and the focus stretch too; a happening that a focus session or a serious moment has taken away does not count | `FaceHost.restFps`, the same (`CritterFace.busyAt` with `since` and `opts`) |
 
 **Switching faces** (both apps). When the owner picks another face - in the
-Faces window, on the phone, or by asking Jarvis - each face surface plays it
+Faces window, on the phone, or by asking Atlas - each face surface plays it
 out: the leaving character's `goodbye` from 0 to 1 over `GOODBYE_S`, then the
 new one, whose `hello` goes 0 to 1 over `HELLO_S`. A face that is not a
 character fades out, or in, on its side. Under Still, calm motion or a
@@ -1478,7 +1478,7 @@ else; with the longer march it finds fewer stray pixels than before (at most
 
 ### Resolution and frame rate (owner, 2026-09-28)
 
-The owner's ask: "if Jarvis detects capable hardware (and the user opts for
+The owner's ask: "if Atlas detects capable hardware (and the user opts for
 better quality and not battery save mode) the resolutions will all be high",
 and higher resolution and frame-rate choices for the animals on both apps.
 The numbers live once, in `jarvis-visual-spec.json` (`frame_rate.animals`
@@ -1701,7 +1701,7 @@ voices - the same names exist in both packs:
 | Monkey | `am_michael` | 126 Hz, 121 Hz | 4.36 s, 4.33 s |
 
 **MEASURED, not listened to**: both packs were run in sherpa-onnx 1.13.8 on
-the sentence "Hello, it's Jarvis. This is how I sound today, and I hope you
+the sentence "Hello, it's Atlas. This is how I sound today, and I hope you
 like it." (an autocorrelation estimate of the middle pitch of the voiced
 frames, 70-400 Hz). Each voice keeps its pitch within 5% and its pace within
 8%, so no animal needed another voice for the upgrade, and the animals' own
@@ -1838,7 +1838,7 @@ by CI's compiler and the emulator only.
 
 The owner's decision: "seasonal touches from the date (off by default)", one
 switch in the animal options ("Seasonal touches", `seasonal`), changeable by
-asking Jarvis ("turn on seasonal touches"). No card: it only changes the
+asking Atlas ("turn on seasonal touches"). No card: it only changes the
 picture, and nothing leaves the device.
 
 **What is drawn** - a short list, every piece small and calm, behind the
@@ -1889,7 +1889,7 @@ face pages drawing it from this computer's store with Still hiding it).
 ## Animal options: every option in one place (2026-09-28)
 
 The owner's decision: "Every animal option lives in one place in both apps'
-settings ... and Jarvis can change any of them when asked", with the look
+settings ... and Atlas can change any of them when asked", with the look
 and behaviour shared between the PC and the phone, and sharpness and frame
 rate kept per device. Where it is: the desktop's Settings, **Animal
 options** (its own card, in the jump list under Everyday); the phone's
@@ -1902,7 +1902,7 @@ worn, so a new face slots in with no change to the section.
 | Part of the section | Kept | Notes |
 |---|---|---|
 | Keep the animal still | the PC, shared | Off by default. Built: the animal only breathes and blinks. |
-| Listening nods | the PC, shared | On by default. Built: nods in your pauses, gestures on Jarvis's phrase ends. |
+| Listening nods | the PC, shared | On by default. Built: nods in your pauses, gestures on Atlas's phrase ends. |
 | Focus buddy | the PC, shared | On by default. Built. |
 | Small acknowledgements | the PC, shared | On by default. Built: a nod when a fact is saved (not while App lock or "Hide memory lists" is on), a glow when a long answer is ready. |
 | Petting | the PC, shared | On by default. Built: stroke the Widget's face on the PC (or hold, then stroke, in the Faces window); on the phone, a long press, then stroke. |
@@ -1926,7 +1926,7 @@ humming, yawning, mood-guessing, reacting to email or screen content, guilt
 or streaks, roaming the screen, or anything cute during an approval or an
 error.
 
-**Asking Jarvis** (no AI model involved, the owner's own words only): "keep
+**Asking Atlas** (no AI model involved, the owner's own words only): "keep
 the animal still", "let the animal move again", "stop the animal's
 nodding", "turn on seasonal touches", "turn on the sun and moon", "turn off
 the weather", "use Open-Meteo for the weather" (its card), "make the animal
@@ -1957,7 +1957,7 @@ Sketchfab). Four reasons:
    different ways - the two apps would no longer show the same animal.
 2. A rigged model bends at joints. The smooth-blended shapes here bend like
    felt, which is the "fluid" look asked for.
-3. Every Jarvis face already runs on this system (state colours, flash
+3. Every Atlas face already runs on this system (state colours, flash
    limits, the approval clock, the reduced-motion setting, the GPU
    watchdog). A model would have needed all of that rebuilt around it.
 4. Sketchfab's CC-BY models need a credit line kept with them forever;
@@ -1969,7 +1969,7 @@ Sketchfab). Four reasons:
   heard of, and it learns the list from `jarvis-visual-spec.json` on the PC.
   If your backend reads that file from this repository (the usual setup),
   updating the repository is enough. If you ever copied the file into the
-  Jarvis settings folder, copy the new one over too - otherwise choosing an
+  Atlas settings folder, copy the new one over too - otherwise choosing an
   animal on one device will not reach the other, and the desktop's start-up
   check will report that its copy and the backend's differ.
 - **The phone's size limit - this crashed the first version.** Android
@@ -2037,7 +2037,7 @@ the same run). (The panda was 10 to 12
   as slowness on its own, but it is more garbage than this app likes; worth
   tidying further if the phone shows stutter with an animal.
 - **The phone's small offscreen picture is kept between frames.** While
-  Jarvis speaks or listens the face's size wobbles a few percent with the
+  Atlas speaks or listens the face's size wobbles a few percent with the
   voice; the picture used to be keyed by its exact size, so it was thrown
   away and a new one made almost every frame. Its size is now rounded up to
   a step of 16 pixels, so the wobble reuses one or two pictures, and the

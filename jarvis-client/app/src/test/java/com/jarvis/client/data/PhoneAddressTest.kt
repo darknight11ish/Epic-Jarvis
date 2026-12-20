@@ -228,7 +228,7 @@ class PhoneAddressTest {
             assertEquals(typed, PhoneAddress.message(base), PhoneAddress.problem(base))
         }
         assertEquals(
-            "Jarvis's address http://192.168.1.20:4719 is on your own network, but this phone can only " +
+            "Atlas's address http://192.168.1.20:4719 is on your own network, but this phone can only " +
                 "reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name " +
                 "(ending in .nord), not by a number or a home-network name: type the name the " +
                 "Tailscale or NordVPN app shows for your PC.",
@@ -253,7 +253,7 @@ class PhoneAddressTest {
         assertFalse(PhoneAddress.MESSAGE.contains(".local"))
         val said = PhoneAddress.message("http://me:hunter2@192.168.1.20:4719")
         assertFalse(said, "hunter2" in said)
-        assertTrue(said, said.startsWith("Jarvis's address is on your own network"))
+        assertTrue(said, said.startsWith("Atlas's address is on your own network"))
     }
 
     /**

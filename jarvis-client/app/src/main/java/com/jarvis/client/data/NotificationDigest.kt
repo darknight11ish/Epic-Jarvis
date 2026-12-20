@@ -194,7 +194,7 @@ object NotificationDigestCommand {
         }
     }
 
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
     private val POLITE = Regex("""^(please|can you|could you|would you)\s+""")
     private val WHITESPACE = Regex("""\s+""")
 

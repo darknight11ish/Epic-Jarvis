@@ -1,5 +1,5 @@
 """The voice upgrades (2026-09-26): the speaking-speed setting, Pocket TTS
-built but not switched on, the "hey Jarvis" candidate's checks, and the
+built but not switched on, the "hey Atlas" candidate's checks, and the
 bake-off that decides both.
 
     python3 test_voice_upgrades.py
@@ -20,7 +20,7 @@ What it proves:
     screen); every file hash-pinned and checked before loading, a changed
     file refused (fail closed); when it is chosen it speaks in the voice,
     with the voice's own recording, and replaces ZipVoice's row.
-  - "hey Jarvis": the wake-word files' pins are the phone's files and the
+  - "hey Atlas": the wake-word files' pins are the phone's files and the
     install line's hashes - one file, one hash, both apps; the candidate is
     refused without its manifest, from another livekit-wakeword commit, or
     when its hash changed; a model of the wrong shape is refused; spot()
@@ -76,7 +76,7 @@ import jarvis_voice_flow as F  # noqa: E402
 
 FAILED, PASSED = [], []
 #: This PC's Kokoro pack: "v1" (Kokoro v1.0, eleven voices), "v019" (the pack
-#: Jarvis shipped with, nine) or "" (none installed).
+#: Atlas shipped with, nine) or "" (none installed).
 #:
 #: EVERY literal number below - the nine choices, "af" as the default, speaker 0
 #: for the built-in voice, the animals' 1/2/3/6/7, George at 9 - is the v0.19
@@ -352,7 +352,7 @@ def t_the_speaker_choices_come_from_the_pc():
                if PACK in ("", "v019") else bool(view["choices"][0]["label"])),
           view["choices"][0])
     check("the title and the detail say what it is",
-          view["title"] == "Jarvis's built-in voice" and "Kokoro (the voice program Jarvis speaks with)" in view["detail"])
+          view["title"] == "Atlas's built-in voice" and "Kokoro (the voice program Atlas speaks with)" in view["detail"])
     check("GET /api/voice/voices carries it", V.status()["speaker"] == V.speaker_view())
     # The detail points at the "Voices" list, which both apps draw BELOW this
     # choice - it said "above" (play tester, 2026-09-27). Read from the two
@@ -378,7 +378,7 @@ def t_setting_the_speaker_asks_nothing_and_says_so():
           and V.speaker() == V.K.sid_of(V.pack_kind(), "bm_george")
           and V.speaker_name() == "bm_george")
     check("the answer names the voice and carries the new view",
-          out["message"] == "Jarvis's built-in voice is now British (male) - George."
+          out["message"] == "Atlas's built-in voice is now British (male) - George."
           and out["speaker"]["choice"] == "bm_george")
     check("both apps are told to read again (a `voices` event, no words)",
           EVENTS == [{"what": "speaker", "outcome": "set"}], EVENTS)
@@ -1103,7 +1103,7 @@ def t_real_pocket():
           len(a[0]) == len(b[0]) and np.allclose(a[0], b[0]), (len(a[0]), len(b[0])))
 
 
-# ------------------------------------------------------------ "hey Jarvis" --
+# ------------------------------------------------------------ "hey Atlas" --
 
 def t_one_file_one_hash_both_apps():
     """One file, one hash - on BOTH surfaces, since 2026-11-25.
@@ -1119,7 +1119,7 @@ def t_one_file_one_hash_both_apps():
     pinned SHA-256, and the atlas head must be in this repository and in the
     published base byte for byte. It used to assert the opposite (that the
     atlas file was ABSENT from the phone) while the phone heard only
-    "hey Jarvis"; docs/ARCHITECTURE.md section 8 records the change."""
+    "hey Atlas"; docs/ARCHITECTURE.md section 8 records the change."""
     for name, info in W.KNOWN_FILES.items():
         p = ASSETS / name
         check(f"the phone's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
@@ -1276,7 +1276,7 @@ def t_the_wake_verdict_rule_by_rule():
         ("the owner's check lets fewer through",
          _with(GOOD_WAKE, ["owner", "cand_heard_v"], 10)),
         ("more false wakes in the room", _with(GOOD_WAKE, ["room", "cand_per_hour"], 4.0)),
-        ("fewer built-in \"hey Jarvis\" heard", _with(GOOD_WAKE, ["kokoro", "cand_hey"], 43)),
+        ("fewer built-in \"hey Atlas\" heard", _with(GOOD_WAKE, ["kokoro", "cand_hey"], 43)),
         ("more built-in others woken on", _with(GOOD_WAKE, ["kokoro", "cand_other"], 9)),
         ("Kokoro missing", _with(GOOD_WAKE, ["kokoro"], {"hey": 0})),
         ("too costly per step", _with(GOOD_WAKE, ["cand_head_ms"], 2.5)),
@@ -1395,7 +1395,7 @@ def t_nothing_leaves_the_pc():
           urls == {"http://127.0.0.1:11434/api/ps"}, urls)
     check("through jarvis_local_http (no proxy), never urllib's own urlopen",
           "H.urlopen(" in src and "urllib.request.urlopen" not in src and "socket" not in src)
-    check("it changes no setting: it never writes Jarvis's state or config",
+    check("it changes no setting: it never writes Atlas's state or config",
           "_write_state" not in src and "set_speed" not in src and ".toml" not in src)
 
 

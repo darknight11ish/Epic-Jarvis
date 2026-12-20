@@ -1,4 +1,4 @@
-"""test_android_builder.py - an app Jarvis builds and sideloads, from the
+"""test_android_builder.py - an app Atlas builds and sideloads, from the
 owner's own words (jarvis_android_builder.py, docs/JARVIS-API.md section 166,
 docs/APP-BUILDER-DESIGN.md milestones C, F and G).
 
@@ -638,7 +638,7 @@ def t_the_install_command_is_exactly_install_r():
         check("the card says it is a SIDELOAD and never the Play Store",
               "SIDELOAD" in says and "Play Store" in says)
         check("... names the file and its size", str(apk) in says and "KB" in says)
-        check("... and says Jarvis runs no other adb command",
+        check("... and says Atlas runs no other adb command",
               "no other adb command" in says)
 
 

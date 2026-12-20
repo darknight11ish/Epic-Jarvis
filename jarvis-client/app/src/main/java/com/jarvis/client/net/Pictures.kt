@@ -134,7 +134,7 @@ object Pictures {
      */
     val WORDS: Map<String, String> = mapOf(
         "title" to "Pictures",
-        "under" to "Ask for a picture in your own words. Jarvis draws it on this PC and keeps it here.",
+        "under" to "Ask for a picture in your own words. Atlas draws it on this PC and keeps it here.",
         "ask_label" to "What should the picture show?",
         "make" to "Make a picture",
         "another" to "Make another",
@@ -148,9 +148,9 @@ object Pictures {
         "seed_label" to "Seed",
         "no_record" to "The note beside this picture is gone, so what made it is not known.",
         "not_kept" to "A picture is never sent anywhere by Atlas. Save to my phone copies it to your own phone.",
-        "missing" to "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.",
+        "missing" to "Your PC's Atlas does not have pictures yet - run apply-patches.ps1 on the PC.",
         "unreadable" to "Atlas answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.",
-        "no_words" to "Say what the picture should show, and Jarvis will draw it.",
+        "no_words" to "Say what the picture should show, and Atlas will draw it.",
         "show" to "Show",
         "show_title" to "Lift Hide memory lists for this screen",
         "still_hidden" to "Still hidden - turn off App lock, or turn off Hide memory lists, to see your pictures.",
@@ -522,7 +522,7 @@ typealias PicturesReply = Pictures.Reply
  *    sentence, then [Pictures.OLD_PC_WORDS]; never a bad pairing token and
  *    never a retry.
  *  - [Refused] - any other answered refusal, in the PC's own sentence.
- *  - [Missing] - 404/501: this PC's Jarvis has no pictures route at all.
+ *  - [Missing] - 404/501: this PC's Atlas has no pictures route at all.
  *
  * A PLAIN "no" is [Refused]: nothing set up, the drawing program not running
  * or the switch off keep their own status and sentence. A 403 that is not

@@ -2,7 +2,7 @@
 
 F5's smallest slice S1 (2026-10-18, `docs/MEDIA-READ-DESIGN.md`): a read-only
 read of one media file that is already inside a folder on the owner's "Folders
-Jarvis may look in" list. It returns a bounded transcript with timestamps, and
+Atlas may look in" list. It returns a bounded transcript with timestamps, and
 for a video a few sampled frames' on-screen text. It stores NOTHING: no index,
 no memory fact, no file. S2 (a searchable index) is a separate owner switch and
 is not built here.
@@ -159,7 +159,7 @@ def _ffmpeg() -> Optional[str]:
 
 def _child_env() -> dict:
     """A scrubbed environment: the project's own child allow-list when it is
-    there, otherwise PATH only. No token, key or Jarvis setting is passed."""
+    there, otherwise PATH only. No token, key or Atlas setting is passed."""
     try:
         import jarvis_child_env
         return jarvis_child_env.inherited()
@@ -238,7 +238,7 @@ def _wav_samples(handle) -> tuple:
     elif width == 1:
         pcm = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
     else:
-        raise Refused("this WAV's sample size is not one Jarvis reads.")
+        raise Refused("this WAV's sample size is not one Atlas reads.")
     if channels > 1:
         pcm = pcm.reshape(-1, channels).mean(axis=1)
     return pcm, int(rate or 16000), len(pcm) / float(rate or 16000)
@@ -283,7 +283,7 @@ def _decode_default(path: str):
             width = handle.getsampwidth()
             raw = handle.readframes(handle.getnframes())
     except Exception:                             # noqa: BLE001
-        raise Refused("the decoder's sound was not the shape Jarvis reads, so "
+        raise Refused("the decoder's sound was not the shape Atlas reads, so "
                       "nothing was read.")
     try:
         import numpy as np

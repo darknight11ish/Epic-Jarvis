@@ -176,7 +176,7 @@ def pending_row(base: dict) -> dict:
     return d
 
 
-PLAN = ("Jarvis would like to do this in the window \"Outlook - Compose\": send the draft\n\n"
+PLAN = ("Atlas would like to do this in the window \"Outlook - Compose\": send the draft\n\n"
         "1 step(s), weight: heavy - any click can send something or be impossible to undo.\n\n"
         "  1. click \"Send\" (id: btnSend)\n     why: the draft is ready\n\n"
         "If you say no: nothing in this window changes; the goal is not attempted")
