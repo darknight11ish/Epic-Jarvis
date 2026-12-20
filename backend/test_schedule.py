@@ -425,7 +425,7 @@ def t_limits_say_why():
 #: A kind that repeats through the ONE card, like the morning briefing and
 #: "tell me when" (both registered by their own modules): the card path is
 #: tested on it, since plain alarms and reminders no longer have a card.
-S.register_kind("asktest", "test repeat", "Jarvis: a test repeat.", has_text=True,
+S.register_kind("asktest", "test repeat", "Atlas: a test repeat.", has_text=True,
                 repeatable=True)
 
 
@@ -1609,7 +1609,7 @@ def t_the_routes_answer():
 def t_a_new_kind_plugs_in():
     use_tz("Europe/London")
     seen = []
-    S.register_kind("briefing", "morning briefing", "Jarvis: your briefing is ready.",
+    S.register_kind("briefing", "morning briefing", "Atlas: your briefing is ready.",
                     on_fire=lambda jid: seen.append(jid), owner_listed=True)
     try:
         w = World(local(2026, 9, 25, 6, 0), name="kind")

@@ -5541,6 +5541,100 @@ about today's limits).
 
 ---
 
+
+### 18.8 Pinned messages (added 2026-12-15)
+
+The owner's ask of 2026-12-15: "Can atlas pin messages within a
+conversation? And have a list of pinned messages I can view that puts all of
+the pinned messages from a variety of conversations?" Not to be confused
+with pinning a whole chat (`POST /api/history/pin`, a chat's `pinned` flag in
+the list) or a section break (`POST /api/history/mark`, §106).
+
+**Where they live.** On the PC, in `chat-history.db`, table `message_pins`
+(`conversation_id`, `idx`, `role`, `pinned_at`, `v`): one row per pinned
+message, keyed by its chat and turn number. `v` is a short copy of the words
+(300 characters, "…" when cut), sealed with the history key like every turn
+(AAD `<cid>|pin:<idx>`), so the list can be drawn without opening every chat.
+The routes live in `jarvis_chat_log.py` and are served through the brain
+door (`jarvis_brain_reads.py` `PATHS` / `POST_PATHS`), the same door as
+`GET /api/history/search`; no patch changes. Both apps draw the same list.
+
+**Rules.**
+- Only a message the PC's History keeps can be pinned: a turn of a kept chat
+  (`user`, `assistant`, `support` or `chatbot`). A cloud answer the PC did not
+  keep, a temporary chat, or a message sent while chat history was off
+  answers `not_kept`. (The phone keeps such pins on the phone itself, as it
+  did before; the desktop has nothing to keep them in.)
+- At most 200 pins (`MESSAGE_PIN_MAX`). The 201st is REFUSED (`409 full`);
+  no older pin is dropped.
+- No approval card: a pin is the owner's own bookmark on a chat that is
+  already kept. Nothing is sent to a model, learned or acted on, and an unpin
+  takes it back at once. Each change is audited (`history.message_pin`).
+- Deleting a chat deletes its pins, through the one delete path (`_drop`):
+  the short copy is the chat's own words, and a pin must not outlive the chat
+  the owner chose to delete. "Forget a time frame" takes a chat's pins out
+  with it and its 10-minute Undo puts them back.
+- Pinning works while recording is switched off (it marks a chat already
+  kept) but needs the history key; while the App lock or "Hide memory lists
+  and chat history" is on, the list withholds every row and every pin request
+  answers `423 locked`.
+
+**`GET /api/history/message-pins`** - every pin, from every chat, newest pin
+first:
+
+```json
+{"ok": true, "count": 2, "cap": 200, "why_not": "",
+ "pins": [{"id": "<chat id>", "idx": 3, "role": "assistant",
+           "text": "<the short copy>", "title": "<the chat's title>",
+           "at": 1765800000, "pinned_at": 1765800100,
+           "match": "dec6d00a34174999"}]}
+```
+
+`at` is when the message was said, `pinned_at` when it was pinned (epoch
+seconds). `match` is 16 hex characters of SHA-256 over the message's whole
+words with their spaces squeezed, first 2000 characters: an app compares it
+with the answer on its own screen to say "Unpin message" without the PC
+sending the whole message. While locked: `{"ok": true, "hidden": true,
+"hidden_count": N, "pins": [], "count": 0}`. Without the history key:
+`ok: false` with `why_not`.
+
+**`POST /api/history/message-pin`** - pin or unpin ONE message. The body is
+`{"id", "pinned"}` and exactly one of:
+- `"idx"`: the turn number (History knows it), or
+- `"text"` (and optionally `"role"`): the message's words, squeezed and cut
+  to 2000 characters by the app; the PC finds the NEWEST turn of that chat
+  whose words match. This is how the bar and Home pin the answer on screen.
+
+Answers: `200 {"ok": true, "id", "idx", "role", "pinned", "pinned_at",
+"count"}` (pinning twice is pinning once and keeps the first moment; an
+unpin of a pin that is not there is still 200); `400 bad_request`;
+`404 not_found` (no such chat); `404 not_kept` (no kept message matches);
+`409 full`; `423 locked`; `503 unavailable` (no history key). A refusal
+carries `ok: false`, `error` and a plain `message`. Through the brain door,
+`501` means this PC's `jarvis_chat_log.py` predates the route (the apps say
+to update the PC).
+
+**In the conversation read** (`GET /api/history/conversation`):
+`pinned_turns`, the turn numbers pinned in that chat (always present, `[]`
+when none).
+
+**What each app shows.**
+- Desktop: the Brain window's History tab has a "Pinned messages" card above
+  Conversations (each row: the words, who said them, the chat's title and
+  when; Open chat, which opens the chat and scrolls to the message; Unpin),
+  and an opened chat has Pin / Unpin on every kept message with a "Pinned"
+  mark (Tauri `brain_message_pins`, `brain_message_pin`). The bar's answer
+  menu has "Pin message" (`hud_message_pin`: by the answer's own words,
+  always `role: "assistant"`; the page holds no token).
+- Phone: History's "Pinned" list shows the PC's pins first (Open chat opens
+  History at that chat and scrolls to the message), then any pins kept on
+  the phone only; an opened chat has Pin / Unpin on every kept message; the
+  answer chevron's "Pin message" pins on the PC when it can, else on the
+  phone. The phone's older local pins are moved to the PC once it can keep
+  them.
+- Not offered: pinning by voice or chat command ("pin that"); the list is
+  not searchable or sortable.
+
 ## 19. Automatic learning (added 2026-09-24)
 
 **What it is.** The owner decided on 2026-09-24 (CLAUDE.md): "Jarvis learns
@@ -16290,6 +16384,7 @@ watch relies on a page not "changing" on every load.
 |---|---|---|
 | **A search shows something new** | `{"source": "search", "words": "Kokoro voices"}` (1-200 characters) | ONE search of exactly those words through the web search the owner chose in Settings (`jarvis_search.plan/run` - SearXNG by default). Never another provider by itself: if the chosen one is down, the look says so under the watch, with the usual offer to switch, and the owner is told once (70.3). If the owner switches provider, the next look only re-records (another service's results are not comparable). Only a 16-character fingerprint of each result's ADDRESS is kept (at most 200); "www.", `https`, a closing `/` and tracking tags (`utm_*`, `fbclid`, ...) do not make an address new. Titles, snippets and the addresses themselves are never kept, shown or sent to the model - the results are outside text, never learned from, never acted on. The first look only notes what is there. |
 | **A price drops below a number** | `{"source": "price", "url": "https://shop.example.com/kettle", "below": 25, "currency"?: "£" \| "$" \| "€"}` | The same ONE plain GET as a page watch (`page_read`, the private-address checks before the card and before every look, the redirect rule, the size cap). The price is read by PLAIN CODE (`jarvis_tellme.price_of`): the price a shop marks for machines (schema.org JSON-LD `offers.price`/`lowPrice`, including inside `@graph`), else a price `<meta>` tag (`price`, `product:price:amount`, `og:price:amount`), else the first price shown in the page's visible words (a currency sign beside a number - never one inside a script). Only that number is kept, and it is shown under the watch ("Price at the last look: £30.") so the owner can check the right one was read. It matches when the price is below the number and was not at the look before - so it tells at once if it already is. It never buys anything and never presses anything on the page. |
+| **A product's price, across several shops** (2026-12-15, `jarvis_price_watch.py`) | `{"source": "product", "product": "Sony WH-1000XM6 headphones", "urls": ["https://shop.example.com/x", ...], "search"?: true, "below"?: 300, "drop_percent"?: 10, "currency"?: "£" \| "$" \| "€"}` | Up to 6 shop addresses, each read with the SAME plain-code price reader as a price watch (`page_read`, the private-address check before the card and before every look). Every 12 hours by default (`minutes` 180 to 1440); the shops are read one after another with a short random pause, the same host never twice within 20 seconds, and a shop that answers 403/429 is left alone for 12 hours (stale, no retry). With `"search": true`, ONE search of the product name on this PC's own SearXNG per look (skipped while web search is switched off or "Ask before every web search" is on - the same rule as a search watch; the card is the yes); prices in result titles that name the product are kept as "seen elsewhere" and never start an alert. Each read (a price in whole cents, or a fixed stale reason) is kept in `price-radar.db` (tables `product_reads`, `product_hosts`) for 400 days, filed by the product's name, never a page's words. It tells every time a new drop happens: the lowest SHOP price below `below`, or down `drop_percent` (10 by default when neither is sent) from where it was at the last alert, once per drop. A stale read never alerts. Runs until deleted unless `days` is sent. A second watch for the same product (more shops) is a new card; its first look ends the older one and the history carries on. Chat: "track the price of X at <url> [below N | if it drops N%] [using search]", "add <url> to X", "how's the price of X", "list my price watches", "stop tracking X". |
 | **GitHub: CI finishes or fails, a pull request merges** | `{"source": "github", "repo": "owner/name", "event": "ci_done" \| "ci_failed", "branch"?}` or `{"source": "github", "repo": "owner/name", "event": "pr_merged", "pr": 12}` | ONE read-only GET to `api.github.com`: `/repos/<repo>/actions/runs?per_page=20[&branch=...]` or `/repos/<repo>/pulls/<n>`, through the gate as the new action **`github_read`** (tier `"auto"` only, like `page_read`). "Finishes": every workflow run for the newest commit has completed (the notice says "everything passed" or "something failed"); "fails": a run for the newest commit concluded `failure`, `timed_out` or `startup_failure`; a pull request: merged - or closed without merging, which is told too since it never will merge. The first CI look only records. Kept: the commit's first 12 characters and fixed words (`running`/`done`, `failed`/`ok`, or `open`/`merged`/`closed`). |
 
 **How often.** A search: once a day by default, every 6 hours at the most
@@ -24579,11 +24674,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-four of them (`jarvis_limits.LIMITS` holds these
-twenty-four written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
+twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-two rows long. Only the twenty-four are listed here; the eight are built from
+thirty-three rows long. Only the twenty-five are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24606,6 +24701,7 @@ no-second-copy reason as the numbers below):
 | `study_run_cards` | cards in one study run before "Do 10 more" | neither direction asks | both |
 | `tag_suggest_age` | how long a chat must sit untouched before the overnight tag suggester may read it | neither direction asks | desktop |
 | `chat_history_exchanges` | how many of a chat's earlier questions, with their answers, the PC reads again with each new one - 10, 20, 30, 40 or 60, 30 by default (`[chat].history_exchanges`; also "set earlier questions to 40" in chat or Atlas Live). The oldest still drop out when they do not fit the loaded model's window | neither direction asks - a longer history only costs reading time | both |
+| `memory_total_chars` | the most remembered text one question carries, in characters - the About card's lines, the pinned facts and the searched facts together - 2000, 4000, 6000, 8000 or 12000, 6000 by default (`[memory].recall_total_chars`; also "set remembered text to 4000" in chat or Atlas Live). The card's core lines and the pinned facts always go; searched facts that do not fit, then the card's other lines, are left out of that prompt (`jarvis_memory.within_total`, `jarvis_about_card.chosen_lines`) | neither direction asks - memory only goes to the PC's own model | both |
 | `memory_people` | whether a model reads what the owner saves, looking for people and things | turning it ON | phone |
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
 | `trusted_actions` | how many times one action may run inside one trusted window (`[grants].max_actions`) | a BIGGER number (a bigger cap lets one window do more before it needs a new card) | both |
@@ -36481,6 +36577,32 @@ is generated, so no fixture or catalogue needed regenerating, and
 `docs/ARCHITECTURE.md` §8 carries the one-sided half: the settings receipt has no
 screen in either app, so "say undo in the same chat" is the only way back.
 
+**A CONVERSATION SHARED FROM ANOTHER AI (2026-12-15).** The owner asked: "If I
+were to share links to full conversations with other AI with atlas (like a Gemini
+conversation) could Atlas process it and continue off of it?" A share link from
+Gemini (`gemini.google.com/share/`, `g.co/gemini/share/`), ChatGPT
+(`chatgpt.com/share/`, `chat.openai.com/share/`), Claude (`claude.ai/share/`),
+Copilot (`copilot.microsoft.com/shares/`) or Grok (`grok.com/share/`) is
+recognised by its shape (`jarvis_shared_chat.service_of`, no network) and read
+through the same door as any page: `jarvis_readpage.prepare`, ONE card under
+`read_web_page` (the page reader's own card, with one line on top saying it is a
+shared conversation), and ONE guarded GET (`jarvis_shared_chat.fetch`, the page
+reader's own private-address check, transport, 2 MB cap and non-page refusal).
+The answer is the conversation's turns, read from the markup each service's page
+uses (`data-message-author-role`, `<user-query>`/`<model-response>`, Claude's
+test id and class) - the first question and the newest turns, each cut to 900
+characters and 6,000 in all, with a line saying how many were left out - and
+closes by asking what to do next. Because it is an ordinary chat answer, the
+owner's next message carries the transcript to the model as part of the
+conversation, which is how Atlas carries on from it. Besides the usual read verbs
+and a bare paste, a share link with handing-over words ("continue this Gemini
+chat <link>", "here is my ChatGPT conversation <link>") is a read; "continue"
+next to any other link is not. A share page that only draws its conversation in
+a browser gives no turns: the answer says so and asks for a paste, and its menus
+are never passed off as the conversation. The turn carries the `read_web_page`
+read mark, so the conversation is outside text everywhere that checks. No new
+route, tool, gate action or tier. Tests: `backend/test_shared_chat.py`.
+
 ## 184. What Jarvis knows about itself: the self portrait, opening a place, clearing ONE conversation, a storage self-scan and a refresh (added 2026-11-03)
 
 The owner's ask of 2026-11-03, in his own words: *"Jarvis must be as flexible and
@@ -44037,7 +44159,11 @@ card prints that list (from `NOT_SENT`).
    user names and phone numbers (its `identifiers=True` mode).
 3. `jarvis_secrets` runs line by line over what is left (gitleaks rules + PII
    rules). A line it cannot check fails closed; running it per line avoids its
-   cross-line hiding of innocent neighbouring words.
+   cross-line hiding of innocent neighbouring words, and the wrapper keeps the
+   line's own whitespace: when nothing was hidden the original line is
+   untouched, and when something was hidden the diff marker (`+`/`-`/space),
+   indentation and spacing are kept around the `[hidden]` markers (before the
+   2026-12-18 fix jarvis_secrets replaced the whole line's spacing).
 4. `jarvis_cloud_review`'s own token shapes catch bare provider keys and
    tokens that the shared rules may not name (`sk-...`, `rk-...`, `sk_live_...`,
    `ghp_...`, `github_pat_...`, `xoxb-...`, `AKIA...`/`ASIA...`, `AIza...`,
@@ -44050,7 +44176,9 @@ card prints that list (from `NOT_SENT`).
 
 The report (`plan["redactions"]`) counts what was redacted by kind and by
 stage, and lists skipped files; it never holds a secret value. The card says
-"Redacted before sending: ..." and "Credential-looking files not sent: ...".
+(inside the shown packet) `REDACTIONS: ...; markers show where.`, marks each
+credential-looking file `[diff not sent: credential file]` in the changed-file
+list and repeats it under `OMITTED` as "Credential-looking files not sent".
 `plan["excluded"]` is the `NOT_SENT` list.
 
 ### The plan, and the card
@@ -44104,16 +44232,24 @@ plan = jarvis_cloud_review.plan_cloud_review({
   `service` (`id`, `name`, `company`, `host`, `model`, `url`, `money`, `why`),
   `triggers`, `why`, `excluded`.
 
-The card's words: why the change was offered; DeepSeek's name, host and model;
-what was redacted and which files were skipped; the review scope (full or
-bounded, with exact omitted counts); the packet's exact size and SHA-256; the
-complete exact packet; the "NOT sent" list; that DeepSeek returns findings only
-and the local model edits and tests; that approving sends this one packet once
-to `api.deepseek.com` with the saved DeepSeek key only and cannot be taken
-back; that once reviewed the same change is not sent again; and "If you did
-not ask for this, say no." The gate's own cloud-cost line comes from
-`detail["costs_money"]`. Every changed file is listed inside the shown packet
-with its diff status (below); there is no separate capped file list.
+The card is deliberately terse so the 4,000-character gate budget goes to the
+packet rather than to repeated prose. Its own header is: title; `Why: ...` (the
+plain reason, compacted - e.g. `Complex/risky: 4 files; 1451 lines changed;
+security/architecture path: backend/jarvis_pr_worker.py (+1).`); DeepSeek's
+name, host and model; the packet's exact size in chars/bytes and SHA-256; and
+"Every byte sent is below; nothing else leaves this PC:". Then comes the
+complete exact packet between `----- exact packet -----` and `----- end exact
+packet -----`, followed by the `NOT sent:` line and one footer: DeepSeek
+returns findings only (no tools, edits/runs nothing), the local model applies
+every edit and runs every test; approving sends this one packet once to
+`api.deepseek.com` with the saved DeepSeek key only; it costs a little and
+cannot be taken back; once reviewed, not sent again; "If you did not ask, say
+no." The **packet itself** (shown word for word on the card) carries the review
+scope and omitted counts (`REVIEW SCOPE`, `OMITTED`), the redaction report,
+each file's diff status, the skipped-file notice, and the full "not sent"
+exclusions stay on the card. The gate's own cloud-cost line comes from
+`detail["costs_money"]`. There is no separate capped file list: every changed
+file is listed inside the shown packet with its diff status.
 
 ### Large changes: a bounded packet, every byte shown
 
@@ -44123,28 +44259,35 @@ the card."** The card is the approval, so a packet that does not fit is never
 approved by preview. Instead `plan_cloud_review` builds the packet **to fit**:
 
 1. **All changed files are listed** in `CHANGED FILES (N)`, each with a
-   bracketed status: `[diff shown: all 7 lines]`, `[diff shown: 24 of 100
-   lines]`, `[diff omitted: all 100 lines]`, `[diff NOT sent:
-   credential-looking path]` or `[no diff text supplied]`. A file's diff is
-   shown as a `FILE: <name>` line followed by its redacted hunks (the three
-   `diff --git`/`---`/`+++` header lines are dropped because the list above
-   already names the file).
+   compact status: untagged = its full diff is shown; `[diff 24/100]` = 24 of
+   its 100 diff lines shown; `[diff omitted]` = none of its diff is shown;
+   `[diff not sent: credential file]` = credential-looking file, diff skipped;
+   `[no diff supplied]` = the caller supplied no diff for it. A covered file's
+   diff is shown as a `FILE: <name>` line followed by its redacted hunks. All
+   metadata lines before the first hunk (`diff --git`, `index`, `---`, `+++`,
+   `new file mode`, rename lines, ...) are dropped: the `FILE:` line already
+   names the file and the hunks are the real diff content.
 2. The fitter chooses the **largest number of redacted diff lines** whose
    complete payload, embedded in the card, keeps `len(json.dumps(detail)) <=
-   3,960`. Lines are shared across files: a covered file gets at least its
-   `FILE:` line, a hunk header and one content line before another file is
-   covered, so a tight budget shows real content for fewer files rather than
-   headers for all. A cut file ends with `... [N more lines of this file's
-   diff omitted] ...`.
-3. The packet opens with `REVIEW SCOPE: BOUNDED - X of Y diff lines shown; Z
-   omitted. All N files are listed. NOT a review of the full diff; see
-   OMITTED.` and ends with an `OMITTED` section giving the exact diff counts,
-   any shortened field (with first/of characters), skipped files and files
-   with no supplied diff. When the full diff fits: `REVIEW SCOPE: FULL - all
-   Y diff lines and all N files are shown.` and `OMITTED` says "Nothing: the
-   full redacted diff and every field are shown."
-4. The card repeats the scope line, then shows **every byte** of the packet
-   between `----- exact packet -----` and `----- end exact packet -----`. The
+   3,960`. Lines are shared across files: a covered file gets at least five
+   lines (its `FILE:` header, a hunk header and **three content lines**)
+   before another file is covered, so a tight budget shows real content for
+   fewer files rather than headers for all. Files are covered **cheapest
+   first** (the size of their first lines), so one huge changelog bullet or
+   minified line cannot crowd out real code files; it is left `[diff
+   omitted]`. A `jarvis-backend/` mirror is covered last when its `backend/`
+   twin is in the change, so the same lines are not paid for twice. A cut
+   file ends with `... [N more lines of this file's diff omitted] ...`.
+3. The packet opens with `REVIEW SCOPE: BOUNDED - X/Y diff lines shown; Z
+   omitted; all N files listed. NOT a review of the full diff; see OMITTED.`
+   and ends with an `OMITTED` section giving the exact diff counts, any
+   shortened field (with first/of characters), skipped files and files with
+   no supplied diff. When the full diff fits: `REVIEW SCOPE: FULL - all Y diff
+   lines and all N files shown.` and `OMITTED` says "Nothing: the full redacted
+   diff and every field are shown."
+4. The card shows **every byte** of the packet between `----- exact packet
+   -----` and `----- end exact packet -----` (the scope and redaction lines
+   are the packet's own first lines, so they are not repeated above it). The
    fingerprint is SHA-256 of exactly that bounded payload; `run` sends exactly
    that payload. The suite asserts `plan["payload"] in plan["card"]` for
    every offered plan, small and bounded, single- and multi-file.
@@ -44156,8 +44299,10 @@ approved by preview. Instead `plan_cloud_review` builds the packet **to fit**:
 6. **If even the tightest profile cannot hold all file names plus 6 diff
    lines, the plan is refused `card_too_big` and nothing is sent** - never a
    partly cut file list or a header-only "review". A change with very many
-   changed files (80 in the suite) is refused this way: split it, or review
-   it on the PC. A full diff that fits is accepted at any length.
+   changed files is refused this way: 80 changed files in the suite, and a
+   real 27-file change whose list alone is about 1,500 characters of a
+   4,449-character zero-diff card. Split it or review it on the PC. A full
+   diff that fits is accepted at any length.
 
 The bounded packet is a review of **the selected subset only**. The packet and
 card say so; the cloud is told to read `REVIEW SCOPE` and `OMITTED` and never
@@ -44324,6 +44469,32 @@ added here.
   alone leaves no room for at least 6 diff lines is refused `card_too_big`;
   it is not chunked or split across calls. The local model still has the full
   diff and applies every edit and runs every test.
+- **Measured on the real recent diffs after the 2026-12-18 compaction** (a
+  scratch check, not committed fixtures; same request shape: repo/PR/title,
+  the PR's own diff and file list, a check-stage summary and the default
+  question):
+  - `#2192` (4 files, 209,559-char diff) - offered: **14 diff lines shown**
+    from the worker module (7: FILE + hunk header + 5 real lines) and its test
+    (7) of 4,321, i.e. 11 actual +/-/context lines; changelog and mirror
+    `[diff omitted]`; detail 3,845.
+  - `#2193` (5 files, 162,608) - offered: **14 lines** from the GitHub module
+    (7) and the test-speed suite (7), i.e. 11 actual +/-/context lines, of
+    3,121; the authoring test, changelog and mirror are `[diff omitted]`;
+    detail 3,800.
+  - `#2195` (4 files, 54,663) - offered: **13 lines** (quick matcher 6, its
+    test 7; 10 actual +/-/context lines) of 1,061; detail 3,913.
+  - `#2196` (4 files, 111,143) - offered: **12 lines** (PR worker 6, its test
+    6; 9 actual +/-/context lines) of 2,098; detail 3,921.
+  - `#2194` (27 files, 192,229) - **still refused `card_too_big`**: its
+    changed-file list alone is 1,509 characters and the zero-diff card is
+    4,449, over the 3,960 limit before any diff line. It is listed honestly
+    and not sent; no names are dropped or shortened.
+  The +/-/context lines keep their original indentation and diff marker (the
+  `jarvis_secrets` pass now preserves whitespace; before that fix every line
+  had its leading spaces collapsed).
+  Before the compaction every one of these five was refused `card_too_big`
+  (the fixed instruction was 1,007 characters and the old card repeated the
+  scope and redaction lines outside the packet).
 - **The existing master switch still applies.** Any cloud send needs the
   standing cloud switch ON and Lockdown off (the one egress gate). The
   per-review card is on top of that, not a replacement. If the owner wants
@@ -44418,6 +44589,62 @@ phone change could show `task`/`device` in its activity panel without a new
 read. That makes the Open-conversation affordance desktop-only on purpose;
 see `docs/ARCHITECTURE.md` §8.
 
+## Cloud help by kind, and "yes for this session" (added 2026-12-19)
+
+**What it is.** Each kind of cloud help has its own setting, kept on the PC in
+`cloud-kinds.json` (`backend/jarvis_cloud_kinds.py`). The kinds: `question`
+(hard questions), `second_try` (after a failed local answer), `code_review`,
+`debugging`, `planning` (planning a code change), `research` and `writing`
+(long writing). `jarvis_router.choose()` reads the kind's setting at gate 4b,
+below every privacy gate and the complexity gate, so a setting can only keep a
+turn local or take the standing switches away from a kind; it cannot lift a
+gate.
+
+**Levels.** `never` (answered on the PC, no offer, even when asked in the
+message), `ask_me` (only the owner's own ask: the "Try the cloud model" yes or
+"ask the cloud" in the message; the Presets standing switch and full GitHub
+mode do not count), `offer` (the rule before this section). Defaults:
+`research` and `writing` are `ask_me`; every other kind is `offer`. A file that
+cannot be read makes every kind `ask_me` until it is saved again.
+
+**Code.** `code_review`, `debugging` and `planning` carry code and never go to
+DeepSeek. Each has a `route` - `openrouter_zdr` (OpenRouter; every OpenRouter
+request now carries `"provider": {"zdr": true}`) or `openai_direct` (OpenAI's
+own API) - and an `amount` - `slice` (only the failing test and the functions
+it touches) or `full` (the whole change, redacted). A code kind reaches the
+cloud only while the service chosen in the Presets menu IS its route's
+service; otherwise the route says `gate: "kind_route"` and gives the reason.
+`amount` is for the code senders (the cloud review card); chat only ever sends
+the newest question.
+
+**Routes** (origin and token checked like every other route; installed by
+`jarvis_presets.install`, no patch):
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/cloud/kinds` | - | `kinds` (id, label, level, level_words, default, session_ok, code, and for a code kind route, route_words, amount, amount_words, route_ready), `levels`, `routes`, `amounts`, `readable`, `why`, `file`, `session_minutes`, `service` |
+| `POST /api/cloud/kinds` | `{"kind", "level"?, "route"?, "amount"?}` | Tighter (toward `never`, or `amount: "slice"`) is instant. Looser (a level toward `offer`, any route change, `amount: "full"`) raises ONE `change_own_config` card and writes nothing before the yes. `{ok, changed, card, message, state}` |
+| `POST /api/cloud/session-yes` | `{"conversation_id", "kind"}` | "Yes for this session": only for `question` and `second_try` at level `offer`. Lasts 120 minutes for that conversation and kind. `{ok, kind, until, minutes, message}` |
+| `POST /api/cloud/session-end` | `{"conversation_id"}` | Ends every session yes for that conversation at once. `{ok, ended}` |
+
+**On the route header.** `X-Jarvis-Route` gains `kind` (once a turn has passed
+the privacy and complexity gates) and `session_ok: true` when the offer may be
+answered "yes for this session"; both are omitted otherwise, so an older app
+reads the bytes it always did. A turn sent on a session yes has `gate:
+"escalate"`, `auto: false`, and a reason ending "you said yes for this kind of
+question for this session". The grants file keeps a hash of the conversation
+id, the kind and the end time - never a word of any message.
+
+**In the apps.** The desktop HUD's Presets menu, under Cloud, lists every
+kind with its level, and for a code kind where code goes and how much
+(`hud_cloud_kinds`, `hud_cloud_kind`). The cloud card on the HUD, the Jarvis
+bar and the phone's answer gains "Send it, and yes for this session" when the
+route carries `session_ok` (`cloud_session_yes`; `JarvisApi.cloudSessionYes`).
+The per-kind list is PC-only on purpose (`docs/ARCHITECTURE.md` section 8).
+
+**Not built yet.** The code review card reading `route` and `amount` (after its
+card-size fix), and a button for `session-end`. Not field-tested.
+
 ---
 
 ## Phone quiet hours (added 2026-12-13)
@@ -44434,4 +44661,27 @@ going off, a finished job, "coming up soon", a website that needs you - but
 silently (`setSilent`). It never silences a ringing alarm or a decision waiting for
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
+
+## Add, move and cancel calendar events by chat (2026-12-12)
+
+No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
+
+- **Add:** "add dentist to my calendar Friday at 3", "put lunch with Mom on my calendar Saturday at noon", "schedule a meeting with Sam tomorrow at 2pm", "add a dentist appointment next Wednesday at 10am". Reads a length ("for an hour", "from 2 to 3pm"), a day with no time as all day, "every Monday"/"daily"/"weekly"/"monthly", a place after "at", and "remind me 15 minutes before" (`remind_minutes`). "Dinner at 7" is the evening, "breakfast at 8" the morning. A sentence with no time gets one question back; a time already gone today and an unsupported repeat add nothing.
+- **Move:** "move my dentist to 4pm" keeps the event's day; "move dentist to Thursday" keeps its time; both may be said. The event keeps its length. A name that only a reminder has moves that reminder.
+- **Cancel:** "cancel my dentist appointment", "delete lunch with Mom from my calendar". Never "all"/"every".
+- **One at a time:** several matches in a chat get numbered choices; outside a chat, nothing changes and the answer says so. A repeating event moves or is deleted as a whole series, and the answer says that too.
+- **Which calendar:** Google only when it can be written (the sign-in way, signed in) and `preferred` in `calendar-settings.json` is `google`; with no preference and Google writable, Atlas asks once. Otherwise the Atlas calendar, named in every answer. The calendar switched off: nothing changes and the answer says how to turn it on.
+- **No card**, the calendar's existing ruling. Not in a private chat. **Tests:** `backend/test_calendar_chat.py`. Not field-tested on a real PC or phone.
+
+## Scheduled AI jobs by chat (2026-12-12)
+
+A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, no patch, no new route, no new gate row). It is set up by chat and Atlas Live through `jarvis_quick.py`, and listed, paused, resumed and deleted under Coming up in both apps like every other repeating job (`GET /api/schedule`, `POST /api/schedule/act`). `X-Jarvis-Route` carries `quick: "ai_job_set"`, `"ai_job_list"`, `"ai_job_act"`, `"ai_job_last"` or `"ai_job_refuse"`.
+
+- **Set up:** "every Monday at 8 summarize my week", "recap my week every Friday at 5", "at 9 every Sunday tell me what's coming up next week", "tomorrow at 8 summarize my day", "schedule a job to list my overdue to-dos every weekday at 8". The request must ask for an answer (summarize, recap, review, list, check, give me, tell me, what's...). A time said last must repeat, so "tell me what's on my calendar tomorrow" is still a question now. A bare 1 to 6 is the afternoon. The same job twice is refused.
+- **The card:** a repeating job waits for the scheduler's one `schedule_repeat` card (`repeatable=True`, the same card a repeating briefing or quote raises); after that yes it runs without asking. A one-off needs no card.
+- **What it reads:** plain code gathers the Atlas calendar (a week back and a week ahead), reminders and alarms for the next week, the open to-do list and what was ticked off in the last week. The local model (the learner's model, `jarvis_auto_learn.check_local_model`) gets that text and the request, with no tools, so a job can only write words. A request that needs the weather, the news, email or the web is refused when it is set up, naming the feature that can do it.
+- **The answer:** the time's own `fired` event says `"notify": false`; when the model finishes, a second `schedule` event `{"id", "kind": "ai_job", "state": "fired", "notify": true, "text": answer, "fired_at"}` carries the answer, which both apps already show (the same `text` key a quote uses) and hide behind the lock-screen line while App lock or the hidden lists are on. The newest answer is kept in `ai-job-answers.json` beside the scheduler's files and shown as the job's `note` in Coming up. A job missed while the PC was asleep runs when it wakes and says so at the front. With no model, the owner still gets the plain list and the reason.
+- **Manage by chat:** "what AI jobs do I have", "pause / resume / delete the summarize my week job", "run the summarize job now", "what did the summarize job say". One job at a time; "all" is refused.
+- Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
+- **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
