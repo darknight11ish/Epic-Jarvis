@@ -196,7 +196,8 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     # registry, not chosen.
     check("24 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 24, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
-    check("7 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 7, len(R.NUMBER_SETTINGS))
+    # 2026-12-19: Live goes first and Live's end-of-sentence wait joined, 7 -> 9.
+    check("9 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 9, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",
