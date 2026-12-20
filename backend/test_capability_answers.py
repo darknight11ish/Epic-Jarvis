@@ -777,7 +777,7 @@ CORE_OWNER_WORDED = (
     ('What is Lights, plugs and fans?', 'lights'),
     ('What is Locks, doors, alarms and covers?', 'locks'),
     ('What is Read your own calendar?', 'calendar'),
-    ('What is Jarvis Calendar?', 'jarvis-calendar'),
+    ('What is Atlas Calendar?', 'jarvis-calendar'),
     ('What is Weather and the sky behind the animals?', 'weather-sky'),
     ('What is Jarvis reads your email?', 'email-read'),
     ('What is Send an email for you?', 'email-send'),

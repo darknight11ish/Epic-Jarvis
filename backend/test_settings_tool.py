@@ -807,7 +807,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # calls jarvis_antislop's own set_enabled() - the same function its route
     # and the spoken phrase call. The count is pinned so a switch that arrives
     # without a phrase, or a phrase without a switch, is noticed.
-    # 33 since 2026-10-29: `jarvis_calendar` (the Jarvis Calendar) joined. Its
+    # 33 since 2026-10-29: `jarvis_calendar` (the Atlas Calendar) joined. Its
     # setter calls jarvis_local_calendar's own handle_settings(), the same
     # function its route and its typed switch call.
     # 34 since 2026-11-01: `one_moment` ("Say \"One moment\" if I'm kept
@@ -830,7 +830,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reach: OFF is instant, ON is exactly one change_own_config card.
     check("the count is now 54: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
-          " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
+          " 2026-10-28, the Atlas calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"

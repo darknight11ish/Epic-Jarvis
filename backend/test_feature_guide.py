@@ -1082,8 +1082,8 @@ def t_settings_gaps_are_real_named_and_owned():
     choice_keys = {c.key for c in R.CHOICE_SETTINGS}
     by_id = {r["id"]: r for r in FG.control_matrix()}
     # NO gap is recorded, and that is a measured state rather than a hope: the
-    # last one - the Jarvis calendar's typed switch with no Settings row to
-    # draw it - closed on 2026-10-30, when the desktop's "Jarvis Calendar" card
+    # last one - the Atlas calendar's typed switch with no Settings row to
+    # draw it - closed on 2026-10-30, when the desktop's "Atlas Calendar" card
     # (settings.html + src/calendar-settings.js) joined the phone's row. It was
     # THE one entry from 2026-10-29 until then, exactly as `history` was before
     # it. The pin stays: a new gap has to be recorded here on purpose, with an
@@ -2166,10 +2166,10 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # settings audit's G1 gave its learning switches the `learning` card and its
     # covers now name TWO switches - so the counts are not the same side's 15 or
     # 13, they are the merged tree's 14.
-    # 15 after the 2026-10-29 Jarvis calendar slice: its registry switch is
+    # 15 after the 2026-10-29 Atlas calendar slice: its registry switch is
     # one key and its feature row is a single-switch Switchable row. Both
     # Settings cards exist since 2026-10-30 (the phone's row, then the
-    # desktop's "Jarvis Calendar" card), so the Settings gap it used to record
+    # desktop's "Atlas Calendar" card), so the Settings gap it used to record
     # is gone - the count itself is about the switch, not about that record.
     # 16 on 2026-11-27: the price and flight radar's row joined as a
     # single-switch Switchable row when its ONE `price_radar_enable` card

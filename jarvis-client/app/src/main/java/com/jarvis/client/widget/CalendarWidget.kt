@@ -90,13 +90,34 @@ class CalendarWidget : GlanceAppWidget() {
         // called bare from a Glance worker is an uncaught exception in the
         // update coroutine, not a square this app controls.
         val ready = WidgetRuntime.start(context) && JarvisRuntime.isInitialized
+        val startKey = widgetKeyNow(ready)
+        val first = load(ready)
+        val calendarTap = openCalendar(context)
+        val settingsTap = openSettings(context)
+
+        // Read INSIDE the composition (WidgetRedraw.kt says why).
+        provideContent {
+            val key = widgetKey(ready)
+            val data = redrawn(startKey, key, first) { load(ready) }
+            val security = key.security
+            // Fails closed: settings that cannot be read count as hidden.
+            val state = WidgetStates.calendar(
+                ready = ready,
+                paired = ready && JarvisRuntime.isPaired(),
+                off = data.off,
+                hidden = security == null || security.appLock || security.privateLists,
+                live = ready && !key.stale && key.link == LinkState.CONNECTED,
+                read = data.read,
+            )
+            Card(state, data.view, calendarTap, settingsTap)
+        }
+    }
+
+    private class Data(val off: Boolean, val read: WidgetStates.Read, val view: Calendar.View?)
+
+    private suspend fun load(ready: Boolean): Data {
         val paired = ready && JarvisRuntime.isPaired()
-        val live = ready && !JarvisRuntime.stale.value && JarvisRuntime.link.value == LinkState.CONNECTED
-        val security = if (ready) JarvisRuntime.settings.security.value else null
-        // Fails closed: settings that cannot be read count as hidden.
-        val hideWords = security == null || security.appLock || security.privateLists
-        // What the link was for the two states that need no read at all. `off`
-        // is only known from a read, so it is filled in below.
+        // `off` is only known from a read, so it is filled in below.
         var off = false
         var view: Calendar.View? = null
         var read = WidgetStates.Read.CONTENT
@@ -126,14 +147,16 @@ class CalendarWidget : GlanceAppWidget() {
                 }
             }
         }
-        val state = WidgetStates.calendar(
-            ready = ready,
-            paired = paired,
-            off = off,
-            hidden = hideWords,
-            live = live,
-            read = read,
-        )
+        return Data(off, read, view)
+    }
+
+    @Composable
+    private fun Card(
+        state: WidgetStates.Cal,
+        view: Calendar.View?,
+        calendarTap: androidx.glance.action.Action,
+        settingsTap: androidx.glance.action.Action,
+    ) {
         // WHICH DAY THIS IS: the PC's own, from the window it sent, and the
         // phone's clock only as a fallback (before the first read, or when the
         // read failed). The PC owns the clock - it is the one that stores the
@@ -150,62 +173,60 @@ class CalendarWidget : GlanceAppWidget() {
         val dateLine = Calendar.datedWords(today, today)
         // The tap: Settings when the feature is off (the one thing to fix), and
         // the calendar itself in every other state.
-        val tap = if (state == WidgetStates.Cal.OFF) openSettings(context) else openCalendar(context)
+        val tap = if (state == WidgetStates.Cal.OFF) settingsTap else calendarTap
 
-        provideContent {
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(CalendarPalette.Background)
-                    .cornerRadius(16.dp)
-                    .padding(12.dp)
-                    .clickable(tap),
-            ) {
-                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(CalendarPalette.Background)
+                .cornerRadius(16.dp)
+                .padding(12.dp)
+                .clickable(tap),
+        ) {
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    dateLine,
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = CalendarPalette.TextHi,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+                Spacer(GlanceModifier.defaultWeight())
+                Text(
+                    Calendar.TITLE,
+                    maxLines = 1,
+                    style = TextStyle(color = CalendarPalette.Accent, fontSize = 11.sp),
+                )
+            }
+            Spacer(GlanceModifier.height(6.dp))
+            if (state == WidgetStates.Cal.CONTENT) {
+                for (line in lines) {
                     Text(
-                        dateLine,
+                        line,
                         maxLines = 1,
-                        style = TextStyle(
-                            color = CalendarPalette.TextHi,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                        style = TextStyle(color = CalendarPalette.TextHi, fontSize = 12.sp),
                     )
-                    Spacer(GlanceModifier.defaultWeight())
-                    Text(
-                        Calendar.TITLE,
-                        maxLines = 1,
-                        style = TextStyle(color = CalendarPalette.Accent, fontSize = 11.sp),
-                    )
+                    Spacer(GlanceModifier.height(3.dp))
                 }
-                Spacer(GlanceModifier.height(6.dp))
-                if (state == WidgetStates.Cal.CONTENT) {
-                    for (line in lines) {
-                        Text(
-                            line,
-                            maxLines = 1,
-                            style = TextStyle(color = CalendarPalette.TextHi, fontSize = 12.sp),
-                        )
-                        Spacer(GlanceModifier.height(3.dp))
-                    }
-                } else {
-                    val words = WidgetStates.calendarWords(state)
-                    Text(
-                        words.first,
-                        maxLines = 2,
-                        style = TextStyle(
-                            color = CalendarPalette.TextHi,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    Spacer(GlanceModifier.height(2.dp))
-                    Text(
-                        words.second,
-                        maxLines = 1,
-                        style = TextStyle(color = CalendarPalette.TextMuted, fontSize = 11.sp),
-                    )
-                }
+            } else {
+                val words = WidgetStates.calendarWords(state)
+                Text(
+                    words.first,
+                    maxLines = 2,
+                    style = TextStyle(
+                        color = CalendarPalette.TextHi,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+                Spacer(GlanceModifier.height(2.dp))
+                Text(
+                    words.second,
+                    maxLines = 1,
+                    style = TextStyle(color = CalendarPalette.TextMuted, fontSize = 11.sp),
+                )
             }
         }
     }

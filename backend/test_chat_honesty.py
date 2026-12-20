@@ -18,7 +18,7 @@ NOTES-OBSIDIAN.md`). Through the live HUD's own chat box, on desktop
   * "what does my Welcome note say?" said "I have no access to your files" -
     wrong: the Notes plate reads every note in the vault.
   * "what's on my calendar today?" answered with the Google connect steps
-    alone, ignoring the LOCAL Jarvis Calendar that exists, works and holds the
+    alone, ignoring the LOCAL Atlas Calendar that exists, works and holds the
     owner's own events (measured again after the deploy, on 0b2e1aaaa).
 
 WHAT THIS SUITE PROVES
@@ -361,7 +361,7 @@ def t_the_calendar_switch_is_read_and_named():
         check("the switch's own state is read: the calendar is off",
               "off on this PC" in reply, reply)
         check("... it says where it is turned back on",
-              "Settings, Jarvis Calendar" in reply, reply)
+              "Settings, Atlas Calendar" in reply, reply)
         check("... and that turning it on is instant, with no card",
               "no approval card" in reply, reply)
         check("... and no event title is printed while it is off",

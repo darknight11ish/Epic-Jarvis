@@ -657,7 +657,7 @@ def main(argv=None):
     # 2026-10-28: the anti-slop row joined as Switchable/Adjustable (the master
     # switch, the During/After mode and the typed phrases are all real), so
     # 41 -> 42 and 141 -> 142 features. Measured from the contract, not chosen.
-    # 2026-10-29: the Jarvis calendar's typed switch and four routes landed
+    # 2026-10-29: the Atlas calendar's typed switch and four routes landed
     # (S1; the screens are the next slice), so 42 -> 43 and 142 -> 143
     # features. Measured from the contract, not chosen.
     # 2026-10-30: picture-in-picture joined as PC-Only Setting (a phone-only

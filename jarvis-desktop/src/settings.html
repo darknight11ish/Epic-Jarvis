@@ -176,7 +176,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
             <a href="#briefing-settings">Morning briefing</a>
-            <a href="#calendar">Jarvis Calendar</a>
+            <a href="#calendar">Atlas Calendar</a>
             <a href="#notifications">Notifications</a>
             <a href="#todo-carryover">To-do list carry-over</a>
           </div>
@@ -1727,7 +1727,7 @@
         </div>
       </section>
 
-      <!-- ── The Jarvis Calendar (2026-10-30; JARVIS-API section 168) ────────
+      <!-- ── The Atlas Calendar (2026-10-30; JARVIS-API section 168) ────────
            The phone has drawn this switch since its own slice
            (`CalendarSettingsPlate.kt`); the desktop's calendar is the HUD's own
            card, and the HUD is a different window with no Settings page - so
@@ -1745,7 +1745,7 @@
            calendar's events, titles, places and counts in Rust, so this page
            draws one switch and can never read the owner's day. -->
       <section class="card" id="calendar">
-        <h2>Jarvis Calendar</h2>
+        <h2>Atlas Calendar</h2>
         <p class="note">
           Atlas's own calendar, kept on this PC: the events you add in the HUD are never
           sent to Google or iCal, and asking "what is on today?" reads them. Turning it off
@@ -1753,7 +1753,7 @@
         </p>
         <p class="state" id="cal-set-state" role="status">Asking Atlas…</p>
         <div id="cal-set-body" hidden>
-          <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Jarvis Calendar off</button>
+          <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Atlas Calendar off</button>
           <p class="note" id="cal-set-on">On. The Calendar card is drawn in the HUD, and the phone's Calendar screen works.</p>
           <p class="note" id="cal-set-off" hidden>Off. Nothing was deleted - every event is still on this PC - and no app draws it until you turn it back on.</p>
           <p class="note" id="cal-set-line"></p>

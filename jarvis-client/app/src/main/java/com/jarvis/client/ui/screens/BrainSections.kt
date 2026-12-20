@@ -286,7 +286,7 @@ internal object BrainSections {
                 Plate("today", guard = "brain.work.today"),
                 Plate("widgets", guard = "brain.work.widgets"),
                 Plate("coming-up", guard = "brain.work.coming-up"),
-                // "Jarvis Calendar" (2026-10-29): right beside Coming up on the
+                // "Atlas Calendar" (2026-10-29): right beside Coming up on the
                 // screen, and under the same menu guard - the two are one block
                 // of "what is coming", so hiding one must not leave the other
                 // stranded. It is drawn only when Brain was given a way into

@@ -1928,7 +1928,7 @@ pub fn run() {
             todo_carryover::todo_carryover,
             big_coder::big_coder,
             history_settings::history_settings,
-            // The Jarvis Calendar's ONE switch (calendar_settings.rs;
+            // The Atlas Calendar's ONE switch (calendar_settings.rs;
             // 2026-10-30; JARVIS-API section 168): {"on": bool}, immediate in
             // both directions, no approval card either way and never held on a
             // stale link. It returns the switch and the PC's own `why` and no

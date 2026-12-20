@@ -398,7 +398,7 @@ LESSON_EXEMPT = {
     # there is no multi-step flow to teach yet, so its lesson is a named
     # follow-up rather than invented prose here.
     "wifi-auto-reconnect": "one Settings switch whose own card is the lesson; no tutorial lesson yet",
-    # The Jarvis calendar's store and routes land before either screen, so
+    # The Atlas calendar's store and routes land before either screen, so
     # there is nothing to teach yet: the Calendar screens (HUD card, phone
     # plate, widget) are the next slice, and their lesson lands with them.
     "jarvis-calendar": "the store and routes come first; the screens and their lesson are the next slice",

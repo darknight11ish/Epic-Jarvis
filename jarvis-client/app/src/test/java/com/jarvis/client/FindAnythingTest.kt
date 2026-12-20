@@ -225,7 +225,7 @@ class FindAnythingTest {
             // Learning card opens the same section, so a real place was added.
             //
             // 125 -> 126 (2026-10-29, the calendar chain integration):
-            // `settings.calendar` is the phone's "Jarvis Calendar" row
+            // `settings.calendar` is the phone's "Atlas Calendar" row
             // (SettingsScreen.kt item "calendar", CalendarSettingsPlate.kt). It
             // is never hideable - it is the switch that turns the feature back
             // on - but it is a real menu with a real place in
@@ -388,7 +388,7 @@ class FindAnythingTest {
             "a Settings row with no menu id has appeared: give it a place and say so here",
             // "App control" (2026-10-19): the phone's accessibility service is
             // phone-only, so the desktop's catalogue has no menu id for it.
-            // "Jarvis Calendar" is NOT here any more (2026-10-29, the chain
+            // "Atlas Calendar" is NOT here any more (2026-10-29, the chain
             // integration): the settings registry's checker requires every
             // registry Section to be a menu, so the row has `settings.calendar`
             // in the catalogue (`hide = false` - it must stay visible, because

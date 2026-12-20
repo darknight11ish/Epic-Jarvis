@@ -2146,7 +2146,10 @@ object JarvisRuntime {
         calendarWidgetJob = scope.launch {
             combine(_link, _stale, _calendarTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
-                .collect { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
+                .collect {
+                    com.jarvis.client.widget.WidgetRedraw.bump()
+                    com.jarvis.client.widget.CalendarWidget().updateAll(app)
+                }
         }
         // The Habits widget (Streak step 2): redrawn when the link, a habit change made here
         // ([lifeLogTick]) or the two privacy switches change - the home screen is public, so a
@@ -2155,7 +2158,10 @@ object JarvisRuntime {
         habitsWidgetJob = scope.launch {
             combine(_link, _stale, _lifeLogTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
-                .collect { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+                .collect {
+                    com.jarvis.client.widget.WidgetRedraw.bump()
+                    com.jarvis.client.widget.HabitsWidget().updateAll(app)
+                }
         }
         // "Reading phone notifications": turning it off is immediate, so
         // whenever the switch reads as off - pressed here, or learned from
@@ -9260,7 +9266,7 @@ object JarvisRuntime {
         }
     }
 
-    // ----------------------------------------------------- Jarvis Calendar ----
+    // ----------------------------------------------------- Atlas Calendar ----
     // Jarvis's OWN calendar (2026-10-29; net/Calendar.kt, ui/screens/
     // CalendarPlate.kt, widget/CalendarWidget.kt; docs/JARVIS-API.md section
     // 163). Events are kept on the PC beside `schedule.db` - not in Android's
