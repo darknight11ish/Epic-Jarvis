@@ -314,7 +314,7 @@ data class HomeState(
     val faceState: FaceState,
     /**
      * Jarvis cannot be reached (`JarvisRuntime.faceOffline`): the face shows
-     * STANDBY with its hollow ring, and says "Jarvis isn't connected".
+     * STANDBY with its hollow ring, and says "Atlas isn't connected".
      */
     val faceOffline: Boolean = false,
     /** The idle face is a focus session's Quiet (`JarvisRuntime.faceFocusQuiet`): TalkBack says so. */
@@ -528,7 +528,8 @@ data class HomeState(
     val chatId: String? = null,
     /**
      * The keys ([com.jarvis.client.data.ChatPins.key]) of every message
-     * already pinned on this phone. Read by the per-message menu so the row
+     * already pinned on this phone, and the PC's keys of its pins
+     * ([com.jarvis.client.net.MessagePins.matchKeys], since 2026-12-15). Read by the per-message menu so the row
      * says "Unpin message" for a pinned answer and "Pin message" for one that
      * is not. Ids only - the pinned words themselves are the Pinned messages
      * screen's to read, not Home's.
@@ -1108,11 +1109,12 @@ data class HomeActions(
      * kept, in which case the pin still keeps the words but cannot offer to
      * re-open the chat.
      *
-     * Nothing is sent to the PC: the list is this phone's own
-     * ([com.jarvis.client.data.PinnedChatStore]).
+     * Since 2026-12-15 the pin is kept on the PC with its chat when the PC
+     * can keep it (docs/JARVIS-API.md section 18.8), else on this phone
+     * ([com.jarvis.client.data.PinnedChatStore]), and the notice says which.
      */
     val onPinMessage: (chatId: String, chatLabel: String, text: String) -> Unit = { _, _, _ -> },
-    /** Unpin the message with this [com.jarvis.client.data.ChatPins.key]. Immediate, local. */
+    /** Unpin the message pinned under this key - on the PC, or on this phone. */
     val onUnpinMessage: (key: String) -> Unit = {},
     // NOTE (2026-10-30): there is no "open pins" action here any more. The
     // pinned-messages list moved into History's header (the owner's choice:
@@ -1124,6 +1126,13 @@ data class HomeActions(
      * new turn, one tap, never a standing choice.
      */
     val onTryCloud: () -> Unit = {},
+    /**
+     * "Send it, and yes for this session" (2026-12-19): the same question, and
+     * the owner's yes kept by the PC for this kind in this conversation
+     * ([com.jarvis.client.net.ChatSession.tryCloudForSession]). The kind comes
+     * from the route, never from the screen.
+     */
+    val onTryCloudSession: (String) -> Unit = {},
     /** A tap on one of [HomeState.choices], and their five minutes running out. */
     val onPickChoice: (String) -> Unit = {},
     val onChoicesExpired: () -> Unit = {},
@@ -2155,6 +2164,7 @@ private fun ConversationList(
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
                 onTryCloud = actions.onTryCloud,
+                onTryCloudSession = actions.onTryCloudSession,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
                 used = UsedAnswer(
                     ids = state.usedIds,
@@ -3442,7 +3452,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenModelChoices)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis model" }
+                .semantics { contentDescription = "Atlas model" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -4273,6 +4283,7 @@ private fun Reply(
     cloudOffer: String? = null,
     cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     onTryCloud: () -> Unit = {},
+    onTryCloudSession: (String) -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
@@ -4503,6 +4514,15 @@ private fun Reply(
                             Quiet(com.jarvis.client.net.CloudCheck.SEND, onClick = onTryCloud)
                             Spacer(Modifier.width(4.dp))
                             Quiet(com.jarvis.client.net.CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
+                        }
+                        // "Yes for this session": only when the PC said this
+                        // offer may take it (`session_ok`, 2026-12-19).
+                        val sessionKind = cloudCard?.sessionKind
+                        if (sessionKind != null) {
+                            Quiet(
+                                com.jarvis.client.net.CloudOffer.SESSION_BUTTON,
+                                onClick = { onTryCloudSession(sessionKind) },
+                            )
                         }
                     }
                 }
@@ -4911,10 +4931,24 @@ internal data class PinMenu(
     fun keyFor(text: String): String =
         com.jarvis.client.data.ChatPins.key(chatId.orEmpty(), text)
 
+    /** The PC's key for these words (docs/JARVIS-API.md section 18.8, `match`). */
+    fun pcKeyFor(text: String): String =
+        com.jarvis.client.net.MessagePins.matchKeyFor(chatId.orEmpty(), text)
+
+    /**
+     * The key these words are pinned under - the PC's first (since 2026-12-15
+     * the PC keeps pins), then this phone's own - or "" when they are not.
+     */
+    fun pinnedKey(text: String): String {
+        if (com.jarvis.client.data.ChatPins.normalise(text).isEmpty()) return ""
+        val pc = pcKeyFor(text)
+        if (pinnedKeys.contains(pc)) return pc
+        val here = keyFor(text)
+        return if (pinnedKeys.contains(here)) here else ""
+    }
+
     /** True when these words are already pinned, so the menu's row says "Unpin message". */
-    fun isPinned(text: String): Boolean =
-        com.jarvis.client.data.ChatPins.normalise(text).isNotEmpty() &&
-            pinnedKeys.contains(keyFor(text))
+    fun isPinned(text: String): Boolean = pinnedKey(text).isNotEmpty()
 }
 
 /**
@@ -5164,11 +5198,12 @@ private fun MessageMenu(
             Gap(4)
 
             // The pin. Its key is worked out once, here, so the row that says
-            // "Unpin message" and the action that unpins cannot disagree.
+            // "Unpin message" and the action that unpins cannot disagree. It is
+            // the key the message is pinned under (the PC's or this phone's),
+            // or "" when it is not pinned.
             val pinMenu = pins
-            val pinKey = pinMenu?.keyFor(text).orEmpty()
-            val pinned = pinMenu != null && pinMenu.allowed && pinKey.isNotEmpty() &&
-                pinMenu.pinnedKeys.contains(pinKey)
+            val pinKey = pinMenu?.pinnedKey(text).orEmpty()
+            val pinned = pinMenu != null && pinMenu.allowed && pinKey.isNotEmpty()
             when {
                 pinMenu == null -> Unit
                 !pinMenu.allowed -> Text(
@@ -5744,6 +5779,9 @@ private fun Composer(
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
     }
+    // The free cloud asks first, every question (cloud/PhoneCloud.kt).
+    val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
+    cloudAsk?.let { CloudAskCard(it) }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -6659,6 +6697,36 @@ private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) 
             Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
             Spacer(Modifier.width(12.dp))
             Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * The free cloud's card ([com.jarvis.client.cloud.PhoneCloudAndroid.ask]):
+ * the question, which service would see it, and three answers. Nothing is
+ * sent until "Send once" or "Yes for this session" is tapped.
+ */
+@Composable
+private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    val w = com.jarvis.client.cloud.CloudWords
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(w.ask(ask.question, ask.route), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        Row {
+            Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })
+            Spacer(Modifier.width(8.dp))
+            Quiet(w.SESSION, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = true) })
+            Spacer(Modifier.width(8.dp))
+            Quiet(w.NO, color = chrome.textMid, onClick = { com.jarvis.client.JarvisRuntime.declineCloudAsk() })
         }
     }
     Spacer(Modifier.height(8.dp))

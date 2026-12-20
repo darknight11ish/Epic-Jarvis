@@ -1,226 +1,202 @@
 # Atlas
 
-> **The name.** The product is **Atlas**, and its spoken wake phrase is **"Hey Atlas"**. The repository is still called `Epic-Jarvis`, and the installer, folders, commands, data paths and API headers keep their `jarvis` names on purpose, so where your data lives and how updates arrive do not change. If you see "Jarvis" in a file name or a command, it is the same program. (`docs/ARCHITECTURE.md` section 8 has the wake-phrase detail, including how an older PC set to `hey_jarvis` keeps working.)
+**A private AI assistant for one person, running on your own Windows 11 PC and Android phone.**
 
-**A local-first personal AI assistant for one person: your Windows 11 PC and your Android phone.**
+You talk to it by voice ("Hey Atlas") or by typing. The model runs on your own graphics card through [Ollama](https://ollama.com/), your memory stays in your own folders, the phone reaches the PC only over a private network, and nothing that changes anything happens until you approve a card.
 
-Your private material stays on your own machine. The everyday model runs on your own graphics card through Ollama, your memory and files stay in your own folders, and the phone reaches the PC only over a private device-to-device network. Anything consequential waits for an approval card that you answer.
+> **About the name.** The product is **Atlas**. The repository, installer, folders, commands and API headers keep their old `jarvis` names on purpose, so existing installs and data paths do not move. If you see "Jarvis" in a file name, it is the same program.
 
-**Who this is for, and what it is not.** This is **one person's assistant**, built for one owner and one home PC. It is not a team product, not a cloud service and not something that runs on a server you rent. You install it on your own Windows 11 PC, pair your own phone, and use it. It is **non-commercial**: the phone app is sideloaded and never listed on Google Play.
+It is **working software with honest gaps**: a lot is built, and far less has been driven by hand on a real PC and phone. [Built vs. proven](#built-vs-proven) says exactly where it stands.
 
-It is also **working software with honest gaps**, not a finished product. See [Honest limits](#honest-limits).
+![A frame from the Atlas launch video v6](videos/v6/jarvis-launch-v6.jpg)
 
-**Last refreshed 2026-12-12.**
+*Launch video: [Atlas v6](https://github.com/darknight11ish/Epic-Jarvis/releases/download/launch-videos/jarvis-launch-v6.mp4) (26 seconds). Earlier versions are in [videos/](videos/README.md).*
 
 ## Contents
 
-1. [What Atlas is](#what-atlas-is)
-2. [What you need](#what-you-need)
-3. [Quick start](#quick-start)
-4. [Your first ten minutes](#your-first-ten-minutes)
-5. [The five rules that are not negotiable](#the-five-rules-that-are-not-negotiable)
-6. [What asks first](#what-asks-first)
-7. [What Atlas can do](#what-atlas-can-do)
-8. [Honest limits](#honest-limits)
-9. [Repository structure](#repository-structure)
-10. [Where to read next](#where-to-read-next)
-11. [Contributing](#contributing)
-12. [License and credits](#license-and-credits)
+1. [What makes Atlas unique](#what-makes-atlas-unique)
+2. [What it can do](#what-it-can-do)
+3. [Built vs. proven](#built-vs-proven)
+4. [Quick start](#quick-start)
+5. [The five rules](#the-five-rules)
+6. [Repository layout](#repository-layout)
+7. [Docs, contributing and license](#docs-contributing-and-license)
 
-## What Atlas is
+## What makes Atlas unique
 
-Atlas is three programs that talk to each other on your own network.
+Most AI assistants today run on a company's cloud computer (Gemini, ChatGPT, Meta, Grok), or are free agents like OpenClaw and Hermes that default to a cloud model and are reached through chat apps such as Telegram or WhatsApp. Atlas takes the opposite position on almost every design choice. No other assistant we compared is **local, private, voice-first and phone-plus-PC at the same time**.
 
-- **The backend** is a Python program on your Windows 11 PC. It holds your memory, decides what needs your permission, and talks to a local model through [Ollama](https://ollama.com/). It is the only part that touches your files, email and accounts. The desktop app can start it for you, so once it is set up there is no terminal window to keep open.
-- **The desktop app** is the face on the PC: a small always-ready bar (press `Alt+Space`) for quick questions, and a larger window (the HUD) with five built-in HUD layouts, a Reminders tab, History, the approval cards and a view of what Atlas remembers. It is a Windows app built with Tauri, Rust and WebView2.
-- **The Android app** is the companion on your phone, reached over **Tailscale** or **NordVPN Meshnet** (private device-to-device networks, never a public tunnel). It can chat, answer approval cards, show your memory lists, keep reminders and a calendar, and run Atlas Live (hands-free voice).
+### 1. Your private material never leaves your PC
 
-Everything that touches private material (email, files, credentials, stored memory) is answered by the **model on your PC**. A cloud model is used only for a turn you allow, inside a monthly spending cap you set, and it never sees the private material. A fresh install has no cloud lane at all.
+- **The thinking happens on your graphics cards.** The everyday model runs locally through Ollama. Focus presets switch models for the job (General, Coding, Pictures & Screens and more), and the largest ones spread one model across up to three cards.
+- **One gate guards every way out.** [`backend/jarvis_egress_gate.py`](backend/jarvis_egress_gate.py) is the single check every part of Atlas must pass before opening an internet connection. Any address other than the PC itself needs the cloud switch on, Lockdown off, and a monthly spending limit that is set and not yet reached. A missing or damaged switch file counts as off.
+- **Private turns are locked to the local model.** Once a conversation touches your email, files, credentials, money or long-term memory, it is marked private, and that mark is re-checked on every step toward a cloud model.
+- **Cloud help is optional and off on a fresh install.** You can add one cloud service you choose (with your own key and a monthly cap) for questions that are too hard for your PC. Secrets live in Windows Credential Manager and are referred to by name (`vault://...`), never written to logs, cards or plain files.
+- **No public tunnel, ever.** The phone reaches the PC only over `127.0.0.1`, your home network, Tailscale or NordVPN Meshnet. There is no code path that opens a public tunnel.
 
-![A frame from the Atlas launch video v6: an example answer that lists the web pages it read and flags a quote it could not find](videos/v6/jarvis-launch-v6.jpg)
+### 2. A card before anything acts, and a model never approves for you
 
-*Watch the launch video: [Atlas launch video v6](https://github.com/darknight11ish/Epic-Jarvis/releases/download/launch-videos/jarvis-launch-v6.mp4) (26 seconds). Every earlier version is kept in [videos/](videos/README.md).*
+- **Every action that is not completely safe raises one approval card** that says, in plain words, what will happen. Nothing runs until you answer. There is no "approve all" anywhere.
+- **Risky cards need Windows Hello** on the PC or your screen lock on the phone. Cards that delete or overwrite something say so in a warning heading and need two presses.
+- **Stopping is never held back.** Stop everything, Cancel, mute, Undo and Deny always work at once, even while the connection is catching up.
+- **Every change leaves a receipt with an Undo**, and Atlas keeps a copy of a file before it changes it, so you can see the difference and put a version back.
+- **You can read the rules.** *Settings → What asks first* lists every action and whether it asks. You can make any of them stricter instantly; loosening one costs a card plus Windows Hello.
 
-## What you need
+By contrast, Hermes defaults to a "smart" mode where a model decides which commands need you, and an unconfigured OpenClaw runs commands with full access and no asking. Atlas has no such mode by design.
 
-- **A Windows 11 PC.** The backend and the desktop app are Windows-only.
-- **A graphics card that can run a local model.** The everyday models in the install steps below are downloads of about 5 to 6.5 GB. The larger focus presets (for example **General**, which uses `gemma4:26b-a4b-it-qat`) are chosen in the app afterwards, and the biggest ones spread one model across up to three cards. **Not verified:** this repository does not state a minimum card, and the owner's own PC has three NVIDIA cards, so treat a single smaller card as untested until you try it.
-- **Three free programs, installed by one command below:** Git, Python 3.12 and Ollama. Add **Tailscale** or **NordVPN Meshnet** only if you want the phone.
-- **An Android phone (optional).** The companion app is installed by sideloading an APK, never from the Play Store.
-- **Free disk space for the models.** Plan on more if you add the large presets.
+### 3. Voice that answers only you
+
+- **Its own wake word.** "Hey Atlas" is a model trained for this project ([`backend/wakeword/hey_atlas.onnx`](backend/wakeword/)), shipped on both the PC and the phone. It is off until you turn it on with one card.
+- **It checks that the voice is yours.** You teach Atlas your voice once (twelve short sentences, approved by a card). By default only your enrolled voice may command it ([`jarvis_voiceprint.py`](backend/jarvis_voiceprint.py)), and the PC checks that a clip is your voice before it uses the words. Neither OpenClaw nor Hermes does this.
+- **Speech stays local.** Speech recognition (faster-whisper, Parakeet) and the spoken voice (Kokoro, plus voices you add) run on your PC.
+- **Atlas Live** is a hands-free back-and-forth conversation on the PC or phone. You can talk over it and it stops at once. Cards are still decided by tapping, never by voice.
+
+Honest limits: Live is turn by turn (a turn takes a couple of seconds), not a realtime stream yet. The voice check cannot tell a recording of your voice from you. The phone's "Hey Atlas" has not been driven with a real phone microphone yet.
+
+### 4. A full assistant on the phone, not just a remote
+
+- The Android app chats, answers cards, shows your memory, keeps reminders and a calendar, tracks habits and moods, and runs Atlas Live, with home-screen widgets, Quick Settings tiles and a floating face.
+- **Pairing takes one QR code**, four matching words on both screens, and Windows Hello on the PC. No Atlas account and no token to copy.
+- **It still answers when the PC is off.** You can load a small model on the phone itself (off until you turn it on, and Atlas never downloads one on its own). If the PC cannot be reached, a typed question is answered on the phone, clearly marked, with no memory, files or tools.
+- **Phone abilities are opt-in and fenced.** Texting a contact by voice (with a card before sending), ringing your phone to find it, reading notifications of apps you choose (never banking, never text messages) and controlling chosen phone apps without a cable are all built. Banking and password apps are always blocked from control. Most of these are off by default and not yet driven on a real phone.
+
+### 5. Memory you can read, question and erase
+
+- **Atlas learns from your own words, not from what it reads.** An email, web page or imported chat is "outside text" and is never saved as a fact about you. Health, money and other sensitive facts wait for your yes.
+- **Every fact is listed** with Forget and Erase-the-words buttons, grouped by topic, with people dossiers and a wiki built only from documents you give it.
+- **You can ask "what did I believe on this date?"** and see what a fact said on a past day.
+- **Incognito and Private chats** keep nothing and learn nothing. Chat history and backups are encrypted.
+
+OpenClaw and Hermes let the model write its own memory files. Atlas shows you every fact and never keeps one you cannot see.
+
+### 6. Outside text cannot push it around
+
+Once Atlas has read an email, page or file in a turn, it says so on the answer and on the next card, and the next risky step (writing a note, a web search, a smart-home switch) has to ask first. If outside text tries to rush you into approving something, a warning banner appears that no control can clear, and an audit chain records what Atlas decided.
+
+### 7. It is honest about itself
+
+- **Atlas answers questions about itself from its own feature list** ([`features/features.json`](features/features.json), shown as *Settings → Abilities & commands*), not from a model's guess. Both apps read the same list, and a CI check fails if a screen or menu is missing from it or a listed one is gone.
+- **Field tests never count a blocked test as a pass.** [`docs/FIELD-TEST-MATRIX-2026-10-11.md`](docs/FIELD-TEST-MATRIX-2026-10-11.md) records what was driven on real hardware.
+- **Even this page is checked.** A CI job (`tools/check_readme_truth.py`) fails if the README points at a module or document that does not exist.
+
+### Also rare elsewhere
+
+- **Atlas can talk to other AIs for you:** it holds a conversation with Gemini, ChatGPT, Claude, Copilot or Perplexity on their own sites and brings back the answer, after one card that lists every chatbot it will ask. Nothing private goes into those chats.
+- **Bring in old chats** from ChatGPT, Claude, Gemini or DeepSeek exports. Every fact found waits for its own yes.
+- **Talk-to-type** (hold a key and speak into any program) and **Look at this** (Atlas reads the window in front of you once, with passwords, keys and card numbers blacked out first).
+
+### At a glance
+
+Checked against each project's own code and docs in December 2026. Details are in [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md).
+
+| | Atlas | OpenClaw | Hermes Agent | Big company assistants |
+|---|---|---|---|---|
+| Where the model runs | Your PC's graphics cards | Cloud by default, local possible | Cloud by default, local possible | The company's cloud |
+| How you reach it | Its own PC and phone apps, private network only | Chat apps (Telegram, WhatsApp and many more) | Chat apps, desktop and phone apps | The company's apps |
+| Who approves actions | You, on a card, every time | Permission modes, including a model review | "Smart" mode (a model decides) by default | You, for sends and purchases |
+| What it remembers | Only facts from your words, all listed | Files the model writes | Files the model writes | The company's memory |
+| Checks the voice is yours | Yes, on your PC | No | No | Not compared |
+
+Where the others lead: realtime voice, iPhone apps, a large plug-in ecosystem, helper agents that run in parallel, and many users. Atlas is one owner's project.
+
+## What it can do
+
+A short list. [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) has every feature in detail.
+
+- **Chat and quick questions** from a bar on the PC (`Alt+Space`), a larger window (the HUD, with five built-in HUD layouts) and the phone, with thinking levels (Off, Quick, Deep, Auto).
+- **Reminders, alarms, timers, to-dos and its own calendar**, reminders that ask a question, timed routines, and a morning briefing built without the model.
+- **Files and notes:** search and read documents, work with Obsidian, Logseq and Joplin, import a Notion export. Writing always asks first and keeps a copy.
+- **Email, Google Calendar and Home Assistant** once you connect them, with a card before anything is sent or switched.
+- **Research:** web search through a private search engine on your PC, deep research with sources, and page and news watches.
+- **Jobs that survive a restart**, and a check-in pass every 30 minutes that files what it finds quietly.
+- **Money, study and health helpers:** spending from bank files, flashcards, habits and a mood log (no scores, nothing learned from them).
+- **PC help:** what each graphics card is doing, and why the PC feels slow.
+- **Control of PC programs, a browser tab and shell commands**, each built, off by default and one card per action.
+- **Skills** in the same SKILL.md format OpenClaw and Hermes use, installed only from a folder on your PC after a scan and one card. A skill cannot run code.
+
+## Built vs. proven
+
+This project's own rule is that **nothing is claimed that is not true**, so here is where it stands.
+
+- **Built:** 187 features in [`features/features.json`](features/features.json) and the Android app.
+- **Proven by hand:** far fewer. As of 2026-12-19, 29 features had been driven on the owner's real PC or phone; most others are proved by automated tests only. Most Live, phone-control and PC-control rows have not been run on real devices yet.
+- **Voice delay and echo cancellation are not measured** on real hardware, and the wake word's false-alarm rate is unmeasured.
+- **The memory database is not encrypted at rest** (it relies on your Windows account and BitLocker). Chat history and backups are encrypted.
+- **The approval check narrows a gap without closing it.** A program written specifically to attack Atlas, running as you, could still get around it.
+- **Deliberately absent:** approve-all, reading text messages, chat-app channels, a public skill market, a public tunnel, and an iPhone app.
+- **Setup is not push-button yet.** The one-line installer needs a published `atlas-v*` release, and none exists yet (see below).
+
+The full dated list is in [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) under **Honest limits**.
 
 ## Quick start
 
-**The short version: one line to install Atlas on the PC, one tap to pair the phone.** Everything below runs on your own PC and changes only your own user account. The full walking guide, for when something does not go as written, is [docs/INSTALL.md](docs/INSTALL.md).
+You need a **Windows 11 PC** with a graphics card that can run a local model (the everyday models download about 5 to 6.5 GB; the owner's PC has three NVIDIA cards, so a single smaller card is untested), and optionally an **Android phone**. [docs/INSTALL.md](docs/INSTALL.md) is the full guide, with a "Known rough edges" list.
 
-### 1. Install Atlas on the PC (one step)
+### 1. Install on the PC
 
-You need a Windows 11 PC and an internet connection. Nothing else has to be installed first: no Git, no clone, no administrator window. Open PowerShell (Start menu, type `PowerShell`, Enter).
-
-First, read the plan. This line changes nothing: it looks at your PC (graphics card, memory, free disk), says which model it would pick and how much it would download.
+Open PowerShell. This line only **looks** at your PC and prints the plan (which model, how much it will download). It changes nothing:
 
 ```powershell
 & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/darknight11ish/Epic-Jarvis/main/scripts/install-atlas.ps1'))) -Print
 ```
 
-If you are happy with the plan, run the same line without `-Print`. It asks once, then installs Python and Ollama if they are missing, downloads Atlas and the local model, and hands over to `scripts\setup-jarvis.ps1`, which sets Atlas up and starts it. It is safe to run again if it stops: what is done is recognised and skipped. **Honest notes:** it installs only a checked, published `atlas-v*` release, and none has been published yet, so until one is it stops and says so (`-AllowUnpinned` installs the newest `main` with no check; [docs/INSTALL.md](docs/INSTALL.md) explains). It has also been tested up to its plan screen but not run end to end on a clean PC, so if a step fails, it says which one, and the manual route in [docs/INSTALL.md](docs/INSTALL.md) is the fallback.
+Run the same line without `-Print` to install. It installs Python and Ollama if missing, downloads Atlas and the model, and hands over to `scripts\setup-jarvis.ps1`, which sets Atlas up and starts it. It is safe to run again.
 
-*Prefer to see each part?* The manual route is: install Git, Python 3.12 and Ollama with `winget`, `git clone https://github.com/darknight11ish/Epic-Jarvis.git`, run `powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1`, then `ollama pull` the model. [docs/INSTALL.md](docs/INSTALL.md) gives each line, the environment settings for Ollama, and the desktop app's own installer (the signed `.msi` or `-setup.exe` on the [desktop-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/desktop-latest); Windows may say it "protected your PC": click **More info**, then **Run anyway**).
+**Honest note:** the installer only installs a checked, published `atlas-v*` release, and none has been published yet, so for now it stops and says so. Add `-AllowUnpinned` to install the newest `main` without that check, or use the manual route: install Git, Python 3.12 and Ollama with `winget`, then
 
-### 2. Check it is up, and say hello
+```powershell
+git clone https://github.com/darknight11ish/Epic-Jarvis.git
+cd Epic-Jarvis
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1
+```
 
-- Open [http://127.0.0.1:4719/](http://127.0.0.1:4719/) in a browser: you should see Atlas's own page.
-- Press `Alt+Space` (or tray icon, then **Show or hide the Atlas bar**, if another program took that key), type `hello`, and press Enter. An answer means the whole chain works.
-- For a full health check, [docs/INSTALL.md](docs/INSTALL.md) has the one-line preflight.
+and `ollama pull` the model it names. The desktop app's own installer (`.msi` or `-setup.exe`) is on the [desktop-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/desktop-latest); if Windows says it "protected your PC", click **More info**, then **Run anyway**.
 
-### 3. Pair your phone (optional, by QR code)
+### 2. Say hello
 
-Atlas never uses a public tunnel, so the phone and the PC meet on a private network. Do these in order:
+Open [http://127.0.0.1:4719/](http://127.0.0.1:4719/) to see Atlas's own page, then press `Alt+Space`, type `hello` and press Enter. An answer means the whole chain works. Try *"what can you do?"* next, or ask for a reminder to meet your first approval card.
 
-1. **Private network first.** Install **Tailscale** (or **NordVPN Meshnet**) on the PC and the phone and sign in to the same account on both. Without it the phone only says "Your PC isn't answering".
-2. **One-time PC setup.** In the desktop app, **Settings → Connection → Let my phone reach this** (type the PC's `100.` address) and save, then run the one firewall line in [docs/INSTALL.md](docs/INSTALL.md) section 3.2 and restart Atlas.
-3. **Install the phone app.** Open the [client-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest) in the phone's browser and tap the `.apk` (Android asks once to allow installs from that browser). It is sideloaded, never on Google Play.
-4. **Show the code.** On the PC: **Settings → Devices → Pair a phone**. A QR code and an 8-character code appear.
-5. **Scan it.** In the phone app tap **Scan the code on your PC** (or **Type the code instead** if the camera is not an option), check the PC name it shows, and tap **Connect**.
-6. **Approve on the PC.** A card shows four words. If the phone shows the same four, approve it; the card asks for Windows Hello (a PIN is enough), so Windows Hello must be set up on the PC.
+### 3. Pair your phone (optional)
 
-No token to copy or type. If the phone already holds an old key (a reinstalled PC, a changed address), open **Settings → Devices → Pair with your PC** in the phone app and start from there. The older address-plus-token form is still on the pairing screen under the QR options, and is described in [docs/INSTALL.md](docs/INSTALL.md) section 3.3.
+1. Install **Tailscale** (or **NordVPN Meshnet**) on the PC and the phone, signed in to the same account.
+2. On the PC: **Settings → Connection → Let my phone reach this**, enter the PC's `100.` address, save, then run the firewall line in [docs/INSTALL.md](docs/INSTALL.md) section 3.2 and restart Atlas.
+3. On the phone: open the [client-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest) and tap the `.apk` (it is sideloaded, never on Google Play).
+4. On the PC: **Settings → Devices → Pair a phone**. On the phone: **Scan the code on your PC**, check the PC name, tap **Connect**.
+5. Approve the card on the PC if both screens show the same four words. Windows Hello (a PIN is enough) must be set up.
 
-## Your first ten minutes
+## The five rules
 
-Once `hello` gets an answer (step 2), these are good first things to try. All of them are in the shipped app; nothing here needs a cloud account.
+Every change is checked against these. The owner's exact wording, and the few named, bounded exceptions, are in [CLAUDE.md](CLAUDE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
-- **Ask Atlas about itself.** Try *"what can you do?"* or *"how do I set a reminder?"*. Atlas answers from its own generated feature list and tutorials, not from the model's guess, and the same list is in **Settings → Abilities & commands** on both apps.
-- **Meet your first approval card.** Ask for something that changes things, such as setting a reminder or reading a file. A card appears on the desktop (and on the phone once paired) saying exactly what will happen. Nothing runs until you press Approve, and Deny always works.
-- **See what asks first.** Open **Settings → What asks first** to read, in plain words, which actions always raise a card. You can make it stricter there.
-- **Look at what it remembers.** Atlas learns facts only from your own words, lists every one in both apps, and gives each a **Forget** button.
-- **Pick how it talks.** **Settings → How Atlas talks** has built-in personalities, and **Settings → Focus presets** switches the local model for the job (the first switch to a large preset downloads that model).
-- **Pair the phone** (step 3 above) when you want Atlas away from the desk. Pairing needs Windows Hello (a PIN is enough) set up on the PC.
+1. **Private stays local.** Anything touching email, files, credentials or stored memory stays on the local model.
+2. **No public tunnel.** No ngrok, Cloudflare Tunnel, Tailscale Funnel or "share my Atlas".
+3. **Keys are handled like the pairing token:** never logged, sent only to the one service they belong to, never stored in plain text.
+4. **Nothing is auto-approved**, and acting is blocked when the event stream is stale.
+5. **Non-commercial.** Sideloaded, never on Google Play, and never to be sold.
 
-If something does not go as written, [docs/INSTALL.md](docs/INSTALL.md) is the walking version and its **Known rough edges** list is the place to look first.
-
-## The five rules that are not negotiable
-
-These are not features. They are the promises the whole program is built around, and every change is checked against them. They are in the owner's own words, because the exact wording is part of the decision.
-
-1. Anything touching email, files, credentials or stored memory stays on the local model. The app sends none of it anywhere.
-2. The app never opens a public tunnel. No ngrok, no Cloudflare Tunnel, no Tailscale Funnel, no "share my Atlas".
-3. API keys are allowed in the app - the owner reversed the old blanket ban on 2026-09-17, to unblock things like a GitHub API integration. Any key still gets the same care the pairing token already gets: never logged, sent only to the one service it authenticates against, and kept out of anything the app writes to disk in plain text.
-4. The app never auto-approves anything, and blocks acting when the event stream is stale.
-5. Non-commercial build. Sideloaded via adb, never listed on Play. The owner said on 2026-09-28 that Atlas will **never be commercialized**. So a non-commercial licence (CC BY-NC, CC BY-NC-SA) is no reason to avoid or replace a part - don't raise "it blocks selling Atlas" as a concern. Everything else those licences ask still applies: credit in `THIRD-PARTY-NOTICES.txt`, share-alike, no redistribution against their terms.
-
-> **Five approved exceptions exist, and each is named and bounded.** Rule 1 is bent for exactly two things in what ships today.
->
-> - A project's **"Shareable"** switch - off by default, approved by you each time it is used, and it never carries health or money numbers, memory, email or credentials - may send a short piece of that project's files, shown word for word on its card first, to a web search or a chatbot.
-> - The **locked backup file** may be saved into a folder your cloud service syncs. It is a locked copy of what Atlas knows - which is exactly why its recovery code matters so much.
->
-> Rule 4 is bent for exactly two things. One approval covers a whole chatbot conversation, and Atlas may then keep asking questions on its own, inside the limits you set (see **What asks first** below). One approval can also cover **web searches for the rest of a chat**: search only, granted by the card, ended by saying stop, by the chat ending, by an 8-hour cap or by a restart, kept in memory only, and Lockdown outranks it (the 2026-11-01 decision).
->
-> And the fifth, decided by the owner on 2026-10-27: **"escalate to the cloud when the work is too complex"** is a standing yes to sending a hard question to your one chosen cloud service without a card for each question. It is off by default, it turns on only through one approval card, turning it off is instant, and every privacy gate plus the monthly money limit still run first (`docs/DECISIONS.md`, the 2026-10-27 entry). With it off - the default - nothing leaves the PC without your yes for that turn. Beyond these five, nothing else in these five rules is loosened anywhere.
-
-### How the five rules are enforced
-
-The rules above are the promises; this is the machinery behind them, so a reader can check them rather than take them on trust. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full design.
-
-- **Private by architecture, not just policy.** Anything touching your emails, local files, credentials, finances or long-term memory raises a latch that keeps that conversation on the local model - and the latch is re-checked on every hop toward a cloud model, so a sensitive turn cannot leave the PC.
-- **One gate asks before any word leaves the PC.** `backend/jarvis_egress_gate.py` is the single question every part of Atlas asks before it opens a connection to the internet. An address on this PC itself is always allowed. Any other address needs three things at once: the standing cloud switch is on, Lockdown is off, and the monthly spending limit for that service is set and not yet reached. A feature that must never leave the PC can say so, and then the gate refuses whatever the switches say. A missing or damaged switch file counts as off. The chatbot API and the cloud quiz already ask it.
-- **No public tunnel, by design.** The phone can only reach the PC over `127.0.0.1`, Tailscale or NordVPN Meshnet. There is no code path that opens an ingress tunnel, and the firewall rule in the install guide only allows the private `100.64` range.
-- **Secrets by name, never by value.** Passwords and tokens live in Windows Credential Manager and are referred to as `vault://...`. A value is resolved only at the one outbound request that authenticates with it, and is scrubbed from logs, cards, results and errors everywhere else.
-- **A person answers before anything consequential runs.** Actions follow **Plan → Describe → Gate → Run**: the plan is shown, a card says what will happen, nothing runs until you answer, and reversible changes keep a before/after snapshot so Undo can put them back. Deny always works, even while the connection is catching up - only Approve waits.
-
-## What asks first
-
-**Atlas never acts without a card for anything that leaves the PC or touches private things** - except the two standing yeses you can give it, both off until you grant them: the cloud escalation of 2026-10-27 (above) and the per-chat web-search grant (above). Otherwise it asks, you decide - on the PC or on the phone. Rule 4 above is the short version. Two qualifications, said plainly: **a card can cover a whole job, not just a single message.** When you approve a chatbot conversation, Atlas may then follow up with that AI *on its own*, inside the limits you set; and once you grant web search for a chat, later searches there go without a card until you stop it. Those are the two places rule 4 is deliberately loosened.
-
-- Every action that is not completely safe raises **one approval card**. Nothing runs until you answer, and there is no "approve all" control anywhere. A card whose request has stopped waiting is marked expired - never approved - and the four cards with no deadline wait for you instead.
-- **Risky cards** need Windows Hello on the PC, or your screen lock on the phone. With no lock set up, a risky card is refused until you set one up. A **small** read-only card - a web search, the news, a public query, or reading your own calendar, mail, notes or home - is approved by the card alone, with no fingerprint on top. That is the default on both apps; on the PC, saying "check the small approvals too" puts the check back on the small cards, and the phone's Security screen carries the same three choices as its own setting. This narrows a real gap without closing it - see **Honest limits** below.
-- **Cards that replace or delete what is already there say so and take two presses.** They draw a plain warning heading stating whether the action deletes data, overwrites an existing note (where Joplin and Logseq keep no old copy), or replaces live code or state; the first press arms the button and says what the second will do, and only the second press sends. This covers deleting a file or a note, editing a note, forgetting a range of memory, clearing saved voice training, restoring a backup, registering an approval key and changing Atlas's own code. A single press only arms, so a cancelled card decides nothing.
-- **Stopping is never held back.** Stop everything, Cancel on a job, muting and Undo all happen at once, with no card. The same is true of refusing an approval card: Deny works even while the connection is catching up - only Approve waits.
-- **Outside text raises the bar.** In a turn that has read an email, a page, a file or other outside text, note writes, web searches and smart-home switches ask first.
-- The named ways out of the PC - sending email, the chatbot driver, Open-Meteo weather, a web search that could repeat something private - each get their own card, and each card says what will leave the PC. The one exception is a search inside a chat where you granted web search above: that grant covers `search_the_web` and nothing else.
-
-The full list, in plain words, is **Settings → What asks first** in both apps. It also has "make stricter" switches, and a short safe list the PC may loosen - each change costing one card plus Windows Hello. Nothing outside that list can be loosened from an app.
-
-## What Atlas can do
-
-A short version. [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) has the long, dated description of each feature.
-
-- **Chat and quick questions** with `Alt+Space`, on the PC and the phone, with the model running locally.
-- **Approvals from anywhere:** the bar, the big window and the phone all show the same card.
-- **Memory that learns from your own words**, with a list you can read and a Forget button, plus encrypted chat history and encrypted backups.
-- **Reminders and a calendar of its own**, including reminders that ask a question and routines of timed steps.
-- **Your files and notes:** search and read documents, work with Obsidian, Logseq and Joplin notes, import a Notion export. Anything that writes asks first and keeps a copy of what it replaces.
-- **Voice:** hands-free **Atlas Live** on the phone, and on the PC a check that a clip is your voice before the words are used. Speech recognition and speech output run locally.
-- **Money and study helpers:** read bank files for spending, and study with flashcards graded without a model.
-- **PC help:** what each graphics card is doing, and why the PC feels slow.
-- **Habits and a mood log:** tick a habit or log a mood from a card in both apps, or just say it in chat ("I did stretching", "log my mood as 4"). No scores, and nothing is learned from them.
-- **Focus presets:** switch the local model for the job from the Presets menu, with optional cloud lanes that are off by default and capped by a monthly spending limit.
-
-The app also answers questions about itself from a generated list of its features (the in-app **Abilities & commands** directory), so the apps cannot drift apart from what they say they can do.
-
-## Honest limits
-
-This project says what is not done. One of its own architecture rules is that **nothing is claimed that is not true**. The headlines:
-
-- **A lot is proved by automated tests, not by hands on a real PC or phone.** A row counts as working only after the feature is driven on real hardware; the record is [docs/FIELD-TEST-MATRIX-2026-10-11.md](docs/FIELD-TEST-MATRIX-2026-10-11.md), and **BLOCKED and NOT-TESTABLE are never counted as passes**.
-- **Voice latency and echo cancellation are not measured on real hardware**, and no phone microphone has been driven for the "Hey Atlas" phone model. Its false-accept rate is unmeasured.
-- **The memory database is not encrypted at rest** (it is plain SQLite behind your Windows account and BitLocker); chat history and backups are encrypted.
-- **The approval gap is narrowed, not closed.** A program written specifically to attack Atlas can still get around it, and a token in Windows Credential Manager can be read by any program running as you.
-- **A few features are reachable only by chat** (for example the connected-accounts view and the storage cleanup have no screen of their own on either app yet).
-- **Some things are deliberately absent:** no always-on screen watching, no approve-all, no deleting notes, no flight booking, no speech-to-text on the phone, no add-on marketplace.
-- **Setup is not push-button.** It is a self-hosted install with a few PowerShell steps, which is why [docs/INSTALL.md](docs/INSTALL.md) has a "Known rough edges" list.
-
-The full dated list, with the measurements, is in [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) under **Honest limits (the full dated list)**. A comparison with other personal assistants is in the same page.
-
-## Repository structure
+## Repository layout
 
 ```text
 Epic-Jarvis/
-├── jarvis-desktop/   # the Windows 11 desktop app (Tauri 2, Rust + WebView2): the bar and the big HUD
-├── jarvis-client/    # the Android app (Kotlin + Jetpack Compose)
-├── jarvis-backend/   # the complete Python backend, ready to run (the setup script copies this to your PC)
-├── backend/          # the backend's shipped modules, its patches against the PC copy, and the test suites that prove them
-├── plugins/          # drop-in plug-ins (a loader and the ready ones)
-├── tokens/           # W3C design tokens, compiled to desktop CSS and Android Compose
-├── contract/         # the words and fixtures both apps read, so they cannot disagree
-├── docker/searxng/   # local, private web search in a container
-├── scripts/          # PowerShell: setup, update, backup and the patch stack
-├── tools/            # checkers and generators, the ones CI runs
-├── videos/           # each launch video's poster, plan, brief and share copy (the videos themselves are on the release)
-└── docs/             # design docs, the API reference and the decision log
+├── jarvis-desktop/   # Windows desktop app (Tauri 2, Rust + WebView2): the bar and the HUD
+├── jarvis-client/    # Android app (Kotlin + Jetpack Compose)
+├── jarvis-backend/   # the complete Python backend the setup script installs
+├── backend/          # the backend's shipped modules, patches and test suites
+├── features/         # features.json, the checked list of every feature both apps read
+├── plugins/          # drop-in plug-ins
+├── contract/         # words and fixtures both apps share, so they cannot disagree
+├── tokens/           # design tokens for desktop CSS and Android
+├── docker/searxng/   # private local web search
+├── scripts/          # PowerShell: install, setup, update, backup
+├── tools/            # checkers and generators that CI runs
+├── videos/           # launch video posters, plans and share copy
+└── docs/             # design docs, API reference and decision log
 ```
 
-The counts in this tree move every day, so this page does not repeat them. [docs/README.md](docs/README.md) is the map of `docs/` and is kept current by its own checker.
+## Docs, contributing and license
 
-## Where to read next
+**Read next:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the design and its invariants), [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) (every feature and the full honest-limits list), [docs/INSTALL.md](docs/INSTALL.md), [docs/JARVIS-API.md](docs/JARVIS-API.md), [docs/DECISIONS.md](docs/DECISIONS.md), [CHANGELOG.md](CHANGELOG.md), and [docs/README.md](docs/README.md) for the map of every document.
 
-- [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) - the long feature description, the full dated honest-limits list and the comparison with other assistants.
-- [CHANGELOG.md](CHANGELOG.md) - what changed, newest first.
-- [docs/ABOUT-JARVIS.md](docs/ABOUT-JARVIS.md) - what Atlas is, in the project's own words.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - **read first for the design**: the invariants, the one permission model every feature uses, memory, events, and what does not exist yet (section 8 lists what is desktop-only on purpose).
-- [docs/JARVIS-API.md](docs/JARVIS-API.md) - the API reference, route by route, including the words the apps show.
-- [docs/DECISIONS.md](docs/DECISIONS.md) - the dated record of the owner's decisions, and why each one exists.
-- [docs/INSTALL.md](docs/INSTALL.md) - the long install guide, start to finish, with "Known rough edges".
-- [docs/GOOGLE-CALENDAR-SETUP.md](docs/GOOGLE-CALENDAR-SETUP.md) - the one-time Google Cloud setup for the two-way calendar, click by click, and which of the two calendar ways to pick.
-- [docs/MODEL-TOPOLOGY.md](docs/MODEL-TOPOLOGY.md), [docs/MEASURED-2026-10-30-CONTEXT.md](docs/MEASURED-2026-10-30-CONTEXT.md), [docs/MEASURED-2026-11-02-POOLED-LANE.md](docs/MEASURED-2026-11-02-POOLED-LANE.md), [docs/MEASURED-2026-11-07-THREE-GPU.md](docs/MEASURED-2026-11-07-THREE-GPU.md) and [docs/MEASURED-2026-10-05-owner-pc.md](docs/MEASURED-2026-10-05-owner-pc.md) - what runs on the cards; the measured 196,608-token everyday lane on 11436 and the 16,384-token default server on 11434; the 2026-10-30 ladder (and why 32K and 64K are not recommended there); the measured Coding pooled lane, its 49,152-token three-card window and its earlier two-card spill cap; and the numbers measured on this PC.
-- [docs/MEDICAL-STORE.md](docs/MEDICAL-STORE.md) - the separated medical record: what protects it, what it deliberately leaves out, and the offline FHIR checker.
-- [docs/FIELD-TEST-MATRIX-2026-10-11.md](docs/FIELD-TEST-MATRIX-2026-10-11.md) - what has been driven on real hardware and what has not; **BLOCKED and NOT-TESTABLE are never counted as passes**.
-- [docs/README.md](docs/README.md) - every document, and which ones are current.
+**Contributing.** This is one owner's project, so start with [CLAUDE.md](CLAUDE.md). In short: a file under `backend/` has a twin under `jarvis-backend/` and the two must match; a pull request adds one fragment under `changelog.d/` (and `decisions.d/` for a decision) instead of editing `CHANGELOG.md`; run `python -B backend/run_suites.py` before pushing; and seven required checks gate a merge (`rust`, `frontend`, `backend`, `backend-windows`, `credential-manager`, `powershell-5`, `phone-unit-tests`).
 
-## Contributing
-
-This is one owner's project, so start by reading [CLAUDE.md](CLAUDE.md): it holds the rules every change is checked against (the five rules above, a short list of owner decisions, and how the three apps stay in step).
-
-- **Backend changes are two-file changes.** A file under `backend/` has a twin under `jarvis-backend/`, and the two must stay equal. `docs/ARCHITECTURE.md` and CLAUDE.md say which files this covers.
-- **A pull request adds one changelog fragment** under `changelog.d/` and, for a decision, one under `decisions.d/`. It does not edit `CHANGELOG.md` or `docs/DECISIONS.md` directly (`changelog.d/README.md` and `decisions.d/README.md` explain why).
-- **Run the backend checks before you push.** From the repository folder, this runs every backend test suite that can run on your machine (it stages a throwaway copy of the backend and never touches your real data; four suites that open a real browser window are skipped unless `JARVIS_ALLOW_VISIBLE_BROWSER_TESTS=1` is set):
-
-  ```powershell
-  python -B backend/run_suites.py
-  ```
-
-- **Seven required checks gate a merge** on GitHub: `rust`, `frontend`, `backend`, `backend-windows`, `credential-manager`, `powershell-5` and `phone-unit-tests`. The other jobs are informational.
-
-## License and credits
-
-Released under the **MIT License** - see [LICENSE](LICENSE), and [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) for every third-party part and its own terms, including wake-word models that are non-commercial use only. The build is non-commercial and sideloaded only (rule 5 above); the MIT licence covers the code in this repository, not the parts it borrows.
+**License.** [MIT](LICENSE) for the code in this repository. Third-party parts keep their own terms, listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), including wake-word models that are for non-commercial use only.

@@ -68,6 +68,12 @@ falls back to the local store and every write says so on screen:
   `green-listening` (approval `amber-4`, listening `verdant-4`) - are only
   these two bindings, so no new key exists and both apps work the look out
   from the bindings (`ApprovalLook.kt`, `APPROVAL_LOOKS` in `faces.html`).
+
+Colours are palette **ids**, never paint. Since 2026-12-14 each device can
+paint those ids from the classic palette or from the "Even" palette (the
+same 50 ids redone in OKLCH, `tools/gen_oklch_palette.py`, the default). That
+choice is per device and is NOT part of this document: `ember-4` names the
+same slot under either palette, so nothing a client writes here changes.
 * `updated` — unix seconds at the write. The tie-break between two clients.
 
 ## The routes

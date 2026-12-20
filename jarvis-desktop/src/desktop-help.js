@@ -57,8 +57,8 @@ export const FAQ_HEADING = "Questions and answers";
 export const DESKTOP_FAQ = Object.freeze([
   {
     id: "leaves-this-computer",
-    q: "Does anything I say to Jarvis leave this computer?",
-    a: "Only along a few named routes. Jarvis answers using a language model that " +
+    q: "Does anything I say to Atlas leave this computer?",
+    a: "Only along a few named routes. Atlas answers using a language model that " +
       "runs on this machine. It reaches the internet for a web search, and for your " +
       "own calendar, email and Home Assistant once you have set them up on this PC. " +
       "A search that comes straight from your own question goes without asking; " +
@@ -71,13 +71,13 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "approve-or-deny",
-    q: "Where do I approve or deny what Jarvis wants to do?",
+    q: "Where do I approve or deny what Atlas wants to do?",
     a: "On a card. When Jarvis wants to do something that is not completely safe, it " +
       "stops, and a card waits for you in the Atlas bar, on the widget, or on your " +
       "phone's Home screen (Alt+Space opens the Atlas bar). For anything important " +
       "Windows also shows a notification. Press Approve or Deny on the card; the " +
       "notification can only Deny. Nothing runs until you decide, one thing at a " +
-      "time. An email Jarvis wants to send is approved in the Atlas bar, where you " +
+      "time. An email Atlas wants to send is approved in the Atlas bar, where you " +
       "can read all of it first.",
     where: "The Atlas bar, the widget, or your phone",
   },
@@ -126,7 +126,7 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "phone-talks",
-    q: "Can my phone talk to Jarvis?",
+    q: "Can my phone talk to Atlas?",
     a: "Yes, over Tailscale or NordVPN Meshnet - a private network between only the " +
       "devices you own, never the open internet. Turn it on in Connection, under " +
       "\"Let my phone reach this\", by typing this computer's own address on that " +
@@ -134,31 +134,31 @@ export const DESKTOP_FAQ = Object.freeze([
       "name, not the number: the Tailscale name ending in .ts.net, or the Meshnet " +
       "name ending in .nord (like my-pc.nord), followed by :4719. The phone also " +
       "needs the token: press Show the token for my phone in Connection. Leave the " +
-      "box blank and nothing changes: Jarvis stays reachable from this computer " +
+      "box blank and nothing changes: Atlas stays reachable from this computer " +
       "alone.",
     where: "Settings → Connection",
   },
   {
     id: "talking-to-jarvis",
-    q: "How does talking to Jarvis work?",
+    q: "How does talking to Atlas work?",
     a: "Hold the microphone button in the Atlas bar and speak, then let go to send. " +
       "With the button selected, holding Space or Enter works too. The microphone " +
       "button in the big HUD window opens the Atlas bar with its microphone ready, " +
       "so both lead to the same place. The recording is made on this computer and " +
-      "goes only to Jarvis on this computer - never to Microsoft, Google or anyone " +
+      "goes only to Atlas on this computer - never to Microsoft, Google or anyone " +
       "else. Listening for \"hey Atlas\", the button next to the microphone, is off " +
       "until you turn it on; the first time, it shows you an approval card instead " +
-      "of listening. While it is on, what the microphone hears goes only to Jarvis " +
+      "of listening. While it is on, what the microphone hears goes only to Atlas " +
       "on this computer, which ignores anything that does not start with \"hey " +
       "Jarvis\". Windows dictation is not used, because it sends your voice to a " +
-      "company's servers to turn it into text. To have Jarvis type what you say into " +
+      "company's servers to turn it into text. To have Atlas type what you say into " +
       "another program instead, turn on Talk-to-type in Voice, then hold Alt+Shift+T " +
       "and speak.",
     where: "The Atlas bar, and Settings → Voice",
   },
   {
     id: "suddenly-slow",
-    q: "Jarvis suddenly got slow. What happened?",
+    q: "Atlas suddenly got slow. What happened?",
     a: "Open the Brain window, then Model, then Models. If the language model has " +
       "fallen off the graphics card onto the processor instead, there is a yellow " +
       "line at the top of that list saying so, with the percentage. That is almost " +
@@ -169,12 +169,12 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "quiet-and-standby",
     q: "What is the difference between Quiet and Standby?",
-    a: "Both are ways for Jarvis to use less power while you are not using it. Quiet " +
-      "stops the things Jarvis does on its own in the background, but keeps the " +
+    a: "Both are ways for Atlas to use less power while you are not using it. Quiet " +
+      "stops the things Atlas does on its own in the background, but keeps the " +
       "model loaded, so it still answers you instantly. Standby also unloads the " +
       "model from the graphics card - the real drop in power use - at the cost of a " +
       "slower first answer (five to fifteen seconds) after you wake it back up. To " +
-      "switch, right-click the Jarvis icon in the taskbar corner and choose Change " +
+      "switch, right-click the Atlas icon in the taskbar corner and choose Change " +
       "power mode, or use the buttons on the phone's Brain screen. This needs the " +
       "backend's power-mode patch; without it, you are told so. Waking from Standby " +
       "loads the model again straight away, so the first answer after waking is " +
@@ -186,14 +186,14 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "updates-itself",
-    q: "Will Jarvis update itself without asking?",
+    q: "Will Atlas update itself without asking?",
     // The old card swapped a live line in here ("Update checks are not set up
     // yet for this copy") from settings.js paintUpdate(). It is STATIC now, on
     // purpose: this answer lives in the Brain, which is a different window and
     // cannot see Settings' update state, and a sentence here that claimed to
     // know would be the kind of stale help this move exists to remove. The live
     // truth is where it always was - the Updates card, one jump away.
-    a: "No. Jarvis only tells you a newer version exists. It never installs one on " +
+    a: "No. Atlas only tells you a newer version exists. It never installs one on " +
       "its own. Installing is always the Install button, pressed by you. Whether " +
       "this copy can check for updates at all is said on the Updates card - a copy " +
       "built without a signing key says so there.",
@@ -201,9 +201,9 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "window-still-running",
-    q: "I closed the window, but Jarvis is still running. Is that a bug?",
+    q: "I closed the window, but Atlas is still running. Is that a bug?",
     a: "No - that is how this program is built. Closing any window, including the " +
-      "main assistant window's own close button, just hides it; Jarvis keeps " +
+      "main assistant window's own close button, just hides it; Atlas keeps " +
       "running so it can still answer you instantly. To actually quit, use \"Quit\" " +
       "on the tray icon, near your clock.",
     where: "The tray icon, near your clock",
@@ -213,12 +213,12 @@ export const DESKTOP_FAQ = Object.freeze([
     q: "Is my pairing token safe?",
     a: "It is kept in Windows Credential Manager, the part of Windows that holds " +
       "saved passwords - not in a plain-text file. This app sends it only to the " +
-      "Jarvis address set here, and never writes it to its logs. Show the token for " +
+      "Atlas address set here, and never writes it to its logs. Show the token for " +
       "my phone shows it for a minute so you can type it into the phone; there is no " +
       "Copy button, because anything copied stays in Windows' clipboard history. " +
       "Anyone signed in to this computer as you can read it, the same as your other " +
       "saved passwords, so keep your Windows account password-protected. One " +
-      "exception: if the Token line in Connection says Jarvis's own token is still " +
+      "exception: if the Token line in Connection says Atlas's own token is still " +
       "in its old plain-text file, run apply-patches.ps1 to update the backend, " +
       "which moves it into Credential Manager.",
     where: "Settings → Connection",
@@ -226,7 +226,7 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "how-to-update",
     q: "How do I update Jarvis?",
-    a: "Most of it in one command. In PowerShell, in your copy of the Jarvis " +
+    a: "Most of it in one command. In PowerShell, in your copy of the Atlas " +
       "files, run scripts/update-jarvis.ps1: it stops Jarvis, gets the newest " +
       "files, patches the backend, updates this app, starts Jarvis again and runs " +
       "the live check. It prints the whole plan first with -Print and keeps a log " +
@@ -240,7 +240,7 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "lost-phone",
     q: "I lost my phone. What do I do?",
-    a: "Whoever has it unlocked could use Jarvis with the pairing key it holds. " +
+    a: "Whoever has it unlocked could use Atlas with the pairing key it holds. " +
       "First take the phone off your private network (Tailscale's admin page, " +
       "Machines, the phone, Remove - or remove it from your NordVPN Meshnet), so it " +
       "cannot reach this PC at all. Then make a new pairing key, which stops the old " +

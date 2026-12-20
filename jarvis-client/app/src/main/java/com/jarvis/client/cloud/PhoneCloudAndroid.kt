@@ -1,0 +1,91 @@
+package com.jarvis.client.cloud
+
+import android.content.Context
+import com.jarvis.client.localai.SharedPrefsLocalAiFlags
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * The phone's free cloud backup, held for the app's life: the card waiting
+ * for the owner's tap ([ask]), the "Yes for this session" grant and which
+ * services are resting. The rules are in `PhoneCloud.kt`; this only joins
+ * them to the Keystore and the network. [com.jarvis.client.JarvisRuntime]
+ * decides when to offer and shows the answers.
+ */
+object PhoneCloudAndroid {
+
+    /**
+     * A question waiting on the card. [shown] is the line put in the chat
+     * while it waits, which the answer replaces; [kept] is the "kept for your
+     * PC" line, if the question was also kept.
+     */
+    data class Ask(val question: String, val route: CloudRoute, val shown: String, val kept: String?)
+
+    private val _ask = MutableStateFlow<Ask?>(null)
+    val ask: StateFlow<Ask?> = _ask.asStateFlow()
+
+    private val grant = CloudGrant()
+    private val roster = CloudRoster()
+
+    /** Bumped when a key is saved or removed, so the Local AI plate redraws. */
+    private val _keysChanged = MutableStateFlow(0L)
+    val keysChanged: StateFlow<Long> = _keysChanged.asStateFlow()
+
+    fun settings(context: Context) = PhoneCloudSettings(SharedPrefsLocalAiFlags(context))
+
+    private fun keys(context: Context) = CloudKeyStore(context)
+
+    /** The first service that would be tried now, or null when none is ready. */
+    fun firstUsable(context: Context): CloudRoute? {
+        val k = keys(context)
+        return roster.usable { k.has(it.id) }.firstOrNull()
+    }
+
+    /** True while "Yes for this session" holds. */
+    val sessionGranted: Boolean get() = grant.active
+
+    /** Puts the card up for [question]. */
+    fun showCard(question: String, route: CloudRoute, shown: String, kept: String?) {
+        _ask.value = Ask(question, route, shown, kept)
+    }
+
+    /** Takes the card down and records the owner's answer. Returns the card's question, or null. */
+    fun answerCard(answer: CloudGrant.Answer): Ask? {
+        val held = _ask.value ?: return null
+        _ask.value = null
+        grant.answer(answer)
+        return held
+    }
+
+    /** Sends one question the owner approved, trying the services in order. */
+    suspend fun answer(context: Context, question: String): PhoneCloudBackup.Result {
+        val k = keys(context)
+        val client = PhoneCloudClient(k)
+        return PhoneCloudBackup(roster, { k.has(it.id) }, { route, q -> client.send(route, q) }).answer(question)
+    }
+
+    fun setEnabled(context: Context, on: Boolean) {
+        settings(context).setEnabled(on)
+        if (!on) {
+            grant.end()
+            _ask.value = null
+        }
+    }
+
+    fun hasKey(context: Context, routeId: String) = keys(context).has(routeId)
+
+    fun keyRefused(routeId: String) = roster.isRefused(routeId)
+
+    fun saveKey(context: Context, routeId: String, key: String): Boolean {
+        val ok = keys(context).save(routeId, key)
+        if (ok) roster.keySaved(routeId)
+        _keysChanged.value = _keysChanged.value + 1
+        return ok
+    }
+
+    fun removeKey(context: Context, routeId: String) {
+        keys(context).remove(routeId)
+        _keysChanged.value = _keysChanged.value + 1
+    }
+}

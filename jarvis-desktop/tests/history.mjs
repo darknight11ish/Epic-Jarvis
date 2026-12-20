@@ -146,9 +146,9 @@ await check("the contract's list and conversation are read as the PC sends them"
   assert.equal(c.turns[1].provenance, "", "an answer has no provenance");
   // A user turn that says nothing is "unknown", never assumed typed.
   assert.equal(readConversation({ turns: [{ role: "user", text: "x" }] }).turns[0].provenance, "unknown");
-  // Jarvis Live's side-talk marker in an older chat: shown as "(not for Jarvis)", never raw.
+  // Jarvis Live's side-talk marker in an older chat: shown as "(not for Atlas)", never raw.
   assert.equal(readConversation({ turns: [{ role: "assistant", text: "[not for me]" }] }).turns[0].text,
-    "(not for Jarvis)");
+    "(not for Atlas)");
   // Recording only when the PC says so.
   assert.equal(readHistory({ enabled: true, conversations: [] }).recording, false);
 });
@@ -244,7 +244,7 @@ await check("a keep change says what it did", async () => {
 
 await check("the wording is the contract's, word for word (section 5)", async () => {
   assert.equal(SWITCH_LABEL, "Keep chat history on this PC");
-  assert.equal(SWITCH_DETAIL, "Your chats, including what you say to Jarvis by voice, are kept on this PC, encrypted. Nothing is sent anywhere.");
+  assert.equal(SWITCH_DETAIL, "Your chats, including what you say to Atlas by voice, are kept on this PC, encrypted. Nothing is sent anywhere.");
   assert.equal(OFF_REPLY, "Chat history is off. Nothing new is kept. What is already kept stays until you delete it.");
   // "messages", never "turns", and the phone's dates (the chat audit, 2026-09-28).
   assert.match(rowMeta({ updated: NOW - 120, turns: 1 }, NOW * 1000),
@@ -877,7 +877,7 @@ await check("the switch shows the contract's words, and on means on", async () =
   const empty = await listText(page);
   await page.close();
   assert.match(text, /Keep chat history on this PC/);
-  assert.match(text, /Your chats, including what you say to Jarvis by voice, are kept on this PC, encrypted\. Nothing is sent anywhere\./);
+  assert.match(text, /Your chats, including what you say to Atlas by voice, are kept on this PC, encrypted\. Nothing is sent anywhere\./);
   assert.equal(checked, true);
   assert.equal(role, "switch");
   assert.deepEqual(keep, ["Never", "30 days", "90 days", "1 year"]);
@@ -1069,7 +1069,7 @@ await check("dates say the weekday; an answer not kept and a delete say so, in t
 /* ── Deleting a chat offers to forget the facts it taught (section 79) ─── */
 
 await check("the words: none ticked, how many, what is forgotten, what happened", async () => {
-  assert.match(chatFactsIntro(1), /^Jarvis learned 1 fact from this chat\. It is kept unless you tick it/);
+  assert.match(chatFactsIntro(1), /^Atlas learned 1 fact from this chat\. It is kept unless you tick it/);
   assert.match(chatFactsIntro(2), /^Jarvis learned 2 facts from this chat\. They are kept unless you tick them/);
   assert.equal(deleteChatButton(0), "Delete the chat");
   assert.equal(deleteChatButton(1), "Delete the chat and forget 1 fact");

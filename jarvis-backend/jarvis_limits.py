@@ -541,8 +541,9 @@ _NOTIFY_ROWS: tuple = (
      "is still unfinished. Quiet hours hold it, and it stops for good once the "
      "quiz is finished."),
     ("quiet_enabled", "bool", "Be quiet during quiet hours (on your PC)",
-     "Silences the PC's non-urgent notifications during the hours below. It "
-     "never silences an alarm, an urgent alert or a decision waiting for you."),
+     "Silences the PC's non-urgent notifications during the hours below, and "
+     "your paired phone follows the same hours. It never silences an alarm, an "
+     "urgent alert or a decision waiting for you."),
     ("quiet_start", KIND_TIME, "Quiet hours start (on your PC)",
      "The hour the PC's quiet window begins, on the PC's own clock."),
     ("quiet_end", KIND_TIME, "Quiet hours end (on your PC)",
@@ -875,6 +876,18 @@ LIMITS: tuple = (
     # saves, looking for people and things. Turning it ON is the loosening: a
     # model reads stored facts (the owner's decision of 2026-09-24 makes every
     # reading of memory a card). OFF is instant.
+    # ONE TOTAL CAP ON REMEMBERED TEXT (Mark, 2026-12-13): the About card's
+    # lines, the pinned facts and the searched facts together, in one turn's
+    # prompt. `jarvis_memory.within_total` and `jarvis_about_card.message`
+    # read it. Neither direction asks: memory only ever goes to the PC's own
+    # model, and a smaller number only leaves facts out of one prompt.
+    Limit("memory_total_chars", "memory", "recall_total_chars",
+          "Most remembered text in one question",
+          "int", 6000, choices=(2000, 4000, 6000, 8000, 12000), app="both",
+          unit="characters",
+          note="Your About card, pinned facts and the facts Atlas finds, all "
+               "together. The card's main lines and your pinned facts always "
+               "go; found facts that do not fit are left out of that answer."),
     Limit("memory_people", "memory.entities", "model_pass",
           "Look for people and things in what you save",
           "bool", False, loosening="up", app="phone",

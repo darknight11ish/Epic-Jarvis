@@ -30,15 +30,17 @@ const BASE = "https://github.com/darknight11ish/Epic-Jarvis/releases/download/de
 const NSIS = { name: "jarvis-desktop_0.1.42_x64-setup.exe", signature: "dW50cnVzdGVkIGNvbW1lbnQ=\n" };
 const MSI = { name: "jarvis-desktop_0.1.42_x64_en-US.msi", signature: "bXNpc2ln" };
 
-check("the three Windows keys point at the right installers, on the release the app reads", () => {
+check("both Windows keys point at the per-user installer, on the release the app reads", () => {
+  // The MSI is passed here on purpose: it must still not be listed (2026-12-19).
+  // An all-users MSI copy is what the installer offered to uninstall mid-update.
   const m = buildManifest({ version: "0.1.42", notes: "n", pubDate: "2026-09-23T10:00:00.123Z",
     baseUrl: `${BASE}/`, nsis: NSIS, msi: MSI });
   assert.equal(m.version, "0.1.42");
   assert.equal(m.pub_date, "2026-09-23T10:00:00Z");
   assert.deepEqual(Object.keys(m.platforms).sort(),
-    ["windows-x86_64", "windows-x86_64-msi", "windows-x86_64-nsis"]);
+    ["windows-x86_64", "windows-x86_64-nsis"], "no windows-x86_64-msi key, ever");
   assert.equal(m.platforms["windows-x86_64"].url, `${BASE}/jarvis-desktop_0.1.42_x64-setup.exe`);
-  assert.equal(m.platforms["windows-x86_64-msi"].url, `${BASE}/jarvis-desktop_0.1.42_x64_en-US.msi`);
+  assert.equal(m.platforms["windows-x86_64-nsis"].url, `${BASE}/jarvis-desktop_0.1.42_x64-setup.exe`);
   assert.equal(m.platforms["windows-x86_64"].signature, "dW50cnVzdGVkIGNvbW1lbnQ=",
     "the signature is the .sig file's content, trimmed");
   const conf = JSON.parse(readFileSync(join(HERE, "..", "src-tauri", "tauri.conf.json"), "utf8"));
@@ -84,7 +86,7 @@ check("the command line reads each .sig beside its installer and writes latest.j
   assert.equal(m.platforms["windows-x86_64-nsis"].signature, "c2lnbmVk");
   assert.equal(m.notes, "hello");
   assert.equal(m.commit, "7a8fe7d", "--commit reaches the file");
-  assert.ok(!("windows-x86_64-msi" in m.platforms), "no MSI given, so no MSI entry");
+  assert.ok(!("windows-x86_64-msi" in m.platforms), "no MSI entry");
   // And the workflow really passes it: the release notes and the manifest must
   // name the same commit, and one of them is prose.
   const workflow = readFileSync(join(HERE, "..", "..", ".github", "workflows",
@@ -93,6 +95,7 @@ check("the command line reads each .sig beside its installer and writes latest.j
     "the release workflow hands the build's own commit to the manifest");
   assert.match(workflow, /--commit "\$GITHUB_SHA" --branch "\$GITHUB_REF_NAME"/,
     "and the notes are written from the same commit");
+  assert.doesNotMatch(workflow, /--msi\b/, "the release workflow hands the manifest no MSI");
 });
 
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\nlatest.json is the shape the updater reads");

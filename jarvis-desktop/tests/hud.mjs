@@ -3503,7 +3503,12 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // changes no setting, raises no card and approves nothing, and every
       // window it opens is behind the same App lock as the tray row that
       // opens it. Appended at the end, where the capability file gained it.
-      "hud-nav"]);
+      "hud-nav",
+      // Cloud help by kind (2026-12-19, the owner's pick 1A): the Presets
+      // menu's per-kind list reads and sets each kind's level. A looser level
+      // raises the PC's own card; a tighter one is instant. It sends nothing
+      // to any cloud. Appended at the end, where the capability file gained it.
+      "hud-cloud-kinds"]);
   assert.equal(cap.permissions.includes("hud-layout-write"), true,
     "the HUD page's own Edit mode cannot save without the layout write grant");
   assert.equal(cap.permissions.includes("hud-layout-read"), true,
@@ -3621,13 +3626,15 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
   // ...and the History panel's grant is its own set, holding its own
   // commands: pin, file or delete one chat (hud_history_act), and the Export
   // item's one file write into Downloads (hud_history_export, 2026-11-15 -
-  // no network, no path from the page, never an overwrite). No tag creation,
-  // no bulk clear, no send.
+  // no network, no path from the page, never an overwrite), and "Pin message"
+  // on one answer (hud_message_pin, 2026-12-15 - by its words, always an
+  // Atlas answer, never a turn number). No tag creation, no bulk clear, no
+  // send.
   const hudHistory = surfaces.slice(surfaces.indexOf('identifier = "hud-history"'));
   const historyPerms = hudHistory.slice(hudHistory.indexOf("permissions = ["),
     hudHistory.indexOf("]") + 1);
   assert.deepEqual(historyPerms.match(/allow-[a-z-]+/g),
-    ["allow-hud-history-act", "allow-hud-history-export"]);
+    ["allow-hud-history-act", "allow-hud-history-export", "allow-hud-message-pin"]);
   // The token is never put in the page.
   const lib = readFileSync(join(HERE, "..", "src-tauri", "src", "lib.rs"), "utf8");
   assert.doesNotMatch(BOOT, /__JARVIS_TOKEN__/);
@@ -6889,7 +6896,7 @@ await check("H4: offline uses Rust's own first sentence, and Deny stays enabled"
   await LINK(page, { connected: false, stale: true, error: "Jarvis is not answering. Start it on the PC." });
   await page.waitForTimeout(300);
   const words = await page.locator("#hud-safety-link").innerText();
-  assert.ok(words.startsWith("No link to Jarvis on your PC: "), words);
+  assert.ok(words.startsWith("No link to Atlas on your PC: "), words);
   assert.ok(words.includes("Jarvis is not answering."), "Rust's own sentence was not carried");
   assert.equal(await page.locator("#approvals .appr .no").first().isEnabled(), true);
   assert.equal(await page.locator("#approvals .appr .yes").first().isDisabled(), true);

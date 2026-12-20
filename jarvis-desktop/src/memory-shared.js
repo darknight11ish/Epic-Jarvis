@@ -22,13 +22,13 @@
 /** The section's title and its one line - both apps, word for word. */
 export const SHARED_TITLE = "Between us";
 export const SHARED_DETAIL =
-  "Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner.";
+  "Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner.";
 
 /** The toggle on a fact. */
 export const SHARE_LABEL = "Between us";
 export const UNSHARE_LABEL = "Not between us";
 export const SHARE_TITLE =
-  "Tag this as a shared joke or nickname. Jarvis may use it when relevant, in Warm manner only.";
+  "Tag this as a shared joke or nickname. Atlas may use it when relevant, in Warm manner only.";
 export const UNSHARE_TITLE = "Take this off \"Between us\". The fact itself stays.";
 
 /** Said after a tag or an untag went through. */

@@ -3,7 +3,7 @@
 The owner's feature list, as data: 187 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 ae94555156307a2179e89a6e750918c004fcabf5daca3d8a8054dd68ae0af721); the apps' Features pages read their own
+`features/features.json` (sha256 5faa05fc42ed559600b9268467594f5b1c274dddb114f7edc801a957c0a14bdd); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "ae94555156307a2179e89a6e750918c004fcabf5daca3d8a8054dd68ae0af721"
+SOURCE_SHA256 = "5faa05fc42ed559600b9268467594f5b1c274dddb114f7edc801a957c0a14bdd"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -634,7 +634,7 @@ FEATURES = (
         "what": "A live look at your screen that you start and stop.",
         "where": "Settings, Look at this and Watch with me, or the Watch button in the Jarvis bar. A key can be picked for it (Alt+Shift+V is free).",
         "asks": "Starting is held while the connection is catching up or App lock would ask; stopping never is.",
-        "limit": "A visible \"Jarvis is watching\" sign shows the whole time. It pauses on password fields and on the apps you exclude (banking), and nothing is saved.",
+        "limit": "A visible \"Atlas is watching\" sign shows the whole time. It pauses on password fields and on the apps you exclude (banking), and nothing is saved.",
         "surface": "both",
         "aliases": ["watches my screen with me and comments on it"],
         "covers": ["screens-and-pictures"],

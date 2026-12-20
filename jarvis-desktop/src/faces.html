@@ -188,6 +188,11 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
   </div>
   <div class="pal" id="palette"></div>
   <div class="deck-row">
+    <span class="lbl" id="palette-scheme-lbl">Palette</span>
+    <div class="chips" id="palette-schemes" role="group" aria-labelledby="palette-scheme-lbl"></div>
+    <span class="mono" id="palette-scheme-read">—</span>
+  </div>
+  <div class="deck-row">
     <span class="lbl">Quality</span>
     <div class="chips" id="quality"></div>
     <span class="lbl" style="margin-left:10px">Frame rate</span>
@@ -242,7 +247,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 
 <details class="dev" id="for-developers">
 <summary>For developers</summary>
-<p>Every face is driven by one shared palette and one pattern vocabulary, bound to what Jarvis is doing. Android is Compose and the desktop is a webview, so they cannot share drawing code — what they share is the data below: one spec, two renderers.</p>
+<p>Every face is driven by one shared palette and one pattern vocabulary, bound to what Atlas is doing. Android is Compose and the desktop is a webview, so they cannot share drawing code — what they share is the data below: one spec, two renderers.</p>
 <div class="export">
   <div class="hd">
     <span class="lbl">Portable output</span>
@@ -4138,7 +4143,7 @@ critterFace({
           uEyes:[1,1,.85,1], uEyes2:[0,0,1,0], uLook:[0,0], uFins:[.12,.12,.5,-1],
           uShL:[-.29,-.2,0], uHandL:[-.47,-.54,-.06], uShR:[.29,-.2,0], uHandR:[.47,-.54,-.06] },
   swatch:["#04060b","#7fe3ff","#1f4fd8","#e8ecf2"],
-  spec:"A small cute robot from the owner's own picture, made of maths rather than a model file and ray-traced with soft shadows: a big rounded white helmet with a ridge on top, a glossy dark-blue visor with a glowing rim, round ear pods with teal fins, an egg of a body with a teal shield on its chest and a thin blue line round its waist, and two mitten arms. No legs - it floats, with a soft shadow on the ground below. No mouth and no orb: its glowing eyes are its face, in the state's colour - happy arcs at rest, wide round eyes listening, narrowed eyes looking up to think, bright eyes that pulse with Jarvis's real voice as it talks, steady eyes waiting on you (no wave), a small concerned slant at an error, heavy lids dozing, a dim line asleep. Now and then at rest it zips round inside its own space and settles back, waves, or polishes its visor.",
+  spec:"A small cute robot from the owner's own picture, made of maths rather than a model file and ray-traced with soft shadows: a big rounded white helmet with a ridge on top, a glossy dark-blue visor with a glowing rim, round ear pods with teal fins, an egg of a body with a teal shield on its chest and a thin blue line round its waist, and two mitten arms. No legs - it floats, with a soft shadow on the ground below. No mouth and no orb: its glowing eyes are its face, in the state's colour - happy arcs at rest, wide round eyes listening, narrowed eyes looking up to think, bright eyes that pulse with Atlas's real voice as it talks, steady eyes waiting on you (no wave), a small concerned slant at an error, heavy lids dozing, a dim line asleep. Now and then at rest it zips round inside its own space and settles back, waves, or polishes its visor.",
   // Without a GPU: a flat robot in the same pose, from its own pose code (its
   // uniforms), so it floats, turns its head, zips and sleeps as the 3D one
   // does; the eyes keep the state's colour and their expression.
@@ -4238,8 +4243,91 @@ critterFace({
  * is the only way Compose and a webview can agree on what a face looks
  * like without one owning the other's code.
  * ====================================================================== */
+// The colour map comes first, so a test that slices the engine from here
+// gets the palette scheme and paletteHex() along with it.
 const CMAP = {};
-SPEC.palette.colors.forEach(c => CMAP[c.id] = c.hex);
+/* BEGIN GENERATED palette-even (tools/gen_oklch_palette.py) */
+// The "Even" palette (OKLCH). Same ids as the spec's; see the tool.
+const PALETTE_EVEN = Object.freeze({
+  "ice-1": "#003442",
+  "ice-2": "#005f77",
+  "ice-3": "#0295b8",
+  "ice-4": "#56c4e8",
+  "ice-5": "#aee5f9",
+  "azure-1": "#112c58",
+  "azure-2": "#1b51a4",
+  "azure-3": "#3d82f0",
+  "azure-4": "#87b5ff",
+  "azure-5": "#c6dcff",
+  "indigo-1": "#22265e",
+  "indigo-2": "#4146ab",
+  "indigo-3": "#6972ff",
+  "indigo-4": "#a0adff",
+  "indigo-5": "#d0d9ff",
+  "violet-1": "#371862",
+  "violet-2": "#6431ac",
+  "violet-3": "#995afa",
+  "violet-4": "#bea1ff",
+  "violet-5": "#dfd3ff",
+  "magenta-1": "#4f0d40",
+  "magenta-2": "#8e1a74",
+  "magenta-3": "#d63ab1",
+  "magenta-4": "#ff7fdb",
+  "magenta-5": "#ffc7ec",
+  "rose-1": "#541219",
+  "rose-2": "#972431",
+  "rose-3": "#e24655",
+  "rose-4": "#ff8f91",
+  "rose-5": "#ffcccb",
+  "ember-1": "#4b1f03",
+  "ember-2": "#883b01",
+  "ember-3": "#d06215",
+  "ember-4": "#ff9559",
+  "ember-5": "#ffcfb6",
+  "amber-1": "#3b2b00",
+  "amber-2": "#6c5100",
+  "amber-3": "#a88000",
+  "amber-4": "#ddac26",
+  "amber-5": "#f4d797",
+  "verdant-1": "#053723",
+  "verdant-2": "#026643",
+  "verdant-3": "#0c9e6b",
+  "verdant-4": "#4fcf97",
+  "verdant-5": "#adebca",
+  "neutral-1": "#0a0e14",
+  "neutral-2": "#1e2833",
+  "neutral-3": "#46566a",
+  "neutral-4": "#8fa3b8",
+  "neutral-5": "#dde7f2"
+});
+/* END GENERATED palette-even */
+
+/* Which palette the faces paint with (the owner's pick 5A, 2026-12-13: the
+ * palette redone in OKLCH, "with the ability to be changeable"). "even" is
+ * the OKLCH redo and the default; "classic" is the palette as it was. The
+ * colour ids never change, so a saved binding means the same slot under
+ * either - only the paint does. Per computer, like Quality: every face on
+ * this PC (the widget, the HUD, the floating face) reads the same key and
+ * follows a change at once. The phone has its own copy of the setting. */
+const PALETTE_SCHEMES = [
+  { id: "even", label: "Even (OKLCH)",
+    detail: "Every family's shades step up in brightness by the same amount, so fades look smooth." },
+  { id: "classic", label: "Classic",
+    detail: "The colours as they were before the OKLCH redo." },
+];
+const PALETTE_SCHEME_KEY = "jarvis.palette.v1";
+function readPaletteScheme(){
+  let v = null;
+  try { v = localStorage.getItem(PALETTE_SCHEME_KEY); } catch(e){}
+  return PALETTE_SCHEMES.some(x => x.id === v) ? v : "even";
+}
+let PALETTE_SCHEME = readPaletteScheme();
+/** A palette entry's paint under the current scheme. */
+function paletteHex(c){
+  return (PALETTE_SCHEME === "even" && PALETTE_EVEN[c.id]) || c.hex;
+}
+function buildColourMap(){ SPEC.palette.colors.forEach(c => CMAP[c.id] = paletteHex(c)); }
+buildColourMap();
 const hexOf = id => CMAP[id] || id || "#6fe3ff";
 
 function hsl2hex(h, s, l){
@@ -4258,7 +4346,7 @@ function lift(hex, k){            // brighten (k>0) or darken (k<0)
   return `rgb(${f(r)},${f(g)},${f(b)})`;
 }
 function famRamp(fam){
-  return SPEC.palette.colors.filter(c => c.family === fam).map(c => c.hex);
+  return SPEC.palette.colors.filter(c => c.family === fam).map(paletteHex);
 }
 // Deterministic per-face jitter, so "flicker" does not move in lockstep
 // across twenty cards on screen at once.
@@ -6227,8 +6315,8 @@ function buildPalette(){
     SPEC.palette.colors.filter(c => c.family === fam.id).forEach(c => {
       const b = document.createElement("button");
       b.className = "sw-btn"; b.dataset.c = c.id;
-      b.style.background = c.hex;
-      b.title = `${c.name} · ${c.hex} · ${c.argb}`;
+      b.style.background = paletteHex(c);
+      b.title = `${c.name} · ${paletteHex(c)}`;
       b.innerHTML = '<span class="tick">✓</span>';
       b.onclick = () => { BIND[EDITING].color = c.id; syncUI(); };
       col.appendChild(b);
@@ -6236,6 +6324,45 @@ function buildPalette(){
     box.appendChild(col);
   });
 }
+
+/** Switches the palette every face here paints with, and remembers it. */
+function setPaletteScheme(id){
+  if(!PALETTE_SCHEMES.some(x => x.id === id)) return;
+  PALETTE_SCHEME = id;
+  try { localStorage.setItem(PALETTE_SCHEME_KEY, id); } catch(e){}
+  buildColourMap();
+  if($("palette")) buildPalette();
+  syncPaletteScheme();
+  if($("states")) syncUI();
+}
+function syncPaletteScheme(){
+  const box = $("palette-schemes");
+  if(!box) return;
+  if(!box.children.length){
+    PALETTE_SCHEMES.forEach(x => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.dataset.scheme = x.id; b.textContent = x.label;
+      b.onclick = () => setPaletteScheme(x.id);
+      box.appendChild(b);
+    });
+  }
+  box.querySelectorAll(".chip").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.scheme === PALETTE_SCHEME)));
+  const x = PALETTE_SCHEMES.find(y => y.id === PALETTE_SCHEME);
+  $("palette-scheme-read").textContent = x ? x.detail : "";
+}
+// Another window on this computer (the widget, the HUD, the floating face, or
+// this page in a second window) changed the palette: follow it at once.
+window.addEventListener("storage", e => {
+  if(e.key !== PALETTE_SCHEME_KEY) return;
+  const next = readPaletteScheme();
+  if(next === PALETTE_SCHEME) return;
+  PALETTE_SCHEME = next;
+  buildColourMap();
+  if($("palette")) buildPalette();
+  syncPaletteScheme();
+  if($("states")) syncUI();
+});
 // approval is attentive, error is agitated, standby is idle asleep, banked is idle asleep.
 const STATE_MOTION = { approval:"listening", error:"thinking", standby:"idle", banked:"idle" };
 
@@ -6888,7 +7015,7 @@ export const budgetMs = (hz: number, stride = 1) => 1000 / (hz / stride);
 
 /* ---------------------------- boot ---------------------------- */
 function boot(){
-  buildStates(); buildPatterns(); buildPalette(); buildQuality(); buildFps(); buildGrid();
+  buildStates(); buildPatterns(); buildPalette(); syncPaletteScheme(); buildQuality(); buildFps(); buildGrid();
   applyQuality(); syncUI();
   // The real count, not a number written by hand (it said 20 with 24 cards).
   const faceN = $("face-n");

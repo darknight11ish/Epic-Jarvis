@@ -334,7 +334,10 @@ private fun RowScope.Swatch(
                 selected = isSelected
             }
             .clip(shape)
-            .background(colour)
+            // Shown in the palette the faces paint with (PaletteScheme); the
+            // pick itself is still the palette slot, so it means the same
+            // colour slot under either palette and on the desktop.
+            .background(com.jarvis.client.face.PaletteSchemes.active.paint(colour))
             .then(
                 if (isSelected) {
                     Modifier
