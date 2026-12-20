@@ -999,6 +999,112 @@ def _occurrences(ev: dict, start: datetime.date, end: datetime.date) -> list:
     return rows
 
 
+# --------------------------------------------------------------------------
+#   Clash warnings (2026-12-12): a new or moved event that overlaps another
+# --------------------------------------------------------------------------
+
+#: How far ahead a repeating event's own occurrences are compared.
+CLASH_DAYS = 31
+
+#: The most clashes named in one answer; the rest are counted.
+CLASH_MOST = 3
+
+
+def _span(item: dict):
+    """(start, end) wall-clock datetimes of one occurrence, or None for an
+    all-day or untimed one. An event with no end time counts as one minute
+    long, so it clashes only with what is on at that very minute - an
+    invented length would call things clashes that may not be."""
+    if item.get("all_day") or not item.get("time"):
+        return None
+    try:
+        day = datetime.date.fromisoformat(str(item["date"]))
+        hh, mm = (int(x) for x in str(item["time"]).split(":")[:2])
+        start = datetime.datetime(day.year, day.month, day.day, hh, mm)
+        if item.get("end_time"):
+            last = datetime.date.fromisoformat(str(item.get("end_date") or item["date"]))
+            eh, em = (int(x) for x in str(item["end_time"]).split(":")[:2])
+            end = datetime.datetime(last.year, last.month, last.day, eh, em)
+        else:
+            end = start
+        if end <= start:
+            end = start + datetime.timedelta(minutes=1)
+        return start, end
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def clashes(ev: dict, today: Optional[datetime.date] = None) -> dict:
+    """Other timed events on this calendar that overlap `ev`.
+
+    Looks at `ev`'s own occurrences from today (or its start, if later) for
+    CLASH_DAYS, and returns {"clashes": [first clashing occurrence of each
+    other event, soonest first, at most CLASH_MOST], "more": count left out}.
+    An all-day event clashes with nothing: it is a day, not a slot. Only this
+    calendar is read - a Google event is not compared here.
+    """
+    empty = {"clashes": [], "more": 0}
+    if _span(ev) is None:
+        return empty
+    day0 = today or _today()
+    try:
+        start = max(day0, datetime.date.fromisoformat(str(ev["date"])))
+    except (KeyError, ValueError):
+        return empty
+    mine = [(o, _span(o)) for o in _occurrences(ev, start, start + datetime.timedelta(days=CLASH_DAYS))]
+    mine = [(o, sp) for o, sp in mine if sp is not None]
+    if not mine:
+        return empty
+    lo = mine[0][1][0].date()
+    hi = mine[-1][1][1].date() + datetime.timedelta(days=1)
+    found = []
+    try:
+        rows = _all_rows()
+    except (sqlite3.Error, OSError):
+        return empty
+    for row in rows:
+        other = _view(row)
+        if other["id"] == str(ev.get("id") or ""):
+            continue
+        hit = None
+        for occ in _occurrences(other, lo - datetime.timedelta(days=1), hi):
+            sp = _span(occ)
+            if sp is None:
+                continue
+            if any(sp[0] < m[1] and m[0] < sp[1] for _o, m in mine):
+                hit = occ
+                break
+        if hit is not None:
+            found.append({k: hit.get(k) for k in ("id", "title", "date", "time",
+                                                  "end_date", "end_time")})
+    found.sort(key=lambda c: (str(c["date"]), str(c["time"] or "")))
+    return {"clashes": found[:CLASH_MOST], "more": max(0, len(found) - CLASH_MOST)}
+
+
+def _clash_one(c: dict) -> str:
+    base = datetime.date.fromisoformat(str(c["date"]))
+    words = (f'"{c["title"]}" on {WEEKDAY_NAMES[base.weekday()]} {base.day} '
+             f'{MONTH_NAMES[base.month - 1]} at {c["time"]}')
+    if c.get("end_time"):
+        words += f' to {c["end_time"]}'
+    return words
+
+
+def clash_words(found: dict) -> str:
+    """The sentence added after a write that clashes, or "" when none does.
+    It never blocks the write: the owner may well mean both."""
+    items = list(found.get("clashes") or [])
+    if not items:
+        return ""
+    more = int(found.get("more") or 0)
+    named = [_clash_one(c) for c in items]
+    if more:
+        named.append(f"{more} more")
+    if len(named) == 1:
+        return f"Heads up: it overlaps {named[0]}."
+    return f"Heads up: it overlaps {', '.join(named[:-1])} and {named[-1]}."
+
+
 def _sources(state: str, count: int) -> dict:
     """The honest sources block: local is real, the other two are not on a screen."""
     return {
@@ -1169,7 +1275,23 @@ def handle_add(body) -> tuple:
         except (sqlite3.Error, OSError) as exc:
             return 503, {"ok": False, "error": type(exc).__name__,
                          "message": "the event could not be saved"}
-    return 200, {"ok": True, "event": ev, "said": _said(ev)}
+    return 200, _with_clashes({"ok": True, "event": ev, "said": _said(ev)})
+
+
+def _with_clashes(answer: dict) -> dict:
+    """An add or update answer with its clash warning: `clashes` and `more`
+    for a screen, and the sentence added to `said`, which both apps already
+    draw (and hide whole while titles are hidden)."""
+    try:
+        found = clashes(answer["event"])
+    except Exception:                                           # noqa: BLE001
+        found = {"clashes": [], "more": 0}
+    answer["clashes"] = found["clashes"]
+    answer["clashes_more"] = found["more"]
+    extra = clash_words(found)
+    if extra:
+        answer["said"] = f"{answer['said']} {extra}"
+    return answer
 
 
 def handle_act(body) -> tuple:
@@ -1216,7 +1338,7 @@ def handle_act(body) -> tuple:
     except (sqlite3.Error, OSError) as exc:
         return 503, {"ok": False, "error": type(exc).__name__,
                      "message": "the change could not be saved"}
-    return 200, {"ok": True, "event": ev, "said": _said(ev)}
+    return 200, _with_clashes({"ok": True, "event": ev, "said": _said(ev)})
 
 
 def handle_settings(body) -> tuple:

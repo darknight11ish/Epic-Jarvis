@@ -57,6 +57,12 @@ header{padding-block:44px 22px;border-bottom:1px solid var(--line)}
 .chip .sw{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:-1px}
 .spacer{flex:1}
 
+/* The approval look (the owner, 2026-12-14). The first row inside Fine-tune,
+   so the faces still come first on the page (faces.mjs). */
+.look{margin-top:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+      padding:11px 14px;border-top:1px solid var(--line)}
+.look .mono{flex-basis:100%;font-size:12px}
+
 /* palette */
 .pal{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;padding:10px 14px 14px}
 .pal .fam{display:grid;grid-template-rows:auto repeat(5,1fr);gap:3px}
@@ -156,6 +162,15 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 
 <details class="fine" id="fine-tune">
 <summary>Fine-tune <span>colours, patterns, quality and speed</span></summary>
+<!-- How the face shows "waiting for your yes" (the owner, 2026-12-14: "Can
+     you build all 3 options and I can choose which one I want"). First thing
+     inside Fine-tune, so the faces still come first on the page. Built from
+     APPROVAL_LOOKS below; the phone's Appearance screen has the same three. -->
+<div class="look" id="approval-look">
+  <span class="lbl" id="approval-look-lbl">When Atlas waits for your yes</span>
+  <div class="chips" id="approval-looks" role="group" aria-labelledby="approval-look-lbl"></div>
+  <span class="mono" id="approval-look-read">—</span>
+</div>
 <div class="deck">
   <div class="deck-row">
     <span class="lbl">State</span>
@@ -5306,15 +5321,38 @@ function drawStateOverlay(g, w, h, s, fx, col){
       // APPROVAL_CLOCK_S, then held. Nothing else on the face moves like this,
       // so approval is legible with no colour at all. The first 220ms are a
       // fast sweep so the ring is on screen before the tint (delayed 100ms).
+      //
+      // The "tick" look (the default since 2026-12-14) makes it a second
+      // hand instead: one twelfth a second, snapping, round and round for as
+      // long as the card waits, over twelve faint marks. See APPROVAL_LOOKS.
+      const ticking = approvalTicks(BIND.approval);
       const lead = Math.min(1, s.fxAge / 0.22);
-      const frac = Math.min(1, 0.12 * lead + (Math.max(0, s.fxAge - 0.22) / APPROVAL_CLOCK_S) * 0.88);
+      const frac = ticking ? tickClockFrac(s.fxAge)
+        : Math.min(1, 0.12 * lead + (Math.max(0, s.fxAge - 0.22) / APPROVAL_CLOCK_S) * 0.88);
       g.save();
       g.globalAlpha = 0.35; g.strokeStyle = col.b;
       g.lineWidth = Math.max(1, w * 0.004);
       g.beginPath(); g.arc(cx, cy, R * 0.95, 0, TAU); g.stroke();
+      if(ticking){
+        g.globalAlpha = 0.45; g.lineCap = "round";
+        for(let i = 0; i < APPROVAL_TICK_STEPS; i++){
+          const a = -Math.PI / 2 + i / APPROVAL_TICK_STEPS * TAU;
+          g.beginPath();
+          g.moveTo(cx + Math.cos(a) * R * 0.91, cy + Math.sin(a) * R * 0.91);
+          g.lineTo(cx + Math.cos(a) * R * 0.99, cy + Math.sin(a) * R * 0.99);
+          g.stroke();
+        }
+      }
       g.globalAlpha = 0.9; g.strokeStyle = col.a;
       g.lineWidth = Math.max(1.5, w * 0.010); g.lineCap = "round";
       g.beginPath(); g.arc(cx, cy, R * 0.95, -Math.PI / 2, -Math.PI / 2 + frac * TAU); g.stroke();
+      if(ticking){
+        // The hand's tip, so a glance can find where it is.
+        const a = -Math.PI / 2 + frac * TAU;
+        g.fillStyle = col.a;
+        g.beginPath(); g.arc(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95,
+                             Math.max(2, w * 0.014), 0, TAU); g.fill();
+      }
       g.restore();
     }
     // A ring leaving the core every 1.6s. This is a knock at a door - it
@@ -6376,6 +6414,92 @@ HUD.waiting = 0;
 // clock and not an animation; short enough to be seen moving in a glance.
 const APPROVAL_CLOCK_S = (SPEC.state_transforms && SPEC.state_transforms.approval_clock_s) || 20;
 
+/* ---- The approval look (the owner, 2026-12-14) ----
+ * Approval (amber-4) and listening (ember-4) are both warm: the spec's own
+ * colour audit puts them 12.1 apart, 4.5 for a deuteranope, so a face waiting
+ * for a yes looked like a face listening. The owner asked for all three fixes
+ * to choose from:
+ *   tick            same colours; the waiting clock ticks like a second hand
+ *   green-approval  approval turns green (verdant-5); listening stays ember
+ *   green-listening listening turns green (verdant-4); approval stays amber
+ * A look is NOT a new key in the document: it is just these two bindings
+ * (colours, plus approval's `params.clock`), so it travels and syncs exactly
+ * like any colour choice, and the phone reads it back as the same look. The
+ * phone's ApprovalLook.kt is the same table; ApprovalLookTest holds the two
+ * to the same ids, colours and clocks. Default "tick": it changes no colour,
+ * so it reaches every install, even one with colours saved before this. */
+const APPROVAL_TICK_S = 1;          // one step a second
+const APPROVAL_TICK_STEPS = 12;     // the twelve marks of a clock
+const APPROVAL_TICK_SNAP_S = 0.15;  // how long each step's snap takes
+const APPROVAL_LOOK_DEFAULT = "tick";
+const APPROVAL_LOOKS = [
+  { id: "tick", label: "Ticking clock",
+    detail: "Same colours as now. While Atlas waits for your yes, a clock ticks round the face.",
+    approval: "amber-4", listening: "ember-4", clock: "tick" },
+  { id: "green-approval", label: "Green for waiting",
+    detail: "Waiting on you turns green. Listening keeps its orange.",
+    approval: "verdant-5", listening: "ember-4", clock: "sweep" },
+  { id: "green-listening", label: "Green for listening",
+    detail: "Listening turns green. Waiting on you keeps its amber.",
+    approval: "amber-4", listening: "verdant-4", clock: "sweep" },
+];
+
+/** A colour id's family: "verdant-5" -> "verdant". */
+function colourFamily(id){
+  return typeof id === "string" ? id.replace(/-\d+$/, "") : null;
+}
+
+/** True when approval's clock ticks. Anything but an explicit "sweep" ticks,
+ *  so a document from before the setting gets the default. */
+function approvalTicks(approval){
+  return !(approval && approval.params && approval.params.clock === "sweep");
+}
+
+/** The ticking clock's arc, 0..1, `age` seconds into an approval: a step of
+ *  one twelfth each second, snapping in with an ease-out, then round again.
+ *  Position only - no brightness change, so it cannot count as a flash. */
+function tickClockFrac(age){
+  if(!(age > 0) || !isFinite(age)) return 0;
+  const step = Math.floor(age / APPROVAL_TICK_S);
+  const k = Math.min(1, Math.max(0, (age - step * APPROVAL_TICK_S) / APPROVAL_TICK_SNAP_S));
+  const ease = 1 - Math.pow(1 - k, 3);
+  return Math.min(1, Math.max(0, ((step % APPROVAL_TICK_STEPS) + ease) / APPROVAL_TICK_STEPS));
+}
+
+/** The look `bind` (a state -> binding map) is showing, or null when the
+ *  owner has picked colours of their own for either state. */
+function approvalLookOf(bind){
+  const a = colourFamily(bind.approval && bind.approval.color);
+  const l = colourFamily(bind.listening && bind.listening.color);
+  if(a === "verdant" && l !== "verdant") return "green-approval";
+  if(l === "verdant" && a !== "verdant") return "green-listening";
+  if(a === "amber" && l === "ember" && approvalTicks(bind.approval)) return "tick";
+  return null;
+}
+
+/** Approval's and listening's bindings with look `id` applied. Patterns and
+ *  params are kept; a pattern that makes its own colours (a hue sweep, the
+ *  temperature scale) would ignore the colour, so it goes back to the
+ *  state's default pattern. `kindOf(patternId)` and `defaults` are passed
+ *  in so this stays a pure function the tests can run on their own. */
+function withApprovalLook(bind, id, kindOf, defaults){
+  const look = APPROVAL_LOOKS.find(x => x.id === id);
+  if(!look) return null;
+  const recolour = (state, colour, clock) => {
+    const now = bind[state] || defaults[state] || {};
+    const own = ["hue_sweep", "temperature"].includes(kindOf(now.pattern));
+    const out = { pattern: own || !now.pattern ? defaults[state].pattern : now.pattern, color: colour };
+    const params = now.params && typeof now.params === "object" ? { ...now.params } : {};
+    if(clock) params.clock = clock;
+    if(Object.keys(params).length) out.params = params;
+    return out;
+  };
+  return {
+    approval: recolour("approval", look.approval, look.clock),
+    listening: recolour("listening", look.listening, null),
+  };
+}
+
 // Error's entry envelope, in seconds: stop hard, hold, shake, then crawl.
 function errorEnv(age){
   if(age < 0.06) return { rate: 1 - age / 0.06, shake: 0 };       // the hitch
@@ -6454,7 +6578,28 @@ function syncUI(){
   $("pal-hint").textContent = P && P.kind === "hue_sweep"
     ? "this pattern generates its own hues — colour is ignored"
     : "click a swatch to set this pattern's colour";
+  syncApprovalLook();
   refreshExport();
+}
+
+/** Marks the approval look these colours show. A hand-picked colour for
+ *  approval or listening leaves none marked, and says so. */
+function syncApprovalLook(){
+  const box = $("approval-looks");
+  if(!box) return;
+  if(!box.children.length){
+    APPROVAL_LOOKS.forEach(look => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.dataset.look = look.id; b.textContent = look.label;
+      b.onclick = () => pickApprovalLook(look.id);
+      box.appendChild(b);
+    });
+  }
+  const on = approvalLookOf(BIND);
+  box.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.look === on)));
+  const look = APPROVAL_LOOKS.find(x => x.id === on);
+  $("approval-look-read").textContent = look ? look.detail
+    : "Your own colours. Pick one of these to go back to a set look.";
 }
 
 /* ---------------------------- the cards ---------------------------- */
@@ -6955,6 +7100,11 @@ function boot(){
     const scheme = pick(SCHEMES);
     const anchor = rnd(9);
     const out = {}, chosen = {};
+    // Approval is the owner's approval look (above the grid), so a roll
+    // leaves it as it is, as the phone's Randomise does - and listening may
+    // not land in approval's colour family, which is the confusion the look
+    // exists to stop.
+    const approvalFam = colourFamily(BIND.approval && BIND.approval.color);
 
     // Two colours are tellable apart if their hues are far enough apart OR
     // their brightness is. That second clause is what makes an analogous
@@ -6977,6 +7127,7 @@ function boot(){
       for(const fam of fams){
         for(const step of R.steps){
           const cand = { fam, step };
+          if(id === "listening" && fam === approvalFam) continue;
           if(Object.values(chosen).every(c => apart(cand, c))){ best = cand; break; }
         }
         if(best) break;
@@ -7084,7 +7235,9 @@ function boot(){
       delete b._fam;
     }
 
+    const keptApproval = JSON.parse(JSON.stringify(BIND.approval));
     SPEC.states.forEach(st => BIND[st.id] = out[st.id]);
+    BIND.approval = keptApproval;
     const el = $("scheme-read");
     if(el) el.textContent = `${scheme.id} on ${HUE_RING[anchor]}`;
     syncUI(); refreshExport();
@@ -7818,6 +7971,28 @@ async function saveAppearance() {
     ? "saved to Atlas — the phone sees this too"
     : (loaded.note || "saved on this machine only"));
   if (ok && IS_TAURI) SAVED_BINDINGS = JSON.parse(JSON.stringify(doc.bindings));
+}
+
+/** One of the three approval looks was picked: shown at once, and saved at
+ *  once like a face, because it is a choice and not a colour being tried.
+ *  Only approval and listening are published - other colours still being
+ *  tried in Fine-tune stay unsaved until Save. */
+async function pickApprovalLook(id) {
+  const defaults = {};
+  SPEC.states.forEach(st => defaults[st.id] = st.default);
+  const kindOf = pid => (SPEC.patterns.find(p => p.id === pid) || {}).kind;
+  const next = withApprovalLook(BIND, id, kindOf, defaults);
+  if (!next) return;
+  BIND.approval = next.approval;
+  BIND.listening = next.listening;
+  syncUI();
+  const doc = currentDocument();
+  const bindings = { ...JSON.parse(JSON.stringify(SAVED_BINDINGS)),
+                     approval: doc.bindings.approval, listening: doc.bindings.listening };
+  const look = APPROVAL_LOOKS.find(x => x.id === id);
+  const ok = await saveDocument({ face: SOLO_FACE || null, bindings }, loaded =>
+    `${look.label} is on${loaded.shared ? " — the phone has it too" : ` — ${loaded.note || "saved on this machine only"}`}`);
+  if (ok && IS_TAURI) SAVED_BINDINGS = bindings;
 }
 
 function faceName(id) {

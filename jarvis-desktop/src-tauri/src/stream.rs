@@ -951,6 +951,18 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             tauri::async_runtime::spawn(toast_job_done(app.clone(), event.data.clone()));
         }
 
+        // A Live errand ended (backend jarvis_live_errands.py, 2026-12-19):
+        // `{"id", "state", "device"}` - never the question or the answer. One
+        // asked on THIS PC is told here when Live is no longer on here (the
+        // bar says it aloud when it is); one asked on the phone is told there.
+        "live_errand"
+            if matches!(event.data["state"].as_str(), Some("done" | "failed"))
+                && event.data["device"].as_str() == Some("desktop")
+                && !crate::live::on_here() =>
+        {
+            tauri::async_runtime::spawn(toast_errand_done(app.clone(), event.data.clone()));
+        }
+
         // A focus session has a line to say (backend/focus.patch):
         // `{"state": "callout", "seq"}` - a number, never words. The sound is
         // fetched from THIS PC only and played by the Jarvis bar
@@ -1059,6 +1071,34 @@ async fn toast_job_done(app: AppHandle, data: serde_json::Value) {
     crate::winrt_toast::notify_job_done(&app, &title, &body, id);
     #[cfg(not(windows))]
     crate::commands::notify(&app, &title, &body);
+}
+
+/// Shows a toast when a Live errand asked on this PC ends while Live is not on
+/// here. The fixed words only (`errand_done_words`): the answer is in the
+/// Jarvis bar's chat, never on a toast.
+async fn toast_errand_done(app: AppHandle, data: serde_json::Value) {
+    if !crate::notifications::may_post(&app, crate::notifications::Kind::Other) {
+        return;
+    }
+    let state = data["state"].as_str().unwrap_or_default();
+    let locked = crate::commands::toast_privacy_on(&app);
+    let (title, body) = errand_done_words(state, locked);
+    crate::commands::notify(&app, &title, &body);
+}
+
+/// What a finished Live errand's toast says - the backend's own fixed words
+/// (`jarvis_live_errands.NOTICE`, held to it by tests/live-errands.mjs).
+/// Never the question and never the answer; a locked screen gets the kind of
+/// thing only, as for a finished job.
+pub(crate) fn errand_done_words(state: &str, locked: bool) -> (String, String) {
+    let finished = state == "done";
+    let body = match (locked, finished) {
+        (true, true) => "An errand finished.",
+        (true, false) => "An errand stopped.",
+        (false, true) => "Your errand from Live is done. The answer is in your chat.",
+        (false, false) => "Your errand from Live didn't finish.",
+    };
+    ("Atlas".to_string(), body.to_string())
 }
 
 /// What a finished job's toast says: the job's own label and its state,
@@ -2410,6 +2450,36 @@ mod hud_raise_tests {
             assert!(!all.contains("result"), "{all}");
             assert!(!all.contains("http"), "{all}");
         }
+    }
+
+    /// A finished Live errand's toast says the backend's own fixed words
+    /// (2026-12-19; `jarvis_live_errands.NOTICE`, written into the shared
+    /// table both apps read) - never the question and never the answer.
+    #[test]
+    fn a_finished_errand_toast_says_the_pcs_fixed_words() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/fixtures/live-errand-cases.json"))
+                .unwrap();
+        let notice = &table["notice"];
+        assert_eq!(
+            super::errand_done_words("done", false),
+            (
+                notice["title"].as_str().unwrap().to_string(),
+                notice["done"].as_str().unwrap().to_string()
+            )
+        );
+        assert_eq!(
+            super::errand_done_words("failed", false).1,
+            notice["failed"].as_str().unwrap()
+        );
+        assert_eq!(
+            super::errand_done_words("done", true).1,
+            notice["locked_done"].as_str().unwrap()
+        );
+        assert_eq!(
+            super::errand_done_words("failed", true).1,
+            notice["locked_failed"].as_str().unwrap()
+        );
     }
 
     /// And the event really reaches it: a `job` frame in a terminal state

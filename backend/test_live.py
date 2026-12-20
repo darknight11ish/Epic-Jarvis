@@ -82,6 +82,12 @@ import jarvis_live as L  # noqa: E402
 import jarvis_live_photo_test as P  # noqa: E402
 import jarvis_stop_all as SA  # noqa: E402
 import jarvis_voice as V  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_speech as S  # noqa: E402
 # THE PHRASE IS PINNED, NOT READ (2026-11-25). Every sentence and expected
 # reason below is written for "hey Jarvis"; the SHIPPED template now says
@@ -1111,7 +1117,10 @@ def t_status_and_events_carry_no_words():
                # Added 2026-11-05: a session that just started, while the
                # speech engines warm behind an open microphone. Both are fixed
                # words and a boolean - the wire shape grows, nothing else.
-               "starting", "starting_words"}
+               "starting", "starting_words",
+               # Added 2026-12-19: Live errands' counts, ids and states
+               # (jarvis_live_errands.summary) - never a question or answer.
+               "errands"}
     check("every event is the status and nothing else", w.events and all(
         k == "live" and set(d) == allowed for k, d in w.events), w.events[:1])
     fixed = (set(L.PAUSE_WORDS.values()) | set(L.HINT_WORDS.values())
