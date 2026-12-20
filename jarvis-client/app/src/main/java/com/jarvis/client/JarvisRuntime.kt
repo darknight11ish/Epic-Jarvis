@@ -716,6 +716,9 @@ object JarvisRuntime {
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
+        com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
+            return notificationDigestCommand(it)
+        }
         com.jarvis.client.voice.QuickStop.command(text)?.let { return quickStopCommand(it) }
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
@@ -931,6 +934,52 @@ object JarvisRuntime {
         val app = appContext ?: return null
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text) ?: return null
         return runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) }.getOrNull()
+    }
+
+    /**
+     * The phone notification digest, typed in chat (2026-12-13): "what did I
+     * miss on my phone", "turn on the daily digest", "send the daily digest in
+     * the morning" ([com.jarvis.client.data.NotificationDigestCommand]).
+     *
+     * Answered on the phone, because the notifications and the digest's switch
+     * both live only here - the PC never sees a phone notification unless the
+     * owner attaches them. The answer is counts and app names only, never what
+     * a notification said.
+     */
+    fun notificationDigestCommand(ask: com.jarvis.client.data.NotificationDigestCommand.Ask): String {
+        val app = appContext ?: return com.jarvis.client.data.NotificationDigest.OFF_LINE
+        val digest = com.jarvis.client.service.NotificationDigestSettings(app)
+        return when (ask) {
+            com.jarvis.client.data.NotificationDigestCommand.Ask.SHOW -> {
+                val on = phoneNotificationsAllowed()
+                val groups = if (on) com.jarvis.client.data.NotificationDigest.group(
+                    com.jarvis.client.data.CapturedNotifications(app).recent(),
+                    System.currentTimeMillis(),
+                ) else emptyList()
+                com.jarvis.client.data.NotificationDigest.chatLine(on, groups)
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_STATE ->
+                com.jarvis.client.data.NotificationDigest.dailyLine(digest.dailyOn, digest.time)
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_ON -> {
+                digest.setDailyOn(true)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.saidOn(digest.time)
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_OFF -> {
+                digest.setDailyOn(false)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.SAID_OFF
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.MORNING,
+            com.jarvis.client.data.NotificationDigestCommand.Ask.EVENING -> {
+                val time = if (ask == com.jarvis.client.data.NotificationDigestCommand.Ask.MORNING)
+                    com.jarvis.client.data.NotificationDigest.Time.MORNING
+                else com.jarvis.client.data.NotificationDigest.Time.EVENING
+                digest.setTime(time)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.saidTime(time, digest.dailyOn)
+            }
+        }
     }
 
 
@@ -1181,17 +1230,35 @@ object JarvisRuntime {
     }
     val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
 
+    /**
+     * What the PC is working on now and what it finished lately
+     * ([com.jarvis.client.net.TaskProgress], 2026-12-15) - the Task progress
+     * plate on Brain, the one-line strip above Home's chat box, and the
+     * side-question decision ([com.jarvis.client.net.SideQuestions]) all read
+     * this. It is filled by the SAME `GET /api/task` read as [presetLoading]
+     * (one request feeds both, no second timer), and emptied with it when the
+     * link drops or the app goes out of sight, so an old reading is never shown.
+     */
+    private val _taskProgress = MutableStateFlow(com.jarvis.client.net.TaskProgress.Reading.EMPTY)
+    val taskProgress: StateFlow<com.jarvis.client.net.TaskProgress.Reading> = _taskProgress.asStateFlow()
+
     /** One read of the PC's `now` list; what is not provable is not shown. */
     suspend fun refreshPresetLoading() {
         if (_link.value != LinkState.CONNECTED || _stale.value) {
             _presetLoading.value = null
+            _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
             _taskNow.value = emptyList()
             return
         }
+        // One answer, read three times: the preset line, the task progress
+        // (step, estimate, Recent list) and the live activity panel's list.
+        // A PC without the route (404) or without `history` simply shows less.
         val got = api.taskNow()
-        _presetLoading.value = (got as? ApiResult.Ok)?.let { PresetLoading.parse(it.value) }
-        // The live activity panel reads the whole list from the same answer.
-        _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow((got as? ApiResult.Ok)?.value)
+        val body = (got as? ApiResult.Ok)?.value
+        _presetLoading.value = body?.let { PresetLoading.parse(it) }
+        _taskProgress.value = body?.let { com.jarvis.client.net.TaskProgress.parse(it) }
+            ?: com.jarvis.client.net.TaskProgress.Reading.EMPTY
+        _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow(body)
     }
 
     /**
@@ -1871,6 +1938,8 @@ object JarvisRuntime {
             _inSight.collectLatest { seen ->
                 if (!seen) {
                     _presetLoading.value = null
+                    // The task progress and the activity list come from the same read, so they go too.
+                    _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
                     _taskNow.value = emptyList()
                     return@collectLatest
                 }
@@ -11619,6 +11688,35 @@ object JarvisRuntime {
      * ([com.jarvis.client.net.FollowUpQueue]). In memory only.
      */
     val followUps = com.jarvis.client.net.FollowUpQueue()
+
+    /**
+     * Questions asked ON THE SIDE while a plan task runs
+     * ([com.jarvis.client.net.SideQuestions], 2026-12-15). In memory only.
+     */
+    val sideQuestions = com.jarvis.client.net.SideQuestions()
+
+    /**
+     * Ask [words] as a side question: its own request, on its own coroutine,
+     * never cancelling or touching the answer (and plan task) that is running
+     * ([com.jarvis.client.net.ChatSession.askOnTheSide]). Returns false - and
+     * sends nothing - when the link is not live or a side question is already
+     * being answered; the caller then queues the words the ordinary way.
+     */
+    fun askOnTheSide(words: String, provenance: String): Boolean {
+        if (!::chat.isInitialized || _link.value != LinkState.CONNECTED || _stale.value) return false
+        val id = sideQuestions.start(words) ?: return false
+        scope.launch {
+            val out = runCatching {
+                chat.askOnTheSide(words, provenance) { soFar -> sideQuestions.update(id, soFar) }
+            }.getOrElse { e ->
+                // A cancelled scope is the app going away: nothing to show then.
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                com.jarvis.client.net.SideQuestions.Outcome.Failed(com.jarvis.client.net.SideQuestions.FAILED_PREFIX)
+            }
+            sideQuestions.finish(id, out)
+        }
+        return true
+    }
 
     /** The voice draft being recorded in pieces (phone memory only; [com.jarvis.client.voice.VoiceDraft]). */
     val voiceDraft = com.jarvis.client.voice.VoiceDraft()

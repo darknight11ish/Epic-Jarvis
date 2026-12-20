@@ -5718,7 +5718,7 @@
       "name": "Let Jarvis read phone notifications",
       "group": "Phone",
       "surface": "phone",
-      "where": "Settings, Phone notifications.",
+      "where": "Settings, Phone notifications. The digest is in the same card, under Notification digest.",
       "control": {
         "type": "title",
         "setting_keys": [
