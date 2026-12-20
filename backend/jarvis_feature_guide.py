@@ -529,6 +529,12 @@ def _read_call_recording(key):
     import jarvis_call_notes as M
     return M.choice_state(key) is True
 
+def _read_checkin_list():
+    """The check-in list's one switch (2026-12-12). Read from the module itself:
+    off unless the file says a JSON true, so a damaged file reads as off."""
+    import jarvis_checkin_list as M
+    return M.enabled() is True
+
 
 def _read_timeline(source):
     """One timeline source's switch (2026-12-11, jarvis_timeline.py). Off unless
@@ -801,6 +807,8 @@ STATE_READERS = {
     "call_recording_consent": lambda: _read_call_recording("consent_handled"),
 
     "coaching_paused": _read_coaching_paused,
+
+    "checkin_list": _read_checkin_list,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -4091,6 +4099,10 @@ CARD_ON_LOOSENING = frozenset({
     # Call recording's three switches (2026-12-12): ON is ONE change_own_config
     # card each, OFF is instant - jarvis_call_notes.request_choice.
     "call_recording", "call_recording_keep_audio", "call_recording_consent",
+
+    # The check-in list (2026-12-12): ON is ONE change_own_config card, OFF is
+    # instant - jarvis_checkin_list.request_enabled.
+    "checkin_list",
 })
 #: ...and the five whose setter says it never asks. `humour` is the row the
 #: semantic read caught: `set_humor` - "At once either way - it changes wording

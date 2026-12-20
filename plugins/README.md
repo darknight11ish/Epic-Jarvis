@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **70 drop-in modules**, in [`ready/`](ready/) -
+- **71 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **41** replace no patch: they were born as folders, and
+  - **42** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **150 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 41 were never patches. There is nothing in the core
+These 42 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -107,6 +107,7 @@ it is one `apply-patches.ps1` copies in.
 | 197 | `trackers` | the owner's own trackers (gas money, sleep, anything with a number): GET/POST /api/trackers, so both apps can show each tracker's newest entries and this month's plain total, log or remove an entry, rename a tracker, or delete one after an "are you sure?". Kept in schedule.db beside the named lists, never learned, never sent anywhere, and no card. |
 | 198 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
 | 201 | `coaching` | the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way. |
+| 202 | `checkin-list` | check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). |
 
 ## What stays in the core
 

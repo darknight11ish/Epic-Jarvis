@@ -3041,6 +3041,47 @@ def set_vault_organizer(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- check-ins you write yourself (jarvis_checkin_list.py, 2026-12-12) ------
+
+def set_checkin_list(on: bool, *, peer=None, local=None) -> Outcome:
+    """The check-in list's ONE switch: OFF at once, ON is ONE approval card.
+
+    `jarvis_checkin_list.request_enabled` is the ONE implementation the route
+    (both apps' Settings), this row (chat, Atlas Live, the model's
+    `change_setting` tool) and nothing else reach - never a second writer."""
+    try:
+        import jarvis_checkin_list as CL
+    except Exception:
+        return _missing("the check-in list")
+    code, out = CL.request_enabled(bool(on))
+    return _say(code, out)
+
+
+#: How often the check-in list is looked at: the module's own EVERY_CHOICES,
+#: in words. Changing it is at once (it changes how often, never what is read).
+_CHECKIN_EVERY_CHOICES = {
+    "every hour": "1", "1 hour": "1", "hourly": "1",
+    "every 2 hours": "2", "2 hours": "2", "every two hours": "2",
+    "every 3 hours": "3", "3 hours": "3", "every three hours": "3",
+    "every 4 hours": "4", "4 hours": "4", "every four hours": "4",
+    "every 6 hours": "6", "6 hours": "6", "every six hours": "6",
+    "every 8 hours": "8", "8 hours": "8", "every eight hours": "8",
+    "every 12 hours": "12", "12 hours": "12", "every twelve hours": "12",
+    "once a day": "24", "every day": "24", "daily": "24", "24 hours": "24",
+}
+
+
+def set_checkin_every(value, *, peer=None, local=None) -> Outcome:
+    """How often the check-in list is looked at, through the module's own
+    `set_every` - the same call the route and the chat sentence make."""
+    try:
+        import jarvis_checkin_list as CL
+    except Exception:
+        return _missing("the check-in list")
+    code, out = CL.set_every(value)
+    return _say(code, out)
+
+
 # --- the pull request worker (jarvis_pr_worker.py, 2026-12-15) -------------
 
 def set_pr_worker(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3694,6 +3735,17 @@ BOOL_SETTINGS: tuple = (
                ("the coaching pause", "coaching pause", "pause on coaching",
                 "the pause on coaching"),
                "coaching", set_coaching_paused, "paused", "not paused"),
+
+    # Check-ins you write yourself (2026-12-12). OFF at once; ON is ONE
+    # `change_own_config` card, decided by the module's own `request_enabled`.
+    # Its card is drawn inside the desktop's Notifications card (beside the
+    # quiet hours it obeys), so `section` names that card.
+    BoolSetting("checkin_list",
+               ("my check-in list", "the check-in list", "check-in list",
+                "my checkin list", "the checkin list", "checkin list",
+                "my check in list", "the check in list", "check in list",
+                "check-ins i write myself", "my own check-ins"),
+               "notifications", set_checkin_list),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -5842,6 +5894,16 @@ CHOICE_SETTINGS: tuple = (
         "saying how old they are (daily rollover, the default) or each day keeps "
         "its own list",
     ),
+    # HOW OFTEN THE CHECK-IN LIST IS LOOKED AT (2026-12-12). At once both ways:
+    # it changes how often, never what is read. The same call as the route.
+    ChoiceSetting(
+        "checkin_every",
+        ("how often my check-in list runs", "how often the check-in list runs",
+         "the check-in list interval", "the check-in interval",
+         "how often atlas checks in", "the check-in list timing"),
+        "notifications", dict(_CHECKIN_EVERY_CHOICES), set_checkin_every,
+        "how often Atlas looks at your check-in list (every hour up to once a day)",
+    ),
     # HOW MUCH OF A CHAT IS READ AGAIN (2026-12-13, the owner's "bigger chat
     # history"). The row lives in jarvis_limits (both apps' Limits screens draw
     # it); this gives chat and Atlas Live the same door. Every name keeps
@@ -6509,6 +6571,10 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
         if key == "hands_off_after":
             import jarvis_hands_off as HO
             return _option_words(setting, HO.after())
+
+        if key == "checkin_every":
+            import jarvis_checkin_list as CL
+            return _option_words(setting, str(CL.load()["every_hours"]))
         if key == "handoff_front":
             import jarvis_handoff_front as HF
             mode = str((HF.view() or {}).get("mode") or "")

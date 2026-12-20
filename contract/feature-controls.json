@@ -11293,6 +11293,30 @@
       "reason": "the typed phrases work, and both apps' Coaching controls pause and resume it; that control is a Pause button with a length and a Turn coaching back on button, not a generated SETTINGS_ROWS toggle row (2026-12-12)"
     },
     {
+      "key": "checkin_list",
+      "names": [
+        "my check-in list",
+        "the check-in list",
+        "check-in list",
+        "my checkin list",
+        "the checkin list",
+        "checkin list",
+        "my check in list",
+        "the check in list",
+        "check in list",
+        "check-ins i write myself",
+        "my own check-ins"
+      ],
+      "section": "notifications",
+      "desktop_row": null,
+      "turn_on": "turn on my check-in list",
+      "turn_off": "turn off my check-in list",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work, and both apps draw the check-in list's own card (desktop Settings, Notifications; phone Brain) from GET/POST /api/checkin-list; it is not a generated SETTINGS_ROWS toggle row, because turning it on raises a card and the card shows the list beside the switch (2026-12-12)"
+    },
+    {
       "key": "full_tool_list",
       "names": [
         "the full tool list",
@@ -15849,6 +15873,50 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "key": "checkin_every",
+      "names": [
+        "how often my check-in list runs",
+        "how often the check-in list runs",
+        "the check-in list interval",
+        "the check-in interval",
+        "how often atlas checks in",
+        "the check-in list timing"
+      ],
+      "section": "notifications",
+      "options": {
+        "every hour": "1",
+        "1 hour": "1",
+        "hourly": "1",
+        "every 2 hours": "2",
+        "2 hours": "2",
+        "every two hours": "2",
+        "every 3 hours": "3",
+        "3 hours": "3",
+        "every three hours": "3",
+        "every 4 hours": "4",
+        "4 hours": "4",
+        "every four hours": "4",
+        "every 6 hours": "6",
+        "6 hours": "6",
+        "every six hours": "6",
+        "every 8 hours": "8",
+        "8 hours": "8",
+        "every eight hours": "8",
+        "every 12 hours": "12",
+        "12 hours": "12",
+        "every twelve hours": "12",
+        "once a day": "24",
+        "every day": "24",
+        "daily": "24",
+        "24 hours": "24"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_checkin_every",
+      "status": "enforced",
+      "proof": "backend/test_checkin_list.py t_settings_rows: the row's setter really moves the ONE value the heartbeat's tick reads (jarvis_checkin_list.load()['every_hours']) through set_every, the same call POST /api/checkin-list {\"every_hours\": n} and the chat sentence \"check in every 6 hours\" make, and now() reads it back in the row's own words."
     },
     {
       "key": "chat_history_exchanges",

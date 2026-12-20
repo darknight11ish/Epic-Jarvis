@@ -956,6 +956,18 @@ class JarvisApi(
     suspend fun trashChange(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TrashSettings.PATH, body)
 
+    // ------------------------------------------ check-ins you write yourself ----
+
+    /** `GET /api/checkin-list`: the list, the switch and how often. A read. */
+    suspend fun checkinListView(): ApiResult<JsonObject> = probe(CheckinList.PATH)
+
+    /**
+     * ONE change to the check-in list ([CheckinList]'s bodies). Turning it ON raises
+     * ONE approval card on the PC (answer 202, waiting); every other change is at once.
+     */
+    suspend fun changeCheckinList(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(CheckinList.PATH, body)
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))

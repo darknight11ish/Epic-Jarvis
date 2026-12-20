@@ -193,6 +193,15 @@ MAINTENANCE_TICK = "sqlite-maintenance"
 #: does nothing while `[pr_worker] enabled` is off.
 PR_WORKER_TICK = "pr-worker"
 
+#: The name the check-in list registers under (2026-12-12, check-ins you write
+#: yourself). Registered beside the two work ticks, in `Engine.start()`, so
+#: `build_from_config()` still arms exactly one check. Unlike those two it MAY
+#: return findings: they are the owner's own check-in notes, filed in this
+#: inbox like any other finding (the doorbell still carries a count only). It
+#: returns None while the list is off, so a PC that never turns it on files
+#: nothing.
+CHECKIN_TICK = "checkin-list"
+
 #: How long after build_from_config() the pump may still be missing. The HUD
 #: builds and starts this engine at jarvis_hud.py:6027-6028 and constructs the
 #: pump around thirty lines later (:6064), and `Engine.start()` beats once
@@ -290,6 +299,16 @@ def pr_worker_tick():
         return jarvis_pr_worker.tick()
     except Exception:                                    # noqa: BLE001
         return None
+
+
+def checkin_tick():
+    """The check-in list's look, when it is on and due (jarvis_checkin_list.tick).
+
+    Imported here, not at the top, for jobs_tick's reason: a missing module is
+    a counted error on the beat, never an ImportError that stops the backend.
+    """
+    import jarvis_checkin_list
+    return jarvis_checkin_list.tick()
 
 
 def sqlite_maintenance() -> None:
@@ -579,7 +598,8 @@ class Engine:
           * a queue only needs a clock once the clock is RUNNING, so the
             honest place to attach it is the call that starts the heartbeat.
         The price, said plainly: `status()["checks"]` reads 1 on a built
-        engine and 2 once it is started, and the phone's Findings note counts
+        engine and 4 once it is started (the job queue, database upkeep and
+        the check-in list; 2026-12-12), and the phone's Findings note counts
         what the heartbeat actually runs.
         """
         with self._lock:
@@ -605,6 +625,11 @@ class Engine:
             if any(name == GAP_TICK for name, _ in self.checks):
                 return
         self.register(GAP_TICK, gap_watch)
+        # The check-in list (2026-12-12): the owner's own list, off by default.
+        with self._lock:
+            if any(name == CHECKIN_TICK for name, _ in self.checks):
+                return
+        self.register(CHECKIN_TICK, checkin_tick)
 
     def stop(self, timeout: float = 2.0) -> None:
         self._stop.set()

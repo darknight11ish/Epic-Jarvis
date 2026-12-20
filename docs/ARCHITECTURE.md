@@ -3256,6 +3256,14 @@ backend routes, in both directions; the rest are listed here only.
   the file open then. The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
 
+- **Check-ins you write yourself are on both apps** (2026-12-12). The list lives on
+  the PC (`jarvis_checkin_list.py`, `GET/POST /api/checkin-list`); desktop Settings,
+  Notifications and phone Brain draw it from the PC's answer and keep no copy. It
+  starts off; turning it on raises ONE `change_own_config` card, turning it off is at
+  once. The heartbeat's `checkin-list` tick pauses in quiet hours and Lockdown, files
+  findings in the shared inbox and sends the phone one fixed line. What each item
+  checks is decided in code; nothing goes to the model.
+
 - **The "Teaching" picker is on both apps** (desktop 2026-12-09, phone 2026-12-11).
   Piece size, hints before the answer, depth and "How much to cover" (Quick, Normal
   or Deep) for "teach me", quizzes and study notes are one PC-wide setting

@@ -1630,6 +1630,8 @@ fun BrainScreen(
                 plate("lock-files", drawn = { true }) { LockFilesPlate() }
                 // Atlas's trash bin (2026-12-13): reads GET /api/trash, changes POST /api/trash.
                 plate("trash", drawn = { true }) { TrashPlate() }
+                // Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list.
+                plate("checkin-list", drawn = { true }) { CheckinListPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).
