@@ -406,7 +406,7 @@ TITLES = {
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
     # say only that kind of thing - never a transcript, a name or a path.
-    "record_call": "record a call",
+    "record_call": "record a call or a meeting",
     # --- deleting one recorded call (jarvis_call_notes.py, 2026-11-05; the
     # privacy audit's D4). ONE card, ON THE PC, for removing that recording's
     # audio, transcript and receipt; its full words say the Obsidian note stays
@@ -700,7 +700,7 @@ SUMMARY = {
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
     # say only that kind of thing - never a transcript, a name or a path.
-    "record_call": "record a call",
+    "record_call": "record a call or a meeting",
     # --- deleting one recorded call (jarvis_call_notes.py, 2026-11-05; the
     # privacy audit's D4). ONE card, ON THE PC, for removing that recording's
     # audio, transcript and receipt; its full words say the Obsidian note stays

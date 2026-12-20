@@ -3081,6 +3081,12 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Meetings are recorded on the PC only** (2026-12-20; `docs/JARVIS-API.md`,
+  "Meetings recorded on the PC"). Only the PC can hear what the PC plays, so
+  the recorder, its red "Transcribing" sign and its Stop button live in the
+  desktop app. On the phone "record this meeting" starts nothing and says to
+  ask Atlas on the PC; the PC refuses a meeting start from any other device.
+  The phone's own call recorder (section 188) is unchanged.
 - **Cloud help by kind is set on the PC only** (2026-12-19; `docs/JARVIS-API.md`,
   "Cloud help by kind"). The per-kind list (level, and for code its route and
   amount) is drawn in the desktop HUD's Presets menu, beside the standing cloud

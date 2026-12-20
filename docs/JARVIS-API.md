@@ -44840,3 +44840,27 @@ an event with no end time counts as one minute long; a repeating event is checke
 over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
 Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
 answers. Both apps already show `said` and hide it whole while titles are hidden.
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**

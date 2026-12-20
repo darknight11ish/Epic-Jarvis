@@ -2861,7 +2861,45 @@ def _call_record_prompt(s: str) -> Optional[Intent]:
         action = _calls.phrase_action(s)
     except Exception:                                       # noqa: BLE001
         return None
+    if action in ("meeting_start", "meeting_stop"):
+        return Intent("meeting_record", {"action": action.split("_", 1)[1]})
     return Intent("call_record", {"action": action}) if action else None
+
+
+def _meeting_here(peer, local) -> bool:
+    """Is this turn from this PC? Only then may it wake the PC's own recorder.
+    `jarvis_owner_check.from_this_pc` is the project's one answer; a request it
+    cannot place counts as this PC, as for every other PC-only action."""
+    try:
+        import jarvis_owner_check as OC
+        return OC.from_this_pc(peer, local) is not False
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
+def _run_meeting_record(f: dict, surface: str, here: bool = True) -> Result:
+    """The words only - Atlas on the PC acts on `meeting_record` in X-Jarvis-Route.
+
+    "record this meeting" / "stop recording the meeting" (2026-12-20): the
+    desktop app reads the directive and starts or stops its own recorder of the
+    PC's sound and the microphone, and `POST /api/call/recording/start` with
+    `device: "pc"` raises the `record_call` card. On the phone nothing can hear
+    the PC, so the answer says where to ask and carries no directive.
+    """
+    action = str(f.get("action") or "").strip().lower()
+    try:
+        import jarvis_call_notes as _calls
+        allowed, said = _calls.quick_answer("meeting_" + action,
+                                            surface if here else "phone")
+    except Exception:                                       # noqa: BLE001
+        return Result("Recording meetings is not available on this PC yet - run "
+                      "apply-patches.ps1 on the PC.", "meeting_record_refused")
+    if not allowed:
+        return Result(said, "meeting_record_refused")
+    # The recorder listens for this event (typed, said or in Atlas Live alike);
+    # the start route then raises the card. Nothing records from this line.
+    _calls.publish_meeting(action)
+    return Result(said, "meeting_record", meeting_record={"action": action})
 
 
 def _run_call_record(f: dict) -> Result:
@@ -43336,6 +43374,10 @@ class Result:
     # system dialer, so the phone records through the microphone with the call
     # on speaker. None for every other answer; the PC records nothing by itself.
     call_record: Optional[dict] = None
+    # A meeting on the PC (2026-12-20, jarvis_call_notes.py): {"action":
+    # "start"} or {"action": "stop"} for Atlas on the PC, which records the PC's
+    # own sound and the microphone. Only an answer made for the PC carries it.
+    meeting_record: Optional[dict] = None
     # The project THIS turn belongs to (2026-11-19): the id and the name the
     # request's `project` resolved to, or None and "" on every ordinary turn.
     # `route_fields` puts them in X-Jarvis-Route, so an app can show which
@@ -46549,6 +46591,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # X-Jarvis-Route is what the app acts on (see _run_call_record).
     if n == "call_record":
         return _run_call_record(f)
+    if n == "meeting_record":
+        return _run_meeting_record(f, _client_surface(peer, local, client_surface),
+                                   _meeting_here(peer, local))
     import jarvis_schedule as S
     if n == "settings_open":
         return _run_settings_open(f)
@@ -50395,6 +50440,11 @@ def route_fields(res: Result) -> dict:
         # the PC transcribes, labels who spoke and writes the note; a feature
         # that is off never reaches here (the answer says so instead).
         out["call_record"] = dict(res.call_record)
+    if getattr(res, "meeting_record", None):
+        # "record this meeting" / "stop recording the meeting" (2026-12-20):
+        # Atlas on the PC starts or stops its own recorder of the PC's sound and
+        # the microphone. Additive: an app that does not know it shows the words.
+        out["meeting_record"] = dict(res.meeting_record)
     if getattr(res, "undo", None):
         # The Undo button under this answer (2026-12-13): receipt ids only,
         # each one still undoable when the answer was made. The apps draw one
