@@ -54,16 +54,16 @@ export const STALE_WORDS =
   "Catching up with your PC… Approvals wait for the link; Deny still works.";
 
 /** Link down: the Rust sentence is appended after this lead. */
-export const OFFLINE_LEAD = "No link to Jarvis on your PC: ";
+export const OFFLINE_LEAD = "No link to Atlas on your PC: ";
 
 /** The queue-scoped rush evidence's lead and tail (never overclaims the latch). */
-export const TAINT_LEAD = "Something Jarvis read tried to rush you on the card that is waiting";
+export const TAINT_LEAD = "Something Atlas read tried to rush you on the card that is waiting";
 export const TAINT_TAIL = "Take your time — this can never be hidden.";
 
 /** A4: the persistent rush latch is armed - every approval asks for one more
  *  look until it clears. Says what changes, not what the mechanism is called. */
 export const LATCH_RUSH_WORDS =
-  "Something Jarvis read tried to rush you recently. Approvals ask for one more look until it clears.";
+  "Something Atlas read tried to rush you recently. Approvals ask for one more look until it clears.";
 
 /** The visual "you cannot hide this" line, shown only in H2's edit mode. */
 export const FIXED_LABEL = "Always visible — no layout can hide this";

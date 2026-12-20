@@ -35,6 +35,13 @@ import java.security.MessageDigest
  * [com.jarvis.client.ui.screens.HiddenSection] while that is on, exactly as
  * History and Brain's memory lists do.
  *
+ * SINCE 2026-12-15 THE PC KEEPS PINS (the owner's ask: one list of pinned
+ * messages from every chat, on both apps - net/MessagePins.kt). This list is
+ * now only for what the PC cannot keep: an answer the PC's History does not
+ * hold (a cloud answer), or a PC too old to keep pins. A pin made here from a
+ * chat the PC keeps is moved to the PC when it can take it, and leaves this
+ * list. This file still talks to nothing.
+ *
  * A PIN IS NOT A MARK. Marking an answer right or wrong (`feedback.patch`)
  * tells the PC something about its answer and never changes memory; pinning
  * touches nothing on the PC at all and is the owner's own bookmark.
@@ -81,12 +88,29 @@ object ChatPins {
     /** What that action does, for TalkBack - the list is the screen above, not a copy. */
     const val ACTION_TITLE = "Messages you pinned, newest first."
 
-    /** One line at the top of the screen: what it is, and where it lives. */
-    const val LEAD = "Messages you pinned, newest first. Kept on this phone only."
+    /**
+     * One line at the top of the screen: what it is, and where it lives. Since
+     * 2026-12-15 the pins live on the PC with their chat, so the desktop shows
+     * the same list; this phone's own list below is only for what the PC
+     * cannot keep.
+     */
+    const val LEAD = "Messages you pinned, from every chat, newest first. They are kept on your PC " +
+        "with the chat, so the desktop shows the same list. You can pin up to 200."
+
+    /** Above the pins this phone keeps itself: a cloud answer, or one from before. */
+    const val PHONE_ONLY = "Kept on this phone only"
+
+    /** Under [PHONE_ONLY]: why these are not in the PC's list. */
+    const val PHONE_ONLY_DETAIL =
+        "Your PC does not keep these messages, so their pins stay here and the desktop does not show them."
+
+    /** The PC cannot keep pins yet: the list is this phone's own until it can. */
+    const val OLD_PC = "Your PC cannot keep pins yet. Update Atlas on your PC to share them with the desktop."
 
     /** Nothing pinned yet: where the control is, in plain words. */
     const val EMPTY =
-        "Nothing pinned yet. Open an answer's chevron beside \"Jarvis\" and tap Pin message."
+        "Nothing pinned yet. Open an answer's chevron beside \"Atlas\" and tap Pin message, " +
+            "or tap Pin on a message in History."
 
     /** The per-message menu's title - which message this menu is about. */
     const val MENU_TITLE = "This answer"
@@ -99,13 +123,16 @@ object ChatPins {
     const val UNPIN = "Unpin message"
 
     /** Under "Pin message": what pinning does, and where the list is. */
-    const val PIN_DETAIL = "Kept on this phone. In History, under Pinned."
+    const val PIN_DETAIL = "Kept with this chat on your PC, so the desktop shows it too. In History, under Pinned."
 
     /** Under "Unpin message". */
     const val UNPIN_DETAIL = "It goes from the list at once. Nothing else changes."
 
     /** A pin taken, and a pin taken back - said on Home, the app's own notice. */
     const val PIN_DONE = "Pinned. It is in History, under Pinned."
+
+    /** A pin the PC could not keep, kept on this phone instead - said so. */
+    const val PIN_DONE_PHONE = "Pinned on this phone only. It is in History, under Pinned."
     const val UNPIN_DONE = "Unpinned."
 
     /**

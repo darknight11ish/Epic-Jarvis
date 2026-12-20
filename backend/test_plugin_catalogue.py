@@ -109,6 +109,10 @@ NO_PATCH = {
     # loader, so the folder is the whole of its wiring and no patch is added to
     # `jarvis_hud.py`.
     "skill-menu",
+    # Smart memory's five switches (2026-12-13): GET/POST /api/memory/smart
+    # comes from jarvis_smart_memory.install(), called by the drop-in loader,
+    # so the folder is the whole of its wiring and no patch is added.
+    "smart-memory",
     "vault",
     "vault-organizer",
     "voiceprint",
@@ -173,6 +177,15 @@ NO_PATCH = {
     # its own install(), no patch, the same shape.
     "workout",
 
+    # Quote notifications (2026-12-12, jarvis_quotes.py): GET/POST /api/quotes...
+    # from its own install(), no patch, the same shape.
+    "quotes",
+    # Atlas's trash bin (2026-12-13, jarvis_trash.py): GET/POST /api/trash from
+    # its own install(), no patch, the same shape.
+    "trash",
+    # The owner's trackers (2026-12-15, jarvis_trackers.py): GET/POST
+    # /api/trackers from its own install(), no patch, the same shape.
+    "trackers",
     # The coaching dial and pause (2026-12-12, jarvis_coaching.py): GET/POST
     # /api/coaching from its own install(), no patch, the same shape.
     "coaching",

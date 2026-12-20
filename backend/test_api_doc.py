@@ -45,7 +45,8 @@ WHAT IT PROVES
      (ruling 5.3, 2026-11-21): the page lists each route's request and response
      keys and its status codes, the build notes 88.10/88.11 point at it, and
      `tools/check_parity.py` keeps them classified the way the freeze says -
-     the shared three `ported`, the desktop-only export `deliberate`.
+     all four `ported` since 2026-12-12 (the export was desktop-only and
+     `deliberate` until the phone got its Export button; 88.12 says so first).
   8. The Updates card's `PROOF:` phase labels are FROZEN in section 184.12
      (ruling 2, 2026-11-21): the page's four labels are exactly
      `BOUNDED_PROOF_PHASES`' four names, in order, and the section says that
@@ -443,9 +444,11 @@ PM4_HEADING = "### 88.12 The PM4 route contract (FROZEN, 2026-11-21)"
 PM4_END = "## 89. The sun, the moon and the weather behind the animals"
 
 #: Each frozen route: the page's spelling, `tools/check_parity.py`'s key, the
-#: method it answers, and the classification the freeze gives it. The shared
-#: three are `ported` because BOTH apps call them; the export stays
-#: `deliberate` - the desktop's alone, with its reason written down.
+#: method it answers, and the classification the freeze gives it. All four are
+#: `ported` because BOTH apps call them. The export was `deliberate` - the
+#: desktop's alone - until 2026-12-12, when the owner asked for full parity
+#: and the phone got the same Export button; 88.12 records the new caller
+#: first, as the freeze asks, and the route itself did not change.
 PM4_ROUTES = (
     ("/api/projects/<id>/plan", "/api/projects/{id}/plan", "GET", "ported"),
     ("/api/projects/<id>/work_items", "/api/projects/{id}/work_items", "POST",
@@ -453,7 +456,7 @@ PM4_ROUTES = (
     ("/api/projects/<id>/work_items/<wid>/status",
      "/api/projects/{id}/work_items/{id}/status", "POST", "ported"),
     ("/api/projects/<id>/export", "/api/projects/{id}/export", "POST",
-     "deliberate"),
+     "ported"),
 )
 
 #: The status codes the frozen status table must list for each route. All of
@@ -610,7 +613,7 @@ def t_the_pm4_routes_are_frozen_and_the_build_notes_point_at_them():
         if row is None:
             continue
         card = row[3].lower()
-        if kind == "deliberate":
+        if route.endswith("/export"):
             check(f"{route} names the ONE notes-editor card it raises",
                   "edit_vault_note" in card, row[3])
         else:
@@ -780,8 +783,8 @@ def _parity_module():
 
 
 def t_the_pm4_parity_classification_is_frozen():
-    """`tools/check_parity.py`: the shared three stay `ported`, the export stays
-    `deliberate`, and every reason names the frozen contract (ruling 5.3)."""
+    """`tools/check_parity.py`: the four stay `ported` (the export since
+    2026-12-12), and every reason names the frozen contract (ruling 5.3)."""
     mod = _parity_module()
     for route, key, _method, kind in PM4_ROUTES:
         entry = mod.CLASSIFICATION.get(key)

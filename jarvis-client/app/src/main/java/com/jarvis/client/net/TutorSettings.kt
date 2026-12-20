@@ -31,7 +31,7 @@ object TutorSettings {
     const val DONE = "Saved. Your next lesson will use these."
     const val MISSING =
         "This PC's Jarvis does not have the teaching choices yet. Update it from the desktop " +
-            "app's Settings, then restart Jarvis."
+            "app's Settings, then restart Atlas."
 
     /** The four keys, in the PC's order. Anything else is not drawn. */
     val KEYS: List<String> = listOf("chunk", "hints", "depth", "length")

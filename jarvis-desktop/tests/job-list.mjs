@@ -193,13 +193,13 @@ await check("the create command sends the owner's words and NO capabilities", ()
 /* ── 4. What the page draws ──────────────────────────────────────────────── */
 
 await check("the Work tab reads the job list", () => {
-  assert.match(BRAIN_JS, /work:\s*\["jobs",\s*"tasks",\s*"undo",\s*"gate_history"\]/);
+  assert.match(BRAIN_JS, /work:\s*\["jobs",\s*"tasks",\s*"gate_history"\]/);
 });
 
 await check("the job list is drawn into the jobs card, after its own rows", () => {
   assert.match(BRAIN_JS, /function renderTaskList\(\)/);
   const fn = BRAIN_JS.slice(BRAIN_JS.indexOf("function renderJobs()"));
-  const body = fn.slice(0, fn.indexOf("\nfunction renderUndo()"));
+  const body = fn.slice(0, fn.indexOf("\n// The Undo shelf that stood here ("));
   assert.match(body, /dom\.jobs\.append\(renderTaskList\(\)\);/,
     "rows() clears the container, so the block must be rebuilt on every renderJobs");
   // Both ways out of renderJobs have to append it, or a backend without
@@ -258,7 +258,7 @@ await check("a parked grant offers ONE yes and ONE no, matched to its own job", 
 
 await check("the way in is drawn above the job list, and the job list after it", () => {
   const fn = BRAIN_JS.slice(BRAIN_JS.indexOf("function renderJobs("));
-  const body = fn.slice(0, fn.indexOf("\nfunction renderUndo("));
+  const body = fn.slice(0, fn.indexOf("\n// The Undo shelf that stood here ("));
   // Since 2026-11-04 the card is assembled explicitly (the form, then "Needs
   // you", then the one-line quiet bar, then the task list) instead of through
   // rows(), so the form is APPENDED first rather than prepended after a paint.

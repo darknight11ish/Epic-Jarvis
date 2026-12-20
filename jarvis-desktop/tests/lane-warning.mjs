@@ -16,7 +16,7 @@
  *    say" both draw nothing. A warning that appears whenever a read fails is
  *    one the owner learns to ignore - which is how five hours happened in the
  *    first place.
- * 2. **It is not "Jarvis isn't connected".** The PC answering with its model
+ * 2. **It is not "Atlas isn't connected".** The PC answering with its model
  *    down and the PC not answering at all are different facts, and the second
  *    already has its own words (`face-words.js` OFFLINE_WORDS).
  * 3. **Both windows draw it, from one file** - the HUD window and the widget -

@@ -157,6 +157,9 @@ object GgufMetadata {
         val layers = intOf(values, architecture, "block_count")
         val embedding = intOf(values, architecture, "embedding_length")
         val heads = intOf(values, architecture, "attention.head_count")
+            ?: perLayer(values, architecture, "attention.head_count")?.maxOrNull()
+        val kvPerLayer = perLayer(values, architecture, "attention.head_count_kv")
+            ?.takeIf { layers != null && it.size == layers }
         if (layers == null || layers <= 0 || embedding == null || embedding <= 0 ||
             heads == null || heads <= 0
         ) {
@@ -170,7 +173,10 @@ object GgufMetadata {
             trainedContext = intOf(values, architecture, "context_length") ?: DEFAULT_CONTEXT,
             embeddingLength = embedding,
             headCount = heads,
-            headCountKv = intOf(values, architecture, "attention.head_count_kv") ?: heads,
+            headCountKv = intOf(values, architecture, "attention.head_count_kv")
+                ?: kvPerLayer?.maxOrNull()?.takeIf { it > 0 }
+                ?: heads,
+            kvHeadsPerLayer = kvPerLayer,
             keyLength = intOf(values, architecture, "attention.key_length"),
             valueLength = intOf(values, architecture, "attention.value_length"),
             fileBytes = length,
@@ -185,6 +191,26 @@ object GgufMetadata {
 
     private fun intOf(values: Map<String, Any?>, architecture: String, field: String): Int? =
         (values["$architecture.$field"] as? Number)?.toInt()
+
+    /** A per-layer list of whole numbers, or null when the field is not such a list. */
+    private fun perLayer(values: Map<String, Any?>, architecture: String, field: String): List<Int>? =
+        (values["$architecture.$field"] as? GgufArray)?.numbers
+            ?.takeIf { it.isNotEmpty() && it.all { n -> n in 0..MAX_HEADS } }
+            ?.map { it.toInt() }
+
+    /** The header key that carries the model's own chat template as text. */
+    const val KEY_CHAT_TEMPLATE = "tokenizer.chat_template"
+
+    /** The most numbers an array may hold and still have them kept. */
+    const val MAX_KEPT_NUMBERS = 1024L
+
+    /** A head count above this is not a real model's, so a list holding one is ignored. */
+    private const val MAX_HEADS = 4096L
+
+    private val WHOLE_NUMBER_TYPES = setOf(
+        GgufValueType.UINT8, GgufValueType.INT8, GgufValueType.UINT16, GgufValueType.INT16,
+        GgufValueType.UINT32, GgufValueType.INT32, GgufValueType.UINT64, GgufValueType.INT64,
+    )
 
     /** The keys this reader names; everything else stays in [GgufInfo.metadata]. */
     const val KEY_ARCHITECTURE = "general.architecture"
@@ -332,6 +358,18 @@ object GgufMetadata {
                     if (count < 0L || count > MAX_ARRAY_COUNT) {
                         throw GgufException(BAD_HEADER_WORDS)
                     }
+                    if (keep && depth == 0 && item in WHOLE_NUMBER_TYPES && count <= MAX_KEPT_NUMBERS) {
+                        // A short list of whole numbers is kept with its values:
+                        // hybrid models (LFM2, Gemma 3n) give one key/value head
+                        // count per layer, and the memory estimate needs them.
+                        val numbers = ArrayList<Long>(count.toInt())
+                        var i = 0L
+                        while (i < count) {
+                            numbers.add((value(itemType, keep = true, depth = depth + 1) as Number).toLong())
+                            i++
+                        }
+                        return GgufArray(itemType = itemType, count = count, numbers = numbers)
+                    }
                     when {
                         item.size != null -> skip(item.size.toLong() * count)
                         item == GgufValueType.STRING -> {
@@ -429,8 +467,12 @@ enum class GgufValueType(val id: Int, val size: Int?, val label: String) {
     }
 }
 
-/** An array in the metadata, kept as its shape only - never its contents. */
-data class GgufArray(val itemType: Int, val count: Long) {
+/**
+ * An array in the metadata, kept as its shape. Only a short list of whole
+ * numbers ([GgufMetadata.MAX_KEPT_NUMBERS] or fewer, such as one count per
+ * layer) also keeps its values in [numbers]; text and long lists never do.
+ */
+data class GgufArray(val itemType: Int, val count: Long, val numbers: List<Long>? = null) {
     val itemLabel: String get() = GgufValueType.of(itemType)?.label ?: "type $itemType"
 }
 
@@ -454,7 +496,17 @@ data class GgufInfo(
     val metadataCount: Long,
     val fileType: Int?,
     val metadata: Map<String, Any?>,
+    /**
+     * One key/value head count per layer, for hybrid models whose header lists
+     * them (LFM2 keeps attention in only a few layers and 0 elsewhere), or
+     * null when the header gives one number for every layer.
+     */
+    val kvHeadsPerLayer: List<Int>? = null,
 ) {
+
+    /** The chat template the model's own header carries, or null when it has none. */
+    val chatTemplate: String?
+        get() = metadata[GgufMetadata.KEY_CHAT_TEMPLATE] as? String
 
     /** A short quant name from the header's file type, or null if it has none. */
     val quant: String? get() = fileType?.let { GgufFileType.label(it) }
@@ -476,9 +528,11 @@ data class GgufInfo(
      */
     fun kvCacheBytes(contextTokens: Int): Long {
         val tokens = contextTokens.coerceAtLeast(0)
-        return layers.toLong() *
+        // A layer with no key/value heads (a hybrid model's convolution layer)
+        // keeps no cache, so the per-layer list is summed when the header has one.
+        val headsAcrossLayers = kvHeadsPerLayer?.sumOf { it.toLong() } ?: (layers.toLong() * headCountKv)
+        return headsAcrossLayers *
             tokens *
-            headCountKv *
             (headDimK.toLong() + headDimV.toLong()) *
             BYTES_PER_KV_ELEMENT
     }

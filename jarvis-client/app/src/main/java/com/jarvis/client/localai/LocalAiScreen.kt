@@ -106,7 +106,7 @@ fun LocalAiScreen(
         // The phone's automatic fallback may hold a model; free it first.
         com.jarvis.client.JarvisRuntime.releasePhoneFallback()
         LocalAiController(
-            engineFactory = { LlamaEngine() },
+            engineFactory = { PhoneEngine(llama = LlamaEngine(), litert = LiteRtEngine(context.cacheDir.path)) },
             store = ModelStoreAndroid.forApp(context),
             tier = DeviceTiersAndroid.read(context),
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),
@@ -241,6 +241,155 @@ fun LocalAiScreen(
                 }
             }
 
+            item(key = "phone-tools") {
+                // Phone tools while the PC is off (2026-12-14): its own switch,
+                // independent of the model switch above, because it loads no model.
+                val toolsChanges by com.jarvis.client.offline.PhoneToolsSettings.changes.collectAsState()
+                val tools = remember(context) { com.jarvis.client.offline.PhoneToolsAndroid.settings(context) }
+                val toolsOn = remember(toolsChanges) { tools.enabled }
+                val kept = remember(toolsChanges) {
+                    com.jarvis.client.offline.PhoneToolsAndroid.notes(context).all().size
+                }
+                Plate {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                com.jarvis.client.offline.PhoneToolsSettings.LABEL,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = chrome.textHi,
+                            )
+                            Text(
+                                if (toolsOn) {
+                                    com.jarvis.client.offline.PhoneToolsSettings.ON_DETAIL
+                                } else {
+                                    com.jarvis.client.offline.PhoneToolsSettings.OFF_DETAIL
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid,
+                            )
+                            if (kept > 0) {
+                                Text(
+                                    "Notes kept on this phone: $kept. Type \"show my phone notes\" to see them.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textMid,
+                                )
+                            }
+                        }
+                        Toggle(
+                            checked = toolsOn,
+                            enabled = true,
+                            onCheckedChange = { on -> tools.setEnabled(on) },
+                        )
+                    }
+                }
+            }
+
+            item(key = "phone-speech") {
+                // Hearing the owner on this phone while the PC is off
+                // (2026-12-14): one choice of three. Each row's switch picks it;
+                // turning the chosen one off goes back to "your PC only".
+                val speechChanges by com.jarvis.client.offline.speech.PhoneSpeechSettings.changes.collectAsState()
+                val speech = remember(context) {
+                    com.jarvis.client.offline.speech.PhoneSpeechSettings(SharedPrefsLocalAiFlags(context))
+                }
+                val engine = remember(speechChanges) { speech.engine }
+                Plate {
+                    Column {
+                        Text(
+                            com.jarvis.client.offline.speech.PhoneSpeechWords.LABEL,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = chrome.textHi,
+                        )
+                        Text(
+                            com.jarvis.client.offline.speech.PhoneSpeechWords.detail(engine),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textMid,
+                        )
+                        for (choice in listOf(
+                            com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL,
+                            com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.ANDROID_OFFLINE,
+                        )) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    com.jarvis.client.offline.speech.PhoneSpeechWords.choice(choice),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = chrome.textHi,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Toggle(
+                                    checked = engine == choice,
+                                    enabled = true,
+                                    onCheckedChange = { on ->
+                                        speech.setEngine(
+                                            if (on) choice else com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY,
+                                        )
+                                        // Turning Atlas's speech model on is the owner's tap to get
+                                        // its files when they are not here yet (2026-12-19).
+                                        if (on && choice == com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL &&
+                                            !com.jarvis.client.modeldl.SpeechModelDownload.here(context)
+                                        ) {
+                                            com.jarvis.client.modeldl.SpeechModelDownload.download(context)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        if (engine == com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL) {
+                            com.jarvis.client.modeldl.SpeechModelPart()
+                        }
+                    }
+                }
+            }
+
+            item(key = "pc-wait") {
+                // Typed messages kept for the PC while it is off (2026-12-14,
+                // offline/PcWait.kt): keep them, and send them by themselves.
+                val waitChanges by com.jarvis.client.offline.PcWaitSettings.changes.collectAsState()
+                val wait = remember(context) {
+                    com.jarvis.client.offline.PcWaitSettings(SharedPrefsLocalAiFlags(context))
+                }
+                val keep = remember(waitChanges) { wait.keep }
+                val auto = remember(waitChanges) { wait.auto }
+                Plate {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    com.jarvis.client.offline.PcWaitWords.LABEL,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = chrome.textHi,
+                                )
+                                Text(
+                                    com.jarvis.client.offline.PcWaitWords.DETAIL,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textMid,
+                                )
+                            }
+                            Toggle(checked = keep, enabled = true, onCheckedChange = { on -> wait.keep = on })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    com.jarvis.client.offline.PcWaitWords.AUTO_LABEL,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = chrome.textHi,
+                                )
+                                Text(
+                                    com.jarvis.client.offline.PcWaitWords.AUTO_DETAIL,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textMid,
+                                )
+                            }
+                            Toggle(checked = auto, enabled = keep, onCheckedChange = { on -> wait.auto = on })
+                        }
+                    }
+                }
+            }
+
+            // The free cloud when the PC is off (cloud/PhoneCloud.kt): off
+            // until the owner turns it on, and every question asks first.
+            item(key = "cloud-backup") { com.jarvis.client.cloud.PhoneCloudPlate() }
+
             val notice = state.notice
             if (notice != null) {
                 item(key = "notice") {
@@ -313,6 +462,26 @@ fun LocalAiScreen(
                             color = chrome.textMid,
                         )
                     }
+                }
+
+                item(key = "recommended-models") {
+                    // Two fixed suggestions with one Download tap each
+                    // (2026-12-19): the same check, fingerprint and store as
+                    // a pasted link, so the backup can be set up in one tap.
+                    com.jarvis.client.modeldl.RecommendedModelsPlate(
+                        enabled = !state.busy && !state.generating,
+                        refresh = state.models.size.toLong(),
+                    )
+                }
+
+                item(key = "model-from-link") {
+                    // A model fetched from a link the owner pastes (2026-12-14):
+                    // checked for size and fit first, fetched only on a tap,
+                    // and kept through the same store as an imported file.
+                    com.jarvis.client.modeldl.ModelFromLinkPlate(
+                        enabled = !state.busy && !state.generating,
+                        onLanded = { scope.launch { controller.refreshModels() } },
+                    )
                 }
 
                 if (state.busy && state.importName != null) {

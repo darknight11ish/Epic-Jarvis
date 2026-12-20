@@ -91,6 +91,11 @@ object HandoffNotifier {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOnlyAlertOnce(true)
+            // Phone quiet hours (PhoneQuiet): a paused website is not a
+            // decision Atlas is waiting on, so during the PC's quiet window it
+            // waits in the shade without a sound - the PC's own toast for it is
+            // held by the same window.
+            .setSilent(com.jarvis.client.JarvisRuntime.phoneQuietNow())
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion(context))

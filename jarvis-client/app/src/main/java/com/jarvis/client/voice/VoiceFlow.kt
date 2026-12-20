@@ -397,10 +397,10 @@ object OneMoment {
 
     /** The desktop's `describeMoment`, word for word. */
     fun describe(on: Boolean): String = if (on) {
-        "On: when Jarvis has to look something up for a spoken question, it says \"One moment.\" " +
+        "On: when Atlas has to look something up for a spoken question, it says \"One moment.\" " +
             "first, once, in its own voice."
     } else {
-        "Off: Jarvis stays quiet until its answer is ready."
+        "Off: Atlas stays quiet until its answer is ready."
     }
 }
 
@@ -417,9 +417,9 @@ object HeardSound {
 
     /** The desktop's `describeHeard`, word for word. */
     fun describe(on: Boolean): String = if (on) {
-        "On: a short two-note sound plays as you finish speaking, so you know Jarvis heard you."
+        "On: a short two-note sound plays as you finish speaking, so you know Atlas heard you."
     } else {
-        "Off: no sound; Jarvis just answers."
+        "Off: no sound; Atlas just answers."
     }
 
     const val RATE = 24_000

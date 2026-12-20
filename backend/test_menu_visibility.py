@@ -134,7 +134,7 @@ def t_never_hide():
             "settings.menu-visibility", "brain.tab.trust", "brain.tab.watch", "entry.help",
             "entry.settings", "safety.approvals", "safety.stale-link", "safety.crisis-help",
             "safety.stop-everything", "safety.live-stop", "entry.checks", "brain.now.budget",
-            "brain.trust.rush-latch", "settings.devices", "brain.work.undo",
+            "brain.trust.rush-latch", "settings.devices",
             "brain.work.coming-up", "brain.memory.waiting")
     never = dict(M.NEVER_HIDE)
     for i in must:
@@ -244,7 +244,7 @@ def t_state_machine():
     st = S()
     M.hide(st, "brain.tab.work")
     check("a hidden tab hides its cards", M.is_hidden(st, "brain.work.quiz"))
-    check("...but not the ones that can never be hidden", not M.is_hidden(st, "brain.work.undo"))
+    check("...but not the ones that can never be hidden", not M.is_hidden(st, "brain.work.coming-up"))
     check("...and Goals is NOT one of them, because it moved to Projects (2026-11-09)",
           not M.is_hidden(st, "brain.work.goals"))
     M.show(st, "brain.work.quiz.youtube")

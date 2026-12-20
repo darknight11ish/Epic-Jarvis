@@ -282,7 +282,6 @@ object MenuPlaces {
         "settings.updates" to "ReadinessScreen: the Check for new versions row inside the This app card on Platform checks",
         "settings.about" to "FaqScreen: the About card at the end of Help",
         "brain.history.tags" to "HistoryScreen: the tag chips and the tag editor, which take that screen over",
-        "brain.work.undo" to "InboxScreen: the undo shelf, above the Activity row",
         "brain.work.activity" to "InboxScreen: the Activity row, which opens Past approvals",
         "entry.voice-check" to "SettingsScreen: the Voice check button in the Voice item",
         "brain.history.tag-suggestions" to "HistoryTags: the last row, Suggest tags overnight",
@@ -292,6 +291,7 @@ object MenuPlaces {
         "settings.second-card.chat-card" to "SecondCardPlate: the Everyday chat runs on row",
         "brain.work.quiz.youtube" to "QuizPlate: the YouTube link block",
         "settings.focus-presets" to "HardwarePlate: the Focus presets section inside the Hardware plate",
+        "settings.media-index" to "SettingsScreen: the Searchable recordings and videos block inside the Folders row (2026-12-12, read-only)",
         // `settings.notifications` (2026-10-29, the settings wrong-app audit's
         // finding 7): the phone DOES change the PC's own seven kinds, inside its
         // Notifications from Jarvis row (SettingsScreen.kt, item jarvis-notify,

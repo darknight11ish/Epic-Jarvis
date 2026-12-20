@@ -287,7 +287,7 @@ def t_a_carded_phrase_is_refused_at_save():
     # honest sentence - never treated as "no card" by default.
     unknown = S._job_card_refusal(Intent("brand_new_job"))
     check("an unclassified intent is refused conservatively, in its own sentence",
-          unknown.startswith("Jarvis cannot tell whether that job")
+          unknown.startswith("Atlas cannot tell whether that job")
           and S._job_own_card(Intent("brand_new_job")) is S._JOB_UNSURE, unknown)
 
 
@@ -528,7 +528,7 @@ def t_the_card_classification_answers_for_known_and_unknown_intents():
           unknown is S._JOB_UNSURE, unknown)
     check("... it is refused, in the honest 'cannot tell' sentence",
           S._job_card_refusal(Intent("brand_new_job")).startswith(
-              "Jarvis cannot tell whether that job"))
+              "Atlas cannot tell whether that job"))
     # A repeat is the carded form of a briefing; a once-only one raises nothing.
     repeating = Intent("briefing_set", {"when": types.SimpleNamespace(rule={"every": "day"})})
     once = Intent("briefing_set", {"when": types.SimpleNamespace(rule=None)})

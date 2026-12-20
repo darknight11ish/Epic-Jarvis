@@ -149,5 +149,11 @@ object PhoneLocalCommands {
     /** True when the phone itself answers [text], so nothing is sent to the PC. */
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
-            com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null
+            com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
+            com.jarvis.client.offline.PhoneToolsCommand.command(text) != null ||
+            com.jarvis.client.cloud.CloudBackupCommand.command(text) != null ||
+            (text != null && com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(text) != null) ||
+            // A timer, alarm, reminder or note: the phone does it itself while
+            // the link is down (com.jarvis.client.offline.PhoneTools).
+            com.jarvis.client.offline.PhoneTools.parse(text, java.time.LocalTime.now()) != null
 }

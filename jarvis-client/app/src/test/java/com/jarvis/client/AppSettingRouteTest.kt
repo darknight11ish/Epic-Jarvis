@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.PipMode
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
@@ -40,6 +41,32 @@ class AppSettingRouteTest {
         for (wire in AppSettingRoute.PHONE_KEYS.getValue("pip")) {
             assertTrue(wire, PipMode.entries.any { it.wire == wire })
         }
+    }
+
+    @Test
+    fun readsTheSmallFloatingIconAndItsSize() {
+        assertEquals(AppSettingRoute.Change("floating_icon", "on"), AppSettingRoute.fromRoute(route("floating_icon", "on")))
+        assertEquals(AppSettingRoute.Change("floating_size", "bigger"), AppSettingRoute.fromRoute(route("floating_size", "bigger")))
+        assertEquals(AppSettingRoute.Change("floating_size", "huge"), AppSettingRoute.fromRoute(route("floating_size", "huge")))
+        assertNull(AppSettingRoute.fromRoute(route("floating_size", "extra_large")))
+        assertNull(AppSettingRoute.fromRoute(route("floating_size", "300")))
+        // Every named size the PC may send is one this phone has.
+        val now = FloatingIconSize.MEDIUM
+        for (value in AppSettingRoute.PHONE_KEYS.getValue("floating_size")) {
+            if (value == "bigger" || value == "smaller") continue
+            assertEquals(value, FloatingIconSize.forChat(value, now)?.wire)
+        }
+    }
+
+    @Test
+    fun floatingSizeAlreadyLinesSayWhichEnd() {
+        assertTrue(AppSettingRoute.alreadyLine(AppSettingRoute.Change("floating_size", "bigger")).contains("as big as it goes"))
+        assertTrue(AppSettingRoute.alreadyLine(AppSettingRoute.Change("floating_size", "smaller")).contains("as small as it goes"))
+        assertEquals(
+            "The small floating icon is already that size.",
+            AppSettingRoute.alreadyLine(AppSettingRoute.Change("floating_size", "large")),
+        )
+        assertTrue(AppSettingRoute.FLOATING_ICON_NEEDS_OVERLAY.contains("draw over other apps"))
     }
 
     @Test

@@ -281,6 +281,26 @@ class VoiceRoundsTest {
         assertNull(VoiceRounds.unfinishedLine(view("strong_untrained")))
     }
 
+    /**
+     * Field test 2026-12-18, finding 10: round 4's last part failed, the PC
+     * held 45 recordings (three whole rounds and 9 of round 4's 12), and the
+     * screen offered only "Delete them". A part-held round is not done.
+     */
+    @Test
+    fun `a round the PC holds only part of is recorded again, not skipped`() {
+        val v = view("round_held")
+        val s = v.session!!
+        val whole = s.rounds.first()
+        val three = listOf(whole, whole.copy(round = 2), whole.copy(round = 3))
+        val partFour = v.copy(session = s.copy(rounds = three + whole.copy(round = 4, clips = 9), clips = 45))
+        val (plan, next) = VoiceRounds.resume(partFour, "phone")!!
+        assertEquals(VoiceRounds.Kind.EXTENDED, plan.kind)
+        assertEquals("round 4, the part-held one, is next", 3, next)
+        // All four whole: nothing left to record here.
+        val allFour = v.copy(session = s.copy(rounds = three + whole.copy(round = 4), clips = 48))
+        assertNull(VoiceRounds.resume(allFour, "phone"))
+    }
+
     @Test
     fun `the words for very strict's first training say four conditions and one card`() {
         val p = VoiceRounds.plan(view("strong_untrained"))
