@@ -163,7 +163,12 @@ MAX_BYTES = 2 * 1024 * 1024      # the body is read no further than this
 #: same cap jarvis_browser_control uses for one `read_page` step
 #: (_MAX_PAGE_TEXT_CHARS), for the same reason: one call must stay a small
 #: fraction of the model's context, and a trailer must never be a silent cut.
-MAX_TEXT_CHARS = 1500
+#: Raised from 1500 on 2026-12-15 (the owner: "If I post a link to a article
+#: in atlas and ask it to read it out loud or summarize it"): with the clutter
+#: taken out below, most of an ordinary article now comes back in one read,
+#: so a summary needs one call, not five. jarvis_readpages keeps its own
+#: smaller first window per page (it reads three).
+MAX_TEXT_CHARS = 4000
 #: A `<main>`/`<article>` with at least this much text is taken as the page's
 #: content; below it, the whole body is used instead (a page whose "main" is
 #: one line of navigation must not hide the article).
@@ -228,6 +233,83 @@ _BLOCK = frozenset({"p", "div", "br", "li", "tr", "td", "th", "h1", "h2", "h3", 
                     "figure", "figcaption"})
 _MAIN = frozenset({"main", "article"})
 
+#: THE CLUTTER RULES (2026-12-15). The owner asked whether Atlas can read an
+#: article "skipping ads, fillers, or other non related article info". Still
+#: the standard library only (no article extractor is installed on his PC):
+#: a page's own markup says which boxes are ads, share buttons, "related
+#: stories", newsletter sign-ups, comments and cookie banners, by a class, an
+#: id or a role, and those boxes are dropped like a nav is. Matched on whole
+#: words of the class or id ("ad-slot", "share_bar", "newsletter"), never on
+#: letters inside a word, so "header", "read" or "loading" are never mistaken
+#: for an ad. `whole_page` (the owner's "read everything on the page") turns
+#: all of this off.
+_CLUTTER_WORDS = frozenset({
+    "ad", "ads", "adv", "advert", "adverts", "advertisement", "advertising",
+    "adslot", "adunit", "dfp", "gpt", "sponsor", "sponsored", "promo", "promoted",
+    "promotion", "related", "recommended", "recommendations", "recirc",
+    "trending", "popular", "outbrain", "taboola", "share", "sharing", "social",
+    "subscribe", "subscription", "newsletter", "signup", "comments", "comment",
+    "disqus", "cookie", "cookies", "consent", "gdpr", "popup", "modal",
+    "breadcrumb", "breadcrumbs", "byline-share", "toolbar", "skip"})
+#: Roles that mark page furniture rather than the article itself.
+_CLUTTER_ROLES = frozenset({"navigation", "complementary", "banner", "contentinfo",
+                            "dialog", "alertdialog", "search", "menu", "menubar"})
+#: Only boxes are judged by their class: a word inside a paragraph is never
+#: dropped because of a class on a <span> or a link.
+_CLUTTER_BOXES = frozenset({"div", "section", "aside", "ul", "ol", "li", "figure",
+                            "dl", "table", "header", "span"})
+#: Elements that never close, so they can never hide what follows them.
+_VOID = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+                   "meta", "param", "source", "track", "wbr", "keygen"})
+#: A whole line that is only one of these is a filler a reader skips.
+_FILLER_LINES = frozenset({
+    "advertisement", "advertisements", "ad", "sponsored", "sponsored content",
+    "skip to content", "skip to main content", "skip to navigation",
+    "share this article", "share this story", "share", "share on facebook",
+    "share on twitter", "share on x", "share on linkedin", "copy link",
+    "continue reading", "continue reading below", "story continues below",
+    "article continues below", "article continues below advertisement",
+    "read more", "read more:", "related", "related articles", "related stories",
+    "recommended", "recommended for you", "more stories", "most popular",
+    "sign up for our newsletter", "subscribe", "subscribe now", "sign up",
+    "log in", "sign in", "accept cookies", "accept all cookies", "accept all",
+    "comments", "leave a comment", "show comments", "view comments",
+    "print", "email", "listen to this article", "follow us"})
+#: A line at least this much of whose letters are inside links, and that is
+#: short, is a row of links ("Politics | Business | Tech"), not a sentence.
+_LINKY_SHARE = 0.6
+_LINKY_MAX = 200
+
+
+def _class_words(value: str) -> set:
+    words = set()
+    for name in str(value or "").lower().split():
+        words.add(name)
+        words |= {w for w in re.split(r"[-_:]+", name) if w}
+    return words
+
+
+def is_clutter(tag: str, attrs) -> bool:
+    """True when the page's own markup marks this element as not the article:
+    hidden, an ad, a share bar, a related-stories box, a sign-up or a banner."""
+    got = {k.lower(): (v or "") for k, v in (attrs or []) if k}
+    if "hidden" in got or got.get("aria-hidden", "").lower() == "true":
+        return True
+    style = got.get("style", "").lower().replace(" ", "")
+    if "display:none" in style or "visibility:hidden" in style:
+        return True
+    if got.get("role", "").lower() in _CLUTTER_ROLES:
+        return True
+    if tag == "header":
+        return False      # judged by where it is (_Words), not by its class
+    if tag not in _CLUTTER_BOXES:
+        return False
+    names = _class_words(got.get("class", "")) | _class_words(got.get("id", ""))
+    for key in ("data-ad", "data-ad-slot", "data-ad-unit", "data-advert"):
+        if key in got:
+            return True
+    return bool(names & _CLUTTER_WORDS)
+
 #: Content types a page read will not try to turn into words: a document, a
 #: picture, a sound, a video, a download or a data file is refused in plain
 #: words rather than decoded into nonsense.
@@ -269,30 +351,47 @@ def _looks_html(text: str) -> bool:
 class _Words(HTMLParser):
     """The words a reader would see, as pieces with a break where a block
     element ended. One fresh parser per call: nothing is shared, so two reads
-    can never mix."""
+    can never mix.
 
-    def __init__(self):
+    Each piece is (text, in_link). The open elements are kept on a stack, so
+    a hidden box closes exactly where its own end tag is, and a missing end
+    tag inside it cannot leave the rest of the page hidden."""
+
+    def __init__(self, tidy: bool = True):
         super().__init__(convert_charrefs=True)
+        self.tidy = tidy
         self.hidden = 0          # inside an element whose words are never seen
         self.main_depth = 0      # inside a <main> or an <article>
+        self.link = 0            # inside an <a>
+        self.stack: list = []    # (tag, hides, is_main, is_link)
         self.all: list = []
         self.main: list = []
 
     def _add(self, piece: str) -> None:
         if self.hidden:
             return
-        self.all.append(piece)
+        item = (piece, bool(self.link))
+        self.all.append(item)
         if self.main_depth:
-            self.main.append(piece)
+            self.main.append(item)
 
     def handle_starttag(self, tag, attrs):
-        if tag in _UNSEEN:
-            self.hidden += 1
+        if tag in _VOID:
+            self.handle_startendtag(tag, attrs)
             return
-        if tag in _MAIN:
-            self.main_depth += 1
-        if tag in _BLOCK:
+        hides = tag in _UNSEEN or (self.tidy and (
+            is_clutter(tag, attrs)
+            # A page's own top bar, outside the article; an article's own
+            # <header> (its headline and byline) is kept.
+            or (tag == "header" and not self.main_depth)))
+        is_main = tag in _MAIN
+        is_link = tag == "a"
+        if tag in _BLOCK and not hides:
             self._add("\n")
+        self.stack.append((tag, hides, is_main, is_link))
+        self.hidden += hides
+        self.main_depth += is_main
+        self.link += is_link
 
     def handle_startendtag(self, tag, attrs):
         # <br/>, <hr/>: nothing is opened, so nothing has to close.
@@ -300,29 +399,60 @@ class _Words(HTMLParser):
             self._add("\n")
 
     def handle_endtag(self, tag):
-        if tag in _UNSEEN:
-            if self.hidden:
-                self.hidden -= 1
-            return
-        if tag in _MAIN and self.main_depth:
-            self.main_depth -= 1
-        if tag in _BLOCK:
-            self._add("\n")
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                break
+        else:
+            return       # an end tag with nothing open to close: ignored
+        while len(self.stack) > i:
+            name, hides, is_main, is_link = self.stack.pop()
+            self.hidden -= hides
+            self.main_depth -= is_main
+            self.link -= is_link
+            if name in _BLOCK and not hides:
+                self._add("\n")
 
     def handle_data(self, data):
         self._add(data)
 
 
-def _lines(pieces: list) -> str:
+def _is_filler(line: str) -> bool:
+    return line.lower().strip(" .:|\u2022\u00b7-") in _FILLER_LINES
+
+
+def _lines(pieces: list, tidy: bool = False) -> str:
     """Pieces to text: one line per block, single spaces inside a line, no
     empty lines. Whitespace-only pieces are kept (they are what separates two
-    inline elements) and collapsed here."""
-    text = "".join(pieces).replace("\u00a0", " ").replace("\t", " ")
+    inline elements) and collapsed here. With `tidy`, a filler line
+    ("Advertisement", "Share this article") and a short row of links are
+    dropped too."""
     out = []
-    for raw in text.split("\n"):
-        line = " ".join(raw.split())
-        if line:
-            out.append(line)
+    raw, linked = [], 0
+
+    def flush():
+        line = " ".join("".join(raw).replace("\u00a0", " ").replace("\t", " ").split())
+        if not line:
+            return
+        if tidy:
+            letters = sum(ch.isalnum() for ch in line)
+            if _is_filler(line):
+                return
+            if (letters and len(line) <= _LINKY_MAX
+                    and linked / letters >= _LINKY_SHARE):
+                return
+        out.append(line)
+
+    for piece in pieces:
+        text, in_link = piece if isinstance(piece, tuple) else (piece, False)
+        parts = text.split("\n")
+        for j, part in enumerate(parts):
+            if j:
+                flush()
+                raw, linked = [], 0
+            raw.append(part)
+            if in_link:
+                linked += sum(ch.isalnum() for ch in part)
+    flush()
     return "\n".join(out)
 
 
@@ -333,10 +463,13 @@ def _title_of(text: str) -> str:
     return " ".join(re.sub(r"<[^>]*>", " ", m.group(1)).split())[:120]
 
 
-def words_of(page_text: str) -> str:
-    """The words a reader would see on `page_text`, as lines. Pure: no
+def words_of(page_text: str, *, whole_page: bool = False) -> str:
+    """The words a reader would see on `page_text`, as lines - the article,
+    without the ads, share bars, related-story boxes, sign-ups and filler
+    lines its own markup marks as such, unless `whole_page`. Pure: no
     network, no file, nothing kept."""
-    parser = _Words()
+    tidy = not whole_page
+    parser = _Words(tidy=tidy)
     try:
         parser.feed(page_text or "")
         parser.close()
@@ -344,13 +477,13 @@ def words_of(page_text: str) -> str:
         # A page too broken for the parser: its plain text is still better
         # than nothing, the same fallback jarvis_tellme makes.
         return _lines([re.sub(r"<[^>]*>", "\n", page_text or "")])
-    main = _lines(parser.main)
+    main = _lines(parser.main, tidy)
     if len(main) >= MAIN_MIN_CHARS:
         return main
-    return _lines(parser.all)
+    return _lines(parser.all, tidy)
 
 
-def text_of(body: bytes, content_type: str = "") -> str:
+def text_of(body: bytes, content_type: str = "", *, whole_page: bool = False) -> str:
     """A fetched body as the words to read, or a ReadError saying in plain
     words why this is not a page."""
     kind = (content_type or "").split(";")[0].strip().lower()
@@ -364,27 +497,28 @@ def text_of(body: bytes, content_type: str = "") -> str:
                         "Nothing was read.")
     text = _decode(body, content_type)
     if "html" in kind or "xhtml" in kind or _looks_html(text):
-        return words_of(text)
+        return words_of(text, whole_page=whole_page)
     if kind.startswith("text/") or not kind:
         return " ".join(text.split())
     raise ReadError(f"that address is not a web page - it is {kind}, which Jarvis cannot "
                     f"read out. Nothing was read.")
 
 
-def window(text: str, offset: int = 0) -> tuple:
+def window(text: str, offset: int = 0, chars: Optional[int] = None) -> tuple:
     """(the piece to read now, the offset to continue from or None, a trailer
     or ""). Never a silent cut: the trailer names what was left out and where
     to start again, the same rule jarvis_browser_control's _format_page_text
     follows."""
     offset = max(0, int(offset or 0))
+    cap = int(chars or MAX_TEXT_CHARS)
     total = len(text)
     if offset >= total:
         return "", None, f"(that is the end of the page - {total} characters in all)"
-    shown = text[offset:offset + MAX_TEXT_CHARS]
-    if offset + MAX_TEXT_CHARS >= total:
+    shown = text[offset:offset + cap]
+    if offset + cap >= total:
         return shown, None, ""
-    left = total - offset - MAX_TEXT_CHARS
-    nxt = offset + MAX_TEXT_CHARS
+    left = total - offset - cap
+    nxt = offset + cap
     return shown, nxt, (f"({left} more characters not shown - ask for the page again "
                         f"with offset {nxt} to carry on from there)")
 
@@ -439,6 +573,8 @@ class Page:
 
     url: str
     offset: int = 0
+    #: The owner's "read everything on the page": no clutter is taken out.
+    whole_page: bool = False
 
 
 def check_offset(offset) -> int:
@@ -455,7 +591,7 @@ def check_offset(offset) -> int:
     return offset
 
 
-def prepare(url, offset=0, *, deps: Optional[Deps] = None) -> Page:
+def prepare(url, offset=0, *, whole_page=False, deps: Optional[Deps] = None) -> Page:
     """The checked address, ready for a card. Raises ReadError with plain
     words when the address cannot be read at all - a shape is wrong, or the
     name resolves to this PC or a private network (a real DNS lookup; the
@@ -468,7 +604,7 @@ def prepare(url, offset=0, *, deps: Optional[Deps] = None) -> Page:
     problem = LH.private_fetch_problem(clean)
     if problem:
         raise ReadError(problem)
-    return Page(clean, at)
+    return Page(clean, at, whole_page is True)
 
 
 def describe(page: Page) -> str:
@@ -481,6 +617,9 @@ def describe(page: Page) -> str:
         "Jarvis will fetch that one address once, on this PC, and read the words a person "
         "would see on it, so it can read them to you. Only the address is sent: no memory, "
         "no email, no files, nothing of yours goes with the request.",
+        "",
+        ("Everything on the page is read, ads and menus included." if page.whole_page
+         else "Ads, share buttons, related stories and sign-up boxes are skipped."),
         "",
         "This is a way out of this PC: your PC will contact that website, and that site "
         "will see this PC's address. It cannot be taken back.",
@@ -495,7 +634,7 @@ def describe(page: Page) -> str:
     ])
 
 
-def run(page: Page, *, deps: Optional[Deps] = None) -> dict:
+def run(page: Page, *, deps: Optional[Deps] = None, chars: Optional[int] = None) -> dict:
     """One GET of the address the card showed, and the words to read.
 
     {"ok", "url", "title", "text", "offset", "more", "total", "cut"} - or
@@ -519,7 +658,7 @@ def run(page: Page, *, deps: Optional[Deps] = None) -> dict:
     if cut_bytes:
         body = body[:MAX_BYTES]
     try:
-        text = text_of(body, kind)
+        text = text_of(body, kind, whole_page=bool(getattr(page, "whole_page", False)))
     except ReadError as exc:
         return {"ok": False, "why": str(exc)}
     title = _title_of(_decode(body, kind))
@@ -528,7 +667,7 @@ def run(page: Page, *, deps: Optional[Deps] = None) -> dict:
                 "offset": 0, "more": None, "total": 0, "cut": False,
                 "why": "that page has no readable words on it - its text is all scripts, "
                        "pictures or empty space."}
-    shown, more, trailer = window(text, page.offset)
+    shown, more, trailer = window(text, page.offset, chars)
     out = {"ok": True, "url": page.url, "title": title, "text": shown,
            "offset": max(0, int(page.offset or 0)), "more": more, "total": len(text),
            "cut": bool(cut_bytes or more is not None)}

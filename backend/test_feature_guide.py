@@ -2684,10 +2684,11 @@ def t_a_named_choice_answers_state_and_how_to():
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
-    # the phone) and the chat history row joined, so twenty-one -> twenty-three. Measured, not chosen.
+    # the phone), the chat history row and the memory cap joined, so
+    # twenty-one -> twenty-four. Measured, not chosen.
     # 2026-12-19: Atlas Live's four cloud and speak-up choices joined, so
-    # twenty-three -> twenty-seven. Measured, not chosen.
-    check("twenty-seven named-choice settings to answer (Atlas Live's cloud and speak-up choices, 2026-12-19)", len(real) == 27, len(real))
+    # twenty-four -> twenty-eight. Measured, not chosen.
+    check("twenty-eight named-choice settings to answer (Atlas Live's cloud and speak-up choices, 2026-12-19)", len(real) == 28, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:
