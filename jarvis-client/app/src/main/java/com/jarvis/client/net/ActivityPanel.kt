@@ -207,6 +207,13 @@ object ActivityPanel {
         }
         if (!running) {
             for (i in out.indices) if (out[i].mark == Mark.RUNNING) out[i] = out[i].copy(mark = Mark.PLAIN)
+            // The PC sends no "answer finished" step, so a run that ended on
+            // its answer kept saying "Writing the answer" for ever (field
+            // test 2026-12-18, finding 5: still there 14 minutes later, read
+            // as Atlas being stuck). The run is over, so is the writing.
+            for (i in out.indices) {
+                if (out[i].text == "Writing the answer") out[i] = out[i].copy(text = "Wrote the answer")
+            }
         }
         return out
     }

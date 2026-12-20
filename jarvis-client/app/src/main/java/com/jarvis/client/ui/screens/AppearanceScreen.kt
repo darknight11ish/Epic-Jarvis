@@ -73,6 +73,7 @@ import com.jarvis.client.face.FaceQuality
 import com.jarvis.client.face.FaceThumbnail
 import com.jarvis.client.face.FaceView
 import com.jarvis.client.face.Faces
+import com.jarvis.client.face.PaletteScheme
 import com.jarvis.client.face.Pattern
 import com.jarvis.client.face.warmCritterShaders
 import com.jarvis.client.net.GalaxyLook
@@ -157,6 +158,12 @@ fun AppearanceScreen(
     /** How big the face is drawn on Home. Stored on this phone only. */
     faceSize: FaceSize = FaceSize.DEFAULT,
     onPickFaceSize: (FaceSize) -> Unit = {},
+    /**
+     * Which palette the faces paint with (owner's pick 5A, 2026-12-13): the
+     * OKLCH redo or the classic one. Stored on this phone only.
+     */
+    paletteScheme: PaletteScheme = PaletteScheme.DEFAULT,
+    onPickPaletteScheme: (PaletteScheme) -> Unit = {},
     /**
      * The Galaxy's look (2026-10-28, the owner's "galaxy models").
      *
@@ -699,6 +706,23 @@ fun AppearanceScreen(
                     onLegacyStill = { onLookChange(look.copy(stillAnimal = it)) },
                     onOpenVoices = onOpenVoices,
                 )
+            }
+
+            // The palette the faces paint with (owner's pick 5A, 2026-12-13):
+            // the OKLCH redo by default, the classic one a tap away.
+            item(key = "palette") {
+                Section("Palette") {
+                    Plate {
+                        Setting(title = "Face colours", caption = paletteScheme.detail) {
+                            Choices(
+                                options = PaletteScheme.entries,
+                                isSelected = { it == paletteScheme },
+                                label = { it.label },
+                                onPick = onPickPaletteScheme,
+                            )
+                        }
+                    }
+                }
             }
 
             item(key = "colours") {

@@ -89,6 +89,9 @@ import java.time.ZoneId
 /** How long a "file it under" request waits for a tap before it lapses. */
 private const val FILING_BANNER_MS = 10 * 60 * 1000L
 
+/** Who said a message that can be pinned (docs/JARVIS-API.md section 18.8). */
+private val PIN_ROLES = setOf("user", "assistant", "support", "chatbot")
+
 /**
  * Chat history on the PC ([ChatLog], docs/JARVIS-API.md section 18) - the
  * phone's History screen, opened from Brain and from Home's "Earlier chats".
@@ -206,6 +209,15 @@ fun HistoryScreen(
      */
     openChatId: String? = null,
     onOpenChatDone: () -> Unit = {},
+    /**
+     * With [openChatId], from a pin the PC keeps (docs/JARVIS-API.md section
+     * 18.8): the turn number to scroll to once the chat is read. Consumed once
+     * through [onOpenTurnDone].
+     */
+    openChatTurn: Int? = null,
+    onOpenTurnDone: () -> Unit = {},
+    /** A message was pinned or unpinned in an opened chat: the caller reads the PC's list again. */
+    onPinsChanged: () -> Unit = {},
     /**
      * "Label my chat about the boiler as Home": open with [ChatTags.FileUnder]'s
      * search filled in and a banner; a tap on a chat files it (nothing is
@@ -368,13 +380,17 @@ fun HistoryScreen(
     // ordinary read the list already does (no second route, no second screen).
     // The request is handed back straight away, so a later visit to History -
     // even after a rotation - lands on the list, not inside an old chat.
+    // The turn a pin asked for, held until that chat has scrolled to it.
+    var scrollTurn by remember { mutableStateOf<Pair<String, Int>?>(null) }
     LaunchedEffect(openChatId) {
         val wanted = openChatId ?: return@LaunchedEffect
         if (com.jarvis.client.net.ChatHistory.validConversationId(wanted)) {
             openId = wanted
             editorOpen = false
+            scrollTurn = openChatTurn?.let { wanted to it }
         }
         onOpenChatDone()
+        onOpenTurnDone()
     }
     var listSaid by remember { mutableStateOf<String?>(null) }
     // The search box (docs/JARVIS-API.md section 71). Two letters or more:
@@ -768,6 +784,9 @@ fun HistoryScreen(
                     // ...and this open conversation reads itself again too, so
                     // it stops saying "waiting" and says what the PC now has.
                     cardEpoch = if (clearAnsweredFor == open) clearEpoch else 0,
+                    scrollToTurn = scrollTurn?.takeIf { it.first == open }?.second,
+                    onScrolledToTurn = { scrollTurn = null },
+                    onPinsChanged = onPinsChanged,
                 )
             }
             return@Column
@@ -2044,10 +2063,20 @@ private fun Conversation(
      * Nothing is assumed from the card leaving the queue alone.
      */
     cardEpoch: Int = 0,
+    /** A pin's turn number to scroll to once the chat is read (section 18.8). */
+    scrollToTurn: Int? = null,
+    onScrolledToTurn: () -> Unit = {},
+    onPinsChanged: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // Pinned messages (section 18.8): the turn numbers pinned in this chat, as
+    // the PC's read says, which button's request is running, and what the
+    // last change said.
+    var pinnedTurns by remember(id) { mutableStateOf<Set<Int>>(emptySet()) }
+    var pinningTurn by remember(id) { mutableStateOf<Int?>(null) }
+    var pinSaid by remember(id) { mutableStateOf<String?>(null) }
     // "Continue this chat": busy while Home takes it over; why not, if not.
     var continuing by remember(id) { mutableStateOf(false) }
     // Kept over a rotation: a plain sentence, no words of the chat.
@@ -2108,6 +2137,14 @@ private fun Conversation(
         val m = matches.getOrNull(current) ?: return@LaunchedEffect
         listState.animateScrollToItem(m.turn + 1)
     }
+    // "Open chat" on a pin: once the chat is read, its message is scrolled to.
+    LaunchedEffect(loaded, scrollToTurn) {
+        val want = scrollToTurn ?: return@LaunchedEffect
+        val turns = loaded?.turns ?: return@LaunchedEffect
+        val at = turns.indexOfFirst { it.idx == want }
+        if (at >= 0) listState.animateScrollToItem(at + 1)
+        onScrolledToTurn()
+    }
     val marked = hitStyle()
     val markedNow = hitStyle(current = true)
     LaunchedEffect(id) {
@@ -2118,6 +2155,7 @@ private fun Conversation(
                     loaded = t
                     chatTagId = t.tagId
                     marks = t.marks
+                    pinnedTurns = com.jarvis.client.net.MessagePins.pinnedTurns(r.value)
                 }
             }
             is ApiResult.Failed -> err = ChatLog.failure(r.error) ?: JarvisRuntime.noticeFor(r.error)
@@ -2292,6 +2330,10 @@ private fun Conversation(
                     }
                     // What "New section here" just did (or why not), announced politely.
                     markSaid?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+                            modifier = Modifier.liveStatus())
+                    }
+                    pinSaid?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
                             modifier = Modifier.liveStatus())
                     }
@@ -2628,6 +2670,55 @@ private fun Conversation(
                             }
                         },
                     )
+                }
+                // Pin / Unpin on every kept message, the owner's and Atlas's
+                // (section 18.8): kept on the PC with this chat, so the Pinned
+                // list on both apps shows it. No card.
+                val pinAt = turn.idx
+                if (pinAt != null && pinAt >= 0 && turn.role in PIN_ROLES) {
+                    val on = pinAt in pinnedTurns
+                    val thisOne = pinningTurn == pinAt
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (on) {
+                            Text(
+                                com.jarvis.client.net.MessagePins.PINNED,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid,
+                            )
+                        }
+                        Quiet(
+                            when {
+                                thisOne -> com.jarvis.client.net.MessagePins.BUSY
+                                on -> com.jarvis.client.net.MessagePins.UNPIN
+                                else -> com.jarvis.client.net.MessagePins.PIN
+                            },
+                            color = chrome.textMid,
+                            enabled = canAct && pinningTurn == null,
+                            modifier = Modifier.semantics {
+                                contentDescription = if (on) {
+                                    com.jarvis.client.net.MessagePins.UNPIN_LABEL
+                                } else {
+                                    com.jarvis.client.net.MessagePins.PIN_LABEL
+                                }
+                            },
+                            onClick = {
+                                pinningTurn = pinAt
+                                pinSaid = null
+                                scope.launch {
+                                    try {
+                                        val r = JarvisRuntime.pinMessage(id, !on, idx = pinAt)
+                                        if (r.ok) {
+                                            pinnedTurns = if (r.pinned == true) pinnedTurns + pinAt else pinnedTurns - pinAt
+                                            onPinsChanged()
+                                        }
+                                        pinSaid = r.said
+                                    } finally {
+                                        pinningTurn = null
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

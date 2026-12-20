@@ -3535,7 +3535,7 @@ def switch(body, *, gate: Optional[Callable] = None, tier_of: Optional[Callable]
         err = _write_state(active=BUILTIN)
         if err:
             return 500, {"ok": False, "error": err}
-        _F5.stop("Jarvis is speaking in its built-in voice")
+        _F5.stop("Atlas is speaking in its built-in voice")
         _audit("voices.builtin", {})
         _publish({"what": "switch", "outcome": "builtin"})
         return 200, {"ok": True, "active": BUILTIN, "pending": False,

@@ -82,6 +82,24 @@ class AppearanceStore(context: Context) {
 
     private val _faceSize = MutableStateFlow(FaceSize.byId(prefs.getString(KEY_FACE_SIZE, null)))
 
+    private val _paletteScheme = MutableStateFlow(
+        com.jarvis.client.face.PaletteScheme.byId(prefs.getString(KEY_PALETTE_SCHEME, null)),
+    ).also { com.jarvis.client.face.PaletteSchemes.active = it.value }
+
+    /**
+     * Which palette the faces paint with: the OKLCH redo ("Even", the
+     * default) or the palette as it was (owner's pick 5A, 2026-12-13, kept
+     * changeable). Per device, like [faceSize]: colour ids are the same under
+     * both, so [toSyncDocument] leaves it out and the desktop has its own.
+     */
+    val paletteScheme: StateFlow<com.jarvis.client.face.PaletteScheme> = _paletteScheme.asStateFlow()
+
+    fun setPaletteScheme(value: com.jarvis.client.face.PaletteScheme) {
+        prefs.edit { putString(KEY_PALETTE_SCHEME, value.id) }
+        com.jarvis.client.face.PaletteSchemes.active = value
+        _paletteScheme.value = value
+    }
+
     /**
      * How big the face is drawn on Home. Per device, like the theme, and for
      * the same reason: it is a taste about this screen, not part of the
@@ -631,6 +649,7 @@ class AppearanceStore(context: Context) {
         const val KEY_BINDINGS = "bindings"
         const val KEY_GALAXY = "galaxy"
         const val KEY_FACE_SIZE = "face_size"
+        const val KEY_PALETTE_SCHEME = "palette_scheme"
         const val KEY_LOOK = "look"
         const val KEY_PREFERRED_DARK = "preferred_dark"
         const val KEY_FACE_TUNING = "face_tuning"
