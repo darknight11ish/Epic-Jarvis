@@ -35,7 +35,7 @@ export const HOW_TO =
   "Pick the preset closest to the work. Each one says what it is for, what it " +
   "costs and what it is weak at.";
 export const ONE_CARD =
-  "Picking a preset switches at once, with no card. Asking for one in chat " +
+  "Picking a preset switches at once, with no card, even a heavy preset. Asking for one in chat " +
   "still asks you first. Cloud also asks, because your words leave this PC.";
 export const ACTION = "Use this preset";
 export const CURRENT_WORDS = "Current";
