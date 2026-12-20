@@ -67,6 +67,16 @@ for said, key, value in (
     ("change the glass effect to no blur", "glass", "lite"),
     ("turn on frosted glass on this phone", "glass", "full"),
     ("turn the glass look off", "glass", "off"),
+    # How switches move, on both apps (2026-12-20).
+    ("make my switches plain", "toggle_style", "plain"),
+    ("use the sparks everywhere", "toggle_style", "charge"),
+    ("use liquid drop everywhere", "toggle_style", "drop"),
+    ("set the switch animation to by importance", "toggle_style", "importance"),
+    ("change the toggle animation to charge up", "toggle_style", "charge"),
+    ("turn off switch animations", "toggle_style", "plain"),
+    ("turn on the switch animation", "toggle_style", "importance"),
+    ("make all my toggles liquid drop on this phone", "toggle_style", "drop"),
+    ("use sparks on all my switches", "toggle_style", "charge"),
 ):
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",
@@ -125,6 +135,17 @@ _, res = run("set the glass look to lite", "phone")
 check("glass lite on the phone is applied there, with the way back",
       res is not None and res.app_setting == {"key": "glass", "value": "lite"}
       and "this phone" in res.reply and "off" in res.reply)
+
+
+_, res = run("make my switches plain", "hud")
+check("switch style on the PC is applied there, with the way back",
+      res is not None and res.app_setting == {"key": "toggle_style", "value": "plain"}
+      and "this computer" in res.reply and "by importance" in res.reply)
+for said in ("turn off the switches", "make the switches off", "turn off my switches",
+             "use the sparks"):
+    intent = Q.match(said)
+    check(f"{said!r} is not the switch animation",
+          intent is None or intent.f.get("key") != "toggle_style")
 
 
 # 4. The apps read exactly what the PC can send.

@@ -1,10 +1,13 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.runtime.key
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.Toggle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,8 +98,9 @@ internal fun SmartMemoryPlate(canAct: Boolean) {
                 color = chrome.textLo)
             for (sw in v.switches) {
                 Gap(8)
+                val move = key(sw.id) { rememberSwitchMove(sw.on, big = false) }
                 Row(
-                    Modifier
+                    Modifier.chargeSweep(move)
                         .fillMaxWidth()
                         .toggleable(
                             value = sw.on,
@@ -108,7 +112,12 @@ internal fun SmartMemoryPlate(canAct: Boolean) {
                 ) {
                     Text(sw.title, style = MaterialTheme.typography.bodyMedium,
                         color = chrome.textHi, modifier = Modifier.weight(1f))
-                    Switch(checked = sw.on, enabled = canAct && !busy, onCheckedChange = null)
+                    Toggle(
+                        checked = sw.on,
+                        onCheckedChange = null,
+                        enabled = canAct && !busy,
+                        move = move,
+                    )
                 }
                 if (sw.detail.isNotBlank()) {
                     Text(sw.detail, style = MaterialTheme.typography.bodySmall,

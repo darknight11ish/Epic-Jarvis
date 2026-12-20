@@ -2386,6 +2386,14 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.glass == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(glass = want))
                 }
+                // How switches move (2026-12-20): the same save the Appearance
+                // buttons make.
+                "toggle_style" -> {
+                    val want = com.jarvis.client.data.SwitchStylePref.byId(change.value)
+                    val nowLook = appearance.look.value
+                    if (nowLook.toggleStyle == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(toggleStyle = want))
+                }
                 "floating_bubble" -> {
                     val now = settings.floatingAvatar.value
                     when {
@@ -2949,6 +2957,7 @@ class MainActivity : FragmentActivity() {
             // The glass look, mapped by name like the edges above: the store's
             // GlassPref and the theme's GlassMode keep the same three names.
             glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
+            switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
         ) {
             val root = Modifier
                 .fillMaxSize()

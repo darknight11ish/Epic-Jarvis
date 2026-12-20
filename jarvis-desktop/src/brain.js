@@ -5461,6 +5461,7 @@ function paintTopics() {
   const help = el("label", "lbl check topics-model-help");
   const box = document.createElement("input");
   box.type = "checkbox";
+  box.className = "switch";
   box.checked = v.modelHelp;
   box.dataset.fkey = "model-help";
   liveButtons.add(box);

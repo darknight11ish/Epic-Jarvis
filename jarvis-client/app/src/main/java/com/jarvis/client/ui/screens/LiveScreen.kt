@@ -1,5 +1,9 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSparks
+import com.jarvis.client.ui.parts.chargeSweep
+import androidx.compose.runtime.key
 import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -358,7 +362,16 @@ fun LiveScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding().imePadding()) {
+    // Live starting is a big switch turning on (SwitchStyle.kt): the ring,
+    // sparks and sweep, once it is really on. Keyed on the first read, so a
+    // session that was already running plays nothing.
+    val liveMove = key(status != null) { rememberSwitchMove(on, big = true) }
+    val liveAccent = LocalAccent.current
+
+    Column(
+        modifier.fillMaxSize().glassPage(chrome).chargeSweep(liveMove)
+            .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
+    ) {
         TopBar(
             LiveRules.TITLE,
             onBack = onBack,

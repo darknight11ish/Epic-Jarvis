@@ -361,6 +361,7 @@ fun JarvisTheme(
     edges: PlateEdges = PlateEdges.HAIRLINE,
     transitions: Boolean = true,
     glass: GlassMode = GlassMode.OFF,
+    switchStyle: SwitchStyle = SwitchStyle.IMPORTANCE,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -487,6 +488,7 @@ fun JarvisTheme(
         LocalSpacing provides spacing,
         LocalPlateEdges provides edges,
         LocalGlass provides glass,
+        LocalSwitchStyle provides switchStyle,
         LocalTransitions provides (transitions && !reduced),
         LocalDensity provides density,
         LocalContentColor provides shown.textHi,

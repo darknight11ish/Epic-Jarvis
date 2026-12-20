@@ -1,10 +1,12 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.Toggle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -257,8 +259,9 @@ internal fun MannerSection(canAct: Boolean) {
                     Gap(12)
                     // One switch with its words: the row takes the taps and TalkBack
                     // reads the title with its on/off state.
+                    val move = rememberSwitchMove(v.humor, big = false)
                     Row(
-                        Modifier
+                        Modifier.chargeSweep(move)
                             .fillMaxWidth()
                             .toggleable(
                                 value = v.humor,
@@ -270,8 +273,12 @@ internal fun MannerSection(canAct: Boolean) {
                     ) {
                         Text(v.humorTitle, style = MaterialTheme.typography.titleSmall,
                             color = chrome.textHi, modifier = Modifier.weight(1f))
-                        Switch(checked = v.humor, enabled = canAct && !humorBusy,
-                            onCheckedChange = null)
+                        Toggle(
+                            checked = v.humor,
+                            onCheckedChange = null,
+                            enabled = canAct && !humorBusy,
+                            move = move,
+                        )
                     }
                     Text(v.humorDetail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                     Gap(12)

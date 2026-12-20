@@ -3838,6 +3838,28 @@ APP_SETTINGS: tuple = (
                 "the open the jarvis bar button", "the jarvis bar button"),
                pc_row="hud-open-bar-show",
                noun="the Open the Atlas bar button"),
+    # How switches move (2026-12-20, the owner: "All, by importance", and
+    # "customizable and flexible by chats and in the settings"). By importance
+    # (the default): big switches charge up when turned on, everyday ones move
+    # like a liquid drop. Each app keeps its own (desktop: switch-style.js;
+    # phone: Look.toggleStyle). Paint and movement only, so no card. The names
+    # all say "animation" or "style" on purpose: a bare "the switches" may mean
+    # the smart home's.
+    AppSetting("toggle_style", "Switch animation", (APP_PC, APP_PHONE),
+               ("the switch animation", "switch animation", "the switch animations",
+                "switch animations", "the toggle animation", "toggle animation",
+                "the toggle animations", "toggle animations", "the switch style",
+                "switch style", "the toggle style", "toggle style",
+                "the switch animation style", "toggle animation style"),
+               choices=(("by importance", "importance"), ("importance", "importance"),
+                        ("default", "importance"), ("charge up", "charge"),
+                        ("charge up everywhere", "charge"), ("charge", "charge"),
+                        ("sparks", "charge"), ("sparks everywhere", "charge"),
+                        ("liquid drop", "drop"), ("liquid drop everywhere", "drop"),
+                        ("liquid", "drop"), ("drop", "drop"), ("plain", "plain"),
+                        ("simple", "plain"), ("none", "plain"), ("off", "plain")),
+               on_value="importance", off_value="plain",
+               noun="the switch animation"),
     AppSetting("theme", "Theme", (APP_PC, APP_PHONE),
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
