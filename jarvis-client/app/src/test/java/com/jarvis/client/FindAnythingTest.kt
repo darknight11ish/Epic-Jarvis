@@ -308,8 +308,9 @@ class FindAnythingTest {
             // 138 -> 139 (2026-12-19): `settings.hands-off`, the PC's Hands off,
             // you take over card (desktop only; the phone changes it by asking).
             // 139 -> 140 (2026-12-13): `settings.search-everywhere`, a new settings place.
+            // 140 -> 141 (2026-12-13): `settings.routines`, a new settings place.
             "the catalogue must still carry the names at all",
-            140,
+            141,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

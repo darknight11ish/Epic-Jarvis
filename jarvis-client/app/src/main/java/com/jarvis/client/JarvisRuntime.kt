@@ -4133,6 +4133,40 @@ object JarvisRuntime {
             is ApiResult.Failed ->
                 if (com.jarvis.client.net.SearchEverywhere.missing(r.error)) {
                     com.jarvis.client.net.SearchEverywhere.MISSING
+
+    // ---------------------------------------- routines you say once ----
+    // 2026-12-13, backend jarvis_routines.py: the routines the owner saved by
+    // chat or Atlas Live and the "Run routines by name" switch. The read is
+    // never held; a change is held on a stale link like every change (rule 4),
+    // and raises no card. Nothing here saves a routine.
+
+    /** `GET /api/routines`. A read: never held. */
+    suspend fun routines(): ApiResult<JsonObject> = api.routines()
+
+    /** "Run routines by name" on or off. @return the sentence to show. */
+    suspend fun setRoutinesEnabled(on: Boolean): String = routinesChange(
+        if (on) "Routines are on." else "Routines are off. Your routines are kept.",
+    ) { api.setRoutines(com.jarvis.client.net.Routines.enabledBody(on)) }
+
+    /** ONE routine deleted. @return the sentence to show. */
+    suspend fun deleteRoutine(name: String): String = routinesChange(
+        "Deleted the \"$name\" routine.",
+    ) { api.setRoutines(com.jarvis.client.net.Routines.deleteBody(name)) }
+
+    /**
+     * [writeNoticingCards] so the screen never says "done" over a card that
+     * did turn up while the request was out.
+     */
+    private suspend fun routinesChange(
+        fallback: String,
+        send: suspend () -> ApiResult<com.jarvis.client.net.DesktopWrite.Outcome>,
+    ): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { send() }) {
+            is ApiResult.Ok -> com.jarvis.client.net.Routines.said(fallback, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.Routines.missing(r.error)) {
+                    com.jarvis.client.net.Routines.MISSING
                 } else {
                     "Not changed. " + describe(r.error)
                 }

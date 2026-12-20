@@ -199,6 +199,10 @@ object OpenPlace {
         // "Search everywhere" (2026-12-13): its own Settings row
         // (SettingsScreen.kt, item "search-everywhere").
         "search-everywhere" to Where.Go(Screen.SETTINGS, "search-everywhere"),
+
+        // "Routines" (2026-12-13): its own Settings row (SettingsScreen.kt,
+        // item "routines").
+        "routines" to Where.Go(Screen.SETTINGS, "routines"),
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. An ordinary

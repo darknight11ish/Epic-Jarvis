@@ -420,6 +420,10 @@ SECTIONS: tuple = (
     # switches, one card on each app.
     Section("search-everywhere", ("search everywhere", "search everywhere settings",
                                   "the search everywhere page")),
+
+    # Routines you say once (2026-12-13, jarvis_routines.py): the saved
+    # routines and the switch that runs them, one card on each app.
+    Section("routines", ("routines settings", "the routines page", "my routines page")),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the
@@ -3285,6 +3289,23 @@ def _set_search_everywhere(source: str, on: bool) -> Outcome:
         return Outcome(False, str(exc))
     except Exception as exc:
         return Outcome(False, "Search everywhere's setting could not be saved "
+
+# --- routines you say once (jarvis_routines.py, 2026-12-13) -------------------
+
+def set_routines_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Run routines by name". At once in BOTH directions, no card: a routine
+    is only ever the owner's own sentences, each of which keeps its own card
+    when it runs, and OFF only stops saved names from running - nothing is
+    deleted. `jarvis_routines.set_enabled`, the same call both Settings cards
+    make."""
+    try:
+        import jarvis_routines as RT
+    except Exception:
+        return _missing("routines")
+    try:
+        out = RT.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The routines setting could not be saved "
                               f"({type(exc).__name__}).")
     return _say(200, out)
 
@@ -3303,6 +3324,7 @@ def set_search_everywhere_files(on: bool, *, peer=None, local=None) -> Outcome:
 
 def set_search_everywhere_notes(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_search_everywhere("notes", on)
+
 
 
 BOOL_SETTINGS: tuple = (
@@ -3807,6 +3829,12 @@ BOOL_SETTINGS: tuple = (
                ("notes in search everywhere", "my notes in search everywhere",
                 "search everywhere notes"),
                "search-everywhere", set_search_everywhere_notes),
+
+    # Routines you say once (2026-12-13): ON by default, at once both ways.
+    BoolSetting("routines_enabled",
+               ("routines", "running routines by name", "routines by name",
+                "run routines by name", "my routines"),
+               "routines", set_routines_enabled),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

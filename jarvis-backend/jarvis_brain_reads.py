@@ -798,6 +798,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     styles += _install_hands_off(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body)
+
+    styles += _install_routines(handler_cls, origin_ok, token_ok, read_body)
     if (getattr(handler_cls.do_GET, "_jarvis_brain_reads", False)
             or handler_cls.__dict__.get("_jarvis_brain_reads_on")):
         return ("  brain      Search old chats, fact history, a chat's facts, PC help, "
@@ -934,6 +936,18 @@ def _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body) -> s
         return (f"\n  search     NOT ON ({type(exc).__name__}) - Search everywhere's "
                 "settings are off until jarvis_search_everywhere.py is back: run "
                 "apply-patches.ps1 again")
+
+def _install_routines(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """Routines you say once (jarvis_routines.py, 2026-12-13): GET and POST
+    /api/routines, wrapped round the same Handler, exactly as the widget
+    routes are. Never raises."""
+    try:
+        import jarvis_routines
+        return "\n" + jarvis_routines.install(handler_cls, origin_ok=origin_ok,
+                                               token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  routines   NOT ON ({type(exc).__name__}) - Routines are off until "
+                "jarvis_routines.py is back: run apply-patches.ps1 again")
 
 
 def _install_styles(handler_cls, origin_ok, token_ok, read_body) -> str:

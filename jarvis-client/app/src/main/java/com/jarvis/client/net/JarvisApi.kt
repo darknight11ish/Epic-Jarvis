@@ -2914,6 +2914,20 @@ class JarvisApi(
     suspend fun setSearchEverywhere(source: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
 
+     * `GET /api/routines` - the saved routines and the "Run routines by name"
+     * switch ([Routines.parse]). A read. A 404 is an older backend
+     * ([Routines.missing]).
+     */
+    suspend fun routines(): ApiResult<JsonObject> = probe(Routines.PATH)
+
+    /**
+     * `POST /api/routines` - the switch ([Routines.enabledBody]) or ONE delete
+     * ([Routines.deleteBody]). At once, no card on the PC. Held on a stale
+     * link by the runtime.
+     */
+    suspend fun setRoutines(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Routines.PATH, body)
+
     /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach
      * switch ([PromptCoach.enabledBody]). Either direction is at once and

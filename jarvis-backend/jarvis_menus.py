@@ -358,6 +358,12 @@ MENUS: tuple = (
     _m("settings.hands-off", "Hands off, you take over",
        "Your own mouse or key pauses a job Atlas is doing in another program.",
        (DESKTOP,), names=("hands off menu", "show the hands off settings")),
+
+    # "Routines" (2026-12-13, jarvis_routines.py): the routines the owner saved
+    # by chat or Atlas Live, and the switch that runs them. An ordinary card.
+    _m("settings.routines", "Routines",
+       "Names that run a few of your own sentences, one after another.",
+       names=("routines menu", "show routines settings")),
     _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",

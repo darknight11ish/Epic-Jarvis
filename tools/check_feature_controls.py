@@ -798,8 +798,11 @@ def main(argv=None):
     # 2026-12-13 (search everywhere): its row joined as Switchable/Adjustable -
     # four switches, one per place, on a Settings card on both apps. 51 + 1 ->
     # 52 Switchable, 188 + 1 -> 189 features. Measured, not chosen.
+    # 2026-12-13 (routines you say once): its row joined as Switchable/
+    # Adjustable - one switch, "Run routines by name", on a Routines card on
+    # both apps. 52 + 1 -> 53 Switchable, 189 + 1 -> 190 features. Measured.
     expected_label_counts = {
-        LAB_SWITCH: 52, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 53, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

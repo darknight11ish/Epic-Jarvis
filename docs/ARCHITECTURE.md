@@ -2706,6 +2706,8 @@ are architectural rather than configuration:
 
 **Both apps draw Search everywhere's switches from the PC's own list** (2026-12-13): `GET /api/search-everywhere` sends one row per place (id, label, on), and each app draws exactly those rows, so neither names a place itself. The search's results are a private chat answer, not a screen of either app.
 
+**A routine is the owner's own sentences, run through the typed door** (2026-12-13): `jarvis_routines.py` only stores a name and a list of sentences; `jarvis_quick` runs each one through `_answer_one`, so a routine has no approval, undo or refusal of its own. Both apps' Routines cards read and delete; only chat and Atlas Live make one.
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,

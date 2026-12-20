@@ -5,14 +5,14 @@ package com.jarvis.client.net
 // - do not edit by hand. Run the generator and commit its output.
 
 /**
- * The 188 features and abilities, in the PC's own five labels,
+ * The 190 features and abilities, in the PC's own five labels,
  * words, example phrases and screen paths (contract/feature-controls.json).
  * Searchable in Settings and drawn with no fake toggles: only a row the
  * contract says is a real switch offers one.
  */
 object FeatureDirectory {
     const val VERSION = 1
-    const val COUNT = 188
+    const val COUNT = 190
 
     data class Row(
         val id: String,
@@ -57,6 +57,7 @@ object FeatureDirectory {
         Row("briefing", "The morning briefing", "Talking", "both", "Switchable / Adjustable (Typed & Settings)", "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, Work, Morning briefing. Phone: Brain, Money and time, Morning briefing.", "turn on The morning briefing", "turn on The morning briefing", "desktop Settings: briefing-settings; phone: All features and abilities", listOf(), listOf("briefing_senders"), true, "typed control works; no desktop Settings location", "", "command", true),
         Row("coming-up", "Timers, alarms, reminders and lists", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Work, Coming up and the HUD's Reminders panel (#rail-reminders).", "what is coming up", "what is coming up", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
         Row("reminder-asks", "A reminder that asks you a question", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "HUD, Reminders (or Brain, Work, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.", "what is coming up", "what is coming up", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
+        Row("routines", "Routines you say once", "Talking", "both", "Switchable / Adjustable (Typed & Settings)", "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".", "turn on running routines by name", "turn on running routines by name", "desktop Settings: routines; phone: Settings, Routines", listOf(), listOf("routines_enabled"), false, "", "", "command", true),
         Row("today", "Today", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "PC: Brain, Work, Today. Phone: Brain, Money and time, Today.", "turn on Today", "turn on Today", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
         Row("widgets", "Widgets you describe", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "Brain, Work, Widgets (desktop); Brain, Widgets and a home-screen slot (phone). The desktop widget itself shows with Alt+Shift+W.", "turn on Widgets you describe", "turn on Widgets you describe", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
         Row("jobs", "Background jobs", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "PC: Brain, Work, Background jobs. Phone: Brain, What Jarvis is doing, Background jobs.", "turn on Background jobs", "turn on Background jobs", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),

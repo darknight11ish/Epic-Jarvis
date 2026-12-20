@@ -653,6 +653,13 @@ fn main() {
             // link. Settings window only.
             "get_search_everywhere",
             "set_search_everywhere",
+
+            // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
+            // the saved routines and the switch (a read), and the switch or
+            // ONE delete - at once, no card, never held on a stale link.
+            // Settings window only.
+            "get_routines",
+            "set_routines",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After

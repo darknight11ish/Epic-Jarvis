@@ -142,6 +142,8 @@ pub mod protected;
 pub mod pyfind;
 pub mod reach;
 pub mod search_everywhere;
+
+pub mod routines;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
 pub mod model_windows;
@@ -1661,6 +1663,14 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
+
+            // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
+            // the routines the owner saved by chat or Atlas Live and the "Run
+            // routines by name" switch (a read), and the switch or ONE delete -
+            // at once, no card and never held on a stale link: every step still
+            // raises its own card when it runs. Settings window only.
+            routines::get_routines,
+            routines::set_routines,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.

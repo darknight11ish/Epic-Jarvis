@@ -391,7 +391,7 @@ CATALOGUE = (
     },
     {
         "id": "timers-reminders",
-        "version": 1,
+        "version": 2,
         "section": "pc",
         "title": "Timers, reminders and the schedule",
         "why": "What goes off, what it costs you, and what needs no card at all.",
@@ -427,6 +427,13 @@ CATALOGUE = (
                      "what put it there. If you chose Standby yourself, it stays "
                      "on until you choose Active.",
              "where": "Brain → Work → Coming up → Standby schedule"},
+            {"title": "A routine you say once",
+             "body": "Say \"when I say movie night, turn on quiet hours, then "
+                     "set a timer for 2 hours\" and Jarvis saves that routine. "
+                     "Saying \"movie night\" later does each step in order, as "
+                     "if you typed it, so a step that needs your approval still "
+                     "asks. \"My routines\" lists them.",
+             "where": "Settings → Routines"},
         ),
     },
     {

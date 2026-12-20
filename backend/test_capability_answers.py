@@ -704,6 +704,7 @@ CORE_OWNER_WORDED = (
     ('Tell me about The morning briefing.', 'briefing'),
     ('What is Timers, alarms, reminders and lists?', 'coming-up'),
     ('What is A reminder that asks you a question?', 'reminder-asks'),
+    ('What is Routines you say once?', 'routines'),
     ('What is Today?', 'today'),
     ('What is Widgets you describe?', 'widgets'),
     ('What is Background jobs?', 'jobs'),

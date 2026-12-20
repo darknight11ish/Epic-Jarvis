@@ -874,6 +874,13 @@ permissions = [
   # a switch only narrows or restores what a private, screen-only search reads.
   "allow-get-search-everywhere",
   "allow-set-search-everywhere",
+
+  # "Routines" (2026-12-13; backend jarvis_routines.py): the routines the owner
+  # saved by chat or Atlas Live, the "Run routines by name" switch, and ONE
+  # delete. No card either way and never held on a stale link: each step of a
+  # routine still raises its own card when it runs, and nothing here saves one.
+  "allow-get-routines",
+  "allow-set-routines",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.

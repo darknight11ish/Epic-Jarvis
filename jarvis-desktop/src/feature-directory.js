@@ -392,6 +392,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "routines",
+      "title": "Routines you say once",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on running routines by name",
+      "example_ok": true,
+      "where": "desktop Settings: routines; phone: Settings, Routines",
+      "where_desktop": "routines",
+      "where_phone": "Settings, Routines",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "today",
       "title": "Today",
       "group": "Talking",

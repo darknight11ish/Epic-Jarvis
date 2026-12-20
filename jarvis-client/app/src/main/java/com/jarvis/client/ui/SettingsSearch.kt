@@ -271,6 +271,15 @@ object SettingsSearch {
                 "leave a place out of search everywhere",
             quotes = listOf("looks through your old chats, saved facts, files and notes on your PC "),
             source = JUMP + listOf("net/SearchEverywhere.kt", PLATES + "SearchEverywherePlate.kt"),
+
+            // "Routines" (2026-12-13): the routines the owner saved by chat or
+            // Atlas Live and the "Run routines by name" switch. The note is
+            // quoted from Routines' own constant.
+            key = "routines", title = "Routines",
+            label = "Routines; routines settings; routines you say once; run routines by name; my routines; " +
+                "delete a routine",
+            quotes = listOf("later does each step in order, as if you typed it, and a step that "),
+            source = JUMP + listOf("net/Routines.kt", PLATES + "RoutinesPlate.kt"),
         ),
         Row(
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
