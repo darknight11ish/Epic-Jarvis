@@ -264,7 +264,7 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
 
 /* ---------- shared HUD atoms -------------------------------------- */
 .hud-label{
-  font-family:var(--f-mono); font-size:10px; letter-spacing:.18em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.18em;
   text-transform:uppercase; color:var(--dimmer);
 }
 .rail-section{padding:14px 14px 12px; border-bottom:1px solid var(--line);}
@@ -279,7 +279,7 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
   text-shadow:0 0 18px rgb(var(--accent-rgb) / .35);
 }
 .brand .sub{
-  margin-top:5px; font-family:var(--f-mono); font-size:9.5px;
+  margin-top:5px; font-family:var(--f-mono); font-size:12px;
   letter-spacing:.14em; color:var(--dimmer); text-transform:uppercase;
 }
 
@@ -308,7 +308,7 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
   display:flex; align-items:center; gap:10px; width:calc(100% - 20px);
   margin:0 10px 4px; padding:9px 11px; border:1px solid var(--line);
   border-radius:3px; background:var(--plate-2);
-  font-family:var(--f-hud); font-size:11.5px; font-weight:600;
+  font-family:var(--f-hud); font-size:12px; font-weight:600;
   letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
   text-align:left; transition:background .15s, color .15s, border-color .15s;
 }
@@ -323,7 +323,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
 .lane{
   display:flex; align-items:center; justify-content:space-between; gap:8px;
   padding:7px 9px; border:1px solid var(--line); border-radius:3px;
-  background:var(--plate-2); font-family:var(--f-mono); font-size:11px;
+  background:var(--plate-2); font-family:var(--f-mono); font-size:12px;
   color:var(--dim); transition:border-color .15s, color .15s;
 }
 .lane:hover{border-color:var(--line-hot); color:var(--text);}
@@ -341,7 +341,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
 .preset{
   display:flex; align-items:center; justify-content:space-between; gap:8px;
   padding:7px 9px; border:1px solid var(--line); border-radius:3px;
-  background:var(--plate-2); font-family:var(--f-mono); font-size:11px;
+  background:var(--plate-2); font-family:var(--f-mono); font-size:12px;
   color:var(--dim); text-align:left; transition:border-color .15s, color .15s;
   /* 2026-10-25 (HUD sweep, 1440x900 Cockpit): a flex item's automatic minimum
      size is its content's, so a 60-character model tag used to make the whole
@@ -365,7 +365,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
   flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .preset .preset-model{
-  font-size:9px; color:var(--dim);
+  font-size:12px; color:var(--dim);
   flex:0 1 45%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .preset[aria-pressed="true"] .preset-model{color:var(--ice);}
@@ -373,14 +373,14 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
    2026-11-17): drawn IN the collapsed rail row, never behind a press, an
    expand button or a hover. The note behind the number is the row's tooltip. */
 .preset .preset-speed{
-  font-size:9px; color:var(--dim); flex:0 0 auto; white-space:nowrap;
+  font-size:12px; color:var(--dim); flex:0 0 auto; white-space:nowrap;
 }
 .preset[aria-pressed="true"] .preset-speed{color:var(--ice);}
 .preset-cloud{
   display:flex; align-items:center; justify-content:center; gap:6px;
   width:100%; margin-top:6px; padding:7px 9px; border-radius:3px;
   border:1px solid var(--line); background:var(--plate-2);
-  font-family:var(--f-mono); font-size:11px; color:var(--dim);
+  font-family:var(--f-mono); font-size:12px; color:var(--dim);
   transition:border-color .15s, color .15s;
 }
 .preset-cloud:hover{border-color:var(--line-hot); color:var(--text);}
@@ -390,22 +390,22 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
 }
 .preset-cloud.down{opacity:.72; border-style:dashed;}
 .preset-words{
-  margin:7px 0 0; font-family:var(--f-mono); font-size:10px; line-height:1.35;
+  margin:7px 0 0; font-family:var(--f-mono); font-size:12px; line-height:1.35;
   color:var(--dim);
 }
-.lane .tag{font-size:9px; letter-spacing:.1em; color:var(--dimmer); text-transform:uppercase;}
+.lane .tag{font-size:12px; letter-spacing:.1em; color:var(--dimmer); text-transform:uppercase;}
 .lane[aria-pressed="true"] .tag{color:rgb(var(--warn-rgb) / .75);}
 
 /* ---------- status LEDs -------------------------------------------- */
 .leds{display:flex; flex-direction:column; gap:7px; margin-top:9px;}
-.led{display:flex; align-items:center; gap:8px; font-family:var(--f-mono); font-size:11px;}
+.led{display:flex; align-items:center; gap:8px; font-family:var(--f-mono); font-size:12px;}
 .led .dot{
   width:7px; height:7px; border-radius:50%; flex-shrink:0;
   background:var(--crit); box-shadow:0 0 8px currentColor; color:var(--crit);
 }
 .led.up .dot{background:var(--ok); color:var(--ok);}
 .led .name{color:var(--dim); flex:1;}
-.led .val{color:var(--dimmer); font-size:10px;}
+.led .val{color:var(--dimmer); font-size:12px;}
 .led.up .val{color:var(--ok);}
 
 /* ---------- stage header ------------------------------------------- */
@@ -426,7 +426,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
   display:inline-flex; align-items:center; justify-content:center; gap:5px;
   flex-shrink:0; padding:5px 11px; border:1px solid rgb(var(--bad-rgb) / .55);
   border-radius:4px; background:rgb(var(--bad-rgb) / .10);
-  color:var(--bad-text); font-family:var(--f-mono); font-size:10.5px;
+  color:var(--bad-text); font-family:var(--f-mono); font-size:12px;
   letter-spacing:.08em; text-transform:uppercase; cursor:pointer;
 }
 .hud-stop:hover{border-color:var(--bad); color:var(--diff-remove);}
@@ -437,7 +437,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
   overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
 }
 .chip{
-  font-family:var(--f-mono); font-size:10px; letter-spacing:.08em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.08em;
   padding:3px 8px; border-radius:2px; border:1px solid var(--line);
   color:var(--dim); text-transform:uppercase; white-space:nowrap;
 }
@@ -502,7 +502,7 @@ html[data-face-size="large"]{--face-scale:1.5;}
          border-radius:50%; pointer-events:none;}
 .reactor-state{
   position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
-  font-family:var(--f-mono); font-size:9.5px; letter-spacing:.28em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.28em;
   text-transform:uppercase; color:var(--ice); white-space:nowrap;
   text-shadow:0 0 14px rgb(var(--accent-rgb) / .5);
 }
@@ -580,7 +580,7 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 
 .msg{max-width:70ch; display:flex; flex-direction:column; gap:5px;}
 .msg .who{
-  font-family:var(--f-mono); font-size:9.5px; letter-spacing:.2em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.2em;
   text-transform:uppercase; color:var(--dimmer);
 }
 .msg .body{
@@ -721,14 +721,14 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
   border-radius:3px; background:var(--plate-2); flex-wrap:wrap; max-width:100%;
 }
 .lens-button{
-  padding:6px 9px; border-radius:2px; font-family:var(--f-mono); font-size:10.5px;
+  padding:6px 9px; border-radius:2px; font-family:var(--f-mono); font-size:12px;
   letter-spacing:.06em; color:var(--dim); white-space:nowrap;
 }
 .lens-button:hover{color:var(--text);}
 .lens-button[aria-pressed="true"]{background:rgb(var(--ice-rgb) / .12); color:var(--ice);}
 .lens-button:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 .lens-counts{
-  font-family:var(--f-mono); font-size:10px; color:var(--dimmer);
+  font-family:var(--f-mono); font-size:12px; color:var(--dimmer);
   white-space:nowrap; flex-basis:100%; padding-left:2px;
 }
 
@@ -747,12 +747,12 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 }
 .look-pick[hidden]{display:none;}
 .look-pick-label{
-  font-family:var(--f-mono); font-size:9.5px; letter-spacing:.12em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.12em;
   text-transform:uppercase; color:var(--dimmer);
 }
 .look-pick select{
   padding:5px 6px; border:0; border-radius:2px; background:transparent;
-  color:var(--text); font-family:var(--f-mono); font-size:10.5px;
+  color:var(--text); font-family:var(--f-mono); font-size:12px;
   letter-spacing:.04em; max-width:26ch;
 }
 .look-pick select:hover{color:var(--ice);}
@@ -770,7 +770,7 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .look-actions button{
   padding:5px 7px; border:1px solid var(--line); border-radius:2px;
   background:var(--plate-2); color:var(--dim);
-  font-family:var(--f-mono); font-size:10px; letter-spacing:.03em; white-space:nowrap;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.03em; white-space:nowrap;
 }
 .look-actions button:hover{color:var(--text); border-color:var(--line-hot);}
 .look-actions button[aria-pressed="true"]{
@@ -834,7 +834,7 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .go-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
 .go-row .lens-group{flex:1 1 auto;}
 .go-label{
-  font-family:var(--f-mono); font-size:9.5px; letter-spacing:.12em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.12em;
   text-transform:uppercase; color:var(--dimmer);
 }
 .go-actions{gap:6px;}
@@ -852,15 +852,15 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .go-sep{border-top:1px solid var(--line); margin:2px 0;}
 .go-check{
   display:flex; align-items:flex-start; gap:8px;
-  font-size:11px; color:var(--text); line-height:1.5; cursor:pointer;
+  font-size:12px; color:var(--text); line-height:1.5; cursor:pointer;
 }
 .go-check input{margin:2px 0 0; accent-color:var(--ice);}
 .go-check input:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
-.go-note{margin:0; font-size:10px; color:var(--dim); line-height:1.5;}
+.go-note{margin:0; font-size:12px; color:var(--dim); line-height:1.5;}
 .go-show{
   align-self:flex-start; padding:5px 10px; border:1px solid var(--line-hot);
   border-radius:3px; background:transparent; color:var(--ice);
-  font:inherit; font-size:11px;
+  font:inherit; font-size:12px;
 }
 .go-show:hover{background:rgb(var(--ice-rgb) / .1);}
 .go-show:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
@@ -919,7 +919,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 }
 .ghost{
   padding:7px 11px; border:1px solid var(--line); border-radius:3px;
-  background:var(--plate-2); font-family:var(--f-mono); font-size:11px;
+  background:var(--plate-2); font-family:var(--f-mono); font-size:12px;
   color:var(--dim); white-space:nowrap;
 }
 .ghost:hover{border-color:var(--line-hot); color:var(--text);}
@@ -932,7 +932,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 }
 .legend-row{
   display:flex; align-items:center; gap:8px; font-family:var(--f-mono);
-  font-size:10.5px; color:var(--dim); white-space:nowrap;
+  font-size:12px; color:var(--dim); white-space:nowrap;
 }
 .legend-row .swatch{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
 .legend-row .n{margin-left:auto; color:var(--dimmer); padding-left:14px;}
@@ -944,7 +944,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 }
 .inspector.on{display:block;}
 .inspector .kind{
-  font-family:var(--f-mono); font-size:9.5px; letter-spacing:.18em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.18em;
   text-transform:uppercase; color:var(--ice); margin-bottom:6px;
 }
 .inspector h3{
@@ -952,7 +952,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
   color:var(--text); text-wrap:balance; overflow-wrap:anywhere;
 }
 .inspector .meta{
-  font-family:var(--f-mono); font-size:10.5px; color:var(--dimmer);
+  font-family:var(--f-mono); font-size:12px; color:var(--dimmer);
   margin-bottom:10px; overflow-wrap:anywhere;
 }
 .inspector .detail{
@@ -980,7 +980,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
   font-family:var(--f-body); font-size:13px; color:var(--text); flex:1; min-width:120px;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.trace-bar .tally{font-family:var(--f-mono); font-size:10.5px; white-space:nowrap;}
+.trace-bar .tally{font-family:var(--f-mono); font-size:12px; white-space:nowrap;}
 .trace-bar .tally.hit{color:var(--ice);}
 .trace-bar .tally.near{color:var(--gold);}
 
@@ -989,7 +989,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
   display:flex; flex-direction:column; gap:5px; align-items:flex-end;
 }
 .trail-chip{
-  font-family:var(--f-mono); font-size:10.5px; color:var(--dim); text-align:left;
+  font-family:var(--f-mono); font-size:12px; color:var(--dim); text-align:left;
   background:var(--surface-sunken); border:1px solid var(--line); border-radius:3px;
   padding:5px 9px; max-width:100%; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; cursor:pointer;
@@ -1005,7 +1005,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 }
 .trace-list.off{display:none;}
 .trace-list h4{
-  font-family:var(--f-mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase;
   color:var(--dimmer); margin:0 0 7px; font-weight:400;
 }
 .trace-list h4.second{margin-top:13px; color:var(--gold);}
@@ -1015,7 +1015,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 }
 .trace-row:hover .t{color:var(--text);}
 .trace-row .s{
-  font-family:var(--f-mono); font-size:10px; color:var(--ice);
+  font-family:var(--f-mono); font-size:12px; color:var(--ice);
   font-variant-numeric:tabular-nums; flex-shrink:0; width:26px;
 }
 .trace-row.near .s{color:var(--gold);}
@@ -1023,7 +1023,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 
 .recall-strip{
   display:inline-flex; gap:9px; align-items:center; margin-top:4px;
-  font-family:var(--f-mono); font-size:10px; color:var(--dimmer);
+  font-family:var(--f-mono); font-size:12px; color:var(--dimmer);
   background:none; border:1px solid var(--line); border-radius:3px; padding:3px 8px;
 }
 .recall-strip:hover{border-color:var(--ice); color:var(--ice);}
@@ -1032,7 +1032,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 
 /* ---------- telemetry rail ------------------------------------------ */
 .readout{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:5px 0;}
-.readout .k{font-family:var(--f-mono); font-size:10px; letter-spacing:.1em;
+.readout .k{font-family:var(--f-mono); font-size:12px; letter-spacing:.1em;
   text-transform:uppercase; color:var(--dimmer);}
 .readout .v{font-family:var(--f-mono); font-size:12px; color:var(--text);
   font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere;}
@@ -1045,10 +1045,10 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 
 #tools-used{display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;}
 #tools-used:empty::after{
-  content:"none this turn"; font-family:var(--f-mono); font-size:10px; color:var(--dimmer);
+  content:"none this turn"; font-family:var(--f-mono); font-size:12px; color:var(--dimmer);
 }
 .toolchip{
-  font-family:var(--f-mono); font-size:9.5px; padding:2px 6px; border-radius:2px;
+  font-family:var(--f-mono); font-size:12px; padding:2px 6px; border-radius:2px;
   /* Same hue the graph paints "tool" nodes with (`--node-h4`), so a used
      ability reads as the same colour here and in the galaxy view. */
   background:var(--surface-2); border:1px solid var(--node-h4); color:var(--node-h4);
@@ -1069,7 +1069,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
   max-width:calc(100% - 32px); box-sizing:border-box;
   border:1px solid rgb(var(--accent-rgb) / .38); border-radius:6px;
   background:linear-gradient(90deg, rgb(var(--accent-rgb) / .13), rgb(var(--accent-rgb) / .03));
-  color:var(--text); font-family:var(--f-mono); font-size:11px; line-height:1.45;
+  color:var(--text); font-family:var(--f-mono); font-size:12px; line-height:1.45;
 }
 #work-now[hidden]{display:none;}
 #work-now-live{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; min-width:0;}
@@ -1086,13 +1086,13 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 #work-now-open{
   margin-left:auto; padding:2px 8px; min-height:24px;
   border:1px solid var(--line-hot); border-radius:4px; background:transparent;
-  color:var(--ice); font:inherit; font-size:10.5px; cursor:pointer; white-space:nowrap;
+  color:var(--ice); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap;
 }
 #work-now-open:hover,#work-now-open:focus-visible{border-color:var(--ice); color:var(--text);}
 #work-now-open:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 #work-now-open:disabled{opacity:.55; cursor:default;}
 #work-now-open[hidden]{display:none;}
-#work-now-note{flex:1 1 100%; color:var(--dim); font-size:10.5px; overflow-wrap:anywhere;}
+#work-now-note{flex:1 1 100%; color:var(--dim); font-size:12px; overflow-wrap:anywhere;}
 #work-now-note[hidden]{display:none;}
 /* Edit HUD is its own screen with its own grid rows in Studio; a live work
    strip is not a card and must never push a row there. */
@@ -1105,7 +1105,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
 #banner{
   flex-shrink:0; padding:8px 18px; background:rgb(var(--warn-rgb) / .09);
   border-bottom:1px solid rgb(var(--warn-rgb) / .25); color:var(--gold);
-  font-family:var(--f-mono); font-size:11px; display:none; gap:8px; align-items:center;
+  font-family:var(--f-mono); font-size:12px; display:none; gap:8px; align-items:center;
 }
 #banner.on{display:flex;}
 #banner b{color:var(--gold); font-weight:500;}
@@ -1119,7 +1119,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
   flex-shrink:0; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline;
   padding:8px 18px; background:rgb(var(--warn-rgb) / .06);
   border-bottom:1px solid rgb(var(--warn-rgb) / .18); color:var(--dim);
-  font-family:var(--f-mono); font-size:11px;
+  font-family:var(--f-mono); font-size:12px;
 }
 #model-warn[hidden]{display:none;}
 #model-warn b{color:var(--gold); font-weight:500;}
@@ -1136,7 +1136,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
    this row is the one line. */
 #model-warn .lane-start{
   align-self:center; padding:3px 10px; min-height:24px;
-  font-family:var(--f-mono); font-size:10.5px; letter-spacing:.04em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.04em;
   color:var(--gold); background:transparent; cursor:pointer;
   border:1px solid var(--line-hot); border-radius:3px;
 }
@@ -1144,7 +1144,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
 #model-warn .lane-start:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
 #model-warn .lane-start:disabled{color:var(--dim); border-color:var(--line); cursor:default;}
 #model-warn .lane-start[hidden]{display:none;}
-#model-warn .lane-start-note{color:var(--dim); font-size:10.5px; opacity:.9;}
+#model-warn .lane-start-note{color:var(--dim); font-size:12px; opacity:.9;}
 #model-warn .lane-start-note[hidden]{display:none;}
 
 /* ---------- Jarvis Live's refusal popup ------------------------------ *
@@ -1178,7 +1178,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
 .stage-toast .lr-close{
   flex-shrink:0; padding:3px 10px; border:1px solid var(--line-hot);
   border-radius:3px; background:var(--plate-2); color:var(--text);
-  font-family:var(--f-mono); font-size:11px;
+  font-family:var(--f-mono); font-size:12px;
 }
 .stage-toast .lr-close:hover{border-color:var(--ice); color:var(--ice);}
 .stage-toast p{
@@ -1234,7 +1234,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
   #log{padding:12px 14px 6px;}
   .msg{max-width:100%;}
   .composer{padding:10px 12px 14px;}
-  .legend{max-height:34%; font-size:10px;}
+  .legend{max-height:34%; font-size:12px;}
   .inspector{width:calc(100% - 32px);}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1267,7 +1267,7 @@ html.hud-window-hidden *::after{
 .appr .hdr{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
 .appr .who{ font-weight:650; letter-spacing:.01em; margin:0 0 6px; }
 .appr .tier{
-  font:600 10px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
+  font:600 12px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
   letter-spacing:.12em; padding:3px 7px; border-radius:5px;
   background:rgb(var(--warn-rgb) / .18); color:var(--warn);
 }
@@ -1282,7 +1282,7 @@ html.hud-window-hidden *::after{
   margin:4px 0 8px; color:var(--diff-remove); font-size:12.5px;
 }
 .appr .raised .quote{ color:var(--text); margin-top:4px; }
-.appr .raised .src{ color:var(--text-muted); font-size:11.5px; margin-top:3px; }
+.appr .raised .src{ color:var(--text-muted); font-size:12px; margin-top:3px; }
 .appr .risk, .appr .left{ font-size:12px; color:var(--text-muted); margin:0 0 6px; }
 .appr .left:empty{ display:none; }
 /* The timer's last minute (2026-10-30): warning colour as well as the words
@@ -1323,12 +1323,12 @@ html.hud-window-hidden *::after{
 :is(#secret-handoff,#connect-account) .sh-head{ display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
 :is(#secret-handoff,#connect-account) .sh-title{ font-weight:650; letter-spacing:.01em; }
 :is(#secret-handoff,#connect-account) .sh-kind{
-  font:600 10px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
+  font:600 12px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
   letter-spacing:.12em; padding:3px 7px; border-radius:5px;
   background:rgb(var(--bad-rgb) / .18); color:var(--diff-remove);
 }
 :is(#secret-handoff,#connect-account) .sh-badge{
-  font:700 10px/1 "IBM Plex Mono",monospace; letter-spacing:.10em;
+  font:700 12px/1 "IBM Plex Mono",monospace; letter-spacing:.10em;
   padding:4px 7px; border-radius:5px; background:var(--bad); color:var(--text);
 }
 :is(#secret-handoff,#connect-account) .sh-box{
@@ -1337,7 +1337,7 @@ html.hud-window-hidden *::after{
 }
 :is(#secret-handoff,#connect-account) .sh-purpose{ border-style:dashed; opacity:.92; }
 :is(#secret-handoff,#connect-account) .sh-label{
-  font:600 10px/1.3 "IBM Plex Mono",monospace; text-transform:uppercase;
+  font:600 12px/1.3 "IBM Plex Mono",monospace; text-transform:uppercase;
   letter-spacing:.11em; color:var(--text-muted); margin:0 0 4px;
 }
 :is(#secret-handoff,#connect-account) .sh-value{ font:12.5px/1.5 "IBM Plex Mono",monospace; color:var(--text);
@@ -1354,7 +1354,7 @@ html.hud-window-hidden *::after{
   border:1px solid var(--border-strong); background:transparent; color:var(--text);
 }
 :is(#secret-handoff,#connect-account) .sh-go{ background:var(--ok-fill); border-color:var(--ok-edge); color:var(--ok-text); }
-:is(#secret-handoff,#connect-account) .sh-hint{ font-size:11.5px; line-height:1.45; color:var(--text-muted); }
+:is(#secret-handoff,#connect-account) .sh-hint{ font-size:12px; line-height:1.45; color:var(--text-muted); }
 :is(#secret-handoff,#connect-account) .sh-status{ margin-top:8px; font-size:12.5px; color:var(--text-muted); }
 
 /* ---- initiative & memory cards --------------------------------------- */
@@ -1365,7 +1365,7 @@ html.hud-window-hidden *::after{
 .init.alert{ border-color:rgb(var(--bad-rgb) / .55); border-left-color:var(--bad); }
 .init .hdr{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
 .init .who{ font-weight:650; }
-.init .kind{ font:600 10px/1 "IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.12em;
+.init .kind{ font:600 12px/1 "IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.12em;
   padding:3px 7px; border-radius:5px; background:rgb(var(--info-rgb) / .18); color:var(--info); }
 .init .det{ font:12px/1.5 "IBM Plex Sans",sans-serif; color:var(--text-muted); white-space:pre-wrap; }
 .init ul{ margin:6px 0 0 18px; padding:0; }
@@ -1406,7 +1406,7 @@ html.hud-window-hidden *::after{
    Focus-presets card so the model presets and Cloud are discoverable without
    entering Edit HUD (field finding L1). */
 .hud-layout-badge{
-  font-family:var(--f-mono); font-size:10.5px; letter-spacing:.05em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.05em;
   color:var(--dim); border:1px solid var(--line); border-radius:3px;
   padding:4px 8px; background:transparent; cursor:pointer; white-space:nowrap;
   flex-shrink:0;
@@ -1419,7 +1419,7 @@ html.hud-window-hidden *::after{
 
 .ambient-view{
   display:none; padding:5px 10px; border:1px solid var(--line); border-radius:3px;
-  font-family:var(--f-mono); font-size:10.5px; letter-spacing:.08em; color:var(--dim);
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.08em; color:var(--dim);
   text-transform:uppercase; transition:color .15s, border-color .15s;
 }
 .ambient-view:hover{color:var(--text); border-color:var(--line-hot);}
@@ -1436,7 +1436,7 @@ html.hud-window-hidden *::after{
    menu words' own type. */
 #stage-menu{display:none;}
 .stage-tab{
-  padding:8px 13px; font-family:var(--f-mono); font-size:11px; letter-spacing:.07em;
+  padding:8px 13px; font-family:var(--f-mono); font-size:12px; letter-spacing:.07em;
   color:var(--dim); border-bottom:2px solid transparent; text-transform:uppercase;
 }
 .stage-tab:hover{color:var(--text);}
@@ -1481,7 +1481,7 @@ html[data-hud-shell="single-stage-bento"] .history-bar{
   padding:3px 0 8px; flex-shrink:0;
 }
 .history-toggle{display:none;}
-.history-open{display:inline-flex; align-items:center; gap:6px; padding:5px 10px; font-size:10.5px;}
+.history-open{display:inline-flex; align-items:center; gap:6px; padding:5px 10px; font-size:12px;}
 .history-open .glyph{width:13px; height:13px; flex:0 0 auto;}
 #ambient-status{display:none;}
 
@@ -1505,7 +1505,7 @@ html[data-hud-shell="single-stage-bento"] .history-bar{
 .quickbar-pill{
   display:none; align-items:center; gap:8px; width:100%; padding:9px 11px;
   border:1px solid var(--line); border-radius:4px; background:var(--plate-2);
-  font-family:var(--f-hud); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+  font-family:var(--f-hud); font-size:12px; letter-spacing:.1em; text-transform:uppercase;
   color:var(--dim); transition:border-color .15s, color .15s;
 }
 .quickbar-pill[data-ready]{display:flex;}
@@ -1543,7 +1543,7 @@ html[data-hud-shell="single-stage-bento"] .history-bar{
   flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px;
   padding:6px 9px; border:1px solid var(--line); border-radius:3px;
   background:transparent; color:var(--dim); cursor:pointer; white-space:nowrap;
-  font-family:var(--f-mono); font-size:10.5px; letter-spacing:.05em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.05em;
   transition:color .15s, border-color .15s, background .15s;
 }
 .rail-toolbar-btn:hover{color:var(--text); border-color:var(--line-hot);}
@@ -1573,7 +1573,7 @@ html[data-hud-shell="single-stage-bento"] .history-bar{
 html[data-hud-shell="split-stage"] .rail-toolbar #rail-galaxy-map{flex:0 0 auto;}
 
 .bento-empty{
-  display:none; margin:2px 0 4px; font-family:var(--f-mono); font-size:11px;
+  display:none; margin:2px 0 4px; font-family:var(--f-mono); font-size:12px;
   color:var(--text-faint);
 }
 .bento-waiting{display:none;}
@@ -1586,7 +1586,7 @@ html[data-hud-shell="split-stage"] .rail-toolbar #rail-galaxy-map{flex:0 0 auto;
 .wait-badge{
   display:inline-block; margin-top:8px; padding:3px 8px; border-radius:2px;
   border:1px solid rgb(var(--bad-rgb) / .55); color:var(--bad-text);
-  font-family:var(--f-mono); font-size:10px; letter-spacing:.05em;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.05em;
 }
 .wait-badge[hidden]{display:none !important;}
 .waiting-open{display:none; margin-top:10px;}
@@ -1641,7 +1641,7 @@ html[data-hud-shell="three-column"] .lanes{
 }
 html[data-hud-shell="three-column"] .lane{
   flex:1 1 auto; justify-content:center; gap:5px; padding:5px 7px;
-  border-radius:2px; font-size:10px;
+  border-radius:2px; font-size:12px;
 }
 html[data-hud-shell="three-column"] .lane .tag{display:none;}
 html[data-hud-shell="three-column"] .presets{flex-direction:row; flex-wrap:wrap; gap:4px; margin-top:8px;}
@@ -1651,17 +1651,17 @@ html[data-hud-shell="three-column"] .preset{
      characters. The page already drew them one per row (that long tag forced
      it, by its minimum width), so the row is explicit now and the name gets
      the room it needs. */
-  flex:1 1 100%; justify-content:center; padding:5px 7px; border-radius:2px; font-size:10px;
+  flex:1 1 100%; justify-content:center; padding:5px 7px; border-radius:2px; font-size:12px;
 }
-html[data-hud-shell="three-column"] .preset-cloud{margin-top:5px; padding:5px 7px; font-size:10px;}
-html[data-hud-shell="three-column"] .preset-words{font-size:9px;}
+html[data-hud-shell="three-column"] .preset-cloud{margin-top:5px; padding:5px 7px; font-size:12px;}
+html[data-hud-shell="three-column"] .preset-words{font-size:12px;}
 html[data-hud-shell="three-column"] #reactor{width:calc(220px * var(--face-scale, 1)); height:calc(220px * var(--face-scale, 1));}
 html[data-hud-shell="three-column"] .core-expand{
   /* Beside the core, not at the far edge of a full-width wrap: the wrap is
      the whole stage row, so a right:0 button floated far from what it
      expands. Half the stage plus the core's own half, then a gap. */
   display:inline-flex; position:absolute; left:calc(50% + 118px); bottom:10px;
-  font-size:10px; padding:4px 8px;
+  font-size:12px; padding:4px 8px;
 }
 html[data-hud-shell="three-column"] #shell[data-core="pinned"] #reactor{width:calc(96px * var(--face-scale, 1)); height:calc(96px * var(--face-scale, 1));}
 /* A SHORT WINDOW KEEPS THE CHAT BOX ON SCREEN (field test E17, 2026-12-07: at
@@ -1692,7 +1692,7 @@ html[data-hud-shell="three-column"] #shell[data-core="pinned"] .reactor-wrap{
   flex-direction:row; justify-content:flex-start; gap:16px; padding:6px 22px 4px;
 }
 html[data-hud-shell="three-column"] #shell[data-core="pinned"] .reactor-state{
-  position:static; transform:none; font-size:9px;
+  position:static; transform:none; font-size:12px;
 }
 html[data-hud-shell="three-column"] #shell[data-core="pinned"] .core-expand{
   position:static; margin-left:auto;
@@ -1805,7 +1805,7 @@ html[data-hud-shell="split-stage"] .reactor-wrap{
    rule gives it. */
 html[data-hud-shell="split-stage"] #reactor{width:calc(120px * var(--face-scale, 1)); height:calc(120px * var(--face-scale, 1));}
 html[data-hud-shell="split-stage"] .reactor-state{
-  position:static; transform:none; font-size:9px;
+  position:static; transform:none; font-size:12px;
 }
 html[data-hud-shell="split-stage"] .rail-toggle{display:none;}
 
@@ -1867,7 +1867,7 @@ html[data-hud-shell="split-stage"][data-hud-tab="galaxy"][data-galaxy-hidden] .a
   grid-column:1; grid-row:4; padding:0 18px 2px;
 }
 html[data-hud-shell="split-stage"][data-hud-tab="galaxy"][data-galaxy-hidden] .attach-pick{
-  padding:1px 7px; font-size:11px;
+  padding:1px 7px; font-size:12px;
 }
 /* The face in the Galaxy's column: centred both ways, its own state word under
    it, and nothing else in the column. `align-items` is NOT set here: the base
@@ -1955,21 +1955,21 @@ html[data-hud-shell="split-stage"] .bento-waiting{display:flex; flex-direction:c
  * --------------------------------------------------------------------- */
 .reminders-body{display:flex; flex-direction:column; gap:10px;}
 .rem-note{margin:0; padding:7px 9px; border:1px solid var(--line); border-radius:4px;
-  background:rgb(var(--accent-rgb) / .06); font-size:11.5px; line-height:1.45; color:var(--text);}
+  background:rgb(var(--accent-rgb) / .06); font-size:12px; line-height:1.45; color:var(--text);}
 .rem-note[hidden]{display:none !important;}
 .rem-empty{margin:2px 0; font-size:12px; line-height:1.45; color:var(--dim);}
 .rem-error{margin:6px 0 0; padding:6px 8px; border:1px solid rgb(var(--bad-rgb) / .55);
-  border-radius:4px; font-size:11.5px; line-height:1.4; color:var(--bad-text);}
+  border-radius:4px; font-size:12px; line-height:1.4; color:var(--bad-text);}
 .rem-error[hidden]{display:none !important;}
 .rem-group{display:flex; flex-direction:column; gap:6px;}
-.rem-group h3{margin:2px 0 0; font-family:var(--f-mono); font-size:10px; letter-spacing:.09em;
+.rem-group h3{margin:2px 0 0; font-family:var(--f-mono); font-size:12px; letter-spacing:.09em;
   text-transform:uppercase; color:var(--dim);}
 .rem-row{padding:7px 8px; border:1px solid var(--line); border-radius:5px;
   background:var(--plate-2);}
 .rem-title{margin:0; font-size:12.5px; line-height:1.35; color:var(--text);}
-.rem-meta{margin:2px 0 0; font-family:var(--f-mono); font-size:10.5px; line-height:1.4; color:var(--dim);}
+.rem-meta{margin:2px 0 0; font-family:var(--f-mono); font-size:12px; line-height:1.4; color:var(--dim);}
 .rem-actions{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
-.rem-btn{font-size:10.5px; padding:3px 7px; border:1px solid var(--line); border-radius:3px;
+.rem-btn{font-size:12px; padding:3px 7px; border:1px solid var(--line); border-radius:3px;
   color:var(--text); background:transparent; cursor:pointer;}
 .rem-btn:hover{border-color:var(--line-hot); color:var(--text);}
 .rem-btn.danger{color:var(--bad-text); border-color:rgb(var(--bad-rgb) / .45);}
@@ -1979,24 +1979,24 @@ html[data-hud-shell="split-stage"] .bento-waiting{display:flex; flex-direction:c
 .rem-form-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
 .rem-form-row[hidden]{display:none !important;}
 .rem-form-row > label:first-child, .rem-form-row .rem-days-label{min-width:52px;
-  font-family:var(--f-mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase;
   color:var(--dim);}
 .rem-form input[type="text"], .rem-form input[type="date"], .rem-form input[type="time"],
 .rem-form input[type="number"], .rem-form select{flex:1 1 120px; min-width:0; padding:6px 8px;
   border:1px solid var(--line); border-radius:3px; background:var(--plate-2); color:var(--text);
-  font-family:var(--f-mono); font-size:11.5px;}
+  font-family:var(--f-mono); font-size:12px;}
 .rem-form input:focus, .rem-form select:focus{outline:none; border-color:var(--line-hot);}
 .rem-form .rem-days label{display:inline-flex; align-items:center; gap:3px;
-  font-family:var(--f-mono); font-size:10.5px; color:var(--text);}
+  font-family:var(--f-mono); font-size:12px; color:var(--text);}
 .rem-form-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-.rem-form-note{font-family:var(--f-mono); font-size:10px; color:var(--text-faint);}
+.rem-form-note{font-family:var(--f-mono); font-size:12px; color:var(--text-faint);}
 /* A reminder's own action (2026-10-27). "Then": what the reminder opens, or the
    one task it may ask to run. The help line is a sentence, never a code. */
 .rem-form textarea{flex:1 1 100%; min-width:0; padding:6px 8px; border:1px solid var(--line);
   border-radius:3px; background:var(--plate-2); color:var(--text); font-family:var(--f-mono);
-  font-size:11.5px; line-height:1.4; resize:vertical;}
+  font-size:12px; line-height:1.4; resize:vertical;}
 .rem-form textarea:focus{outline:none; border-color:var(--line-hot);}
-.rem-help{margin:0; font-family:var(--f-mono); font-size:10px; line-height:1.45;
+.rem-help{margin:0; font-family:var(--f-mono); font-size:12px; line-height:1.45;
   color:var(--text-faint);}
 .rem-help[hidden]{display:none !important;}
 /* A reminder that ASKS (2026-11-02): the question is the row's own words when it
@@ -2024,9 +2024,9 @@ html[data-hud-shell="split-stage"] .bento-waiting{display:flex; flex-direction:c
   border-top:1px dashed var(--line);}
 .rem-part:first-child{border-top:none; padding-top:2px;}
 .rem-part-line{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;}
-.rem-part-name{margin:0; font-size:11.5px; line-height:1.35; color:var(--text);}
-.rem-part-when{font-family:var(--f-mono); font-size:10px; color:var(--dim);}
-.rem-part-mark{font-family:var(--f-mono); font-size:10px; color:var(--text-faint);}
+.rem-part-name{margin:0; font-size:12px; line-height:1.35; color:var(--text);}
+.rem-part-when{font-family:var(--f-mono); font-size:12px; color:var(--dim);}
+.rem-part-mark{font-family:var(--f-mono); font-size:12px; color:var(--text-faint);}
 .rem-part.done .rem-part-name{color:var(--dim); text-decoration:line-through;}
 .rem-part.current .rem-part-name{color:var(--text); font-weight:600;}
 .rem-part.current .rem-part-mark{color:var(--accent-text);}
@@ -2036,7 +2036,7 @@ html[data-hud-shell="split-stage"] .bento-waiting{display:flex; flex-direction:c
 .rem-part-row{display:flex; flex-direction:column; gap:5px; padding:7px;
   border:1px solid var(--line); border-radius:4px; background:var(--plate-2);}
 .rem-part-fields{display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
-.rem-part-num{font-family:var(--f-mono); font-size:10px; color:var(--dim);
+.rem-part-num{font-family:var(--f-mono); font-size:12px; color:var(--dim);
   min-width:12px;}
 .rem-part-fields input[type="text"]{flex:1 1 120px;}
 .rem-part-when-fields{display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
@@ -2048,7 +2048,7 @@ html[data-hud-shell="split-stage"] .bento-waiting{display:flex; flex-direction:c
 .rem-part-ask-fields{display:flex; flex-direction:column; gap:5px;}
 .rem-part-ask-fields[hidden]{display:none !important;}
 .rem-part-ask-fields input[type="text"]{flex:1 1 140px;}
-.rem-parts-count{font-family:var(--f-mono); font-size:10px; color:var(--text-faint);}
+.rem-parts-count{font-family:var(--f-mono); font-size:12px; color:var(--text-faint);}
 .rem-form-row.rem-parts-row{align-items:flex-start;}
 .rem-form-row.rem-parts-row > .rem-days-label{padding-top:6px;}
 /* Phase 2 (2026-10-22): the inline row editor, the one Edit control and the
@@ -2065,15 +2065,15 @@ html[data-hud-shell="split-stage"] .bento-waiting{display:flex; flex-direction:c
 .rem-edit-field[data-rem-field="parts"]{flex-direction:column; align-items:stretch;
   gap:4px;}
 .rem-edit-field[data-rem-field="parts"] > label{min-width:0;}
-.rem-edit-field > label{min-width:52px; font-family:var(--f-mono); font-size:10.5px;
+.rem-edit-field > label{min-width:52px; font-family:var(--f-mono); font-size:12px;
   letter-spacing:.06em; text-transform:uppercase; color:var(--dim);}
 .rem-editor input, .rem-editor select{flex:1 1 110px; min-width:0; padding:6px 8px;
   border:1px solid var(--line); border-radius:3px; background:var(--plate-2);
-  color:var(--text); font-family:var(--f-mono); font-size:11.5px;}
+  color:var(--text); font-family:var(--f-mono); font-size:12px;}
 .rem-editor input:focus, .rem-editor select:focus{outline:none;
   border-color:var(--line-hot);}
 .rem-editor .rem-days label{display:inline-flex; align-items:center; gap:3px;
-  font-family:var(--f-mono); font-size:10.5px; color:var(--text);}
+  font-family:var(--f-mono); font-size:12px; color:var(--text);}
 .rem-editor .rem-form-note{margin:0;}
 @media (min-width:520px){.rem-edit-grid{grid-template-columns:repeat(2, minmax(0,1fr));}}
 /* Full stage (FT-3): the docked Reminders panel is wide, so the editor uses two
@@ -2170,7 +2170,7 @@ html[data-hud-shell="center-core"] body[data-hud-edit="on"] #ambient-status{disp
 }
 .as-line{
   display:flex; align-items:center; gap:7px; margin-top:5px;
-  font-family:var(--f-mono); font-size:10.5px; color:var(--dim);
+  font-family:var(--f-mono); font-size:12px; color:var(--dim);
 }
 .as-dot{
   width:6px; height:6px; border-radius:50%; background:var(--ok);
@@ -2327,15 +2327,15 @@ html[data-hud-shell="center-core"] .composer{
   min-width:0; flex:1 1 auto;}
 .hud-edit-right{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-left:auto;}
 .hud-edit-layout-name{color:var(--text); letter-spacing:.06em; text-transform:none;}
-.hud-edit-drawer-btn{font-size:10.5px; padding:4px 9px;}
+.hud-edit-drawer-btn{font-size:12px; padding:4px 9px;}
 .hud-edit-drawer-btn[aria-expanded="true"]{color:var(--ice); border-color:var(--ice);}
 /* The one loud button in the ribbon: leaving is the common way out, so it is
    the only one that is filled rather than outlined. */
 #hud-edit-done{color:var(--void); background:var(--ice); border-color:var(--ice);
-  font-weight:700; font-size:11px; padding:5px 12px;}
+  font-weight:700; font-size:12px; padding:5px 12px;}
 #hud-edit-done:hover{background:var(--text); border-color:var(--text); color:var(--void);}
-.hud-edit-words{font-family:var(--f-mono); font-size:11px; color:var(--text);}
-.hud-edit-status{font-family:var(--f-mono); font-size:10.5px; color:var(--dim); flex:1; min-width:120px;}
+.hud-edit-words{font-family:var(--f-mono); font-size:12px; color:var(--text);}
+.hud-edit-status{font-family:var(--f-mono); font-size:12px; color:var(--dim); flex:1; min-width:120px;}
 /* ---- EDIT HUD, simplified (owner's request, 2026-10-31: "the edit hud needs
  * to be way more simplified with the options under menu tabs instead of
  * everything all at once") --------------------------------------------------
@@ -2354,27 +2354,27 @@ html[data-hud-shell="center-core"] .composer{
   overflow-y:auto; padding:6px 0 2px;}
 .hud-edit-panes:empty{display:none;}
 .hud-edit-pane[hidden]{display:none !important;}
-.hud-edit-pane-said{margin:4px 0; font-family:var(--f-mono); font-size:10.5px;
+.hud-edit-pane-said{margin:4px 0; font-family:var(--f-mono); font-size:12px;
   line-height:1.45; color:var(--dim);}
-.hud-edit-pane-head{margin:8px 0 3px; font-weight:400; font-family:var(--f-mono); font-size:10px;
+.hud-edit-pane-head{margin:8px 0 3px; font-weight:400; font-family:var(--f-mono); font-size:12px;
   letter-spacing:.1em; text-transform:uppercase; color:var(--dimmer);}
-.hud-edit-pane-name{font-family:var(--f-mono); font-size:11px; color:var(--text);}
-.hud-edit-pane-tag{margin:0 2px 0 6px; font-size:9.5px; letter-spacing:.08em;
+.hud-edit-pane-name{font-family:var(--f-mono); font-size:12px; color:var(--text);}
+.hud-edit-pane-tag{margin:0 2px 0 6px; font-size:12px; letter-spacing:.08em;
   text-transform:uppercase; color:var(--ice);}
 .hud-edit-card-list{display:flex; flex-direction:column; gap:1px; max-width:560px;}
 .hud-edit-home-name{flex:1 1 160px; min-width:0; padding:3px 9px;
-  font-family:var(--f-mono); font-size:11px; color:var(--text);}
-.hud-edit-arrow{font-family:var(--f-mono); font-size:10.5px; padding:1px 7px;}
+  font-family:var(--f-mono); font-size:12px; color:var(--text);}
+.hud-edit-arrow{font-family:var(--f-mono); font-size:12px; padding:1px 7px;}
 .hud-edit-arrow:disabled{opacity:.38; cursor:not-allowed;}
-.hud-edit-preset-hint{display:block; font-size:10px; color:var(--dim);}
+.hud-edit-preset-hint{display:block; font-size:12px; color:var(--dim);}
 .hud-edit-rename{flex:1 1 140px; min-width:0; padding:3px 8px; font-family:var(--f-mono);
-  font-size:11px; color:var(--text); background:var(--plate-2);
+  font-size:12px; color:var(--text); background:var(--plate-2);
   border:1px solid var(--line-hot); border-radius:3px;}
 .hud-edit-confirm{flex:1 1 220px; color:var(--text);}
 .hud-edit-danger{color:var(--warn); border-color:var(--warn);}
 .hud-edit-card-row{display:flex; align-items:center; flex-wrap:wrap; gap:4px;
   padding:1px 0;}
-.hud-edit-card-pick{font:inherit; font-family:var(--f-mono); font-size:11px;
+.hud-edit-card-pick{font:inherit; font-family:var(--f-mono); font-size:12px;
   text-align:left; color:var(--text); background:transparent; border:1px solid transparent;
   border-radius:3px; padding:3px 8px; cursor:pointer; flex:1 1 160px;
   min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -2383,7 +2383,7 @@ html[data-hud-shell="center-core"] .composer{
 .hud-edit-card-pick.is-selected{color:var(--ice); border-color:var(--ice);}
 /* Q7's folded-in answer: `Shown`, `Hidden`, `Required for Safety`. The first two
    are the switch that changes it; the third is only ever a statement. */
-.hud-edit-card-chip{font-family:var(--f-mono); font-size:9.5px; letter-spacing:.06em;
+.hud-edit-card-chip{font-family:var(--f-mono); font-size:12px; letter-spacing:.06em;
   text-transform:uppercase; border:1px solid var(--line); border-radius:999px;
   padding:1px 9px; color:var(--dim); background:transparent; cursor:pointer;
   white-space:nowrap;}
@@ -2393,11 +2393,11 @@ html[data-hud-shell="center-core"] .composer{
 .hud-edit-card-chip:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 .hud-edit-card-controls{margin-top:6px; padding-top:6px; border-top:1px solid var(--line);}
 .hud-edit-card-controls .hud-card-tools{display:flex; flex-wrap:wrap; gap:4px;}
-.hud-edit-preset-name{font-family:var(--f-mono); font-size:11px; color:var(--text);
+.hud-edit-preset-name{font-family:var(--f-mono); font-size:12px; color:var(--text);
   border:1px solid transparent; border-radius:3px; padding:3px 8px; flex:1 1 140px;}
 .hud-edit-preset-name.is-chosen{color:var(--ice); border-color:var(--ice);}
 .hud-edit-panel-group{margin:2px 0 6px;}
-.hud-edit-pane-btn{font-family:var(--f-mono); font-size:10.5px;}
+.hud-edit-pane-btn{font-family:var(--f-mono); font-size:12px;}
 /* Q6 (the owner's UI review, 2026-11-09): CLICK TO SELECT. In edit mode every
    editable card wears the dashed outline above and the "Click to edit" pill,
    but only the card the owner actually clicked shows its plain-words
@@ -2448,7 +2448,7 @@ body[data-hud-edit="on"] .hud-card{
 body[data-hud-edit="on"] .hud-card-head{
   display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:3px;
 }
-.hud-card-title{font-family:var(--f-mono); font-size:9.5px; letter-spacing:.12em;
+.hud-card-title{font-family:var(--f-mono); font-size:12px; letter-spacing:.12em;
   text-transform:uppercase; color:var(--ice); white-space:nowrap;}
 /* Q6 (owner's UI review, 2026-11-09; the headline of the review): 100% of the
    per-card layout toolbars are hidden in NORMAL use. `.hud-card-head` is
@@ -2460,22 +2460,22 @@ body:not([data-hud-edit="on"]) .hud-card .hud-card-tools{display:none;}
 .hud-card-tools{display:flex; flex-wrap:wrap; align-items:center; gap:4px;}
 .hud-tool{
   padding:1px 6px; border:1px solid var(--line); border-radius:3px;
-  background:var(--plate-2); color:var(--dim); font-family:var(--f-mono); font-size:10.5px;
+  background:var(--plate-2); color:var(--dim); font-family:var(--f-mono); font-size:12px;
 }
 .hud-tool:hover:not(:disabled){color:var(--text); border-color:var(--line-hot);}
 .hud-tool:disabled{opacity:.38; cursor:not-allowed;}
 .hud-tool[aria-pressed="true"]{background:rgb(var(--accent-rgb) / .12); color:var(--ice); border-color:var(--ice);}
 .hud-tool:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 .hud-tool-select{display:flex; align-items:center; gap:3px; font-family:var(--f-mono);
-  font-size:9.5px; color:var(--dimmer); white-space:nowrap;}
+  font-size:12px; color:var(--dimmer); white-space:nowrap;}
 .hud-tool-select select{
   background:var(--plate-2); border:1px solid var(--line); border-radius:3px;
-  color:var(--text); font-family:var(--f-mono); font-size:10px; padding:1px 2px;
+  color:var(--text); font-family:var(--f-mono); font-size:12px; padding:1px 2px;
 }
 .hud-tool-select select:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 /* The inspector's plain words (Q6/Q9): `Move:` and `Visibility:`.
    Decoration for the eye only - every button keeps its own aria-label. */
-.hud-tool-word{font-family:var(--f-mono); font-size:9px; letter-spacing:.1em;
+.hud-tool-word{font-family:var(--f-mono); font-size:12px; letter-spacing:.1em;
   text-transform:uppercase; color:var(--dimmer); padding:0 1px 0 4px;}
 /* The direct region <select> the old toolbar showed is kept in the DOM (hud.mjs
    and the field test drive it) but is no longer drawn: the two column buttons
@@ -2483,7 +2483,7 @@ body:not([data-hud-edit="on"]) .hud-card .hud-card-tools{display:none;}
 .hud-tool-under{display:none;}
 /* Q6's hover pill: every editable card says what a click on it does, in words,
    and only while the pointer is on it. */
-.hud-card-edit-pill{font-family:var(--f-mono); font-size:9px; letter-spacing:.06em;
+.hud-card-edit-pill{font-family:var(--f-mono); font-size:12px; letter-spacing:.06em;
   text-transform:uppercase; color:var(--dimmer); border:1px dashed var(--line);
   border-radius:999px; padding:0 6px; opacity:0; transition:opacity .12s ease;
   white-space:nowrap;}
@@ -2494,7 +2494,7 @@ body[data-hud-edit="on"] .hud-card[data-hud-edit-selected="true"] .hud-card-edit
 .hud-card-collapsed .hud-card-body{display:none;}
 .hud-card-folded-line{display:none;}
 .hud-card-collapsed .hud-card-folded-line{
-  display:block; font-family:var(--f-mono); font-size:10.5px; color:var(--dim); padding:4px 2px;
+  display:block; font-family:var(--f-mono); font-size:12px; color:var(--dim); padding:4px 2px;
 }
 body[data-hud-edit="on"] .hud-card-collapsed .hud-card-folded-line{display:none;}
 .hud-card-body .rail-section{margin-top:0;}
@@ -2508,7 +2508,7 @@ body[data-hud-edit="on"] .hud-card-collapsed .hud-card-folded-line{display:none;
 body[data-hud-edit="on"] .hud-card-hidden{opacity:.6; border-style:dotted;}
 body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
 .hud-card-hidden-word{
-  font-family:var(--f-mono); font-size:9px; letter-spacing:.08em; text-transform:uppercase;
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase;
   color:var(--dim); border:1px solid var(--line); border-radius:2px; padding:0 4px;
 }
 @media (max-width:720px){
@@ -2544,7 +2544,7 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
   html[data-hud-density] .bento-voice{padding:var(--hud-card-pad,10px);}
   html[data-hud-density] .chip,
   html[data-hud-density] .rail-label,
-  html[data-hud-density] .bento-label{font-size:calc(10.5px + var(--hud-type,0px));}
+  html[data-hud-density] .bento-label{font-size:max(12px, calc(12px + var(--hud-type,0px)));}
   html[data-hud-density] #log .msg{font-size:calc(13.5px + var(--hud-type,0px));}
   html[data-hud-density] .stage-tab{padding:calc(6px + var(--hud-pad,8px) / 4) 10px;}
 
@@ -2664,17 +2664,17 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
     padding:10px; font-family:var(--f-mono); color:var(--text);
   }
   .hud-presets-menu[hidden]{display:none !important;}
-  .hud-presets-title{margin:0 0 6px; font-size:11px; letter-spacing:.14em;
+  .hud-presets-title{margin:0 0 6px; font-size:12px; letter-spacing:.14em;
     text-transform:uppercase; color:var(--ice);}
   .hud-presets-scroll{overflow-y:auto; min-height:0;}
   .hud-presets-group{border-top:1px solid var(--line); padding-top:6px; margin-top:6px;}
   .hud-presets-group:first-child{border-top:0; margin-top:0; padding-top:0;}
-  .hud-presets-head{margin:2px 0 4px; font-size:9.5px; letter-spacing:.12em;
+  .hud-presets-head{margin:2px 0 4px; font-size:12px; letter-spacing:.12em;
     text-transform:uppercase; color:var(--dimmer);}
   .hud-presets-item{
     display:block; width:100%; text-align:left; margin:1px 0; padding:5px 7px;
     border:1px solid transparent; border-radius:3px; background:transparent;
-    color:var(--text); font-family:inherit; font-size:11.5px; cursor:pointer;
+    color:var(--text); font-family:inherit; font-size:12px; cursor:pointer;
   }
   .hud-presets-item:hover{
     border-color:var(--line-hot); background:rgb(var(--accent-rgb) / .08); color:var(--ice);
@@ -2698,13 +2698,13 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
   }
   .hud-presets-small{
     padding:3px 6px; border:1px solid var(--line); border-radius:3px;
-    background:var(--plate-2); color:var(--dim); font-family:inherit; font-size:10px;
+    background:var(--plate-2); color:var(--dim); font-family:inherit; font-size:12px;
   }
   .hud-presets-small:hover{color:var(--text); border-color:var(--line-hot);}
-  .hud-presets-empty{margin:3px 0; font-size:10.5px; color:var(--dim); line-height:1.5;}
-  .hud-presets-line{margin:6px 0 0; min-height:1.2em; font-size:10px; color:var(--dim);}
+  .hud-presets-empty{margin:3px 0; font-size:12px; color:var(--dim); line-height:1.5;}
+  .hud-presets-line{margin:6px 0 0; min-height:1.2em; font-size:12px; color:var(--dim);}
   .hud-presets-where{margin:8px 0 0; padding-top:6px; border-top:1px solid var(--line);
-    font-size:10.5px; color:var(--dim);}
+    font-size:12px; color:var(--dim);}
   /* The Cloud section's provider submenu (2026-10-27): one inset block under
      the Cloud row, so it reads as part of that row and not as a second menu. */
   .hud-presets-submenu{margin:2px 0 4px; padding:6px 8px; border:1px solid var(--line);
@@ -2712,18 +2712,18 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
     background:rgb(var(--accent-rgb) / .05);}
   .hud-presets-submenu[hidden]{display:none !important;}
   .hud-presets-cloud-row{margin:4px 0;}
-  .hud-presets-cloud-row .hud-presets-item{font-size:11px;}
+  .hud-presets-cloud-row .hud-presets-item{font-size:12px;}
   .hud-presets-key{margin:2px 0 4px; padding:3px 6px; border-radius:3px;
     background:var(--plate-2); border:1px solid var(--line); color:var(--ice);
-    font-family:inherit; font-size:10.5px; white-space:pre-wrap; user-select:all;}
+    font-family:inherit; font-size:12px; white-space:pre-wrap; user-select:all;}
   .hud-presets-check{display:flex; align-items:flex-start; gap:7px; margin:8px 0 2px;
-    font-size:10.5px; color:var(--text); line-height:1.5; cursor:pointer;}
+    font-size:12px; color:var(--text); line-height:1.5; cursor:pointer;}
   .hud-presets-check input{margin:2px 0 0; accent-color:var(--ice);}
   .hud-presets-check input:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
   .hud-presets-close{
     align-self:flex-end; margin-top:8px; padding:3px 10px;
     border:1px solid var(--line); border-radius:3px; background:var(--plate-2);
-    color:var(--dim); font-family:inherit; font-size:10.5px;
+    color:var(--dim); font-family:inherit; font-size:12px;
   }
   .hud-presets-close:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
   .hud-presets-close:hover{color:var(--text); border-color:var(--line-hot);}
@@ -2732,12 +2732,12 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
      tokens - so only its readout lines and lane routes are its own. Those
      routes reuse the rail's .lane pressed look (ice, not gold) and its tag
      type, because they are the same lanes wearing a different box. */
-  .hud-models-fact{margin:3px 0; font-size:11.5px; color:var(--text); line-height:1.5;}
+  .hud-models-fact{margin:3px 0; font-size:12px; color:var(--text); line-height:1.5;}
   .hud-models-actions{display:flex; justify-content:flex-end; align-items:center;
     gap:6px; margin-top:8px;}
   .hud-models-actions .hud-presets-close{margin-top:0;}
   .hud-models-route{display:flex; align-items:center; justify-content:space-between; gap:8px;}
-  .hud-models-route .tag{font-size:9px; letter-spacing:.1em; color:var(--dimmer);
+  .hud-models-route .tag{font-size:12px; letter-spacing:.1em; color:var(--dimmer);
     text-transform:uppercase;}
   .hud-models-route[aria-pressed="true"]{
     border-color:var(--ice); color:var(--ice);
@@ -2755,7 +2755,7 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
   .hud-faces-item{display:flex; align-items:center; justify-content:space-between;
     gap:10px;}
   .hud-faces-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .hud-faces-id{flex:0 0 auto; font-size:9px; letter-spacing:.1em;
+  .hud-faces-id{flex:0 0 auto; font-size:12px; letter-spacing:.1em;
     text-transform:uppercase; color:var(--dimmer);}
   .hud-faces-item[aria-pressed="true"]{
     border-color:var(--ice); color:var(--ice);
@@ -2770,11 +2770,11 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
      row's layout and the chosen state are added here, and the chosen one takes
      the same ice-pressed look as the current face above. */
   .hud-faces-size{display:flex; align-items:center; gap:8px; margin:2px 0 6px;}
-  .hud-faces-size-label{flex:0 0 auto; font-size:9.5px; letter-spacing:.12em;
+  .hud-faces-size-label{flex:0 0 auto; font-size:12px; letter-spacing:.12em;
     text-transform:uppercase; color:var(--dimmer);}
   .hud-faces-sizes{display:flex; flex:1 1 auto; gap:2px; min-width:0;}
   .hud-faces-size-item{display:block; flex:1 1 0; width:auto; min-width:0;
-    text-align:center; margin:0; padding:3px 4px; font-size:10px;}
+    text-align:center; margin:0; padding:3px 4px; font-size:12px;}
   .hud-faces-size-item[aria-pressed="true"]{
     border-color:var(--ice); color:var(--ice);
     background:linear-gradient(90deg, rgb(var(--accent-rgb) / .14), rgb(var(--accent-rgb) / .03));
@@ -2816,7 +2816,7 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
   background:linear-gradient(90deg, rgb(var(--warn-rgb) / .26), var(--plate-2));}
 /* Higher specificity than `#hud-safety > span{display:block}`, so this
    label is hidden in normal mode and shown ONLY while editing (H4-3). */
-#hud-safety > span#hud-safety-fixed{display:none; font-size:11px;
+#hud-safety > span#hud-safety-fixed{display:none; font-size:12px;
   letter-spacing:.04em; text-transform:uppercase; color:var(--dim);
   border-style:dashed;}
 body[data-hud-edit="on"] #hud-safety > span#hud-safety-fixed{display:block;}
@@ -2932,7 +2932,7 @@ body[data-hud-edit="on"] #hud-safety{display:flex;}
 /* History sidebar styles, moved out of hud-history.js on 2026-10-28:
    the packaged CSP refuses a <style> element built at run time, and this
    page's own <style> carries the nonce. Keep this text here, not in JS. */
-html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;inset:0;z-index:88;background:var(--hh-backdrop);opacity:0; pointer-events:none;transition:opacity .16s ease;}#hh-backdrop.hh-on{opacity:1;pointer-events:auto;}.hh-panel{position:fixed;top:0;left:0;bottom:0;z-index:89;width:304px;max-width:86vw; display:flex;flex-direction:column;background:var(--hh-panel-bg);color:var(--hh-panel-fg); border-right:1px solid var(--hh-hair);box-shadow:18px 0 40px var(--hh-shadow); font-family:var(--font-ui,"Segoe UI",system-ui,sans-serif); font-size:13px;line-height:1.35;transform:translateX(-104%); transition:transform .18s var(--ease, ease);visibility:hidden;}.hh-panel.hh-on{transform:none;visibility:visible;}#hh-head{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;}#hh-title{flex:1 1 auto;margin:0;font-size:15px;font-weight:600;letter-spacing:.01em;}.hh-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px; padding:0;border:0;border-radius:7px;background:transparent;color:var(--hh-fg-soft);cursor:pointer;}.hh-ico:hover,.hh-ico:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-ico:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-ico[aria-pressed="true"]{color:var(--hh-accent);background:var(--hh-glow);}#hh-search{margin:2px 12px 8px;display:flex;align-items:center;gap:7px; padding:0 9px;height:32px;border-radius:8px;background:var(--hh-hair-3); border:1px solid var(--hh-hair-4);}#hh-search svg{width:15px;height:15px;color:var(--hh-fg-mute);flex:0 0 auto;}#hh-search input{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--hh-panel-fg); font:inherit;font-size:12.5px;outline:none;}#hh-search input::placeholder{color:var(--hh-fg-mute);}#hh-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:2px 8px 14px; scrollbar-width:thin;}.hh-sec{margin-top:6px;}.hh-head{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 6px; border:0;border-radius:6px;background:transparent;color:var(--hh-fg-mute-2);font:inherit; font-size:11.5px;font-weight:600;letter-spacing:.02em;text-transform:none;cursor:pointer; text-align:left;}.hh-head:hover,.hh-head:focus-visible{background:var(--hh-hair-4);color:var(--hh-line-2);}.hh-head:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-head .glyph{width:13px;height:13px;flex:0 0 auto;transition:transform .14s ease;}/* An open section's chevron points DOWN (rotated 90) and a collapsed one points RIGHT - the other way round read as "collapsed" beside an open section's own rows (seen in the render check, 2026-10-27). */.hh-sec[data-open="1"] .hh-head .glyph.hh-caret{transform:rotate(90deg);}.hh-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-count{flex:0 0 auto;color:var(--hh-fg-mute-3);font-weight:500;}.hh-rows{margin:1px 0 0;padding:0;list-style:none;}.hh-item{position:relative;display:flex;align-items:center;gap:1px;}/* A HISTORY ROW, not the root: `setOpen` also puts `hh-open` on <html> for the scroll lock, so a bare `.hh-open` here turned the root itself into a flex row (html display block->flex, padding-left 7px, the shell stopped at 801.83px of a 1280 window and the bare html showed through on the right, owner's screenshot 2026-11-13). Keep every row selector qualified with .hh-item, the same shape hud-history.js's own row query uses. */.hh-item .hh-open{display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;padding:5px 2px 5px 7px; margin:0;border:0;border-radius:7px;background:transparent;color:var(--hh-line-3);font:inherit; font-size:12.5px;cursor:pointer;text-align:left;}.hh-item .hh-open:hover,.hh-item .hh-open:focus-visible{background:var(--hh-hair-5);color:var(--hh-white);}.hh-item .hh-open:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-item .hh-open[aria-current="true"]{background:var(--hh-glow-2);color:var(--hh-accent-pale);}.hh-item .hh-open[aria-current="true"] .hh-t{font-weight:600;}.hh-item .hh-open .glyph{width:13px;height:13px;flex:0 0 auto;color:var(--hh-fg-mute-4);}.hh-item .hh-open[aria-current="true"] .glyph{color:var(--hh-accent);}.hh-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-age{flex:0 0 auto;color:var(--hh-fg-mute-5);font-size:11px;font-variant-numeric:tabular-nums;}.hh-dots{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;border-radius:5px; background:transparent;color:var(--hh-fg-mute-4);cursor:pointer;opacity:0;}.hh-item:hover .hh-dots,.hh-item:focus-within .hh-dots{opacity:1;}.hh-dots:hover,.hh-dots:focus-visible,.hh-dots[aria-expanded="true"]{ background:var(--hh-hair-6);color:var(--hh-white);opacity:1;}.hh-dots:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-more{display:block;width:100%;margin:0;padding:4px 7px;border:0;border-radius:7px; background:transparent;color:var(--hh-fg-mute-6);font:inherit;font-size:11.5px;text-align:left;cursor:pointer;}.hh-more:hover,.hh-more:focus-visible{background:var(--hh-hair-4);color:var(--hh-panel-fg);}.hh-more:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}#hh-foot{flex:0 0 auto;border-top:1px solid var(--hh-hair-5);padding:8px 12px 10px; display:flex;flex-direction:column;gap:6px;}#hh-say{margin:0;color:var(--hh-fg-mute-6);font-size:11.5px;min-height:0;}#hh-say:empty{display:none;}.hh-ico .glyph{width:16px;height:16px;flex:0 0 auto;}#hh-new .glyph{width:14px;height:14px;flex:0 0 auto;}#hh-new{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;border:0; border-radius:8px;background:var(--hh-glow-3);color:var(--hh-accent-soft);font:inherit;font-size:12.5px; cursor:pointer;}#hh-new:hover,#hh-new:focus-visible{background:var(--hh-hair-7);}#hh-new:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu{position:fixed;z-index:90;min-width:186px;padding:5px;border-radius:9px; background:var(--hh-panel-bg-2);border:1px solid var(--hh-shadow-2);box-shadow:0 14px 32px var(--hh-glow-4); display:flex;flex-direction:column;}.hh-menu[hidden]{display:none;}.hh-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0; border-radius:6px;background:transparent;color:var(--hh-line-4);font:inherit;font-size:12.5px; text-align:left;cursor:pointer;}.hh-menu button:hover,.hh-menu button:focus-visible{background:var(--hh-hair);}.hh-menu button:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu button[data-danger="1"]{color:var(--hh-danger);}.hh-menu .hh-sep{height:1px;margin:4px 6px;background:var(--hh-hair);}.hh-menu .hh-mtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis; white-space:nowrap;}.hh-menu .glyph{width:16px;height:16px;flex:0 0 auto;}.hh-menu .hh-note{padding:2px 9px 6px;color:var(--hh-fg-mute-6);font-size:11px;}.hh-tagdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}/* The archived list (2026-10-29): two chips under the search box - "Your chats" and "Archived" - and the one note that says an archived chat is not carried on from here. Both windows say that sentence (history-actions.js ARCHIVED_NOT_CONTINUED). */#hh-filters{display:flex;gap:6px;margin:0 12px 8px;}.hh-filt{flex:1 1 auto;padding:5px 8px;border:1px solid var(--hh-hair-4);border-radius:8px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font:inherit;font-size:11.5px;cursor:pointer;text-align:center;}.hh-filt:hover,.hh-filt:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-filt:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-filt[aria-pressed="true"]{background:var(--hh-glow);color:var(--hh-accent);}.hh-note-block{margin:2px 12px 8px;padding:6px 8px;border:1px solid var(--hh-hair-4);border-radius:7px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font-size:11px;line-height:1.4;}
+html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;inset:0;z-index:88;background:var(--hh-backdrop);opacity:0; pointer-events:none;transition:opacity .16s ease;}#hh-backdrop.hh-on{opacity:1;pointer-events:auto;}.hh-panel{position:fixed;top:0;left:0;bottom:0;z-index:89;width:304px;max-width:86vw; display:flex;flex-direction:column;background:var(--hh-panel-bg);color:var(--hh-panel-fg); border-right:1px solid var(--hh-hair);box-shadow:18px 0 40px var(--hh-shadow); font-family:var(--font-ui,"Segoe UI",system-ui,sans-serif); font-size:13px;line-height:1.35;transform:translateX(-104%); transition:transform .18s var(--ease, ease);visibility:hidden;}.hh-panel.hh-on{transform:none;visibility:visible;}#hh-head{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;}#hh-title{flex:1 1 auto;margin:0;font-size:15px;font-weight:600;letter-spacing:.01em;}.hh-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px; padding:0;border:0;border-radius:7px;background:transparent;color:var(--hh-fg-soft);cursor:pointer;}.hh-ico:hover,.hh-ico:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-ico:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-ico[aria-pressed="true"]{color:var(--hh-accent);background:var(--hh-glow);}#hh-search{margin:2px 12px 8px;display:flex;align-items:center;gap:7px; padding:0 9px;height:32px;border-radius:8px;background:var(--hh-hair-3); border:1px solid var(--hh-hair-4);}#hh-search svg{width:15px;height:15px;color:var(--hh-fg-mute);flex:0 0 auto;}#hh-search input{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--hh-panel-fg); font:inherit;font-size:12.5px;outline:none;}#hh-search input::placeholder{color:var(--hh-fg-mute);}#hh-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:2px 8px 14px; scrollbar-width:thin;}.hh-sec{margin-top:6px;}.hh-head{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 6px; border:0;border-radius:6px;background:transparent;color:var(--hh-fg-mute-2);font:inherit; font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:none;cursor:pointer; text-align:left;}.hh-head:hover,.hh-head:focus-visible{background:var(--hh-hair-4);color:var(--hh-line-2);}.hh-head:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-head .glyph{width:13px;height:13px;flex:0 0 auto;transition:transform .14s ease;}/* An open section's chevron points DOWN (rotated 90) and a collapsed one points RIGHT - the other way round read as "collapsed" beside an open section's own rows (seen in the render check, 2026-10-27). */.hh-sec[data-open="1"] .hh-head .glyph.hh-caret{transform:rotate(90deg);}.hh-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-count{flex:0 0 auto;color:var(--hh-fg-mute-3);font-weight:500;}.hh-rows{margin:1px 0 0;padding:0;list-style:none;}.hh-item{position:relative;display:flex;align-items:center;gap:1px;}/* A HISTORY ROW, not the root: `setOpen` also puts `hh-open` on <html> for the scroll lock, so a bare `.hh-open` here turned the root itself into a flex row (html display block->flex, padding-left 7px, the shell stopped at 801.83px of a 1280 window and the bare html showed through on the right, owner's screenshot 2026-11-13). Keep every row selector qualified with .hh-item, the same shape hud-history.js's own row query uses. */.hh-item .hh-open{display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;padding:5px 2px 5px 7px; margin:0;border:0;border-radius:7px;background:transparent;color:var(--hh-line-3);font:inherit; font-size:12.5px;cursor:pointer;text-align:left;}.hh-item .hh-open:hover,.hh-item .hh-open:focus-visible{background:var(--hh-hair-5);color:var(--hh-white);}.hh-item .hh-open:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-item .hh-open[aria-current="true"]{background:var(--hh-glow-2);color:var(--hh-accent-pale);}.hh-item .hh-open[aria-current="true"] .hh-t{font-weight:600;}.hh-item .hh-open .glyph{width:13px;height:13px;flex:0 0 auto;color:var(--hh-fg-mute-4);}.hh-item .hh-open[aria-current="true"] .glyph{color:var(--hh-accent);}.hh-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-age{flex:0 0 auto;color:var(--hh-fg-mute-5);font-size:12px;font-variant-numeric:tabular-nums;}.hh-dots{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;border-radius:5px; background:transparent;color:var(--hh-fg-mute-4);cursor:pointer;opacity:0;}.hh-item:hover .hh-dots,.hh-item:focus-within .hh-dots{opacity:1;}.hh-dots:hover,.hh-dots:focus-visible,.hh-dots[aria-expanded="true"]{ background:var(--hh-hair-6);color:var(--hh-white);opacity:1;}.hh-dots:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-more{display:block;width:100%;margin:0;padding:4px 7px;border:0;border-radius:7px; background:transparent;color:var(--hh-fg-mute-6);font:inherit;font-size:12px;text-align:left;cursor:pointer;}.hh-more:hover,.hh-more:focus-visible{background:var(--hh-hair-4);color:var(--hh-panel-fg);}.hh-more:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}#hh-foot{flex:0 0 auto;border-top:1px solid var(--hh-hair-5);padding:8px 12px 10px; display:flex;flex-direction:column;gap:6px;}#hh-say{margin:0;color:var(--hh-fg-mute-6);font-size:12px;min-height:0;}#hh-say:empty{display:none;}.hh-ico .glyph{width:16px;height:16px;flex:0 0 auto;}#hh-new .glyph{width:14px;height:14px;flex:0 0 auto;}#hh-new{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;border:0; border-radius:8px;background:var(--hh-glow-3);color:var(--hh-accent-soft);font:inherit;font-size:12.5px; cursor:pointer;}#hh-new:hover,#hh-new:focus-visible{background:var(--hh-hair-7);}#hh-new:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu{position:fixed;z-index:90;min-width:186px;padding:5px;border-radius:9px; background:var(--hh-panel-bg-2);border:1px solid var(--hh-shadow-2);box-shadow:0 14px 32px var(--hh-glow-4); display:flex;flex-direction:column;}.hh-menu[hidden]{display:none;}.hh-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0; border-radius:6px;background:transparent;color:var(--hh-line-4);font:inherit;font-size:12.5px; text-align:left;cursor:pointer;}.hh-menu button:hover,.hh-menu button:focus-visible{background:var(--hh-hair);}.hh-menu button:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu button[data-danger="1"]{color:var(--hh-danger);}.hh-menu .hh-sep{height:1px;margin:4px 6px;background:var(--hh-hair);}.hh-menu .hh-mtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis; white-space:nowrap;}.hh-menu .glyph{width:16px;height:16px;flex:0 0 auto;}.hh-menu .hh-note{padding:2px 9px 6px;color:var(--hh-fg-mute-6);font-size:12px;}.hh-tagdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}/* The archived list (2026-10-29): two chips under the search box - "Your chats" and "Archived" - and the one note that says an archived chat is not carried on from here. Both windows say that sentence (history-actions.js ARCHIVED_NOT_CONTINUED). */#hh-filters{display:flex;gap:6px;margin:0 12px 8px;}.hh-filt{flex:1 1 auto;padding:5px 8px;border:1px solid var(--hh-hair-4);border-radius:8px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font:inherit;font-size:12px;cursor:pointer;text-align:center;}.hh-filt:hover,.hh-filt:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-filt:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-filt[aria-pressed="true"]{background:var(--hh-glow);color:var(--hh-accent);}.hh-note-block{margin:2px 12px 8px;padding:6px 8px;border:1px solid var(--hh-hair-4);border-radius:7px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font-size:12px;line-height:1.4;}
   /* THE MAIN SCREEN'S FEATURE-CARD STRIP (PR #981). Moved out of hud-edit.js's
      ensureHomeStyles() on 2026-10-30, for the same reason as the history
      sidebar above: the packaged CSP refuses a <style> element built at run
@@ -2959,17 +2959,17 @@ html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;ins
     grid-row:6; grid-column:1 / -1; max-height:50vh; overflow-y:auto;
   }
   body[data-hud-edit="on"] #stage > #hud-home-cards{flex:0 1 auto; min-height:0; max-height:50vh; overflow-y:auto;}
-  .hud-home-cards h2{font-family:var(--f-mono); font-size:9.5px; letter-spacing:.14em;
+  .hud-home-cards h2{font-family:var(--f-mono); font-size:12px; letter-spacing:.14em;
     text-transform:uppercase; color:var(--dim); margin:0;}
   .hud-home-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));
     gap:7px;}
   .hud-home-card{border:1px solid var(--line); border-radius:5px; padding:8px 9px;
     background:rgb(var(--accent-rgb) / .02); display:flex; flex-direction:column; gap:5px;
     min-width:0;}
-  .hud-home-card h3{font-size:11.5px; font-weight:600; margin:0; color:var(--text);}
-  .hud-home-card p{margin:0; font-size:11px; line-height:1.35; color:var(--dim);}
+  .hud-home-card h3{font-size:12px; font-weight:600; margin:0; color:var(--text);}
+  .hud-home-card p{margin:0; font-size:12px; line-height:1.35; color:var(--dim);}
   .hud-home-card.is-off,.hud-home-card.is-missing{opacity:.72; border-style:dashed;}
-  .hud-home-card .hud-home-open{align-self:flex-start; font:inherit; font-size:10.5px;
+  .hud-home-card .hud-home-open{align-self:flex-start; font:inherit; font-size:12px;
     padding:2px 7px; border:1px solid var(--line); border-radius:4px; background:transparent;
     color:var(--text); cursor:pointer;}
   .hud-home-card .hud-home-open:hover{border-color:var(--line-hot);}
@@ -2987,24 +2987,24 @@ html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;ins
  *  the network.
  * --------------------------------------------------------------------- */
 #rail-calendar .cal-card-when{margin:2px 0 6px; font-family:var(--f-mono);
-  font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--dim);}
+  font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--dim);}
 .cal-card-list{display:flex; flex-direction:column; gap:4px;}
 .cal-card-row{display:flex; align-items:baseline; gap:7px; min-width:0;}
-.cal-card-time{flex:0 0 auto; font-family:var(--f-mono); font-size:10.5px;
+.cal-card-time{flex:0 0 auto; font-family:var(--f-mono); font-size:12px;
   color:var(--text-faint); font-variant-numeric:tabular-nums;}
 .cal-card-title{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; font-size:12px; color:var(--text);}
 .cal-card-row[data-state="past"] .cal-card-title{color:var(--dim);}
 .cal-card-row[data-state="now"] .cal-card-time{color:var(--ice);}
-.cal-card-state{flex:0 0 auto; font-family:var(--f-mono); font-size:9px;
+.cal-card-state{flex:0 0 auto; font-family:var(--f-mono); font-size:12px;
   letter-spacing:.06em; text-transform:uppercase; color:var(--dim);}
-.cal-card-more{margin:2px 0 0; font-family:var(--f-mono); font-size:10px; color:var(--dim);}
+.cal-card-more{margin:2px 0 0; font-family:var(--f-mono); font-size:12px; color:var(--dim);}
 .cal-empty{margin:2px 0; font-size:12px; line-height:1.45; color:var(--dim);}
 .cal-note{margin:6px 0 0; padding:6px 8px; border:1px solid var(--line); border-radius:4px;
-  background:rgb(var(--accent-rgb) / .06); font-size:11px; line-height:1.45; color:var(--text);}
+  background:rgb(var(--accent-rgb) / .06); font-size:12px; line-height:1.45; color:var(--text);}
 .cal-note[hidden]{display:none !important;}
 .cal-error{margin:6px 0 0; padding:6px 8px; border:1px solid rgb(var(--bad-rgb) / .55);
-  border-radius:4px; font-size:11px; line-height:1.4; color:var(--bad-text);}
+  border-radius:4px; font-size:12px; line-height:1.4; color:var(--bad-text);}
 .cal-error[hidden]{display:none !important;}
 .cal-card-actions{display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;}
 .cal-card-actions .rem-btn{padding:3px 8px;}
@@ -3024,24 +3024,24 @@ html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;ins
 #calendar-panel:focus{outline:none;}
 .cal-head{display:flex; align-items:center; gap:10px;}
 .cal-head .hud-label{margin:0;}
-.cal-head-when{flex:1 1 auto; font-size:11px; color:var(--dim);}
+.cal-head-when{flex:1 1 auto; font-size:12px; color:var(--dim);}
 .cal-close{padding:2px 7px; border:1px solid transparent; border-radius:3px;
   background:transparent; color:var(--dim); font:inherit; font-size:14px; line-height:1;}
 .cal-close:hover{color:var(--text); border-color:var(--line);}
 .cal-close:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 .cal-toolbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
 .cal-nav{display:flex; align-items:center; gap:4px;}
-.cal-nav .rem-btn{padding:3px 9px; font-size:11px;}
+.cal-nav .rem-btn{padding:3px 9px; font-size:12px;}
 .cal-period{flex:1 1 auto; min-width:120px; font-size:14px; color:var(--text);
   letter-spacing:.02em;}
 .cal-views{display:flex; gap:2px; padding:2px; border:1px solid var(--line);
   border-radius:5px; background:var(--plate-2);}
 .cal-view{padding:4px 10px; border:0; border-radius:3px; background:transparent;
-  color:var(--dim); font:inherit; font-size:11px; cursor:pointer;}
+  color:var(--dim); font:inherit; font-size:12px; cursor:pointer;}
 .cal-view[aria-selected="true"]{background:rgb(var(--accent-rgb) / .18); color:var(--text);}
 .cal-view:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
 .cal-banner{margin:0; padding:6px 9px; border:1px solid rgb(var(--accent-rgb) / .4);
-  border-radius:4px; background:rgb(var(--accent-rgb) / .07); font-size:11px;
+  border-radius:4px; background:rgb(var(--accent-rgb) / .07); font-size:12px;
   line-height:1.45; color:var(--text);}
 .cal-banner[hidden]{display:none !important;}
 .cal-body{flex:1 1 auto; min-height:0; display:grid;
@@ -3055,7 +3055,7 @@ html[data-cal-view="day"] .cal-side{display:none;}
 /* Month: a real grid, Sunday first, six weeks always so the height is stable. */
 .cal-weekdays{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr));
   border-bottom:1px solid var(--line); padding-bottom:4px; margin-bottom:4px;}
-.cal-weekdays span{font-size:9.5px; letter-spacing:.1em; text-transform:uppercase;
+.cal-weekdays span{font-size:12px; letter-spacing:.1em; text-transform:uppercase;
   color:var(--dimmer); text-align:center;}
 .cal-month{display:flex; flex-direction:column; gap:3px; flex:1 1 auto;}
 .cal-week-row{position:relative; flex:1 1 auto; min-height:52px;}
@@ -3074,18 +3074,18 @@ html[data-cal-view="day"] .cal-side{display:none;}
   box-shadow:inset 0 0 0 1px var(--ice);}
 .cal-num{flex:0 0 auto; align-self:flex-start; min-width:17px; height:17px;
   padding:0 4px; border:1px solid transparent; border-radius:9px;
-  font-size:11px; line-height:16px; text-align:center; font-variant-numeric:tabular-nums;}
+  font-size:12px; line-height:16px; text-align:center; font-variant-numeric:tabular-nums;}
 .cal-chips{display:flex; flex-direction:column; gap:1px; min-height:0; overflow:hidden;}
 .cal-chip{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  font-size:9.5px; line-height:13px; color:var(--text);}
+  font-size:12px; line-height:13px; color:var(--text);}
 .cal-chip-time{color:var(--text-faint); margin-right:3px;}
 .cal-chip[data-state="past"]{color:var(--dim);}
-.cal-more{font-size:9px; color:var(--dim); line-height:12px;}
+.cal-more{font-size:12px; color:var(--dim); line-height:12px;}
 .cal-bars{position:absolute; left:0; right:0; top:0; pointer-events:none;}
 .cal-bar{position:absolute; height:14px; line-height:12px; padding:0 5px;
   border:1px solid rgb(var(--accent-rgb) / .45); border-radius:3px;
   background:rgb(var(--accent-rgb) / .18); color:var(--text);
-  font-size:9.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   pointer-events:auto; cursor:pointer; text-align:left;}
 .cal-bar:hover{border-color:var(--ice);}
 .cal-bar:focus-visible{outline:2px solid var(--ice); outline-offset:0;}
@@ -3109,7 +3109,7 @@ html[data-cal-view="day"] .cal-side{display:none;}
   text-align:center;}
 .cal-whead:hover{color:var(--ice);}
 .cal-whead:focus-visible{outline:2px solid var(--ice); outline-offset:-2px;}
-.cal-wdayname{font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);}
+.cal-wdayname{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);}
 .cal-wdaynum{font-size:13px; font-variant-numeric:tabular-nums;}
 .cal-wcol[data-today="true"] .cal-wdaynum{color:var(--ice);}
 .cal-event{display:flex; flex-direction:column; gap:1px; width:100%; padding:4px 5px;
@@ -3117,8 +3117,8 @@ html[data-cal-view="day"] .cal-side{display:none;}
   color:var(--text); font:inherit; text-align:left; cursor:pointer;}
 .cal-event:hover{border-color:var(--line-hot);}
 .cal-event:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
-.cal-event-time{font-size:9.5px; color:var(--text-faint); font-variant-numeric:tabular-nums;}
-.cal-event-title{font-size:11px; line-height:1.3;}
+.cal-event-time{font-size:12px; color:var(--text-faint); font-variant-numeric:tabular-nums;}
+.cal-event-title{font-size:12px; line-height:1.3;}
 .cal-event[data-state="past"] .cal-event-title{color:var(--dim);}
 .cal-event-state{font-size:8.5px; letter-spacing:.07em; text-transform:uppercase;
   color:var(--dim);}
@@ -3127,21 +3127,21 @@ html[data-cal-view="day"] .cal-side{display:none;}
 /* The selected day's list, and the Day view's wider copy of it. */
 .cal-day-head{display:flex; align-items:baseline; gap:8px; margin:0 0 4px;}
 .cal-day-head h3{margin:0; font-size:12.5px; color:var(--text); font-weight:500;}
-.cal-day-head .rem-btn{margin-left:auto; padding:2px 7px; font-size:10px;}
+.cal-day-head .rem-btn{margin-left:auto; padding:2px 7px; font-size:12px;}
 .cal-day-list{display:flex; flex-direction:column; gap:6px;}
 .cal-day-event{padding:7px 8px; border:1px solid var(--line); border-radius:5px;
   background:var(--plate-2); display:flex; flex-direction:column; gap:3px;}
 .cal-day-event[data-state="past"]{opacity:.8;}
 .cal-day-top{display:flex; align-items:baseline; gap:7px;}
-.cal-day-time{flex:0 0 auto; font-size:10.5px; color:var(--text-faint);
+.cal-day-time{flex:0 0 auto; font-size:12px; color:var(--text-faint);
   font-variant-numeric:tabular-nums;}
 .cal-day-title{flex:1 1 auto; min-width:0; font-size:12px; color:var(--text);
   overflow-wrap:anywhere;}
-.cal-day-meta{margin:0; font-size:10.5px; line-height:1.4; color:var(--dim);
+.cal-day-meta{margin:0; font-size:12px; line-height:1.4; color:var(--dim);
   overflow-wrap:anywhere;}
 .cal-day-actions{display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;}
-.cal-day-actions .rem-btn{padding:2px 7px; font-size:10px;}
-.cal-day-empty{margin:2px 0; font-size:11.5px; line-height:1.5; color:var(--dim);}
+.cal-day-actions .rem-btn{padding:2px 7px; font-size:12px;}
+.cal-day-empty{margin:2px 0; font-size:12px; line-height:1.5; color:var(--dim);}
 .cal-hidden-word{color:var(--dim); font-style:italic;}
 
 /* The one Add/Edit form. Every field is the contract's own; the labels are the
@@ -3151,15 +3151,15 @@ html[data-cal-view="day"] .cal-side{display:none;}
 .cal-form[hidden]{display:none !important;}
 .cal-form-head{display:flex; align-items:baseline; gap:8px;}
 .cal-form-head strong{font-size:12px; font-weight:600; color:var(--text);}
-.cal-form-head span{font-size:10px; color:var(--dim);}
+.cal-form-head span{font-size:12px; color:var(--dim);}
 .cal-form-grid{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px 8px;}
 .cal-field{display:flex; flex-direction:column; gap:2px; min-width:0;}
-.cal-field > span{font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);}
+.cal-field > span{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);}
 .cal-field.cal-wide{grid-column:span 2;}
 .cal-field input[type="text"], .cal-field input[type="date"], .cal-field input[type="time"],
 .cal-field select, .cal-field textarea{width:100%; min-width:0; padding:5px 7px;
   border:1px solid var(--line); border-radius:3px; background:var(--plate-2);
-  color:var(--text); font-family:var(--f-mono); font-size:11px;}
+  color:var(--text); font-family:var(--f-mono); font-size:12px;}
 .cal-field textarea{resize:vertical; min-height:34px; line-height:1.4;}
 .cal-field input:focus, .cal-field select:focus, .cal-field textarea:focus{
   outline:none; border-color:var(--line-hot);}
@@ -3167,12 +3167,12 @@ html[data-cal-view="day"] .cal-side{display:none;}
 .cal-field.cal-check > span{order:2;}
 .cal-field.cal-check input{order:1; margin:0;}
 .cal-form-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-.cal-form-row .rem-btn{padding:3px 10px; font-size:11px;}
-.cal-form-error{margin:0; color:var(--bad-text); font-size:11px; line-height:1.4;}
+.cal-form-row .rem-btn{padding:3px 10px; font-size:12px;}
+.cal-form-error{margin:0; color:var(--bad-text); font-size:12px; line-height:1.4;}
 .cal-form-error[hidden]{display:none !important;}
-.cal-form-said{margin:0; color:var(--dim); font-size:10.5px;}
+.cal-form-said{margin:0; color:var(--dim); font-size:12px;}
 .cal-form-said[hidden]{display:none !important;}
-.cal-form-note{font-size:9.5px; color:var(--text-faint);}
+.cal-form-note{font-size:12px; color:var(--text-faint);}
 @media (max-width: 760px){
   .cal-body{grid-template-columns:minmax(0, 1fr);}
   .cal-side{display:none;}
@@ -3191,15 +3191,15 @@ html[data-cal-view="day"] .cal-side{display:none;}
 .memory-door-list{list-style:none; display:flex; flex-direction:column; gap:8px; margin:0; padding:0;}
 .memory-door-card{border:1px solid var(--line); border-radius:5px; padding:8px 9px;
   background:rgb(var(--accent-rgb) / .05); display:flex; flex-direction:column; gap:5px;}
-.memory-door-kind{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ice);}
+.memory-door-kind{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--ice);}
 .memory-door-words{font-size:12px; line-height:1.4; color:var(--text); overflow-wrap:anywhere;}
-.memory-door-replaces{font-size:11px; line-height:1.35; color:var(--dim); overflow-wrap:anywhere;}
+.memory-door-replaces{font-size:12px; line-height:1.35; color:var(--dim); overflow-wrap:anywhere;}
 .memory-door-btns{display:flex; gap:6px; flex-wrap:wrap;}
-.memory-door-btns button{font:inherit; font-size:11px; padding:4px 8px; cursor:pointer;
+.memory-door-btns button{font:inherit; font-size:12px; padding:4px 8px; cursor:pointer;
   color:var(--text); background:transparent; border:1px solid var(--line); border-radius:4px;}
 .memory-door-btns button:hover{color:var(--ice); border-color:rgb(var(--accent-rgb) / .5);}
 .memory-door-empty, .memory-door-hidden, .memory-door-where, .memory-door-note{margin:6px 0 0;
-  font-size:11.5px; line-height:1.4; color:var(--dim);}
+  font-size:12px; line-height:1.4; color:var(--dim);}
 .memory-door-hidden{color:var(--text); font-weight:600;}
 /* A refusal keeps the row and its Keep button, so the PC's own sentence goes
  * here, beside the list, and stays until the next press says otherwise. */
@@ -3216,10 +3216,10 @@ html[data-cal-view="day"] .cal-side{display:none;}
 #setup-offer{margin:10px 0 0;}
 #setup-offer[hidden]{display:none;}
 #setup-offer .hud-label{margin:0 0 6px;}
-.setup-offer-words{margin:0 0 7px; font-size:11.5px; line-height:1.45; color:var(--text);}
+.setup-offer-words{margin:0 0 7px; font-size:12px; line-height:1.45; color:var(--text);}
 .setup-offer-words strong{color:var(--ice); font-weight:600;}
 .setup-offer-btns{display:flex; gap:6px; flex-wrap:wrap;}
-.setup-offer-btns button{font:inherit; font-size:11px; padding:4px 8px; cursor:pointer;
+.setup-offer-btns button{font:inherit; font-size:12px; padding:4px 8px; cursor:pointer;
   color:var(--text); background:transparent; border:1px solid var(--line); border-radius:4px;}
 .setup-offer-btns button:hover{color:var(--ice); border-color:rgb(var(--accent-rgb) / .5);}
 .setup-offer-btns button.primary{color:var(--ice); border-color:rgb(var(--accent-rgb) / .5);}
@@ -3276,7 +3276,7 @@ html[data-hud-shell="single-stage-bento"] #stage-menu{display:none;}
 .hud-nav-count{
   min-width:17px; padding:0 5px; border-radius:9px; text-align:center;
   background:rgb(var(--warn-rgb) / .20); color:var(--warn);
-  font:600 10px/16px var(--f-mono, monospace);
+  font:600 12px/16px var(--f-mono, monospace);
 }
 .hud-nav-count[hidden]{display:none !important;}
 
@@ -3381,7 +3381,7 @@ html[data-hud-preset="cockpit"] body:not([data-hud-edit="on"]) .left-toggle{disp
  * touched: a card never hides because of a layout. */
 #hud-onebox-door{display:none;}
 #hud-onebox-door kbd{
-  font:600 10px/1 var(--f-mono); padding:3px 5px; border-radius:4px;
+  font:600 12px/1 var(--f-mono); padding:3px 5px; border-radius:4px;
   border:1px solid var(--line-hot); color:var(--dim);
 }
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #hud-onebox-door{
@@ -3425,7 +3425,7 @@ html[data-hud-shell="center-core"] body:not([data-hud-edit="on"]) #stage > #hud-
 .hud-head-door[hidden]{display:none !important;}
 #hud-ai-mode-door{max-width:230px;}
 #hud-ai-mode-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-#hud-ai-mode-door .hud-head-caret{font-size:9px; color:var(--dim);}
+#hud-ai-mode-door .hud-head-caret{font-size:12px; color:var(--dim);}
 
 /* ---- §2.2 ONE compact notification pill bar, never stacked banners -- *
  * A 32-40px single row of two pills. The memory pill keeps the `.init`
@@ -3436,7 +3436,7 @@ html[data-hud-shell="center-core"] body:not([data-hud-edit="on"]) #stage > #hud-
   display:inline-flex; align-items:center; gap:8px; min-height:32px; max-width:100%;
   padding:0 12px; border-radius:16px; cursor:pointer;
   border:1px solid var(--line); background:rgb(var(--info-rgb) / .08);
-  color:var(--text); font:600 11.5px/1.2 "IBM Plex Sans",sans-serif;
+  color:var(--text); font:600 12px/1.2 "IBM Plex Sans",sans-serif;
   text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .hud-pill:hover{border-color:rgb(var(--accent-rgb) / .55); color:var(--ice);}
@@ -3453,12 +3453,12 @@ html[data-hud-shell="center-core"] body:not([data-hud-edit="on"]) #stage > #hud-
   margin:0; gap:8px;
 }
 .init.hud-pill .hdr{margin:0; gap:8px; min-width:0;}
-.init.hud-pill .who{font-weight:600; font-size:11.5px; white-space:nowrap;
+.init.hud-pill .who{font-weight:600; font-size:12px; white-space:nowrap;
   overflow:hidden; text-overflow:ellipsis;}
 .init.hud-pill .kind{flex-shrink:0; text-transform:none; letter-spacing:.03em;
-  font-size:9.5px; padding:2px 6px;}
+  font-size:12px; padding:2px 6px;}
 .init.hud-pill .btns{margin:0; flex-shrink:0;}
-.init.hud-pill .btns button{padding:2px 7px; font-size:10.5px;}
+.init.hud-pill .btns button{padding:2px 7px; font-size:12px;}
 /* An initiative column with nothing visible in it takes no room, so the
  * pill bar never leaves an empty 10px gap where a banner used to be. */
 #initiative:not(:has(.init:not([hidden]))):not(:has(.hud-pill:not([hidden]))){display:none !important;}
@@ -3490,10 +3490,10 @@ html[data-hud-shell="center-core"] body:not([data-hud-edit="on"]) #stage > #hud-
 .memory-door-why{
   align-self:flex-start; max-width:100%; padding:1px 7px; border-radius:9px;
   background:rgb(var(--warn-rgb) / .16); color:var(--warn);
-  font-size:10.5px; line-height:1.5; white-space:nowrap; overflow:hidden;
+  font-size:12px; line-height:1.5; white-space:nowrap; overflow:hidden;
   text-overflow:ellipsis;
 }
-.memory-door-count{margin:0 0 2px; font-size:11px; color:var(--dim);}
+.memory-door-count{margin:0 0 2px; font-size:12px; color:var(--dim);}
 .memory-door-count[hidden]{display:none !important;}
 
 /* ---- §4.2 never render the same approval card twice ----------------- *

@@ -1,0 +1,1 @@
+- **Easier-to-read text on the desktop:** the smallest text in Atlas Desktop - the bar, the faces window, the projects and Brain screens and the map's labels - is now at least 12 pixels, up from as small as 9. Nothing else about the layout changes.

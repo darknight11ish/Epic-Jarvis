@@ -196,20 +196,20 @@ await check("the mode row is flat 3px plates with mono, uppercase, tracked label
     assert.equal(r.border, "1px", `#${r.id} lost its 1px plate border`);
     assert.match(r.font, /Cascadia|IBM Plex Mono|JetBrains Mono|Consolas|monospace/i,
       `#${r.id}'s label is not mono: ${r.font}`);
-    assert.equal(r.size, "10px", `#${r.id}'s label is ${r.size}, not the HUD's 10px`);
+    assert.equal(r.size, "12px", `#${r.id}'s label is ${r.size}, not the HUD's 12px`);
     assert.equal(r.casing, "uppercase", `#${r.id}'s label is ${r.casing}, not uppercase`);
-    assert.equal(r.tracking, "1.4px",
+    assert.equal(r.tracking, "1.68px",
       `#${r.id}'s tracking is ${r.tracking}, not the 0.14em this bar settled on`);
   }
   assert.equal(got.routeRadius, "3px", `the lane badge is ${got.routeRadius}, not a 3px plate`);
   assert.equal(got.routeFont.includes("mono") || /Cascadia|Consolas/.test(got.routeFont), true,
     `the lane badge's tier is not mono: ${got.routeFont}`);
-  assert.equal(got.routeSize, "10px", `the lane badge's tier is ${got.routeSize}, not 10px`);
+  assert.equal(got.routeSize, "12px", `the lane badge's tier is ${got.routeSize}, not 12px`);
   assert.equal(got.routeCase, "uppercase", "the lane tier is not uppercase");
   assert.equal(got.presetRadius, "3px", `the preset chip is ${got.presetRadius}, not a 3px plate`);
   assert.match(got.presetFont, /Cascadia|IBM Plex Mono|JetBrains Mono|Consolas|monospace/i,
     `the preset chip's name is not mono: ${got.presetFont}`);
-  assert.equal(got.presetSize, "10px", `the preset chip's name is ${got.presetSize}, not 10px`);
+  assert.equal(got.presetSize, "12px", `the preset chip's name is ${got.presetSize}, not 12px`);
 });
 
 /* Every chip glyph is a line drawing, never a filled silhouette. */
