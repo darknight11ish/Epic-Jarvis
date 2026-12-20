@@ -2686,7 +2686,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
     # the phone), the chat history row and the memory cap joined, so
     # twenty-one -> twenty-four. Measured, not chosen.
-    check("twenty-four named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13)", len(real) == 24, len(real))
+    check("twenty-three named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13; the second wake detector's row left 2026-12-20)", len(real) == 23, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

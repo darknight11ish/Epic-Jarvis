@@ -274,8 +274,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -319,10 +318,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -335,8 +330,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -349,8 +343,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -574,8 +567,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -698,8 +690,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -743,10 +734,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -759,8 +746,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -773,8 +759,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -832,15 +817,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
@@ -861,7 +837,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     },
@@ -1112,8 +1087,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -1157,10 +1131,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -1173,8 +1143,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -1187,8 +1156,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -1412,8 +1380,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -1531,8 +1498,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -1576,10 +1542,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -1592,8 +1554,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -1606,8 +1567,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -1665,15 +1625,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
@@ -1694,7 +1645,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     },
@@ -1950,8 +1900,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -1995,10 +1944,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -2011,8 +1956,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -2025,8 +1969,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -2250,8 +2193,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -2374,8 +2316,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -2419,10 +2360,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -2435,8 +2372,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -2449,8 +2385,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -2508,15 +2443,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
@@ -2537,7 +2463,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     },
@@ -2793,8 +2718,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -2838,10 +2762,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -2854,8 +2774,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -2868,8 +2787,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -3093,8 +3011,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -3217,8 +3134,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -3262,10 +3178,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -3278,8 +3190,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -3292,8 +3203,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -3351,15 +3261,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
@@ -3380,7 +3281,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     },
@@ -3636,8 +3536,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -3681,10 +3580,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -3697,8 +3592,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -3711,8 +3605,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": true,
         "strictness": "very_strict",
@@ -3936,8 +3829,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -4060,8 +3952,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -4105,10 +3996,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -4121,8 +4008,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -4135,8 +4021,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": true,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -4194,15 +4079,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": true,
         "pending": false,
         "phrase": "hey_atlas",
@@ -4223,7 +4099,6 @@
           "why": ""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": true
     },
@@ -4479,8 +4354,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -4524,10 +4398,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -4540,8 +4410,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -4554,8 +4423,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -4790,8 +4658,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -4914,8 +4781,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -4959,10 +4825,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -4975,8 +4837,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -4989,8 +4850,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -5048,15 +4908,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
@@ -5077,7 +4928,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     },
@@ -5333,8 +5183,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -5378,10 +5227,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -5394,8 +5239,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -5408,8 +5252,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -5633,8 +5476,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -5757,8 +5599,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -5802,10 +5643,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -5818,8 +5655,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -5832,8 +5668,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -5891,15 +5726,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
@@ -5920,7 +5746,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     },
@@ -6176,8 +6001,7 @@
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
-            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
           },
           "changed": 0.0,
           "choices": {
@@ -6221,10 +6045,6 @@
             "voice_id_model": [
               "titanet",
               "resnet221"
-            ],
-            "wake_confirm": [
-              "one",
-              "both"
             ]
           },
           "defaults": {
@@ -6237,8 +6057,7 @@
             "sensitive_memory": "sensitive_on_screen",
             "strictness": "very_strict",
             "talk_to_type": "off",
-            "voice_id_model": "titanet",
-            "wake_confirm": "one"
+            "voice_id_model": "titanet"
           },
           "hands_free": "same_as_button",
           "hands_free_live": "live_trust_fully",
@@ -6251,8 +6070,7 @@
           "strictness": "very_strict",
           "talk_to_type": "off",
           "voice_id_model": "titanet",
-          "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "voice_is_enough_allowed": true
         },
         "speaker_model": false,
         "strictness": "very_strict",
@@ -6476,8 +6294,7 @@
             "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
           }
         },
-        "voice_id_model": "titanet",
-        "wake_confirm": "one"
+        "voice_id_model": "titanet"
       },
       "hands_free": "same_as_button",
       "hands_free_live": "live_trust_fully",
@@ -6600,8 +6417,7 @@
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
-          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it"
         },
         "changed": 0.0,
         "choices": {
@@ -6645,10 +6461,6 @@
           "voice_id_model": [
             "titanet",
             "resnet221"
-          ],
-          "wake_confirm": [
-            "one",
-            "both"
           ]
         },
         "defaults": {
@@ -6661,8 +6473,7 @@
           "sensitive_memory": "sensitive_on_screen",
           "strictness": "very_strict",
           "talk_to_type": "off",
-          "voice_id_model": "titanet",
-          "wake_confirm": "one"
+          "voice_id_model": "titanet"
         },
         "hands_free": "same_as_button",
         "hands_free_live": "live_trust_fully",
@@ -6675,8 +6486,7 @@
         "strictness": "very_strict",
         "talk_to_type": "off",
         "voice_id_model": "titanet",
-        "voice_is_enough_allowed": true,
-        "wake_confirm": "one"
+        "voice_is_enough_allowed": true
       },
       "speaker_model": false,
       "speaker_model_path": "~/.openjarvis/voice-models/speaker/model.onnx",
@@ -6734,15 +6544,6 @@
       "voice_id_model": "titanet",
       "wake": {
         "awake_seconds": 8.0,
-        "confirm": {
-          "active": false,
-          "agree_seconds": 1.0,
-          "available": false,
-          "engine": "microWakeWord (pymicro-wakeword)",
-          "note": "",
-          "setting": "one",
-          "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
-        },
         "enabled": false,
         "expires_in": 170,
         "pending": true,
@@ -6764,7 +6565,6 @@
           "why": "not trained yet - it is built when you train your voice, from the sentences that start with \"Hey Atlas\""
         }
       },
-      "wake_confirm": "one",
       "wake_phrase": "hey_atlas",
       "wake_word_enabled": false
     }

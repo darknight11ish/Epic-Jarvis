@@ -1,9 +1,13 @@
 # The wake word — what it needs before it can be built
 
-## Since 2026-09-28: an optional second detector on the PC
+## 2026-09-28 to 2026-12-20: an optional second detector on the PC (removed)
+
+**Removed on 2026-12-20**, with the old wake name its only model heard:
+there is no "Two detectors must agree" setting any more, and one detector
+decides on the PC and on the phone. The rest of this section is the record.
 
 "Better voice" (docs/JARVIS-API.md §80): with the owner's setting "Two
-detectors must agree" (off by default), the PC takes a "hey Atlas" clip
+detectors must agree" (off by default), the PC took a "hey Atlas" clip
 only when microWakeWord's own `hey_jarvis` model (pymicro-wakeword 2.5.0,
 Apache-2.0; `backend/jarvis_microwake.py`) also hears the phrase within a
 second of openWakeWord. It runs in `hear()` after the first detector and

@@ -24,10 +24,10 @@ Since 2026-09-24 the same route (no new route, so no new patch) also takes:
 microphone - jarvis_voice.py, "ONE VOICE PRINT PER MICROPHONE"). Missing
 means none named; an older phone sends none.
 
-WHY THERE IS A CARD AT ALL. The voice print decides who may talk to Jarvis.
-Replacing it is a change to who Jarvis obeys, which is `change_own_config`
+WHY THERE IS A CARD AT ALL. The voice print decides who may talk to Atlas.
+Replacing it is a change to who Atlas obeys, which is `change_own_config`
 (tier "ask" in jarvis-framework.toml) - the same action the wake-word
-comment in jarvis_hud.py names for widening where Jarvis listens. So the
+comment in jarvis_hud.py names for widening where Atlas listens. So the
 phone's clips are STAGED here and nothing is enrolled until a person says yes
 on an approval card. That also closes the obvious attack: someone holding
 the unlocked phone could otherwise record their own voice and become "the
@@ -74,10 +74,10 @@ timeout, cancel or expiry drops the labels with the audio, in the same
 THE "HEY JARVIS" CHECK, FROM THE SAME CLIPS (added 2026-09-24). When the
 card is approved and the voice print is made, the same clips also build the
 owner's wake-word verifier (jarvis_wakeword.build_verifier: the moments
-"hey Jarvis" is heard in the sentences that start with it, against the
+"hey Atlas" is heard in the sentences that start with it, against the
 rest and a bank of other voices), saved beside the voice print. No second
 card: it is part of the change the owner just approved - "this is my
-voice". If it cannot be built (too few "hey Jarvis" sentences heard, no
+voice". If it cannot be built (too few "hey Atlas" sentences heard, no
 wake-word model), the enrolment still stands and any OLD verifier is
 deleted, because it described the voice that was just replaced. The
 outcome says which (`wake_check`).
@@ -117,13 +117,11 @@ on this one (docs/JARVIS-API.md, "The stricter voice check", has the JSON):
                                          "live_like_hey_jarvis"}
     {"mode": "live_end", "value": "live_end_app_lock"|"live_end_windows_lock"}
     {"mode": "talk_to_type", "value": "off"|"on"}   (since 2026-09-28)
-    {"mode": "wake_confirm", "value": "one"|"both"}  ("Better voice", 2026-09-28:
-        "both" - a second "hey Jarvis" detector must agree - is the stricter
-        value, at once; "one" is the card. docs/JARVIS-API.md section 80)
-    {"mode": "voice_id_model", "value": "titanet"|"resnet221"}  (the same day:
-        "resnet221", the unmeasured newer model, is the card; "titanet" at once)
-        Either choice that needs something installed is refused (409, in
-        words) before any card while it is not - jarvis_voice.setting_blocker.
+    {"mode": "voice_id_model", "value": "titanet"|"resnet221"}  ("Better voice",
+        2026-09-28: "resnet221", the unmeasured newer model, is the card;
+        "titanet" at once. docs/JARVIS-API.md section 80). It is refused (409,
+        in words) before any card while its file is not installed -
+        jarvis_voice.setting_blocker.
         Tightening applies at once. Loosening raises ONE card
         (change_own_config), and changes nothing until it is approved.
         `voice_is_enough` is refused unless the check is very strict;
@@ -140,9 +138,9 @@ on this one (docs/JARVIS-API.md, "The stricter voice check", has the JSON):
     {"mode": "clear"}   (2026-10-19, the owner's "clear previous voice
         training ... with an approval card ... in settings")
         "Clear previous voice training": raises ONE card (change_own_config,
-        because the voice print decides who Jarvis obeys) and, only if it is
+        because the voice print decides who Atlas obeys) and, only if it is
         approved, deletes every saved voice file - the print for each
-        microphone, the "hey Jarvis" checks, the live-adaptation store, and
+        microphone, the "hey Atlas" checks, the live-adaptation store, and
         any half-written copy beside them (see the section further down for
         the exact list and what it deliberately does not touch). The
         recordings are not involved: they were dropped when the training was
@@ -177,7 +175,7 @@ def wake_phrase_words() -> str:
     """The wake phrase in the owner's words ("Hey Atlas"), for the sentences
     THIS PC writes about it.
 
-    Until 2026-11-25 these sentences said "hey Jarvis" in the source. The
+    Until 2026-11-25 these sentences said "hey Atlas" in the source. The
     phrase is now a per-PC setting whose shipped value is `hey_atlas`, so a
     hardcoded name would tell a fresh PC's owner the wrong words: every
     sentence here names what `[voice] wake_phrase` really is. A backend with
@@ -191,7 +189,7 @@ def wake_phrase_words() -> str:
 #: Limits. Three is the fewest that says anything about how consistent the
 #: owner's voice is (enroll() lowers the bar to fit the loosest clip, so one
 #: clip would give it nothing to measure). Twelve since 2026-09-24 (the
-#: phone asks for twelve short sentences, four of them "hey Jarvis"). Twelve
+#: phone asks for twelve short sentences, four of them "hey Atlas"). Twelve
 #: at ten seconds would not fit jarvis_hud's 4 MB MAX_BODY, so the TOTAL is
 #: capped too: 80 s is ~2.6 MB of audio, ~3.4 MB as base64.
 MIN_CLIPS = 3
@@ -604,7 +602,7 @@ def _spawn(fn: Callable[[], None]) -> None:
 
 
 def _wake_verifier(clips: list, mic: str = "", keep_old: bool = False) -> str:
-    """Builds the "hey Jarvis" verifier from the approved clips (16 kHz PCM
+    """Builds the "hey Atlas" verifier from the approved clips (16 kHz PCM
     bytes) and saves it beside the voice print. Returns one line for the
     outcome. Never raises: this must never undo an approved enrolment.
 
@@ -764,7 +762,7 @@ def _decide(pid: str, *, gate: Callable, enroll: Callable,
                 return _finish(pid, "failed", request_id=rid, reason=why[:200],
                                **({"outliers": bad} if bad else {}))
             # Enrolled: said at once, so the phone stops showing "waiting for
-            # the card" while the "hey Jarvis" check is built - from the same
+            # the card" while the "hey Atlas" check is built - from the same
             # approved clips, under the same card, taking up to a minute.
             bad = _where_clips(getattr(prof, "outliers", []) or [], index)
             subs = getattr(prof, "subprints", None)
@@ -833,7 +831,7 @@ def stage(body: bytes, *, gate: Optional[Callable] = None,
         return measure(doc, measure_fn=measure_fn)
     if mode in ("strictness", "privacy", "memory", "sensitive_memory", "hands_free",
                 "hands_free_screen", "hands_free_live", "live_end",
-                "talk_to_type", "wake_confirm", "voice_id_model"):
+                "talk_to_type", "voice_id_model"):
         # Tightening is allowed while a card waits; loosening checks itself.
         return stage_setting(doc, mode, gate=gate, tier_of=tier_of, spawn=spawn)
     if mode not in ("enroll", "threshold", "train", "adapt-reset", "adapt_reset",
@@ -972,7 +970,7 @@ def _start_card(mic: str, add: bool, rounds: dict, *, gate, tier_of, enroll, spa
 #
 # WHERE THE DELETION LIST COMES FROM. Every path is asked of the module that
 # owns it - jarvis_voice.lookup_order() for the per-microphone prints,
-# jarvis_wakeword's verifier order for the "hey Jarvis" checks, and
+# jarvis_wakeword's verifier order for the "hey Atlas" checks, and
 # jarvis_voice_training.adapt_path() for the live-adaptation store. Nothing
 # here types a filename, so this can never delete a file those modules do not
 # name; a module that is missing or too old simply contributes nothing. Each
@@ -994,7 +992,7 @@ def _start_card(mic: str, add: bool, rounds: dict, *, gate, tier_of, enroll, spa
 #
 # THE CARD is raised on this module's own thread exactly like the training
 # card (jarvis_gate.check, ACTION change_own_config, because the voice print
-# decides who Jarvis obeys), and NOTHING is deleted until a person approves.
+# decides who Atlas obeys), and NOTHING is deleted until a person approves.
 # Denied, timed out, refused, or a verdict at a tier other than "ask": every
 # file stays. While any card is waiting a second request is a 409 (the
 # existing one-at-a-time rule) - approving one card can never delete on the
@@ -1090,7 +1088,7 @@ def describe_clear(kinds: dict) -> str:
         gone.append("the voice print for each microphone you trained"
                     if prints > 1 else "the voice print from your training")
     if verifiers:
-        gone.append('the "hey Jarvis" check built from those recordings')
+        gone.append('the "hey Atlas" check built from those recordings')
     if adaptation:
         gone.append("the small notes it kept from learning your voice in Live")
     if not gone:
@@ -1106,8 +1104,8 @@ def describe_clear(kinds: dict) -> str:
         f"It does not delete your custom speaking voices, your chat history, "
         f"or your phone pairing.\n\n"
         f"Nothing is deleted until you say yes on this card.\n\n"
-        f"Jarvis will not recognise your voice after this: voice commands will "
-        f"be refused and Jarvis Live will not start until you train your voice "
+        f"Atlas will not recognise your voice after this: voice commands will "
+        f"be refused and Atlas Live will not start until you train your voice "
         f"again in Settings, Voice.\n\n"
         f"If you did not just do this, say no.\n\n"
         f"If you say no: nothing changes, and every saved file stays."
@@ -1221,7 +1219,7 @@ def clear_card_detail(p: dict) -> dict:
     """
     return {"text": p.get("text", ""),
             "what": "clear the saved voice training (the voice prints, the "
-                    "\"hey Jarvis\" checks and the live-adaptation notes)",
+                    "\"hey Atlas\" checks and the live-adaptation notes)",
             "files": p.get("files", 0), "prints": p.get("prints", 0),
             "verifiers": p.get("verifiers", 0),
             "adaptation": p.get("adaptation", 0),
@@ -1281,7 +1279,7 @@ def _decide_clear(pid: str, *, gate: Callable) -> dict:
     # #625 (2026-10-20): the files are gone, so anything loaded from them must
     # go too. jarvis_voice reads the owner's print from disk on every verify()
     # (there is no cached embedding there), but jarvis_wakeword keeps the last
-    # loaded "hey Jarvis" verifier - a speaker model - in memory. Drop it, so
+    # loaded "hey Atlas" verifier - a speaker model - in memory. Drop it, so
     # this same process stops recognising the cleared voice without a restart.
     try:
         import jarvis_wakeword
@@ -1547,7 +1545,7 @@ def state() -> dict:
 
 _SETTING_WORDS = {
     ("strictness", "balanced"): (
-        "Make Jarvis's voice check less strict? From \"very strict\" to \"balanced\".\n\n"
+        "Make Atlas's voice check less strict? From \"very strict\" to \"balanced\".\n\n"
         "Balanced checks your voice at a lower bar, and takes shorter sentences. You "
         "will be asked to repeat yourself less often - and someone whose voice is close "
         "to yours gets through more easily too. Private answers (email, calendar, "
@@ -1556,15 +1554,15 @@ _SETTING_WORDS = {
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes, and it stays very strict."),
     ("privacy", "voice_is_enough"): (
-        "Let Jarvis read private answers aloud when you ask by voice?\n\n"
-        "Email, your calendar, your notes and what Jarvis remembers about you would be "
+        "Let Atlas read private answers aloud when you ask by voice?\n\n"
+        "Email, your calendar, your notes and what Atlas remembers about you would be "
         "spoken out loud whenever your voice passes the very strict check. Anyone near "
         "the speaker will hear them. This is only allowed while the check is very "
         "strict; making it less strict later turns this off again.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - private answers stay on your screen."),
     ("memory", "memory_aloud"): (
-        "Let Jarvis read answers that use what it remembers about you aloud, when you "
+        "Let Atlas read answers that use what it remembers about you aloud, when you "
         "ask by voice?\n\n"
         "Anyone near the speaker will hear them. Questions about email, your calendar, "
         "your notes, health or money still stay on your screen.\n\n"
@@ -1573,7 +1571,7 @@ _SETTING_WORDS = {
     # The owner's decision, 2026-09-24: answers that use a sensitive saved
     # fact stay on screen unless this card is approved.
     ("sensitive_memory", "sensitive_aloud"): (
-        "Let Jarvis read answers that use a saved fact about your health, money, "
+        "Let Atlas read answers that use a saved fact about your health, money, "
         "passwords or other people's private details aloud, when you ask by voice?\n\n"
         "Anyone near the speaker will hear them.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1582,56 +1580,56 @@ _SETTING_WORDS = {
     # talk button by default; "only trust the talk button" is the stricter
     # choice, and going back to the default is this card.
     ("hands_free", "same_as_button"): (
-        "Let a question started with \"Hey Jarvis\" count the same as pressing the "
+        "Let a question started with \"Hey Atlas\" count the same as pressing the "
         "talk button?\n\n"
         "Then a recording or a copy of your voice played near the microphone could "
-        "have Jarvis remember things, or read memory and private answers aloud.\n\n"
+        "have Atlas remember things, or read memory and private answers aloud.\n\n"
         "If you did not just do this, say no.\n\n"
-        "If you say no: nothing changes - \"Hey Jarvis\" questions stay on the "
+        "If you say no: nothing changes - \"Hey Atlas\" questions stay on the "
         "stricter setting."),
     # The owner's decision, 2026-09-28: under "only trust the talk button",
-    # an answer about the screen - or, since Jarvis Live, about what the
+    # an answer about the screen - or, since Atlas Live, about what the
     # camera sees (read_camera follows the same screen_aloud) - to a "Hey
-    # Jarvis" question stays on screen; this card lets those be read aloud
+    # Atlas" question stays on screen; this card lets those be read aloud
     # even then.
     ("hands_free_screen", "screen_aloud"): (
-        "Let Jarvis read answers about your screen or the camera aloud after \"Hey "
-        "Jarvis\", even while \"Only trust the talk button\" is chosen?\n\n"
-        "Anyone near the speaker will hear what Jarvis says about your screen or what "
+        "Let Atlas read answers about your screen or the camera aloud after \"Hey "
+        "Atlas\", even while \"Only trust the talk button\" is chosen?\n\n"
+        "Anyone near the speaker will hear what Atlas says about your screen or what "
         "the camera sees. A recording or a copy of your voice played near the "
-        "microphone while Jarvis is looking could hear it too.\n\n"
+        "microphone while Atlas is looking could hear it too.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - those answers stay on your screen."),
     # The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "only
-    # trust the talk button", Jarvis Live is trusted like the talk button by
+    # trust the talk button", Atlas Live is trusted like the talk button by
     # default however it was started, with two stricter choices. A stricter
     # one is immediate; each looser one is this card.
     ("hands_free_live", "live_trust_fully"): (
-        "Trust what you say in Jarvis Live like the talk button, however Live was "
+        "Trust what you say in Atlas Live like the talk button, however Live was "
         "started, even while \"Only trust the talk button\" is chosen?\n\n"
-        "During Jarvis Live the microphone stays open. A recording or a copy of your "
+        "During Atlas Live the microphone stays open. A recording or a copy of your "
         "voice played near it could pass the voice check, and would then be trusted "
-        "like you pressing the talk button: Jarvis could remember things from it, or "
+        "like you pressing the talk button: Atlas could remember things from it, or "
         "read memory and private answers aloud.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes."),
     ("hands_free_live", "live_button_start_only"): (
-        "Trust what you say in Jarvis Live like the talk button when you start Live "
+        "Trust what you say in Atlas Live like the talk button when you start Live "
         "with the button, even while \"Only trust the talk button\" is chosen?\n\n"
-        "During Jarvis Live the microphone stays open. A recording or a copy of your "
+        "During Atlas Live the microphone stays open. A recording or a copy of your "
         "voice played near it could pass the voice check, and would then be trusted "
-        "like you pressing the talk button. A Live started by \"Hey Jarvis, let's "
+        "like you pressing the talk button. A Live started by \"Hey Atlas, let's "
         "talk\" keeps the extra caution.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes."),
-    # The owner's decision of 2026-09-28: with App lock on, the PC ends Jarvis
+    # The owner's decision of 2026-09-28: with App lock on, the PC ends Atlas
     # Live when App lock would ask again, by default; this card lets it end
     # only when Windows itself locks. Going back is immediate.
     ("live_end", "live_end_windows_lock"): (
-        "Keep Jarvis Live going on this PC until Windows itself locks, even after App "
+        "Keep Atlas Live going on this PC until Windows itself locks, even after App "
         "lock would ask for Windows Hello again?\n\n"
         "Then someone else who sits down at this PC before Windows locks could talk to "
-        "Jarvis through the open microphone. Your voice is checked once per Live session, "
+        "Atlas through the open microphone. Your voice is checked once per Live session, "
         "not on each sentence, and that one check cannot tell a recording of you from "
         "you.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1641,38 +1639,28 @@ _SETTING_WORDS = {
     ("talk_to_type", "on"): (
         "Turn on talk-to-type on this PC?\n\n"
         "Then you can hold the talk-to-type key on this PC (Settings, Shortcuts - "
-        "Alt+Shift+T unless you changed it), speak, and Jarvis types what you said "
+        "Alt+Shift+T unless you changed it), speak, and Atlas types what you said "
         "into the program in front: an email, a document, a chat box. There is no "
         "card each time.\n\n"
         "Your voice is checked first, then turned into words on this PC only - "
         "nothing is sent anywhere, and the words are not kept in chat history. "
-        "Jarvis will not type into a password box, and does not type while it is "
+        "Atlas will not type into a password box, and does not type while it is "
         "locked.\n\n"
         "You can turn it off again at any time, and that is instant.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - talk-to-type stays off."),
-    # "Better voice" (the owner's group, 2026-09-28): with both detectors on,
-    # going back to the first one alone lets Jarvis wake more easily.
-    ("wake_confirm", "one"): (
-        "Go back to ONE \"hey Jarvis\" detector?\n\n"
-        "Now two different detectors must both hear \"hey Jarvis\" before Jarvis "
-        "wakes. With one, Jarvis wakes more easily - on the phrase, and more often by "
-        "mistake on something that only sounds like it. Your voice is still checked "
-        "every time before anything is written down or done.\n\n"
-        "If you did not just do this, say no.\n\n"
-        "If you say no: nothing changes - both detectors must still agree."),
-    # The same day: the newer voice-ID model has not been measured on real
+    # "Better voice" (the owner's group, 2026-09-28): the newer voice-ID model has not been measured on real
     # voices, so choosing it is the looser choice.
     ("voice_id_model", "resnet221"): (
         "Use the newer voice-ID model to tell your voice from other people's?\n\n"
         "It is WeSpeaker's ResNet221. It has NOT been measured on real voices here, so "
-        "Jarvis holds it to general bars and cannot say how well it keeps other people "
+        "Atlas holds it to general bars and cannot say how well it keeps other people "
         "out. Tried on computer-made voices, at those general bars it let in far more "
         "of the other voices than the model you use now - run the measurement in "
         "backend/README.md (\"Better voice\") before choosing it. It is also slower "
         "(about half a second a sentence on a small processor). Like every voice "
         "check, it cannot tell your voice from a recording or a copy of it.\n\n"
-        "If your voice print has nothing from this model yet, Jarvis will ask you to "
+        "If your voice print has nothing from this model yet, Atlas will ask you to "
         "train your voice again before very strict lets you in.\n\n"
         "You can go back to the measured one at any time, and that is instant.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1681,7 +1669,6 @@ _SETTING_WORDS = {
 
 #: What each loosening card is about, for the card's `what` line.
 _SETTING_WHAT = {"talk_to_type": "turn on talk-to-type on this PC",
-                 "wake_confirm": "go back to one \"hey Jarvis\" detector",
                  "voice_id_model": "use the newer, unmeasured voice-ID model"}
 
 
@@ -1709,7 +1696,6 @@ def settings_view() -> dict:
             # "" from a jarvis_voice.py older than talk-to-type (2026-09-28).
             "talk_to_type": s.get("talk_to_type", ""),
             # "" from a jarvis_voice.py older than "Better voice" (2026-09-28).
-            "wake_confirm": s.get("wake_confirm", ""),
             "voice_id_model": s.get("voice_id_model", ""),
             "voice_is_enough_allowed": s["strictness"] == v.VERY_STRICT}
 
@@ -1760,7 +1746,7 @@ def stage_setting(doc: dict, key: str, *, gate: Callable, tier_of: Callable,
         # and then quietly ignored.
         return 409, {"error": why, "pending": False}
     if not V.is_loosening(key, value):
-        # Tightening: at once, no card - it only narrows who Jarvis obeys or
+        # Tightening: at once, no card - it only narrows who Atlas obeys or
         # what it says aloud. It also withdraws a waiting card that would
         # loosen the same setting: approving that card later does nothing.
         try:
@@ -2127,7 +2113,7 @@ def stage_threshold(doc: dict, *, gate: Callable, tier_of: Callable,
         tier = f"unreadable ({type(exc).__name__})"
     if tier != "ask":
         return 409, {"error": (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; "
-                               f"changing how strict Jarvis is about your voice needs "
+                               f"changing how strict Atlas is about your voice needs "
                                f"a person to say yes, so it must be 'ask'"),
                      "pending": False}
     pid = uuid.uuid4().hex

@@ -229,34 +229,6 @@ object StrictVoice {
             "talk button\", answers about your screen or the camera are read aloud already."
 
     /**
-     * "Better voice" (the owner's group, 2026-09-28): a second "hey Atlas"
-     * detector on the PC that must agree with the first. One is the default
-     * (today's behaviour, marked "(default)"); two is the stricter choice and
-     * applies at once; going back to one asks first. It checks every "Hey
-     * Atlas" clip on the PC - this phone's too, which hears the same phrase
-     * now. The setting changes nothing on the phone itself: one detector
-     * there, as before. Two cannot be chosen while the PC does not have the
-     * second detector ([blockedWhy]).
-     */
-    val WAKE_CONFIRM: List<Choice> = listOf(
-        Choice(
-            VoiceStrict.WAKE_ONE,
-            "One detector (default)",
-            "One detector listens for \"Hey Atlas\", as before. Your voice is still checked every " +
-                "time before anything is written down or done.",
-        ),
-        Choice(
-            VoiceStrict.WAKE_BOTH,
-            "Two detectors must agree",
-            "A second, differently built detector (microWakeWord) must also hear \"Hey Atlas\" " +
-                "within a second. Fewer false wake-ups; it may miss you a little more often. " +
-                "Measure it on your PC first (the backend README, \"Better voice\").",
-        ),
-    )
-
-    const val WAKE_CONFIRM_TITLE = "Second \"Hey Atlas\" check"
-
-    /**
      * Which stronger voice-ID model the PC uses (the same day). The measured
      * one is the default and applies at once; the newer, unmeasured one asks
      * first and cannot be chosen until its file is on the PC. Nothing
@@ -280,9 +252,8 @@ object StrictVoice {
 
     const val VOICE_ID_MODEL_TITLE = "Voice-ID model"
 
-    /** The choice of each "Better voice" setting that needs something installed on the PC. */
+    /** The choice of the "Better voice" setting that needs something installed on the PC. */
     private val NEEDS_INSTALL = mapOf(
-        VoiceStrict.WAKE_CONFIRM to VoiceStrict.WAKE_BOTH,
         VoiceStrict.VOICE_ID_MODEL to VoiceStrict.MODEL_RESNET,
     )
 
@@ -327,9 +298,6 @@ object StrictVoice {
     /** The one note shown under [setting]'s choices as a whole, or null. */
     fun plateNote(setting: String, view: VoiceStrict.View): String? = when {
         !settingOpen(setting, view) -> MEMORY_WHILE_VOICE_IS_ENOUGH
-        // "Both" chosen, but the PC cannot run the second detector: said plainly.
-        setting == VoiceStrict.WAKE_CONFIRM && view.wakeConfirmNote.isNotBlank() ->
-            VoiceRounds.sentence(view.wakeConfirmNote)
         setting == VoiceStrict.SENSITIVE_MEMORY && view.memory == VoiceStrict.MEMORY_ON_SCREEN &&
             view.privacy != VoiceStrict.VOICE_IS_ENOUGH -> SENSITIVE_COVERED_BY_MEMORY
         setting == VoiceStrict.HANDS_FREE_SCREEN && view.handsFree == VoiceStrict.SAME_AS_BUTTON ->
@@ -350,7 +318,6 @@ object StrictVoice {
         VoiceStrict.HANDS_FREE -> HANDS_FREE
         VoiceStrict.HANDS_FREE_SCREEN -> HANDS_FREE_SCREEN
         VoiceStrict.HANDS_FREE_LIVE -> HANDS_FREE_LIVE
-        VoiceStrict.WAKE_CONFIRM -> WAKE_CONFIRM
         VoiceStrict.VOICE_ID_MODEL -> VOICE_ID_MODEL
         else -> PRIVACY
     }
@@ -363,7 +330,6 @@ object StrictVoice {
         VoiceStrict.HANDS_FREE -> view.handsFree
         VoiceStrict.HANDS_FREE_SCREEN -> view.handsFreeScreen
         VoiceStrict.HANDS_FREE_LIVE -> view.handsFreeLive
-        VoiceStrict.WAKE_CONFIRM -> view.wakeConfirm
         VoiceStrict.VOICE_ID_MODEL -> view.voiceIdModel
         else -> view.privacy
     }
@@ -412,7 +378,6 @@ object StrictVoice {
             setting == VoiceStrict.MEMORY && view.memory.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.SENSITIVE_MEMORY && view.sensitiveMemory.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE && view.handsFree.isBlank() -> NOT_ON_THIS_PC
-            setting == VoiceStrict.WAKE_CONFIRM && view.wakeConfirm.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.VOICE_ID_MODEL && view.voiceIdModel.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE_SCREEN && view.handsFreeScreen.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE_LIVE && view.handsFreeLive.isBlank() -> NOT_ON_THIS_PC

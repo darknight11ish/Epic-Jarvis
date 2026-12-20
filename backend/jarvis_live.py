@@ -994,8 +994,8 @@ def was_side_talk(text, now: Optional[float] = None) -> bool:
 #   What the owner says to start, end and extend it
 #
 #   A GRAMMAR, like jarvis_quick.py: the WHOLE sentence must match, after a
-#   leading "hey Jarvis" / "Jarvis" / "okay" / "thanks" / "no" / "please" and
-#   a trailing "please" / "thanks" / "Jarvis" are taken off. Only words that
+#   leading "hey Atlas" / "Atlas" / "okay" / "thanks" / "no" / "please" and
+#   a trailing "please" / "thanks" / "Atlas" are taken off. Only words that
 #   passed the owner check ever reach this (jarvis_speech.hear); the model has
 #   no tool that starts Live, so nothing it reads - and no schedule - can
 #   start one. Plain "stop" is NOT here: it still only stops Atlas talking.
@@ -1036,8 +1036,7 @@ _HOLD_RX = re.compile(
     r"^give me (?P<n>\d{1,2}|"
     + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
     + r") minutes?$")
-# "jarvis" is still accepted beside "atlas": a PC left on the old wake phrase
-# hears it, and the owner may keep saying it.
+# Only "atlas": the old name is not accepted (the owner's ruling, 2026-12-20).
 _LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|please|atlas|"
                    r"thanks|thank you|cheers|great|perfect|right|no(?! more))\b[\s,]*)+")
 _TRAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank you|atlas|then))+$")

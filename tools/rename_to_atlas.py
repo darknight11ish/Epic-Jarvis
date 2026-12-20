@@ -94,15 +94,6 @@ NEEDS_A_PERSON = re.compile(
 #: fixed elsewhere (a base64 blob, a signature, a quoted file from the PC).
 KEEP_MARK = "atlas-rename: keep"
 
-#: The wake-word machinery matches spoken names and describes the real old
-#: model ("openWakeWord's pre-trained hey jarvis model"). These files change by
-#: hand, together with that model's removal and a settings migration.
-WAKE_FILE = re.compile(
-    r"(?:^|/)(?:jarvis_(?:wakeword|microwake|wakebank|speech|voice_enroll|bakeoff)\.py"
-    r"|test_(?:wakeword|voice_enroll|voice_strict|wake_follow_up_timing|better_voice)\.py"
-    r"|gen_wakebank\.py|train_wakeword\.py|voice-training[^/]*|wake-(?:copy|switch)\.mjs)$"
-)
-
 #: Whole files that are records, generated snapshots, or not shipped.
 RECORD_FILES = {
     "CHANGELOG.md",
@@ -131,6 +122,12 @@ RECORD_FILES = {
     # Written by tools/gen_card_words_cases.py, partly from the gate's words.
     "jarvis-desktop/tests/fixtures/card-words-cases.json",
     "jarvis-client/app/src/test/resources/contract/card-words-cases.json",
+    # Describe recorded audio and trained models by what they really say
+    # ("hey Jarvis" voices in the wake bank, the old livekit candidate).
+    "tools/gen_wakebank.py",
+    "tools/train_wakeword.py",
+    "backend/jarvis_wakebank.py",
+    "jarvis-backend/jarvis_wakebank.py",
     # Quotes the owner's real jarvis_hud.py word for word, as the patch's pre-image.
     "backend/test_cloud_say_yes.py",
     "tools/gen_approval_sign_cases.py",
@@ -179,7 +176,7 @@ def in_scope(path: str) -> bool:
         return False
     if path.startswith(RECORD_PREFIXES) or path.endswith(".patch"):
         return False
-    if DATED.search(path) or WAKE_FILE.search(path):
+    if DATED.search(path):
         return False
     return True
 

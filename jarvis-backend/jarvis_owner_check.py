@@ -562,7 +562,7 @@ def _everyday_home(row: dict) -> bool:
 VOICE_TRUST_SETTINGS = frozenset({
     "strictness", "privacy", "memory", "sensitive_memory", "hands_free",
     "hands_free_screen", "hands_free_live", "live_end", "talk_to_type",
-    "wake_confirm", "voice_id_model",
+    "voice_id_model",
 })
 
 

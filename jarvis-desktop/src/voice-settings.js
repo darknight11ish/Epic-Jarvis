@@ -185,8 +185,7 @@ export function lastTrainingLine(last, status) {
     case "enrolled": {
       const wake = String(l.wake_check || "");
       // The PC's own check is for the phrase THIS PC reports, not a fixed
-      // word: a PC left on `hey_jarvis` must read "Hey Jarvis" here
-      // (2026-11-25).
+      // word (a PC left on the retired `hey_jarvis` reports "Hey Atlas").
       const phrase = phraseOf(status);
       let suffix = "";
       if (wake.startsWith("built")) suffix = ` Its "${phrase}" check was built too.`;
@@ -299,27 +298,6 @@ export function stopWordLine(status) {
   }
   const why = sentence(s.why);
   return { text: `The word "stop": this PC cannot hear it yet.${why ? ` ${why}` : ""}`, tone: "" };
-}
-
-/**
- * The second "hey Atlas" detector (`wake.confirm`, "Better voice",
- * 2026-09-28): whether the PC has it, and whether it is in use. Null from a
- * PC that does not report it. The choice itself is in the settings below.
- */
-export function wakeConfirmLine(status) {
-  const c = obj(obj(status.wake).confirm);
-  if (!Object.keys(c).length) return null;
-  const phrase = phraseOf(status);
-  const what = `Second "${phrase}" check (microWakeWord)`;
-  if (yes(c.active)) {
-    return { text: `${what}: on. Both detectors must hear "${phrase}" before Atlas wakes.`, tone: "ok" };
-  }
-  const note = sentence(c.note);
-  if (note) return { text: `${what}: ${note}`, tone: "warn" };
-  if (yes(c.available)) {
-    return { text: `${what}: installed, not in use. One detector decides, as before.`, tone: "" };
-  }
-  return { text: `${what}: not installed on this PC. One detector decides, as before.`, tone: "" };
 }
 
 /**

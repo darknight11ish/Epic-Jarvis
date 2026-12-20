@@ -230,7 +230,7 @@ await check("how a strictness, privacy or memory card ended: the words both apps
     assert.doesNotMatch(got, /training|recommended/i);
   }
   assert.equal(W.lastTrainingLine(card("memory", "memory_on_screen", "failed")),
-    "The change to answers that use what Jarvis remembers failed.");
+    "The change to answers that use what Atlas remembers failed.");
   // No status to name what stayed: still not a training's words.
   assert.equal(W.lastTrainingLine(card("memory", "memory_aloud", "denied")), "You said no, so nothing changed.");
   // The buttons say which is recommended; the sentences above do not.
@@ -396,7 +396,7 @@ await check("on a stale link the round that raises the card is held, and says wh
   const words = await text(page, "vt-train");
   await page.close();
   assert.equal(send, true);
-  assert.match(words, /The connection to Jarvis is catching up, so this cannot be sent until it does\./);
+  assert.match(words, /The connection to Atlas is catching up, so this cannot be sent until it does\./);
 });
 
 await check("rounds the PC already holds: carry on from the next, or delete them", async () => {
@@ -466,7 +466,7 @@ await check("the left-out recordings are offered again only after THIS PC's trai
   assert.doesNotMatch(laterWords, /left out/, "only the first outcome after this PC's training is its own");
 });
 
-await check("loosening is a card and says so; tightening is at once; the choice shows what Jarvis says", async () => {
+await check("loosening is a card and says so; tightening is at once; the choice shows what Atlas says", async () => {
   const page = await open(S.strong_ready);
   await page.click('#vt-strictness button[data-value="balanced"]');
   await page.waitForTimeout(150);
@@ -960,63 +960,42 @@ const withBetter = (st, setting, value, blocked = "") => {
   return c;
 };
 
-await check("better voice: two detectors at once, back to one is a card; the newer model is a card; both greyed out with the PC's words until installed", async () => {
-  assert.deepEqual(VT.wakeConfirmChoices(PHRASE).map(VT.choiceText), ["One detector (default)", "Two detectors must agree"]);
+await check("better voice: the newer model is a card, greyed out with the PC's words until installed; the second wake detector is gone", async () => {
+  assert.equal(typeof VT.wakeConfirmChoices, "undefined");
+  assert.equal(typeof W.wakeConfirmLine, "undefined");
   assert.deepEqual(VT.VOICE_ID_MODEL.map(VT.choiceText),
     ["The stronger one (measured) (recommended)", "The newer one (not measured yet)"]);
   for (const c of VT.VOICE_ID_MODEL) assert.match(c.detail, /cannot tell your voice from a recording or a copy/);
-  assert.equal(VT.loosens("wake_confirm", "one"), true);
-  assert.equal(VT.loosens("wake_confirm", "both"), false);
+  assert.equal(VT.loosens("wake_confirm", "one"), false);
   assert.equal(VT.loosens("voice_id_model", "resnet221"), true);
   assert.equal(VT.loosens("voice_id_model", "titanet"), false);
-  // The REAL status (the backend's own): one detector, the measured model,
-  // and both extra choices blocked - nothing is installed in the fixture.
+  // The REAL status (the backend's own): the measured model, and the newer
+  // one blocked - nothing is installed in the fixture.
   const v = VT.settingsView(S.strong_ready);
-  assert.equal(v.wakeConfirm, "one");
+  assert.equal("wakeConfirm" in v, false);
   assert.equal(v.voiceIdModel, "titanet");
-  assert.match(VT.blockedWhy(S.strong_ready, "wake_confirm", "both"), /not installed/);
   assert.match(VT.blockedWhy(S.strong_ready, "voice_id_model", "resnet221"), /not installed/);
-  assert.equal(VT.blockedWhy(S.strong_ready, "wake_confirm", "one"), "");
-  // Unknown values read as the strict one; a PC older than them: not offered.
-  assert.equal(VT.settingsView(withBetter(S.strong_ready, "wake_confirm", "maybe")).wakeConfirm, "both");
+  assert.equal(VT.blockedWhy(S.strong_ready, "wake_confirm", "both"), "");
+  // An unknown value reads as the strict one; a PC older than it: not offered.
   assert.equal(VT.settingsView(withBetter(S.strong_ready, "voice_id_model", "other")).voiceIdModel, "titanet");
-  assert.equal(VT.settingsView(withBetter(S.strong_ready, "wake_confirm")).wakeConfirm, "");
 
   const page = await open(S.strong_ready);
   const got = await page.evaluate(() => ({
-    shown: !document.getElementById("vt-wakeconfirm-box").hidden && !document.getElementById("vt-voiceid-box").hidden,
-    titles: [...document.querySelectorAll("#vt-wakeconfirm-box h3, #vt-voiceid-box h3")].map((h) => h.textContent),
-    bothOff: document.querySelector('#vt-wakeconfirm button[data-value="both"]').disabled,
+    gone: document.getElementById("vt-wakeconfirm-box") === null
+      && document.getElementById("voice-wake2") === null,
+    shown: !document.getElementById("vt-voiceid-box").hidden,
+    titles: [...document.querySelectorAll("#vt-voiceid-box h3")].map((h) => h.textContent),
     resnetOff: document.querySelector('#vt-voiceid button[data-value="resnet221"]').disabled,
-    oneOn: document.querySelector('#vt-wakeconfirm button[data-value="one"]').getAttribute("aria-pressed"),
   }));
+  assert.equal(got.gone, true);
   assert.equal(got.shown, true);
-  assert.deepEqual(got.titles, ["Second \"Hey Atlas\" check", "Voice-ID model"]);
-  assert.equal(got.bothOff, true);
+  assert.deepEqual(got.titles, ["Voice-ID model"]);
   assert.equal(got.resnetOff, true);
-  assert.equal(got.oneOn, "true");
-  assert.match(await text(page, "vt-wakeconfirm-note"), /not installed/);
   await page.close();
-  const old = await open(withBetter(withBetter(S.strong_ready, "wake_confirm"), "voice_id_model"));
-  assert.equal(await old.evaluate(() => document.getElementById("vt-wakeconfirm-box").hidden
-    && document.getElementById("vt-voiceid-box").hidden), true);
+  const old = await open(withBetter(S.strong_ready, "voice_id_model"));
+  assert.equal(await old.evaluate(() => document.getElementById("vt-voiceid-box").hidden), true);
   await old.close();
 
-  // Installed: two detectors goes at once, even on a stale link.
-  const ready = withBetter(S.strong_ready, "wake_confirm", "one", "");
-  const tight = await open(ready, { link: { stale: true } });
-  await tight.click('#vt-wakeconfirm button[data-value="both"]');
-  await tight.waitForTimeout(150);
-  assert.deepEqual(await calls(tight, "set_voice_setting"), [{ setting: "wake_confirm", value: "both" }]);
-  await tight.close();
-  // Back to one on a stale link: held, nothing sent.
-  const both = withBetter(S.strong_ready, "wake_confirm", "both", "");
-  const held = await open(both, { link: { stale: true } });
-  await held.click('#vt-wakeconfirm button[data-value="one"]');
-  await held.waitForTimeout(150);
-  assert.deepEqual(await calls(held, "set_voice_setting"), []);
-  assert.match(await text(held, "vt-setting-status"), /catching up/);
-  await held.close();
   // The newer model, installed, on a live link: sent - the PC answers with the card.
   const rn = withBetter(S.strong_ready, "voice_id_model", "titanet", "");
   const live = await open(rn);
@@ -1024,26 +1003,29 @@ await check("better voice: two detectors at once, back to one is a card; the new
   await live.waitForTimeout(150);
   assert.deepEqual(await calls(live, "set_voice_setting"), [{ setting: "voice_id_model", value: "resnet221" }]);
   await live.close();
+  // ...and held on a stale link.
+  const held = await open(rn, { link: { stale: true } });
+  await held.click('#vt-voiceid button[data-value="resnet221"]');
+  await held.waitForTimeout(150);
+  assert.deepEqual(await calls(held, "set_voice_setting"), []);
+  assert.match(await text(held, "vt-setting-status"), /catching up/);
+  await held.close();
 
-  assert.match(VT.settingWaitingLine({ setting: "wake_confirm", value: "one" }, WHERE),
-    /^Waiting for your approval to change the second "[Hh]ey Atlas" check to "One detector"\./);
   const card = { ...S.balanced.gate.training.last, setting: "voice_id_model", value: "resnet221" };
   assert.equal(W.lastTrainingLine({ ...card, outcome: "withdrawn" }, S.strong_ready),
     "You chose the measured model again while the card waited, so approving it changed nothing.");
   assert.equal(W.lastTrainingLine({ ...card, outcome: "denied" }, S.strong_ready),
     "You said no, so \"The stronger one (measured)\" stays.");
-  // The status lines: the second detector and the speech detector.
-  assert.match(W.wakeConfirmLine(S.strong_ready).text, /not installed on this PC\. One detector decides/);
+  // The status line: the speech detector.
   assert.match(W.speechDetectorLine(S.strong_ready).text, /^Speech detector \(Silero VAD\): /);
   const withVad = JSON.parse(JSON.stringify(S.strong_ready));
   withVad.vad = { available: true, status: "ready", version: "v4", chosen: "v6",
                   note: "the newer speech detector (v6) is chosen but not installed" };
   assert.equal(W.speechDetectorLine(withVad).text,
     "Speech detector (Silero VAD): v4. The newer speech detector (v6) is chosen but not installed.");
-  // CONTROL: the Rust knows both, and holds only the looser choice of each.
+  // CONTROL: the Rust holds only the looser choice, and knows no wake_confirm.
   const rust = read("src-tauri/src/voice_training.rs");
-  assert.match(rust, /\("wake_confirm", "one"\) => \{?\s*Ok\(\("wake_confirm", "one", true\)\)/);
-  assert.match(rust, /\("wake_confirm", "both"\) => \{?\s*Ok\(\("wake_confirm", "both", false\)\)/);
+  assert.doesNotMatch(rust, /\("wake_confirm", "(one|both)"\) =>/);
   assert.match(rust, /\("voice_id_model", "resnet221"\) => \{?\s*Ok\(\("voice_id_model", "resnet221", true\)\)/);
   assert.match(rust, /\("voice_id_model", "titanet"\) => \{?\s*Ok\(\("voice_id_model", "titanet", false\)\)/);
 });

@@ -709,9 +709,6 @@ SHIPPED = (
     # The overnight tidy (2026-09-28): "Still true?" and "Which is true
     # now?" review cards only, a kind of job on the one scheduler, no patch
     "jarvis_tidy.py",
-    # "Better voice" (2026-09-28): the second "hey Atlas" detector
-    # (microWakeWord); jarvis_speech.py and jarvis_voice.py call it
-    "jarvis_microwake.py",
     # Today cards (2026-09-28): the owner's own words shown on the Today
     # part of both apps at a time, on chosen days - a kind of job on the one
     # scheduler, no card, no patch

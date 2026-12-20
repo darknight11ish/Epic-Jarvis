@@ -1125,8 +1125,8 @@ def t_one_file_one_hash_both_apps():
         check(f"the phone's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
         check(f"{name}: publisher and licence recorded",
               info["publisher"] and "CC BY-NC-SA" in info["licence"])
-    check("the phone carries both heads, and its spotter hears the atlas one",
-          W.PHONE_PHRASES == ("hey_atlas", "hey_jarvis"), W.PHONE_PHRASES)
+    check("the phone's spotter hears the atlas head, the only phrase since 2026-12-20",
+          W.PHONE_PHRASES == ("hey_atlas",), W.PHONE_PHRASES)
 
     info = W.KNOWN_FILES["hey_atlas.onnx"]
     here = REPO / "backend" / "wakeword" / "hey_atlas.onnx"
@@ -1154,11 +1154,11 @@ def t_one_file_one_hash_both_apps():
 
 def _wake_dir(with_candidate=True, commit=None, bad_hash=False, manifest=True):
     d = Path(tempfile.mkdtemp(prefix="wake-", dir=TMP))
-    for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
+    for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx", "hey_atlas.onnx"):
         shutil.copyfile(ASSETS / n, d / n)
     if with_candidate:
         # Today's own head stands in for a trained candidate: the right shape.
-        shutil.copyfile(ASSETS / "hey_jarvis_v0.1.onnx", d / W.CANDIDATE_FILE)
+        shutil.copyfile(ASSETS / "hey_atlas.onnx", d / W.CANDIDATE_FILE)
         if manifest:
             (d / W.CANDIDATE_MANIFEST).write_text(json.dumps({
                 "version": 1, "sha256": "0" * 64 if bad_hash else sha(d / W.CANDIDATE_FILE),
@@ -1200,13 +1200,11 @@ def t_the_candidate_fails_closed():
         except ValueError as exc:
             check("a model of the wrong shape is refused, in words", "needs [1, 16, 96]" in str(exc),
                   str(exc))
-        # Today's head for this bake-off is the hey_jarvis one (`_wake_dir`
-        # copies it), so pin the phrase: since 2026-11-25 the shipped default
-        # is `hey_atlas`, and this check is about spot() using today's model,
-        # not about which phrase the machine's config holds.
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+        # Today's head is the hey_atlas one (`_wake_dir` copies it); the phrase
+        # is pinned so the machine's own settings file cannot change it.
+        with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             check("spot() never uses the candidate: today's model is the one loaded",
-                  W.model_paths()["wake"].endswith("hey_jarvis_v0.1.onnx"))
+                  W.model_paths()["wake"].endswith("hey_atlas.onnx"))
     finally:
         W.model_dir = orig
         W.reload()
@@ -1219,11 +1217,10 @@ def t_both_heads_score_the_same_windows():
     orig = W.model_dir
     try:
         d = _wake_dir()
-        # The stand-in candidate IS today's hey_jarvis head (`_wake_dir`), so
-        # the phrase is pinned: since 2026-11-25 the shipped default is
-        # `hey_atlas`, and a test that read it would compare two different
-        # heads and fail for the right reason on the wrong premise.
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+        # The stand-in candidate IS today's hey_atlas head (`_wake_dir`), so
+        # the phrase is pinned: a test that read the machine's settings could
+        # compare two different heads and fail on the wrong premise.
+        with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             W.reload()
             cur = W._load()
             cand = W.load_head(d / W.CANDIDATE_FILE)

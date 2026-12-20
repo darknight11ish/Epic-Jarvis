@@ -193,10 +193,11 @@ await check("the wake phrase is stated as a fact, and nothing promises a phrase 
     "Settings promises a wake phrase that is still being trained");
 });
 
-await check("a PC left on hey_jarvis reads \"Hey Jarvis\" everywhere, not Atlas", async () => {
-  // The ruling's other half (2026-11-25): an existing PC keeps its own
-  // `wake_phrase` - the installer never rewrites `jarvis-framework.toml` - so
-  // the copy must follow what THIS PC reports. Only the phrase field differs;
+await check("a backend that still reports hey_jarvis is shown truthfully, not as Atlas", async () => {
+  // Since 2026-12-20 an updated PC reports `hey_atlas` even when its settings
+  // file still names the retired phrase. An older backend that has not been
+  // updated still wakes on the old name, so the copy follows what it reports
+  // rather than claiming a phrase it does not listen for. Only the phrase field differs;
   // every other field is the backend's own real answer.
   const oldPc = JSON.parse(JSON.stringify(C.ready_wake_on));
   oldPc.wake.phrase = "hey_jarvis";
@@ -212,7 +213,6 @@ await check("a PC left on hey_jarvis reads \"Hey Jarvis\" everywhere, not Atlas"
   // The words, without a page.
   assert.match(W.wakeInfo(oldPc, WHERE).text, /^On\. Your PC takes "Hey Jarvis"\./);  // atlas-rename: keep (a PC still on hey_jarvis)
   assert.match(W.verifierLine(oldPc).text, /"Hey Jarvis" check/);  // atlas-rename: keep (a PC still on hey_jarvis)
-  assert.match(W.wakeConfirmLine(oldPc).text, /Second "Hey Jarvis" check/);  // atlas-rename: keep (a PC still on hey_jarvis)
 });
 
 await check("the section shows the real status, and offers training on this PC", async () => {

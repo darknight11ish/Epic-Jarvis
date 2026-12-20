@@ -17680,6 +17680,15 @@ modules, and changes to modules already shipped whole.
 
 # Better voice: `jarvis_microwake.py`, `jarvis_speech.py`, `jarvis_voice.py`, `jarvis_bakeoff.py` (2026-09-28)
 
+**The second "hey Atlas" detector was removed on 2026-12-20.** Its only
+model (microWakeWord's `hey_jarvis.tflite`) heard the old name, which the
+owner retired that day, so it could never agree with "Hey Atlas".
+`jarvis_microwake.py`, the `wake_confirm` setting, its card, its status
+field, its choice in both apps and `jarvis_bakeoff.py --wake2` are gone.
+Part 2 below and owner steps 1 and 5 are kept as the record; there is
+nothing to install or run for them now. A PC that already has
+`jarvis_microwake.py` in its backend folder can delete it: nothing loads it.
+
 ## In plain words
 
 Three voice parts that may be better than what Atlas uses today, each
@@ -17728,13 +17737,8 @@ Paste each line into PowerShell, one at a time. Change the backend path if
 yours is elsewhere. Steps 1-3 download things; nothing is used until you
 choose it.
 
-**1. Install the second "hey Atlas" detector** (pymicro-wakeword 2.5.0
-and pymicro-features 2.0.2, Apache-2.0, about 2 MB, checked against their
-SHA-256 by pip itself):
-
-```powershell
-$t = Join-Path $env:TEMP 'jarvis-microwake.txt'; Set-Content -Path $t -Encoding ascii -Value @('pymicro-wakeword==2.5.0 --hash=sha256:e518dd2256436e57134cabb91b83a0b434aff6c34fdbada2841ff4b1f0f20ff5', 'pymicro-features==2.0.2 --hash=sha256:e76b656ce6a2eab9571657bbecaf17a5c07830306f9b544fbbea16c567bd78fb'); py -3 -m pip install --require-hashes --no-deps --only-binary ':all:' -r $t; Remove-Item $t; py -3 -c "import pymicro_wakeword; print('OK - the second hey Atlas detector is installed')"
-```
+**1. (Removed 2026-12-20.)** This step installed the second "hey Atlas"
+detector (pymicro-wakeword). It is not used any more; skip it.
 
 **2. Download the newer speech detector** (Silero VAD v6.2.3, MIT, 2.3 MB).
 It lands beside today's as `voice-models\vad\silero_vad_v6.onnx` inside your
@@ -17770,12 +17774,8 @@ alone, and both together - and ends with **TURN ON BOTH DETECTORS** or
 **KEEP ONE DETECTOR**. The results land in the `voice\bakeoff` folder inside
 your `.openjarvis` folder:
 
-```powershell
-cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --wake2
-```
-
-If it says TURN ON, choose "Two detectors must agree" in Settings -> Voice
-(either app). If it says KEEP, leave it.
+This step was removed on 2026-12-20 with the second detector:
+`jarvis_bakeoff.py --wake2` no longer exists. Skip it.
 
 **6. Measure the speech detector.** It asks how many of your own sentences
 to record (10 are needed; none is kept), then compares v4 and v6 on them

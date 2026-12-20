@@ -10438,7 +10438,7 @@ _SET_CHOICE_HELP = re.compile(
     r"(?:what\s+are\s+)?(?:the\s+)?(?:choices|options)\s+for\s+(?:the\s+|my\s+|a\s+)?(.+)"
     r"|what\s+can\s+i\s+set\s+(?:the\s+|my\s+|a\s+)?(.+?)\s+to")
 
-#: The PC's own "hey Jarvis" / "Hey Atlas" switch (jarvis_speech.set_wake_enabled,
+#: The PC's own "Hey Atlas" switch (jarvis_speech.set_wake_enabled,
 #: POST /api/voice/wake). OFF at once; ON is ONE approval card that either app's
 #: approval list can answer. It is NOT a BOOL_SETTINGS row - the desktop draws
 #: it as a status line and a button in the Voice card, not a toggle - so it has

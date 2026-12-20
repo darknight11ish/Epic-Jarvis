@@ -1086,16 +1086,6 @@ None of these is shipped in this repository or an app: the owner installs
 or downloads each on the PC with a hash-checked line (backend/README.md,
 "Better voice"), and each is used only when chosen. Checked 2026-09-28.
 
-pymicro-wakeword 2.5.0 (Michael Hansen / Open Home Foundation), Apache-2.0 -
-  https://github.com/OHF-Voice/pymicro-wakeword (its wheel's LICENSE file).
-  The second "hey Jarvis" detector (backend/jarvis_microwake.py). Its wheel
-  carries microWakeWord's hey_jarvis.tflite model by Kevin Ahrendt,
-  byte-identical (SHA-256 21a7976a...) to the one in
-  https://github.com/esphome/micro-wake-word-models (Apache-2.0), and a
-  TensorFlow Lite runtime library (TensorFlow, Apache-2.0).
-pymicro-features 2.0.2 (Michael Hansen), Apache-2.0 -
-  https://github.com/rhasspy/pymicro-features. Its sound front end.
-
 Silero VAD v6.2.3 (silero_vad.onnx), MIT - https://github.com/snakers4/silero-vad
   The newer speech detector, beside the v4 file already listed under
   sherpa-onnx below. Copyright (c) 2020-present Silero Team; the MIT

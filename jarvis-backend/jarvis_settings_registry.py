@@ -210,8 +210,8 @@ SECTIONS: tuple = (
     # lists it PC-only and the phone answers "only on your PC".
     # "set up atlas" joined 2026-11-13 (the visible-only rename): the card's
     # own heading and jump link now say Atlas, and the owner may call it that.
-    # Its old "jarvis" spelling left with the 2026-12-20 rename (the owner: "I
-    # don't want the term Atlas to still work"); `test_self_portrait` pins
+    # Its old "jarvis" spelling left with the 2026-12-20 rename (the owner wants
+    # the old name gone, not kept as an alias); `test_self_portrait` pins
     # the FIRST alias.
     Section("first-run", ("set up atlas", "first run setup", "the setup page",
                           "getting started with atlas"),
@@ -1492,10 +1492,6 @@ def set_voice_hands_free_live(value: str, *, peer=None, local=None) -> Outcome:
 
 def set_voice_live_end(value: str, *, peer=None, local=None) -> Outcome:
     return _voice_mode("live_end", str(value), on_ok="Done - that applies now.")
-
-
-def set_voice_wake_confirm(value: str, *, peer=None, local=None) -> Outcome:
-    return _voice_mode("wake_confirm", str(value), on_ok="Done - that applies now.")
 
 
 def set_voice_id_model(value: str, *, peer=None, local=None) -> Outcome:
@@ -5183,12 +5179,6 @@ CHOICE_SETTINGS: tuple = (
         set_live_phone_open_apps,
         "where \"open\" an app goes when you are in Live on your phone (the phone or the PC)"),
     ChoiceSetting(
-        "wake_detectors",
-        ("the wake word detectors", "how many wake word detectors", "wake confirmation"),
-        "voice", {"both": "both", "two": "both", "one": "one"},
-        set_voice_wake_confirm,
-        "whether two detectors must hear the wake phrase (one asks one card)"),
-    ChoiceSetting(
         "voice_id_model_choice",
         ("the model that recognizes my voice", "the recognition model", "which model recognizes my voice"),
         "voice", {"measured": "titanet", "titanet": "titanet",
@@ -5900,7 +5890,7 @@ _VOICE_MODE_KEYS = {
     "hands_free_voice_trust": "hands_free",
     "hands_free_screen_answers": "hands_free_screen",
     "hands_free_live_start": "hands_free_live", "live_end_rule": "live_end",
-    "wake_detectors": "wake_confirm", "voice_id_model_choice": "voice_id_model",
+    "voice_id_model_choice": "voice_id_model",
 }
 
 

@@ -13772,13 +13772,6 @@
     },
     {
       "kind": "choice-setting",
-      "id": "wake_detectors",
-      "status": "planned",
-      "owner": "setup-ui",
-      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
-    },
-    {
-      "kind": "choice-setting",
       "id": "voice_id_model_choice",
       "status": "planned",
       "owner": "setup-ui",
@@ -15248,26 +15241,6 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_live.set_open_apps_on (2026-12-13, the owner's pick 5A, built to be changeable); neither app draws a card for it yet"
-    },
-    {
-      "key": "wake_detectors",
-      "names": [
-        "the wake word detectors",
-        "how many wake word detectors",
-        "wake confirmation"
-      ],
-      "section": "voice",
-      "options": {
-        "both": "both",
-        "two": "both",
-        "one": "one"
-      },
-      "desktop_found": true,
-      "phone_found": false,
-      "handler": "jarvis_settings_registry.set_voice_wake_confirm",
-      "status": "planned",
-      "owner": "setup-ui",
-      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
     },
     {
       "key": "voice_id_model_choice",
