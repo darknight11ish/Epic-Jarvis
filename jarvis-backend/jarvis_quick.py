@@ -14497,6 +14497,7 @@ PLUGIN_CATALOGUE = (
     ('product-check', 'check one Amazon product page for sponsored-review and incentive patterns: ONE card before the page is opened, read-only in your own signed-in browser, with no trust score and no per-review verdict.'),
     ('progress', "the activity heatmap and the owner's balance chart (the owner's decision of 2026-09-30, docs/BUILD-QUEUE-2026-09-30.md item 7; docs/GOALS-PROGRESS-..."),
     ('projects', 'Projects, steps 1 and 2.'),
+    ('promise-offer', 'offer a reminder when the owner promises something on a day in chat ("I\'ll send Sam the file Friday"): POST /api/promise reads that one typed line by plain code and proposes; only the owner\'s tap sets the reminder. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns it off.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
     ('quotes', 'quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.'),

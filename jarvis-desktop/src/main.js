@@ -229,6 +229,7 @@ import { nextSpeechPiece } from "./speech-pieces.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
+import { createPromiseOffer } from "./promise-offer.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
@@ -414,6 +415,10 @@ const dom = {
   projectOfferLine: $("project-offer-line"),
   projectOfferYes: $("project-offer-yes"),
   projectOfferNo: $("project-offer-no"),
+  promiseOffer: $("promise-offer"),
+  promiseOfferLine: $("promise-offer-line"),
+  promiseOfferYes: $("promise-offer-yes"),
+  promiseOfferNo: $("promise-offer-no"),
   privateStrip: $("private-strip"),
   privateLine: $("private-line"),
   privateRefused: $("private-refused"),
@@ -958,6 +963,26 @@ const projectOffer =
     : { consider() {}, reset() {}, hide() {} };
 
 /**
+ * Atlas OFFERS a reminder when the owner promises something on a day
+ * (promise-offer.js): the PC reads the one typed line with plain code and
+ * proposes; only the owner's tap on Remind me sets the reminder up.
+ */
+const promiseOffer =
+  IS_TAURI && dom.promiseOffer && dom.promiseOfferYes && dom.promiseOfferNo
+    ? createPromiseOffer({
+        box: dom.promiseOffer,
+        line: dom.promiseOfferLine,
+        yes: dom.promiseOfferYes,
+        no: dom.promiseOfferNo,
+        ask: (text) => invokeStrict("promise_offer", { text }),
+        remind: (p) => invokeStrict("promise_remind", { date: p.date, time: p.time, title: p.title }),
+        notNow: () => invokeStrict("promise_not_now", {}),
+        say: (text) => announce(text),
+        onChange: () => syncWindowHeight(),
+      })
+    : { consider() {}, hide() {} };
+
+/**
  * "Used 2 memories" under the answer, and the temporary-chat notes. The
  * words of the facts are read from the PC only when the line is opened;
  * Forget and Erase are ONE fact each, asked about first, held on a stale
@@ -1400,6 +1425,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   // next one); a toggle's own restart passes resetPrivate=false so the mode
   // the owner just chose survives that restart.
   projectOffer.reset();
+  promiseOffer.hide();
   if (resetPrivate) {
     privateChat.offQuietly();
     projectChat.offQuietly();
@@ -1550,6 +1576,7 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   privateChat.offQuietly();
   projectChat.offQuietly();
   projectOffer.reset();
+  promiseOffer.hide();
   renderPreviousAnswer();
   syncNewConversation();
   hideCarryOn();
@@ -4804,6 +4831,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   privateChat.paint(false);
   // Offer a project if these words name one (never switches by itself).
   void projectOffer.consider(content);
+  // Offer a reminder if these typed words promise something on a day.
+  promiseOffer.hide();
+  void promiseOffer.consider(text, {
+    provenance: state.turnProvenance,
+    incognito: privateChat.on,
+    temporary: temporaryChat.on,
+  });
 
   if (IS_TAURI) {
     await streamViaBackend(payload);
