@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
@@ -1568,6 +1569,7 @@ object JarvisRuntime {
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
     private var habitsWidgetJob: Job? = null
+    private var glassWidgetJob: Job? = null
 
     /**
      * The queue's own safety net - [QueueBeat]'s collector.
@@ -2159,6 +2161,23 @@ object JarvisRuntime {
             combine(_link, _stale, _lifeLogTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
                 .collect { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+        }
+        // The glass look (2026-12-19, WidgetGlass): every widget reads it when
+        // it draws, and nothing else redraws them when it changes, so a change
+        // of the look - or of the theme, since High Contrast keeps them solid -
+        // redraws all of them once. The first value is what they already show.
+        glassWidgetJob?.cancel()
+        glassWidgetJob = scope.launch {
+            combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    runCatching { ApprovalWidget().updateAll(app) }
+                    runCatching { QuickLinkWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+                    com.jarvis.client.widget.JarvisBoardWidgets.updateAll(app)
+                }
         }
         // "Reading phone notifications": turning it off is immediate, so
         // whenever the switch reads as off - pressed here, or learned from
@@ -2778,6 +2797,9 @@ object JarvisRuntime {
             // terminal state, posts one notification saying what ended - never
             // what it found.
             "job" -> onJobEvent(event)
+            // A Live errand started or ended (2026-12-19, LiveErrands): `{id,
+            // state, device}` - never the question and never the answer.
+            com.jarvis.client.voice.LiveErrands.EVENT -> onLiveErrandEvent(event)
             "activity" -> {
                 // The one field read straight off an event rather than
                 // re-fetched: the progress line is ephemeral and travels on
@@ -11473,8 +11495,114 @@ object JarvisRuntime {
             com.jarvis.client.voice.LiveRules.Action.LISTEN,
             -> if (reply.say.isNotEmpty()) scope.launch { voice.sayLine(reply.say) }
             com.jarvis.client.voice.LiveRules.Action.ANSWER -> Unit
+            // "In the background, ..." (Live errands, 2026-12-19): started on
+            // the PC; Live listens on.
+            com.jarvis.client.voice.LiveRules.Action.ERRAND -> scope.launch { liveErrandStart(heard.text) }
         }
     }
+
+    // ------------------------------------------------- Live errands ----
+    // 2026-12-19 (voice/LiveErrands.kt; backend/jarvis_live_errands.py): a job
+    // asked for in Live keeps running on the PC after the owner stops talking.
+    // The phone starts it, says the PC's fixed line and keeps listening. When
+    // it ends, the phone puts the answer in its chat under the question and
+    // says the PC's fixed "done" line while Live is on here (the answer itself
+    // is on screen, so no private-answer rule is stepped round by reading it
+    // aloud); when Live is not on here, one notification says it is done.
+
+    /** Errands asked on this phone: id to the owner's words. Memory only. */
+    private val liveErrands = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val liveErrandsFetching = java.util.Collections.newSetFromMap(
+        java.util.concurrent.ConcurrentHashMap<String, Boolean>(),
+    )
+
+    private suspend fun liveErrandStart(text: String) {
+        val rules = com.jarvis.client.voice.LiveErrands
+        val body = rules.startBody(text, chat.conversationIdNow()) ?: return
+        actionBlocker()?.let {
+            voice.sayLine(rules.SAY.getValue("failed"))
+            return
+        }
+        when (val r = api.liveWrite(body)) {
+            is ApiResult.Ok -> {
+                val json = r.value.second
+                (json?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    ?.let { liveErrands[it] = text.trim() }
+                val say = (json?.get("say") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                voice.sayLine(say ?: rules.SAY.getValue("failed"))
+            }
+            is ApiResult.Failed -> voice.sayLine(rules.SAY.getValue("failed"))
+        }
+        liveRead()
+    }
+
+    private fun onLiveErrandEvent(event: SseEvent) {
+        val data = event.data as? JsonObject ?: return
+        fun s(k: String) = (data[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val id = s("id")
+        val state = s("state")
+        scope.launch {
+            if (id != null && state != null && s("device") == com.jarvis.client.voice.LiveRules.ME &&
+                state in com.jarvis.client.voice.LiveErrands.ENDED
+            ) {
+                if (state == "stopped") liveErrands.remove(id) else liveErrandEnded(id)
+            }
+            liveRead()
+            com.jarvis.client.voice.LiveErrands.toFetch(_liveStatus.value).forEach { liveErrandEnded(it) }
+        }
+    }
+
+    /** One errand asked on this phone ended: fetch it, show it, say or notify. */
+    private suspend fun liveErrandEnded(id: String) {
+        val rules = com.jarvis.client.voice.LiveErrands
+        if (!liveErrandsFetching.add(id)) return
+        try {
+            val body = rules.idBody("errand_answer", id) ?: return
+            val out = (api.liveWrite(body) as? ApiResult.Ok)?.value?.second ?: return
+            fun s(k: String) = (out[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if ((out["ok"] as? JsonPrimitive)?.booleanOrNull != true) return
+            val state = s("state")
+            val text = s("text")
+            val here = liveOnHere()
+            if (state == "done" && !text.isNullOrBlank()) {
+                chat.showErrandAnswer(liveErrands[id] ?: s("question").orEmpty(), text)
+                if (here) s("say")?.let { voice.sayLine(it) }
+                rules.idBody("errand_heard", id)?.let { api.liveWrite(it) }
+            } else if (here && state == "failed") {
+                s("say")?.let { voice.sayLine(it) }
+            }
+            if (!here && (state == "done" || state == "failed")) {
+                appContext?.let { context ->
+                    val locked = notificationsLocked(settings.security.value)
+                    val words = rules.NOTICE.getValue(
+                        when {
+                            locked && state == "done" -> "locked_done"
+                            locked -> "locked_failed"
+                            state == "done" -> "done"
+                            else -> "failed"
+                        },
+                    )
+                    com.jarvis.client.service.ScheduleNotifier.postErrandDone(
+                        context, id, rules.NOTICE.getValue("title"), words,
+                        rules.NOTICE.getValue(if (state == "done") "locked_done" else "locked_failed"),
+                    )
+                }
+            }
+            liveErrands.remove(id)
+        } finally {
+            liveErrandsFetching.remove(id)
+        }
+    }
+
+    /** "Stop errand": every errand still working. Never held - stopping is the safe direction. */
+    suspend fun liveErrandStop(): String? =
+        when (val r = api.liveWrite(com.jarvis.client.voice.LiveErrands.stopBody())) {
+            is ApiResult.Ok -> {
+                liveRead()
+                (r.value.second?.get("say") as? JsonPrimitive)?.takeIf { it.isString }?.content
+            }
+            is ApiResult.Failed -> liveFailed(r.error)
+        }
 
     /** A tap button: the owner's own words, TYPED - answered on screen, like any typed question. */
     fun liveTap(words: String) {

@@ -310,6 +310,17 @@ import {
   SEEN,
   TITLE,
 } from "./live-rules.js";
+// Live errands (2026-12-19): a job asked for in Live keeps running on the PC
+// after the owner stops talking - the same rules as the phone's.
+import {
+  ERRAND_ENDED,
+  ERRAND_EVENT,
+  ERRAND_HEAD,
+  ERRAND_SAY,
+  errandsToFetch,
+  liveErrandAction,
+  liveWork,
+} from "./live-errands.js";
 // The approval clock's own second-level ticker (2026-10-08 cohesion audit,
 // finding 2: this file's `setInterval(..., 1000)` and widget.js's).
 import { clockTimer, IDLE_MS } from "./clock-timer.js";
@@ -465,6 +476,7 @@ const dom = {
   liveCarryOn: $("jarvis-live-carry-on"),
   liveResume: $("jarvis-live-resume"),
   liveStopTalking: $("jarvis-live-stop-talking"),
+  liveStopErrand: $("jarvis-live-stop-errand"),
   liveMute: $("jarvis-live-mute"),
   liveEnd: $("jarvis-live-end"),
   liveChips: $("jarvis-live-chips"),
@@ -1213,6 +1225,12 @@ const live = {
   duckTimer: null,
   lastQuestion: "",
   pending: null,
+  // Live errands asked on this PC: id -> the owner's words, so a finished
+  // one is shown in this chat under its question. Memory only.
+  errands: new Map(),
+  // Finished errands already being fetched (an event and a status read can
+  // both name one).
+  errandsFetching: new Set(),
 };
 
 /** How many prompts `state.promptHistory` keeps. Older ones fall off the front. */
@@ -7403,7 +7421,14 @@ function paintLive() {
   });
   const offer = live.elsewhere && !sign.show;
   const notice = !on && live.notice ? live.notice : "";
-  const show = sign.show || Boolean(offer) || Boolean(notice);
+  // Live errands: "Listening", "Listening - working on 1 errand", "Waiting
+  // for you", and once Live has ended "Atlas is still working on ..." - only
+  // where the sign itself has nothing to say (live-errands.js).
+  const work = liveWork(live.status, LIVE_ME, {
+    thinking: flash && live.thinking,
+    cardShown: liveCardHolds(),
+  });
+  const show = sign.show || Boolean(offer) || Boolean(notice) || Boolean(work.words);
   dom.liveStrip.hidden = !show;
   if (show) {
     dom.liveTitle.textContent = sign.show ? sign.title : TITLE;
@@ -7415,11 +7440,13 @@ function paintLive() {
     if (!detail && sign.stop && now < live.sideTalkUntil) detail = SEEN.not_for_me;
     if (offer) detail = moveWords(live.elsewhere);
     if (notice && !sign.show) detail = notice;
+    const signSaysNothing = !detail;
+    if (!detail && work.words) detail = work.words;
     if (detail && detail !== dom.liveDetail.textContent) announce(detail);
     dom.liveDetail.textContent = detail;
     // The end hint (and, the first time, what Live is), under the sign.
     let hint = "";
-    if (on && !detail) hint = live.explaining ? LIVE_EXPLAINER : SEEN.end_hint;
+    if (on && signSaysNothing) hint = live.explaining ? LIVE_EXPLAINER : SEEN.end_hint;
     dom.liveHint.hidden = !hint;
     dom.liveHint.textContent = hint;
     // Temporary is on: this Live session is not kept in History (the owner,
@@ -7442,6 +7469,7 @@ function paintLive() {
     dom.liveFix.hidden = !(notice && live.noticeNeedsVoice);
     dom.liveStopTalking.hidden = !(on && jarvisTalking() && loadInterrupt() !== "off");
     dom.liveMove.hidden = !(sign.move || offer);
+    if (dom.liveStopErrand) dom.liveStopErrand.hidden = !work.stop;
   }
   // Typing in Live: the same hint the phone's text box gives.
   if (on && !dom.prompt.dataset.livePlaceholder) {
@@ -7747,6 +7775,11 @@ function liveHeard(heard) {
       }
       break;
     case "answer":
+      if (liveErrandAction(heard) === "errand") {
+        // "In the background, ..." - started on the PC; Live listens on.
+        liveErrandStart(String(heard.text || "").trim());
+        break;
+      }
       liveAsk(String(heard.text || "").trim(), heard);
       break;
     case "short":
@@ -7767,6 +7800,83 @@ function liveHeard(heard) {
   paintLive();
   return true;
 }
+
+/* Live errands (2026-12-19; live-errands.js, backend jarvis_live_errands.py).
+   The PC runs the job as an ordinary chat turn in this chat; this bar starts
+   it, says the PC's fixed line, and keeps listening. When it ends, the bar
+   puts the answer in its chat under the owner's question and says the PC's
+   fixed "done" line while Live is on here (the answer itself is on screen,
+   so no private-answer rule is stepped round by reading it aloud); when Live
+   is not on here, stream.rs shows the toast instead. */
+async function liveErrandStart(text) {
+  live.thinking = false;
+  if (!text) return;
+  try {
+    const out = await invokeStrict("live_act", {
+      action: "errand", text, conversationId: state.conversationId,
+    });
+    if (out && typeof out.id === "string") live.errands.set(out.id, text);
+    if (out && out.say) sayAside(out.say);
+  } catch (error) {
+    // Held on a stale link, or the PC refused it: said, never silent.
+    const words = String((error && error.message) || error || ERRAND_SAY.failed);
+    showChatNote(words);
+    sayAside(ERRAND_SAY.failed);
+  }
+  liveRefreshForErrands();
+}
+
+/** Reads Live's status once (it carries the errands' counts) - the watcher
+ *  stops reading when Live ends here, and an errand can outlive it. */
+async function liveRefreshForErrands() {
+  try {
+    const p = await invoke("live_status");
+    if (p && typeof p === "object") {
+      liveTake(p);
+      for (const id of errandsToFetch(live.status, LIVE_ME)) liveErrandEnded(id);
+    }
+  } catch {
+    /* the next event or the watcher reads it again */
+  }
+  paintLive();
+}
+
+/** One errand asked on this PC ended: fetch it, show it, say the line. */
+async function liveErrandEnded(id) {
+  if (live.errandsFetching.has(id)) return;
+  live.errandsFetching.add(id);
+  try {
+    const out = await invokeStrict("live_act", { action: "errand_answer", errand: id });
+    if (!out || out.ok !== true) return;
+    if (out.state === "done" && typeof out.text === "string" && out.text) {
+      const question = live.errands.get(id) || String(out.question || "");
+      // In the thread on screen, and in what the next question re-sends, so
+      // "tell me more about the second one" has something to mean.
+      state.conversation = commitExchange(state.conversation, question, out.text, "voice");
+      state.thread = addToThread(state.thread, `${ERRAND_HEAD}${question}`, out.text);
+      renderPreviousAnswer({ open: true });
+      if (liveOnHere() && out.say) sayAside(out.say);
+      await invoke("live_act", { action: "errand_heard", errand: id });
+    } else if (liveOnHere() && out.say && out.state !== "stopped") {
+      sayAside(out.say);
+    }
+    live.errands.delete(id);
+  } catch (error) {
+    console.info("[quickbar] could not fetch a finished errand:", error);
+  } finally {
+    live.errandsFetching.delete(id);
+  }
+}
+
+onEvent((frame) => {
+  if (!frame || frame.kind !== ERRAND_EVENT || !frame.data || typeof frame.data !== "object") return;
+  const d = frame.data;
+  if (d.device === LIVE_ME && ERRAND_ENDED.includes(d.state) && typeof d.id === "string") {
+    if (d.state === "stopped") live.errands.delete(d.id);
+    else liveErrandEnded(d.id);
+  }
+  liveRefreshForErrands();
+});
 
 /** A card is on screen (or gone): speech pauses and the microphone closes
  *  until it is decided - by tapping only. Only a card raised in THIS Live
@@ -8166,6 +8276,19 @@ if (dom.liveToggle) {
     liveDo("live_mute", { muted: !(live.status && live.status.muted) })
   );
   dom.liveCarryOn.addEventListener("click", () => liveDo("live_act", { action: "resume" }));
+  // Stop every errand that is working (the strip names how many). Stopping
+  // is the safe direction: never held, never a card.
+  if (dom.liveStopErrand) {
+    dom.liveStopErrand.addEventListener("click", async () => {
+      try {
+        const out = await invokeStrict("live_act", { action: "errand_stop" });
+        if (out && out.say) showChatNote(out.say);
+      } catch (error) {
+        showChatNote(String((error && error.message) || error));
+      }
+      liveRefreshForErrands();
+    });
+  }
   dom.liveResume.addEventListener("click", liveResume);
   dom.liveMore.addEventListener("click", () => liveDo("live_act", { action: "extend", minutes: 20 }));
   dom.liveShowCard.addEventListener("click", () => {

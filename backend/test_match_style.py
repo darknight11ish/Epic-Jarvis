@@ -64,6 +64,11 @@ require_shipped("jarvis_quick.py")
 import jarvis_manner as M  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
+import jarvis_settings_registry as SR  # noqa: E402
+
+# A switch changed by chat shows a card first
+# (decisions.d/2026-12-15-setting-change-cards.md); here the card says yes.
+SR.CHAT_CARD_GATE = lambda action, detail, prompt: None
 
 M._config_dir = lambda: Path(_CFG.name)
 
