@@ -41,7 +41,7 @@ from _where import REPO, require_shipped  # noqa: E402
 
 sys.path.append(str(REPO / "jarvis-backend"))
 
-_SCRATCH = Path(tempfile.gettempdir()) / f"skill-headers-{uuid.uuid4().hex[:8]}"
+_SCRATCH = Path(tempfile.mkdtemp(prefix="skill-headers-"))
 os.environ["JARVIS_SKILLS_DIR"] = str(_SCRATCH / "skills")
 os.environ["JARVIS_SKILLS_QUARANTINE"] = str(_SCRATCH / "quarantine")
 os.environ["JARVIS_SKILLS_OFF"] = str(_SCRATCH / "skills-off")
