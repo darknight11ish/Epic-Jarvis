@@ -432,6 +432,9 @@ permissions = [
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
   # `reset_hotkeys` stay with the settings window.
   "allow-get-hotkeys",
+  # READ-ONLY. "How full is this chat" (2026-12-13): whether to draw the line
+  # under the chat. `set_chat_fullness` stays with the settings window.
+  "allow-get-chat-fullness",
   "allow-stream-chat",
   "allow-cancel-chat",
   # Before a screen capture is sent: does the local model see pictures?
@@ -881,6 +884,12 @@ permissions = [
   # routine still raises its own card when it runs, and nothing here saves one.
   "allow-get-routines",
   "allow-set-routines",
+
+  # "How full is this chat" (2026-12-13; backend jarvis_chat_fullness.py): the
+  # switch for the line under the chat, read and changed. At once, no card
+  # either way and never held on a stale link: it only shows or hides a line.
+  "allow-get-chat-fullness",
+  "allow-set-chat-fullness",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.

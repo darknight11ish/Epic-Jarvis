@@ -309,8 +309,9 @@ class FindAnythingTest {
             // you take over card (desktop only; the phone changes it by asking).
             // 139 -> 140 (2026-12-13): `settings.search-everywhere`, a new settings place.
             // 140 -> 141 (2026-12-13): `settings.routines`, a new settings place.
+            // 141 -> 142 (2026-12-13): `settings.chat-fullness`, a new settings place.
             "the catalogue must still carry the names at all",
-            141,
+            142,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

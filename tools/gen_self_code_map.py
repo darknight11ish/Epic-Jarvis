@@ -199,6 +199,7 @@ SUBSYSTEMS = (
             "jarvis_intake", "jarvis_auto_learn", "jarvis_entities", "jarvis_past",
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_search_everywhere", "jarvis_routines",
+            "jarvis_chat_fullness",
             "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
             "jarvis_chat_tidy",

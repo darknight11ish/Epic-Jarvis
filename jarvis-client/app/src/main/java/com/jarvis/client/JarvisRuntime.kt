@@ -4133,6 +4133,11 @@ object JarvisRuntime {
             is ApiResult.Failed ->
                 if (com.jarvis.client.net.SearchEverywhere.missing(r.error)) {
                     com.jarvis.client.net.SearchEverywhere.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
 
     // ---------------------------------------- routines you say once ----
     // 2026-12-13, backend jarvis_routines.py: the routines the owner saved by
@@ -4167,6 +4172,29 @@ object JarvisRuntime {
             is ApiResult.Failed ->
                 if (com.jarvis.client.net.Routines.missing(r.error)) {
                     com.jarvis.client.net.Routines.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    // ------------------------------------------- how full is this chat ----
+    // 2026-12-13, backend jarvis_chat_fullness.py: the switch for the line
+    // under the chat. The read is never held; a change is held on a stale
+    // link like every change (rule 4), and raises no card.
+
+    /** `GET /api/chat-fullness`. A read: never held. */
+    suspend fun chatFullness(): ApiResult<JsonObject> = api.chatFullness()
+
+    /** "Show how full the chat is" on or off. @return the sentence to show. */
+    suspend fun setChatFullnessEnabled(on: Boolean): String {
+        actionBlocker()?.let { return it }
+        val fallback = if (on) "The chat fullness line is on." else "The chat fullness line is off."
+        return when (val r = writeNoticingCards { api.setChatFullness(com.jarvis.client.net.ChatFullness.enabledBody(on)) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.ChatFullness.said(fallback, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.ChatFullness.missing(r.error)) {
+                    com.jarvis.client.net.ChatFullness.MISSING
                 } else {
                     "Not changed. " + describe(r.error)
                 }

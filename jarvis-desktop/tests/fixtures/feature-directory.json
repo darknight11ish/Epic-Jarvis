@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "682db13ad2eef24366daf359d308fb5e9bf82b210199167f5a856559884a178b",
-  "feature_count": 187,
+  "source_sha256": "6c53a4dd1bca9a1bb34fd7d6a4bb522e30d49f35d060877dd626a4261acb7ed9",
+  "feature_count": 191,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -287,6 +287,22 @@
       "where": "desktop Settings: idle-new; phone: that app's own Settings",
       "where_desktop": "idle-new",
       "where_phone": "that app's own Settings",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "chat-fullness",
+      "title": "How full is this chat",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the chat fullness line",
+      "example_ok": true,
+      "where": "desktop Settings: a new conversation starts after; phone: a new conversation starts after",
+      "where_desktop": "a new conversation starts after",
+      "where_phone": "a new conversation starts after",
       "note": "",
       "not_a_control": true
     },

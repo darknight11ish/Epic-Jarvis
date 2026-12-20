@@ -698,6 +698,7 @@ CORE_OWNER_WORDED = (
     ('What is The extras around Live?', 'live-extras'),
     ('What is Talk-to-type?', 'talk-to-type'),
     ('What is The whole conversation, and carrying it on?', 'chat-thread'),
+    ('What is How full is this chat?', 'chat-fullness'),
     ('What is Incognito chat?', 'temporary-chat'),
     ('What is Private chat?', 'private-chat'),
     ('What is Search what was said?', 'history-search'),

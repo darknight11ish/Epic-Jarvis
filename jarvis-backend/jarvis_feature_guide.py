@@ -578,6 +578,13 @@ def _read_routines():
     return M.enabled()
 
 
+def _read_chat_fullness():
+    """"Show how full the chat is" (2026-12-13). ON unless the file says false -
+    the module's own default."""
+    import jarvis_chat_fullness as M
+    return M.enabled()
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -796,6 +803,7 @@ def _read_second_card_suggest(signal: str):
 #: switch is added to that table without a reader here, so "is it on?" can
 #: never silently answer for only some of the switches.
 STATE_READERS = {
+    "chat_fullness_line": _read_chat_fullness,
     "background_learning": lambda: _read_auto_learn("auto"),
     "learn_sensitive_topics": lambda: _read_auto_learn("auto_sensitive"),
     # 2026-11-02: "Save facts even when Jarvis had to reword them".
@@ -4131,6 +4139,10 @@ CARD_FREE_SWITCHES = frozenset({
     # "Hands off, you take over" (2026-12-19): at once both ways, no card - ON
     # only adds a way for the owner to stop a job, OFF puts jobs back as before.
     "hands_off_enabled",
+
+    # "Show how full the chat is" (2026-12-13): at once both ways, no card - it
+    # only shows or hides a line under the chat.
+    "chat_fullness_line",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
     "write_like_me",  # "No card either way" registry:976-979

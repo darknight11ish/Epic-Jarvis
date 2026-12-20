@@ -138,6 +138,9 @@ pub mod open_app;
 pub mod plain_errors;
 pub mod proctree;
 pub mod prompt_coach;
+// "How full is this chat" (2026-12-13): the switch for the line under the
+// chat (chat_fullness.rs). The line itself is drawn by the page.
+pub mod chat_fullness;
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
@@ -1671,6 +1674,13 @@ pub fn run() {
             // raises its own card when it runs. Settings window only.
             routines::get_routines,
             routines::set_routines,
+
+            // "How full is this chat" (2026-12-13; backend
+            // jarvis_chat_fullness.py): the switch for the line under the
+            // chat. The quickbar reads it; Settings reads and changes it - at
+            // once, no card and never held on a stale link.
+            chat_fullness::get_chat_fullness,
+            chat_fullness::set_chat_fullness,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.

@@ -216,6 +216,15 @@ import {
   userMessage,
 } from "./chat-history.js";
 import {
+  CARRIED as FULLNESS_CARRIED,
+  SUMMARY_ASK as FULLNESS_SUMMARY_ASK,
+  fullnessView,
+  seededWindow,
+  switchOn as fullnessSwitchOn,
+  exchangesLimit as fullnessLimit,
+  DEFAULT_EXCHANGES as FULLNESS_DEFAULT,
+} from "./chat-fullness.js";
+import {
   fileNote,
   followNoteAnswer,
   loadTargets,
@@ -592,6 +601,10 @@ const dom = {
   // the card; and the quiet line about the chat itself.
   earlierChats: $("earlier-chats"),
   chatNote: $("chat-note"),
+  // "How full is this chat" (2026-12-13, chat-fullness.js): the line under the
+  // chat once it is half full, and near the end "Start fresh with a summary".
+  chatFullness: $("chat-fullness"),
+  freshSummary: $("fresh-summary"),
   // "Carry on the last chat": beside the note that a new conversation began
   // after the owner's own quiet wait - 30 minutes by default (the second chat
   // audit, 2026-09-28; the wait is set in Settings, chat-history.js).
@@ -683,6 +696,12 @@ const state = {
    * wherever `conversation` above is emptied (closeCard).
    */
   conversationId: newConversationId(),
+  // "How full is this chat" (2026-12-13): the PC's switch, read on start and on
+  // focus (ON unless the PC says exactly false), and whether the turn in
+  // flight is the summary that "Start fresh with a summary" asked for.
+  fullnessOn: true,
+  fullnessLimit: FULLNESS_DEFAULT,
+  carrySummary: false,
   /** When the last answer of this conversation finished (ms) - a new
    *  conversation starts after the owner's own wait (chat-history.js
    *  `storedIdleNewMs()`, 30 quiet minutes by default; the owner's decision,
@@ -4959,6 +4978,9 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
+  // "Start fresh with a summary" (chat-fullness.js): the summary, once it has
+  // really finished, is carried into a new chat below.
+  let carried = null;
   // Read before the empty-answer placeholder below: did an answer come back?
   // A failed turn's buffer holds the problem's own words (showProblem), not
   // an answer - the phone counts it the same way (its chat returns null).
@@ -4986,12 +5008,18 @@ function finishStream(phase, statusText) {
       state.buffer,
       state.turnProvenance
     );
+    carried = state.carrySummary && question === FULLNESS_SUMMARY_ASK ? state.buffer : null;
     state.thread = addToThread(state.thread, question, state.buffer);
     state.lastTurnAt = Date.now();
     // A note change left on its approval card: follow it, so this answer says
     // what really happened instead of "Waiting…" for ever.
     const noteJob = noteJobFromRoute(state.turnRoute);
     if (noteJob) followWaitingNote(noteJob, question, state.buffer);
+  }
+
+  if (state.carrySummary) {
+    state.carrySummary = false;
+    if (carried) carryIntoNewChat(carried);
   }
 
   // Stopped at the length limit: kept (it is what Jarvis said), but the
@@ -5131,6 +5159,7 @@ async function followWaitingNote(jobId, question, waiting) {
  * while an answer is arriving (Stop is the control for that).
  */
 function syncNewConversation() {
+  syncFullness();
   if (!dom.newConversation) return;
   const n = state.conversation.length;
   dom.newConversation.hidden = n === 0 || Boolean(state.inFlight);
@@ -5138,6 +5167,48 @@ function syncNewConversation() {
     n === 1
       ? "Your next question follows on from the last one. Start afresh instead."
       : `Your next question follows on from the last ${n}. Start afresh instead.`;
+}
+
+/**
+ * "How full is this chat" (2026-12-13; chat-fullness.js): the line under the
+ * chat, from this window's own history. Not in an incognito or private chat's
+ * button, because starting fresh there would quietly end that mode.
+ */
+function syncFullness() {
+  if (!dom.chatFullness) return;
+  const view = fullnessView(state.conversation, state.fullnessOn, state.fullnessLimit);
+  dom.chatFullness.hidden = !view.line;
+  dom.chatFullness.textContent = view.line || "";
+  if (dom.freshSummary) {
+    dom.freshSummary.hidden =
+      !view.button || Boolean(state.inFlight) || temporaryChat.on || privateChat.on;
+  }
+}
+
+async function readFullnessSwitch() {
+  const answer = await invoke("get_chat_fullness");
+  state.fullnessOn = fullnessSwitchOn(answer);
+  state.fullnessLimit = fullnessLimit(answer);
+  syncFullness();
+}
+
+/** "Start fresh with a summary": asks for a short summary of this chat as an
+ *  ordinary turn (no provenance tag, so the PC never reads it as the owner's
+ *  own words), and finishStream carries the answer into a new chat. */
+function startFreshWithSummary() {
+  if (state.inFlight || state.abort || !state.conversation.length) return;
+  state.carrySummary = true;
+  send(FULLNESS_SUMMARY_ASK, null);
+}
+
+/** The summary came back: a new conversation, seeded with it as one pair. The
+ *  answer stays on screen; the old chat stays in History. */
+function carryIntoNewChat(summary) {
+  const seeded = seededWindow(summary);
+  if (!seeded.length) return;
+  startFreshQuietly(FULLNESS_CARRIED);
+  state.conversation = seeded;
+  syncNewConversation();
 }
 
 /**
@@ -6594,6 +6665,9 @@ document.addEventListener("keydown", (event) => {
 dom.stop.addEventListener("click", abortStream);
 
 if (dom.newConversation) dom.newConversation.addEventListener("click", newConversation);
+if (dom.freshSummary) dom.freshSummary.addEventListener("click", startFreshWithSummary);
+readFullnessSwitch();
+window.addEventListener("focus", readFullnessSwitch);
 if (dom.carryOnLast) {
   dom.carryOnLast.textContent = CARRY_ON_LAST;
   dom.carryOnLast.title = carryOnLastTitle(storedIdleNewMs());

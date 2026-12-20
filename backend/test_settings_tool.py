@@ -835,7 +835,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, the plain Hey Atlas starts Live switch on 2026-12-13, model-pick's switch-every-time on 2026-12-14, hands off on 2026-12-19, the two chat-tidy suggestion switches on 2026-12-15, call recording's three on 2026-12-12, the coaching pause on 2026-12-12, the check-in list on 2026-12-12, and routines on 2026-12-13",
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, the plain Hey Atlas starts Live switch on 2026-12-13, model-pick's switch-every-time on 2026-12-14, hands off on 2026-12-19, the two chat-tidy suggestion switches on 2026-12-15, call recording's three on 2026-12-12, the coaching pause on 2026-12-12, the check-in list on 2026-12-12, routines on 2026-12-13, and the chat fullness line on 2026-12-13",
           len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
 
 

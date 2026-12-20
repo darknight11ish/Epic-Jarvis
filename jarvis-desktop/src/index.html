@@ -1066,6 +1066,13 @@
                  in Settings), a chat carried on from History, a
                  chat deleted elsewhere (main.js showChatNote). -->
             <p class="chat-note" id="chat-note" hidden></p>
+            <!-- "How full is this chat" (2026-12-13; chat-fullness.js): one
+                 line once the chat is half full, counted from this window's
+                 own history, and near the end a way to start fresh carrying a
+                 short summary. Settings -> A new conversation starts after
+                 has its switch. -->
+            <p class="chat-note chat-fullness" id="chat-fullness" hidden></p>
+            <button class="text-button" type="button" id="fresh-summary" hidden>Start fresh with a summary</button>
             <!-- What Atlas is working on, its time left, what it finished
                  lately with "See more", and side questions asked while a task
                  runs (task-progress.js, fed by the PC's own /api/task list

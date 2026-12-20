@@ -2914,6 +2914,7 @@ class JarvisApi(
     suspend fun setSearchEverywhere(source: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
 
+    /**
      * `GET /api/routines` - the saved routines and the "Run routines by name"
      * switch ([Routines.parse]). A read. A 404 is an older backend
      * ([Routines.missing]).
@@ -2927,6 +2928,20 @@ class JarvisApi(
      */
     suspend fun setRoutines(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(Routines.PATH, body)
+
+    /**
+     * `GET /api/chat-fullness` - the "Show how full the chat is" switch
+     * ([ChatFullness.switchOn]). A read. A 404 is an older backend
+     * ([ChatFullness.missing]).
+     */
+    suspend fun chatFullness(): ApiResult<JsonObject> = probe(ChatFullness.PATH)
+
+    /**
+     * `POST /api/chat-fullness` - the switch ([ChatFullness.enabledBody]). At
+     * once, no card on the PC. Held on a stale link by the runtime.
+     */
+    suspend fun setChatFullness(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ChatFullness.PATH, body)
 
     /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach

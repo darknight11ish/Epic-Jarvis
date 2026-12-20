@@ -125,6 +125,9 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "manner" to 5,
     "prompt-coach" to 6,
     "idle-new" to 7,
+    // "How full is this chat" (2026-12-13): its own registry id, drawn inside
+    // the idle-new item (MenuPlaces.SETTINGS_ALIAS maps it to that row).
+    "chat-fullness" to 7,
     "learning" to 8,
     "search-everywhere" to 9,
     "routines" to 10,
@@ -737,6 +740,10 @@ fun SettingsScreen(
             if (drawn("idle-new")) if (menus.shows("settings.idle-new")) item(key = "idle-new") {
                 MenuFrame(menus, "settings.idle-new") {
                     IdleNewSection(choice = idleNewChoice, onChange = onIdleNewChoiceChange)
+                    // "Show how full the chat is" (2026-12-13,
+                    // ChatFullnessPlate.kt): the PC's switch for the line
+                    // under the chat, in the same row as the desktop's card.
+                    ChatFullnessSection(canAct = canAct)
                 }
             }
 
@@ -764,6 +771,7 @@ fun SettingsScreen(
             // every hideable row (MenuVisibilityTest).
             if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
                 MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
+            }
 
             // "Routines" (2026-12-13, jarvis_routines.py): the routines the
             // owner saved by chat or Atlas Live, each with a Delete, and the
