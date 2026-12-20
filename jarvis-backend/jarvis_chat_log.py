@@ -3672,6 +3672,9 @@ class ChatLog:
         """Delete for good every held chat whose window is up (or all of them).
         The receipts purge `delete()` makes runs for each. Returns how many."""
         if not self.db_path.exists():
+            # No history file, so nothing can be held: stop looking until the
+            # next held delete, so a read opens no extra connection for this.
+            self._bin_may_hold = False
             return 0
         window = self.undo_minutes() * 60
         now = float(self._clock())
