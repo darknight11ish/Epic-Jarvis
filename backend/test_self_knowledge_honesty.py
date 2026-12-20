@@ -8,7 +8,7 @@ The feature self-awareness audit of 2026-11-07 measured the live backend
 DENYING capabilities this PC really has (approval policy changeable by chat,
 chat history, spending limits, watches and the CI watcher) and inventing
 others ("I haven't changed"; a made-up cost-line meaning). The owner's ruling
-was that Jarvis must know its own recent features and settings. This suite
+was that Atlas must know its own recent features and settings. This suite
 holds the fixed answers that replaced the model's guesses:
 
 1. F1/F15: the four false-denial families each have a DETERMINISTIC answer from
@@ -535,7 +535,7 @@ def test_chat_storage_writes_nothing_and_raises_no_card():
 def test_wake_word_activation_answer_is_the_catalogues_own():
     """The owner's own question, answered from the catalogue (2026-11-13).
 
-    MEASURED WRONG ANSWER: "You turn it on by saying 'Hey Jarvis' out loud when
+    MEASURED WRONG ANSWER: "You turn it on by saying 'Hey Atlas' out loud when
     the app is open and has microphone access granted" - it described the wake
     word as self-activating. The catalogue's row says "Turn it on in Settings,
     Voice, then tap Listen on the phone" and "Turning it on raises one approval
@@ -551,8 +551,8 @@ def test_wake_word_activation_answer_is_the_catalogues_own():
     out = Q._run_wake_word_howto()
     words = str(out.reply)
     low = words.lower()
-    asks = ("How do I activate Hey Jarvis on my Android app?",
-            "how do I turn on Hey Jarvis on my phone?",
+    asks = ("How do I activate Hey Atlas on my Android app?",
+            "how do I turn on Hey Atlas on my phone?",
             "how do I enable the wake word on Android?")
     for ask in asks:
         got = Q.match(ask)
@@ -565,11 +565,11 @@ def test_wake_word_activation_answer_is_the_catalogues_own():
     for need in ("Settings, Voice", "Listen on the phone", "approval card",
                  "two switches", "never on by default or after a restart"):
         assert need.lower() in low, (need, words)
-    assert 'saying "hey jarvis" out loud does not switch it on' in low, words
-    # "hey Jarvis" is the switch's NAME, not an address: the tail normaliser
+    assert 'saying "hey atlas" out loud does not switch it on' in low, words
+    # "hey Atlas" is the switch's NAME, not an address: the tail normaliser
     # used to strip "jarvis", turning the owner's own sentence into "turn on
     # hey" and missing the switch entirely. This pins the one-line fix.
-    got = Q.match("turn on hey jarvis")
+    got = Q.match("turn on hey atlas")
     assert got is not None and got.name == "settings_wake_word", got
     assert got.f.get("on") is True, got.f
     for wrong in ("say it and it turns on", "out loud when the app is open",
@@ -595,7 +595,7 @@ def test_notification_styles_place_is_the_style_modules_own_hint():
     MEASURED WRONG ON MAIN at 0922b44d: "...the phone's own: Settings,
     Appearance, notification styles ... The PC has no card for them" - but the
     phone draws `NotificationStylesSection` inside the Settings row
-    "Notifications from Jarvis" (`JarvisNotifyPlate.kt`), and the PC STORES the
+    "Notifications from Atlas" (`JarvisNotifyPlate.kt`), and the PC STORES the
     six values (`jarvis_notification_styles.py`: "the PC stores only the six
     values above"). So the old words sent the owner to a row that does not hold
     the control and denied a thing the PC really does.
@@ -611,8 +611,8 @@ def test_notification_styles_place_is_the_style_modules_own_hint():
     assert place, "the off-list place table lost notification styles"
     words = str(place.get("words") or "")
     # Half 1: the place is the module's own hint, word for word.
-    assert "Settings, Notifications from Jarvis" in N.PREVIEW_HINT, N.PREVIEW_HINT
-    assert "Settings, Notifications from Jarvis" in words, words
+    assert "Settings, Notifications from Atlas" in N.PREVIEW_HINT, N.PREVIEW_HINT
+    assert "Settings, Notifications from Atlas" in words, words
     # Half 2: the card rule is the module's own, not a guess.
     assert "no approval card" in N.NO_CARD.lower(), N.NO_CARD[:200]
     assert "no approval card" in words.lower(), words
@@ -672,8 +672,8 @@ def test_skills_digest_is_one_line_in_every_copy():
     )
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
-        assert "Jarvis has a real Skills menu too" in text, path.name
-        region = text.split("Jarvis has a real Skills menu too", 1)[1]
+        assert "Atlas has a real Skills menu too" in text, path.name
+        region = text.split("Atlas has a real Skills menu too", 1)[1]
         region = region.split("Never say you cannot install skills", 1)[0]
         # Join the Python string literals the wrapped copies are written in, so
         # the SAME words can be found in a one-line Modelfile and in a wrapped

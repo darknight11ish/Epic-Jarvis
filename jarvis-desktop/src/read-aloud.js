@@ -5,7 +5,7 @@
  * WHAT IT IS. "Read replies out loud", ON by default. The PC's backend holds
  * the one value (`GET/POST /api/read-aloud`, jarvis_read_aloud.py); the
  * Settings window draws it, the quickbar's voice answers obey it, and a chat or
- * Jarvis Live sentence changes it. This module carries the words the page shows
+ * Atlas Live sentence changes it. This module carries the words the page shows
  * and the one reading rule for the PC's answer; `read-aloud-settings.js` is the
  * wiring that calls the two commands.
  *
@@ -17,7 +17,7 @@
  * THE TWO RULES IT EXPLAINS, in the owner's own decisions of 2026-11-07:
  *   1. A TYPED question is never read automatically ("if i write it with my
  *      keyboard I would like it not to be read out loud by Default"), so the
- *      switch is about VOICE answers - the quickbar's push-to-talk, Jarvis
+ *      switch is about VOICE answers - the quickbar's push-to-talk, Atlas
  *      Live, "hey Atlas".
  *   2. A private answer always stays on screen, whatever the switch says
  *      (private-speech.js); the one-answer speaker and "Read out loud" items
@@ -139,14 +139,14 @@ export function createReadAloudStop(io) {
 
 /** What a PC without the module is told. */
 export const MISSING =
-  "Your PC's Jarvis has no read-aloud switch yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas has no read-aloud switch yet - run apply-patches.ps1 on the PC.";
 
 /** The line under the switch. It says the two things a reader has to be able
  *  to trust: a typed question is silent, and a private answer is never read. */
 export function describeReadAloud(on) {
   return on
-    ? "On: a voice answer - the quickbar's push-to-talk, Jarvis Live, " +
-        '"hey Atlas" - is read aloud in Jarvis\'s voice. A typed question is ' +
+    ? "On: a voice answer - the quickbar's push-to-talk, Atlas Live, " +
+        '"hey Atlas" - is read aloud in Atlas\'s voice. A typed question is ' +
         "never read automatically: use the speaker beside an answer, or " +
         '"Read out loud" in its menu. A private answer always stays on screen.'
     : "Off: no voice answer is read aloud automatically. The speaker beside an " +

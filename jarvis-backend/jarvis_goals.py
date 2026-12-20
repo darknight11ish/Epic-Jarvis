@@ -1,5 +1,5 @@
 """jarvis_goals.py - "Goals with one card per step" (the owner's "build it
-now", 2026-09-27, after the Jarvis evaluation; the design is
+now", 2026-09-27, after the Atlas evaluation; the design is
 docs/creativity-2026-09-25/future.md idea 3 and the feasibility audit's I63/
 I64, docs/FEASIBILITY-AUDIT-2026-09-26.md).
 
@@ -7,18 +7,18 @@ NEW MODULE, shipped whole (goals.patch adds the routes).
 
 WHAT IT IS FOR, IN PLAIN WORDS
 The owner says "I want to get the garage insulated before winter." and
-writes (or asks Jarvis, in an ordinary chat message, to suggest) a short
+writes (or asks Atlas, in an ordinary chat message, to suggest) a short
 plan: a handful of named steps, each with a rough date. That draft is
 edited and accepted here. From then on the goal sits on Coming up, and once
-a week Jarvis quietly checks whether the next step is still on track and
+a week Atlas quietly checks whether the next step is still on track and
 says so. Nothing here ever acts. When a step needs real action (search for
-installers, draft an email, add a calendar entry), the owner asks Jarvis
+installers, draft an email, add a calendar entry), the owner asks Atlas
 for that in an ordinary chat message, and THAT tool use goes through the
 exact same per-action approval card any chat turn already goes through -
 this module adds no new way to act, and no new gate logic.
 
 WHY THIS MODULE CALLS NO MODEL ITSELF
-The creativity doc's own framing has Jarvis draft the first plan. This
+The creativity doc's own framing has Atlas draft the first plan. This
 module deliberately does not do that call itself: `jarvis_agent.py`'s own
 `run_local_turn` is the real, tested way this backend talks to a local
 model, and it takes its network calls (`open_stream`/`post`) as callables
@@ -28,7 +28,7 @@ exactly how it builds those calls. Rather than guess at unverified
 internals (the exact mistake CLAUDE.md's "do not claim more than the
 evidence supports" section exists to prevent), the drafting step is left to
 ordinary chat, which already does this safely and is already shipped: the
-owner can simply ask Jarvis to suggest a short plan for a goal, in a normal
+owner can simply ask Atlas to suggest a short plan for a goal, in a normal
 message, and paste the result in when creating the goal here (or type their
 own). What this module owns is the genuinely new part - keeping a goal, its
 plan, and a weekly check-in - not text generation, which chat already does.
@@ -62,7 +62,7 @@ RULES IT TOUCHES
     still needs its own card, as before; the check-in never covered any.
 
 WHAT IS KEPT, AND WHERE
-`goals.db` in the Jarvis settings folder, beside schedule.db and memory.db
+`goals.db` in the Atlas settings folder, beside schedule.db and memory.db
 (JARVIS_GOALS_DB overrides it, for the tests). One row per goal: the
 owner's own words for the goal, its plan (a short JSON list of steps), and
 which state it is in. Never written to a log beyond its id, never put on
@@ -110,7 +110,7 @@ parallel "goals" feature. One goal is one row; its progress is an append-only
 list of lines, each with an optional number and an optional date, and nothing
 in this module ever edits or deletes one of those lines. The only deletion is
 `remove()`, which takes a whole goal and its log together, on the owner's own
-tap - and no agent tool offers it, so talking to Jarvis can never delete what
+tap - and no agent tool offers it, so talking to Atlas can never delete what
 the owner wrote.
 
 The states the reminder area shows are the same `status` this module already
@@ -122,7 +122,7 @@ plan acceptance and no weekly check-in - that is what the reminder area's own
 "Add" does, because a two-tap acceptance step followed by a weekly nudge is
 not what the owner asked for there. The draft/accept path is untouched.
 
-STORAGE. The same `goals.db` in the Jarvis settings folder (`~/.openjarvis`,
+STORAGE. The same `goals.db` in the Atlas settings folder (`~/.openjarvis`,
 beside schedule.db and memory.db) - a second table in the same file, not a
 second file. `JARVIS_GOALS_DB` still overrides it for the tests. Two columns,
 `target` and `notes`, are added to the existing `goals` table by a guarded
@@ -805,7 +805,7 @@ class Goals:
     def remove(self, goal_id: str) -> dict:
         """Take one goal, and its progress log, off this PC. The ONLY delete
         in this module, and deliberately the owner's own tap - no agent tool
-        offers it, so talking to Jarvis cannot throw away what was written."""
+        offers it, so talking to Atlas cannot throw away what was written."""
         with self._lock, self._db() as c:
             row = self._row(c, goal_id)
             if row is None:
@@ -857,7 +857,7 @@ class Goals:
 
     def create(self, text: str, plan=None, *, target="", notes="", start=False) -> dict:
         """A new goal, in the owner's own words, with a plan - either given
-        (the owner's own edit, or something they asked Jarvis to suggest in
+        (the owner's own edit, or something they asked Atlas to suggest in
         an ordinary chat message first and pasted in here) or, if none was
         given yet, a single-step placeholder made of the goal's own words.
         Calls no gate and raises no card: a draft is content, not action,

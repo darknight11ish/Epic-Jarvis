@@ -42,7 +42,7 @@ await check("every tip names a real feature, in plain words, with Atlas not Jarv
     assert.ok(!seen.has(t.id), `duplicate ${t.id}`); seen.add(t.id);
     assert.ok(t.title && t.text && t.try && t.words.length >= 3, `${t.id}: incomplete`);
     assert.ok(t.text.length <= 160 && t.title.length <= 48, `${t.id}: too long`);
-    assert.ok(!/jarvis/i.test(JSON.stringify(t)), `${t.id}: says Jarvis`);
+    assert.ok(!/jarvis/i.test(JSON.stringify(t)), `${t.id}: says Atlas`);
     assert.ok(t.words.every((w) => w === w.toLowerCase() && /^[a-z0-9]+$/.test(w)), `${t.id}: words`);
   }
 });

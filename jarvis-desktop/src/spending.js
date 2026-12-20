@@ -7,7 +7,7 @@
  *
  *  1. THE CHAT TABLE. The chat stream carries `: jarvis-table <32 hex>` right
  *     before the answer's sentence (a `stream: false` body carries a
- *     top-level `jarvis_table`). The Jarvis bar then asks the Rust command
+ *     top-level `jarvis_table`). The Atlas bar then asks the Rust command
  *     `chat_table` for the table and draws it under the sentence.
  *       - Every string is put in with textContent, never as markup: a cell is
  *         a bank file's own text ("=HYPERLINK(...)" stays that text).
@@ -17,7 +17,7 @@
  *         a file, no export, no copy-all button. It is dropped with the
  *         conversation (`clear`) and when the lists are hidden.
  *       - While "Hide memory lists and chat history" is on, or App lock has
- *         locked Jarvis, the words "Spending table hidden" are drawn instead
+ *         locked Atlas, the words "Spending table hidden" are drawn instead
  *         (Rust does not even ask the PC; it answers `{hidden: true}`).
  *       - It is never read aloud (the tool is not on the read-aloud list and
  *         this file has no speech in it).
@@ -32,10 +32,10 @@
 export const WORDS = Object.freeze({
   TITLE: "Spending",
   DETAIL:
-    "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+    "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   PC_ONLY: "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   NEEDS_SETUP_ON_PC:
-    "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+    "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   EMPTY_PROFILES: "No bank layouts saved yet.",
   STARTER_NOTE: "These are starter categories. Change the words to suit the shops you use.",
   HIDDEN_COLUMNS_NOTE: "A column that looks like an account or card number is not shown, and cannot be used.",
@@ -250,7 +250,7 @@ export function buildNote(doc, text, state) {
 }
 
 /**
- * The table under the newest answer in the Jarvis bar.
+ * The table under the newest answer in the Atlas bar.
  *
  *   const view = mountSpendingTable(box, { invoke, announce, onChange, doc });
  *   view.arrived(id)   // the stream announced a table

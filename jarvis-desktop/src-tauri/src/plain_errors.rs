@@ -1,25 +1,25 @@
-//! Plain words when something goes wrong, and "How Jarvis talks" (the
+//! Plain words when something goes wrong, and "How Atlas talks" (the
 //! creativity audit, 2026-09-25: item 5, and the owner's manner decision).
 //!
 //! The words themselves live in ONE list, `tools/gen_plain_error_cases.py`,
 //! written to `tests/fixtures/plain-error-cases.json` (and a byte-identical
 //! copy the phone reads). The page's `src/plain-errors.js` holds all of them;
-//! the Rust side says only the three a request that never reached Jarvis can
+//! the Rust side says only the three a request that never reached Atlas can
 //! end in ([`unreachable_words`]), and tags a failed chat so the page can
 //! pick the words itself ([`chat_failure`]). The tests below fail if a word
 //! here differs from the file.
 //!
-//! Three commands for Settings -> "How Jarvis talks" (backend/manner.patch,
+//! Three commands for Settings -> "How Atlas talks" (backend/manner.patch,
 //! jarvis_manner.py; JARVIS-API.md section 27), settings window only:
 //!
 //! * [`get_manner`] - `GET /api/manner`: "warm" (the default) or "plain",
 //!   with the PC's own words for both, and Humour's own state and words.
 //! * [`set_manner`] - `POST /api/manner {"manner": ...}`: at once, NO
 //!   approval card either way - it changes only how answers are worded,
-//!   never what Jarvis does, asks, remembers or sends. Held on a stale link
+//!   never what Atlas does, asks, remembers or sends. Held on a stale link
 //!   all the same (rule 4: nothing is sent while the link is stale).
 //! * [`set_humor`] - `POST /api/manner {"humor": true|false}` (the owner's
-//!   decision, 2026-09-27): "a switch in 'How Jarvis talks', off to start" -
+//!   decision, 2026-09-27): "a switch in 'How Atlas talks', off to start" -
 //!   the SAME route, so setting one never resets the other. At once, no
 //!   card, held on a stale link like [`set_manner`].
 //!
@@ -54,13 +54,13 @@ use crate::commands::{
 };
 
 /// `jarvis_not_running`: nothing listens at the address (connection refused).
-pub(crate) const NOT_RUNNING_SAYS: &str = "Jarvis isn't running on your PC.";
-pub(crate) const NOT_RUNNING_FIX: &str = "The PC is on, but Jarvis is not started. On the PC, \
-     open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Jarvis \
-     for you\" (it needs \"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in \
+pub(crate) const NOT_RUNNING_SAYS: &str = "Atlas isn't running on your PC.";
+pub(crate) const NOT_RUNNING_FIX: &str = "The PC is on, but Atlas is not started. On the PC, \
+     open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Atlas \
+     for you\" (it needs \"Let Jarvis Desktop start and stop Atlas\" on). Or start it in \
      PowerShell, the way you set it up. Then try again.";
 /// `pc_unreachable`: no answer while CONNECTING. The destination never
-/// answered, so this says nothing about whether Jarvis is running - the PC may
+/// answered, so this says nothing about whether Atlas is running - the PC may
 /// be asleep or off, or Tailscale/Meshnet may be down at one end (the audit
 /// finding of 2026-10-27, row 3). Telling the owner to "press Start" here sent
 /// them to start a service that might be running perfectly.
@@ -69,7 +69,7 @@ pub(crate) const PC_UNREACHABLE_FIX: &str = "It may be asleep or switched off, o
      NordVPN Meshnet may be off at one end. Wake the PC, check the private network on both, \
      then try again.";
 /// `timeout`: connected, then no answer in time.
-pub(crate) const TIMEOUT_SAYS: &str = "Jarvis took too long to answer.";
+pub(crate) const TIMEOUT_SAYS: &str = "Atlas took too long to answer.";
 pub(crate) const TIMEOUT_FIX: &str =
     "Try again in a moment. If it keeps happening, restart Ollama on the PC.";
 /// `connection_dropped`: the request broke on the way.
@@ -106,11 +106,11 @@ pub(crate) fn network_kind(is_connect: bool, is_timeout: bool) -> &'static str {
     }
 }
 
-/// The sentence for a request that never got an answer from Jarvis.
+/// The sentence for a request that never got an answer from Atlas.
 ///
 /// Each kind keeps its OWN words. `refused` and `connect_timeout` are not the
 /// same failure: a refused connection means something answered with a reset
-/// (so nothing listens - Jarvis is not running), while a connect timeout means
+/// (so nothing listens - Atlas is not running), while a connect timeout means
 /// nothing answered at all (the PC, or the private network to it, is the
 /// problem). The page's table (`plain-errors.js`, the contract fixture) has a
 /// separate `pc_unreachable` entry for the second, and this function used to
@@ -157,10 +157,9 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// What a backend without jarvis_manner.py is told. The phone says the same.
 pub(crate) const MANNER_MISSING: &str =
-    "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -200,7 +199,7 @@ pub(crate) fn manner_answer(status: u16, body: &str) -> Result<serde_json::Value
 pub(crate) fn personalities_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
     let whole = manner_answer(status, body)?;
     if whole.get("available").and_then(|v| v.as_bool()) == Some(false) {
-        // "Your PC's Jarvis does not have this setting yet" - no lists to cut.
+        // "Your PC's Atlas does not have this setting yet" - no lists to cut.
         return Ok(whole);
     }
     let kept = |entry: &serde_json::Value, fields: &[&str]| {
@@ -404,7 +403,7 @@ pub(crate) fn manner_body(manner: &str) -> Result<serde_json::Value, String> {
     manner_change_body(Some(manner), None, None, None, None)
 }
 
-/// "How Jarvis talks": `GET /api/manner`.
+/// "How Atlas talks": `GET /api/manner`.
 #[tauri::command]
 pub async fn get_manner(app: AppHandle) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);
@@ -519,7 +518,7 @@ pub async fn hud_personalities(app: AppHandle) -> Result<serde_json::Value, Stri
 /// ONE personality switch from the HUD's Presets menu (2026-10-27):
 /// `POST /api/manner {"personality": <id>}`. At once, NO card - it changes only
 /// how answers are worded (the PC's own `jarvis_manner.py` says so), never what
-/// Jarvis does, asks, remembers or sends. Held on a stale link like every other
+/// Atlas does, asks, remembers or sends. Held on a stale link like every other
 /// write (rule 4).
 ///
 /// ONE field and nothing else: no manner mode, no dial, no custom personality.
@@ -555,7 +554,7 @@ pub async fn hud_switch_personality(
 const THINKING_PATH: &str = "/api/thinking";
 const THINKING_LEVELS: [&str; 4] = ["off", "quick", "deep", "auto"];
 pub(crate) const THINKING_MISSING: &str =
-    "Your PC's Jarvis does not have thinking controls yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have thinking controls yet - run apply-patches.ps1 on the PC.";
 
 /// Per-model thinking levels (Section 5.5): `GET /api/thinking`.
 #[tauri::command]
@@ -622,11 +621,11 @@ pub async fn set_thinking(
 ///
 /// `"personalize-jarvis"` (2026-11-03, Wave B) is the HUD's "Finish now" door:
 /// the HUD holds no token and cannot post, so the one thing it may ask for is
-/// this navigation - Settings, opened at the "Personalize Jarvis" card. It
+/// this navigation - Settings, opened at the "Personalize Atlas" card. It
 /// answers no question and applies nothing; the card's own Apply is still the
 /// only write.
 ///
-/// `"updates"` (Task-50, Wave 12) is the "What's new in Jarvis" pane's "Open
+/// `"updates"` (Task-50, Wave 12) is the "What's new in Atlas" pane's "Open
 /// Settings -> Updates" button: Settings, scrolled to its Updates card. It is
 /// the same place the tray's old "Update available" row opened
 /// (`windows::SETTINGS_PLACES` already held it); this only lets the Brain ask
@@ -641,10 +640,10 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
     match place.as_str() {
         "settings" => crate::windows::show_settings(&app),
         "brain" => crate::windows::show_brain(&app),
-        // "Earlier chats" in the Jarvis bar (the chat audit, 2026-09-28):
+        // "Earlier chats" in the Atlas bar (the chat audit, 2026-09-28):
         // the Brain, on its History tab. Navigation only.
         "history" => crate::windows::show_brain_at(&app, "history"),
-        // The "Set up Jarvis" card's own "Read the FAQ" (2026-10-10): the
+        // The "Set up Atlas" card's own "Read the FAQ" (2026-10-10): the
         // Brain, on "Tutorials and the FAQ" - the one Help place, and the same
         // destination the palette's Help row opens. Navigation only.
         "tutorials" => crate::windows::show_brain_at(&app, "tutorials"),
@@ -655,12 +654,12 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // "Open my projects" said in chat (2026-12-11): the Brain, on its
         // Projects tab. Navigation only.
         "projects" => crate::windows::show_brain_at(&app, "projects"),
-        // "What's new in Jarvis" (Task-50, Wave 12): Settings, at the Updates
+        // "What's new in Atlas" (Task-50, Wave 12): Settings, at the Updates
         // card. The same destination and the same App lock as the tray's own
         // door; nothing is checked, installed or changed by opening it.
         "updates" => crate::windows::show_settings_at(&app, "updates"),
         // The HUD's "Finish now" (2026-11-03): Settings, at the Personalize
-        // Jarvis card. `show_settings_at` still holds the closed place list and
+        // Atlas card. `show_settings_at` still holds the closed place list and
         // the App lock, exactly as for the tray's own row.
         "personalize-jarvis" => crate::windows::show_settings_at(&app, "personalize-jarvis"),
         _ => Err("That is not a place this button opens.".to_string()),
@@ -709,7 +708,7 @@ mod tests {
     }
 
     /// Audit 2026-10-27, row 3: a connect TIMEOUT used to be reported with the
-    /// "Jarvis isn't running" words, and the page holds the honest ones for it
+    /// "Atlas isn't running" words, and the page holds the honest ones for it
     /// (`pc_unreachable`). Every network kind keeps its own kind's words.
     #[test]
     fn every_network_kind_keeps_its_own_words() {
@@ -744,7 +743,7 @@ mod tests {
         // The words that must never be used for a timeout: the PC not running.
         assert!(
             !unreachable_words(true, true).contains(NOT_RUNNING_SAYS),
-            "a connect timeout claims Jarvis is not running - the exact finding"
+            "a connect timeout claims Atlas is not running - the exact finding"
         );
         assert!(
             unreachable_words(true, true).contains("asleep"),
@@ -978,7 +977,7 @@ mod tests {
             "brain",
             "history",
             "tutorials",
-            // Task-50 (Wave 12): "What's new in Jarvis" opens Settings at its
+            // Task-50 (Wave 12): "What's new in Atlas" opens Settings at its
             // Updates card. A navigation only, like the rest.
             "updates",
             "personalize-jarvis",

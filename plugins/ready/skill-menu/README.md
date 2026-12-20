@@ -8,7 +8,7 @@ document's option **B**).
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
-folder (or run `scripts\add-plugin.ps1 -Name skill-menu`) and restart Jarvis.
+folder (or run `scripts\add-plugin.ps1 -Name skill-menu`) and restart Atlas.
 
 - Module the loader calls: `jarvis_skill_menu.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch
@@ -68,10 +68,10 @@ One request raises at most ONE card. Three skills are three cards: there is no
 
 ## What a Hermes skill really gets, said on the card and on the row
 
-Hermes skills and Jarvis skills are the same format (agentskills.io), so a
+Hermes skills and Atlas skills are the same format (agentskills.io), so a
 Hermes folder usually installs as it is. Hermes-only metadata (`platforms`,
 `metadata.hermes.*`, `required_environment_variables`) is kept and does
-nothing here, and **a skill's `scripts/` folder is never run** - Jarvis skills
+nothing here, and **a skill's `scripts/` folder is never run** - Atlas skills
 are instructions, full stop. Every card and every row for a skill that ships
 one says it in the owner's words:
 

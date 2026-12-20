@@ -157,7 +157,7 @@ def _unlabelled_row(rid="u1", expires_in=150):
 def _classified_unwritten_row(rid="w1", expires_in=150):
     """A CLASSIFIED risky row whose action has no written title.
 
-    It is the 2026-10-26 case, unchanged: a prompt built on a name Jarvis has
+    It is the 2026-10-26 case, unchanged: a prompt built on a name Atlas has
     never been told about asks the owner to confirm a blank. The difference from
     `_unlabelled_row` is ONE field - `risk.classified` - and that is the whole of
     Gemini's ruling Q2 (2026-10-30): the refusal survives for a classified
@@ -1928,7 +1928,7 @@ def _money_raise_row(rid="money1"):
     `_tool_enable_row` does) and the card's own words in `detail`."""
     import test_approval_contract as AC
     rev, reach, why = AC._risk_table()[MONEY_RAISE]
-    asked = ("Let Jarvis spend up to $15.00 a month on DeepSeek, instead of "
+    asked = ("Let Atlas spend up to $15.00 a month on DeepSeek, instead of "
              "$5.00?")
     return {"id": rid, "action": MONEY_RAISE, "tier": "ask",
             "created": time.time() - 5, "expires_in": 150,

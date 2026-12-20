@@ -2,7 +2,7 @@
   "name": "jarvis-desktop",
   "private": true,
   "version": "0.2.0",
-  "description": "Jarvis Desktop — native Windows 11 spotlight client for the Jarvis stack (Tauri v2 + WebView2).",
+  "description": "Jarvis Desktop — native Windows 11 spotlight client for the Atlas stack (Tauri v2 + WebView2).",
   "license": "MIT",
   "engines": {
     "node": ">=18"

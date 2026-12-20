@@ -13,7 +13,7 @@
 //! * [`set_prompt_coach`] - `POST /api/prompt/coach/setting {"enabled"}`: the
 //!   switch itself, OFF by default.
 //!
-//! The Jarvis bar (`quickbar-surface`):
+//! The Atlas bar (`quickbar-surface`):
 //!
 //! * [`coach_prompt`] - `POST /api/prompt/coach {"text", "history"}`: criticise
 //!   ONE prompt the owner is about to send - a score out of 10, up to four
@@ -54,7 +54,7 @@ const SETTING_PATH: &str = "/api/prompt/coach/setting";
 /// What a backend without `jarvis_prompt_coach.py` is told. The phone says
 /// the same, and so does this app's own copy of it
 /// (`prompt-coach-settings.js`, `MISSING`), byte for byte.
-pub(crate) const PROMPT_COACH_MISSING: &str = "Your PC's Jarvis cannot show the prompt \
+pub(crate) const PROMPT_COACH_MISSING: &str = "Your PC's Atlas cannot show the prompt \
      coach yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
@@ -317,7 +317,7 @@ mod tests {
         }
         assert_eq!(
             PROMPT_COACH_MISSING,
-            "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
+            "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
         );
     }
 
@@ -344,7 +344,7 @@ mod tests {
             "Only when the prompt is weak"
         );
         assert!(rows[0]["choices"][1]["detail"].as_str().unwrap().len() > 10);
-        // The AIs Jarvis has notes for, so the card can say what it knows
+        // The AIs Atlas has notes for, so the card can say what it knows
         // about - and the number behind "may be out of date".
         assert_eq!(view["targets"][0], "local");
         assert_eq!(view["stale_days"], 180);

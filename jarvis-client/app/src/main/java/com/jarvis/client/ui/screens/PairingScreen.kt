@@ -234,7 +234,7 @@ fun PairingScreen(
         // tour like the desktop's (see ARCHITECTURE.md §8 for why). Only on
         // the genuine first pairing (`onCancel` is null exactly then, never
         // once a desktop is already paired): a re-pair is a returning owner
-        // changing an address, not someone meeting Jarvis for the first time.
+        // changing an address, not someone meeting Atlas for the first time.
         if (onCancel == null) {
             Image(
                 painter = painterResource(R.mipmap.ic_launcher_foreground),

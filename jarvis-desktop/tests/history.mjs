@@ -277,7 +277,7 @@ await check("History's new words are the contract's, word for word", async () =>
   assert.equal(KEEP_SUPPORT_NOTE, w.keep_support_note);
   assert.equal(NO_TITLE, w.no_title);
   assert.equal(SEARCH_LABEL, w.search_label);
-  // The Jarvis bar's words for the chat it is in.
+  // The Atlas bar's words for the chat it is in.
   assert.equal(CH.EARLIER_CHATS, w.earlier_chats);
   assert.equal(CH.EARLIER_CHATS_TITLE, w.earlier_chats_title);
   assert.equal(CH.IDLE_NEW_LINE, w.idle_new);
@@ -314,7 +314,7 @@ await check("History's new words are the contract's, word for word", async () =>
     w.erase_chat_named.replace("{title}", "Dentist").replace("{when}", "Today 14:05"));
   const projects = read("src/projects.js");
   assert.ok(projects.includes(w.project_chats_later), "Projects still promises project chats");
-  assert.ok(!projects.includes("Jarvis reads this in this project's chats"));
+  assert.ok(!projects.includes("Atlas reads this in this project's chats"));
   const html = read("src/index.html");
   assert.match(html, /<kbd>Esc<\/kbd> end chat/, "the bar still says Esc dismisses");
 });
@@ -476,7 +476,7 @@ await check("a game the PC made temporary is said so, and only then", async () =
   assert.equal(temporaryOutcome(true, {}), "unconfirmed");
 });
 
-await check("a deleted chat is handed to the Jarvis bar by id only, once", async () => {
+await check("a deleted chat is handed to the Atlas bar by id only, once", async () => {
   const store = new Map();
   const s = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v),
     removeItem: (k) => store.delete(k) };
@@ -745,7 +745,7 @@ await check("opening one shows it read-only, with where pasted, shared or clipbo
   assert.match(turns[5], /read outside text/);
   assert.match(turns[5], /<b>check the web<\/b>/, "the text was not shown as it was written");
   assert.equal(bold, 0, "a transcript's text became markup");
-  // Read-only: the only control on a message is Copy, on Jarvis's answer
+  // Read-only: the only control on a message is Copy, on Atlas's answer
   // (the chat audit, 2026-09-28); above the words, "Continue this chat" and
   // the find bar's two steps.
   assert.deepEqual(buttons, ["Copy"], "a read-only transcript has controls in it");
@@ -988,7 +988,7 @@ await check("a shorter keep period asks first, in both apps' words; a no sends n
     .map(([f, t]) => keepNeedsConfirm(f, t)), [true, true, true, true, false, false, false, true]);
   assert.equal(keepConfirm(365),
     "Delete every conversation older than 1 year from your PC now, and from then on? This cannot be undone. " +
-    "Facts Jarvis learned stay. Copies in older backups stay until they age out.");
+    "Facts Atlas learned stay. Copies in older backups stay until they age out.");
 });
 
 await check("the 15-second re-read keeps the older pages and the open conversation", async () => {
@@ -1026,7 +1026,7 @@ await check("the 15-second re-read keeps the older pages and the open conversati
 await check("which app, and the tainted line: the words both apps use", async () => {
   assert.deepEqual(["desktop", "hud", "phone", "", "watch"].map((d) => deviceTag(d).tag),
     ["PC", "HUD", "phone", "unknown", "unknown"]);
-  assert.equal(TAINT_TITLE, "In this conversation Jarvis read text that did not come from you - a web page, " +
+  assert.equal(TAINT_TITLE, "In this conversation Atlas read text that did not come from you - a web page, " +
     "a file, an email or another tool's output - from the marked message on.");
 });
 
@@ -1055,7 +1055,7 @@ await check("dates say the weekday; an answer not kept and a delete say so, in t
     " facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.",
     "Your memory lists are hidden, so they are kept. To forget any, show the memory lists first.",
     "Delete the chat and forget ",
-    "Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+    "Facts Atlas learned stay. Copies in older backups stay until they age out.",
     "could not be forgotten - try Forget on ",
   ]) {
     assert.ok(chatFactsIntro(1).includes(w) || chatFactsIntro(2).includes(w)
@@ -1070,7 +1070,7 @@ await check("dates say the weekday; an answer not kept and a delete say so, in t
 
 await check("the words: none ticked, how many, what is forgotten, what happened", async () => {
   assert.match(chatFactsIntro(1), /^Atlas learned 1 fact from this chat\. It is kept unless you tick it/);
-  assert.match(chatFactsIntro(2), /^Jarvis learned 2 facts from this chat\. They are kept unless you tick them/);
+  assert.match(chatFactsIntro(2), /^Atlas learned 2 facts from this chat\. They are kept unless you tick them/);
   assert.equal(deleteChatButton(0), "Delete the chat");
   assert.equal(deleteChatButton(1), "Delete the chat and forget 1 fact");
   assert.equal(deleteChatButton(3), "Delete the chat and forget 3 facts");
@@ -1079,7 +1079,7 @@ await check("the words: none ticked, how many, what is forgotten, what happened"
   assert.match(q, /- Owner likes tea/);
   assert.match(q, /cannot be brought back/);
   assert.match(deleteAndForgetQuestion({ title: "D" }, []),
-    /Facts Jarvis learned stay\. Copies in older backups stay until they age out\./);
+    /Facts Atlas learned stay\. Copies in older backups stay until they age out\./);
   assert.match(q, /Facts you did not tick stay\. Copies in older backups stay until they age out\./);
   assert.equal(deleteDoneWords({}), "Deleted from this PC.");
   assert.equal(deleteDoneWords({ forgot: 2 }), "Deleted from this PC. Forgot 2 facts.");
@@ -1118,7 +1118,7 @@ await check("delete lists the facts the chat taught, NONE ticked, and forgets on
   const gone = await page.locator("#history-delete-facts").count();
   const errors = page.__errors;
   await page.close();
-  assert.match(panel, /Jarvis learned 2 facts from this chat/);
+  assert.match(panel, /Atlas learned 2 facts from this chat/);
   assert.match(panel, /Owner's passport is in the top drawer/);
   assert.equal(boxes, 2);
   assert.equal(ticked, 0, "a fact was ticked before the owner ticked it");
@@ -1152,7 +1152,7 @@ await check("nothing ticked: the chat goes, every fact stays; Cancel keeps both"
   const writes = await page.evaluate(() => window.__memoryWrites.filter((w) => w.cmd === "brain_memory_forget"));
   await page.close();
   assert.deepEqual(afterCancel, [], "Cancel deleted the chat");
-  assert.match(asked, /Facts Jarvis learned stay\. Copies in older backups stay until they age out\./);
+  assert.match(asked, /Facts Atlas learned stay\. Copies in older backups stay until they age out\./);
   assert.deepEqual(deleted, ["conv-0000"]);
   assert.deepEqual(writes, [], "a fact was forgotten with nothing ticked");
 });
@@ -1167,7 +1167,7 @@ await check("hidden memory lists: no fact is shown, and the confirm says they ar
   const writes = await page.evaluate(() => window.__memoryWrites.filter((w) => w.cmd === "brain_memory_forget"));
   await page.close();
   assert.equal(panel, 0);
-  assert.match(asked, /Jarvis learned 2 facts from this chat\. Your memory lists are hidden, so they are kept/);
+  assert.match(asked, /Atlas learned 2 facts from this chat\. Your memory lists are hidden, so they are kept/);
   assert.doesNotMatch(asked, /passport|green tea/);
   assert.deepEqual(writes, []);
 });
@@ -1350,7 +1350,7 @@ await check("an old answer's markdown is drawn, escaped, and Copy copies it priv
   assert.deepEqual(copied, [{ text: conv.turns[1].text }]);
 });
 
-/* ── The Jarvis bar ─────────────────────────────────────────────────────── */
+/* ── The Atlas bar ─────────────────────────────────────────────────────── */
 
 async function bar(extra = {}) {
   const page = await K.open(browser, base, "index.html", { chatReplies: [], ...extra }, { width: 760, height: 900 });

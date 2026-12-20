@@ -729,7 +729,7 @@ def t_refusals_and_precedence():
           code == 409 and "already gone off" in out.get("error", ""), (code, out))
     check("delete still works on a fired job",
           w.s.act(job["id"], "delete")[0] == 200)
-    S.register_kind("fakewait", "fake thing", "Jarvis: fake thing.",
+    S.register_kind("fakewait", "fake thing", "Atlas: fake thing.",
                     repeatable=True)
     try:
         waiting_id = w.s._insert(
@@ -741,7 +741,7 @@ def t_refusals_and_precedence():
               code == 409, (code, out))
     finally:
         S.KINDS.pop("fakewait", None)
-    S.register_kind("fakemod", "fake module job", "Jarvis: fake.",
+    S.register_kind("fakemod", "fake module job", "Atlas: fake.",
                     has_text=True, add=lambda body: (200, {"ok": True}))
     try:
         managed = w.s.add_at("fakemod", local(2026, 9, 26, 7, 0), "owned words")

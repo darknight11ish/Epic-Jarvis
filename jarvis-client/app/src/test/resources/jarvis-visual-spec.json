@@ -1007,7 +1007,7 @@
      "gain": 1.4
     }
    },
-   "default_note": "Brightens with Jarvis's own voice through the speech envelope (see `speech`). Was gradient azure-4 to magenta-4, whose pattern colours beat the bound ice-5, so speaking rendered pink on nineteen of twenty faces."
+   "default_note": "Brightens with Atlas's own voice through the speech envelope (see `speech`). Was gradient azure-4 to magenta-4, whose pattern colours beat the bound ice-5, so speaking rendered pink on nineteen of twenty faces."
   },
   {
    "id": "approval",
@@ -1053,7 +1053,7 @@
    },
    "motion": "idle",
    "motion_note": "Faces implement four motion tables, not seven. This state borrows the named movement and keeps its own bound colour and pattern.",
-   "note": "Things are waiting and Jarvis is not going to say them out loud - the interruption budget for today is spent, or you muted it. Dimmed, still, silent until tapped. The rim ring is drawn at full and carries one notch per waiting item. A job finishing while banked adds a notch and makes no sound; it must never move the face to speaking.",
+   "note": "Things are waiting and Atlas is not going to say them out loud - the interruption budget for today is spent, or you muted it. Dimmed, still, silent until tapped. The rim ring is drawn at full and carries one notch per waiting item. A job finishing while banked adds a notch and makes no sound; it must never move the face to speaking.",
    "still": true,
    "dim": 0.45,
    "rim_ring": true
@@ -1562,7 +1562,7 @@
    },
    "archived": false,
    "character": {
-    "note": "The second animal. Perches on a branch; its orb floats beside it (owls have no hands). All eight states: turns its head to follow the room, tilts it to listen, tips it right over while the orb circles to think, moves its beak with Jarvis's voice, waves a wing for approval, fluffs up with its eyes shut for standby, squints with a tilted head at an error, dozes when banked.",
+    "note": "The second animal. Perches on a branch; its orb floats beside it (owls have no hands). All eight states: turns its head to follow the room, tilts it to listen, tips it right over while the orb circles to think, moves its beak with Atlas's voice, waves a wing for approval, fluffs up with its eyes shut for standby, squints with a tilted head at an error, dozes when banked.",
     "shader": "jarvis-desktop/critters/common_head.sksl + pygmyowl.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py",
     "pose": "see the red panda's entry: the same scheme, in critter-owl.js and OwlPose.kt"
    }
@@ -1589,7 +1589,7 @@
    },
    "archived": false,
    "character": {
-    "note": "The third animal. Floats on its back in a small round pool, looked down on, holding a glowing pebble (the orb) on its chest. All eight states: bobs and looks about when idle, paws to its cheeks to listen, taps the pebble to think, talks with Jarvis's voice, waves a paw for approval, covers its eyes with its paws for standby, drops the pebble and scratches its head at an error, dozes when banked.",
+    "note": "The third animal. Floats on its back in a small round pool, looked down on, holding a glowing pebble (the orb) on its chest. All eight states: bobs and looks about when idle, paws to its cheeks to listen, taps the pebble to think, talks with Atlas's voice, waves a paw for approval, covers its eyes with its paws for standby, drops the pebble and scratches its head at an error, dozes when banked.",
     "shader": "jarvis-desktop/critters/common_head.sksl + seaotter.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py",
     "pose": "see the red panda's entry: the same scheme, in critter-otter.js and OtterPose.kt"
    }
@@ -1616,7 +1616,7 @@
    },
    "archived": false,
    "character": {
-    "note": "The fourth animal (2026-09-28), from the owner's picture of a cartoon monkey. Hangs by one arm from a vine across the top of the picture and swings gently round its hand, holding a banana that is its orb - it glows in the state colour and lights the monkey like the others' orbs. A little livelier than the other three, still smooth. All eight states: swings, looks about and does small things when idle, leans in with its ears turned to listen, holds its banana up and looks into it to think, talks with Jarvis's voice, hangs still and looks at you holding its banana out a little for approval (no wave), climbs up and sits on the vine asleep with its tail curled round it for standby, a still, concerned look at an error, dozes where it hangs when banked.",
+    "note": "The fourth animal (2026-09-28), from the owner's picture of a cartoon monkey. Hangs by one arm from a vine across the top of the picture and swings gently round its hand, holding a banana that is its orb - it glows in the state colour and lights the monkey like the others' orbs. A little livelier than the other three, still smooth. All eight states: swings, looks about and does small things when idle, leans in with its ears turned to listen, holds its banana up and looks into it to think, talks with Atlas's voice, hangs still and looks at you holding its banana out a little for approval (no wave), climbs up and sits on the vine asleep with its tail curled round it for standby, a still, concerned look at an error, dozes where it hangs when banked.",
     "shader": "jarvis-desktop/critters/common_head.sksl + monkey.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py",
     "pose": "see the red panda's entry: the same scheme, in critter-monkey.js and MonkeyPose.kt"
    }
@@ -1643,7 +1643,7 @@
    },
    "archived": false,
    "character": {
-    "note": "The fifth face (2026-09-28), from the owner's picture of a cute robot, in the animals' soft 3D style and counted as one of them for every option: a big rounded white helmet of a head with a ridge on top, a glossy dark-blue visor with a glowing rim, round ear pods with teal fins, an egg of a body with a teal shield on its chest, two mitten arms and no legs - it floats, with a soft shadow on the ground. No mouth and no orb: its glowing eyes carry the state colour and the expression, and pulse with Jarvis's real voice. All eight states: hovers with happy eyes and does small things when idle (now and then a zip round its own space, a wave or a polish of its visor), wide eyes and mittens up to listen, narrowed eyes looking up with a mitten to its chin to think, bright eyes pulsing with the voice as it talks, steady eyes and mittens a little forward for approval (no wave), powered down with its eyes a dim line for standby, a still, concerned look at an error, dozes where it floats when banked.",
+    "note": "The fifth face (2026-09-28), from the owner's picture of a cute robot, in the animals' soft 3D style and counted as one of them for every option: a big rounded white helmet of a head with a ridge on top, a glossy dark-blue visor with a glowing rim, round ear pods with teal fins, an egg of a body with a teal shield on its chest, two mitten arms and no legs - it floats, with a soft shadow on the ground. No mouth and no orb: its glowing eyes carry the state colour and the expression, and pulse with Atlas's real voice. All eight states: hovers with happy eyes and does small things when idle (now and then a zip round its own space, a wave or a polish of its visor), wide eyes and mittens up to listen, narrowed eyes looking up with a mitten to its chin to think, bright eyes pulsing with the voice as it talks, steady eyes and mittens a little forward for approval (no wave), powered down with its eyes a dim line for standby, a still, concerned look at an error, dozes where it floats when banked.",
     "shader": "jarvis-desktop/critters/common_head.sksl + robot.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py",
     "pose": "see the red panda's entry: the same scheme, in critter-robot.js and RobotPose.kt"
    }
@@ -2300,7 +2300,7 @@
   "other": "anything else (e.g. `neg`, a second contrasting hue) takes the midpoint"
  },
  "speech": {
-  "note": "Jarvis's own voice, as distinct from the owner's microphone. The audit's largest finding: nothing talked - the speaking gallery was the idle gallery tinted. The client feeds the 0..1 level of the audio it is playing through setSpeechLevel(); the shell smooths it with a speech-shaped envelope and applies it to EVERY face as a scale push and a brightness lift, so all twenty talk without any face knowing how.",
+  "note": "Atlas's own voice, as distinct from the owner's microphone. The audit's largest finding: nothing talked - the speaking gallery was the idle gallery tinted. The client feeds the 0..1 level of the audio it is playing through setSpeechLevel(); the shell smooths it with a speech-shaped envelope and applies it to EVERY face as a scale push and a brightness lift, so all twenty talk without any face knowing how.",
   "api": "setSpeechLevel(level_0_to_1) - call per audio frame while TTS plays. On Android, feed it from the AudioTrack/Visualizer RMS; on the desktop from the Web Audio AnalyserNode of the playback element.",
   "envelope": {
    "attack_s": 0.04,

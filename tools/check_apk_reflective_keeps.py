@@ -22,7 +22,7 @@ shrunk, was perfect. On the phone the only sign was a log line -
 
 - and every job WorkManager ran failed. A Glance home-screen widget draws its
 whole composition inside one of those jobs (`androidx.glance.session.
-SessionWorker`), so all five Jarvis widgets sat on the launcher's spinner for
+SessionWorker`), so all five Atlas widgets sat on the launcher's spinner for
 ever while the app itself worked. PR #908 kept those constructors.
 
 THE SAME CLASS OF BUG, EARLIER. `androidx.room.RoomDatabase` has the identical

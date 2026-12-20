@@ -4,7 +4,7 @@
 //!
 //! WHY THIS COMMAND EXISTS. The owner's requirement of 2026-10-22: every
 //! feature must be findable and adjustable in Settings, not only by typing at
-//! Jarvis. `big_coder` was a real spoken setting (a BoolSetting with a state
+//! Atlas. `big_coder` was a real spoken setting (a BoolSetting with a state
 //! reader) and a real PC route, but the desktop had no control for it at all.
 //! This is that control's only path, and it is the SAME path the typed sentence
 //! takes: one boolean over the existing route, which raises the EXISTING
@@ -12,7 +12,7 @@
 //!
 //! THE SWITCH ONLY - `read` / `on` / `off`. The route can also start and stop
 //! the model, and this command deliberately cannot: starting the 30B coder
-//! pauses Jarvis's other models, which is the model's own separate decision.
+//! pauses Atlas's other models, which is the model's own separate decision.
 //! The body sent is ONE boolean and nothing else; an unknown verb is refused
 //! before a request is made.
 //!
@@ -23,7 +23,7 @@
 //! immediate and never held.
 //!
 //! NOTHING HERE APPROVES ANYTHING. It has no decision route and no way to
-//! answer a card; the card is decided in the Jarvis bar / HUD / phone queue,
+//! answer a card; the card is decided in the Atlas bar / HUD / phone queue,
 //! like every other card.
 
 use std::time::Duration;
@@ -40,11 +40,11 @@ pub(crate) const PATH: &str = "/api/big-coder";
 
 /// A PC whose backend predates the big coding model's route (the same sentence
 /// shape the settings page uses for other missing modules).
-pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the big coding model yet. \
-     On the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1. Then restart Jarvis.";
+pub(crate) const MISSING: &str = "Your PC's Atlas does not have the big coding model yet. \
+     On the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1. Then restart Atlas.";
 
 /// Turning it ON raises a card, so it waits for a live link (rule 4).
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so turning the big coding \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so turning the big coding \
      model on is held until it does - try again in a moment.";
 
 /// OFF is one write with no card; ten seconds is plenty.
@@ -110,7 +110,7 @@ mod tests {
     #[test]
     fn starting_and_stopping_the_model_are_not_settings_verbs() {
         // The route can start/stop the 30B coder; this Settings control must
-        // not, because starting pauses Jarvis's own models. A start request
+        // not, because starting pauses Atlas's own models. A start request
         // through this command is a bug, so it is refused before any send.
         for verb in ["start", "stop", "run", "", "ON"] {
             let err = body(verb).expect_err(verb);

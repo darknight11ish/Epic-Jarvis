@@ -5,7 +5,7 @@
 WHAT THIS SUITE IS FOR
 
 `backend/jarvis_review.py` answers the owner's ask for the DeepSeek-style review
-gate inside Jarvis: "review my branch" or a PR or the local change set, and get
+gate inside Atlas: "review my branch" or a PR or the local change set, and get
 back the base and head commits, the line counts, every changed file grouped by
 area, and a short list of risk flags with the concrete evidence - before the
 push, instead of after a red CI run.
@@ -24,7 +24,7 @@ The product promise is narrow and this suite is the proof of it:
      the change.
   3. A branch is reviewed against its COMMON ANCESTOR, so a review of another
      branch cannot pick up this checkout's uncommitted files; a pull request is
-     found among the LOCAL branches (Jarvis never fetches) or the answer says
+     found among the LOCAL branches (Atlas never fetches) or the answer says
      how to check it out.
   4. The answer is bounded, says which folder and head it measured, and ends
      with the owner's three-part audit checklist and the review rules.

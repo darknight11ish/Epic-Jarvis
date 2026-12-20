@@ -40,7 +40,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Today, at a glance: the date, then today's next three events, on the home
  * screen (the owner's ask of 2026-10-29; design brief Part 5.7; API section
- * 163). The sixth Jarvis widget and the only one that shows the plan for the
+ * 163). The sixth Atlas widget and the only one that shows the plan for the
  * day.
  *
  * IT ALWAYS SAYS SOMETHING. Every draw ends in one of [WidgetStates.Cal]'s
@@ -52,7 +52,7 @@ import kotlinx.serialization.json.JsonObject
  * true sentence and not an error.
  *
  * **THE HOME SCREEN IS PUBLIC.** Anyone holding the phone sees it without
- * unlocking Jarvis, so:
+ * unlocking Atlas, so:
  *  - under App lock or "Hide memory lists and chat history" it draws ONE
  *    sentence, [Calendar.HIDDEN], and no title at all - not even a count of the
  *    day's events, because "3 events" plus a locked phone still says the owner
@@ -70,7 +70,7 @@ import kotlinx.serialization.json.JsonObject
  * has no link, so it says "Not up to date" and opens the app instead of
  * guessing.
  *
- * WHEN IT REDRAWS, SAID HONESTLY. While Jarvis runs, [JarvisRuntime] redraws it
+ * WHEN IT REDRAWS, SAID HONESTLY. While Atlas runs, [JarvisRuntime] redraws it
  * whenever the link, the calendar or the two privacy switches change.
  * `updatePeriodMillis` (30 minutes) is the launcher's floor and the only thing
  * that redraws it with the app closed - so **just after midnight it can still
@@ -118,7 +118,7 @@ class CalendarWidget : GlanceAppWidget() {
                 is ApiResult.Failed -> read = if (Calendar.missing(answer.error)) {
                     // A PC without the calendar at all: the feature is not
                     // there, which for the widget reads the same as off - tap
-                    // to open Jarvis and see why.
+                    // to open Atlas and see why.
                     off = true
                     WidgetStates.Read.CONTENT
                 } else {

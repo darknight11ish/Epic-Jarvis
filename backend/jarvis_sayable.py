@@ -1,6 +1,6 @@
 """jarvis_sayable.py - "Things you can say": a short, fixed list of real
-sentences Jarvis already answers WITHOUT the AI model, served from one place
-so the empty Jarvis bar / Home screen, the walkthrough, Help, and the "what
+sentences Atlas already answers WITHOUT the AI model, served from one place
+so the empty Atlas bar / Home screen, the walkthrough, Help, and the "what
 can you do?" command in both apps show exactly the same words - the same
 "one source, both apps read it" pattern jarvis_manner.view() and
 jarvis_wellbeing.view() use.
@@ -14,9 +14,9 @@ backend/README.md "Things you can say".
 THE OWNER'S DECISION: already approved as feasibility idea I116, "Now"
 (docs/FEASIBILITY-AUDIT-2026-09-26.md:268: "Served by the PC; fills the box,
 never sends"). Picked up by the ease-of-use audit's own "do first" table, row
-4 (docs/EASE-OF-USE-AUDIT-2026-09-27.md): "about 5-8 real sentences Jarvis
+4 (docs/EASE-OF-USE-AUDIT-2026-09-27.md): "about 5-8 real sentences Atlas
 already understands without the AI model ... They replace the 10 shortcut
-rows in the empty Jarvis bar, with one line 'More: right-click the Jarvis
+rows in the empty Atlas bar, with one line 'More: right-click the Atlas
 icon by the clock.' (that one line now ends "on the PC" - see FOOTER below,
 and the 2026-10-29 phone field test's B4). Also one 'what can you do?'
 command answered from the same list, 3 examples on walkthrough screen 2, and
@@ -64,7 +64,7 @@ from __future__ import annotations
 
 #: The words both apps show above the list.
 TITLE = "Things you can say"
-DETAIL = ("Real sentences Jarvis already answers without the AI model. Tap one to put it in "
+DETAIL = ("Real sentences Atlas already answers without the AI model. Tap one to put it in "
           "the box - it does not send.")
 
 #: The line closing the list (the ease-of-use audit's do-first table row 4
@@ -77,7 +77,7 @@ DETAIL = ("Real sentences Jarvis already answers without the AI model. Tap one t
 #: has no tray icon to right-click - so the line names where the action lives
 #: instead of offering an impossible one. The desktop reading is still true:
 #: it IS the PC, and both apps carry these words as a contract constant.
-FOOTER = "More: right-click the Jarvis icon by the clock on the PC."
+FOOTER = "More: right-click the Atlas icon by the clock on the PC."
 
 #: The list itself - see the module docstring for what each one does and how
 #: it was checked. Order matters: it is the order both apps show, and the
@@ -109,7 +109,7 @@ assert len(WALKTHROUGH_EXAMPLES) == 3
 
 #: The Help/FAQ answer (both apps show this same paragraph).
 HELP_TITLE = "What can I say?"
-HELP_BODY = ("Jarvis answers some sentences straight away, without the AI model - so they work "
+HELP_BODY = ("Atlas answers some sentences straight away, without the AI model - so they work "
              "even when the model is slow, unloaded or asleep. A few real ones: "
              + " ".join(SENTENCES) + " Type \"what can you do?\" any time to see this list again. "
              "Anything else goes to the AI model as before.")

@@ -7,18 +7,18 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The words on an approval card, and what Jarvis says aloud about a card -
- * the same on this phone as in the desktop's Jarvis bar, widget and HUD.
+ * The words on an approval card, and what Atlas says aloud about a card -
+ * the same on this phone as in the desktop's Atlas bar, widget and HUD.
  *
  * The creativity audit (2026-09-25, docs/creativity-2026-09-25/experience.md
  * finding 1) found the card speaking three dialects - this phone said
- * "Jarvis wants to learning enable", the desktop showed `switch_model`, and
+ * "Atlas wants to learning enable", the desktop showed `switch_model`, and
  * Approve and Deny swapped places between screens. Now the PC writes every
  * title (backend/jarvis_card_words.py, served as each row's `notice.title`)
  * and every screen shows the same layout:
  *
  *     Needs your OK                     <- [KICKER]
- *     Jarvis wants to search the web    <- the title
+ *     Atlas wants to search the web    <- the title
  *     ...the rest of the card...
  *     [Deny]  [Approve]                 <- Deny left, Approve right ([BUTTONS])
  *
@@ -38,7 +38,7 @@ object CardWords {
     val BUTTONS = listOf("Deny", "Approve")
 
     /** The title of a row that names no action at all. */
-    const val NO_ACTION = "Jarvis is asking for your approval"
+    const val NO_ACTION = "Atlas is asking for your approval"
 
     /**
      * What an EXPIRED card says - the FACT, and the one sentence both apps
@@ -46,7 +46,7 @@ object CardWords {
      * renders from `card-words.js`'s `CARD_TIMED_OUT`. The owner's ruling of
      * 2026-10-28, that "the cards on android should match the cards on
      * desktop", is what put this in one place: the phone said "Timed out — ask
-     * the desktop to raise this again." and the PC said "Timed out: Jarvis
+     * the desktop to raise this again." and the PC said "Timed out: Atlas
      * stopped waiting and refused it by itself." for the same event.
      *
      * An expired card is not decidable on either screen: the gate refuses it by
@@ -86,7 +86,7 @@ object CardWords {
     const val OPEN_CARD = "Open the card"
 
     /**
-     * What Jarvis says during a SPOKEN question that waits on a card, and
+     * What Atlas says during a SPOKEN question that waits on a card, and
      * afterwards - keyed by the chat stream's `: jarvis-status` word
      * (backend/jarvis_agent.py: "approval", then the gate's outcome). Fixed
      * sentences: nothing from the card. There is no approving by voice: the
@@ -132,7 +132,7 @@ object CardWords {
             .joinToString(" ")
             .take(60)
             .trim()
-        return if (words.isEmpty()) NO_ACTION else "Jarvis wants your OK for \"$words\""
+        return if (words.isEmpty()) NO_ACTION else "Atlas wants your OK for \"$words\""
     }
 
     /**

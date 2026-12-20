@@ -7,7 +7,7 @@ measured on this PC on 2026-10-20 (the deploy-tooling area of the audit) and on
 
 None of the three is part of the backend the PC runs; they live in this
 repository's `tools/` folder and are run from a checkout. None of them installs
-an app, edits a patch, or restarts Jarvis.
+an app, edits a patch, or restarts Atlas.
 
 ## 1. `tools/check_field_test_binaries.py` - Step 0 of every field test
 
@@ -151,7 +151,7 @@ produced: the repository said the everyday lane ran across all three cards, CI
 was green, and the machine's logon task passes **one** `-GpuUuid`, so loading on
 11436 grew the RTX 2060 and the other two cards by nothing. Step 1 is the
 backend deploy; step 2 is updating that task in Task Scheduler and restarting
-Jarvis - the preflight never changes the task itself. An absent live launcher (a
+Atlas - the preflight never changes the task itself. An absent live launcher (a
 fresh machine, a CI runner) is reported as **"not checked: no live launcher on
 this machine"**, which is neither a pass nor a failure;
 `--allow-lane-launcher-mismatch` is the explicit override that deploys the
@@ -276,7 +276,7 @@ a second check that is not "current" restores the backup and refuses. Exit
 codes: 0 every examined file is already the current base, 1 a refresh is
 available and nothing was written, 2 REFUSED (nothing was left half-written).
 
-**After a refresh**, restart Jarvis and run the deploy again: the cross-file
+**After a refresh**, restart Atlas and run the deploy again: the cross-file
 guard must pass, and the deploy is still what proves the whole folder fits
 together. `backend/test_patched_base_refresh.py` proves all of the above on
 temporary fixtures (including a real temporary git repository) and, when the
@@ -367,7 +367,7 @@ the one thing left that says whether the patcher still has work to do.
 ## 3b. `tools/field_battery.py` - the proof that the deployed build works
 
 Merged code is not a working feature: only a run against the build that is
-actually on the PC proves it. After the backend is reconciled, Jarvis is
+actually on the PC proves it. After the backend is reconciled, Atlas is
 restarted and the install is resealed, run:
 
 ```powershell
@@ -474,7 +474,7 @@ py -3 tools\reconcile_live_backend.py --backend-path "<live backend>"
 #    stack AND the beside-files (it backs up first, and appends only missing TOML keys).
 powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "<live backend>"
 
-# 3. RESTART Jarvis yourself (neither tool restarts it) and read the start-up banner.
+# 3. RESTART Atlas yourself (neither tool restarts it) and read the start-up banner.
 
 # 4. DRY RUN AGAIN. It must say to add 0 / to update 0 and 0 refusals. Only then is
 #    --apply a no-op safety pass rather than a change.
@@ -513,7 +513,7 @@ longer claim a reconcile over a patch whose hunks are absent.
   (the patch changed, so its old version must be recorded), and commit both.
   `gen_picture_card_patch.py --check` tolerates a line-number shift when the
   context still matches; the tasks generator does not.
-- It never restarts Jarvis. After `--apply`, restart and read the start-up
+- It never restarts Atlas. After `--apply`, restart and read the start-up
   banner; the probes only prove the routes answer while the new code is running.
 - **The in-app backend half now carries three things this page's deploy also
   writes, and they are not a second deploy** (2026-11-21): after the patcher

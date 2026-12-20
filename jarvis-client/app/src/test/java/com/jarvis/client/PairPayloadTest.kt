@@ -44,7 +44,7 @@ class PairPayloadTest {
     }
 
     @Test
-    fun `anything off the strict shape is not a Jarvis code`() {
+    fun `anything off the strict shape is not an Atlas code`() {
         val cases = listOf(
             "",
             "hello",
@@ -54,7 +54,7 @@ class PairPayloadTest {
             good.replace("jarvis-pair:", "JARVIS-PAIR:"),
             good.replace("jarvis-pair:1/", "jarvis-pair:x/"),
             // Host: upper case, a number, a home name, the open internet, a public tunnel.
-            good.replace("jarvis-pc.tail1234.ts.net", "Jarvis-PC.tail1234.ts.net"),
+            good.replace("jarvis-pc.tail1234.ts.net", "Atlas-PC.tail1234.ts.net"),
             good.replace("jarvis-pc.tail1234.ts.net", "100.101.2.3"),
             good.replace("jarvis-pc.tail1234.ts.net", "jarvis-pc.local"),
             good.replace("jarvis-pc.tail1234.ts.net", "example.com"),
@@ -93,8 +93,8 @@ class PairPayloadTest {
 
     @Test
     fun `a typed code takes the PC's name, with or without a port`() {
-        val a = (Pairing.typedTarget("Jarvis-PC.tail1234.ts.net", "k7qm-4txd", 4719) as Pairing.Parsed.Ok).target
-        assertEquals("jarvis-pc.tail1234.ts.net", a.host)
+        val a = (Pairing.typedTarget("Atlas-PC.tail1234.ts.net", "k7qm-4txd", 4719) as Pairing.Parsed.Ok).target
+        assertEquals("atlas-pc.tail1234.ts.net", a.host)
         assertEquals(4719, a.port)
         assertEquals("code", a.method)
         assertNull(a.pairId)

@@ -89,7 +89,7 @@ class QuickTilesTest {
             // Settings that cannot be read count as locked.
             assertTrue(a.wire, QuickTiles.widgetOpensApp(a, appLock = null))
         }
-        // Stop everything only makes Jarvis do less: never behind an unlock.
+        // Stop everything only makes Atlas do less: never behind an unlock.
         assertFalse(QuickTiles.widgetOpensApp(TileAction.STOP_EVERYTHING, appLock = true))
         assertFalse(QuickTiles.widgetOpensApp(TileAction.STOP_EVERYTHING, appLock = null))
         // App lock off: the buttons act as before ("Brief me" still only opens the app).
@@ -203,7 +203,7 @@ class QuickTilesTest {
         assertEquals("Play/pause PC", QuickTiles.tileLabel(TileAction.PC_PLAY_PAUSE, 2))
         // An empty slot's own words are checked by
         // aSlotLabelSaysWhatEachTileDoesAndNeverAPlaceholder, added 2026-10-11
-        // when "Jarvis tile 3" turned out to be the label the owner saw.
+        // when "Atlas tile 3" turned out to be the label the owner saw.
         // ...and the words the owner reads elsewhere were corrected with it.
         assertFalse("the lock note still promises a briefing",
             QuickTiles.LOCK_NOTE.contains("\"Brief me\""))
@@ -211,12 +211,12 @@ class QuickTilesTest {
 
         // 2. The link tile is a MUTE SWITCH ([QuickTiles.muteCommand],
         // LinkTileService). It used to draw "Jarvis" - the app's own name - so
-        // tapping the tile with Jarvis's name on it silently muted Jarvis.
+        // tapping the tile with Atlas's name on it silently muted Atlas.
         assertEquals("Mute Atlas", QuickTiles.LINK_TILE_LABEL)
         val link = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/service/LinkTileService.kt")
             .readText()
         assertTrue("the tile draws that label", link.contains("tile.label = QuickTiles.LINK_TILE_LABEL"))
-        assertFalse("never the app's own name again", link.contains("tile.label = \"Jarvis\""))
+        assertFalse("never the app's own name again", link.contains("tile.label = \"Atlas\""))
 
         // Android's own tile editor reads the MANIFEST, not the runtime label,
         // so the service must be declared with the same words - and the string
@@ -235,13 +235,13 @@ class QuickTilesTest {
     /**
      * The owner's own test of 2026-10-11, on his phone: the Quick Settings
      * panel offered "Atlas Live" beside three tiles literally named "Jarvis
-     * tile 1", "Jarvis tile 2" and "Jarvis tile 3". He could not tell what any
+     * tile 1", "Atlas tile 2" and "Atlas tile 3". He could not tell what any
      * of them did before adding one, and no test in the repository could fail
-     * on it, because "Jarvis tile 1" - a shape and a number - says nothing to
+     * on it, because "Atlas tile 1" - a shape and a number - says nothing to
      * test. It was the one phone label that could never be tested.
      *
      * This test is that test. It fails if a slot-named label comes back (any
-     * `tile \d+` or `Jarvis tile N`), and it holds every one of the five
+     * `tile \d+` or `Atlas tile N`), and it holds every one of the five
      * actions to the action it is really for.
      *
      * WHICH LABELS THE OWNER ACTUALLY SEES, and why there are two of them:

@@ -1,8 +1,8 @@
 /**
- * "How Jarvis talks": warm and brief (the default), or plain (the owner's
+ * "How Atlas talks": warm and brief (the default), or plain (the owner's
  * decision of 2026-09-25; JARVIS-API.md section 27; backend jarvis_manner.py).
  *
- * Manner changes only how Jarvis words its answers - never what it does,
+ * Manner changes only how Atlas words its answers - never what it does,
  * asks or remembers - so neither choice raises an approval card. The PC
  * sends its own words with every GET /api/manner and Settings shows those;
  * the copies below are the same words (tests/manner.mjs checks them against
@@ -16,9 +16,9 @@
 
 export const MANNERS = Object.freeze(["warm", "plain"]);
 export const DEFAULT = "warm";
-export const TITLE = "How Jarvis talks";
+export const TITLE = "How Atlas talks";
 export const DETAIL =
-  "Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.";
+  "Changes only how Atlas words its answers. It never changes what Atlas does, what it asks you, or what it remembers.";
 export const SPOKEN = "Spoken answers stay short and easy to listen to either way.";
 export const LABEL = Object.freeze({
   warm: "Warm and brief (default)",
@@ -29,13 +29,13 @@ export const WHY = Object.freeze({
   plain: "Neutral and businesslike: just the answer, with no small talk.",
 });
 export const SAID = Object.freeze({
-  warm: "Jarvis will now answer warmly and briefly.",
-  plain: "Jarvis will now answer plainly.",
+  warm: "Atlas will now answer warmly and briefly.",
+  plain: "Atlas will now answer plainly.",
 });
 export const MISSING =
-  "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
-// Humour (the owner's decision, 2026-09-27): "a switch in 'How Jarvis talks',
+// Humour (the owner's decision, 2026-09-27): "a switch in 'How Atlas talks',
 // off to start; never on cards, errors or serious topics." A second,
 // independent switch beside manner, on the same GET/POST /api/manner route
 // (set_humor.rs), so it never resets the manner choice, and vice versa.
@@ -43,8 +43,8 @@ export const HUMOR_TITLE = "Humour";
 export const HUMOR_DETAIL =
   "Off by default. Never as part of an approval, an error message, or a serious or sensitive topic.";
 export const HUMOR_SAID = Object.freeze({
-  true: "Jarvis may now use a little humour, when it fits.",
-  false: "Jarvis will not use humour.",
+  true: "Atlas may now use a little humour, when it fits.",
+  false: "Atlas will not use humour.",
 });
 
 /**

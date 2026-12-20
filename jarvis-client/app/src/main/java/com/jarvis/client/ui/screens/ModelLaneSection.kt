@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * the top of Home on 2026-10-31.
  *
  * WHY IT MOVED. The owner sent a screenshot of Home carrying, permanently, the
- * PC's own paragraph "Jarvis is not starting the local model by itself:
+ * PC's own paragraph "Atlas is not starting the local model by itself:
  * automatic restarting is off." and its "Restart it automatically again"
  * button, under the connection dot - and said the wording at the top of the
  * screen was unnecessary and should be in settings. Home now keeps only its

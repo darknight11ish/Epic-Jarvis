@@ -77,7 +77,7 @@
  * words on the card and the words typed. `cardRank` and `compareMatches` are
  * the pure half, so they can be tested in plain node.
  *
- * While a search is on, the one remaining page heading ("What Jarvis does") is
+ * While a search is on, the one remaining page heading ("What Atlas does") is
  * put away with the jump list: a ranked list with a category heading partway
  * down it is two orders at once. Everything comes back, in its original order,
  * when the box is cleared.
@@ -131,7 +131,7 @@ export const UPDATE_CARD_ID = "updates";
 
 /**
  * The words that ask for the Updates card, and nothing else - each one is a word
- * a person types when they mean "how do I update Jarvis": the noun, the plural,
+ * a person types when they mean "how do I update Atlas": the noun, the plural,
  * both spellings of the action and its -ing/-ed forms, the doer, and the word
  * printed all over the rest of the page ("version", which is why About used to
  * outrank it). A query made only of these words is update-intent; ANY other word
@@ -205,7 +205,7 @@ const UNSEARCHABLE = "input, textarea, select, option, script, style, title";
  *
  * `NFD` splits "é" into "e" + a combining accent, and the `\p{M}` pass drops
  * the accent, so "cafe" finds "café" - which matters here because the page
- * says "Jarvis's" and "naïve" in its own words.
+ * says "Atlas's" and "naïve" in its own words.
  */
 export function normalise(text) {
   return String(text == null ? "" : text)
@@ -660,7 +660,7 @@ export function mountSettingsSearch(doc = document) {
       restoreOrder();
     }
 
-    // One heading is left ("What Jarvis does"). A ranked list with a category
+    // One heading is left ("What Atlas does"). A ranked list with a category
     // heading partway down it is two orders at once, so it is put away while
     // searching and comes back with the rest of the page.
     for (const heading of doc.querySelectorAll(`main ${BAND}`)) {

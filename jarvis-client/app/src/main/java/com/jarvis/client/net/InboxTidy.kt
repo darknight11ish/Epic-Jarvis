@@ -12,7 +12,7 @@ import kotlinx.serialization.json.intOrNull
  * docs/JARVIS-API.md section 95 (`/api/email/tidy`).
  *
  * The owner says "archive the newsletters from last week" (or "mark all from
- * Sam as read", "move the promos to Trash"). Jarvis finds the emails on the
+ * Sam as read", "move the promos to Trash"). Atlas finds the emails on the
  * PC and raises ONE approval card that lists every email it will touch; the
  * card is decided by a tap - never by voice. Approved, the PC does it and
  * keeps a record for 10 minutes, and a small strip under the chat offers
@@ -47,9 +47,9 @@ object InboxTidy {
     /** The strip's own words, both apps, word for word (the contract's `words`). */
     val WORDS: Map<String, String> = mapOf(
         "hidden" to "Your inbox was tidied. You can undo it for a few minutes.",
-        "locked" to "Unlock Jarvis to undo this.",
-        "missing" to "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
-        "stale" to "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+        "locked" to "Unlock Atlas to undo this.",
+        "missing" to "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
+        "stale" to "The connection to Atlas is catching up, so nothing can be sent until it does.",
         "title" to "Inbox tidy",
         "undo" to "Undo",
         "undo_left" to "{minutes} min left to undo",

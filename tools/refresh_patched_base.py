@@ -135,7 +135,7 @@ then its own sha256 checked and planned again; a second check that is not
 
 AFTER A REFRESH
 
-Restart Jarvis, then run `py -3 tools/reconcile_live_backend.py --backend-path
+Restart Atlas, then run `py -3 tools/reconcile_live_backend.py --backend-path
 "<live>"` - its cross-file guard must now pass for that file, and the deploy is
 still the thing that proves the whole folder fits together. A still-missing
 name must still refuse: that refusal is the guard this tool exists to satisfy,
@@ -981,7 +981,7 @@ def report_plan(plan: RefreshPlan, *, done: bool = False,
     if done:
         lines.append(f"    WRITTEN    the file was refreshed; backup kept at "
                      f"{backup}")
-        lines.append("    next       restart Jarvis, then run the deploy's dry "
+        lines.append("    next       restart Atlas, then run the deploy's dry "
                      "run: its cross-file")
         lines.append("               guard must pass for this file, and the "
                      "deploy is still what")

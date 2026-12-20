@@ -14,10 +14,10 @@ import kotlinx.serialization.json.contentOrNull
  * same words (`asks-first.js`; both are checked against
  * `contract/asks-first-cases.json`, made by the real backend).
  *
- * Every action Jarvis can take and whether it asks first, grouped, in the
+ * Every action Atlas can take and whether it asks first, grouped, in the
  * PC's own words. On the phone:
  *  - "Ask me first" ON (stricter) on the short safe list: at once, never held
- *    on a stale link - it only makes Jarvis ask more;
+ *    on a stale link - it only makes Atlas ask more;
  *  - "Ask me first" OFF (looser) is NOT offered: it is the PC's alone - one
  *    approval card that needs Windows Hello there - and the PC refuses it
  *    from the phone anyway (ARCHITECTURE section 8, "One-sided on purpose").
@@ -54,13 +54,13 @@ object AsksFirst {
 
     const val TITLE = "What asks first"
     const val DETAIL =
-        "Everything Jarvis can do that might need your OK, and whether it asks you first. " +
+        "Everything Atlas can do that might need your OK, and whether it asks you first. " +
             "The PC writes this list from its own settings - the AI model does not write it. " +
             "\"Ask me first\" makes one ask every time, at once, from either app. Letting one " +
             "go ahead without asking is only for the short list below, only on the PC, and " +
             "takes an approval card and Windows Hello."
     const val MISSING =
-        "Your PC's Jarvis cannot show what asks first yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot show what asks first yet - run apply-patches.ps1 on the PC."
     const val SWITCH_LABEL = "Ask me first"
     const val WAITING =
         "Waiting for your yes on the approval card, and Windows Hello, on your PC."
@@ -69,9 +69,9 @@ object AsksFirst {
             "It takes an approval card and Windows Hello."
     const val LIGHTS_LABEL = "Lights, plugs and fans without a card"
     const val LIGHTS_DETAIL =
-        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis " +
+        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas " +
             "switches it without an approval card. Locks, doors, alarms, covers and garage doors " +
-            "always ask, each with a card of its own, and so does everything after Jarvis has " +
+            "always ask, each with a card of its own, and so does everything after Atlas has " +
             "read outside text in the chat. Turning this on shows you an approval card first; " +
             "turning it off happens at once."
     const val LIGHTS_WAITING = "Waiting for your yes on the approval card, on your PC or phone."
@@ -369,7 +369,7 @@ object AsksFirst {
     /**
      * Lockdown's box on the phone: its lines, and whether "Turn on Lockdown"
      * is offered - only while it is off. Never held on a stale link: it only
-     * makes Jarvis ask more. Once on, the phone cannot turn it off; the
+     * makes Atlas ask more. Once on, the phone cannot turn it off; the
      * lines say where to.
      */
     data class LockdownView(val show: Boolean, val on: Boolean, val lines: List<String>, val canTurnOn: Boolean)

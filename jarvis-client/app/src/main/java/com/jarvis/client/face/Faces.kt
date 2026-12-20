@@ -28,7 +28,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * A face draws itself and knows nothing about Jarvis.
+ * A face draws itself and knows nothing about Atlas.
  *
  * Four motion tables, not eight. The other four states borrow one of these and
  * the shell applies a transform on top — a clock multiplier, a direction, a dim
@@ -366,7 +366,7 @@ object Orbit : Face {
         val t = f.t
         val phase = f.angle
         // The spin (ry) rides the state's speed; the slow nod (rx) stays on
-        // the raw clock, so it does not speed up when Jarvis starts thinking.
+        // the raw clock, so it does not speed up when Atlas starts thinking.
         FirstFiveKit.view(phase * 0.5f + f.yaw, -0.42f + sin(t * 0.18f) * 0.1f + f.pitch)
         val dist = 4.2f
         val scale = sz * 1.15f
@@ -2354,7 +2354,7 @@ object Kirkwood : Face {
  * Thirty-two bars standing on a ring, seen from above the plane, each with a
  * faint mirrored reflection below it.
  *
- * Rebuilt against the reference line for line (Jarvis Reactor Kit, artifact
+ * Rebuilt against the reference line for line (Atlas Reactor Kit, artifact
  * lines 3402-3456): the same perspective ring (`proj`, yaw = PHASE x 0.35,
  * pitch -0.62, distance 3.6, scale 0.80 S, centred at 60% of the height), the
  * same per-state bar targets and height gains, the same far-to-near draw
@@ -3473,7 +3473,7 @@ object Accretion : Face {
 
     /**
      * The kit's `small_n(w, 84, 128)` in its solo view, which runs every face
-     * at a detail of 1.9 ("solo is what Jarvis will really look like"): 128 x
+     * at a detail of 1.9 ("solo is what Atlas will really look like"): 128 x
      * 1.9 = 243 on any phone-sized face. The gallery's 128 is a thumbnail's
      * grid; at 243 the coral is twice as fine, cells ~2 px on a phone.
      */

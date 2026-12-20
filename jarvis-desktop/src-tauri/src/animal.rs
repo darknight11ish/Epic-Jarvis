@@ -38,11 +38,10 @@ pub(crate) const ANIMAL_PATH: &str = "/api/animal";
 
 /// What a backend without `jarvis_animal.py` is told. The phone says the
 /// same (`AnimalOptions.MISSING`), and so does the PC.
-pub(crate) const ANIMAL_MISSING: &str = "Your PC's Jarvis cannot share the animal options yet - \
+pub(crate) const ANIMAL_MISSING: &str = "Your PC's Atlas cannot share the animal options yet - \
      run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -186,7 +185,7 @@ pub async fn migrate_animal_still(app: AppHandle) -> Result<String, String> {
         return Err(STALE.to_string());
     }
     // Only while nobody has chosen anything on the PC yet: once a switch was
-    // changed there (on the phone, by asking Jarvis, or here), that choice
+    // changed there (on the phone, by asking Atlas, or here), that choice
     // is newer than this computer's old one and wins.
     let now = get_animal(app.clone()).await?;
     if !still_move_needed(&now) {

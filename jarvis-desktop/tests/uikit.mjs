@@ -351,7 +351,7 @@ export function makeEntities(scale = 1) {
     { id: 3, name: "Miso", kind: "pet", also: [], aliases: ["cat"], fact_ids: [16, 11] },
     { id: 4, name: "Initech", kind: "organisation", also: ["Initech Ltd"], aliases: [], fact_ids: [17, 18] },
     { id: 5, name: "Marta", kind: "person", also: [], aliases: ["manager", "boss"], fact_ids: [17, 19] },
-    { id: 6, name: "Jarvis app", kind: "project", also: [], aliases: [], fact_ids: [20] },
+    { id: 6, name: "Atlas app", kind: "project", also: [], aliases: [], fact_ids: [20] },
     { id: 7, name: "Blue bike", kind: "thing", also: [], aliases: [], fact_ids: [21, 12] },
     { id: 8, name: "Okafor", kind: null, also: [], aliases: [], fact_ids: [22] },
   ];
@@ -479,7 +479,7 @@ export const BRAIN = {
 export const ANSWER_MD = `Three things changed in the reactor spec this week.
 
 1. **Thinking** moved off the 360° rainbow to a narrow cool sweep — hue 217–275.
-2. **Speaking** now brightens with Jarvis's own voice through \`setSpeechLevel()\`.
+2. **Speaking** now brightens with Atlas's own voice through \`setSpeechLevel()\`.
 3. **Error** runs *backward*, and nothing else in the product ever does.
 
 \`\`\`rust
@@ -498,27 +498,27 @@ export const HOTKEYS = [
     accelerator: "Alt+Space", default: "Alt+Space", registered: true, error: null },
   { id: "ingest_clipboard", label: "Attach the clipboard", hint: "Put whatever is on the clipboard into the bar as context.",
     accelerator: "Super+Shift+J", default: "Super+Shift+J", registered: true, error: null },
-  { id: "capture_screen", label: "Look at this", hint: "Jarvis looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
+  { id: "capture_screen", label: "Look at this", hint: "Atlas looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
     accelerator: "Alt+Shift+S", default: "Alt+Shift+S", registered: true, error: null },
   { id: "quick_note", label: "Quick note", hint: "Open the Atlas bar ready to file a note - to Logseq, or else the first note app this PC is set up for.",
     accelerator: "Alt+Shift+N", default: "Alt+Shift+N", registered: true, error: null },
   { id: "toggle_widget", label: "Show or hide the widget", hint: "The desktop pane with the meters and the gates.",
     accelerator: "Alt+Shift+W", default: "Alt+Shift+W", registered: true, error: null },
-  { id: "stop_everything", label: "Stop everything", hint: "Stops Jarvis talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
+  { id: "stop_everything", label: "Stop everything", hint: "Stops Atlas talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
     accelerator: "Alt+Shift+X", default: "Alt+Shift+X", registered: true, error: null },
-  { id: "toggle_floating", label: "Show or hide the floating face", hint: "The small always-on-top window with just Jarvis's face - no chat box. Off by default.",
+  { id: "toggle_floating", label: "Show or hide the floating face", hint: "The small always-on-top window with just Atlas's face - no chat box. Off by default.",
     accelerator: "Alt+Shift+F", default: "Alt+Shift+F", registered: true, error: null },
-  { id: "talk_to_type", label: "Talk-to-type", hint: "Hold it and speak, then let go: Jarvis types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
+  { id: "talk_to_type", label: "Talk-to-type", hint: "Hold it and speak, then let go: Atlas types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
     accelerator: "Alt+Shift+T", default: "Alt+Shift+T", registered: true, error: null },
   // Watch with me's key ships OFF (the design: "unbound by default").
   { id: "toggle_watch", label: "Start or stop Watch with me", hint: "Off until you pick a key - Alt+Shift+V is free for it. Starting is held while the connection is catching up or App lock would ask; stopping never is.",
     accelerator: "", default: "", registered: false, error: null },
-  // Jarvis Live's key ships OFF (the owner's decision of 2026-09-28).
-  { id: "toggle_live", label: "Start or end Jarvis Live", hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
+  // Atlas Live's key ships OFF (the owner's decision of 2026-09-28).
+  { id: "toggle_live", label: "Start or end Atlas Live", hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
     accelerator: "", default: "", registered: false, error: null },
   // Clipboard history (Pillar 14B, 2026-10-17): the key only OPENS the
   // drawer; whether anything is kept is its own switch, off by default.
-  { id: "clipboard_time_machine", label: "Clipboard history", hint: "Open the clipboard history drawer at the Jarvis bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
+  { id: "clipboard_time_machine", label: "Clipboard history", hint: "Open the clipboard history drawer at the Atlas bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
     accelerator: "Alt+Shift+C", default: "Alt+Shift+C", registered: true, error: null },
 ];
 
@@ -548,7 +548,7 @@ export const UPDATE_BOTH = {
     repo: "C:\\Users\\alex\\Epic-Jarvis",
     backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
     backendTyped: null,
-    backendSource: "the folder this app starts Jarvis from",
+    backendSource: "the folder this app starts Atlas from",
     script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
     blocked: null,
     // The three paces, as tools/update_backend.py --modes-json answers them and
@@ -572,10 +572,10 @@ export const UPDATE_BOTH = {
     repo: null,
     backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
     backendTyped: null,
-    backendSource: "the folder this app starts Jarvis from",
+    backendSource: "the folder this app starts Atlas from",
     script: null,
-    blocked: "This app does not know where the Jarvis program folder is on this PC, so it " +
-      "cannot update the backend. Type its full path into \"The Jarvis program folder on " +
+    blocked: "This app does not know where the Atlas program folder is on this PC, so it " +
+      "cannot update the backend. Type its full path into \"The Atlas program folder on " +
       "this PC\" above - the folder you cloned from GitHub, the one with a scripts folder " +
       "in it. Nothing was changed.",
     modes: [],
@@ -682,7 +682,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // (src/desktop-help.js) and draws either way.
   const tutorialsAnswer = tutorials || null;
   const faqAnswer = faq || null;
-  // "What's new in Jarvis" (Task-50, Wave 12): `get_recent_changes`'s answer.
+  // "What's new in Atlas" (Task-50, Wave 12): `get_recent_changes`'s answer.
   // Unset, it is the shape Rust returns for a PC with no changes list - an
   // honest `available: false` and the sentence to act on, never an empty list.
   window.__recentChanges = recentChanges || null;
@@ -756,7 +756,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "get_widget_prefs":
             return { expanded: true, always_on_top: true, x: null, y: null, ...prefs };
           // commands.rs (apps security audit M3): whether App lock is on,
-          // and the widget's "Approve in the Jarvis bar". A scenario sets
+          // and the widget's "Approve in the Atlas bar". A scenario sets
           // window.__appLock; unset, the lock is off.
           case "get_app_lock": return Boolean(window.__appLock);
           case "open_approval_in_quickbar":
@@ -789,7 +789,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "reveal_pairing_token": {
             const s = window.__apiSettings;
             const t = s.typedToken || s.envToken || s.backendFileToken || s.backendCmToken;
-            if (!t) throw new Error("there is no token yet - start Jarvis once and it makes one for itself");
+            if (!t) throw new Error("there is no token yet - start Atlas once and it makes one for itself");
             return t;
           }
           case "browser_qr": {
@@ -901,8 +901,8 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             };
           case "get_faq":
             return faqAnswer || { ok: true, questions: [], count: 0,
-                                  note: "Written from how Jarvis behaves today, in plain words." };
-          // "What's new in Jarvis" (Task-50, Wave 12). The shape is
+                                  note: "Written from how Atlas behaves today, in plain words." };
+          // "What's new in Atlas" (Task-50, Wave 12). The shape is
           // `jarvis_brain_reads._recent_changes_answer`'s: the generated
           // module's own bullets, its VERSION beside the module, and its own
           // sentence for an empty record. A scenario passes `recentChanges`.
@@ -910,7 +910,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (window.__recentChangesError) throw new Error(window.__recentChangesError);
             return window.__recentChanges || {
               available: false,
-              why: "This PC's Jarvis does not have the changes list yet. Update " +
+              why: "This PC's Atlas does not have the changes list yet. Update " +
                    "the backend by running apply-patches.ps1, then open this again.",
             };
           // "Match Windows light or dark mode" (commands.rs ThemePrefs). A
@@ -942,11 +942,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "get_animal":
             if (window.__animalFails) throw new Error(window.__animalFails);
             return window.__animal ? JSON.parse(JSON.stringify(window.__animal))
-              : { available: false, why: "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC." };
+              : { available: false, why: "Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC." };
           case "set_animal": {
             const [[key, on]] = Object.entries(args.change);
             const a = window.__animal;
-            if (!a) throw new Error("Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.");
+            if (!a) throw new Error("Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC.");
             a.values[key] = on;
             for (const sw of a.switches) if (sw.id === key) sw.on = on;
             return { ok: true, said: `Done - ${key} ${on ? "on" : "off"}.`, changed: true, view: JSON.parse(JSON.stringify(a)) };
@@ -954,7 +954,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "migrate_animal_still":
             window.__calls.push(["__migratedStill"]);
             if (window.__animal) { window.__animal.values.still = true; return "sent"; }
-            throw new Error("Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.");
+            throw new Error("Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC.");
           case "appearance_colours": return window.__appearanceColours || {};
           case "open_faces": window.__calls.push(["__openedFaces"]); return null;
           // feedback.patch. `window.__markRoute = false` is a backend
@@ -976,7 +976,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (t.status >= 200 && t.status < 300 && t.body && Array.isArray(t.body.targets)) {
               return t.body;
             }
-            throw new Error("this PC's Jarvis does not say which note apps are set up yet - " +
+            throw new Error("this PC's Atlas does not say which note apps are set up yet - " +
               "copy the new backend files in (run apply-patches.ps1)");
           }
           case "capture_note":
@@ -1010,7 +1010,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
       }
       if (action === "on") {
         window.__historySettings = { ...window.__historySettings, enabled: true,
-          waiting: true, message: "Waiting for your approval card in the Jarvis bar." };
+          waiting: true, message: "Waiting for your approval card in the Atlas bar." };
         return JSON.parse(JSON.stringify(window.__historySettings));
       }
       if (action === "off") {
@@ -1048,7 +1048,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
       if (action === "on") {
         window.__bigCoder = { ...before, on: true, changed: true,
           message: before.onMessage ||
-            "The big coding model is on. It starts only when you ask Jarvis for a code job." };
+            "The big coding model is on. It starts only when you ask Atlas for a code job." };
       } else {
         window.__bigCoder = { ...before, on: false, running: false,
           changed: true, message: before.offMessage ||
@@ -1142,7 +1142,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             window.__taskActions.push(cmd);
             if (window.__taskActionFails) throw new Error(window.__taskActionFails);
             return { ok: true };
-          // "Jarvis is working on your screen" (screen_work.rs): a scenario
+          // "Atlas is working on your screen" (screen_work.rs): a scenario
           // sets window.__screenWork to what Rust would answer.
           case "screen_work":
             if (window.__screenWorkFails) throw new Error(window.__screenWorkFails);
@@ -1235,7 +1235,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               repo: "C:\\Users\\alex\\Epic-Jarvis",
               backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
               backendTyped: null,
-              backendSource: "the folder this app starts Jarvis from",
+              backendSource: "the folder this app starts Atlas from",
               script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
               blocked: null,
               modes: window.__updateModes || [],
@@ -1252,7 +1252,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
               backendTyped: args.backend || null,
               backendSource: args.backend ? "set on this card"
-                : "the folder this app starts Jarvis from",
+                : "the folder this app starts Atlas from",
               script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
               blocked: null,
               modes: window.__updateModes || [],
@@ -1332,7 +1332,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             sc.reads += 1;
             if (sc.getFails) throw new Error(sc.getFails);
             if (sc.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the second graphics card part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Atlas does not have the second graphics card part yet. Update the backend by running apply-patches.ps1, then open this again." };
             }
             return JSON.parse(JSON.stringify(sc.status));
           }
@@ -1402,7 +1402,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             cc.problem = "";
             st.pending = st.pending.filter((p) => p !== "chat_card");
             return { ok: true, pending: false, chosen: null,
-                     words: "Jarvis leaves the choice to Ollama, and which card the model "
+                     words: "Atlas leaves the choice to Ollama, and which card the model "
                        + "lands on is Ollama's own choice." };
           }
           // "When to suggest the bigger model" - no card either way, so this
@@ -1426,7 +1426,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             vs.reads += 1;
             if (vs.getFails) throw new Error(vs.getFails);
             if (vs.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not report its voice settings yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Atlas does not report its voice settings yet. Update the backend by running apply-patches.ps1, then open this again." };
             }
             return JSON.parse(JSON.stringify(vs.status));
           }
@@ -1499,7 +1499,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               case "get_custom_voices":
                 v.reads += 1;
                 if (v.voicesUnavailable) {
-                  return { available: false, why: "This PC's Jarvis does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again." };
+                  return { available: false, why: "This PC's Atlas does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again." };
                 }
                 return JSON.parse(JSON.stringify(v.voices));
               case "create_custom_voice":
@@ -1577,7 +1577,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             h.reads += 1;
             if (h.getFails) throw new Error(h.getFails);
             if (h.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the hardware part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Atlas does not have the hardware part yet. Update the backend by running apply-patches.ps1, then open this again." };
             }
             return JSON.parse(JSON.stringify(h.status));
           }
@@ -1615,7 +1615,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             bm.reads += 1;
             if (bm.getFails) throw new Error(bm.getFails);
             if (bm.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Atlas does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again." };
             }
             return JSON.parse(JSON.stringify(bm.status));
           }
@@ -1666,7 +1666,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             d.reads += 1;
             if (d.getFails) throw new Error(d.getFails);
             if (d.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Atlas does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again." };
             }
             return JSON.parse(JSON.stringify(d.status));
           }
@@ -1703,12 +1703,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_fact_history": {
             window.__factHistoryReads = (window.__factHistoryReads || []).concat([args.id]);
             if (window.__factHistoryMissing) {
-              return { available: false, why: "Your PC's Jarvis cannot show a fact's history yet - " +
+              return { available: false, why: "Your PC's Atlas cannot show a fact's history yet - " +
                 "run apply-patches.ps1 on the PC to update it." };
             }
             const facts = ((brain && brain.memory_facts && brain.memory_facts.facts) || []);
             const byId = new Map(facts.map((f) => [f.id, f]));
-            if (!byId.has(args.id)) throw new Error("That fact is not in Jarvis's memory any more. Refresh the list.");
+            if (!byId.has(args.id)) throw new Error("That fact is not in Atlas's memory any more. Refresh the list.");
             const seen = new Set([args.id]);
             const todo = [args.id];
             while (todo.length) {
@@ -1869,7 +1869,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (cmd === "brain_memory_erase") {
               // `eraseNotClean` is the PC's OTHER answer (2026-10-16): the
               // row, the index and the vector went, but the file could not be
-              // rebuilt because another part of Jarvis was reading memory.db,
+              // rebuilt because another part of Atlas was reading memory.db,
               // so an older copy of the words may still be on disk. The PC
               // says so in its own words in `note`, with `file_clean: false`;
               // the test passes the real sentence, read out of the backend.
@@ -1925,7 +1925,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             (window.__usedReads = window.__usedReads || []).push([...(args.ids || [])]);
             if (window.__usedMissingRoute) {
               return { available: false,
-                       why: "Your PC's Jarvis cannot show which facts these were yet - run apply-patches.ps1 on the PC to update it." };
+                       why: "Your PC's Atlas cannot show which facts these were yet - run apply-patches.ps1 on the PC to update it." };
             }
             const known = window.__usedFacts || {};
             // Unset for an id: the fact as "Saved automatically" lists it.
@@ -1958,7 +1958,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             (window.__sourcesReads = window.__sourcesReads || []).push(args.turnId);
             if (window.__sourcesMissingRoute) {
               return { available: false,
-                       why: "Your PC's Jarvis cannot show where this answer came from yet - " +
+                       why: "Your PC's Atlas cannot show where this answer came from yet - " +
                             "run apply-patches.ps1 on the PC to update it." };
             }
             const table = window.__chatSources || {};
@@ -2057,7 +2057,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_schedule": {
             const sc = window.__schedule;
             if (!sc) {
-              return { available: false, why: "Your PC's Jarvis does not have timers and " +
+              return { available: false, why: "Your PC's Atlas does not have timers and " +
                 "reminders yet - run apply-patches.ps1 on the PC." };
             }
             sc.reads += 1;
@@ -2107,7 +2107,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             // the card is approved). Nothing here is held on a stale link.
             window.__scheduleCalls.push({ cmd, ...args });
             const sc = window.__schedule;
-            if (!sc) throw new Error("Your PC's Jarvis does not have timers and " +
+            if (!sc) throw new Error("Your PC's Atlas does not have timers and " +
               "reminders yet - run apply-patches.ps1 on the PC.");
             if (args.enabled === true) {
               return { ok: true, waiting: true, enabled: false,
@@ -2261,7 +2261,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_goals": {
             const g = window.__goals;
             if (!g) {
-              return { available: false, why: "Your PC's Jarvis does not have Goals yet - " +
+              return { available: false, why: "Your PC's Atlas does not have Goals yet - " +
                 "run apply-patches.ps1 on the PC." };
             }
             g.reads += 1;
@@ -2284,7 +2284,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_widgets": {
             const w = window.__widgets;
             if (!w) {
-              return { available: false, why: "Your PC's Jarvis cannot make widgets yet - run " +
+              return { available: false, why: "Your PC's Atlas cannot make widgets yet - run " +
                 "apply-patches.ps1 on the PC." };
             }
             const out = JSON.parse(JSON.stringify({ ok: true, widgets: w.widgets,
@@ -2397,7 +2397,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_progress_balance_save": {
             const pg = window.__progress;
             if (!pg) {
-              if (cmd === "brain_progress_balance_save") throw new Error("Your PC's Jarvis does not have the Progress pictures yet - run apply-patches.ps1 on the PC.");
+              if (cmd === "brain_progress_balance_save") throw new Error("Your PC's Atlas does not have the Progress pictures yet - run apply-patches.ps1 on the PC.");
               return { available: false };
             }
             pg.calls.push({ cmd, ...(cmd === "brain_progress_balance_save" ? { axes: JSON.parse(JSON.stringify(args.axes)) } : {}) });
@@ -2464,7 +2464,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_quiz_finish":
           case "brain_quiz_stop": {
             const z = window.__quiz;
-            if (!z) throw new Error("Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC.");
+            if (!z) throw new Error("Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC.");
             z.calls.push({ cmd, ...args });
             if (cmd !== "brain_quiz_get" && state.stale) throw new Error("the event stream is stale");
             const no = (error) => ({ ok: false, error, message: "the PC's own words for " + error });
@@ -2587,7 +2587,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const y = window.__youtube;
             if (!y) {
               if (cmd === "brain_youtube_info") return { ok: true, available: false };
-              throw new Error("Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.");
+              throw new Error("Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.");
             }
             y.calls.push({ cmd, ...args });
             if (cmd === "brain_youtube_start" && state.stale) throw new Error("the event stream is stale");
@@ -2642,7 +2642,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_review_rate":
           case "brain_review_more": {
             const d = window.__decks;
-            if (!d) throw new Error("Your PC's Jarvis does not have study decks yet - run apply-patches.ps1 on the PC.");
+            if (!d) throw new Error("Your PC's Atlas does not have study decks yet - run apply-patches.ps1 on the PC.");
             d.calls.push({ cmd, ...args });
             const writes = !["brain_decks", "brain_decks_cards", "brain_review"].includes(cmd);
             if (writes && state.stale) throw new Error("the event stream is stale");
@@ -2765,7 +2765,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_topics_review":
           case "brain_topics_hidden": {
             const z = window.__topics;
-            if (!z) throw new Error("Your PC's Jarvis does not have topic controls yet - run apply-patches.ps1 on the PC.");
+            if (!z) throw new Error("Your PC's Atlas does not have topic controls yet - run apply-patches.ps1 on the PC.");
             z.calls.push({ cmd, ...JSON.parse(JSON.stringify(args || {})) });
             const writes = ["brain_topics_edit", "brain_topics_mode", "brain_topics_file", "brain_topics_settings"].includes(cmd);
             if (writes && state.stale) throw new Error("the event stream is stale");
@@ -2813,10 +2813,10 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               const loose = loosens(t.mode, args.mode);
               const bits = [];
               const nm = hideIt() ? "" : t.name;
-              bits.push(affected === 0 ? "Nothing Jarvis knows about " + nm + " will change in answers."
-                : affected === 1 ? "1 thing Jarvis knows about " + nm + " will be left out of answers."
-                : affected + " things Jarvis knows about " + nm + " will be left out of answers.");
-              if (stops) bits.push("Jarvis will stop saving new things about " + nm + ".");
+              bits.push(affected === 0 ? "Nothing Atlas knows about " + nm + " will change in answers."
+                : affected === 1 ? "1 thing Atlas knows about " + nm + " will be left out of answers."
+                : affected + " things Atlas knows about " + nm + " will be left out of answers.");
+              if (stops) bits.push("Atlas will stop saving new things about " + nm + ".");
               const pinned = usedIn(t) && !CAPS[args.mode][1] ? (t.pinned || 0) : 0;
               if (pinned) bits.push(pinned === 1 ? "1 pinned fact about " + nm + " will pause until you switch it back on."
                 : pinned + " pinned facts about " + nm + " will pause until you switch it back on.");
@@ -2945,7 +2945,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "widget_board_action": {
             window.__widgetCalls.push({ cmd, ...args });
             // brain/widgets.rs: under App lock a tile that acts only opens
-            // the Jarvis bar (the owner, 2026-09-28).
+            // the Atlas bar (the owner, 2026-09-28).
             if (window.__appLock && !["stop_everything", "brief_me"].includes(args.action)) {
               window.__barOpened = (window.__barOpened || 0) + 1;
               return "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";
@@ -2978,7 +2978,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             window.__briefingCalls.push({ cmd, ...args });
             const br = window.__briefing;
             if (!br) {
-              return { available: false, why: "Your PC's Jarvis does not have the morning " +
+              return { available: false, why: "Your PC's Atlas does not have the morning " +
                 "briefing yet - run apply-patches.ps1 on the PC." };
             }
             br.reads += 1;
@@ -3110,7 +3110,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (cmd === "chatbot_compare_start") {
               if (c.startRefuses) throw new Error(c.startRefuses);
               return { ok: true, asking: true, compare: "cmp_000000000001",
-                message: "Nothing has been sent yet. An approval card lists every chatbot Jarvis would ask, the goal word for word, and every limit; the comparison starts only if you approve it." };
+                message: "Nothing has been sent yet. An approval card lists every chatbot Atlas would ask, the goal word for word, and every limit; the comparison starts only if you approve it." };
             }
             if (cmd === "chatbot_compare_stop") {
               return { ok: true, compare: args.id, message: "Stopping. Nothing more is sent to any of the chatbots; messages already sent stay sent." };
@@ -3159,16 +3159,16 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (cmd === "support_start") {
               if (s.startRefuses) throw new Error(s.startRefuses);
               return { ok: true, asking: true, support: "sup_000000000001",
-                message: "Nothing has been sent yet. An approval card shows the company, your goal and every detail Jarvis may give; the chat starts only if you approve it." };
+                message: "Nothing has been sent yet. An approval card shows the company, your goal and every detail Atlas may give; the chat starts only if you approve it." };
             }
             if (cmd === "support_export") return { saved: "C:\\Users\\me\\jarvis-support-groupon.txt" };
             if (cmd === "support_stop") {
               return { ok: true, support: args.id, message: "Stopping. Nothing more is sent; messages already sent stay sent. The window closes." };
             }
             if (cmd === "support_takeover") {
-              return { ok: true, support: args.id, message: "Jarvis stops sending within a few seconds. Type in the chat window on the PC; press Resume when you want Jarvis to carry on." };
+              return { ok: true, support: args.id, message: "Atlas stops sending within a few seconds. Type in the chat window on the PC; press Resume when you want Atlas to carry on." };
             }
-            return { ok: true, support: args.id, message: "Declining: Jarvis sends the polite no within a few seconds." };
+            return { ok: true, support: args.id, message: "Declining: Atlas sends the polite no within a few seconds." };
           }
           case "brain_schedule_add_todo": {
             window.__scheduleCalls.push({ cmd, ...args });
@@ -3259,7 +3259,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             a.reads.push({ before: args.before, limit: args.limit });
             if (a.listFails) throw new Error(a.listFails);
             if (a.missing) {
-              return { available: false, why: "This PC's Jarvis does not learn automatically yet. " +
+              return { available: false, why: "This PC's Atlas does not learn automatically yet. " +
                 "Update the backend by running apply-patches.ps1, then open this again." };
             }
             const all = [...a.facts].sort((x, y) => y.saved_at - x.saved_at);
@@ -3298,7 +3298,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               return { ok: true, waiting: false, [field]: false, message: a.offMessage || (which === "auto"
                 ? "\"Learn automatically\" is off. Every fact waits for your yes."
                 : which === "sensitive" ? "Sensitive topics wait for your yes."
-                  : "A fact in Jarvis's own words waits for your yes again.") };
+                  : "A fact in Atlas's own words waits for your yes again.") };
             }
             return { ok: true, [field]: args.enabled === true };
           }
@@ -3334,7 +3334,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               : { before: args.before, limit: args.limit });
             if (h.listFails) throw new Error(h.listFails);
             if (h.missing) {
-              return { available: false, why: "This PC's Jarvis does not keep chat history yet. " +
+              return { available: false, why: "This PC's Atlas does not keep chat history yet. " +
                 "Update the backend by running apply-patches.ps1, then open this again." };
             }
             if (args.tag) h.reads[h.reads.length - 1].tag = args.tag;
@@ -3371,7 +3371,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const h = window.__history;
             h.tagReads = (h.tagReads || 0) + 1;
             if (!h.tags) {
-              return { available: false, why: "This PC's Jarvis cannot sort chats under tags yet. " +
+              return { available: false, why: "This PC's Atlas cannot sort chats under tags yet. " +
                 "Update the backend by running apply-patches.ps1, then open this again." };
             }
             const sec = window.__security;
@@ -3580,7 +3580,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (!["chat", "live", undefined].includes(t.kind)) {
               throw new Error("That conversation can't be continued: it is a record of a chat " +
-                "with someone other than Jarvis.");
+                "with someone other than Atlas.");
             }
             return JSON.parse(JSON.stringify(t));
           }
@@ -3652,7 +3652,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             h.factReads.push(args.conversationId);
             if (h.chatFactsMissing) {
               return { available: false,
-                       why: "This PC's Jarvis cannot list the facts a chat taught yet - run apply-patches.ps1 on the PC to update it." };
+                       why: "This PC's Atlas cannot list the facts a chat taught yet - run apply-patches.ps1 on the PC to update it." };
             }
             const facts = ((h.chatFacts || {})[args.conversationId] || []);
             if (h.chatFactsHidden) {
@@ -3713,7 +3713,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // "set up, not offered to the model yet").
           case "get_email_sending":
             return JSON.parse(JSON.stringify(window.__emailSending));
-          // folders.rs: "Folders Jarvis may look in". The pickers are Rust's;
+          // folders.rs: "Folders Atlas may look in". The pickers are Rust's;
           // here a scenario's answers stand in for "the owner chose ...".
           // spending.rs: "Spending summaries". `window.__spending` is null - a
           // PC without it - unless the scenario names `spending: {...}`:
@@ -3734,7 +3734,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             sp.calls.push({ cmd, args: JSON.parse(JSON.stringify(args || {})) });
             if (sp.fails && sp.fails[cmd]) throw new Error(sp.fails[cmd]);
             const writes = cmd !== "chat_table" && cmd !== "get_spending" && cmd !== "spending_profile_read";
-            if (writes && state.stale) throw new Error("The connection to Jarvis is catching up, so nothing can be sent until it does.");
+            if (writes && state.stale) throw new Error("The connection to Atlas is catching up, so nothing can be sent until it does.");
             if (cmd === "chat_table") {
               if (sp.hidden) return { hidden: true, words: "Spending table hidden" };
               const t = sp.tables[args.id];
@@ -3746,7 +3746,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               // `again` (audit 2026-09-30): the fresh proposal with the saved
               // choices in it; `againProposals` holds those, by file.
               const pr = (args.again && sp.againProposals && sp.againProposals[args.file]) || sp.proposals[args.file];
-              if (!pr) throw new Error("That file is not in a folder Jarvis may look in.");
+              if (!pr) throw new Error("That file is not in a folder Atlas may look in.");
               return JSON.parse(JSON.stringify(pr));
             }
             if (cmd === "spending_profile_save") {
@@ -3828,7 +3828,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           }
           case "screen_watch": {
             const sc = window.__screen;
-            if (!sc) throw new Error("This PC's Jarvis does not have \"Look at this\" and \"Watch with me\" yet.");
+            if (!sc) throw new Error("This PC's Atlas does not have \"Look at this\" and \"Watch with me\" yet.");
             sc.watchCalls.push(args);
             if (args.action === "start" && sc.startFails) throw new Error(sc.startFails);
             const on = args.action === "start" || (args.action === "extend" && sc.status.on);
@@ -3838,7 +3838,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           }
           case "screen_never": {
             const sc = window.__screen;
-            if (!sc) throw new Error("This PC's Jarvis does not have \"Look at this\" and \"Watch with me\" yet.");
+            if (!sc) throw new Error("This PC's Atlas does not have \"Look at this\" and \"Watch with me\" yet.");
             sc.neverCalls.push(args);
             if (sc.neverFails) throw new Error(sc.neverFails);
             if (args.action === "list") return JSON.parse(JSON.stringify(sc.never));
@@ -3856,7 +3856,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const d = window.__devices;
             if (!d || !d.list) {
               return { available: false,
-                       why: "Your PC's Jarvis cannot pair phones by QR code yet - run apply-patches.ps1 on this PC. Until then, your phone keeps using the old shared key (Settings, Connection)." };
+                       why: "Your PC's Atlas cannot pair phones by QR code yet - run apply-patches.ps1 on this PC. Until then, your phone keeps using the old shared key (Settings, Connection)." };
             }
             return JSON.parse(JSON.stringify({ available: true, ...d.list }));
           }
@@ -3963,7 +3963,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return JSON.parse(JSON.stringify(d.cleanupApply || { ok: true, removed: 0, kept: 0 }));
           }
           // Navigation only (plain_errors.rs `open_fix_place`): the "What's
-          // new in Jarvis" pane's one button opens Settings at its Updates
+          // new in Atlas" pane's one button opens Settings at its Updates
           // card. Recorded so a test proves it asked for THAT place, and that
           // the pane acts on nothing else.
           case "open_fix_place":
@@ -4086,7 +4086,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   window.__deep.status = JSON.parse(JSON.stringify(window.__deep.status || null));
   window.__deep.askAnswers = JSON.parse(JSON.stringify(window.__deep.askAnswers));
   // Unset, the voice as most owners have it: trained on the phone, "hey
-  // Jarvis" off (the real `phone_trained`).
+  // Atlas" off (the real `phone_trained`).
   window.__voice = { reads: 0, changes: [], getFails: null, setFails: null,
                      unavailable: false, ...(voice || {}) };
   window.__voice.status = JSON.parse(JSON.stringify(window.__voice.status || null));
@@ -4208,7 +4208,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
       no_delete_unsorted: "Unsorted cannot be deleted.",
       no_rename_unsorted: "Unsorted cannot be renamed.",
       bad_mode: "That is not one of the four choices.",
-      bad_request: "Jarvis could not understand that request.",
+      bad_request: "Atlas could not understand that request.",
       unavailable: "Topics are not available on this PC yet.",
     },
     lastWords: {

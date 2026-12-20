@@ -165,7 +165,7 @@ def t_an_unexpressible_schema_is_not_sent_and_its_call_is_refused():
 
 
 # --------------------------------------------------------------------------
-#   2. A keyword the grammar expresses but Jarvis cannot VALIDATE is refused too
+#   2. A keyword the grammar expresses but Atlas cannot VALIDATE is refused too
 # --------------------------------------------------------------------------
 
 def t_a_constraint_jarvis_cannot_validate_blocks_the_tool():

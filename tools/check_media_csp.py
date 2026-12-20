@@ -19,7 +19,7 @@ written for: `tauri.conf.json` carried
 while every clip this app plays - the spoken answer (`speak_reply`), the
 "One moment." sound, the focus-session line, a voice's "Hear it" sample - is
 built in Rust as `data:audio/wav;base64,...`. Every one of them was refused,
-so Jarvis spoke nothing at all and nothing anywhere said why. The `img-src`
+so Atlas spoke nothing at all and nothing anywhere said why. The `img-src`
 directive had listed `data:` all along, which is why the faces and the QR code
 worked while the voice did not.
 
@@ -345,7 +345,7 @@ def main() -> int:
     # <meta> CSP in src/ is collected by the page that carries it, and a module
     # with no page of its own is judged against the app CSP alone. Said out
     # loud rather than guessed at: `jarvis_hud.html` is the only page with one,
-    # and the only page whose own script plays media is the Jarvis bar.
+    # and the only page whose own script plays media is the Atlas bar.
     meta_policies: dict[str, tuple[str, str]] = {}
     for path in files:
         if path.suffix != ".html":

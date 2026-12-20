@@ -3,7 +3,7 @@
 #
 # WHY THIS EXISTS (2026-10-11). `find-grey-zone.ps1` reported "the box all pixels
 # of one colour occupy", and a box can join DISJOINT regions: it reported
-# rgb(84,84,84) as a single 1520x792 box at (400,152), but the Jarvis window it
+# rgb(84,84,84) as a single 1520x792 box at (400,152), but the Atlas window it
 # was blamed on only reaches x=1214, so the box was at least two separate areas
 # added together. A rectangle that spans disjoint areas names the wrong window.
 # This reports each CONTIGUOUS region on its own, by flood fill over a sampled

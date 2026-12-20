@@ -1,5 +1,5 @@
 /**
- * Settings -> "Protected from Jarvis" - the words, and how to read what the
+ * Settings -> "Protected from Atlas" - the words, and how to read what the
  * PC sends. No DOM.
  *
  * The owner's request of 2026-10-31: *"add a list of file folders, and

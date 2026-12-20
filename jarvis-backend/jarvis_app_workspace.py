@@ -1,20 +1,20 @@
-"""jarvis_app_workspace.py - where Jarvis builds apps, and the one card that
+"""jarvis_app_workspace.py - where Atlas builds apps, and the one card that
 lets its work in.
 
 WHAT IT IS FOR
-The owner decided on 2026-09-28 that Jarvis may build apps: web apps (React +
+The owner decided on 2026-09-28 that Atlas may build apps: web apps (React +
 Vite, wrapped for Android with Capacitor) and native Android apps (Kotlin).
 docs/APP-BUILDER-DESIGN.md is the whole plan. This module is its first
 milestone, the workspace, and it RUNS NOTHING: no npm, no Gradle, no build.
-It only keeps files, and keeps Jarvis's changes apart until the owner has
+It only keeps files, and keeps Atlas's changes apart until the owner has
 seen them.
 
 HOW IT WORKS, IN PLAIN WORDS
   * Every app is a folder under `<settings folder>/apps/<name>/`, a git
     repository whose `main` branch is the owner's accepted version.
-  * Jarvis never writes to `main`. Each piece of work is a TASK: a separate
+  * Atlas never writes to `main`. Each piece of work is a TASK: a separate
     working copy (a git "worktree") on its own branch, under
-    `apps/.tasks/<name>-<task id>/`. Jarvis writes its files there.
+    `apps/.tasks/<name>-<task id>/`. Atlas writes its files there.
   * When the task is ready, plan_merge() builds a Plan: every file changed,
     and the full before/after comparison (the diff). That is the approval
     card. run_merge() then brings exactly that into `main` - and refuses if
@@ -23,7 +23,7 @@ HOW IT WORKS, IN PLAIN WORDS
   * discard() throws a task away. Nothing reached `main`, so nothing is lost.
 
 WHY WRITING A TASK'S FILES NEEDS NO CARD
-The files land only in the task's own copy, inside Jarvis's own apps folder,
+The files land only in the task's own copy, inside Atlas's own apps folder,
 and nothing runs them. The owner's decision point is the merge, where every
 change is shown in full. Running anything (npm, Gradle) is a later milestone
 with a card per command - see the design doc for why a git worktree is NOT a
@@ -89,7 +89,7 @@ MAX_CARD_DIFF_CHARS = 60_000
 #: of the app on disk, so the number is small on purpose.
 MAX_OPEN_TASKS = 10
 GIT_SECONDS = 60.0
-#: Who wrote a task's files: Jarvis (a model tool, a later slice), the owner
+#: Who wrote a task's files: Atlas (a model tool, a later slice), the owner
 #: (a change pasted in on the PC), or nobody yet (a task just started).
 SOURCES = ("jarvis", "pasted", "empty")
 PASTED_LINE = "You pasted this change in on your PC."
@@ -100,7 +100,7 @@ _WINDOWS_DEVICES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10
                     *(f"lpt{i}" for i in range(1, 10))}
 _BLOCK = re.compile(r"<<<FILE ([^\n>]+)>>>\n(.*?)\n?<<<END>>>|<<<DELETE ([^\n>]+)>>>", re.S)
 
-GITIGNORE = """# Jarvis app workspace: never kept
+GITIGNORE = """# Atlas app workspace: never kept
 node_modules/
 dist/
 build/
@@ -177,7 +177,7 @@ def _audit(event: str, detail: dict) -> None:
 
 def git_env() -> dict:
     """The environment git runs with. The same allowlist as every program
-    Jarvis starts (never a secret), plus switches that keep the owner's own
+    Atlas starts (never a secret), plus switches that keep the owner's own
     git settings, prompts and pagers out of it."""
     import jarvis_child_env
     env = jarvis_child_env.inherited()
@@ -211,7 +211,7 @@ def _git(args: list, cwd: Path, *, check: bool = True) -> subprocess.CompletedPr
                              encoding="utf-8", errors="replace", timeout=GIT_SECONDS)
     except FileNotFoundError:
         raise GitUnavailable("git is not installed on this PC (https://git-scm.com), so "
-                             "Jarvis cannot keep app projects yet")
+                             "Atlas cannot keep app projects yet")
     except subprocess.TimeoutExpired:
         raise GitUnavailable("git took too long and was stopped")
     if check and out.returncode != 0:
@@ -259,7 +259,7 @@ def create_project(name: str, kind: str, title: str = "") -> dict:
     """A new, empty app project: a git repository with a README, a
     .gitignore that keeps build output and signing keys out, and
     `.jarvis-app.json` saying what kind of app it is. No card: it is an empty
-    folder inside Jarvis's own apps folder, and nothing runs."""
+    folder inside Atlas's own apps folder, and nothing runs."""
     check_name(name)
     if kind not in KINDS:
         raise WorkspaceError("the kind of app must be 'web' or 'android'")
@@ -279,7 +279,7 @@ def create_project(name: str, kind: str, title: str = "") -> dict:
             # the owner's PC and on CI at once (2026-10-04). The repository's
             # own policy is the same: text files are made with LF.
             (d / "README.md").write_text(f"# {title}\n\n{KINDS[kind].capitalize()}, "
-                                         "built with Jarvis.\n", encoding="utf-8",
+                                         "built with Atlas.\n", encoding="utf-8",
                                          newline="\n")
             (d / ".gitignore").write_text(GITIGNORE, encoding="utf-8", newline="\n")
             (d / ".jarvis-app.json").write_text(
@@ -375,7 +375,7 @@ def task_known(name: str, task: str) -> bool:
 
 def set_source(name: str, task: str, source: str) -> None:
     """Records who wrote the task's files. A change pasted into a task always
-    makes the whole task "pasted", so its card never claims Jarvis wrote what
+    makes the whole task "pasted", so its card never claims Atlas wrote what
     the owner typed."""
     if source not in SOURCES:
         raise WorkspaceError("a task's source is 'jarvis', 'pasted' or 'empty'")
@@ -431,7 +431,7 @@ def safe_path(tdir: Path, rel: str) -> Path:
                 or low.split(".")[0] in _WINDOWS_DEVICES:
             raise WorkspaceError(f"refused the file name {rel[:80]!r}")
     if parts[0].lower() == ".jarvis-app.json" and len(parts) == 1:   # Windows ignores case
-        raise WorkspaceError("Jarvis's own note about the app is not changed this way")
+        raise WorkspaceError("Atlas's own note about the app is not changed this way")
     target = (tdir / rel)
     real_root = os.path.realpath(tdir)
     real = os.path.realpath(target)
@@ -492,7 +492,7 @@ def apply_change(name: str, task: str, changes: list, summary: str) -> dict:
         _git(["add", "-A"], tdir)
         if not _git(["status", "--porcelain"], tdir).stdout.strip():
             return {"ok": True, "changed": 0}
-        msg = " ".join(str(summary or "").split())[:200] or "Change by Jarvis"
+        msg = " ".join(str(summary or "").split())[:200] or "Change by Atlas"
         _git(["commit", "-q", "-m", msg], tdir)
         # What git really kept: a file its .gitignore drops (.env, dist/, a
         # signing key) is written but never part of the change, so counting
@@ -621,11 +621,11 @@ def plan_merge(name: str, task: str) -> MergePlan:
         # Belt and braces: a file whose lines git cannot count is one the card
         # could not show whole, and the card is the owner's only look at it.
         plan.refused = ("a file in this change could not be shown as text, so it cannot "
-                        "be approved - ask Jarvis to leave it out")
+                        "be approved - ask Atlas to leave it out")
     elif len(plan.diff) > MAX_CARD_DIFF_CHARS:
         n = len(plan.files)
         plan.refused = (f"this change is too big to show on one card ({n} "
-                        f"file{'s' if n != 1 else ''}) - ask Jarvis to split it into "
+                        f"file{'s' if n != 1 else ''}) - ask Atlas to split it into "
                         "smaller steps")
     return plan
 
@@ -634,9 +634,9 @@ def describe(plan: MergePlan) -> str:
     """The approval card's words: every file, then the whole comparison."""
     if plan.refused:
         return f"Nothing to approve for {plan.project}: {plan.refused}."
-    lines = [f"Add Jarvis's change to your app \"{plan.project}\": {plan.title}", ""]
+    lines = [f"Add Atlas's change to your app \"{plan.project}\": {plan.title}", ""]
     if plan.source == "pasted":
-        # The owner typed this, not Jarvis: the card must never say otherwise.
+        # The owner typed this, not Atlas: the card must never say otherwise.
         lines += [PASTED_LINE, ""]
     lines.append(f"{len(plan.files)} file(s):")
     for f in plan.files:
@@ -668,7 +668,7 @@ def run_merge(plan: MergePlan, approved: bool = False) -> dict:
                                           "saved in git, so nothing was merged",
                     "why": "unsaved"}
         out = _git(["merge", "--no-ff", "--no-edit", "-m",
-                    f"Jarvis: {plan.title}"[:200], _branch(plan.task)], proj, check=False)
+                    f"Atlas: {plan.title}"[:200], _branch(plan.task)], proj, check=False)
         if out.returncode != 0:
             _git(["merge", "--abort"], proj, check=False)
             return {"ok": False, "error": "the change could not be merged cleanly; "

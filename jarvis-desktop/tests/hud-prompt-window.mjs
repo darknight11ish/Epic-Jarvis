@@ -1,5 +1,5 @@
 /**
- * The big Jarvis window's prompt window must move in BLOCKS, not slide.
+ * The big Atlas window's prompt window must move in BLOCKS, not slide.
  *
  * `jarvis_hud.html` used to send `S.messages.slice(-12)`. Past the twelfth
  * message that drops the oldest one on every turn, so the message part of the
@@ -8,7 +8,7 @@
  * 5,822 of 7,279 message tokens (80%) were re-read for nothing.
  *
  * `windowForPrompt` keeps whole exchanges and only moves its boundary when the
- * window is genuinely too big, which is what `chat-history.js` (the Jarvis
+ * window is genuinely too big, which is what `chat-history.js` (the Atlas
  * bar) and `ChatHistory.kt` (the phone) already do for their own histories.
  *
  * The function is lifted out of the page and run as it is, the way

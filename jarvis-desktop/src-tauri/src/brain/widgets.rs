@@ -58,7 +58,7 @@ const DRAFT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// A PC without the routes (the phone says the same, `JarvisWidgets.MISSING`).
 pub(crate) const WIDGETS_MISSING: &str =
-    "Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot make widgets yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -68,7 +68,7 @@ pub(crate) const MAX_WORDS: usize = 300;
 
 /// What a private block says while its words are hidden
 /// (`jarvis_widgets.PRIVATE_HIDDEN`).
-pub(crate) const PRIVATE_HIDDEN: &str = "Hidden - open Jarvis to see it.";
+pub(crate) const PRIVATE_HIDDEN: &str = "Hidden - open Atlas to see it.";
 
 /// The five buttons: the phone's Quick Settings tile actions, the same wire
 /// names and words. Nothing else can be pressed from a widget.
@@ -333,7 +333,7 @@ pub(crate) fn action_of(action: &str) -> Option<&'static str> {
         .map(|(id, _)| *id)
 }
 
-/// Whether a button, under App lock, opens the Jarvis bar instead of acting:
+/// Whether a button, under App lock, opens the Atlas bar instead of acting:
 /// every one that starts or changes something. Stop everything only stops,
 /// and Brief me only opens the Brain (which asks for the lock itself).
 pub(crate) fn opens_bar_when_locked(action: &str) -> bool {
@@ -507,7 +507,7 @@ pub async fn widget_board_action(app: AppHandle, action: String) -> Result<Strin
     let Some(action) = action_of(&action) else {
         return Err("A widget can only use its own small buttons.".to_string());
     };
-    // App lock first: the tile only opens the (locked) Jarvis bar - it asks
+    // App lock first: the tile only opens the (locked) Atlas bar - it asks
     // Windows Hello there, and nothing is started from this window.
     if opens_bar_when_locked(action) && crate::lock::current(&app).app_lock {
         crate::windows::show_quickbar(&app)?;
@@ -560,7 +560,7 @@ pub async fn widget_board_action(app: AppHandle, action: String) -> Result<Strin
             .await?;
             if status == 404 || status == 501 {
                 return Err(
-                    "Your PC's Jarvis cannot control music yet - run apply-patches.ps1 on the PC."
+                    "Your PC's Atlas cannot control music yet - run apply-patches.ps1 on the PC."
                         .to_string(),
                 );
             }

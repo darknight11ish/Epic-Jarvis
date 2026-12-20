@@ -407,7 +407,7 @@ class MenuVisibilityTest {
         // whose item key is `brain-heading:<section key>` - written by
         // `item(key = BrainSections.headingKey(section))`, which this regex does
         // not match at all, so no heading needs a menu id.
-        // "features" (the way into "Everything Jarvis can do", drawn by
+        // "features" (the way into "Everything Atlas can do", drawn by
         // `onOpenFeatures?.let { item { ... } }`) has no key of its own and so
         // never appears in `brainKeys` either.
         // "attention" is in this list as a key, not merely a permission: since
@@ -457,7 +457,7 @@ class MenuVisibilityTest {
         // menu id in the catalogue now ("settings.setup-questionnaire"), never
         // hideable on either app, and its place is in MenuPlaces.SETTINGS.
         // "calendar" is NOT one of these either, as of the chain integration
-        // (2026-10-29): "Jarvis Calendar" is the feature's own ON/OFF switch,
+        // (2026-10-29): "Atlas Calendar" is the feature's own ON/OFF switch,
         // so it MUST NOT be hideable - hiding the row that turns the feature
         // back on would leave the owner with a switched-off calendar and no
         // way to switch it on - and it is always drawn. But the settings

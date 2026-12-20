@@ -2,7 +2,7 @@
  * palette-ui.js - the command palette's half that touches the page.
  *
  * The list, the search and the words come from palette.js (which is pure, so
- * node can test it); this module only draws them into the Jarvis bar and
+ * node can test it); this module only draws them into the Atlas bar and
  * moves the focus. It is loaded by index.html, beside the approval card and
  * the primer, because the bar is where the owner already types - Alt+Space
  * is the app's own front door, so the palette needs no new window, no new

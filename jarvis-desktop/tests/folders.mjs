@@ -1,5 +1,5 @@
 /**
- * "Folders Jarvis may look in" on the desktop (the owner's decisions of
+ * "Folders Atlas may look in" on the desktop (the owner's decisions of
  * 2026-09-26: asking about PDFs and Word files, and the Notion import;
  * JARVIS-API.md section 35; src/folders.js, src/folders-settings.js,
  * src-tauri/src/folders.rs).
@@ -514,4 +514,4 @@ if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
   process.exit(1);
 }
-console.log("\nFolders Jarvis may look in: the PC's words, Remove at once, Add and Send held on a stale link");
+console.log("\nFolders Atlas may look in: the PC's words, Remove at once, Add and Send held on a stale link");

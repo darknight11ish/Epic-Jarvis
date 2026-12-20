@@ -82,7 +82,7 @@ WHOLE_SURFACE_TOOLS = {"github_pr_scan", "github_merge_pr", "github_fix_and_push
 #: PER_TOOL's room, so there was no way to add the actions inside 300.
 #: rea_investigate joins them on 2026-11-04, and this is the decision the note
 #: above asks for. The owner chose "install the full REA toolbox ... expose all
-#: of its actions through one Jarvis tool", and REA serves 207; the schema's
+#: of its actions through one Atlas tool", and REA serves 207; the schema's
 #: `action` enum names 200 of them, which MEASURED here is 1,799 of the 1,953
 #: tokens (the description is 154). There is no smaller shape that still lets
 #: the model choose an action by name, and the tool costs nothing on any turn
@@ -157,7 +157,7 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # every GitHub tool that takes a `repo` now carries
                    # `jarvis_github.REPO_ARG_HINT` - the sentence saying a bare
                    # "Epic-Jarvis", "my repo" or "this repository" is a valid
-                   # argument and Jarvis fills in the owner, so the model must
+                   # argument and Atlas fills in the owner, so the model must
                    # call the tool instead of asking who owns it. Measured on
                    # this tree with this module's own rule: github_pr_scan
                    # 1439, github_merge_pr 1631, github_fix_and_push 523,
@@ -334,7 +334,7 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # test_short_tool_list.py's own pin moved with it (1,615 ->
                    # 1,656, its whole growth).
                    "set_reminder": 320,
-                   # project_read (2026-11-09, P1a - the read half of "Jarvis
+                   # project_read (2026-11-09, P1a - the read half of "Atlas
                    # takes over dev work"): measured 368 with this module's own
                    # rule. The description carries the four boundary sentences
                    # that keep the answer honest - the listed folder (or a

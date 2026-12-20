@@ -11,7 +11,7 @@ that ends with an app on the phone:
   1. TEMPLATE. A FIXED, minimal Android project is written into one task's
      copy (`jarvis_app_workspace`): the Gradle files, the manifest, one
      activity, and either the owner's own web page or the model's own screens.
-     Jarvis - which means the local model - supplies ONLY the page
+     Atlas - which means the local model - supplies ONLY the page
      (`index.html` / `app.js` / `app.css`, a name and two colours) or, for the
      second kind, ONE JSON spec (`app.json`). It never supplies a Gradle file,
      a Kotlin file or a manifest. Those are strings in this module, and the
@@ -21,7 +21,7 @@ that ends with an app on the phone:
      spec the checks below refuse.
   2. BUILD. `gradlew.bat assembleDebug`, exactly, inside the task's copy,
      behind its OWN approval card (`app_build_android`), with the
-     allowlisted environment every program Jarvis starts gets
+     allowlisted environment every program Atlas starts gets
      (`jarvis_child_env`: never a token, key or password), a time limit and
      an output cap.
   3. INSTALL. `adb install -r <the .apk this build made>`, exactly, behind
@@ -62,14 +62,14 @@ The manifest declares no `<uses-permission>` - not even INTERNET - and the
 WebView is built with file access off and every navigation refused. The
 native-screens activity has no WebView at all and draws only the views its
 validated spec names. So either app the owner sideloads cannot reach the
-internet, cannot read their files and cannot call Jarvis's own routes: rule 1
+internet, cannot read their files and cannot call Atlas's own routes: rule 1
 and rule 2 hold by construction rather than by promise. An app that needs to
 talk to something is a separate decision with its own card, and it is not this
 slice.
 
 WHAT RUNS WHERE, AND WHAT EACH CARD SAYS
   * Writing the template: NO card. It writes files into a task's own copy -
-    the same rule as every other file Jarvis writes (APP-BUILDER-DESIGN.md,
+    the same rule as every other file Atlas writes (APP-BUILDER-DESIGN.md,
     "Write files in a task's copy: no card"). Nothing is executed.
   * Building: ONE card, `app_build_android`, tier "ask", RISKY (it runs
     Gradle, which runs other people's build code with the owner's Windows
@@ -93,7 +93,7 @@ WHAT RUNS WHERE, AND WHAT EACH CARD SAYS
     size, and says it is a sideload - never a store.
 
 WHAT IS IN THE CHILD PROCESS'S ENVIRONMENT
-`jarvis_child_env.inherited()` - the same allowlist every program Jarvis
+`jarvis_child_env.inherited()` - the same allowlist every program Atlas
 starts gets - plus the three PATHS the Android toolchain needs and nothing
 else: `ANDROID_HOME`, `ANDROID_SDK_ROOT` (both pointing at the SDK this
 module found) and `JAVA_HOME`. `GRADLE_USER_HOME` is inherited only if the
@@ -152,7 +152,7 @@ INSTALL_ACTION = "app_install_android"
 WEBVIEW = "webview"
 NATIVE = "native"
 
-#: The ONLY web files Jarvis may write into the WebView project. A closed
+#: The ONLY web files Atlas may write into the WebView project. A closed
 #: list: the model's answer is looked up in it, never used as a path.
 ASSETS = ("index.html", "app.js", "app.css")
 ASSET_DIR = "app/src/main/assets"
@@ -277,7 +277,7 @@ def _fill(text: str, **values) -> str:
 #: The project's own files. Written with LF endings, like every text file this
 #: repository produces, so the bytes are the same on Windows and on CI.
 _SETTINGS_GRADLE = '''\
-// Written by Jarvis. Do not edit: the app's own files are the web page in
+// Written by Atlas. Do not edit: the app's own files are the web page in
 // app/src/main/assets/, and the model never writes this file
 // (docs/APP-BUILDER-DESIGN.md, milestone F).
 pluginManagement {
@@ -341,7 +341,7 @@ zipStorePath=wrapper/dists
 _APP_BUILD_GRADLE = '''\
 // One app, no dependencies, no permissions: the whole app is the WebView and
 // the owner's page in ../assets. Adding a dependency here is a code change to
-// Jarvis, not something a model may write.
+// Atlas, not something a model may write.
 plugins {
     id("com.android.application")
 }
@@ -378,8 +378,8 @@ android {
 _MANIFEST = '''\
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Jarvis made this. There is NO permission line on purpose: the app cannot
-  reach the internet, cannot read your files and cannot call Jarvis's own
+  Atlas made this. There is NO permission line on purpose: the app cannot
+  reach the internet, cannot read your files and cannot call Atlas's own
   routes. The only thing it can do is draw the page in assets/.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -427,7 +427,7 @@ import android.webkit.WebViewClient
  *     no internet permission, so nothing outside the phone was reachable
  *     anyway; this makes the inside honest too.
  *
- * Written by Jarvis. The owner's own words and pixels are in
+ * Written by Atlas. The owner's own words and pixels are in
  * `src/main/assets/index.html`, `app.css` and `app.js`.
  */
 class MainActivity : Activity() {
@@ -719,7 +719,7 @@ class MainActivity : Activity() {
 _THEMES = '''\
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The window's colours come from colors.xml, which is one of the two
-     values Jarvis is allowed to be given. No library theme: an app with no
+     values Atlas is allowed to be given. No library theme: an app with no
      dependencies has no AppCompat to inherit from. -->
 <resources>
     <style name="JarvisAppTheme" parent="android:Theme.Material.NoActionBar">
@@ -732,7 +732,7 @@ _THEMES = '''\
 </resources>
 '''
 
-#: The page Jarvis writes when the owner (or the model) supplies nothing. It
+#: The page Atlas writes when the owner (or the model) supplies nothing. It
 #: is a working app on its own, which is what makes the first build reachable
 #: without a single model call.
 _DEFAULT_INDEX = '''\
@@ -747,7 +747,7 @@ _DEFAULT_INDEX = '''\
 <body>
 <main>
   <h1>__JARVIS_TITLE__</h1>
-  <p id="says">Made by Jarvis, on this PC.</p>
+  <p id="says">Made by Atlas, on this PC.</p>
   <button id="tap" type="button">Say hello</button>
 </main>
 <script src="app.js"></script>
@@ -805,7 +805,7 @@ def package_name(name: str) -> str:
 
     Lower-case letters, digits and underscores only (an app folder name also
     allows dashes, which are not legal in a package), never starting with a
-    digit, prefixed so two Jarvis-made apps cannot collide with a real
+    digit, prefixed so two Atlas-made apps cannot collide with a real
     vendor's id."""
     W.check_name(name)
     tail = re.sub(r"[^a-z0-9_]", "_", name.lower()).strip("_")[:39]
@@ -1073,7 +1073,7 @@ def validate_spec(raw) -> dict:
 
 def native_package(spec: dict) -> str:
     """The package id for a validated spec. The spec supplies only the tail;
-    the fixed prefix is what keeps two Jarvis-made apps, and a Jarvis-made app
+    the fixed prefix is what keeps two Atlas-made apps, and an Atlas-made app
     and a real vendor's, from colliding."""
     tail = str(spec.get("package_tail", ""))
     if not _PKG_TAIL.match(tail):
@@ -1174,7 +1174,7 @@ def adb_path() -> Optional[Path]:
 
 
 def wrapper_files() -> tuple:
-    """The two Gradle wrapper files Jarvis carries, beside this module.
+    """The two Gradle wrapper files Atlas carries, beside this module.
 
     They are Gradle's own files, copied BYTE for BYTE (Apache-2.0, credited in
     THIRD-PARTY-NOTICES.txt): the `gradlew.bat` that starts a build and the
@@ -1256,7 +1256,7 @@ def template_paths(name: str, *, package: str = "", native: bool = False) -> lis
 
 
 def is_template(tdir: Path) -> bool:
-    """Is this task's copy already a Jarvis Android project?"""
+    """Is this task's copy already an Atlas Android project?"""
     return (Path(tdir) / "settings.gradle.kts").is_file() and \
         (Path(tdir) / "app" / "build.gradle.kts").is_file()
 
@@ -1274,7 +1274,7 @@ def task_kind(tdir: Path) -> str:
 def project_kind(tdir: Path) -> str:
     """Which kind a WRITTEN project is, from what it carries: "native" when
     its assets hold the spec the activity reads, "webview" when they hold the
-    page - and "" when this is not a Jarvis Android project at all."""
+    page - and "" when this is not an Atlas Android project at all."""
     tdir = Path(tdir)
     if not is_template(tdir):
         return ""
@@ -1569,7 +1569,7 @@ def plan_build(name: str, task: str) -> CommandPlan:
         plan.refused = NOT_TEMPLATE
         return plan
     if not WINDOWS:
-        plan.refused = "Jarvis builds Android apps on Windows only, where the Android SDK " \
+        plan.refused = "Atlas builds Android apps on Windows only, where the Android SDK " \
                        "and the phone's cable are"
         return plan
     have = toolchain()
@@ -1807,7 +1807,7 @@ def plan_install(name: str, task: str) -> CommandPlan:
         f"  file:    {apk}  ({apk.stat().st_size // 1024} KB)\n\n"
         "This is a SIDELOAD: it replaces the copy already installed, if any, and it never "
         "goes near the Play Store. It needs the phone on this PC's cable with USB "
-        "debugging allowed. Jarvis runs no other adb command, so it cannot read anything "
+        "debugging allowed. Atlas runs no other adb command, so it cannot read anything "
         "on your phone or uninstall anything.\n\n"
         "If the phone says the app could not be installed, the build is probably signed "
         "for a different copy already on it - uninstall that copy yourself and ask again."

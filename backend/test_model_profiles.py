@@ -1,11 +1,11 @@
-"""The model PROFILES: the one file that says how a model is set up for Jarvis.
+"""The model PROFILES: the one file that says how a model is set up for Atlas.
 
     python3 test_model_profiles.py
 
 WHY THIS EXISTS. `tools/model_tryout/Modelfile.jarvis-qwen35-9b` is a profile
-to build and try (Upgrade 3C). Its whole value is that it is Jarvis's own
+to build and try (Upgrade 3C). Its whole value is that it is Atlas's own
 wrapper with ONE model name changed - and the part that must never drift is the
-SYSTEM block: 5,583 characters of invariants (5,584 until the 2026-12-11 "Who you are: Atlas" line; 5,554 until the 2026-12-09 price-radar card sentence; 5,431 until the 2026-12-05 tool-call and ask-which rules; 5,402 until the 2026-12-02 call-the-tool rule; 5,403 until the 2026-12-02 rename to Atlas; 5,357 until 2026-11-25, when the
+SYSTEM block: 5,572 characters of invariants (5,583 until the 2026-12-20 rename of the remaining "Jarvis" words to Atlas; 5,584 until the 2026-12-11 "Who you are: Atlas" line; 5,554 until the 2026-12-09 price-radar card sentence; 5,431 until the 2026-12-05 tool-call and ask-which rules; 5,402 until the 2026-12-02 call-the-tool rule; 5,403 until the 2026-12-02 rename to Atlas; 5,357 until 2026-11-25, when the
 Skills line stopped claiming that turning a skill OFF needs a card; 4,891 until
 2026-11-09, when the Skills capability line joined it; 4,523 until 2026-11-02,
 when the web-search approval-honesty line joined it; 1,610 until 2026-11-01,
@@ -123,8 +123,8 @@ def t_the_system_block_is_jarvis_bes_own_word_for_word():
     check("both files have a SYSTEM block", a is not None and b is not None)
     check("the profile's SYSTEM block is BYTE-IDENTICAL to jarvis-primary's",
           a == b, f"primary {len(a or '')} chars, profile {len(b or '')} chars")
-    check("...and it is the 5,583-character invariants block, not a stub",
-          len(b or "") == 5583, f"{len(b or '')} chars")
+    check("...and it is the 5,572-character invariants block, not a stub",
+          len(b or "") == 5572, f"{len(b or '')} chars")
     # The lines a paraphrase would quietly drop.
     for phrase in ("Never claim an action was taken that was not.",
                    "Anything recalled about the owner is private and stays on this machine.",
@@ -174,7 +174,7 @@ def t_it_says_what_it_is_and_not_a_cutover():
     text = read(PROFILE)
     low = text.lower()
     check("it says plainly that nothing points at this name yet",
-          "nothing in jarvis points at this name" in low, "the warning line is missing")
+          "nothing in atlas points at this name" in low, "the warning line is missing")
     check("it records where presence_penalty 1.5 came from",
           "presence_penalty" in low and "1.5" in text,
           "the measured default it overrides is not written down")

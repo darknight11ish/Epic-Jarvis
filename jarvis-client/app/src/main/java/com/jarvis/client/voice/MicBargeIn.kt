@@ -10,7 +10,7 @@ package com.jarvis.client.voice
  * a changeable Default"*.
  *
  * WHAT IT CHANGES, measured on the code before it existed. A press of the
- * microphone while Jarvis was talking did NOTHING: while the reply was still
+ * microphone while Atlas was talking did NOTHING: while the reply was still
  * arriving both mic buttons were greyed out (`HomeScreen`, `enabled = ... &&
  * !state.streaming`), and once the reply had arrived but its last sentences
  * were still playing, `VoiceSession.begin` answered "Still finishing the last
@@ -32,7 +32,7 @@ package com.jarvis.client.voice
  * behaviour, not a new idea - `jarvis-desktop/src/main.js`'s `startPushToTalk`
  * calls `noteCutOff(); stopSpeaking();` with the comment "Barge-in: holding
  * the mic to talk again is as clear a signal as this app gets that whatever
- * Jarvis was saying is done mattering right now". The phone was the half that
+ * Atlas was saying is done mattering right now". The phone was the half that
  * did not have it, which is why this is a parity fix and not a new rule.
  *
  * Pure, no Android: `MicBargeInTest` drives [press] and holds the settings row
@@ -77,7 +77,7 @@ object MicBargeIn {
     /** The one line that says whose setting this is, and which one it is not. */
     const val NOTE =
         "This phone's own setting, and on by default. It is about the microphone BUTTON: " +
-            "\"Interrupting Jarvis\" above is about this phone listening by itself while Jarvis " +
+            "\"Interrupting Atlas\" above is about this phone listening by itself while Atlas " +
             "talks. Your PC's talk button already stops a reply when you press it; this switch " +
             "changes only this phone's microphone button."
 
@@ -115,7 +115,7 @@ object MicBargeIn {
      * every time.
      *
      * @param on this phone's setting ([DEFAULT] on), read at the press, so a
-     *   switch changed while Jarvis is talking applies to the very next press.
+     *   switch changed while Atlas is talking applies to the very next press.
      * @param speaking the reply on this phone is really making a sound right
      *   now; see [interrupts].
      * @param stopSpeech silences the reply: the caller passes the stop word's

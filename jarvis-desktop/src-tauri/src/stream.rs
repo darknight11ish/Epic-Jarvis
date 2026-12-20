@@ -23,7 +23,7 @@
 //!
 //! JARVIS-API §3 offers the choice and names the reason to take this one:
 //! "If you'd rather stream in Rust (to update the tray icon without the window
-//! open)". A tray icon that only knows what Jarvis is doing while a window
+//! open)". A tray icon that only knows what Atlas is doing while a window
 //! happens to be open is the tray icon not working. There are two more:
 //! `EventSource` cannot set a request header, so a token has to ride in the
 //! query string, and the server's stream ends by design after an hour —
@@ -96,15 +96,15 @@ pub struct LinkState {
     pub base: String,
     /// Last event id seen, which is also the resume point.
     pub last_id: u64,
-    /// Power mode: `active`, `quiet` or `standby`. Whether Jarvis is available.
+    /// Power mode: `active`, `quiet` or `standby`. Whether Atlas is available.
     pub power: String,
-    /// What put Jarvis in that mode — `override` for a hand-set one, or
-    /// `schedule` / `idle` / `auto`. JARVIS-API §4: "Talking to Jarvis does not
+    /// What put Atlas in that mode — `override` for a hand-set one, or
+    /// `schedule` / `idle` / `auto`. JARVIS-API §4: "Talking to Atlas does not
     /// cancel a Quiet the user set by hand", so the tray has to be able to say
     /// which kind of Quiet this is.
     pub power_set_by: Option<String>,
     /// Activity: `idle`, `listening`, `thinking`, `speaking`, `working`,
-    /// `error`. What Jarvis is doing. The visual spec binds colour to this one.
+    /// `error`. What Atlas is doing. The visual spec binds colour to this one.
     pub activity: String,
     /// What it is doing, in words - "Using calculator..." - when the backend
     /// said, from the same `activity` event (`value.detail`). jarvis-link.js
@@ -460,7 +460,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
                 )
             } else {
                 format!(
-                    "Could not connect to Jarvis. Technical detail: the event \
+                    "Could not connect to Atlas. Technical detail: the event \
                      stream could not be opened: {e}"
                 )
             }
@@ -481,22 +481,22 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
                     "{words} Technical detail: the server refused the event stream \
                      (HTTP 401)."
                 ),
-                None => "Jarvis refused this app's token. Open Settings, then \
+                None => "Atlas refused this app's token. Open Settings, then \
                          Connection, and paste the token again. Technical detail: the \
                          server refused the event stream (HTTP 401, bad or missing token)."
                     .to_string(),
             },
-            403 => "Jarvis refused this app. Technical detail: the server refused \
+            403 => "Atlas refused this app. Technical detail: the server refused \
                     the event stream as cross-origin. The desktop client sends \
                     X-Jarvis-Client: hud, so this means JARVIS_HUD_ORIGINS does \
                     not cover this client."
                 .to_string(),
             code if body.is_empty() => format!(
-                "Jarvis answered with an error. Technical detail: the event \
+                "Atlas answered with an error. Technical detail: the event \
                  stream answered HTTP {code}."
             ),
             code => format!(
-                "Jarvis answered with an error. Technical detail: the event \
+                "Atlas answered with an error. Technical detail: the event \
                  stream answered HTTP {code}: {body}"
             ),
         });
@@ -542,7 +542,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
     // live inside `tokio::time::timeout` around a `response.chunk()` future
     // that was re-created on every pass. The beat arm wins every 30 s, which
     // dropped that future and rebuilt the timeout - so the silence clock
-    // restarted every 30 s and `"Jarvis went quiet"` could never fire. The
+    // restarted every 30 s and `"Atlas went quiet"` could never fire. The
     // deadline now belongs to the caller, and ONLY the `Some(bytes)` arm below
     // moves `last_chunk_at`; the beat does not touch it.
     let mut last_chunk_at = tokio::time::Instant::now();
@@ -562,7 +562,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
         let chunk = match step {
             ReadStep::Silence => {
                 return Err(format!(
-                    "Jarvis went quiet: nothing heard for {} seconds. \
+                    "Atlas went quiet: nothing heard for {} seconds. \
                      Technical detail: no keepalive for {}s, so the event \
                      stream is treated as dead.",
                     SILENCE_TIMEOUT.as_secs(),
@@ -591,7 +591,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
             }
             ReadStep::Chunk(Err(e)) => {
                 return Err(format!(
-                    "The connection to Jarvis dropped. Technical detail: the \
+                    "The connection to Atlas dropped. Technical detail: the \
                      event stream broke: {e}"
                 ))
             }
@@ -836,7 +836,7 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
 
         // Lockdown turned on or off (backend jarvis_asks_first.py,
         // 2026-09-28): `{"on": bool}` and nothing else. Carried on the link,
-        // like the power mode, so the Jarvis bar and Settings agree; fanned
+        // like the power mode, so the Atlas bar and Settings agree; fanned
         // out below too, and Settings reads "What asks first" again on it.
         "lockdown" => {
             if let Some(on) = lockdown_on(&event.data) {
@@ -854,7 +854,7 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         "deep" => {}
 
         // Facts saved without a card (JARVIS-API.md section 19): `{"ids":
-        // [...]}` and never the words. The Brain shows "Jarvis remembered 2
+        // [...]}` and never the words. The Brain shows "Atlas remembered 2
         // things" from it - but the Brain is destroyed when it is closed, so
         // a save that came while it was closed would never be counted. Rust
         // keeps the ids for it (brain/auto_learn.rs), and the frame is fanned
@@ -958,7 +958,7 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
 
         // A focus session has a line to say (backend/focus.patch):
         // `{"state": "callout", "seq"}` - a number, never words. The sound is
-        // fetched from THIS PC only and played by the Jarvis bar
+        // fetched from THIS PC only and played by the Atlas bar
         // (brain/focus.rs play_callout); the words name what was in front,
         // so they never travel. Fanned out below too; the Brain and the
         // widget read the session again on every `focus` event.
@@ -1016,7 +1016,7 @@ async fn toast_handoff(app: AppHandle, data: serde_json::Value) {
     let (title, body) = if locked {
         (
             "A website needs you".to_string(),
-            "A website Jarvis is using needs you. Unlock to see which.".to_string(),
+            "A website Atlas is using needs you. Unlock to see which.".to_string(),
         )
     } else {
         let site = data["site"].as_str().unwrap_or("A website");
@@ -1025,7 +1025,7 @@ async fn toast_handoff(app: AppHandle, data: serde_json::Value) {
             .unwrap_or("a captcha or sign-in page");
         (
             format!("{site} needs you"),
-            format!("Jarvis paused: {reason_words}. Solve it on your PC or tap to solve it on your phone."),
+            format!("Atlas paused: {reason_words}. Solve it on your PC or tap to solve it on your phone."),
         )
     };
     crate::commands::notify(&app, &title, &body);
@@ -1068,7 +1068,7 @@ async fn toast_job_done(app: AppHandle, data: serde_json::Value) {
 
 /// Shows a toast when a Live errand asked on this PC ends while Live is not on
 /// here. The fixed words only (`errand_done_words`): the answer is in the
-/// Jarvis bar's chat, never on a toast.
+/// Atlas bar's chat, never on a toast.
 async fn toast_errand_done(app: AppHandle, data: serde_json::Value) {
     if !crate::notifications::may_post(&app, crate::notifications::Kind::Other) {
         return;
@@ -1257,10 +1257,10 @@ fn power_mode(value: &serde_json::Value) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Who put Jarvis in its current mode, in the words `tray.rs` understands:
+/// Who put Atlas in its current mode, in the words `tray.rs` understands:
 /// "override" (a person), "schedule" (quiet hours), "idle" (the idle timer),
 /// "standby_schedule" (the standby schedule, a job on the scheduler) or
-/// "focus" (a focus session, which puts Jarvis on Quiet - the faces show the
+/// "focus" (a focus session, which puts Atlas on Quiet - the faces show the
 /// focus buddy for it, not a sleeping animal: owner, 2026-09-29).
 ///
 /// `set_by` if the server sends it. `jarvis_power.status()` does not - it
@@ -1299,7 +1299,7 @@ fn power_set_by(value: &serde_json::Value) -> Option<String> {
 /// Whether the queue's fallback re-read should run now.
 ///
 /// THE bug this exists for (the owner's report of 2026-10-29): a card answered
-/// on the phone stayed on the Jarvis bar and the widget. Nothing on the desktop
+/// on the phone stayed on the Atlas bar and the widget. Nothing on the desktop
 /// re-reads `/api/pending` on a clock - `refresh_pending` runs on connect, on
 /// resume and on an `approval` event - and that event is a poller diffing ids
 /// (`jarvis_events._poll_approvals`), which catches its own exceptions and
@@ -1679,9 +1679,9 @@ pub(crate) fn fallback_title(action: &str) -> String {
     let words: String = words.chars().take(60).collect();
     let words = words.trim();
     if words.is_empty() {
-        "Jarvis is asking for your approval".to_string()
+        "Atlas is asking for your approval".to_string()
     } else {
-        format!("Jarvis wants your OK for \"{words}\"")
+        format!("Atlas wants your OK for \"{words}\"")
     }
 }
 
@@ -1998,10 +1998,10 @@ mod tests {
     #[test]
     fn under_app_lock_a_toast_is_the_title_only() {
         let row = serde_json::json!({ "id": "x", "action": "send_email",
-            "notice": { "title": "Jarvis wants to send an email", "body": "There is no unsend." } });
+            "notice": { "title": "Atlas wants to send an email", "body": "There is no unsend." } });
         assert_eq!(
             toast_words(&row, true),
-            ("Jarvis wants to send an email".to_string(), String::new())
+            ("Atlas wants to send an email".to_string(), String::new())
         );
         assert_eq!(toast_words(&row, false).1, "There is no unsend.");
     }
@@ -2277,7 +2277,7 @@ mod hud_raise_tests {
     ///
     /// This is the regression the old shape had: `tokio::time::timeout` was
     /// rebuilt around a rebuilt `response.chunk()` on every pass, so each 30 s
-    /// beat restarted the 70 s silence clock and `"Jarvis went quiet"` could
+    /// beat restarted the 70 s silence clock and `"Atlas went quiet"` could
     /// never fire. If silence never wins, the outer guard expires and this test
     /// FAILS instead of hanging.
     #[tokio::test]

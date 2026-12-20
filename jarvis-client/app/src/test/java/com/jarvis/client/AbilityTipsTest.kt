@@ -43,7 +43,7 @@ class AbilityTipsTest {
             assertTrue("${t.id}: no feature ${t.feature}", t.feature in features)
             assertTrue("${t.id}: too long", t.text.length <= 160 && t.title.length <= 48)
             assertTrue("${t.id}: needs words", t.words.size >= 3)
-            assertFalse("${t.id}: says Jarvis", "jarvis" in (t.title + t.text + t.tryIt).lowercase())
+            assertFalse("${t.id}: says Atlas", "jarvis" in (t.title + t.text + t.tryIt).lowercase())
         }
     }
 

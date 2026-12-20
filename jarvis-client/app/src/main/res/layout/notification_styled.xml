@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The COLLAPSED body of a styled Jarvis notification (2026-10-30).
+  The COLLAPSED body of a styled Atlas notification (2026-10-30).
 
   Only classes RemoteViews allows may appear here - LinearLayout,
   FrameLayout, ViewFlipper, TextView, ProgressBar - because SystemUI inflates

@@ -1,6 +1,6 @@
 /**
  * Settings -> Hardware and models: the graphics cards, what runs on them
- * now, and the three setups Jarvis offers for them (docs/HARDWARE-PROFILES.md,
+ * now, and the three setups Atlas offers for them (docs/HARDWARE-PROFILES.md,
  * backend/jarvis_hardware.py). Its real answers are
  * tests/fixtures/hardware-cases.json.
  *

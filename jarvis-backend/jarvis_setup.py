@@ -9,7 +9,7 @@ install block to `jarvis_hud.py`, the same shape as `tutorials.patch`:
     POST /api/setup/apply    {"answers": {...}, "confirm": true} -> what changed
     POST /api/setup/progress where the owner is in the card (desktop only)
 
-WAVE B, "Personalize Jarvis" (2026-11-03). The questionnaire is now 25
+WAVE B, "Personalize Atlas" (2026-11-03). The questionnaire is now 25
 questions in seven sections (`QUIZ_VERSION` 2), every one still mapping to a
 setter that already exists - no quiz-only setting, and no new gate action or
 tier. `state()` is versioned (`completed_version`, `runs`, `dismissed_at`) and
@@ -113,7 +113,7 @@ ROUTES_POST = (PLAN_PATH, APPLY_PATH, PROGRESS_PATH)
 #: file records `completed_version`, and the first launch after a bump offers
 #: the quiz once more (`completed_version < version`), with the old answers
 #: still pre-filled. Version 1 was the original fourteen questions; version 2 is
-#: the 25-question "Personalize Jarvis" set.
+#: the 25-question "Personalize Atlas" set.
 QUIZ_VERSION = 2
 
 #: The FILE's own schema version (`setup.json`'s `version` key), not the
@@ -141,17 +141,17 @@ class Unavailable(Exception):
 
 #: Refusals added 2026-10-20 (the Gemini high-impact audit, Area 1B). Both are
 #: plain sentences and neither invents a gate action, a latch or a card.
-TAINTED_APPLY = ("Jarvis read something from outside that may be trying to take "
+TAINTED_APPLY = ("Atlas read something from outside that may be trying to take "
                  "over, so settings cannot be changed right now. Nothing was "
                  "changed and no card was raised.")
 PC_ONLY_APPLY = ("One or more of these answers can only be changed on the PC "
-                 "itself, so nothing was changed. Open Jarvis on the PC and run "
+                 "itself, so nothing was changed. Open Atlas on the PC and run "
                  "the questionnaire there.")
 #: Wave B (2026-11-03). Where the owner is in the card is the card's own state,
 #: so it is recorded on the PC alone - the same desktop-only rule `apply()`
 #: enforces, and the reason the phone reads this state but never writes it.
 PC_ONLY_PROGRESS = ("Where you are in the questionnaire can only be recorded on "
-                    "the PC itself, so nothing was recorded. Open Jarvis on the "
+                    "the PC itself, so nothing was recorded. Open Atlas on the "
                     "PC and carry on there.")
 
 
@@ -334,9 +334,9 @@ QUESTIONS: tuple = (
         "id": "talk_style",
         "section": "talking",
         "version": 1,
-        "title": "How should Jarvis talk?",
+        "title": "How should Atlas talk?",
         "help": ("This changes only how answers are worded. It never changes what "
-                 "Jarvis does or what it asks you first."),
+                 "Atlas does or what it asks you first."),
         "multi": False,
         "options": (
             {"id": "warm", "label": "Warm and brief (default)",
@@ -351,7 +351,7 @@ QUESTIONS: tuple = (
         "id": "humour",
         "section": "talking",
         "version": 1,
-        "title": "Should Jarvis use a little humour?",
+        "title": "Should Atlas use a little humour?",
         "help": ("Occasional light humour when it fits. Never on cards, errors, or "
                  "serious topics."),
         "multi": False,
@@ -366,8 +366,8 @@ QUESTIONS: tuple = (
         "id": "carefulness",
         "section": "reading",
         "version": 1,
-        "title": "How careful should Jarvis be before it acts?",
-        "help": ("Which of your things Jarvis may read, and whether it asks first. "
+        "title": "How careful should Atlas be before it acts?",
+        "help": ("Which of your things Atlas may read, and whether it asks first. "
                  "Making it MORE careful happens at once; making it LESS careful asks "
                  "you on its own card, one for each thing."),
         "multi": False,
@@ -384,7 +384,7 @@ QUESTIONS: tuple = (
              "changes": ()},
             {"id": "trusting",
              "label": "Trusting - go ahead without a card",
-             "detail": "Jarvis may read and write those seven without asking. Each one "
+             "detail": "Atlas may read and write those seven without asking. Each one "
                        "still asks you on its own card before it changes, and it can "
                        "only be changed from the PC.",
              "changes": tuple(_asks(a, False) for a in ASKS_FIRST_ACTIONS)},
@@ -394,7 +394,7 @@ QUESTIONS: tuple = (
         "id": "learning",
         "section": "learning",
         "version": 1,
-        "title": "How should Jarvis learn?",
+        "title": "How should Atlas learn?",
         "help": ("Facts about you and your projects are learned from YOUR own words "
                  "only. Turning learning on, or letting sensitive topics be learned "
                  "automatically, asks you on a card. Turning things off is instant."),
@@ -423,7 +423,7 @@ QUESTIONS: tuple = (
         "section": "reading",
         "version": 1,
         "title": "Which of your things may the AI model read when you ask?",
-        "help": ("These are the tools Jarvis may be offered at all. Turning one on "
+        "help": ("These are the tools Atlas may be offered at all. Turning one on "
                  "shows its own approval card and asks for Windows Hello, on the PC; "
                  "turning one off is instant. All / None applies to the whole list."),
         "multi": True,
@@ -442,7 +442,7 @@ QUESTIONS: tuple = (
         "id": "web_search",
         "section": "reading",
         "version": 1,
-        "title": "Should Jarvis be able to search the web?",
+        "title": "Should Atlas be able to search the web?",
         "help": ("A search still shows its exact words on a card first when private "
                  "things could slip in. Turning web search on raises its one card; "
                  "turning it off is instant."),
@@ -458,7 +458,7 @@ QUESTIONS: tuple = (
         "id": "search_asking",
         "section": "reading",
         "version": 1,
-        "title": "How often should Jarvis ask before a web search?",
+        "title": "How often should Atlas ask before a web search?",
         "help": ("By default a search asks only when it could include something "
                  "private. Asking before EVERY search is stricter and instant; turning "
                  "that back off raises a card."),
@@ -474,8 +474,8 @@ QUESTIONS: tuple = (
         "id": "search_provider",
         "section": "reading",
         "version": 1,
-        "title": "Which search service should Jarvis use?",
-        "help": ("The service only sees the words of a search Jarvis decides to make. "
+        "title": "Which search service should Atlas use?",
+        "help": ("The service only sees the words of a search Atlas decides to make. "
                  "Some need a key you add later in Settings; changing this is instant."),
         "multi": False,
         "options": (
@@ -497,7 +497,7 @@ QUESTIONS: tuple = (
         "id": "screen_pictures",
         "section": "screen",
         "version": 1,
-        "title": "What may Jarvis look at or draw on this PC?",
+        "title": "What may Atlas look at or draw on this PC?",
         "help": ("Each of these has its own existing card or switch. Picture mode and "
                  "the headless browser each raise their own card when turned on. All / "
                  "None applies to the whole list."),
@@ -507,7 +507,7 @@ QUESTIONS: tuple = (
              "changes": (_b("screen_picture", True),)},
             {"id": "headless_browser", "label": "The headless browser (Obscura)",
              "changes": (_b("headless_browser", True),)},
-            {"id": "pictures", "label": "Let me ask Jarvis to make pictures",
+            {"id": "pictures", "label": "Let me ask Atlas to make pictures",
              "changes": (_b("pictures", True),)},
             {"id": "sandbox", "label": "Data and maths sandbox (small Python runs)",
              "changes": (_b("sandbox_exec", True),)},
@@ -562,7 +562,7 @@ QUESTIONS: tuple = (
         "section": "voice",
         "version": 1,
         "title": "Which voice options should be on?",
-        "help": ("These only change how Jarvis sounds. This questionnaire never starts "
+        "help": ("These only change how Atlas sounds. This questionnaire never starts "
                  "voice training - that stays your own step, in Settings. All / None "
                  "applies to the whole list."),
         "multi": True,
@@ -607,7 +607,7 @@ QUESTIONS: tuple = (
         "id": "main_use",
         "section": "models",
         "version": 1,
-        "title": "What will you mostly use Jarvis for?",
+        "title": "What will you mostly use Atlas for?",
         "help": ("This recommends one of the existing work presets. It changes NO "
                  "model by itself: a preset is only applied by choosing it in the "
                  "preset selector, where its own ONE card asks you."),
@@ -647,8 +647,8 @@ QUESTIONS: tuple = (
         "id": "personality",
         "section": "talking",
         "version": 2,
-        "title": "Which personality should Jarvis have?",
-        "help": ("The personality changes how Jarvis words things - its tone and "
+        "title": "Which personality should Atlas have?",
+        "help": ("The personality changes how Atlas words things - its tone and "
                  "character - and nothing else: not what it does, not what it asks "
                  "you first, and no approval card. It is the same choice the "
                  "Personality control in Settings makes."),
@@ -690,21 +690,21 @@ QUESTIONS: tuple = (
         "id": "antislop",
         "section": "talking",
         "version": 2,
-        "title": "Should Jarvis avoid AI-sounding writing?",
+        "title": "Should Atlas avoid AI-sounding writing?",
         "help": ("The Anti-Slop filter takes out the phrases that make writing sound "
                  "machine-made. It changes only the words, so neither direction asks "
-                 "on a card. \"During\" filters as Jarvis writes; \"after\" audits "
+                 "on a card. \"During\" filters as Atlas writes; \"after\" audits "
                  "the answer and lists what it would change instead."),
         "multi": False,
         "options": (
             {"id": "off", "label": "No, leave the writing as it is (default)",
              "changes": (_b("antislop", False),)},
-            {"id": "during", "label": "Yes, filter it as Jarvis writes",
+            {"id": "during", "label": "Yes, filter it as Atlas writes",
              "detail": "The filter works while the answer is written.",
              "changes": (_b("antislop", True),
                          _choice("antislop_mode", "during"))},
             {"id": "after", "label": "Yes, but only list what it would change first",
-             "detail": "Jarvis answers normally, then audits its own wording.",
+             "detail": "Atlas answers normally, then audits its own wording.",
              "changes": (_b("antislop", True),
                          _choice("antislop_mode", "after"))},
         ),
@@ -713,7 +713,7 @@ QUESTIONS: tuple = (
         "id": "lights_without_card",
         "section": "reading",
         "version": 2,
-        "title": "May Jarvis switch lights, plugs and fans without a card?",
+        "title": "May Atlas switch lights, plugs and fans without a card?",
         "help": ("On means a light, plug or fan in your home can be switched "
                  "without a card each time. Turning that on raises ONE approval "
                  "card first; turning it back off is instant. Nothing else in "
@@ -731,9 +731,9 @@ QUESTIONS: tuple = (
         "id": "reworded_memories",
         "section": "learning",
         "version": 2,
-        "title": "Should Jarvis save a fact when it had to reword it?",
+        "title": "Should Atlas save a fact when it had to reword it?",
         "help": ("Facts are normally learned from your own words. With this on, "
-                 "Jarvis may also save a fact whose words are its own - which is "
+                 "Atlas may also save a fact whose words are its own - which is "
                  "how it can keep something you implied rather than said. Off by "
                  "default; turning it on raises its own card."),
         "multi": False,
@@ -749,8 +749,8 @@ QUESTIONS: tuple = (
         "id": "chat_history",
         "section": "learning",
         "version": 2,
-        "title": "Should Jarvis keep your chats and voice transcripts on this PC?",
-        "help": ("On keeps the conversation on this PC so Jarvis can pick it up "
+        "title": "Should Atlas keep your chats and voice transcripts on this PC?",
+        "help": ("On keeps the conversation on this PC so Atlas can pick it up "
                  "later; it is kept encrypted. Off means nothing is written. "
                  "Turning it back on raises its own card; turning it off is "
                  "instant."),
@@ -768,7 +768,7 @@ QUESTIONS: tuple = (
         "version": 2,
         "title": "Should recordings and videos be searchable by their words?",
         "help": ("On keeps readable words from recordings and videos in the "
-                 "folders you listed, so Jarvis can find them later. Off stops "
+                 "folders you listed, so Atlas can find them later. Off stops "
                  "keeping them and is instant; turning it back on raises its own "
                  "card."),
         "multi": False,
@@ -801,9 +801,9 @@ QUESTIONS: tuple = (
         "id": "voice_speed",
         "section": "voice",
         "version": 2,
-        "title": "How fast should Jarvis speak?",
+        "title": "How fast should Atlas speak?",
         "help": ("This only changes how fast spoken answers are read. It never "
-                 "changes what Jarvis says, and no card either way."),
+                 "changes what Atlas says, and no card either way."),
         "multi": False,
         "options": (
             {"id": "slower", "label": "Slower",
@@ -818,7 +818,7 @@ QUESTIONS: tuple = (
         "id": "one_moment",
         "section": "voice",
         "version": 2,
-        "title": "Should Jarvis say \"One moment\" while it thinks?",
+        "title": "Should Atlas say \"One moment\" while it thinks?",
         "help": ("The short spoken line before a slower answer. Off hides it "
                  "everywhere both apps speak, and no card either way."),
         "multi": False,
@@ -833,7 +833,7 @@ QUESTIONS: tuple = (
         "id": "live_idle_seconds",
         "section": "voice",
         "version": 2,
-        "title": "How long should Jarvis Live wait before it turns itself off?",
+        "title": "How long should Atlas Live wait before it turns itself off?",
         "help": ("How long Live keeps listening after it last hears you. This "
                  "never starts Live and never opens the microphone; no card "
                  "either way."),
@@ -853,8 +853,8 @@ QUESTIONS: tuple = (
         "id": "bigger_model_hints",
         "section": "models",
         "version": 2,
-        "title": "Should Jarvis offer the bigger model when it would help?",
-        "help": ("These only decide whether Jarvis OFFERS a bigger model at a "
+        "title": "Should Atlas offer the bigger model when it would help?",
+        "help": ("These only decide whether Atlas OFFERS a bigger model at a "
                  "moment it might help. Every offer still needs your yes, and no "
                  "model is switched by this answer. All / None applies to the "
                  "whole list."),
@@ -1148,7 +1148,7 @@ BOOL_CARDED = {
 CHOICE_CARDED: dict = {}
 
 #: The same for a NUMBER_SETTINGS row. Empty: the one number question is the
-#: Jarvis Live timeout, and `jarvis_limits`' own row says `loosening = "none"`
+#: Atlas Live timeout, and `jarvis_limits`' own row says `loosening = "none"`
 #: (measured 2026-11-03 - the spec's open question §11.4), so neither direction
 #: asks. A future number row that asks must be listed here.
 NUMBER_CARDED: dict = {}
@@ -1178,7 +1178,7 @@ BOOL_LABELS = {
     "better_voice": "Better voice on the second card",
     "antislop": "Avoid AI-sounding writing",
     "one_moment": "Say \"One moment\" while it thinks",
-    "learn_paraphrase": "Save facts Jarvis had to reword",
+    "learn_paraphrase": "Save facts Atlas had to reword",
     "chat_history": "Keep chats and voice transcripts on this PC",
     "media_index": "Searchable recordings and videos",
     "lights_without_card": "Lights, plugs and fans without a card",
@@ -1193,7 +1193,7 @@ CHOICE_LABELS = {
     "voice_speed": "How fast Atlas speaks",
     "small_approvals": "The fingerprint on small approvals",
 }
-NUMBER_LABELS = {"live_idle_seconds": "How long Jarvis Live waits"}
+NUMBER_LABELS = {"live_idle_seconds": "How long Atlas Live waits"}
 #: How each choice's real value is said back. The personality's title is read
 #: from jarvis_manner (the module that owns the presets), never typed here.
 CHOICE_VALUE_WORDS = {
@@ -2236,7 +2236,7 @@ def state(*, readers=None) -> dict:
         "answers": saved["answers"],
         "completed_at": saved["completed_at"],
         "last_outcomes": saved["outcomes"],
-        "storage": "setup.json in the Jarvis settings folder",
+        "storage": "setup.json in the Atlas settings folder",
         "card_wait_s": _card_wait_s(),
         "about": ("A guided path through settings that already exist. Applying is "
                   "one change at a time; anything that loosens a rule still shows "
@@ -2483,6 +2483,6 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     do_POST._jarvis_setup = True
     Handler.do_GET = do_GET
     Handler.do_POST = do_POST
-    return ("  setup      Personalize Jarvis questionnaire "
+    return ("  setup      Personalize Atlas questionnaire "
             "(GET /api/setup, POST /api/setup/plan, POST /api/setup/apply, "
             "POST /api/setup/progress)")

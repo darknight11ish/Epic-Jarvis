@@ -107,47 +107,47 @@ def _clean_entry(entry, position: int) -> dict:
     """Validate one tree entry and return a copy with known fields only."""
     where = f"file {position + 1} in the change"
     if not isinstance(entry, dict):
-        _refuse(f"Jarvis will not send this change to GitHub: {where} is not a "
+        _refuse(f"Atlas will not send this change to GitHub: {where} is not a "
                 f"file description. Nothing was sent.")
     unknown = set(entry) - {"path", "mode", "type", "content", "sha"}
     if unknown:
         names = ", ".join(sorted(str(k) for k in unknown))
-        _refuse(f"Jarvis will not send this change to GitHub: {where} uses a "
+        _refuse(f"Atlas will not send this change to GitHub: {where} uses a "
                 f"field GitHub does not know ({names}). Nothing was sent.")
     path = entry.get("path")
     why = _path_problem(path)
     if why:
-        _refuse(f"Jarvis will not send this change to GitHub: {why}. "
+        _refuse(f"Atlas will not send this change to GitHub: {why}. "
                 f"Nothing was sent.")
     kind = entry.get("type") or "blob"
     if kind not in ALLOWED_TYPES:
-        _refuse(f"Jarvis will not send this change to GitHub: {where} says it is "
+        _refuse(f"Atlas will not send this change to GitHub: {where} says it is "
                 f"a {kind!r}, which is not a kind of file GitHub accepts. "
                 f"Nothing was sent.")
     mode = entry.get("mode")
     if mode is None:
         mode = {"blob": "100644", "tree": "040000", "commit": "160000"}[kind]
     if mode not in ALLOWED_MODES or mode not in _MODES_BY_TYPE[kind]:
-        _refuse(f"Jarvis will not send this change to GitHub: {where} is a "
+        _refuse(f"Atlas will not send this change to GitHub: {where} is a "
                 f"{kind} with the file mode {mode!r}, which GitHub would refuse. "
                 f"Nothing was sent.")
     has_content = "content" in entry
     has_sha = "sha" in entry
     if kind == "blob":
         if has_content == has_sha:
-            _refuse(f"Jarvis will not send this change to GitHub: {where} must "
+            _refuse(f"Atlas will not send this change to GitHub: {where} must "
                     f"carry either the file's text or its existing fingerprint "
                     f"(sha), and not both or neither. Nothing was sent.")
         if has_content and not isinstance(entry.get("content"), str):
-            _refuse(f"Jarvis will not send this change to GitHub: {where} carries "
+            _refuse(f"Atlas will not send this change to GitHub: {where} carries "
                     f"text that is not text. Nothing was sent.")
     else:
         if not has_sha or has_content:
-            _refuse(f"Jarvis will not send this change to GitHub: {where} is a "
+            _refuse(f"Atlas will not send this change to GitHub: {where} is a "
                     f"{kind} and must carry only its existing fingerprint (sha). "
                     f"Nothing was sent.")
     if has_sha and not (isinstance(entry.get("sha"), str) and entry["sha"].strip()):
-        _refuse(f"Jarvis will not send this change to GitHub: {where} has an "
+        _refuse(f"Atlas will not send this change to GitHub: {where} has an "
                 f"empty fingerprint (sha), so GitHub would not know which file "
                 f"it means. Nothing was sent.")
     out = {"path": path, "mode": mode, "type": kind}
@@ -168,42 +168,42 @@ def validate_tree_payload(payload, *,
     ``updating_existing_branch`` is true - a missing or blank ``base_tree``.
     """
     if not isinstance(payload, dict):
-        _refuse("Jarvis will not send this change to GitHub: the request is not "
+        _refuse("Atlas will not send this change to GitHub: the request is not "
                 "a file list. Nothing was sent.")
     unknown = set(payload) - {"tree", "base_tree"}
     if unknown:
         if "baseTree" in payload or "basetree" in {str(k).lower() for k in unknown}:
-            _refuse("Jarvis will not send this change to GitHub: the request "
+            _refuse("Atlas will not send this change to GitHub: the request "
                     "spells the starting tree 'baseTree' (or another spelling "
                     "GitHub does not know). A misspelled base_tree is the same as "
                     "leaving it out, which would replace the whole repository with "
                     "only this change. Nothing was sent.")
         names = ", ".join(sorted(str(k) for k in unknown))
-        _refuse(f"Jarvis will not send this change to GitHub: the request uses "
+        _refuse(f"Atlas will not send this change to GitHub: the request uses "
                 f"fields GitHub does not know ({names}). Nothing was sent.")
     tree = payload.get("tree")
     if not isinstance(tree, list):
-        _refuse("Jarvis will not send this change to GitHub: the request has no "
+        _refuse("Atlas will not send this change to GitHub: the request has no "
                 "list of files. Nothing was sent.")
     entries = [_clean_entry(entry, i) for i, entry in enumerate(tree)]
     seen = set()
     for entry in entries:
         if entry["path"] in seen:
-            _refuse(f"Jarvis will not send this change to GitHub: two parts of "
+            _refuse(f"Atlas will not send this change to GitHub: two parts of "
                     f"the change use the same file name {entry['path']!r}. "
                     f"Nothing was sent.")
         seen.add(entry["path"])
     base = payload.get("base_tree")
     if base is not None:
         if not isinstance(base, str):
-            _refuse("Jarvis will not send this change to GitHub: the starting "
+            _refuse("Atlas will not send this change to GitHub: the starting "
                     "tree is not a name. Nothing was sent.")
         if not base.strip():
-            _refuse("Jarvis will not send this change to GitHub: the request "
+            _refuse("Atlas will not send this change to GitHub: the request "
                     "names an empty starting tree. Without a real one, GitHub "
                     "would replace the whole repository. Nothing was sent.")
     if updating_existing_branch and not (isinstance(base, str) and base.strip()):
-        _refuse("Jarvis will not send this change to GitHub: the request does "
+        _refuse("Atlas will not send this change to GitHub: the request does "
                 "not say which version of the repository it starts from. Without "
                 "that, GitHub would make a new repository holding only the files "
                 "in this change, and every other file would be deleted. Nothing "
@@ -227,7 +227,7 @@ def build_tree_payload(entries, *, base_tree=None,
     try:
         entries_list = list(entries)
     except TypeError:
-        _refuse("Jarvis will not send this change to GitHub: the change is not "
+        _refuse("Atlas will not send this change to GitHub: the change is not "
                 "a list of files. Nothing was sent.")
     payload = {"tree": entries_list}
     if base_tree is not None:
@@ -243,16 +243,16 @@ def _current_map(current) -> dict:
     elif isinstance(current, Iterable) and not isinstance(current, (str, bytes)):
         items = ((path, None) for path in current)
     else:
-        _refuse("Jarvis cannot compare this change with the repository: the "
+        _refuse("Atlas cannot compare this change with the repository: the "
                 "current file list is not a list. Nothing was sent.")
     out = {}
     for path, sha in items:
         why = _path_problem(path)
         if why:
-            _refuse(f"Jarvis cannot compare this change with the repository: "
+            _refuse(f"Atlas cannot compare this change with the repository: "
                     f"{why}. Nothing was sent.")
         if sha is not None and not isinstance(sha, str):
-            _refuse(f"Jarvis cannot compare this change with the repository: "
+            _refuse(f"Atlas cannot compare this change with the repository: "
                     f"the sha for {path!r} is not a name. Nothing was sent.")
         out[str(path)] = (sha.strip() if isinstance(sha, str) and sha.strip() else None)
     return out
@@ -264,7 +264,7 @@ def _requested_paths(deletion_requested) -> set:
     try:
         return {str(p) for p in deletion_requested}
     except TypeError:
-        _refuse("Jarvis cannot tell which files you asked to delete, so nothing "
+        _refuse("Atlas cannot tell which files you asked to delete, so nothing "
                 "was sent.")
 
 
@@ -293,13 +293,13 @@ def compare_trees(proposed, current, *, deletion_requested=()) -> dict:
     if isinstance(proposed, dict):
         proposed = proposed.get("tree")
     if not isinstance(proposed, list):
-        _refuse("Jarvis cannot compare this change with the repository: the "
+        _refuse("Atlas cannot compare this change with the repository: the "
                 "proposed file list is not a list. Nothing was sent.")
     entries = [_clean_entry(entry, i) for i, entry in enumerate(proposed)]
     proposed_map = {}
     for entry in entries:
         if entry["path"] in proposed_map:
-            _refuse(f"Jarvis cannot compare this change with the repository: "
+            _refuse(f"Atlas cannot compare this change with the repository: "
                     f"two parts use the same file name {entry['path']!r}. "
                     f"Nothing was sent.")
         proposed_map[entry["path"]] = entry.get("sha") if entry["type"] == "blob" else None
@@ -321,7 +321,7 @@ def compare_trees(proposed, current, *, deletion_requested=()) -> dict:
     if unasked:
         shown = ", ".join(repr(path) for path in unasked[:8])
         more = "" if len(unasked) <= 8 else f", and {len(unasked) - 8} more"
-        _refuse(f"Jarvis will not send this change to GitHub: it would delete "
+        _refuse(f"Atlas will not send this change to GitHub: it would delete "
                 f"{len(unasked)} file(s) that are in the repository now "
                 f"({shown}{more}). Nothing was sent. If you really asked for "
                 f"those files to be deleted, name them in the request.")

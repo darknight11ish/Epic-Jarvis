@@ -564,7 +564,7 @@ def t_an_ambiguous_date_column_asks():
         check("without an answer nothing is saved", exc.code == "profile_bad" and not SP.load_profiles())
     res = summary(d / "h_ambiguous.csv")
     check("and the tool asks the owner to check the columns on the PC, never guesses",
-          res["ok"] is False and "Open Jarvis on the PC" in res["error"]
+          res["ok"] is False and "Open Atlas on the PC" in res["error"]
           and "_table" not in res, res)
     for order in ("dmy", "mdy"):
         fresh()
@@ -579,7 +579,7 @@ def t_a_new_layout_waits_for_the_owner():
     listed(d)
     res = summary(d / "a_signed.csv")
     check("no saved layout: nothing is calculated, and why",
-          res["ok"] is False and res["error"].startswith("refused: Open Jarvis on the PC")
+          res["ok"] is False and res["error"].startswith("refused: Open Atlas on the PC")
           and "_table" not in res, res)
     v = SP.view(here=True)
     check("the file is waiting for the box, with its path on the PC only",

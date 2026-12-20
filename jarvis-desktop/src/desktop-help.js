@@ -5,7 +5,7 @@
  * approved the move on 2026-10-08). Help used to live in three places, and the
  * Settings card "Help and FAQ" was the odd one out: its fifteen questions were
  * answered nowhere else, because they are about things the phone does not have
- * - Quiet against Standby, Alt+Space, "I closed the window but Jarvis is still
+ * - Quiet against Standby, Alt+Space, "I closed the window but Atlas is still
  * running", the pairing token, a lost phone. The audit's first suggestion was
  * to DELETE the card; that was refused, because those questions are the page
  * and only the desktop can answer them. So the card's CONTENT moved here, and
@@ -62,17 +62,17 @@ export const DESKTOP_FAQ = Object.freeze([
       "runs on this machine. It reaches the internet for a web search, and for your " +
       "own calendar, email and Home Assistant once you have set them up on this PC. " +
       "A search that comes straight from your own question goes without asking; " +
-      "after Jarvis has read an email, a file or other outside text, or when the " +
+      "after Atlas has read an email, a file or other outside text, or when the " +
       "search words would repeat something private, it shows you the exact words and " +
       "waits for your yes. Sending an email, or a question to a cloud model, always " +
-      "asks first. \"What Jarvis can reach\" (Settings) lists which routes are on " +
+      "asks first. \"What Atlas can reach\" (Settings) lists which routes are on " +
       "right now, and this program never opens a public tunnel to itself.",
-    where: "Settings → What Jarvis can reach",
+    where: "Settings → What Atlas can reach",
   },
   {
     id: "approve-or-deny",
     q: "Where do I approve or deny what Atlas wants to do?",
-    a: "On a card. When Jarvis wants to do something that is not completely safe, it " +
+    a: "On a card. When Atlas wants to do something that is not completely safe, it " +
       "stops, and a card waits for you in the Atlas bar, on the widget, or on your " +
       "phone's Home screen (Alt+Space opens the Atlas bar). For anything important " +
       "Windows also shows a notification. Press Approve or Deny on the card; the " +
@@ -83,7 +83,7 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "jarvis-live",
-    q: "What is Jarvis Live, and how do I end it?",
+    q: "What is Atlas Live, and how do I end it?",
     a: "A back-and-forth voice conversation. Click Live in the Atlas bar (or say your " +
       "wake phrase, then \"let's talk\") and just talk: no wake phrase before each " +
       "sentence. Your voice is checked once for the Live session on this PC - one " +
@@ -100,7 +100,7 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "no-approve-everything",
     q: "Why is there no \"approve everything\" button?",
-    a: "On purpose. Anything Jarvis wants to do that is not completely safe stops and " +
+    a: "On purpose. Anything Atlas wants to do that is not completely safe stops and " +
       "asks first, one action at a time. A single button to wave all of those " +
       "through would undo that protection, so this program is built with no way to " +
       "add one, anywhere in it.",
@@ -150,7 +150,7 @@ export const DESKTOP_FAQ = Object.freeze([
       "until you turn it on; the first time, it shows you an approval card instead " +
       "of listening. While it is on, what the microphone hears goes only to Atlas " +
       "on this computer, which ignores anything that does not start with \"hey " +
-      "Jarvis\". Windows dictation is not used, because it sends your voice to a " +
+      "Atlas\". Windows dictation is not used, because it sends your voice to a " +
       "company's servers to turn it into text. To have Atlas type what you say into " +
       "another program instead, turn on Talk-to-type in Voice, then hold Alt+Shift+T " +
       "and speak.",
@@ -225,10 +225,10 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "how-to-update",
-    q: "How do I update Jarvis?",
+    q: "How do I update Atlas?",
     a: "Most of it in one command. In PowerShell, in your copy of the Atlas " +
-      "files, run scripts/update-jarvis.ps1: it stops Jarvis, gets the newest " +
-      "files, patches the backend, updates this app, starts Jarvis again and runs " +
+      "files, run scripts/update-jarvis.ps1: it stops Atlas, gets the newest " +
+      "files, patches the backend, updates this app, starts Atlas again and runs " +
       "the live check. It prints the whole plan first with -Print and keeps a log " +
       "in _jarvis-logs in your backend folder. If it stops and says why, " +
       "docs/INSTALL.md, \"Updating everything\", has each step as one line to " +

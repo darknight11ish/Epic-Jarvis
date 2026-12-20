@@ -828,7 +828,7 @@ GATE_ROWS = Repair(
         "    # refused to let their cards be approved. Copied from\n"
         "    # jarvis-backend/jarvis_gate.py byte for byte.\n"
         '    "app_build_android": ("no", "outbound", "runs Gradle on this PC in one task\'s own copy, and a first build downloads the Gradle distribution and the Android Gradle plugin from services.gradle.org, dl.google.com and repo.maven.apache.org - nothing of yours is sent, but build scripts are other people\'s code running with your own Windows permissions, and what they do cannot be taken back from here"),\n'
-        '    "app_install_android": ("no", "local", "installs the .apk this build made onto your phone over its cable, replacing the copy already there; nothing reaches anyone else, but Jarvis has no uninstall button, so it stays on the phone until you remove it yourself"),\n'
+        '    "app_install_android": ("no", "local", "installs the .apk this build made onto your phone over its cable, replacing the copy already there; nothing reaches anyone else, but Atlas has no uninstall button, so it stays on the phone until you remove it yourself"),\n'
     ),
     why="the app builder's approval cards are unapprovable without these rows",
 )
@@ -943,7 +943,7 @@ NOTE_DELETE_NO_RULE = Repair(
         '    "delete_vault_notes",  # jarvis_notes_edit.py acts only on this card: a denial answers that one batch of notes (2026-11-23)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
-        "rule that stops Jarvis ever offering a delete again",
+        "rule that stops Atlas ever offering a delete again",
 )
 
 #: Full note control (2026-11-25): the ONE action that really destroys bytes -
@@ -990,7 +990,7 @@ EMPTY_TRASH_NO_RULE = Repair(
         '    "empty_vault_trash",  # jarvis_notes_edit.py acts only on this card: a denial answers that one batch of files (2026-11-25)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
-        "rule that stops Jarvis ever offering to empty the trash again",
+        "rule that stops Atlas ever offering to empty the trash again",
 )
 
 #: DEF-068's second half (2026-11-14). The `_RISK` rows above make both cards
@@ -1676,7 +1676,7 @@ PRICE_RADAR_RISK = Repair(
         "    # end-of-file `_RISK.update` block; this install predates it, so the\n"
         "    # gate fell back to _UNKNOWN_RISK ('no'/'outbound', classified\n"
         "    # False). Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Jarvis may read Google Flights\' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),\n'
+        '    "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Atlas may read Google Flights\' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),\n'
     ),
     why="without this row a local, reversible switch write is classified as an "
         "unclassified action that leaves the PC, so its one card demands Windows "
@@ -1695,7 +1695,7 @@ PRICE_RADAR_NO_RULE = Repair(
         '    "price_radar_enable",  # jarvis_price_radar.py acts only on tier "ask": ONE card to turn the radar on; a denial answers that one card and must not become a standing rule (2026-11-27)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
-        "rule that stops Jarvis ever offering to turn the radar on again",
+        "rule that stops Atlas ever offering to turn the radar on again",
 )
 
 

@@ -1,5 +1,5 @@
 /**
- * "Update Jarvis" answered in chat - the HUD WINDOW's half.
+ * "Update Atlas" answered in chat - the HUD WINDOW's half.
  *
  *     node tests/update-chat.mjs
  *
@@ -9,7 +9,7 @@
  *
  *   * the backend ANSWERS the two questions from the public release manifest
  *     (backend/test_update_chat.py proves that half);
- *   * "update Jarvis" raises ONE approval card, PC-only and Windows Hello;
+ *   * "update Atlas" raises ONE approval card, PC-only and Windows Hello;
  *   * the owner's Approve is what makes the SHELL run its own updater
  *     (commands.rs `answer_approval` -> update.rs `run_approved_update`);
  *   * each half's step comes back to this page on the feed's `update` channel
@@ -20,7 +20,7 @@
  * 1. `updateLine` draws the shell's own words, and NOTHING when there is no
  *    sentence (an empty payload never becomes an empty bubble).
  * 2. The feed routes `update` to it, and it draws through the page's own
- *    `addMessage` under the "system" role - never as Jarvis's answer.
+ *    `addMessage` under the "system" role - never as Atlas's answer.
  * 3. The HUD window gained NO update command. `capabilities/hud.json` has no
  *    update permission and the bootstrap never calls one: a page cannot start
  *    an install, and this feature did not give it one.

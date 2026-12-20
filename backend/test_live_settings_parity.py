@@ -57,7 +57,7 @@ WHAT THIS SUITE PROVES, headless (no model, no network, no real card decision):
      before.
 
   7. LP-3, THE FALSE DENIAL. "Can you change your own settings by voice through
-     Jarvis Live?" is answered deterministically: yes, the same sentence, the
+     Atlas Live?" is answered deterministically: yes, the same sentence, the
      same card, the same effect; some settings are PC-only and their card is
      tapped, never said.
 
@@ -129,7 +129,7 @@ _chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 # --------------------------------------------------------------------------
 # WHY. This suite is green in substance - 935 checks, 0 failed - but it took
 # 606.6 s at the desk, 6.6 s past check_claims.py's old 600 s cap, because it
-# drives ~500 REAL chat turns and Jarvis has grown to 62 switchable tools and
+# drives ~500 REAL chat turns and Atlas has grown to 62 switchable tools and
 # 180+ features. Measured here (not guessed), per turn, the cost is TWO
 # repeated STATIC reads and nothing else:
 #
@@ -145,7 +145,7 @@ _chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 #      do not change during a test run.
 #
 # Neither read is what this suite tests: it tests that a setting changed by
-# TYPING changes the same way through Jarvis Live, door for door. So the two
+# TYPING changes the same way through Atlas Live, door for door. So the two
 # static reads are cached for the process, and ONE check at the end
 # (`t_zzz_the_static_read_cache_is_behaviour_preserving`) proves the cache
 # changed speed and nothing else: every hardware answer is checked for the real
@@ -240,7 +240,7 @@ def skip(why):
 
 
 def body(text, live):
-    """The exact request shape: typed chat, and the marks Jarvis Live sends."""
+    """The exact request shape: typed chat, and the marks Atlas Live sends."""
     msg = {"role": "user", "content": text, "provenance": "voice"}
     if live:
         msg["live"] = True
@@ -429,13 +429,13 @@ def t_every_choice_changes_the_same_way_in_both_doors():
 # ------------------------------------------------------- 3. the one number row
 
 def t_the_one_number_setting_changes_the_same_way_in_both_doors():
-    """How long Jarvis Live waits: the same writer, the same seconds, one file."""
+    """How long Atlas Live waits: the same writer, the same seconds, one file."""
     if not R.NUMBER_SETTINGS:
         skip("this backend has no number setting")
         return
     row = R.NUMBER_SETTINGS[0]
     COVERED_KEYS.add(f"limit:{row.key}")
-    phrase = "make jarvis live wait 3 minutes"
+    phrase = "make atlas live wait 3 minutes"
     got = Q.match(phrase)
     check(f"{phrase!r} reaches {row.key}",
           got is not None and got.name == "live_idle_set", got)
@@ -682,16 +682,16 @@ def t_spoken_lead_ins_reach_the_same_intent_as_typed():
     """Wake words, polite lead-ins and spoken punctuation hit the fast path."""
     pairs = (
         ("turn on anti-slop",
-         "hey jarvis, could you please go ahead and turn on anti-slop"),
-        ("turn off the kitchen light", "hey jarvis, please turn off the kitchen light"),
+         "hey atlas, could you please go ahead and turn on anti-slop"),
+        ("turn off the kitchen light", "hey atlas, please turn off the kitchen light"),
         ("turn on the browser control tool",
-         "Jarvis; could you go ahead and turn on the browser control tool please"),
-        ("set the hand-off to patient", "hey jarvis, can you set the hand-off to patient"),
-        ("make jarvis live wait 3 minutes",
-         "um, jarvis, make jarvis live wait 3 minutes please"),
-        ("stop asking before my calendar", "hey jarvis, stop asking before my calendar"),
+         "Atlas; could you go ahead and turn on the browser control tool please"),
+        ("set the hand-off to patient", "hey atlas, can you set the hand-off to patient"),
+        ("make atlas live wait 3 minutes",
+         "um, atlas, make atlas live wait 3 minutes please"),
+        ("stop asking before my calendar", "hey atlas, stop asking before my calendar"),
         ("turn on the timer tool", "uh, turn on the timer tool"),
-        ("what can i change", "hey jarvis, what can i change"),
+        ("what can i change", "hey atlas, what can i change"),
     )
     for typed_text, spoken in pairs:
         a, b = Q.match(typed_text), Q.match(spoken)
@@ -710,7 +710,7 @@ def t_the_typed_sentences_still_resolve_exactly_as_before():
         ("stop asking before my calendar", "settings_asks_first"),
         ("let the ai model read my calendar", "settings_tool"),
         ("what can i change", "changeable_overview"),
-        ("make jarvis live wait 3 minutes", "live_idle_set"),
+        ("make atlas live wait 3 minutes", "live_idle_set"),
     )
     for typed_text, want in pinned:
         got = Q.match(typed_text)
@@ -720,7 +720,7 @@ def t_the_typed_sentences_still_resolve_exactly_as_before():
 
 # ------------------------------------------------------------ 7. the LP-3 answer
 
-LIVE_QUESTION = "Can you change your own settings by voice through Jarvis Live?"
+LIVE_QUESTION = "Can you change your own settings by voice through Atlas Live?"
 
 
 def t_the_self_answer_says_yes_plainly():
@@ -741,7 +741,7 @@ def t_the_self_answer_says_yes_plainly():
     low = reply.lower()
     for want, why in (
             ("yes", "it says yes"),
-            ("jarvis live", "it names Jarvis Live"),
+            ("atlas live", "it names Atlas Live"),
             ("same", "it says the change is the same as typing"),
             ("card", "it names the approval card"),
             ("pc-only", "it says some settings are PC-only"),

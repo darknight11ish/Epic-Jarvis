@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
  * for the phone to read it out and listen for "confirm" - which means the work
  * has to happen with the app in the background, and a microphone in the
  * background needs a foreground service on Android 11+. So this is one, of type
- * `microphone` (the permission is already in the manifest for "hey Jarvis").
+ * `microphone` (the permission is already in the manifest for "hey Atlas").
  * It is started ONLY when the PC says the mode is armed ([JarvisRuntime]
  * follows the read) and stopped the moment it says otherwise: there is no
  * worker, no boot receiver and no sticky restart, because a background
@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
  *     phone call, and never in the phone's own voice if the PC's is unavailable.
  *  2. The read-out ends -> a chime, and the ANSWER WINDOW opens - the PC's own
  *     `expires_in_sec` (a minute, or the card's shorter countdown), with
- *     [MicOwner] held, so Live and "hey Jarvis" close their recorders for that
+ *     [MicOwner] held, so Live and "hey Atlas" close their recorders for that
  *     window and reopen after. The talk button is the fourth part and it HOLDS
  *     the ledger too (`audio/Recorder.kt`), so a button being pressed when the
  *     card arrives refuses this window in words rather than opening a second
@@ -148,7 +148,7 @@ class HandsfreeService : Service() {
         commands?.cancel()
         results?.cancel()
         // The microphone first, and unconditionally: a service torn down inside
-        // the answer window must not leave Live and "hey Jarvis" paused for a
+        // the answer window must not leave Live and "hey Atlas" paused for a
         // window that no longer exists.
         MicNow.closed(MicOwner.Use.HANDSFREE)
         flow.reset()
@@ -205,7 +205,7 @@ class HandsfreeService : Service() {
         try {
             if (inCall()) {
                 // Never spoken over a phone call: the other person would hear
-                // Jarvis read out the owner's business. The card is left in the
+                // Atlas read out the owner's business. The card is left in the
                 // notification, and the flow is freed for the next one.
                 flow.fail(Handsfree.IN_CALL)
                 JarvisRuntime.publishHandsfree(Handsfree.IN_CALL, listening = false)
@@ -249,7 +249,7 @@ class HandsfreeService : Service() {
             notifyCard(card, line ?: Handsfree.SENDING, done = true)
         } finally {
             // Unconditional: a service torn down inside a window must not leave
-            // Live and "hey Jarvis" paused for a window that no longer exists.
+            // Live and "hey Atlas" paused for a window that no longer exists.
             MicNow.closed(MicOwner.Use.HANDSFREE)
         }
     }
@@ -311,7 +311,7 @@ class HandsfreeService : Service() {
      * The phone never synthesises a card's words or the PC's decision
      * (`Speaker.speakOnDevice` is deliberately NOT used here): words about the
      * owner's approval said in the phone's voice would be words from something
-     * other than the Jarvis he trusts.
+     * other than the Atlas he trusts.
      */
     private suspend fun speak(text: String): Boolean {
         if (text.isBlank()) return false

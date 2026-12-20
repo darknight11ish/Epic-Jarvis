@@ -1,10 +1,10 @@
 # tool-updates
 
-"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newest version, or is a newer one out.
+"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Atlas is built from still the newest version, or is a newer one out.
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name tool-updates`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name tool-updates`) and restart Atlas.
 
 - Module the loader calls: `jarvis_tool_updates.install()` (takes the core's Handler)
 - The patch this replaces: `backend/tool-updates.patch`

@@ -9,12 +9,12 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * Jarvis Live's rules on this phone - the same as the PC's
+ * Atlas Live's rules on this phone - the same as the PC's
  * (jarvis-desktop/src/live-rules.js), both held to
  * `src/test/resources/contract/live-cases.json`, which
  * tools/gen_live_cases.py writes from backend/jarvis_live.py (LiveRulesTest).
  *
- * Jarvis Live (the owner's decision and answers of 2026-09-28,
+ * Atlas Live (the owner's decision and answers of 2026-09-28,
  * docs/LIVE-DESIGN.md): a back-and-forth voice conversation the owner starts
  * and stops. The session is the PC's (GET/POST /api/voice/live); these are
  * the few things each app decides for itself:
@@ -22,7 +22,7 @@ import kotlinx.serialization.json.intOrNull
  *  - [sign]: what the Live screen, the Home strip and the notification say,
  *    and their buttons (End Live, Mic off / Mic on / Listen anyway, Carry
  *    on, Resume Live, 20 more minutes, Show the card, Move it here) - and
- *    "Jarvis Live is on your PC" when it runs there;
+ *    "Atlas Live is on your PC" when it runs there;
  *  - [listen]: may the next clip be sent, and may the microphone be open at
  *    all - CLOSED while a card of this session waits (cards are decided by
  *    tapping only), on a stale link (rule 4), while muted or on a call, and
@@ -34,14 +34,14 @@ import kotlinx.serialization.json.intOrNull
  *    never garbled);
  *  - [isSideTalk] / [couldBeSideTalk]: an answer that is only "[not for me]"
  *    is never spoken, and speech waits while an answer could still be it;
- *  - [barge]: another voice LOWERS Jarvis's voice; it stops only when the PC
+ *  - [barge]: another voice LOWERS Atlas's voice; it stops only when the PC
  *    says it was the owner;
- *  - [fold]: a second thought before Jarvis's first sound joins the question;
+ *  - [fold]: a second thought before Atlas's first sound joins the question;
  *  - [cameraShown]: the phone's camera switch, only when the PC says ready;
  *  - [cardInSession]: only a card raised in THIS session holds Live;
- *  - [interruptChoice]: the ONE "Interrupting Jarvis" setting (the owner's
- *    answer of 2026-09-28 merged "Interrupt Jarvis while it talks" and
- *    "Interrupting Jarvis in Live"), and how an older choice carries over.
+ *  - [interruptChoice]: the ONE "Interrupting Atlas" setting (the owner's
+ *    answer of 2026-09-28 merged "Interrupt Atlas while it talks" and
+ *    "Interrupting Atlas in Live"), and how an older choice carries over.
  *
  * Pure Kotlin: no Android, so the JVM tests run it.
  */
@@ -62,7 +62,7 @@ object LiveRules {
      * the minutes left, "Mic off" / "Mic on", the PC's `muted_words` and
      * `muted_why`, and the ended-words line under "Live ended - Resume". None
      * of those is an owner's own words, but they are state, and every other
-     * Jarvis notifier on this phone already replaces state with a fixed line
+     * Atlas notifier on this phone already replaces state with a fixed line
      * when the lock is on (`ScheduleNotifier.locked`). This is the same shape.
      */
     const val LOCKED_LINE = "Atlas is on."
@@ -89,7 +89,7 @@ object LiveRules {
      *
      * THE BUG (the owner's Pixel 9, 2026-10-17). Live was tapped, showed
      * "The microphone stopped. Start Atlas Live again from the Live screen.",
-     * and then its end screen said "Jarvis Live ended - You ended it." He had
+     * and then its end screen said "Atlas Live ended - You ended it." He had
      * ended nothing. Android had refused a MICROPHONE foreground service and
      * ended it for him.
      *
@@ -222,7 +222,7 @@ object LiveRules {
     /** How the PC's "no voice trained yet" refusal starts (jarvis_live.NEEDS_VOICE). */
     const val NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first"
 
-    /** Fixed lines Jarvis SAYS (jarvis_live.LINES). */
+    /** Fixed lines Atlas SAYS (jarvis_live.LINES). */
     val LINES: Map<String, String> = linkedMapOf(
         "started" to "I'm listening.",
         "waking" to "Waking up, a few seconds.",
@@ -248,7 +248,7 @@ object LiveRules {
     /** "20 more minutes" shows only in the last few minutes. */
     const val MORE_TIME_WITHIN_MIN = 5
 
-    /** "Jarvis Live ended" shows this long after an end that cannot be resumed. */
+    /** "Atlas Live ended" shows this long after an end that cannot be resumed. */
     const val ENDED_SHOW_S = 15
 
     /** "Resume Live" is offered this long - the PC's `limits` win. */
@@ -260,27 +260,27 @@ object LiveRules {
     /** The short sound when Live ends here: (hz, ms), made like [HeardSound]. */
     val END_TONE: List<Pair<Int, Int>> = listOf(990 to 75, 660 to 90)
 
-    /** One choice of "Interrupting Jarvis" - the same words as the PC's. */
+    /** One choice of "Interrupting Atlas" - the same words as the PC's. */
     data class Choice(val id: String, val label: String, val recommended: Boolean, val detail: String)
 
-    const val INTERRUPT_TITLE = "Interrupting Jarvis"
+    const val INTERRUPT_TITLE = "Interrupting Atlas"
     const val INTERRUPT_VOICE = "voice"
     const val INTERRUPT_TAP = "tap"
     const val INTERRUPT_OFF = "off"
     val INTERRUPT: List<Choice> = listOf(
         Choice(
             INTERRUPT_VOICE, "Interrupt by voice", true,
-            "While Jarvis talks, say \"stop\" or just start talking, and it stops for your voice. " +
+            "While Atlas talks, say \"stop\" or just start talking, and it stops for your voice. " +
                 "The Stop talking button works too.",
         ),
         Choice(
             INTERRUPT_TAP, "By button only", false,
-            "Talking over Jarvis doesn't stop it - use the Stop talking button instead. Good for a " +
-                "noisy room. In Jarvis Live the microphone closes while Jarvis talks.",
+            "Talking over Atlas doesn't stop it - use the Stop talking button instead. Good for a " +
+                "noisy room. In Atlas Live the microphone closes while Atlas talks.",
         ),
         Choice(
             INTERRUPT_OFF, "Don't interrupt", false,
-            "Jarvis finishes what it is saying: talking over it doesn't stop it, and there is no " +
+            "Atlas finishes what it is saying: talking over it doesn't stop it, and there is no " +
                 "Stop talking button. End Live and Stop everything still stop it.",
         ),
     )
@@ -332,7 +332,7 @@ object LiveRules {
         limit(status, "max_pause_ms", TURN_MAX_PAUSE_MS.toInt()).toLong()
             .coerceIn(TURN_MAX_PAUSE_LOW_MS, TURN_MAX_PAUSE_HIGH_MS)
 
-    /** How far Jarvis's voice drops while another voice is being checked. */
+    /** How far Atlas's voice drops while another voice is being checked. */
     const val DUCK_VOLUME = 0.3f
     const val MAX_CHIPS = 3
 
@@ -651,7 +651,7 @@ object LiveRules {
     /** A stored talk-over choice, read safely: anything but "lower" is "pause". */
     fun bargeStyle(saved: String?): String = if (saved == BARGE_LOWER) BARGE_LOWER else BARGE_PAUSE
 
-    /** A second thought before Jarvis's first sound joins the question. */
+    /** A second thought before Atlas's first sound joins the question. */
     fun fold(previous: String?, next: String?, sounded: Boolean): String {
         val prev = previous.orEmpty().trim()
         val now = next.orEmpty().trim()
@@ -675,7 +675,7 @@ object LiveRules {
 
     /**
      * The ONE interrupt setting, from what is stored: the new one when
-     * chosen, else the older ones carried over - "Interrupt Jarvis while it
+     * chosen, else the older ones carried over - "Interrupt Atlas while it
      * talks" turned OFF becomes "Don't interrupt", Live's "tap only" becomes
      * "By button only"; never chosen, "Interrupt by voice" only where this
      * phone has an echo canceller.
@@ -751,7 +751,7 @@ object LiveRules {
 
     /**
      * [ACTIVE_BODY] naming this phone's chat, once, for a session that has
-     * none yet - one started by "Hey Jarvis, let's talk" (the chat audit,
+     * none yet - one started by "Hey Atlas, let's talk" (the chat audit,
      * 2026-09-28): the PC keeps the first id it is told and ignores later ones.
      */
     fun activeBody(conversationId: String?): String =
@@ -776,29 +776,29 @@ object LiveRules {
      */
     val CALL_MODES: Set<Int> = setOf(2, 3, 4, 5, 6)
 
-    /** The one call mode Jarvis itself ever holds (AudioManager.MODE_IN_COMMUNICATION). */
+    /** The one call mode Atlas itself ever holds (AudioManager.MODE_IN_COMMUNICATION). */
     const val MODE_IN_COMMUNICATION = 3
 
     /**
-     * Is the phone on a call? Two of the call modes can be Jarvis's own and
+     * Is the phone on a call? Two of the call modes can be Atlas's own and
      * are not a call:
      *
-     * - [ownVoiceCall]: Jarvis itself put the phone in communication mode to
+     * - [ownVoiceCall]: Atlas itself put the phone in communication mode to
      *   cancel its own echo while it talks ([com.jarvis.client.audio.Speaker.voiceCall]).
-     * - [ownMicCall]: Jarvis Live itself holds communication mode for a
+     * - [ownMicCall]: Atlas Live itself holds communication mode for a
      *   Bluetooth (car) microphone, which only exists in call mode
      *   ([LiveAudioRoute]). Without this, Live would read its own call mode as
      *   a phone call and close the very microphone it just opened - a deadlock
      *   that records nothing and says nothing (2026-11-02).
      *
-     * **Both of Jarvis's own modes are [MODE_IN_COMMUNICATION] (3) and nothing
+     * **Both of Atlas's own modes are [MODE_IN_COMMUNICATION] (3) and nothing
      * else**, so that is the only mode either excuse covers. Every other call
      * mode - IN_CALL (2) above all - is the phone's real call, even while
-     * Jarvis is talking on the voice-call path or holding a car's microphone:
+     * Atlas is talking on the voice-call path or holding a car's microphone:
      * a call that arrives then must still pause Live and be reported, where
-     * before this a real IN_CALL during a reply was read as Jarvis's own
+     * before this a real IN_CALL during a reply was read as Atlas's own
      * echo-cancelling mode and missed. A VoIP call that also uses mode 3
-     * cannot be told from Jarvis's own, and the car microphone could not record
+     * cannot be told from Atlas's own, and the car microphone could not record
      * during one anyway.
      */
     fun onCall(mode: Int, ownVoiceCall: Boolean, ownMicCall: Boolean = false): Boolean = when {

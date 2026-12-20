@@ -28,7 +28,7 @@
  *    device list: the page never removes a device without that confirm.
  *
  * The approval card itself - "Atlas wants to connect a new device" - is
- * never answered here. It shows in the Jarvis bar and the widget like every
+ * never answered here. It shows in the Atlas bar and the widget like every
  * other card, and the "Open the card" line at the top of this page links to
  * it (card-link.js).
  *

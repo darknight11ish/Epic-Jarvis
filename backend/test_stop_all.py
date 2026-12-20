@@ -3,8 +3,8 @@
     python3 backend/test_stop_all.py
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own
-Jarvis" prompt pack): one hotkey on the desktop - and one button on the
-phone - that halts whatever Jarvis is doing at once.
+Atlas" prompt pack): one hotkey on the desktop - and one button on the
+phone - that halts whatever Atlas is doing at once.
 
 What is proved here, with no owner's files and no network:
 

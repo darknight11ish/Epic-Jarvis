@@ -1,5 +1,5 @@
 {
-  "$description": "Jarvis theme tokens - the single source both clients' palettes are generated from (docs/HANDOFF-UI-RESEARCH-2026-10-09.md Phase B; the drift it retires is measured in docs/THEME-VALUE-PARITY-FINDINGS.md).",
+  "$description": "Atlas theme tokens - the single source both clients' palettes are generated from (docs/HANDOFF-UI-RESEARCH-2026-10-09.md Phase B; the drift it retires is measured in docs/THEME-VALUE-PARITY-FINDINGS.md).",
   "$schema_note": "DTCG shape: a token is any node carrying $value; a group is any node without one; $type inherits down. Aliases are {group.token}. Values are exactly what a browser computes for the property, so a generated file and a checker can never disagree about `rgb(237, 241, 246)` versus `#edf1f6`.",
   "meta": {
     "$description": "Which generator owns which output, the mapping between the two clients' theme ids, and the CSS property names that are not derivable from a token name.",

@@ -7,7 +7,7 @@ slice, in the pack manager's own words.
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy this
 folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name creator-mode`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name creator-mode`) and restart Atlas.
 
 - Module the loader calls: `jarvis_creator.install()` (takes the core's Handler)
 - Born as a folder: it replaces no patch

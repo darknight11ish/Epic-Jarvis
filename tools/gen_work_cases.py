@@ -50,7 +50,7 @@ TODAY = {"qwen3:8b", "qwen3.5:9b", "qwen3.5:4b", "qwen3.5:2b", "qwen3.5:0.8b",
 FRESH = {"qwen3:8b", "jarvis-primary:latest"}
 
 #: (name, the owner's words) - every one of these is a sentence a person would
-#: really say, and the answer is what Jarvis would offer. The "none_*" cases are
+#: really say, and the answer is what Atlas would offer. The "none_*" cases are
 #: the ones that must offer NOTHING, which is the half that matters.
 WORD_CASES = (
     ("words_android_app", "I'm going to build an Android app this weekend"),

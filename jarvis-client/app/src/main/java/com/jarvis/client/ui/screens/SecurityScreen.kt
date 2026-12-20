@@ -124,7 +124,7 @@ fun SecurityScreen(
                     Plate {
                         SwitchRow(
                             title = "Lock Atlas",
-                            detail = "Opening Jarvis needs your fingerprint or phone PIN.",
+                            detail = "Opening Atlas needs your fingerprint or phone PIN.",
                             checked = security.appLock,
                             enabled = !busy,
                             onChange = { onChange(security.copy(appLock = it)) },
@@ -276,7 +276,7 @@ fun SecurityScreen(
                     // The first sentence used to say "Turning something on is
                     // instant", and two switches on this very screen ask for the
                     // fingerprint or PIN on the way ON ("Swipe to approve or
-                    // deny", "Let Jarvis read this phone's screen") - both are
+                    // deny", "Let Atlas read this phone's screen") - both are
                     // loosenings (data/Security.kt's SecurityRules.loosens,
                     // MainActivity's ownerCheck), so the footer contradicted the
                     // screen it sat on (first Android audit, finding 4).
@@ -294,7 +294,7 @@ fun SecurityScreen(
 
 /**
  * What the whole app shows while the app lock is shut. Nothing behind it
- * is composed, so nothing from Jarvis is on screen - or in the recent-apps
+ * is composed, so nothing from Atlas is on screen - or in the recent-apps
  * picture, which MainActivity also turns off while the lock is on.
  */
 @Composable
@@ -312,7 +312,7 @@ fun LockedScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Jarvis is locked",
+            "Atlas is locked",
             style = MaterialTheme.typography.titleLarge,
             color = chrome.textHi,
             modifier = Modifier.semantics { heading() },

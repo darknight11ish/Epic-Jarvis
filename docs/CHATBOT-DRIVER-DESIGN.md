@@ -1,4 +1,4 @@
-# Chatbot driver: Jarvis talks to ChatGPT or Gemini for you (design)
+# Chatbot driver: Atlas talks to ChatGPT or Gemini for you (design)
 
 Status (corrected 2026-09-28): **built, reachable from both apps, not yet
 tried against the real sites.** The core (`backend/jarvis_chatbot.py`), its
@@ -22,7 +22,7 @@ and daily ceiling first planned (see "Money is checked in code" below).
 (An earlier version of this line said "no route or app screen yet" twice;
 that was out of date.) Written 2026-09-27 by the
 studio's designer for the owner's decision in `CLAUDE.md` ("Decided
-2026-09-27, the owner's answers after the studio review"): Jarvis may hold a
+2026-09-27, the owner's answers after the studio review"): Atlas may hold a
 conversation with an AI chatbot for the owner, following up **on its own,
 within limits the owner sets**. The two questions at the end come back to
 the owner before anything is built.
@@ -34,7 +34,7 @@ Open Terms Archive's copies.
 
 ## Two things to know first
 
-1. **Jarvis's existing cloud lane cannot do this job.** A cloud lane's
+1. **Atlas's existing cloud lane cannot do this job.** A cloud lane's
    names come from `litellm-proxy.yaml`, which `backend/README.md` (~line
    2339) says does not exist on the owner's PC, so the lane list is empty.
    The router's cloud cut also sends only the newest message
@@ -48,7 +48,7 @@ Open Terms Archive's copies.
 
 ## 1. Two ways to reach the chatbot
 
-**(a) The official API with a key (recommended).** Jarvis sends messages
+**(a) The official API with a key (recommended).** Atlas sends messages
 straight to OpenAI's or Google's service and pays per use.
 
 - **Cost** (estimates): a typical 8-turn session sends about 25,000 tokens
@@ -91,7 +91,7 @@ logged in as the owner). **Not recommended.**
 ## 2. The limits: one approval card per session
 
 The owner starts a session with a short form (or in words: "ask ChatGPT for
-me about ..."). Jarvis raises **one approval card** (gate action
+me about ..."). Atlas raises **one approval card** (gate action
 `chatbot_session`, tier `ask`, treated as a **risky approval**: Windows Hello
 on the PC, a screen lock on the phone). The card shows in full:
 
@@ -152,7 +152,7 @@ conversation. How it works (`backend/jarvis_chatbot_api.py`, JARVIS-API
   so one long answer cannot carry a month past the limit. The cap shrinks
   as the month is used; when what is left cannot pay for even 256
   word-pieces, the message is not sent. An answer the cap cut short is
-  shown with "Jarvis asked for a short answer so it stays within your
+  shown with "Atlas asked for a short answer so it stays within your
   limit; the rest was cut off." in both apps.
 - **Each service's own name for the cap was checked** in its own code on
   GitHub (their documentation sites were blocked from where this was
@@ -163,7 +163,7 @@ conversation. How it works (`backend/jarvis_chatbot_api.py`, JARVIS-API
   plus 8,000 word-pieces of answer plus 8,000 for hidden reasoning).
 - **Hidden reasoning ("thinking")**: OpenAI's own words count it inside
   the cap, so there the cap bounds the whole bill. Groq, OpenRouter,
-  Mistral and xAI do not say, so Jarvis keeps room for 8,000 word-pieces
+  Mistral and xAI do not say, so Atlas keeps room for 8,000 word-pieces
   of it on top of the cap - a guess.
 - **Set on the PC only**, like keys - raising a limit is a loosening, so
   there is no route for it; both apps only show the amounts.
@@ -176,10 +176,10 @@ conversation. How it works (`backend/jarvis_chatbot_api.py`, JARVIS-API
 **The driver works in a clean context.** The "driver" is the local model
 that reads the chatbot's replies and writes the follow-ups. A new module,
 `jarvis_chatbot.py`, builds its prompt from scratch: a fixed instruction,
-the owner's goal, the chatbot's replies and Jarvis's own earlier messages.
+the owner's goal, the chatbot's replies and Atlas's own earlier messages.
 Nothing else - no memory (`inject_memory=False`, no memory call at all), no
 email, files, notes, calendar or chat history - and **no tools**, so a reply
-can never make Jarvis act. The driver cannot leak what it was never given.
+can never make Atlas act. The driver cannot leak what it was never given.
 
 **The chatbot's replies are outside text.** Never learned from; they mark
 the session; stored in the encrypted history tagged as outside text, never
@@ -204,7 +204,7 @@ a goal that fails it is refused with a plain reason.
 
 **Written down elsewhere when built:** a new named way out in ARCHITECTURE
 §4, "chatbot conversation" (one host per provider, redirects refused, the key
-only ever sent to that host); a row in "What Jarvis can reach"; a note in §11
+only ever sent to that host); a row in "What Atlas can reach"; a note in §11
 that this feature is excepted from "ask each time".
 
 ## 4. Which graphics card does what
@@ -232,11 +232,11 @@ met, with the reason).
 It stops early when the goal is met, any limit is reached, the chatbot
 refuses twice, the replies go in circles (word overlap), the last check
 blocks twice, or **the chatbot asks for personal details** - that question
-goes back to the owner and is never answered by Jarvis.
+goes back to the owner and is never answered by Atlas.
 
 **The summary at the end**, written on the PC and kept on screen (the
 chatbot is not on the read-aloud list): the answer in plain words; what the
-chatbot claimed and which claims came with sources (not checked by Jarvis);
+chatbot claimed and which claims came with sources (not checked by Atlas);
 disagreements and what is still open; turns, time and cost; a link to the
 full transcript.
 
@@ -253,7 +253,7 @@ key is entered on the PC only, like the web-search keys.
 
 - **Private words in the goal:** the card says the goal is sent word for
   word, and the goal is checked before the card.
-- **The chatbot tries to talk Jarvis into something:** the driver knows
+- **The chatbot tries to talk Atlas into something:** the driver knows
   nothing private and has no tools; a request for personal details stops it.
 - **The driver makes up personal details:** the last check catches them.
 - **Costs run away:** caps enforced in the backend from real token counts.
@@ -289,38 +289,38 @@ key is entered on the PC only, like the web-search keys.
 On 2026-09-28 the owner chose to drive chatbot and support websites "openly"
 (no hiding from the site's bot detection) and a request for "tactics that
 help avoid bans" was declined. **On 2026-09-29 the owner reversed this**,
-asked several times and after being told the ban risk each time: Jarvis's
+asked several times and after being told the ban risk each time: Atlas's
 browsers - including the new Obscura headless browser (Apache-2.0) with its
 `--stealth` mode - run with stealth ON for everything.
 
 - **Changed:** the "driven openly" rule, the refusal of ban-avoidance
-  tactics, and the card notes' promise that Jarvis "never hides that it is a
+  tactics, and the card notes' promise that Atlas "never hides that it is a
   program" and "never changes how the browser looks". The cards no longer
   say it; they still name the company's terms and that the account may be
   blocked or closed.
 - **The visible browser stays the default** for the chatbot driver and
   wherever the owner may have to take over (a captcha, a sign-in). It is a
-  real browser (Playwright's Chromium or Edge, `headless=False`), and Jarvis
+  real browser (Playwright's Chromium or Edge, `headless=False`), and Atlas
   writes no fingerprint-spoofing of its own for it. The headless engine that
   carries the stealth is separate code (`backend/jarvis_browser_engine*.py`).
-- **Unchanged:** Jarvis never solves a captcha (it hands it to the owner:
+- **Unchanged:** Atlas never solves a captcha (it hands it to the owner:
   the PC window or "Solve it here"); no proxy and no proxy service; nothing
   private (email, files, credentials, memory) goes into a chat or page; every
   card and approval rule; identity checks in support chats go to the owner;
-  and if the agent asks whether it is talking to a bot, Jarvis never claims
+  and if the agent asks whether it is talking to a bot, Atlas never claims
   to be human - it pauses and asks the owner.
-- **The ban risk is real and accepted.** A spare account used only by Jarvis
+- **The ban risk is real and accepted.** A spare account used only by Atlas
   stays as advice, so a ban cannot touch the owner's own account.
 - Tests: `test_chatbot_gemini.py`, `test_chatbot_sites.py`,
   `test_support_widget.py` and `test_handoff.py` used to fail on any stealth,
   user-agent or webdriver word; they now check what is still true (no proxy
-  code, no captcha-solving code, no spoofing of Jarvis's own in the visible
+  code, no captcha-solving code, no spoofing of Atlas's own in the visible
   browser, and cards that promise nothing about hiding).
 
 ## The owner's answers (2026-09-28)
 
 - **Gemini first, through the website** (option b, against the
-  recommendation, with the risk understood). Jarvis types into
+  recommendation, with the risk understood). Atlas types into
   gemini.google.com in a visible browser window at human pace; it never
   solves or skips a captcha, and stops and asks the owner if a login check,
   captcha or "unusual activity" page appears. ~~It was "driven openly": it
@@ -337,7 +337,7 @@ browsers - including the new Obscura headless browser (Apache-2.0) with its
 
 ## Questions for the owner
 
-1. **How should Jarvis reach the chatbot?**
+1. **How should Atlas reach the chatbot?**
    - **Through its official API with a key** (recommended): cents per
      session, allowed by the terms, rarely breaks.
    - **Through the website, logged in as you:** free with your plan, but
@@ -374,12 +374,12 @@ agreements, disagreements and sources." Routes and fields:
 ### In plain words
 
 Tick "Ask several and compare", pick two or more chatbots, type the goal
-once. ONE approval card lists every chatbot Jarvis would ask, the goal word
-for word and the limits. On a yes, Jarvis holds an ordinary conversation
+once. ONE approval card lists every chatbot Atlas would ask, the goal word
+for word and the limits. On a yes, Atlas holds an ordinary conversation
 with each chatbot in turn - the same rules as one conversation, nothing
 loosened - and at the end its own model on the PC writes ONE summary: where
 they agree, where they disagree (and which chatbot said what), the sources
-each gave (not checked by Jarvis), what is still open, and which chatbot
+each gave (not checked by Atlas), what is still open, and which chatbot
 dropped out and why.
 
 ### How it fits what is already built
@@ -477,7 +477,7 @@ owner's **real** account.
 
 | | AI-chatbot mode | Support mode |
 |---|---|---|
-| Account | a spare account used only by Jarvis | **the owner's real account** (orders, vouchers, money) |
+| Account | a spare account used only by Atlas | **the owner's real account** (orders, vouchers, money) |
 | The other side | a program | a company, often a real person |
 | What can go wrong | a wrong answer | **a promise made in the owner's name** |
 | Personal details | none ever sent | **the listed details only**, per chat |
@@ -508,14 +508,14 @@ page>` (reads only, sends nothing). **Company presets** (Groupon, Amazon,
 eBay, airlines, phone companies) only where they add something: the help
 page address, extra hosts, or Amazon's in-house chat.
 
-**How a chat starts:** a separate Jarvis browser profile for support chats,
+**How a chat starts:** a separate Atlas browser profile for support chats,
 in a visible window; the owner opens the help page and **signs in by hand**
-(Jarvis never types, sees or keeps a password); a 2-factor code, security
-question or identity check **pauses** and hands over to the owner; Jarvis
+(Atlas never types, sees or keeps a password); a 2-factor code, security
+question or identity check **pauses** and hands over to the owner; Atlas
 never clicks a link in the chat (it is handed to the owner); it stays on the
 starting host plus the vendor's hosts; menu buttons inside the widget count
 as messages and go through the same checks (one labelled with offer words
-always raises a card). **Take over** in both apps pauses Jarvis so the owner
+always raises a card). **Take over** in both apps pauses Atlas so the owner
 types in the window; Resume carries on, with the owner's messages marked as
 theirs.
 
@@ -523,11 +523,11 @@ theirs.
 
 A short form: the company, the goal ("refund order 1234, the spa closed"),
 and one row per detail - its name and exact value, typed by the owner, or
-"find it for me" on a single row (Jarvis looks it up locally and uses it
+"find it for me" on a single row (Atlas looks it up locally and uses it
 only if the owner ticks what it found). Nothing is pulled in automatically.
 
 **The card** (action `support_chat`, tier `ask`, risky: Windows Hello on the
-PC, a screen lock on the phone) shows the company and host, the goal, **every detail word for word** under "Jarvis may give these,
+PC, a screen lock on the phone) shows the company and host, the goal, **every detail word for word** under "Atlas may give these,
 and nothing else", the time limit, and "If you say no: no chat is started".
 No "same as last time"; not on the PC-only loosen list.
 
@@ -543,18 +543,18 @@ transcript only - no memory, no tools.
 
 ### 4. Writing in the owner's name (changed 2026-09-28)
 
-~~A fixed opening line saying Jarvis is an AI assistant.~~ **The owner
-removed it:** there is no opening disclosure line, and Jarvis writes in the
+~~A fixed opening line saying Atlas is an AI assistant.~~ **The owner
+removed it:** there is no opening disclosure line, and Atlas writes in the
 owner's name, like any message an assistant drafts for someone.
 
-**What does not change:** Jarvis **never claims to be human**. If the agent
+**What does not change:** Atlas **never claims to be human**. If the agent
 asks directly ("am I talking to a bot / a person / to Alex?" - caught by a
-plain word match as well as the driver), Jarvis sends nothing, **pauses and
+plain word match as well as the driver), Atlas sends nothing, **pauses and
 hands the question to the owner**, who answers in the window (owner,
 2026-09-28). The driver's instructions forbid it from saying it is a person
-or the owner "in person". If the agent refuses to continue, Jarvis stops and
+or the owner "in person". If the agent refuses to continue, Atlas stops and
 offers Take over. (Until 2026-09-29 the design said the site's bot detection
-is never dodged; the owner reversed that - see "Stealth is on" below. Jarvis
+is never dodged; the owner reversed that - see "Stealth is on" below. Atlas
 still never claims to be human.)
 
 ### 5. Offers and promises
@@ -566,17 +566,17 @@ backstop (money amounts; refund, credit, voucher, cancel, confirm, agree,
 accept). Either raises a card; if in doubt, a card.
 
 **The offer card** (action `support_offer`, risky, one per offer) shows the
-agent's exact words (outside text) and Jarvis's proposed reply word for word.
+agent's exact words (outside text) and Atlas's proposed reply word for word.
 The owner picks **Accept** (the shown reply is sent), **Decline** ("Alex
 would rather not; is there another option?"), **Say something else** (typed,
 through the last check) or **Take over**. A request for a detail not on the
-card gets its own card adding that one value. Jarvis never pays, never agrees
+card gets its own card adding that one value. Atlas never pays, never agrees
 to terms, never accepts on its own.
 
 **While a card waits:** a fixed holding line ("I'm checking with Alex, one
 moment please") at most every 2 minutes, up to 3 times; then "Alex hasn't
 answered yet; I can't accept anything without them" and a pause. Nothing is
-accepted by default. **"Is there anything else?"** is not an offer: Jarvis
+accepted by default. **"Is there anything else?"** is not an offer: Atlas
 asks for a reference number and a written summary, then closes.
 
 **Time:** waiting in a queue costs nothing (its own limit, default 45
@@ -591,7 +591,7 @@ learned from or read aloud. The whole chat is saved in the **encrypted chat
 history** as a "Support chat" record (company, date, the details card, every
 message with time and author, each offer card and answer, the reference
 number); History search finds it. "Export transcript" is the owner's tap on
-the PC, to a folder they pick, and says the file is not encrypted. Jarvis
+the PC, to a folder they pick, and says the file is not encrypted. Atlas
 never clicks the widget's "email me the transcript".
 
 ### 7. Legal and ethics (plain words, not legal advice)
@@ -599,14 +599,14 @@ never clicks the widget's "email me the transcript".
 - **Saying it is a bot:** California's SB 1001 covers bots used to push a
   sale or sway a vote; a buyer's assistant is probably outside it
   (**unverified**). There is no opening line (the owner's choice), but
-  Jarvis never denies being a bot: a direct question goes to the owner.
+  Atlas never denies being a bot: a direct question goes to the owner.
 - **Saving the transcript:** saving your own text chat is generally not
   "recording" under US law (**unverified**; state laws differ).
 - **Terms of service:** Groupon's terms reportedly forbid access "using any
   robot, spider, scraper, or other automated means" (search summary; the
   page was blocked). **The owner's real account could be closed**, unused
   vouchers with it.
-- **What the owner agrees to through Jarvis binds the owner** - hence a card
+- **What the owner agrees to through Atlas binds the owner** - hence a card
   for every offer.
 
 ### 8. Both apps; one or two graphics cards
@@ -627,17 +627,17 @@ An account is closed (§7). An offer is missed (two detectors; only an offer
 card can send an accepting reply). The agent asks for a card number or
 password (refused by the form and the last check; handed to the owner).
 Tricks written into the chat (no tools, nothing private to leak; the
-injection detector warns). Sign-in cookies for real accounts in the Jarvis
+injection detector warns). Sign-in cookies for real accounts in the Atlas
 profile ("Forget my sign-ins" button; App lock covers the screens). The
 widget changes its layout (the general check, then a pause with a reason).
 
 ### The owner's answers (2026-09-28)
 
-- **Jarvis sends the messages itself** (human speed; ~~never dodging bot
+- **Atlas sends the messages itself** (human speed; ~~never dodging bot
   detection~~ - reversed 2026-09-29; no opening AI line - see §4), and each
   support card names that company's terms risk before the owner approves.
 - **Identity checks are always handed to the owner** (last four digits of a
-  card, security questions, codes) - never answered by Jarvis, never on a card.
+  card, security questions, codes) - never answered by Atlas, never on a card.
 
 ### 10. Build plan (each step tested on 127.0.0.1)
 
@@ -673,14 +673,14 @@ the window on the PC. `jarvis_handoff.py` (JARVIS-API §87.8) adds the phone:
   is on. The desktop's Brain shows the same alert and points at the window.
 - **"Solve it here"** shows a live picture of THAT ONE window (Playwright's
   screenshot of the one page, about once a second, never saved on either
-  side; screenshots of Jarvis are blocked while it shows) and passes the
+  side; screenshots of Atlas are blocked while it shows) and passes the
   owner's own taps, typing, a few keys and scrolls back to it.
-- **Only while Jarvis is paused there.** Every picture and every input first
+- **Only while Atlas is paused there.** Every picture and every input first
   checks that the session is still paused at that same page, in that same
   window, on the site's own hosts (fixed when the hand-off starts). Resume,
   Stop, Stop everything, the window leaving the site, 45 seconds with nobody
   looking or 15 minutes end it.
-- **Jarvis never solves anything.** There is no code that decides where to
+- **Atlas never solves anything.** There is no code that decides where to
   tap; the audit line holds counts and key names, never typed text. The
   openness rules of section 1 hold for this module too (`test_handoff.py`
   runs the websites' own forbidden-word check over it).

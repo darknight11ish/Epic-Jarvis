@@ -1,5 +1,5 @@
 """test_sayable.py - "Things you can say", the fixed list of real sentences
-Jarvis answers WITHOUT the AI model (already approved as feasibility I116;
+Atlas answers WITHOUT the AI model (already approved as feasibility I116;
 the ease-of-use audit's do-first table, row 4, 2026-09-27).
 
     python3 backend/test_sayable.py
@@ -144,20 +144,20 @@ def t_answer_turn_end_to_end():
               res is not None and res.intent == "feature_overview", res)
         reply = res.reply if res is not None else ""
         # 2026-10-31 (integrated in the chat-gaps tree): the owner asked for
-        # Jarvis to talk about its features in detail, so the bare "what can
+        # Atlas to talk about its features in detail, so the bare "what can
         # you do?" is now the by-group catalogue OVERVIEW (feature-discussion
         # lane) instead of the sayable list. It is still a fixed, no-model
         # answer; the sayable list keeps its own door ("what can I say?" /
         # "help"), and its served view is checked in t_view_is_fixed_text.
         check("the overview is a fixed no-model answer, not the model's",
-              "Jarvis has " in reply and " features in " in reply
+              "Atlas has " in reply and " features in " in reply
               and "groups:" in reply, reply)
         for group in ("Talking (", "Memory (", "Notes and files (",
                       "Phone (", "Safety ("):
             check(f"the overview names the real {group.split()[0]} group",
                   group in reply, reply)
         check("the overview points at the whole list, in the owner's words",
-              'Everything Jarvis can do' in reply
+              'Everything Atlas can do' in reply
               and "Brain, Tutorials and the FAQ" in reply, reply)
         check("the overview is capped, not the whole 147-row list",
               "and 22 more." in reply or "more." in reply, reply)
@@ -170,7 +170,7 @@ def t_view_is_fixed_text_no_card_no_secret():
     check("GET: 200, available", code == 200 and v["available"] is True)
     check("the title is the audit's own words, and the footer is the PC's own line",
           v["title"] == "Things you can say"
-          and v["footer"] == "More: right-click the Jarvis icon by the clock on the PC.")
+          and v["footer"] == "More: right-click the Atlas icon by the clock on the PC.")
     check("the footer names the PC, so the phone is not told to do an impossible thing",
           "on the PC" in v["footer"], v["footer"])
     check("the served sentences are exactly SENTENCES, in order",
@@ -193,7 +193,7 @@ def t_the_quick_answer_and_near_misses():
     # 2026-10-31 (integrated in the chat-gaps tree): the capability question is
     # the catalogue OVERVIEW; the sayable list keeps the "what can I say" /
     # "help" shapes. Both are fixed, no-model answers.
-    for text in ("what can you do?", "what can jarvis do"):
+    for text in ("what can you do?", "what can atlas do"):
         intent = Q.match(text, now=now)
         check(f"answered by the feature overview, no model: {text!r}",
               intent is not None and intent.name == "feature_overview", intent)

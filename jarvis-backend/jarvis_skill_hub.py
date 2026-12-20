@@ -598,7 +598,7 @@ def project_roots(*, projects=None) -> list:
     owner explicitly trusted.
 
     "Trusted" is not a second opinion invented here: it is
-    `jarvis_projects.check_folder()`, the one check "Folders Jarvis may look
+    `jarvis_projects.check_folder()`, the one check "Folders Atlas may look
     in" already uses, and it is asked again at use time because a folder can
     be taken off that list after a project was made (jarvis_projects.py:663
     records exactly that case). A project whose folder is no longer trusted is
@@ -651,7 +651,7 @@ def project_skills(*, projects=None, quarantine: bool = True) -> dict:
         return {"ok": False, "skills": [], "quarantined": [], "skipped": [],
                 "dirs": [], "reason":
                 "jarvis_projects.py is not beside this file, so no project's "
-                "folder can be checked against \"Folders Jarvis may look in\" "
+                "folder can be checked against \"Folders Atlas may look in\" "
                 "and none is looked in"}
     roots = project_roots(projects=projects)
     out: dict = {"ok": True, "skills": [], "quarantined": [], "skipped": [],
@@ -950,7 +950,7 @@ TRUST_ORDER = ("builtin", "official", "trusted", "community")
 DANGEROUS = "dangerous"
 
 #: jarvis_skills' own three levels (jarvis_skills.py:86), mapped ONTO the ladder
-#: rather than replacing them: `self` is Jarvis's own writing, `local` is the
+#: rather than replacing them: `self` is Atlas's own writing, `local` is the
 #: owner's own machine, `third_party` arrived from elsewhere. `official` has no
 #: equivalent there and is used for a skill this repository ships.
 TRUST_FROM_SKILLS = {"self": "builtin", "local": "trusted",

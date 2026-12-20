@@ -152,12 +152,12 @@ class FlashGovernor {
 
 /**
  * The pattern engine — the thing that makes a face ignorant of which state
- * Jarvis is in. Port this before any face.
+ * Atlas is in. Port this before any face.
  *
  * Reads [Binding.merged], never the binding's raw params: that merge IS rule 1,
  * and reading around it is how a bound `sweep` becomes a full rainbow.
  *
- * @param amp the smoothed drive: the microphone while listening, Jarvis's own
+ * @param amp the smoothed drive: the microphone while listening, Atlas's own
  *   voice while speaking. Never the raw level; the shell owns the envelope.
  */
 fun resolveRaw(bind: Binding, t: Float, amp: Float, seed: Int = 0): Swatch {

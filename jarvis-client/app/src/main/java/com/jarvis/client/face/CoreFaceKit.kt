@@ -15,7 +15,7 @@ import kotlin.math.sin
  * Shoal (see each one's comment in Faces.kt for the artifact lines matched).
  *
  * Why a port and not the old "radius times cos" shortcuts: the reference
- * projects every point with real perspective (`proj`/`rot3` in the Jarvis
+ * projects every point with real perspective (`proj`/`rot3` in the Atlas
  * Reactor Kit, lines 2378-2449), and the perspective depth factor `d` is what
  * sizes and fades every dot, bar and line. The shortcuts drew flatter,
  * thinner versions - most with no perspective at all - and rendered side by

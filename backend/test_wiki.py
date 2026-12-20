@@ -482,7 +482,7 @@ def t_body_allowlist_refuses_every_way_to_fetch():
         ("an upper-case tag", '<IMG SRC="https://evil.example/u.png">'),
         ("a tag split over lines", '<img\nsrc="https://evil.example/n.png">'),
         ("an unknown tag", '<x-thing>x</x-thing>'),
-        ("a tag Jarvis cannot parse", 'a <img src="https://evil.example/q.png" onerror=x'),
+        ("a tag Atlas cannot parse", 'a <img src="https://evil.example/q.png" onerror=x'),
         ("<!DOCTYPE / CDATA", '<![CDATA[x]]>'),
         ("<? processing", '<?xml-stylesheet href="https://evil.example/x.css"?>'),
         ("Templater <% %>", '<% tp.web.random_picture() %>'),

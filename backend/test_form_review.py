@@ -423,7 +423,7 @@ def t_the_second_card_shows_the_site_every_word_and_the_button():
     check("the site is named", "clinic.example" in card, card)
     check("every typed value is on the card as text", "'Alex Kim'" in card and "'555 0100'" in card, card)
     check('it ends with what will be clicked and that it cannot be undone',
-          'Jarvis will now click button "Submit". It cannot be undone.' in card, card)
+          'Atlas will now click button "Submit". It cannot be undone.' in card, card)
     check("it says the picture is unhidden and to check every detail",
           "nothing in it is hidden" in card, card)
     check("it says what a no does", "If you say no: nothing is sent" in card, card)
@@ -917,7 +917,7 @@ def t_a_tainted_turn_reaches_no_page_and_no_card():
 
 
 def t_reading_the_forms_own_page_does_not_block_submit_but_other_reads_do():
-    """The owner's answer of 2026-09-30: the booking page Jarvis opened itself is
+    """The owner's answer of 2026-09-30: the booking page Atlas opened itself is
     not 'outside text' for the final click. Email, files, notes, other sites and
     memories still are."""
     AG = _agent()
@@ -1043,7 +1043,7 @@ def t_the_submit_card_lists_every_page_of_the_same_form():
           and "'Jo Smith'" in text and "E1." in text and "E4." in text, text)
     check("...and never a saved secret's value", "<secret>" not in text and "saved secret 'clinic_pw'" in text)
     check("...and still the current page and the final click",
-          "1. clicked" in text and 'Jarvis will now click button "Submit"' in text)
+          "1. clicked" in text and 'Atlas will now click button "Submit"' in text)
     check("with no earlier pages the card is as it was", "Earlier pages" not in
           FR.card_text(dict(info, earlier=[]), has_picture=False))
     # the agent passes them through to the card, from earlier calls of this turn

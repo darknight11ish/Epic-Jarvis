@@ -16,7 +16,7 @@
 //!   "delete all".
 //! * [`brain_schedule_add_todo`] - `POST /api/schedule/add {"kind": "todo",
 //!   "text"}`: one to-do item, in the owner's own words. Held on a stale link.
-//!   Timers and reminders are set by saying or typing them to Jarvis.
+//!   Timers and reminders are set by saying or typing them to Atlas.
 //! * [`brain_schedule_add_standby`] - `POST /api/schedule/add {"kind":
 //!   "standby", "repeat": {"every": "day", "at", "until"}}`: the standby
 //!   schedule (backend `jarvis_standby_schedule.py`) - Standby, the same one
@@ -45,7 +45,7 @@
 //! calls when a `schedule` event says a job went off. The event carries the
 //! id and the kind only, never the words; this reads the words by id and
 //! shows a Windows toast. While App lock is on, or the private lists are
-//! hidden, the toast says only what KIND of thing is due ("Jarvis: a
+//! hidden, the toast says only what KIND of thing is due ("Atlas: a
 //! reminder is due.") - the same lock-screen words the phone uses.
 //!
 //! Whether a toast is raised at all is the owner's own choice, made in
@@ -77,7 +77,7 @@ use crate::notifications::{self, Kind};
 /// A PC whose backend has no scheduler yet. The phone says the same
 /// (`Schedule.MISSING`).
 pub(crate) const SCHEDULE_MISSING: &str =
-    "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC.";
 
 /// A change refused because the PC has no such route. Nothing changed.
 pub(crate) const SCHEDULE_TOO_OLD: &str =
@@ -1379,7 +1379,7 @@ pub(crate) fn toast_title(kind: &str) -> &'static str {
         // A quote (backend jarvis_quotes.py, 2026-11-05): both apps' words
         // (coming-up.js, net/Schedule.kt).
         "quote" => "Quote of the day",
-        _ => "Jarvis",
+        _ => "Atlas",
     }
 }
 
@@ -2016,7 +2016,7 @@ pub(crate) async fn snooze_from_toast(app: AppHandle, id: String) {
     // that were not ours to put on a toast.
     commands::notify_guarded(
         &app,
-        "Jarvis",
+        "Atlas",
         &said,
         Some(if refused { SNOOZE_REFUSED } else { SNOOZED }),
     );
@@ -2029,7 +2029,7 @@ pub(crate) const SNOOZED: &str = "Snoozed.";
 /// The fixed answer while App lock or the hidden lists is on, when the press
 /// did not work: the fact, and where the reason is.
 pub(crate) const SNOOZE_REFUSED: &str =
-    "Not snoozed. Open Jarvis to see why - it will ask you to unlock it first.";
+    "Not snoozed. Open Atlas to see why - it will ask you to unlock it first.";
 
 pub(crate) async fn read_job(app: &AppHandle, base: &str, id: &str) -> Option<serde_json::Value> {
     let headers = commands::jarvis_headers(app).ok()?;
@@ -2240,7 +2240,7 @@ pub async fn brain_schedule_add_today(
 /// The said-I'd-do switch (GTD-2, 2026-10-18; backend `jarvis_today.py`'s
 /// `request_unspoken`: OFF by default, OFF immediate, ON is ONE approval card
 /// at tier "ask"). Neither direction is held on a stale link: turning it OFF
-/// only stops Jarvis reading the owner's words (the stricter direction), and
+/// only stops Atlas reading the owner's words (the stricter direction), and
 /// turning it ON changes nothing until the PC's own card is approved - the
 /// same shape as the other privacy switches (`set_prompt_coach`).
 #[tauri::command]

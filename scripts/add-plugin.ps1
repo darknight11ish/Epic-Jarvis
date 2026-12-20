@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Add one plug-and-play module to Jarvis, or switch one off.
+  Add one plug-and-play module to Atlas, or switch one off.
 
 .DESCRIPTION
   A "drop-in" module is a feature whose only wiring was a single line in
@@ -11,7 +11,7 @@
 
   This copies one such folder in (or out). It never edits jarvis_hud.py,
   never touches the module file itself, and never re-runs the patch script.
-  Restart Jarvis afterwards and the feature is on (or off).
+  Restart Atlas afterwards and the feature is on (or off).
 
   The module file it calls is one this repository already ships, and
   scripts\apply-patches.ps1 copies those in. If it is missing, this says so
@@ -165,13 +165,13 @@ foreach ($entry in $targets) {
             continue
         }
         New-Item -ItemType File -Path $marker -Force | Out-Null
-        Write-Step "off       $name  (restart Jarvis)"
+        Write-Step "off       $name  (restart Atlas)"
         continue
     }
     if ($Enable) {
         if (Test-Path $marker) {
             Remove-Item $marker -Force
-            Write-Step "on        $name  (restart Jarvis)"
+            Write-Step "on        $name  (restart Atlas)"
         } else {
             Write-Step "already on $name"
         }
@@ -201,6 +201,6 @@ foreach ($entry in $targets) {
 }
 
 Write-Host ""
-Write-Host "  Restart Jarvis, then look at the start-up banner: it prints one line per"
+Write-Host "  Restart Atlas, then look at the start-up banner: it prints one line per"
 Write-Host "  module it loaded, and names any that would not load."
 Write-Host ""

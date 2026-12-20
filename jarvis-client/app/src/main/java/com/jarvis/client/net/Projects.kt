@@ -21,13 +21,13 @@ import kotlin.math.min
  * docs/JARVIS-API.md section 88 (`/api/projects` and its benchmarks).
  *
  * A project is one place for one thing the owner is working on: an app, or
- * "run a half marathon". It keeps "how Jarvis should work on this", a few
+ * "run a half marathon". It keeps "how Atlas should work on this", a few
  * project notes, a Shareable switch (off by default), a work list (a named
  * list in Coming up) and benchmarks: numbers with dates, a chart, "better
  * or worse than last time", and a target.
  *
  * What asks first is the PC's to decide, never this app's: Shareable ON,
- * and taking off a private mark Jarvis made by itself ("5k time" read as
+ * and taking off a private mark Atlas made by itself ("5k time" read as
  * money), each raise ONE approval card. Everything else is the owner
  * writing down their own things - no card.
  *
@@ -49,7 +49,7 @@ object Projects {
     /** The screens' own words, both apps, word for word (the contract's `words`). */
     val WORDS: Map<String, String> = mapOf(
         "title" to "Projects",
-        "under" to "One place for each thing you are working on - an app, or a goal like a half marathon: how Jarvis should help, your notes, and numbers you track. Kept on your PC.",
+        "under" to "One place for each thing you are working on - an app, or a goal like a half marathon: how Atlas should help, your notes, and numbers you track. Kept on your PC.",
         "new" to "New project",
         "name" to "Name",
         "kind_life" to "Life - numbers you track",
@@ -57,8 +57,8 @@ object Projects {
         "create" to "Create",
         "coding_on_pc" to "A coding project's folder is chosen on your PC. Make coding projects there.",
         "set_on_pc" to "Set on your PC",
-        "instructions" to "How Jarvis should work on this",
-        "instructions_under" to "In your own words. Saved for later: Jarvis does not read this in chats yet.",
+        "instructions" to "How Atlas should work on this",
+        "instructions_under" to "In your own words. Saved for later: Atlas does not read this in chats yet.",
         "notes" to "Project notes",
         "notes_under" to "Short lines to keep in mind for this project, one per line.",
         "save" to "Save",
@@ -66,7 +66,7 @@ object Projects {
         "folder_none" to "No folder yet.",
         "folder_choose" to "Choose a folder…",
         "folder_clear" to "Clear",
-        "folder_under" to "Only a folder on \"Folders Jarvis may look in\" (Settings), or one inside it.",
+        "folder_under" to "Only a folder on \"Folders Atlas may look in\" (Settings), or one inside it.",
         "shareable" to "Shareable",
         "shareable_under" to "Off by default: nothing from this project is shared. Turning it on asks you with an approval card first; turning it off is instant.",
         "work_list" to "Work list",
@@ -88,7 +88,7 @@ object Projects {
         "private_label" to "private - not read aloud",
         "mark_private" to "Mark private",
         "remove_mark" to "Remove the private mark",
-        "remove_mark_card" to "Jarvis marked this itself. Removing the mark asks you with an approval card first, because afterwards its numbers may be read aloud.",
+        "remove_mark_card" to "Atlas marked this itself. Removing the mark asks you with an approval card first, because afterwards its numbers may be read aloud.",
         "remove_mark_yours" to "You marked this. Removing your mark is instant.",
         "waiting_card" to "Waiting for your yes on the approval card.",
         "chart_empty" to "No numbers yet - log the first one.",
@@ -103,8 +103,8 @@ object Projects {
         "delete_yes" to "Delete",
         "delete_no" to "Keep it",
         "command_on_pc" to "A benchmark's command is written and changed on your PC.",
-        "missing" to "Your PC's Jarvis does not have Projects yet - run apply-patches.ps1 on the PC.",
-        "stale" to "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+        "missing" to "Your PC's Atlas does not have Projects yet - run apply-patches.ps1 on the PC.",
+        "stale" to "The connection to Atlas is catching up, so nothing can be sent until it does.",
         "back" to "All projects",
         "open" to "Open",
         "life" to "Life",
@@ -141,7 +141,7 @@ object Projects {
         val keepOnScreen: Boolean,
         val keepOnScreenWords: String,
         val markedByYou: Boolean,
-        /** "card" (Jarvis's own mark), "instant" (only the owner's), or "". */
+        /** "card" (Atlas's own mark), "instant" (only the owner's), or "". */
         val unmark: String,
         val unmarkWaiting: Boolean,
         val unmarkLast: String,
@@ -215,7 +215,7 @@ object Projects {
         val benchmarks: Int,
         val benchList: List<Bench>,
         val maxInstructions: Int,
-        /** A Jarvis-built app's part (the list's short form or the full one), or null. */
+        /** An Atlas-built app's part (the list's short form or the full one), or null. */
         val app: AppInfo? = null,
     )
 
@@ -610,7 +610,7 @@ object Projects {
 
     // ------------------------------------------------------------ apps ------
     // docs/APPS-IN-PROJECTS-DESIGN.md sections 5 and 7.1: a coding project
-    // may be a Jarvis-built app. The phone reads it, merges and discards; it
+    // may be an Atlas-built app. The phone reads it, merges and discards; it
     // never creates an app, starts a task or pastes a change in (the PC only).
 
     /** The screens' words for apps (design 5 and 7.1). Kept apart from [WORDS] until the shared fixture carries them. */

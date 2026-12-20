@@ -3,13 +3,13 @@
     python3 test_catalogue_phrasing.py
 
 THE MEASURED BUG THIS HOLDS. Three live self-awareness passes on 2026-11-06
-asked Jarvis about its own features in the owner's words and it denied them:
+asked Atlas about its own features in the owner's words and it denied them:
 
   * pass 1: 21 of 25 availability questions denied, and all 10 of the owner's
     own trap sentences failed (`.dsh-scratch/SELF-AWARENESS-2026-11-06/`);
   * pass 2: 6 of 35 denied (`.dsh-scratch/SELF-AWARENESS-TEST2-2026-11-06/`);
   * pass 3: 94 of 116 denied - flat answers like "No, I don't have a feature
-    called 'Jarvis Live'" - plus 7 of 20 how-to and 12 of 20 surface-parity
+    called 'Atlas Live'" - plus 7 of 20 how-to and 12 of 20 surface-parity
     answers (`.dsh-scratch/SELF-AWARENESS-TEST3-2026-11-06/`).
 
 The cause was not a missing feature: every one of those rows IS in
@@ -65,14 +65,14 @@ _HARNESS = re.compile(
     r"name\s+the\s+screen\s+or\s+button|"
     r"answer\s+yes\s+or\s+no,?\s+and\s+say\s+where\s+it\s+works)\.?\s*$", re.I)
 _LEAD = re.compile(
-    r"^(?:(?:hey|ok|okay)\s+)?(?:jarvis[,:]\s+)?"
+    r"^(?:(?:hey|ok|okay)\s+)?(?:atlas[,:]\s+)?"
     r"(?:"
     r"do\s+you\s+have\s+(?:a\s+|an\s+|any\s+)?(?:feature|features|ability|capability|way|option)s?\s*"
     r"(?:called\s+|named\s+|to\s+|for\s+|where\s+|that\s+(?:lets\s+me\s+|lets\s+you\s+|"
-    r"lets\s+jarvis\s+|can\s+|will\s+|would\s+|help\s+me\s+)?)?"
-    r"|does\s+jarvis\s+(?:have\s+|offer\s+|support\s+|do\s+)?(?:a\s+|an\s+|any\s+)?"
+    r"lets\s+atlas\s+|can\s+|will\s+|would\s+|help\s+me\s+)?)?"
+    r"|does\s+atlas\s+(?:have\s+|offer\s+|support\s+|do\s+)?(?:a\s+|an\s+|any\s+)?"
     r"(?:feature|features|ability|capability|way|option)s?\s*"
-    r"(?:called\s+|that\s+(?:lets\s+me\s+|lets\s+you\s+|lets\s+jarvis\s+|can\s+)?|to\s+|for\s+)?"
+    r"(?:called\s+|that\s+(?:lets\s+me\s+|lets\s+you\s+|lets\s+atlas\s+|can\s+)?|to\s+|for\s+)?"
     r"|is\s+there\s+(?:a|an|any)\s+(?:way|feature|option)\s+(?:to\s+|for\s+|that\s+)?"
     r"|can\s+you\s+|could\s+you\s+|can\s+i\s+|could\s+i\s+|am\s+i\s+able\s+to\s+"
     r")", re.I)
@@ -158,11 +158,11 @@ def t_the_owner_notion_and_document_traps_land_on_their_rows():
     """The owner's exact sentences, 2026-11-06 pass 3: all five failed live."""
     traps = [
         ("Can I open and import my Notion notes as a markdown file and can you "
-         "process it in the Android app and send it to the main Jarvis?",
+         "process it in the Android app and send it to the main Atlas?",
          "notion-import"),
         ("Can I import a Notion export from my phone?", "notion-import"),
         ("Can I import a Notion export from my phone into my vault?", "notion-import"),
-        ("Can I open my Notion notes in the Android app and send them to the main Jarvis?",
+        ("Can I open my Notion notes in the Android app and send them to the main Atlas?",
          "notion-import"),
         ("Can I upload documents from my phone through the app and have you process them?",
          "document-from-phone"),

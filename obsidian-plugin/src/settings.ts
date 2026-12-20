@@ -1,5 +1,5 @@
 /*
- * Settings tab for the Jarvis notes bridge.
+ * Settings tab for the Atlas notes bridge.
  *
  * Two things are deliberately careful here:
  *  - the token: the preferred path is Obsidian's SecretStorage (this plugin
@@ -25,15 +25,15 @@ export class JarvisSettingsTab extends PluginSettingTab {
 
     containerEl.createEl("p", {
       text:
-        "The Jarvis notes bridge talks to the Jarvis backend running on this PC. " +
-        "It never writes a note itself and it never approves a card: every edit goes through Jarvis's own one-card routes.",
+        "The Atlas notes bridge talks to the Atlas backend running on this PC. " +
+        "It never writes a note itself and it never approves a card: every edit goes through Atlas's own one-card routes.",
     });
 
     new Setting(containerEl)
-      .setName("Jarvis backend URL")
+      .setName("Atlas backend URL")
       .setDesc("The local backend only - usually http://127.0.0.1:4719.")
       .addText((text) => {
-        accessibleName(text.inputEl, "Jarvis backend URL");
+        accessibleName(text.inputEl, "Atlas backend URL");
         return text
           .setPlaceholder(DEFAULT_BACKEND)
           .setValue(this.plugin.settings.backendUrl)
@@ -51,7 +51,7 @@ export class JarvisSettingsTab extends PluginSettingTab {
       loopbackWarning.setText(
         isLoopbackUrl(url)
           ? ""
-          : "This address is not on this PC. The Jarvis token would be sent to that host - only do this if you mean it.",
+          : "This address is not on this PC. The Atlas token would be sent to that host - only do this if you mean it.",
       );
     };
     refreshLoopbackWarning();
@@ -61,7 +61,7 @@ export class JarvisSettingsTab extends PluginSettingTab {
       new Setting(containerEl)
         .setName("Token in SecretStorage (preferred)")
         .setDesc(
-          "Pick the Obsidian secret that holds the Jarvis pairing token. The token itself is not stored in this plugin's data.json.",
+          "Pick the Obsidian secret that holds the Atlas pairing token. The token itself is not stored in this plugin's data.json.",
         )
         .addComponent(
           (el) =>
@@ -90,7 +90,7 @@ export class JarvisSettingsTab extends PluginSettingTab {
         .addText((text) => {
           accessibleName(text.inputEl, "Token in SecretStorage - the secret's name");
           return text
-            .setPlaceholder("Jarvis token")
+            .setPlaceholder("Atlas token")
             .setValue(this.plugin.settings.secretName)
             .onChange(async (value) => {
               this.plugin.settings.secretName = value.trim();
@@ -109,7 +109,7 @@ export class JarvisSettingsTab extends PluginSettingTab {
         text.inputEl.type = "password";
         accessibleName(text.inputEl, "Fallback token - stored on this PC, not encrypted by Obsidian");
         return text
-          .setPlaceholder("paste the Jarvis pairing token")
+          .setPlaceholder("paste the Atlas pairing token")
           .setValue(this.plugin.settings.fallbackToken)
           .onChange(async (value) => {
             this.plugin.settings.fallbackToken = value.trim();
@@ -138,7 +138,7 @@ export class JarvisSettingsTab extends PluginSettingTab {
     liveRegion(result);
     new Setting(containerEl)
       .setName("Test connection")
-      .setDesc("Checks the token against a read-only Jarvis route (it does not call the model).")
+      .setDesc("Checks the token against a read-only Atlas route (it does not call the model).")
       .addButton((button) =>
         button.setButtonText("Test connection").onClick(async () => {
           result.setText("Testing\u2026");
@@ -148,7 +148,7 @@ export class JarvisSettingsTab extends PluginSettingTab {
             const answer = await this.plugin.client.testConnection();
             if (answer.kind === "ok") {
               result.setText(
-                "Connected. This Jarvis knows " +
+                "Connected. This Atlas knows " +
                   answer.names.length +
                   " template name(s)." +
                   (answer.why ? " It said: " + answer.why : ""),

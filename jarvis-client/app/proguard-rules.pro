@@ -105,7 +105,7 @@
 # WorkManager needs that merger to run ANY job, and Glance runs a home-screen
 # widget's entire composition inside one of those jobs
 # (androidx.glance.session.SessionWorker, a CoroutineWorker). So no Glance
-# worker ever started, no widget was ever drawn, and every Jarvis widget sat
+# worker ever started, no widget was ever drawn, and every Atlas widget sat
 # on the launcher's `initialLayout` - Glance's own bare ProgressBar, the
 # "buffering for ever" the owner reported - while the app itself worked
 # perfectly, because the app never uses WorkManager directly.
@@ -125,7 +125,7 @@
     <init>(...);
 }
 
-# ONNX Runtime (the "hey Jarvis" spotter). Its native library looks Java
+# ONNX Runtime (the "hey Atlas" spotter). Its native library looks Java
 # classes, constructors and fields up BY NAME from C++ (OnnxTensor, OrtSession
 # and its Result, OrtException, the OnnxValue types) - calls R8 cannot see, so
 # without this it renames or strips them and the first wake-word model load

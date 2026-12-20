@@ -103,7 +103,7 @@ await check("rest reads in plain words, the PC's own way", async () => {
   assert.equal(W.restWords(45), "45 seconds");
 });
 
-await check("no sentence praises, scores or pushes, and none says Jarvis", async () => {
+await check("no sentence praises, scores or pushes, and none says Atlas", async () => {
   const all = [W.WORKOUT_DETAIL, W.WORKOUT_MISSING, W.WORKOUT_SAFETY, W.WORKOUT_CHAT_TIP,
     ...Object.values(W.PROGRESS_WORDS), W.summaryLine(W.readProfile(RAW)),
     W.summaryLine(W.readProfile({ profile: {} }))].join(" ").toLowerCase();

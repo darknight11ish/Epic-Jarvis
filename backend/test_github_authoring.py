@@ -1,4 +1,4 @@
-"""test_github_authoring.py - wave 16B: Jarvis writes the fix inside the copy.
+"""test_github_authoring.py - wave 16B: Atlas writes the fix inside the copy.
 
     python3 backend/test_github_authoring.py
 

@@ -17,7 +17,7 @@ It is not copied to the backend folder.
 WHY A LEARNER TEST
 
 HaluMem (2025) found that in every memory system it tested, SAVING was the
-weak step, not finding. Jarvis's own self-test (eval_memory.py) only asked
+weak step, not finding. Atlas's own self-test (eval_memory.py) only asked
 whether search finds a fact. This asks whether the right facts get IN, and
 whether the wrong ones stay out.
 
@@ -35,7 +35,7 @@ The made-up conversations in backend/eval/learner_cases.jsonl, one per line:
   dates      a relative date in a fact gets its real date added
              (jarvis_intake.anchor_dates), anchored to the day it was said.
   moves      "where did I put ...?" (2026-09-28): a place the owner gives
-             for a thing Jarvis already has a place for. The newer place is
+             for a thing Atlas already has a place for. The newer place is
              saved with no card and the older one becomes history; older
              news (a place the owner dates earlier) is history instead; a
              sensitive hiding place, a date that is not a place, pasted text,
@@ -468,7 +468,7 @@ def _true_until(w, case) -> dict:
 
 
 def _said_again(w, I, A, case) -> dict:
-    """Memory idea 3: the owner says something Jarvis already knows. The
+    """Memory idea 3: the owner says something Atlas already knows. The
     learner's model is a stand-in that proposes `proposed` (as the real one
     would re-propose a fact it hears again); the rest is the real code -
     jarvis_intake.propose's wrapper, note_said_again, the live-turn

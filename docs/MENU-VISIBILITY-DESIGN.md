@@ -17,11 +17,11 @@ here was run on Windows, on a phone, or in CI.
 - Two states per menu: **collapsed** (title stays, body folds to one line) and
   **hidden** (gone from the rail, the list and the jump links).
 - Hiding only **tidies**. Nothing is turned off, no card, no Windows Hello,
-  either way. The feature still works if the owner asks Jarvis.
+  either way. The feature still works if the owner asks Atlas.
 - ONE list, "Show or hide menus", in Settings, in both apps. A switch per menu.
   Where a hidden menu used to be, a small line: "3 hidden - Show".
 - **Per device** (recommended): each app remembers its own choices. No new server
-  route, no parity work. The one thing Jarvis-by-voice needs is one small new
+  route, no parity work. The one thing Atlas-by-voice needs is one small new
   "quick intent" (section 6).
 - Some things can **never** be hidden (section 5). A test fails the build if one
   is ever put on the hideable list.
@@ -61,7 +61,7 @@ rate are per device. Menu layout is closer to the second kind: it depends on the
 screen in your hand.
 
 Consequence to say plainly in the app: "This hides menus on this device only."
-When the owner says "hide the Finance menu" to Jarvis (section 6), the reply says
+When the owner says "hide the Finance menu" to Atlas (section 6), the reply says
 which device(s) changed.
 
 ---
@@ -72,7 +72,7 @@ which device(s) changed.
 |---|---|---|---|
 | **Visible** | Default. Nothing changes. | (nothing stored) | n/a |
 | **Collapsed** | Header stays, body folds to one line. Reopens on one tap. | set of collapsed ids | tap the header |
-| **Hidden** | Gone from the rail / list / jump links. Listed in "Show or hide menus". | set of hidden ids | switch in the list, the "N hidden - Show" line, or ask Jarvis |
+| **Hidden** | Gone from the rail / list / jump links. Listed in "Show or hide menus". | set of hidden ids | switch in the list, the "N hidden - Show" line, or ask Atlas |
 
 Rules:
 
@@ -99,7 +99,7 @@ the starting point from the 2026-09-30 survey.
 
 ### 3a. Desktop Settings cards (`settings.html`, section ids)
 
-Grouped as the page already groups them: Everyday, Rare, What Jarvis does.
+Grouped as the page already groups them: Everyday, Rare, What Atlas does.
 
 | Card / area | State | Reason |
 |---|---|---|
@@ -212,7 +212,7 @@ Rules:
 
 - The list only shows a group if at least one member exists in that app. Hiding
   `finance` today would be a no-op with nothing to show, so it is not offered.
-- Asking Jarvis "hide the Finance menu" when the group is empty gets an honest
+- Asking Atlas "hide the Finance menu" when the group is empty gets an honest
   answer: "There is no Finance menu yet."
 - A member may be in one group only. Group ids follow the id rules in section 5.
 - Hiding a group stores the **group id** (not each member). A new member added to
@@ -287,7 +287,7 @@ approval attention cannot be folded away.
 
 ---
 
-## 6. Deep links, places, and asking Jarvis
+## 6. Deep links, places, and asking Atlas
 
 ### Deep links to a hidden menu
 
@@ -322,7 +322,7 @@ Behaviour (the owner's rule: open for the visit, with a way to keep it):
   positions, so scrolling by index breaks. Scroll **by key** for hideable items.
   A build test compares the index against the literal keys as it does now.
 
-### Asking Jarvis
+### Asking Atlas
 
 Owner's answer: "show the Finance menu" works. Proposal: **one new quick intent**
 in `backend/jarvis_quick.py`, answered with no model.
@@ -341,7 +341,7 @@ in `backend/jarvis_quick.py`, answered with no model.
   so the words say so plainly: "Done. On the devices that are open, the Finance
   menu is hidden." Each app applies it to itself. A device that is off or
   disconnected does not change. The owner is told in the Show-or-hide screen's
-  help line: "Asking Jarvis changes every device that hears it."
+  help line: "Asking Atlas changes every device that hears it."
 - Hiding by voice or text is **immediate, no card, never**. Showing is immediate
   too. Neither goes near the gate.
 - **Never-hideable ids are refused by the app** and the reply says "That one stays
@@ -522,7 +522,7 @@ The HUD window follows the same rule: never hide its status or approval area.
 Kept short, recommendation first.
 
 **Q1. Should hiding be the same on the phone and the PC?**
-- **Per device** (recommended): each remembers its own; asking Jarvis changes the
+- **Per device** (recommended): each remembers its own; asking Atlas changes the
   devices that hear it.
 - Shared: one setting for both. More work (a new route, updates between devices).
 

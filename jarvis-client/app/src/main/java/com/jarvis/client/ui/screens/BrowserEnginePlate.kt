@@ -31,11 +31,11 @@ import kotlinx.coroutines.launch
 
 /**
  * The windowless browser (Obscura) ([BrowserEngine], docs/JARVIS-API.md section
- * 97; the owner's decision, 2026-09-29): let Jarvis choose a browser with no
+ * 97; the owner's decision, 2026-09-29): let Atlas choose a browser with no
  * window, instead of the visible one, for plain web reading. OFF by default, ON
  * is one approval card on the PC (a new program on the PC that reaches the web),
  * OFF is instant - the same shape as [ScreenPictureSection]. A second control
- * picks which browser Jarvis uses by default (Automatic, Visible, Headless).
+ * picks which browser Atlas uses by default (Automatic, Visible, Headless).
  *
  * This phone shows what the PC says and nothing more: the state line, the
  * install status, the honest stealth line and the one PowerShell line the owner

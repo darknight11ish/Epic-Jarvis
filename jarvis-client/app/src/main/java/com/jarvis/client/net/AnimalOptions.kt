@@ -12,12 +12,12 @@ import kotlinx.serialization.json.contentOrNull
 /**
  * "Animal options" (the owner's decisions of 2026-09-28; docs/JARVIS-API.md
  * section 60; backend `jarvis_animal.py`, `animal.patch`): every animal
- * option in one place, and Jarvis changing any of them when asked.
+ * option in one place, and Atlas changing any of them when asked.
  *
  * WHERE EACH ONE LIVES
  *  - "Keep the animal still" and the behaviour switches ([SWITCHES]): on the
  *    PC, shared with the desktop - one change on either device, or by asking
- *    Jarvis, changes both. `GET /api/animal` hands them over with the PC's
+ *    Atlas, changes both. `GET /api/animal` hands them over with the PC's
  *    words; `GET /api/appearance` carries the values as `animal`, so the
  *    `appearance` event this phone already follows repaints the face
  *    ([com.jarvis.client.data.AppearanceStore.animal]). Cosmetic: no card
@@ -25,7 +25,7 @@ import kotlinx.serialization.json.contentOrNull
  *    switch does), turning one off never does.
  *  - The sun, moon and weather: on the PC too ([SkySettings]), shown in the
  *    same section.
- *  - Sharpness and frame rate: this phone only ([FaceTuning]). Jarvis names
+ *  - Sharpness and frame rate: this phone only ([FaceTuning]). Atlas names
  *    a change in X-Jarvis-Route (`face_tuning`, [fromRoute]) and this phone
  *    applies it to itself with [step] - the PC's own rule
  *    (`jarvis_animal.step_device`), held equal by the contract file
@@ -40,15 +40,15 @@ object AnimalOptions {
     const val PATH = "/api/animal"
 
     const val TITLE = "Animal options"
-    const val INTRO = "Everything about the animal and robot faces, in one place. You can also ask Jarvis, " +
+    const val INTRO = "Everything about the animal and robot faces, in one place. You can also ask Atlas, " +
         "like \"keep the animal still\" or \"turn off the weather\"."
     const val SHARED_TITLE = "Shared with your phone"
-    const val SHARED_NOTE = "Kept on your PC: a change here, on your phone or by asking Jarvis changes both. " +
+    const val SHARED_NOTE = "Kept on your PC: a change here, on your phone or by asking Atlas changes both. " +
         "No approval card - these only change how the animal moves."
     const val SERIOUS_NOTE = "\"Keep the animal still\" and serious moments (an approval, an error, a crisis " +
         "answer) switch the behaviours off; calm motion makes them smaller."
     const val COMING = "Coming in the next update: saved now, and the animal starts doing it then."
-    const val MISSING = "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC."
 
     /** This phone's own words for the parts only it has. */
     const val DESKTOP_SHARED = "Shared with your desktop"
@@ -81,7 +81,7 @@ object AnimalOptions {
         ),
         Switch(
             "nods", "Listening nods",
-            "Small nods in your pauses while you talk, and gestures that land at the ends of Jarvis's " +
+            "Small nods in your pauses while you talk, and gestures that land at the ends of Atlas's " +
                 "sentences.",
             default = true, built = true,
         ),
@@ -93,7 +93,7 @@ object AnimalOptions {
         ),
         Switch(
             "acks", "Small acknowledgements",
-            "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is on), and " +
+            "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is on), and " +
                 "a glow when a long answer is ready.",
             default = true, built = true,
         ),

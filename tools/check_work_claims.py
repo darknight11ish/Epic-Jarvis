@@ -61,7 +61,7 @@ CLAIMS = (
      ("**The honest headline: nothing bigger than about 13 GB fits.**",
       "Every 27B-and-up model on the current library is 16-24 GB")),
     ("rule-thinking-empty", "",
-     ('Jarvis must send `"think": false` for ordinary turns',
+     ('Atlas must send `"think": false` for ordinary turns',
       "returned an **empty answer** on all three test questions")),
 
     ("everyday", "everyday",

@@ -154,7 +154,7 @@ def t_the_local_check_comes_first():
         return "{}"
 
     real = PC._local_check
-    PC._local_check = lambda url, model: "Jarvis could not confirm the model is on this PC."
+    PC._local_check = lambda url, model: "Atlas could not confirm the model is on this PC."
     try:
         PC.coach("summarise the quarterly report for me", ask=never,
                  url="http://127.0.0.1:11434", model="m")
@@ -597,7 +597,7 @@ def t_the_screens_read_every_choice_from_the_pc():
     st = PC.status()
     check("status() carries them, so both apps get them with the switch",
           isinstance(st.get("settings"), list) and len(st["settings"]) == 4)
-    check("...and the list of AIs Jarvis knows, for the same reason",
+    check("...and the list of AIs Atlas knows, for the same reason",
           isinstance(st.get("targets"), list) and "local" in st["targets"])
     check("...and the staleness line, so 'out of date' has a number behind it",
           st.get("stale_days") == PC.STALE_DAYS)
@@ -647,7 +647,7 @@ def t_an_unknown_ai_is_reported_and_never_guessed_at():
     check("a target that was not named at all still says it does not know",
           PC.advice_for("")["known"] is False)
     check("...and that sentence does not pretend an AI was named",
-          "Jarvis does not know this AI yet" in PC.advice_for("")["advice"])
+          "Atlas does not know this AI yet" in PC.advice_for("")["advice"])
 
 
 def t_the_model_is_told_either_the_quirks_or_that_they_are_unknown():
@@ -670,7 +670,7 @@ def t_the_model_is_told_either_the_quirks_or_that_they_are_unknown():
           "ChatGPT (OpenAI API, gpt-5-mini)" in seen["prompt"], seen["prompt"][:900])
     check("...and at least one of its real quirks does",
           any(q in seen["prompt"] for q in PC.advice_for("openai_api")["quirks"]))
-    check("...and the critique carries what Jarvis knew back to the app",
+    check("...and the critique carries what Atlas knew back to the app",
           out["target"]["known"] is True and out["target"]["id"] == "openai_api", out["target"])
     check("...including the date it was last checked, so 'out of date' is visible",
           out["target"]["checked"] == PC.advice_for("openai_api")["checked"])

@@ -36,8 +36,8 @@ THE OWNER'S TWO DECISIONS, 2026-10-19, both load-bearing:
 
 F17 - THE TRUST-MODEL HARDENING (2026-10-20, mandatory before the feature can
 ever be enabled). Three rules now sit in front of every card:
-  * a HARD DENYLIST of packages Jarvis will never act in, refused in plain
-    words whatever ANY allow-list says: Jarvis's own app, Android's own system
+  * a HARD DENYLIST of packages Atlas will never act in, refused in plain
+    words whatever ANY allow-list says: Atlas's own app, Android's own system
     settings / permission controller / package installer, well-known password
     managers, and well-known banking, wallet and payment apps;
   * the PC can hold its OWN `[app_control] allowed_packages` list. Empty (the
@@ -130,8 +130,8 @@ import uuid
 from typing import Callable, Optional
 
 #: The gate action. The same one enrolling a voice print uses, because this
-#: changes what Jarvis may DO on the owner's own device - a change to who
-#: Jarvis obeys, which is what "change_own_config" means in the tier table.
+#: changes what Atlas may DO on the owner's own device - a change to who
+#: Atlas obeys, which is what "change_own_config" means in the tier table.
 ACTION = "change_own_config"
 
 #: The only actions the phone may be told to perform. `screenshot` is
@@ -161,7 +161,7 @@ PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 #: Package-based on purpose: the PC has no Play-Store category to read, and the
 #: phone's own heuristic lists live in the Android app. This PC-side list is
 #: the one that cannot be edited away from the phone, so only the narrowest,
-#: well-known targets are here - Jarvis's own app, Android's own system
+#: well-known targets are here - Atlas's own app, Android's own system
 #: settings/permission/installer packages, the major password managers, and the
 #: well-known banking, wallet and payment packages.
 DENY_EXACT = {
@@ -185,8 +185,8 @@ DENY_EXACT = {
     "com.android.mms": "your messages app",
 }
 
-#: Prefix: Jarvis's own packages (the app, the launcher, any future split).
-DENY_PREFIX = (("com.jarvis.", "Jarvis itself"),)
+#: Prefix: Atlas's own packages (the app, the launcher, any future split).
+DENY_PREFIX = (("com.jarvis.", "Atlas itself"),)
 
 #: Well-known password managers, as package substrings, with the human name.
 DENY_PASSWORD_MANAGERS = (
@@ -211,8 +211,8 @@ DENY_AUTHENTICATORS = (
 #: The apps that carry the owner's private link (F16 addendum, 2026-10-20): a
 #: tap in one of these could disconnect the phone from its own PC.
 DENY_MESH = (
-    ("tailscale", "Tailscale (the private link Jarvis uses)"),
-    ("nordvpn", "NordVPN (the private link Jarvis uses)"),
+    ("tailscale", "Tailscale (the private link Atlas uses)"),
+    ("nordvpn", "NordVPN (the private link Atlas uses)"),
     ("wireguard", "WireGuard (a VPN)"), ("openvpn", "OpenVPN (a VPN)"),
 )
 
@@ -235,13 +235,13 @@ DENY_MONEY = (
 )
 
 #: What a hard-denied package is refused with: plain words, naming the app.
-DENIED_APP = ("{app} is {human}, and Jarvis will never act there - that is a hard "
+DENIED_APP = ("{app} is {human}, and Atlas will never act there - that is a hard "
               "rule, not a setting. Nothing was changed and no card was raised.")
 
 #: A PC allow-list is configured and the app is not on it. The phone's list
 #: alone must never be the only permission then.
 NOT_ON_PC_LIST = ("{app} ({app_name}) is not on the allowed_packages list in this "
-                  "PC's jarvis-framework.toml, so Jarvis will not act in it even "
+                  "PC's jarvis-framework.toml, so Atlas will not act in it even "
                   "though the phone allows it. Nothing was changed and no card "
                   "was raised.")
 
@@ -249,40 +249,40 @@ NOT_ON_PC_LIST = ("{app} ({app_name}) is not on the allowed_packages list in thi
 #: the tests can hold each one; never a traceback, never a JSON dump.
 OFF = ("App control is switched off on this PC. It is off by default, and this "
        "build has no switch yet - nothing was changed.")
-EMPTY = ("No apps are allowed yet. Add the apps Jarvis may use in the Jarvis "
+EMPTY = ("No apps are allowed yet. Add the apps Atlas may use in the Atlas "
          "app's Settings first; an empty list means nothing is allowed.")
-NOT_ALLOWED = ("{app} is not on the list of apps Jarvis may use on this phone. "
-               "Add it in the Jarvis app's Settings first.")
+NOT_ALLOWED = ("{app} is not on the list of apps Atlas may use on this phone. "
+               "Add it in the Atlas app's Settings first.")
 BAD_ACTION = ('Only tap, swipe, type, back and home are allowed - "{action}" is not.')
-PASSWORD_FIELD = ("That is a password or credential field, so Jarvis will not "
+PASSWORD_FIELD = ("That is a password or credential field, so Atlas will not "
                   "read it or type in it.")
-TWO_FACTOR = ("That looks like a two-step verification field or code, so Jarvis "
+TWO_FACTOR = ("That looks like a two-step verification field or code, so Atlas "
               "will not touch it.")
-MONEY_APP = ("That looks like a bank, payment or money app, so Jarvis will not "
+MONEY_APP = ("That looks like a bank, payment or money app, so Atlas will not "
              "use it.")
-SEND_STEP = ("That step would send, post or share something, so Jarvis will not "
+SEND_STEP = ("That step would send, post or share something, so Atlas will not "
              "do it from here.")
-DELETE_STEP = ("That step would delete or move something, so Jarvis will not do "
+DELETE_STEP = ("That step would delete or move something, so Atlas will not do "
                "it from here.")
-PROTECTED_FILE = ("That names a file only you may change by hand, so Jarvis will "
+PROTECTED_FILE = ("That names a file only you may change by hand, so Atlas will "
                   "not do it.")
-NOT_FOUND = ("That control is not on the screen now, so Jarvis stopped rather "
+NOT_FOUND = ("That control is not on the screen now, so Atlas stopped rather "
              "than guess.")
-SCREEN_CHANGED = ("The screen changed after the card was approved, so Jarvis "
+SCREEN_CHANGED = ("The screen changed after the card was approved, so Atlas "
                   "stopped rather than guess.")
 PENDING_MSG = ("The approval card has not been answered yet. Nothing has run.")
-SECOND_RUN = ("A Jarvis action is already waiting for approval. Approve or deny "
+SECOND_RUN = ("An Atlas action is already waiting for approval. Approve or deny "
               "that card first.")
 FINISHED = "That run is finished; there is nothing left to do."
 UNKNOWN_RUN = "That app-control run is not here on this PC any more."
-TAINTED = ("Jarvis read something from outside that may be trying to take over, "
+TAINTED = ("Atlas read something from outside that may be trying to take over, "
            "so it will not act now. Say it again in a fresh conversation.")
 BAD_BODY = "Send a JSON object with an app, one step and the screen snapshot."
 BAD_ALLOWED = "The allowed list must be a list of app package names."
 
 #: The planning round (2026-10-20): the owner's own words are the request.
 WANT_MAX = 200
-BAD_WANT = ("Say what you want Jarvis to do in one short sentence (up to 200 "
+BAD_WANT = ("Say what you want Atlas to do in one short sentence (up to 200 "
             "characters), then ask again.")
 SNAPSHOT_BAD = ("The phone sent no readable screen, so there is nothing to plan "
                 "from. Nothing was sent to the model and no card was raised.")
@@ -704,7 +704,7 @@ def plan_card(plan: dict) -> str:
     step = plan["step"]
     action = step["action"]
     origin = plan.get("allow_origin") or "allowed on phone"
-    first = (f"Jarvis wants to perform 1 step in {plan['app_name']} "
+    first = (f"Atlas wants to perform 1 step in {plan['app_name']} "
              f"({plan['app']}) on your phone ({origin}): "
              f"{_VERB_WORDS.get(action, action)}{_target_words(plan)}.")
     if action == "type":
@@ -811,7 +811,7 @@ def _read_tier(tier_of: Callable[[str], str]) -> str:
 
 def _tier_refusal(tier: str) -> str:
     """The one sentence for a gate that cannot end in a person saying yes."""
-    return (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; letting Jarvis "
+    return (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; letting Atlas "
             f"act in another app needs a person to say yes, so it must be 'ask'. "
             f"Nothing was changed.")
 
@@ -1517,7 +1517,7 @@ def step(body, *, now: Optional[float] = None,
         if _expired(run, now):
             _finish(run, "stopped", "the plan expired; make a new one", now)
             return 200, {"ok": False, "status": "stopped",
-                         "error": "That plan expired before it ran; ask Jarvis again."}
+                         "error": "That plan expired before it ran; ask Atlas again."}
         current = run["state"]
     if current == "pending":
         return 202, {"ok": True, "status": "pending", "message": PENDING_MSG}

@@ -61,11 +61,11 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * "Interrupting Jarvis" on this phone (voice.LiveRules.INTERRUPT):
-     * "voice" (talking over Jarvis stops it for the owner's voice), "tap" (by
-     * button only; the microphone is closed while Jarvis talks) or "off"
+     * "Interrupting Atlas" on this phone (voice.LiveRules.INTERRUPT):
+     * "voice" (talking over Atlas stops it for the owner's voice), "tap" (by
+     * button only; the microphone is closed while Atlas talks) or "off"
      * (don't interrupt). ONE setting since 2026-09-28 (the owner's answer):
-     * it replaced "Interrupt Jarvis while it talks" and "Interrupting Jarvis
+     * it replaced "Interrupt Atlas while it talks" and "Interrupting Atlas
      * in Live", and an older choice carries over (the old switch turned off
      * becomes "off", Live's "tap only" becomes "tap"). Never chosen: by voice
      * only where the phone has an echo canceller, as before. This phone's
@@ -166,14 +166,14 @@ class ClientSettings(context: Context) : HostSource {
         MutableStateFlow(prefs.getBoolean(KEY_READ_MEMORIES_ALOUD, PrivateAloud.MEMORY_ALOUD_DEFAULT))
 
     /**
-     * "Read out answers that use what Jarvis remembers" on this phone
+     * "Read out answers that use what Atlas remembers" on this phone
      * (voice.MemoryAloud) - the owner's setting of 2026-11-05, **ON by
      * default** since the owner's decision of 2026-11-07
      * ([PrivateAloud.MEMORY_ALOUD_DEFAULT]) and this phone's own: the PC now
      * has its own read-aloud switch and rule (Wave 9), and nothing here
      * changes what the PC reads. It
-     * covers every VOICE answer on this phone - the mic press, "hey Jarvis"
-     * and Jarvis Live - while it was unlocked at the press, and a TYPED answer
+     * covers every VOICE answer on this phone - the mic press, "hey Atlas"
+     * and Atlas Live - while it was unlocked at the press, and a TYPED answer
      * read aloud ("Read aloud") while it is unlocked. A typed answer is silent
      * by default. An extremely sensitive saved fact, a private tool, a stale
      * link or a locked phone still keeps the answer on screen
@@ -262,7 +262,7 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * "Floating Jarvis" (Settings -> This app, [FloatingAvatarMode]): off,
+     * "Floating Atlas" (Settings -> This app, [FloatingAvatarMode]): off,
      * Bubble or Overlay. Off by default, like every new setting. Saved on
      * this phone only - nothing about it reaches the PC.
      */
@@ -309,8 +309,8 @@ class ClientSettings(context: Context) : HostSource {
 
     /**
      * "Picture-in-picture" (Settings -> This app, [PipMode], `docs/PIP-DESIGN.md`):
-     * the small Jarvis window that stays on screen while the owner uses other
-     * apps - Off, the face and the answer, the conversation, or Jarvis Live.
+     * the small Atlas window that stays on screen while the owner uses other
+     * apps - Off, the face and the answer, the conversation, or Atlas Live.
      *
      * Saved on this phone only, like [floatingAvatar] and every other display
      * setting - nothing about it reaches the PC. The design's default is the
@@ -469,7 +469,7 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * Which saved widget each home-screen "Jarvis widget" slot shows
+     * Which saved widget each home-screen "Atlas widget" slot shows
      * ([com.jarvis.client.net.JarvisWidgets], docs/JARVIS-API.md section
      * 87), always [com.jarvis.client.net.JarvisWidgets.SLOTS] long; null is
      * "nothing chosen". Only the widget's id is kept here, on this phone -
@@ -572,7 +572,7 @@ class ClientSettings(context: Context) : HostSource {
     /**
      * The base URL. `http` rather than `https`: the desktop serves plain HTTP
      * over the tailnet, which is why the network security config exists at all.
-     * A name typed without a port gets Jarvis's, 4719 - see [BaseUrl].
+     * A name typed without a port gets Atlas's, 4719 - see [BaseUrl].
      *
      * Null, too, for an address off the owner's own networks ([OwnNetwork],
      * CLAUDE.md 2026-09-26) - one an older version saved included - so

@@ -248,7 +248,7 @@ def t_the_one_denylist_is_the_shared_one():
 # 5. The chat answers claim nothing that is not built
 # --------------------------------------------------------------------------
 
-#: Every phrase the first version said in Jarvis's own voice about work the
+#: Every phrase the first version said in Atlas's own voice about work the
 #: code does not do. Each one was reachable from chat (or, for the last one,
 #: one edit away from being reachable).
 FALSE_CLAIMS = (
@@ -296,7 +296,7 @@ def t_no_answer_claims_what_is_not_built():
         check(f"the {name} answer says the visual half is NOT BUILT",
               "not built" in low, text[:120])
 
-    check("the overview names no drawn avatar", "no window of jarvis draws" in answers["overview"].lower())
+    check("the overview names no drawn avatar", "no window of atlas draws" in answers["overview"].lower())
     check("the guidance answer says nothing is highlighted",
           "nothing is highlighted" in answers["guidance"].lower())
     check("the askbar answer says there is no box",

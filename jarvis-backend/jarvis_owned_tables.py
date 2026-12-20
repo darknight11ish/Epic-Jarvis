@@ -3,7 +3,7 @@
 THE PROBLEM
 
 Epic-Jarvis keeps its memory in `~/.openjarvis/memory.db` - the same folder
-and the same file name OpenJarvis uses, because Jarvis was first built to sit
+and the same file name OpenJarvis uses, because Atlas was first built to sit
 in front of OpenJarvis. OpenJarvis was never part of this setup, but the
 owner did download a copy once. If that copy is ever run, its document
 indexer creates a table called `documents` in that same file (OpenJarvis
@@ -12,7 +12,7 @@ indexer creates a table called `documents` in that same file (OpenJarvis
 `jarvis_hud.py` reads a table with exactly that name into the brain map and
 into the text that retrieval puts in front of the model
 (`documents-honesty.patch`). So the moment another program made that table,
-whatever it indexed would start reaching Jarvis's prompts, and nobody would
+whatever it indexed would start reaching Atlas's prompts, and nobody would
 have decided that.
 
 THE RULE

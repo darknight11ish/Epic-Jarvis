@@ -1,11 +1,11 @@
-# Custom plugins for Jarvis and DeepSeek Harness: one server, two hosts (design, 2026-10-04)
+# Custom plugins for Atlas and DeepSeek Harness: one server, two hosts (design, 2026-10-04)
 
 Status: **designed, not built.** The owner asked (2026-10-04) whether DeepSeek
-Harness (DSH), which can build its own plug-ins, could be used to give Jarvis a
+Harness (DSH), which can build its own plug-ins, could be used to give Atlas a
 specific new tool or ability - either by taking an existing GitHub plug-in and
 adapting it, or by writing a custom one when nothing suitable exists. The owner
 then chose **"Both hosts, design doc only"**: design the shared-server approach so
-one plug-in can serve both Jarvis and DSH, change nothing yet, and bring it back
+one plug-in can serve both Atlas and DSH, change nothing yet, and bring it back
 before building. This is that design.
 
 It will be **JARVIS-API section 115** (114 is the highest written; 111 is reserved
@@ -16,7 +16,7 @@ Read first: `docs/ARCHITECTURE.md` section 3 (one permission model) and section 
 (the ways out of the PC), `backend/jarvis_mcp.py` (the bridge that already
 exists), `docs/designs/mcp-draft-2026-09-23/DESIGN.md` (the full protocol and
 Windows process handling), `docs/GITHUB-TOOLS-DESIGN.md` (adding outside code to
-Jarvis, with cards and tests - the closest existing design).
+Atlas, with cards and tests - the closest existing design).
 
 Checked by reading only. **Nothing was run.** No plug-in was installed, no
 `plugin_manager` call was made, no market install was performed, and no child
@@ -27,11 +27,11 @@ builder against the running host before the slice that depends on them.
 
 ## 1. The short version
 
-- **The answer is yes, and most of it already exists.** Jarvis already speaks MCP
+- **The answer is yes, and most of it already exists.** Atlas already speaks MCP
   (`backend/jarvis_mcp.py`, a shipped client), and DSH already builds and installs
   plug-ins (a Cordis plug-in framework, a `plugin_manager` tool, and a working
   plug-in market in your own profile). The two meet at **one program on the PC**.
-- **Do not build a second plug-in system inside Jarvis.** Build the plug-in once;
+- **Do not build a second plug-in system inside Atlas.** Build the plug-in once;
   point both hosts at the same installed server.
 - **One server, two hosts:**
 
@@ -39,7 +39,7 @@ builder against the running host before the slice that depends on them.
   a GitHub repo or your own code
             |
             v
-   installed ONCE on the PC (your action, one card in Jarvis)
+   installed ONCE on the PC (your action, one card in Atlas)
             |
             v
    an MCP server, spoken over standard input/output (stdio)
@@ -53,18 +53,18 @@ builder against the running host before the slice that depends on them.
   asks you first
   ```
 
-- **Jarvis keeps rule 4 untouched.** Every call is still its own gate action under
+- **Atlas keeps rule 4 untouched.** Every call is still its own gate action under
   its own name (`mcp__<server>__<tool>`), still needs a person's yes, and a stale
   event stream still blocks it. A plug-in never gains a way to approve itself.
-- **The install step is yours, not Jarvis's.** `jarvis_mcp.py` refuses any command
+- **The install step is yours, not Atlas's.** `jarvis_mcp.py` refuses any command
   that downloads code when it starts (`npx`, `uvx`, `pipx`, `npm exec`) and requires
-  a full path to an installed program. So "Jarvis finds a plug-in and installs it
+  a full path to an installed program. So "Atlas finds a plug-in and installs it
   alone" is **not** the current behaviour and is not proposed here.
 - **Three shapes**, described in section 5: both hosts share one server
-  (recommended), DSH-only, or Jarvis-only.
+  (recommended), DSH-only, or Atlas-only.
 - **What is missing is thin** (section 4): a small adapter that writes the
   host-appropriate entry for a server, and a way to start the authoring step from
-  Jarvis instead of you driving the DSH window.
+  Atlas instead of you driving the DSH window.
 
 ## 2. Rules it keeps
 
@@ -72,7 +72,7 @@ builder against the running host before the slice that depends on them.
   on the local model. Nothing private is put into a plug-in's request, a market
   search, or a model prompt for this feature. Only the plug-in's own public text
   (README, licence, file names) may leave the PC, and only when a card lists it.
-- **Rule 2.** No tunnel. Nothing here opens a public address, and Jarvis's bridge
+- **Rule 2.** No tunnel. Nothing here opens a public address, and Atlas's bridge
   refuses every transport except a program on this PC over standard input/output.
 - **Rule 3.** A plug-in that needs a key gets it the way the bridge already does:
   never logged, sent only to the one program it is for, and never written to disk
@@ -110,9 +110,9 @@ true and written down rather than fixed.
 | Starting a plug-in fetches code from the internet each time | Refused: a download-on-start command (`npx`, `uvx`, `pipx`, `npm exec`) is rejected, and the command must be a full path (PATH is never searched) |
 | A plug-in offers a tool that changes something while claiming to read | Read-only first: a tool is offered only when nothing in its name says it changes something, the program does not say otherwise, and either the program says it only reads or you wrote `read_only = true` for it after checking. `below_ask_ok` is refused in version 1, so no tool can sit below "ask" |
 | A remote server is reached instead of a local program | Refused: programs on this PC over standard input/output only. No web addresses, no HTTP servers, no remote servers. **Home Assistant's MCP server is never used** - its tools act without a card, and `jarvis_home.py` does that job safely |
-| A plug-in gets Jarvis's own secrets | The child's environment is an allow-list: it never receives the pairing token (`HUD_TOKEN`, `JARVIS_TOKEN`) or any `*_KEY` / `*_TOKEN` / `*_PASSWORD` of Jarvis's. A secret-looking name is never given as a plain value |
+| A plug-in gets Atlas's own secrets | The child's environment is an allow-list: it never receives the pairing token (`HUD_TOKEN`, `JARVIS_TOKEN`) or any `*_KEY` / `*_TOKEN` / `*_PASSWORD` of Atlas's. A secret-looking name is never given as a plain value |
 | A plug-in passes you instructions in its output | Its output is untrusted outside text, cleaned and capped, and the content-risk check is told where it came from (`mcp:<server>/<tool>`) |
-| A plug-in starts a helper that outlives it | Processes are killed as a tree: on Windows each server is created suspended, put in a Job Object with kill-on-close, then resumed; on POSIX a new process group, then terminate, then kill. If Jarvis itself dies, Windows kills the whole tree |
+| A plug-in starts a helper that outlives it | Processes are killed as a tree: on Windows each server is created suspended, put in a Job Object with kill-on-close, then resumed; on POSIX a new process group, then terminate, then kill. If Atlas itself dies, Windows kills the whole tree |
 | A half-written or misread `[mcp]` section silently widens access | It refuses rather than guesses (`ConfigError`), and the reach list reports it as off and says why |
 | A DSH plug-in is installed by hand-writing the profile's files | DSH's own rule: do not write the profile's `package.json` or `cordis.patch.yml`; `install_bundle` performs those steps, and each hand-made write outside the workspace needs its own approval |
 | Installing a DSH plugin cannot be undone | The market writes `disabled: true` rows into the official patch layer, so a plugin can be switched off without a restart, and a malformed patch file is never made worse |
@@ -122,11 +122,11 @@ true and written down rather than fixed.
 
 **Exists and is installed (checked by reading):**
 
-- Jarvis's MCP client: `backend/jarvis_mcp.py`, shipped and tested
+- Atlas's MCP client: `backend/jarvis_mcp.py`, shipped and tested
   (`backend/test_mcp.py` against a real child process, `backend/test_mcp_wiring.py`
   inside the agent's real tool loop). Configured under `[mcp]`, which ships
   `enabled = false`.
-- Jarvis reaches these tools **only** by asking for `more_tools("plugins")` - never
+- Atlas reaches these tools **only** by asking for `more_tools("plugins")` - never
   from the core tool list.
 - DSH runs on a plug-in framework (Cordis) and ships a plug-in-building skill with
   references for host plug-ins, UI plug-ins, and **MCP bundles**.
@@ -143,11 +143,11 @@ true and written down rather than fixed.
 **Missing (the actual work):**
 
 1. **A host-appropriate entry writer.** Given one installed server, write
-   `[mcp.servers.<name>]` for Jarvis and an MCP bundle for DSH, from one place, so
+   `[mcp.servers.<name>]` for Atlas and an MCP bundle for DSH, from one place, so
    the two cannot drift apart.
-2. **A way to start from Jarvis.** Today the authoring step is driven by hand in
-   the DSH window. Starting it from Jarvis means a tap-only card, and the coding
-   step waits for the second graphics card (the standing limit that Jarvis writes
+2. **A way to start from Atlas.** Today the authoring step is driven by hand in
+   the DSH window. Starting it from Atlas means a tap-only card, and the coding
+   step waits for the second graphics card (the standing limit that Atlas writes
    no code until the 12 GB card is installed and measured).
 3. **A plain-language "what is this and what will it see" note** on the add card,
    including the un-sandboxed-program warning in words a beginner reads once and
@@ -155,22 +155,22 @@ true and written down rather than fixed.
 
 **Deliberately not proposed:**
 
-- A second plug-in system inside Jarvis. It would duplicate the bridge, split the
+- A second plug-in system inside Atlas. It would duplicate the bridge, split the
   permission model in two, and break the "one permission model" promise.
-- Letting Jarvis install from the internet by itself. It contradicts the bridge's
+- Letting Atlas install from the internet by itself. It contradicts the bridge's
   own design and rule 4's "nothing approves itself".
 - Home Assistant's MCP server. Refused for a stated reason; not reconsidered here.
 
 ## 5. The three shapes
 
 - **(A) Both hosts, one server - recommended.** One MCP server on the PC, launched
-  by Jarvis through the bridge and by DSH through an MCP bundle. The plug-in is
-  built once and both hosts gain the tool. Jarvis keeps its card per call; DSH
+  by Atlas through the bridge and by DSH through an MCP bundle. The plug-in is
+  built once and both hosts gain the tool. Atlas keeps its card per call; DSH
   keeps its own approval model. This is what section 4's missing pieces serve.
-- **(B) DSH-only.** Skip Jarvis entirely. You get the tool in the DSH window
-  through the market or a custom bundle. Least work, but Jarvis never gains the
+- **(B) DSH-only.** Skip Atlas entirely. You get the tool in the DSH window
+  through the market or a custom bundle. Least work, but Atlas never gains the
   ability, and the tool cannot be used by voice or from the phone.
-- **(C) Jarvis-only.** A plain MCP server configured under `[mcp]`, never attached
+- **(C) Atlas-only.** A plain MCP server configured under `[mcp]`, never attached
   to DSH. Simplest to reason about; the authoring help in the DSH window would
   still be what writes it, so it buys little over (A).
 
@@ -185,12 +185,12 @@ model's say-so.
    private.
 2. **Look before installing.** Plain code (not the model) reads the repository's
    licence, how recently it changed, whether it runs on Windows, and whether it
-   ships an MCP interface. It says "this one has no MCP interface, so Jarvis cannot
+   ships an MCP interface. It says "this one has no MCP interface, so Atlas cannot
    use it" plainly rather than installing it and failing later. The model may write
    a short "what is this?" note from the repository's own public text.
 3. **Install once - your action, one card.** The card names the exact command,
    where it installs, the version, and - in plain words - that this is a program
-   that will run as you and can do what you can. Jarvis does not fetch code at
+   that will run as you and can do what you can. Atlas does not fetch code at
    start, so this step is a real install event, not a runtime convenience.
 4. **Inspect the tools.** `py -3 jarvis_mcp.py inspect jarvis-framework.toml <name>`
    prints the tools the program offers and the pin lines to copy in. Every tool is
@@ -205,8 +205,8 @@ model's say-so.
 Recommended answers are first. Nothing here is built until the owner answers.
 
 - **Q1. Which shape?** (A) Both hosts, one server (recommended) - the plug-in is
-  built once and serves Jarvis and DSH. (B) DSH-only. (C) Jarvis-only.
-- **Q2. Who runs the install step?** (a) You run it, in a terminal, and Jarvis only
+  built once and serves Atlas and DSH. (B) DSH-only. (C) Atlas-only.
+- **Q2. Who runs the install step?** (a) You run it, in a terminal, and Atlas only
   ever points at an already-installed program (recommended - it is what the bridge
   already enforces, and it keeps the download visible to you). (b) A card-driven
   helper installs it for you, still one card per install, still a visible command.
@@ -229,7 +229,7 @@ Recommended answers are first. Nothing here is built until the owner answers.
 - Whether one MCP server process can serve two hosts at once or must be started
   once per host. If it must be separate, the design says so on the card rather than
   leaving two copies running by accident.
-- That a plug-in's tool names are accepted by Jarvis's pinning
+- That a plug-in's tool names are accepted by Atlas's pinning
   (`[mcp.servers.<name>.tools."<tool>"]` with a `sha256:` pin), including any name
   the DSH side rewrites.
 - The licence of anything installed, recorded in `THIRD-PARTY-NOTICES.txt` in the
@@ -242,6 +242,6 @@ installed, no `plugin_manager` call, no market search or install, no `[mcp]`
 section enabled, no child process started, and no DSH bundle written. The claims
 about DSH come from reading its shipped skill, its reference files, your profile's
 `package.json` and `cordis.patch.yml`, and the installed market's README. The
-claims about Jarvis come from reading `backend/jarvis_mcp.py` and its tests. Both
+claims about Atlas come from reading `backend/jarvis_mcp.py` and its tests. Both
 sets must be confirmed against the running systems by the builder before any slice
 that depends on them.

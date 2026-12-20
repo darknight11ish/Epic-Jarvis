@@ -4,7 +4,7 @@
  * eraseFact, src-tauri/src/brain.rs brain_memory_erase).
  *
  * What must hold:
- * - wherever Forget is offered - "Saved automatically" and "What Jarvis
+ * - wherever Forget is offered - "Saved automatically" and "What Atlas
  *   knows about you" - "Erase the words" is offered beside it, and on a
  *   forgotten (retired) fact too, where Forget is not;
  * - it asks first, in both apps' words, and a no sends nothing; a yes sends
@@ -12,7 +12,7 @@
  * - it is held on a stale link, like Forget (greyed here, refused in Rust);
  * - an erased fact is shown as "Erased on <date>", never its words and never
  *   the "[erased]" marker the PC stores, with nothing to press. (The past
- *   view, "what did Jarvis know on...", is drawn by the same renderFacts.)
+ *   view, "what did Atlas know on...", is drawn by the same renderFacts.)
  *
  * The pure words first, then the Brain window in a real browser on the uikit
  * mock, then CONTROL checks that read the Rust.
@@ -46,7 +46,7 @@ const check = async (name, fn) => {
 
 const NOW = Math.floor(Date.now() / 1000);
 const LIST = [
-  { id: 12, text: "Is building Jarvis, a local assistant.", saved_at: NOW - 300,
+  { id: 12, text: "Is building Atlas, a local assistant.", saved_at: NOW - 300,
     provenance: "typed", device: "desktop" },
   { id: 11, text: "Prefers tea to coffee.", saved_at: NOW - 7200,
     provenance: "voice", device: "phone" },
@@ -95,7 +95,7 @@ await check("only a real erased_at makes a fact erased", async () => {
  */
 const NOT_CLEAN_NOTE = (() => {
   const src = read("../backend/rebuilt/jarvis_memory.py");
-  const from = src.indexOf("Erased. The words are gone from Jarvis's memory");
+  const from = src.indexOf("Erased. The words are gone from Jarvis's memory");  // atlas-rename: keep (backend/rebuilt/jarvis_memory.py keeps its words; patched base)
   const to = src.indexOf("is erased again.", from);
   assert.ok(from > 0 && to > from,
     "the PC's erase note moved - read handle_erase() in jarvis_memory.py again");
@@ -105,9 +105,9 @@ const NOT_CLEAN_NOTE = (() => {
 
 await check("the PC's not-clean sentence is the one the backend really sends", async () => {
   // Without this the test could pass on a sentence nobody sends.
-  assert.match(NOT_CLEAN_NOTE, /^Erased\. The words are gone from Jarvis's memory on this PC;/);
+  assert.match(NOT_CLEAN_NOTE, /^Erased\. The words are gone from Jarvis's memory on this PC;/);  // atlas-rename: keep (backend/rebuilt/jarvis_memory.py keeps its words; patched base)
   assert.match(NOT_CLEAN_NOTE,
-    /Another part of Jarvis was reading the memory file at that moment, so it could not be rebuilt: an older copy of these words may stay in memory\.db or memory\.db-wal until the fact is erased again\.$/);
+    /Another part of Jarvis was reading the memory file at that moment, so it could not be rebuilt: an older copy of these words may stay in memory\.db or memory\.db-wal until the fact is erased again\.$/);  // atlas-rename: keep (backend/rebuilt/jarvis_memory.py keeps its words; patched base)
 });
 
 await check("eraseSaid: the PC's note replaces 'Erased.' only when file_clean is false", async () => {
@@ -165,7 +165,7 @@ await check("it asks first; a no sends nothing; a yes offers to also delete the 
   await page.waitForTimeout(200);
   const afterNo = await page.evaluate(() => window.__memoryWrites);
   page.removeAllListeners("dialog");
-  assert.deepEqual(asked, [eraseQuestion({ text: "Is building Jarvis, a local assistant." })],
+  assert.deepEqual(asked, [eraseQuestion({ text: "Is building Atlas, a local assistant." })],
     "dismissing the first confirm must never show the second (also delete the chat)");
   assert.deepEqual(afterNo, [], "dismissing the confirm sent nothing");
 
@@ -177,7 +177,7 @@ await check("it asks first; a no sends nothing; a yes offers to also delete the 
   const left = await page.locator("#memory-auto-list .row-item").allInnerTexts();
   const toast = await page.locator("#toast").innerText();
   await page.close();
-  assert.deepEqual(askedYes, [eraseQuestion({ text: "Is building Jarvis, a local assistant." }),
+  assert.deepEqual(askedYes, [eraseQuestion({ text: "Is building Atlas, a local assistant." }),
     ERASE_ALSO_CHAT_CONFIRM]);
   assert.deepEqual(afterYes, [{ cmd: "brain_memory_erase", id: 12, also_delete_conversation: true }]);
   assert.equal(left.length, 1, "the erased fact stayed in Saved automatically");
@@ -229,7 +229,7 @@ await check("CONTROL: a PC that DID rebuild the file still says the short 'Erase
   assert.notEqual(toast, NOT_CLEAN_NOTE);
 });
 
-await check("What Jarvis knows: a current fact has Forget and Erase; a forgotten one has Erase only", async () => {
+await check("What Atlas knows: a current fact has Forget and Erase; a forgotten one has Erase only", async () => {
   const page = await memoryTab();
   const current = await page.locator("#memory-facts .row-item").first().locator("button").allInnerTexts();
   const retired = page.locator("#memory-facts .row-item").nth(2);
@@ -268,7 +268,7 @@ await check("on a stale link Erase is greyed in both lists, like Forget", async 
     .first().isDisabled();
   await page.close();
   assert.equal(inAuto, true, "Erase was offered on a stale link (Saved automatically)");
-  assert.equal(inFacts, true, "Erase was offered on a stale link (What Jarvis knows)");
+  assert.equal(inFacts, true, "Erase was offered on a stale link (What Atlas knows)");
 });
 
 /* ── CONTROL: the Rust ────────────────────────────────────────────────── */
@@ -304,7 +304,7 @@ await check("CONTROL: brain_memory_erase is held on a stale link, sends one id, 
   const holders = sets.filter((s) => s.includes('"allow-brain-memory-erase"'))
     .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
   // Since 2026-09-25 also "memory-used": Forget and Erase beside each fact
-  // under an answer (the quickbar) and under "Jarvis remembered N things".
+  // under an answer (the quickbar) and under "Atlas remembered N things".
   // Held on a stale link in Rust either way; no other window has it.
   assert.deepEqual(holders, ["memory-used", "brain-memory"]);
   const windows = ["brain", "quickbar", "hud", "widget", "settings", "faces", "floating", "onboarding"]

@@ -69,13 +69,13 @@ class VoiceSession(
     /**
      * "Stop speaking when I press the mic" on this phone ([MicBargeIn]) - ON by
      * default, the owner's ask of 2026-11-13. Read at the press, so a switch
-     * changed while Jarvis is talking applies to the very next press. See
+     * changed while Atlas is talking applies to the very next press. See
      * [begin]. Off, a press during speech is refused exactly as it was before
      * this setting existed.
      */
     private val micBargeInOn: () -> Boolean = { MicBargeIn.DEFAULT },
     /**
-     * "Read out answers that use what Jarvis remembers" on this phone
+     * "Read out answers that use what Atlas remembers" on this phone
      * (ClientSettings, [MemoryAloud]). OFF unless the owner turned it on, and
      * read when a sentence is about to be spoken, so a switch changed
      * mid-answer applies at the next sentence. Only ever consulted for a
@@ -90,7 +90,7 @@ class VoiceSession(
     private val onCutOff: (String) -> Unit = {},
     /**
      * "Open a chat" (or a close phrasing, [com.jarvis.client.net.OpenChatPhrase])
-     * while Floating Jarvis is up - brings the real app to the front
+     * while Floating Atlas is up - brings the real app to the front
      * (`docs/JARVIS-API.md` section 56). Called in ADDITION to sending the
      * turn on as usual, never instead of it: this is not a second grammar
      * that decides what the model sees, only one extra thing the phone does
@@ -99,7 +99,7 @@ class VoiceSession(
     private val onOpenChatPhrase: () -> Unit = {},
 
     /**
-     * "Turn on/off hands-free", asked in Jarvis Live (2026-11-04): the phone
+     * "Turn on/off hands-free", asked in Atlas Live (2026-11-04): the phone
      * answers this ONE sentence itself and returns the line to say, or null
      * when there is nothing to say. Null as the whole callback means this build
      * has no hands-free, and the sentence then goes to the model like any
@@ -108,7 +108,7 @@ class VoiceSession(
     private val onHandsfreeCommand: (suspend (com.jarvis.client.net.Handsfree.Asked) -> String?)? = null,
     /**
      * "Stop reading remembered answers out loud" / "read everything out loud" /
-     * "are you reading everything out loud?", asked by VOICE or in Jarvis Live
+     * "are you reading everything out loud?", asked by VOICE or in Atlas Live
      * (2026-11-07). The phone's own remembered-answers switch lives in this
      * phone's preferences, so the PC cannot change it - this callback applies
      * the change and returns the line to say. Null as the whole callback means
@@ -149,7 +149,7 @@ class VoiceSession(
      */
     private val phoneHearing: com.jarvis.client.offline.speech.PhoneHearing? = null,
     /**
-     * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
+     * Atlas Live is on on this phone (voice.LiveRules): another voice over a
      * reply pauses it or LOWERS it, as [bargeStyle] says, and talking over the
      * first three seconds counts too.
      */
@@ -166,7 +166,7 @@ class VoiceSession(
      */
     private val cardShown: () -> Boolean = { false },
     /**
-     * A reply that was about Jarvis Live and not a question to answer:
+     * A reply that was about Atlas Live and not a question to answer:
      * "let's talk" started or was refused, the owner said "that's all", a
      * clip too short, a pause, "move it here?" (LiveRules.reply). The
      * runtime acts on it; nothing here speaks it.
@@ -187,7 +187,7 @@ class VoiceSession(
      */
     private val chat: suspend (
         String,
-        /** Said in Jarvis Live: `live: true` on the message (ChatHistory.messages). */
+        /** Said in Atlas Live: `live: true` on the message (ChatHistory.messages). */
         Boolean,
         onRoute: (String?) -> Unit,
         onStatus: (String) -> Unit,
@@ -206,7 +206,7 @@ class VoiceSession(
          * Sent; the PC has the clip and is working on it - finding the speech,
          * checking the voice on the surfaces that check it, and making the
          * words. Not every clip is checked: since 2026-11-02 the phone's mic
-         * press is not (the owner's request), while "hey Jarvis" and Jarvis
+         * press is not (the owner's request), while "hey Atlas" and Atlas
          * Live still are. So this phase is drawn with
          * [com.jarvis.client.MicWords.WAITING], which claims no check, never
          * with the old "Checking it's you…".
@@ -294,7 +294,7 @@ class VoiceSession(
 
     /**
      * The sentence being spoken right now, or null. Read by the barge-in
-     * listener ([BargeIn.decide]): while Jarvis itself says "stop", its own
+     * listener ([BargeIn.decide]): while Atlas itself says "stop", its own
      * voice from the speaker must not count as the owner's stop word.
      */
     val speakingText: StateFlow<String?> = _speakingText.asStateFlow()
@@ -311,7 +311,7 @@ class VoiceSession(
     private val _liveChips = MutableStateFlow<List<String>>(emptyList())
 
     /**
-     * Jarvis Live's tap buttons after a spoken answer that ended with a
+     * Atlas Live's tap buttons after a spoken answer that ended with a
      * question (LiveRules.chips) - each is sent as the owner's TYPED words.
      * Empty otherwise, and never while a card is on screen.
      */
@@ -349,7 +349,7 @@ class VoiceSession(
 
     private val heardSound: ShortArray by lazy { HeardSound.samples() }
 
-    /** The whole of the last spoken question's answer (Jarvis Live's tap buttons). */
+    /** The whole of the last spoken question's answer (Atlas Live's tap buttons). */
     @Volatile private var lastAnswer: String = ""
 
     /** The last sentence of this turn's answer that started playing (not the fixed private line). */
@@ -358,7 +358,7 @@ class VoiceSession(
     /**
      * Keep listening after a question (section 17, 5): the answer just spoken
      * ended with a question, and was not cut off. The hands-free listener
-     * then records the owner's reply without waiting for "hey Jarvis" - the
+     * then records the owner's reply without waiting for "hey Atlas" - the
      * PC opened the same window when it made that sentence's sound, and the
      * owner check still runs on the clip.
      */
@@ -367,7 +367,7 @@ class VoiceSession(
 
     /**
      * "I heard you": the owner's turn has just been cut (the talk button let
-     * go, or the end of a "hey Jarvis" sentence). A tiny sound of the phone's
+     * go, or the end of a "hey Atlas" sentence). A tiny sound of the phone's
      * own; it records and sends nothing. Silent when the owner switched it
      * off ([heardSoundOn]); nothing else about the turn changes.
      */
@@ -396,7 +396,7 @@ class VoiceSession(
     }
 
     /**
-     * Asks the PC about clip [id] (`source=barge_in`: "should Jarvis stop?",
+     * Asks the PC about clip [id] (`source=barge_in`: "should Atlas stop?",
      * never transcribed) and acts on the answer: the owner's voice or "stop"
      * silences the reply for good ([stopSpeaking] - a sentence made ahead is
      * dropped with it); anything else, and no answer, carries on. Held, not
@@ -486,8 +486,8 @@ class VoiceSession(
     /**
      * The `flow` block again, quietly: only this class's own copy changes.
      *
-     * Called when a spoken turn starts - push-to-talk, "hey Jarvis" and
-     * Jarvis Live alike ([deliverLiveClip]) - so the clip belongs to the voice
+     * Called when a spoken turn starts - push-to-talk, "hey Atlas" and
+     * Atlas Live alike ([deliverLiveClip]) - so the clip belongs to the voice
      * the PC is using for THAT turn. Live used to skip this, which is how a
      * clip fetched before the owner changed the voice kept playing.
      */
@@ -506,10 +506,10 @@ class VoiceSession(
     }
 
     /**
-     * Every sentence Jarvis is saying now or said in the last few seconds
+     * Every sentence Atlas is saying now or said in the last few seconds
      * ([RecentSpeech.WINDOW_MS]). Read by the barge-in listener alongside
      * [speakingText]: the stop head fires after the quiet that follows a
-     * word, when Jarvis may already be on its next sentence, so "is the
+     * word, when Atlas may already be on its next sentence, so "is the
      * current sentence saying stop" alone missed its own voice.
      */
     fun recentlySpoken(): List<String> = recentSpeech.texts(SystemClock.elapsedRealtime())
@@ -548,7 +548,7 @@ class VoiceSession(
     }
 
     /**
-     * "Hey Jarvis" said over a reply: the old turn ends NOW, so the new
+     * "Hey Atlas" said over a reply: the old turn ends NOW, so the new
      * sentence can be sent at once - the way the desktop aborts its old
      * stream when it is interrupted.
      *
@@ -569,7 +569,7 @@ class VoiceSession(
      * when the new clip is ready to go.
      *
      * Nothing is approved, sent or decided here: the new sentence still goes
-     * through every check the desktop makes on any "hey Jarvis".
+     * through every check the desktop makes on any "hey Atlas".
      */
     fun interruptForWake() {
         stopSpeaking()
@@ -632,7 +632,7 @@ class VoiceSession(
          * capture loop reads it to keep a pause from ending a held sentence
          * ([HoldEndRule]).
          *
-         * Only the talk button sets it. "hey Jarvis", Jarvis Live and
+         * Only the talk button sets it. "hey Atlas", Atlas Live and
          * handsfree build their own `TurnEnd` in their own services and never
          * come through [begin], so their pause-based end is untouched - there
          * is no held button on any of those paths.
@@ -645,7 +645,7 @@ class VoiceSession(
         /** Where this Live answer's seconds went, on this phone (LiveTiming). */
         @Volatile var timing: LiveTiming? = null
 
-        /** Said in Jarvis Live, and what was asked (a second thought joins it: LiveRules.fold). */
+        /** Said in Atlas Live, and what was asked (a second thought joins it: LiveRules.fold). */
         @Volatile var live = false
         @Volatile var question = ""
 
@@ -657,7 +657,7 @@ class VoiceSession(
 
         /**
          * This question came from the phone's own talk button - the mic press,
-         * not "hey Jarvis" and not Jarvis Live. Set by [deliver] from the
+         * not "hey Atlas" and not Atlas Live. Set by [deliver] from the
          * request's `source`; only the talk button can ever be true.
          */
         @Volatile var talkButton = false
@@ -766,19 +766,19 @@ class VoiceSession(
      * the voice, transcribes, and the answer is spoken.
      *
      * Returns the desktop's verdict once the whole turn is over (spoken, or
-     * refused), so the listener does not hear Jarvis's own reply as a new
+     * refused), so the listener does not hear Atlas's own reply as a new
      * wake word. Null when it was not sent: a push-to-talk turn is running,
      * or the desktop could not be reached.
      */
     suspend fun deliverWakeClip(wav: ByteArray, waitedMs: Long? = null): Heard? {
-        // A turn "hey Jarvis" just cut off may still be unwinding. It has
+        // A turn "hey Atlas" just cut off may still be unwinding. It has
         // been cancelled, so this is short; without it the guards below
         // could see it half-finished and drop the owner's new sentence.
         interrupted?.let { old ->
             old.join()
             if (interrupted === old) interrupted = null
         }
-        // Jarvis Live owns the microphone, even between its turns: a wake clip
+        // Atlas Live owns the microphone, even between its turns: a wake clip
         // here would be a second recording beside it, and a training take would
         // pick up whatever either of them is playing (2026-10-24).
         if (liveOn()) return null
@@ -787,7 +787,7 @@ class VoiceSession(
         if (_phase.value != Phase.OFF) return null
         val turn = Turn()
         current = turn
-        // Normally already stopped when "hey Jarvis" was heard; this is
+        // Normally already stopped when "hey Atlas" was heard; this is
         // the turn itself starting.
         turnStarting()
         _notice.value = null
@@ -809,12 +809,12 @@ class VoiceSession(
     }
 
     /**
-     * One Jarvis Live clip (`source=live`), sent by the Live listener
+     * One Atlas Live clip (`source=live`), sent by the Live listener
      * (service/LiveService.kt). The PC checks the voice before any words
      * exist, as for every clip. Anything but the owner's question goes to
      * [onLive]; the owner's question is answered and spoken. Returns once it
      * has STARTED (not when the answer ends), so the listener keeps
-     * listening: a second thought said before Jarvis makes a sound joins the
+     * listening: a second thought said before Atlas makes a sound joins the
      * question ([LiveRules.fold]); a new question after it replaces the old
      * answer. Null when it could not be sent.
      */
@@ -864,15 +864,15 @@ class VoiceSession(
         return heard
     }
 
-    /** Jarvis Live: the reply being spoken was stopped (the owner's voice over it). */
+    /** Atlas Live: the reply being spoken was stopped (the owner's voice over it). */
     fun replyStopped(): Boolean = current?.silenced == true
 
-    /** A fixed line is being said ([sayLine]): the Live listener treats it like Jarvis talking. */
+    /** A fixed line is being said ([sayLine]): the Live listener treats it like Atlas talking. */
     @Volatile var lineSpeaking: Boolean = false
         private set
 
     /**
-     * One FIXED line of Jarvis Live's ("I'm listening.", "Two minutes
+     * One FIXED line of Atlas Live's ("I'm listening.", "Two minutes
      * left..."), in the PC's voice - or this phone's own offline voice when
      * the PC says it may. Never anything heard, and not a turn: nothing goes
      * to the model. Not over a reply that is being spoken: false then (the
@@ -893,7 +893,7 @@ class VoiceSession(
 
     /**
      * [sayLine], but the PC starts making the sound straight away while
-     * [ready] runs (Jarvis Live starting its microphone), so the line plays
+     * [ready] runs (Atlas Live starting its microphone), so the line plays
      * as soon as Live is listening instead of one more PC round trip later.
      * Nothing is played when [ready] says no; false then. [onPlaying] runs
      * just before the sound starts (the wake timing log). Like [sayLine],
@@ -948,7 +948,7 @@ class VoiceSession(
         }
     }
 
-    /** Jarvis Live: stop the answer being spoken and the one being written (End, a card). */
+    /** Atlas Live: stop the answer being spoken and the one being written (End, a card). */
     fun endLiveTurn() {
         if (current?.live != true) return
         stopSpeaking()
@@ -970,10 +970,10 @@ class VoiceSession(
         stopWhen: () -> Boolean,
         onLevel: (Float) -> Unit,
     ): VoiceTraining.Take {
-        // Jarvis Live keeps the microphone open between its turns too. A
-        // second recorder beside it would hear Jarvis's own answer, and that
+        // Atlas Live keeps the microphone open between its turns too. A
+        // second recorder beside it would hear Atlas's own answer, and that
         // voice would land in the clip sent for the voice print - four of the
-        // training sentences start "Hey Jarvis", so Live answers them
+        // training sentences start "Hey Atlas", so Live answers them
         // (2026-10-24).
         if (liveOn()) {
             return VoiceTraining.Take.Failed(LiveRules.SEEN.getValue("busy_mic") + ".")
@@ -1037,9 +1037,9 @@ class VoiceSession(
      * "Hear it" on the Voices screen (2026-09-29): the PC says one fixed line
      * in the built-in voice named [voice] ([JarvisApi.voiceSample]), and it
      * plays here, exactly as "Try it" does - never over a question, stopped
-     * the moment one starts ([turnStarting]), and never while Jarvis Live
+     * the moment one starts ([turnStarting]), and never while Atlas Live
      * has the microphone ([voiceBusy]). Changes nothing on the PC (the voice
-     * Jarvis uses stays as it is), so it is not held on a stale link. [label]
+     * Atlas uses stays as it is), so it is not held on a stale link. [label]
      * is the voice's own words on screen ("American (female) - Bella").
      */
     suspend fun hearVoiceSample(
@@ -1122,7 +1122,7 @@ class VoiceSession(
     }
 
     /**
-     * Talking, listening, answering or Jarvis Live: what "Try it" and "Hear
+     * Talking, listening, answering or Atlas Live: what "Try it" and "Hear
      * it" must never play over. (Live keeps the microphone open between
      * turns, so a sample played then would go into the next question.)
      */
@@ -1133,7 +1133,7 @@ class VoiceSession(
      * The same "nothing may play over this" answer, for the one caller outside
      * this class: reading a typed chat answer aloud (the owner's ask,
      * 2026-10-27). True while the microphone belongs to a voice turn, an
-     * answer is being spoken, or Jarvis Live is on - the phone never plays
+     * answer is being spoken, or Atlas Live is on - the phone never plays
      * the read-aloud clip over any of those (one speaker, one track).
      */
     fun speakerBusy(): Boolean = voiceBusy() || tryPlaying
@@ -1157,7 +1157,7 @@ class VoiceSession(
     @Volatile private var tryCut = false
 
     /**
-     * A question is starting - the talk button, "hey Jarvis" heard (called
+     * A question is starting - the talk button, "hey Atlas" heard (called
      * by [com.jarvis.client.service.WakeWordService] the moment the phrase
      * is heard, before the rest is recorded), or Train my voice: a "Try it"
      * clip playing stops now, so the microphone does not hear it, and a
@@ -1200,10 +1200,10 @@ class VoiceSession(
      * @param unlockedAtPress the phone was unlocked at the moment of the press
      *   (`KeyguardManager.isDeviceLocked`, read by the caller THERE and never
      *   again). Only the talk button is a press at all, so only this path uses
-     *   it; "hey Jarvis" and Jarvis Live pass nothing and it stays false.
+     *   it; "hey Atlas" and Atlas Live pass nothing and it stays false.
      */
     fun begin(source: String = JarvisApi.SOURCE_PUSH_TO_TALK, unlockedAtPress: Boolean = false) {
-        // Jarvis Live has the microphone - even while it is closed for a
+        // Atlas Live has the microphone - even while it is closed for a
         // pause: the talk button does not open a second recorder beside it
         // (the Live audit, fit 3). The PC's own words, as on the PC.
         if (liveOn()) {
@@ -1544,14 +1544,14 @@ class VoiceSession(
         // The phone's mic press, and nothing else: BOTH the request's own
         // `source` and the PC's `mode` must say this clip was the talk
         // button's quick message (`_QuickMessage` - the one clip that runs no
-        // voice check). "hey Jarvis" and Jarvis Live reach here with their own
+        // voice check). "hey Atlas" and Atlas Live reach here with their own
         // sources and can never be mistaken for it, and a PC that does not
         // say "quick_message" leaves the owner's memory setting of 2026-11-05
         // doing nothing - the conservative direction.
         turn.talkButton = source == JarvisApi.SOURCE_PUSH_TO_TALK &&
             heard.mode == PrivateAloud.QUICK_MESSAGE
 
-        // Jarvis Live: "let's talk", "move it here?", and anything on a Live
+        // Atlas Live: "let's talk", "move it here?", and anything on a Live
         // clip that is not a question to answer go to the runtime.
         if (source == JarvisApi.SOURCE_LIVE || heard.live.isNotEmpty() || heard.liveElsewhere.isNotEmpty()) {
             if (LiveRules.reply(heard.liveIn()).action != LiveRules.Action.ANSWER) {
@@ -1565,8 +1565,8 @@ class VoiceSession(
 
         if (source == JarvisApi.SOURCE_WAKE_WORD) {
             when (WakeRules.verdict(heard)) {
-                // Not addressed to Jarvis (the desktop did not hear "hey
-                // Jarvis" in it, or not from the owner): dropped without a
+                // Not addressed to Atlas (the desktop did not hear "hey
+                // Atlas" in it, or not from the owner): dropped without a
                 // spoken word, the way the desktop dropped it - but the
                 // screen says why (WakeIgnored; field test 2026-12-13).
                 WakeRules.Verdict.IGNORE -> {
@@ -1574,7 +1574,7 @@ class VoiceSession(
                     WakeIgnored.notice(heard)?.let { setNotice(turn, it) }
                     return heard
                 }
-                // "Hey Jarvis." and nothing after it: the listener records
+                // "Hey Atlas." and nothing after it: the listener records
                 // the next sentence and sends that.
                 WakeRules.Verdict.AWAKE -> {
                     setPhase(turn, Phase.OFF)
@@ -1588,7 +1588,7 @@ class VoiceSession(
                     setNotice(turn, heard.reason.ifBlank { "The desktop cannot take \"Hey Atlas\" right now." })
                     return heard
                 }
-                // "Hey Jarvis" from the owner, and a command too short to
+                // "Hey Atlas" from the owner, and a command too short to
                 // check: the PC's own "say a little more", nothing sent.
                 WakeRules.Verdict.TOO_SHORT -> {
                     setPhase(turn, Phase.OFF)
@@ -1694,7 +1694,7 @@ class VoiceSession(
     private suspend fun answer(turn: Turn, heard: Heard, text: String): Heard {
         turn.question = text
         setTranscript(turn, text)
-        // "Open a chat" while Floating Jarvis is up: bring the real app to
+        // "Open a chat" while Floating Atlas is up: bring the real app to
         // the front, alongside the ordinary turn below - see the
         // constructor param's own doc for why this is additive, not a
         // second fast path.
@@ -1781,13 +1781,13 @@ class VoiceSession(
         setPhase(turn, Phase.THINKING)
         // Armed once, here, for the whole turn - never inside `play`. A reply
         // is spoken sentence by sentence, so clearing the flag per sentence
-        // erased a cancel that had arrived during the previous one and Jarvis
+        // erased a cancel that had arrived during the previous one and Atlas
         // spoke on. See `Speaker.arm`.
         speaker.arm()
         // "One moment." may be said once for this question, if a tool starts
         // before the answer makes a sound (VoiceFlow.kt).
         moment.turnStarted()
-        // Jarvis Live: and when the first answer is slow (the model loading).
+        // Atlas Live: and when the first answer is slow (the model loading).
         if (turn.live) {
             scope.launch {
                 delay(LIVE_SLOW_MS)
@@ -1798,7 +1798,7 @@ class VoiceSession(
         // sentence is checked against it before it is read aloud.
         try {
             speakStreamed(turn, text, heard, toolWatch())
-            // Jarvis Live: tap buttons after a spoken answer ending with a question.
+            // Atlas Live: tap buttons after a spoken answer ending with a question.
             if (turn.live && current === turn && !turn.silenced) {
                 _liveChips.value = LiveRules.chips(lastAnswer, cardShown())
             }
@@ -1910,7 +1910,7 @@ class VoiceSession(
                         turn.timing = t.copy(wordsAt = SystemClock.elapsedRealtime())
                     }
                 }
-                // Jarvis Live: nothing is said while the answer could still
+                // Atlas Live: nothing is said while the answer could still
                 // be the side-talk marker ("[not for me]"), never spoken.
                 if (turn.live && LiveRules.couldBeSideTalk(soFar)) return@onDelta
                 // Nothing cut yet: the first piece may end at its first
@@ -1973,7 +1973,7 @@ class VoiceSession(
      * *Failed* result too, not only on the 503. So both branches reached an
      * unrestricted `TextToSpeech`, and because the desktop's speech module is
      * not installed, every voice turn took that path. The text being handed
-     * over is Jarvis's reply, composed from the owner's recalled facts, and on
+     * over is Atlas's reply, composed from the owner's recalled facts, and on
      * a stock handset the default engine synthesises it over the network.
      *
      * Substituting this device's voice is now the server's call, and it is
@@ -2003,7 +2003,7 @@ class VoiceSession(
         turn.sounded = true
         interrupt.replyStarted(SystemClock.elapsedRealtime())
         // Only the answer's own words count as where the owner cut it off -
-        // never a fixed line of Jarvis's ("It's on your screen.", a card line).
+        // never a fixed line of Atlas's ("It's on your screen.", a card line).
         if (text != PrivateAloud.ON_SCREEN && !CardVoice.isCardLine(text)) lastPlayed = text
         _speakingText.value = text
         recentSpeech.started(text)

@@ -1,13 +1,13 @@
 /**
- * "Things you can say" - about 5-8 real sentences Jarvis already answers
- * WITHOUT the AI model, in place of the Jarvis bar's old 10 shortcut-key
+ * "Things you can say" - about 5-8 real sentences Atlas already answers
+ * WITHOUT the AI model, in place of the Atlas bar's old 10 shortcut-key
  * rows.
  *
  * Already approved as feasibility idea I116 ("Served by the PC; fills the
  * box, never sends") and picked up by the ease-of-use audit's own do-first
  * table, row 4 (docs/EASE-OF-USE-AUDIT-2026-09-27.md): "They replace the 10
- * shortcut rows in the empty Jarvis bar, with one line 'More: right-click
- * the Jarvis icon by the clock.' Also one 'what can you do?' command
+ * shortcut rows in the empty Atlas bar, with one line 'More: right-click
+ * the Atlas icon by the clock.' Also one 'what can you do?' command
  * answered from the same list, 3 examples on walkthrough screen 2, and a
  * Help answer in both apps. Tapping a line fills the box and never sends."
  * The audit's own critic (docs/ease-audit-2026-09-27/critic.md section 3.3)
@@ -19,7 +19,7 @@
  * (settings-dependent, fetched live from `/api/reach`), this list is fixed
  * text with no settings behind it, so it is hardcoded here rather than
  * fetched: the empty bar is the FIRST thing painted, often before the
- * backend answers at all, and an offline Jarvis should still say what it
+ * backend answers at all, and an offline Atlas should still say what it
  * can do without the model. tests/sayable.mjs holds every word here to
  * tests/fixtures/sayable-cases.json, which tools/gen_sayable_cases.py makes
  * from the backend - the phone's SayableContractTest reads the same file,
@@ -32,17 +32,17 @@
 
 /** The words above the list. */
 export const TITLE = "Things you can say";
-export const DETAIL = "Real sentences Jarvis already answers without the AI model. Tap one to " +
+export const DETAIL = "Real sentences Atlas already answers without the AI model. Tap one to " +
   "put it in the box - it does not send.";
 
 /** The line closing the list, pointing at Settings -> Shortcuts, where the
- *  rebindable hotkeys live now (reached by right-clicking the Jarvis icon by
+ *  rebindable hotkeys live now (reached by right-clicking the Atlas icon by
  *  the clock). "on the PC" is part of the sentence on purpose (phone field
  *  test B4, 2026-10-29): the phone reads this same line in "what can you
  *  do?", and a phone cannot right-click a PC tray icon - so the line names
  *  where the action lives. The desktop reading is still true: it IS the PC,
  *  and both apps carry these words as a contract constant. */
-export const FOOTER = "More: right-click the Jarvis icon by the clock on the PC.";
+export const FOOTER = "More: right-click the Atlas icon by the clock on the PC.";
 
 /** The list itself, in the order it is shown - jarvis_sayable.SENTENCES,
  *  word for word (test_sayable.py proves every one really works). */
@@ -69,7 +69,7 @@ export const WALKTHROUGH_EXAMPLES = Object.freeze([
 
 /** The Help/FAQ answer - jarvis_sayable.HELP_TITLE / HELP_BODY. */
 export const HELP_TITLE = "What can I say?";
-export const HELP_BODY = "Jarvis answers some sentences straight away, without the AI model - " +
+export const HELP_BODY = "Atlas answers some sentences straight away, without the AI model - " +
   "so they work even when the model is slow, unloaded or asleep. A few real ones: " +
   SENTENCES.join(" ") + " Type \"what can you do?\" any time to see this list again. " +
   "Anything else goes to the AI model as before.";

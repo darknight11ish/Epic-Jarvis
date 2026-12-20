@@ -179,7 +179,7 @@ pub fn words(desktop: &str, backend: Option<&str>, state: SyncState) -> String {
         SyncState::InSync => format!("Jarvis Desktop {desktop} and the {named} - IN SYNC."),
         SyncState::BackendOlder => format!(
             "MISMATCH: the {named}, but this HUD expects {desktop}. The update runs both \
-             halves - Jarvis finishes the backend half automatically after a desktop-only \
+             halves - Atlas finishes the backend half automatically after a desktop-only \
              update, so this usually clears on its own. If it does not, Finish the backend \
              update - Settings, then Updates, and press Update everything there (that one \
              press updates both halves)."
@@ -392,7 +392,7 @@ pub async fn shell_version_sync(app: AppHandle) -> Result<VersionSync, String> {
 /// backend that is down is already the page's own standing line.
 ///
 /// **Since the owner's standing rule of 2026-11-20 21:12 PT** (*"when I update
-/// Jarvis the HUD and backend should always update at the same time"*), the
+/// Atlas the HUD and backend should always update at the same time"*), the
 /// OLDER answer is also where the backend half of a desktop-only update gets
 /// finished: [`crate::update::finish_backend_if_desktop_ahead`] runs the SAME
 /// backend update the "Update everything" press runs, at the default pace, and

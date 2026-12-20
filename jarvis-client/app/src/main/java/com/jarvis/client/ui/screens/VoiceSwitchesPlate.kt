@@ -44,8 +44,8 @@ import com.jarvis.client.voice.OrtWakeModels
  *
  * Two switches, on purpose, because they are two different things.
  *
- * THE DESKTOP'S SWITCH says whether Jarvis takes wake-word clips at all.
- * Turning it on is a change to where Jarvis listens, so it is an approval
+ * THE DESKTOP'S SWITCH says whether Atlas takes wake-word clips at all.
+ * Turning it on is a change to where Atlas listens, so it is an approval
  * card (`change_own_config`), never a toggle that flips here: "Turn on"
  * asks, and the card is where the owner decides. Off is immediate.
  *
@@ -94,7 +94,7 @@ internal fun WakeWordSwitchesCard(
     micBargeIn: Boolean? = null,
     onMicBargeIn: ((Boolean) -> Unit)? = null,
     /**
-     * "Read out answers that use what Jarvis remembers" - the owner's setting
+     * "Read out answers that use what Atlas remembers" - the owner's setting
      * of 2026-11-05, on THIS phone only and ON by default since his decision
      * of 2026-11-07 (the PC now has its own read-aloud switch; this row is
      * this phone's rule). Null only in a preview/test that does not own the
@@ -269,8 +269,8 @@ internal fun WakeWordSwitchesCard(
         }
 
         // "Interrupting Jarvis": ONE setting, for "Hey Atlas" replies and
-        // Jarvis Live alike (the owner's answer of 2026-09-28 merged "Interrupt
-        // Jarvis while it talks" and "Interrupting Jarvis in Live"). Shown
+        // Atlas Live alike (the owner's answer of 2026-09-28 merged "Interrupt
+        // Atlas while it talks" and "Interrupting Atlas in Live"). Shown
         // whether or not "Hey Atlas" is on - it matters in Live too. This
         // phone's own; no card either way.
         if (interrupt != null && onInterrupt != null) {
@@ -326,9 +326,9 @@ internal fun WakeWordSwitchesCard(
         // jarvis is still speaking out from a previous response, I want it to
         // interrupt its response and process the new thing I said. also add
         // this to the settings as a changeable Default" - so ON is the default.
-        // It sits beside "Interrupting Jarvis" because both are about cutting a
+        // It sits beside "Interrupting Atlas" because both are about cutting a
         // reply short, but they are different controls: that one is the phone
-        // LISTENING by itself while Jarvis talks, this one is the microphone
+        // LISTENING by itself while Atlas talks, this one is the microphone
         // BUTTON the owner presses. The note under it says so.
         if (micBargeIn != null && onMicBargeIn != null) {
             Gap(12)
@@ -516,7 +516,7 @@ internal fun WakeWordSwitchesCard(
         // became ON by default on 2026-11-07 ("i wanted to read everything out
         // loud ... unless it's extremely sensitive information it's okay"), so
         // it covers EVERY voice answer on this phone - the mic press, "hey
-        // Jarvis" and Jarvis Live - plus a typed answer read aloud. The PC's
+        // Atlas" and Atlas Live - plus a typed answer read aloud. The PC's
         // own read-aloud switch (Wave 9) is separate and unchanged by this
         // row; every sensitive/private rule still holds. Q7 (2026-11-08): one
         // subtle line says the default without a banner.

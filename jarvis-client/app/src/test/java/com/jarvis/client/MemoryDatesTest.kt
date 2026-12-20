@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * "What did Jarvis know on this date?" - the moment a typed date means.
+ * "What did Atlas know on this date?" - the moment a typed date means.
  *
  * These numbers are also read by backend/test_memory_honesty.py, which runs
  * the desktop's own `asOfSeconds` (brain.js) on the same dates in the same
@@ -44,7 +44,7 @@ class MemoryDatesTest {
         assertNull(MemoryDates.knownAt("2026-09-24", ZoneId.of("Europe/London"), LocalDate.of(2026, 9, 23)))
         // Not a real date - it is not rolled into March.
         assertNull(MemoryDates.knownAt("2026-02-31", ZoneId.of("Europe/London"), LocalDate.of(2026, 9, 23)))
-        // Before any Jarvis; the server would answer with today's facts.
+        // Before any Atlas; the server would answer with today's facts.
         assertNull(MemoryDates.knownAt("1999-12-31", ZoneId.of("Europe/London"), LocalDate.of(2026, 9, 23)))
         // Not the YYYY-MM-DD shape.
         assertNull(MemoryDates.knownAt("1/6/2026", ZoneId.of("Europe/London"), LocalDate.of(2026, 9, 23)))

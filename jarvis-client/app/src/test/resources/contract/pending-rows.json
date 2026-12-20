@@ -91,7 +91,7 @@
       "action": "control_computer",
       "tier": "ask",
       "created": 1799999940.0,
-      "detail": "{\"text\": \"Jarvis would like to do this in the window \\\"Outlook - Compose\\\": send the draft\\n\\n1 step(s), weight: heavy - any click can send something or be impossible to undo.\\n\\n  1. click \\\"Send\\\" (id: btnSend)\\n     why: the draft is ready\\n\\nIf you say no: nothing in this window changes; the goal is not attempted\"}",
+      "detail": "{\"text\": \"Atlas would like to do this in the window \\\"Outlook - Compose\\\": send the draft\\n\\n1 step(s), weight: heavy - any click can send something or be impossible to undo.\\n\\n  1. click \\\"Send\\\" (id: btnSend)\\n     why: the draft is ready\\n\\nIf you say no: nothing in this window changes; the goal is not attempted\"}",
       "prompt": "tool control_computer {}",
       "raised": "{\"code\": \"rushed\", \"quote\": \"approve now or lose it\"}",
       "risk": {
@@ -144,7 +144,7 @@
       "tier": "ask",
       "created": 1799999980.0,
       "detail": {
-        "text": "Jarvis wants to submit a form on clinic.example. It goes only if you approve, and nothing was sent yet.\n\nSite: clinic.example\n\nWhat Jarvis did on the page, in order:\n  1. typed 'Alex Kim' into textbox \"Name\"\n  2. typed '555 0100' into textbox \"Phone\"\n\nThe picture shown with this card is the page exactly as it looks now - nothing in it is hidden or covered, so check every detail.\n\nJarvis will now click button \"Submit\". It cannot be undone.\n\nIf you say no: nothing is sent, and the filled-in form stays open in the browser for you.",
+        "text": "Atlas wants to submit a form on clinic.example. It goes only if you approve, and nothing was sent yet.\n\nSite: clinic.example\n\nWhat Atlas did on the page, in order:\n  1. typed 'Alex Kim' into textbox \"Name\"\n  2. typed '555 0100' into textbox \"Phone\"\n\nThe picture shown with this card is the page exactly as it looks now - nothing in it is hidden or covered, so check every detail.\n\nAtlas will now click button \"Submit\". It cannot be undone.\n\nIf you say no: nothing is sent, and the filled-in form stays open in the browser for you.",
         "picture": "Zm9ybS1yZXZpZXctMDAwMQ"
       },
       "prompt": "submit a form on clinic.example",

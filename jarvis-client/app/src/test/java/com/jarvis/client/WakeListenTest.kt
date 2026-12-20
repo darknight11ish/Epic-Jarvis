@@ -18,7 +18,7 @@ import kotlin.math.exp
 import kotlin.random.Random
 
 /**
- * "Hey Jarvis" on the phone: the spotter's buffering, the clip around a
+ * "Hey Atlas" on the phone: the spotter's buffering, the clip around a
  * detection, and the rules for when this phone may listen and send.
  *
  * The real models are not needed here (a stand-in with the same shapes is
@@ -152,7 +152,7 @@ class WakeListenTest {
 
     private val on = status(
         """{"available": true, "listening": {"push_to_talk": true, "wake_word": true},
-            "wake": {"enabled": true, "pending": false, "phrase": "hey_jarvis",
+            "wake": {"enabled": true, "pending": false, "phrase": "hey_atlas",
                      "threshold": 0.6, "awake_seconds": 8.0,
                      "spotter": {"available": true, "engine": "openWakeWord", "why": ""}}}""",
     )
@@ -267,7 +267,7 @@ class WakeListenTest {
         )
         assertEquals(
             WakeRules.Verdict.IGNORE,
-            WakeRules.verdict(heard("""{"ok": false, "owner": false, "reason": "no \"hey Jarvis\" in that recording"}""")),
+            WakeRules.verdict(heard("""{"ok": false, "owner": false, "reason": "no \"hey Atlas\" in that recording"}""")),
         )
         // Someone else saying it: dropped, never announced as "not you".
         assertEquals(
@@ -289,7 +289,7 @@ class WakeListenTest {
 
     @Test
     fun `a too-short command after the wake word shows the PC's own sentence`() {
-        // The shape jarvis_speech.hear() sends for "hey Jarvis, <short
+        // The shape jarvis_speech.hear() sends for "hey Atlas, <short
         // command>": the owner, the phrase heard, no text, too_short.
         val reason = "that was too short to be sure it was you (1.2 seconds of speech; " +
             "a command needs at least 2.0) - say a little more"

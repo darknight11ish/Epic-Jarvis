@@ -1,4 +1,4 @@
-"""jarvis_initiative.py - Jarvis noticing things without being asked.
+"""jarvis_initiative.py - Atlas noticing things without being asked.
 
 REBUILT. One call site, and it is the whole contract:
 
@@ -14,7 +14,7 @@ The config says what it is for:
     enabled = true
     heartbeat_minutes = 30
     # Every finding or event that turns into an ACTION still goes through the
-    # autonomy gate. A proactive Jarvis is not a Jarvis with fewer rules.
+    # autonomy gate. A proactive Atlas is not an Atlas with fewer rules.
 
 THE ORIGINAL CHECKS ARE NOT REBUILT, AND THAT IS DELIBERATE - BUT ONE IS.
 
@@ -22,7 +22,7 @@ This engine's job is to run checks on a timer and file what they find. WHICH
 checks the original had is not recoverable - the config points at a
 `HEARTBEAT.md` in the config directory that "lists the checks in plain
 words", and that file is not on the machine either. Inventing a set of
-background checks would mean a rebuilt Jarvis doing unattended things nobody
+background checks would mean a rebuilt Atlas doing unattended things nobody
 chose, which is the opposite of what this project is about.
 
 So the list is not invented; it is ONE. `build_from_config()` registers the
@@ -153,7 +153,7 @@ def warm_on_wake_on() -> bool:
 
 
 def _on_standby() -> bool:
-    """True when Jarvis is on Standby right now: a promised-free card is not
+    """True when Atlas is on Standby right now: a promised-free card is not
     warmed. False when that cannot be known (warming is then allowed - the
     same fail-open the rest of this best-effort path takes)."""
     try:
@@ -213,7 +213,7 @@ def pump_finding(now: Optional[float] = None, built_at: Optional[float] = None,
                  alive: Optional[bool] = None) -> Optional[dict]:
     """The pump is not running -> one finding; it is -> None. The whole check,
     as a function of its inputs, so a test can drive it without a clock, a
-    thread or a running Jarvis.
+    thread or a running Atlas.
 
     `built_at` is when the engine was built (0.0 or None means "no grace
     window", which is what tests want). `alive` is the probe; left out, it is
@@ -229,7 +229,7 @@ def pump_finding(now: Optional[float] = None, built_at: Optional[float] = None,
     return {"level": "alert", "check": "event stream",
             "message": ("The event stream is not running, so approvals, power "
                         "changes and persona changes will not reach your apps "
-                        "until Jarvis is restarted.")}
+                        "until Atlas is restarted.")}
 
 
 def pump_watch(built_at: Optional[float] = None) -> Callable[[], Optional[dict]]:
@@ -469,7 +469,7 @@ def _mirrored(row: dict) -> dict:
     WHY THIS EXISTS, in one line: the page reads those three off the row
     (jarvis_hud.html:2591-2595), `file()` nests the finding one level down
     under "finding", and a finding that is served and never drawn looks
-    exactly like a Jarvis that noticed nothing. Both shapes are kept: the
+    exactly like an Atlas that noticed nothing. Both shapes are kept: the
     nested `finding` is untouched, so every reader that already used it is
     unaffected, and `_ENGINE.drain()` rows simply carry the same thing twice.
 
@@ -646,7 +646,7 @@ class Engine:
         if self._last_warm_at and at - self._last_warm_at <= WAKE_JUMP_S:
             return self._wake_out(False, "this wake was already warmed", at)
         if (standby or _on_standby)():
-            return self._wake_out(False, "Jarvis is on Standby, so nothing was loaded", at)
+            return self._wake_out(False, "Atlas is on Standby, so nothing was loaded", at)
         if not self._warm_lock.acquire(blocking=False):
             return self._wake_out(False, "another warm-up is already loading", at)
         try:
@@ -780,7 +780,7 @@ class Engine:
         restart raised no event at all, because the bus had never seen the
         key "findings" and treated the sighting as a baseline. The row was
         still stored and still in drain()'s output - only the doorbell was
-        silent, for the one finding a restarted Jarvis most needs to surface.
+        silent, for the one finding a restarted Atlas most needs to surface.
 
         TWO: the value announced was the UNSEEN count, and that count is not
         monotonic - mark_seen() lowers it without calling note(), so nothing

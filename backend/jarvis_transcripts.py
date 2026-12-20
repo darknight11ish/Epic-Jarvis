@@ -2,7 +2,7 @@
 
 WHAT IT IS, IN PLAIN WORDS (the owner's request, 2026-12-12: a family book with
 their grandma, so "every recording analyzed and turned into a transcript")
-    You name ONE recording inside a folder you listed under "Folders Jarvis may
+    You name ONE recording inside a folder you listed under "Folders Atlas may
     look in". After one approval card, Atlas turns its speech into words on this
     PC and saves them as a NEW file beside it, `<recording> - transcript.md`,
     with a time stamp on every line and who was speaking ("You" for your own

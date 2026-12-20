@@ -1,5 +1,5 @@
 /**
- * The monkey's body language, for each of Jarvis's eight states.
+ * The monkey's body language, for each of Atlas's eight states.
  *
  * Loaded after critter-pose.js, like the owl's and the otter's; adds the
  * monkey to CritterPose.species. The phone runs a line-for-line Kotlin copy

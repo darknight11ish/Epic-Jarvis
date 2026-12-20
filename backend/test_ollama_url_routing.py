@@ -113,7 +113,7 @@ CHANGED = {
 #: `jarvis_ollama_contract.py`'s `default_url()` still reads `OLLAMA_HOST`.
 #: `backend/test_ollama_contract.py` pins that module to the standard library
 #: and nothing else ("the probe needs nothing but the standard library"): it is
-#: the read-only probe used when Jarvis's picture of a model is in doubt, and
+#: the read-only probe used when Atlas's picture of a model is in doubt, and
 #: it must import even where the rest of the backend will not. Its one live
 #: caller (`jarvis_self_improve.py`'s `/api/self-improve/contract`) already
 #: passes the lane this suite covers, so the fallback is not the read that

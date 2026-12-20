@@ -13,7 +13,7 @@ reconfirmed 2026-09-27, `docs/OWNER-QUESTIONS-2026-09-27.md` Q17)
 "Smartwatch: every notification stays on the phone by default, with a
 setting to let them all show on a compatible watch (turning it on raises a
 card, turning it off is instant)." An overnight fix already made every
-Jarvis notification `.setLocalOnly(true)` - Android bridges a phone's
+Atlas notification `.setLocalOnly(true)` - Android bridges a phone's
 notifications to a paired watch by default, and that call is what refuses
 it. What was missing is the SETTING itself: a way to turn bridging back on,
 with the same permission model as every other switch here.
@@ -33,14 +33,14 @@ phone could flip on its own. See `docs/ARCHITECTURE.md` section 8,
 
 WHAT "SHOWING ON A WATCH" ACTUALLY MEANS HERE
 
-There is no Jarvis watch app, and the competitiveness audit says plainly
-that one is "not for Jarvis" (a Wear OS app would sync through Google's own
+There is no Atlas watch app, and the competitiveness audit says plainly
+that one is "not for Atlas" (a Wear OS app would sync through Google's own
 servers - rule 1). This setting does not build one. It only chooses what
 `.setLocalOnly(...)` the phone's own `NotificationCompat.Builder` calls get:
 `true` (the default) keeps Android's own, already-built-in notification
 bridging from ever reaching a paired watch; turning this ON simply stops
 refusing it, so Android's own bridging (Bluetooth to a paired companion
-device, no Jarvis code in the middle) does the rest, exactly as it would
+device, no Atlas code in the middle) does the rest, exactly as it would
 for any other app that has not opted out. Turning it OFF refuses it again,
 at once.
 
@@ -71,14 +71,14 @@ ACTION = "watch_notifications_enable"
 PATH = "/api/notifications/watch"
 
 CARD_TEXT = "\n".join([
-    "Show Jarvis's notifications on a paired smartwatch.",
+    "Show Atlas's notifications on a paired smartwatch.",
     "",
     "Right now every notification - approval cards, timers, reminders, "
     "\"tell me when\" alerts - stays on your phone. Turning this on lets "
     "your phone's own notification bridging copy them to a compatible "
     "watch too, the same as any other app that has not opted out.",
     "",
-    "Jarvis does not build or need a watch app for this - it is your "
+    "Atlas does not build or need a watch app for this - it is your "
     "phone's own feature. Nothing changes on this PC.",
     "",
     "You can turn it off again at any time, from either app, and that is "

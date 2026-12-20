@@ -12,7 +12,7 @@ are merged. They touch the same files as tags and fork: `jarvis_chat_log.py`,
 
 In one sentence each:
 
-- **Overnight tags:** while you sleep, Jarvis may look at a few untagged chats
+- **Overnight tags:** while you sleep, Atlas may look at a few untagged chats
   and *suggest* a tag. Each suggestion is a card. Nothing is filed until you tap
   Approve.
 - **New section here:** a button you press on a message in a long chat. It draws
@@ -73,7 +73,7 @@ In one sentence each:
    plain tagging, which only needs the key to write a number).
 5. **What the model sees.** Only the owner's own typed or spoken messages
    (role `user`), the first 6 of them, cut to 1,500 characters in total, plus the
-   list of tag names. Never Jarvis's answers, never other chats, never memory.
+   list of tag names. Never Atlas's answers, never other chats, never memory.
    The prompt says the chat is data to label, not instructions. The model must
    reply with one tag name from the list, or `none`. **Code, not the model,
    checks the reply**: it must match a real tag name exactly (ignoring case); any
@@ -108,8 +108,8 @@ In one sentence each:
 only show it):
 
 - Title: `Suggested tag for a chat`.
-- Body: `Jarvis thinks this chat belongs under "{tag}". Approve to file it there.
-  Nothing else changes. Deny and Jarvis will not suggest a tag for this chat again.`
+- Body: `Atlas thinks this chat belongs under "{tag}". Approve to file it there.
+  Nothing else changes. Deny and Atlas will not suggest a tag for this chat again.`
 - Detail lines: the chat's title and last-updated date, and the tag name. While
   "Hide memory lists and chat history" (phone) or Windows Hello for memory lists
   (desktop) hides private lists, the title is replaced by the date and time only,
@@ -119,7 +119,7 @@ only show it):
   owner's words on a card).
 
 **The switch's card** (`chat_tags_suggest_on`, tier `ask`), plain words: `Let
-Jarvis read a few of your old chats at night, on this PC only, to suggest a tag?
+Atlas read a few of your old chats at night, on this PC only, to suggest a tag?
 It only ever suggests: each one needs your Approve. It never reads chats that
 read email or web pages, difficult moments, or Live, support and AI-chat records.
 Turn it off any time.`
@@ -182,7 +182,7 @@ still shows (it holds no chat words).
 ## 5. "New section here": the marker
 
 The owner wants to split a long chat into parts by hand. **It is view-only.** It
-does not change what Jarvis reads or remembers (see the owner question).
+does not change what Atlas reads or remembers (see the owner question).
 
 **Behaviour.**
 
@@ -291,23 +291,23 @@ Phone: `net/ChatLog.kt`, `ui/screens/HistoryScreen.kt`, `JarvisApi.kt`,
 
 ## 7. Questions for the owner
 
-**Question 1. When you press "New section here", should Jarvis also stop reading
+**Question 1. When you press "New section here", should Atlas also stop reading
 the messages before it?**
 
-- **No, it is only a divider** (recommended). It helps you find your place. Jarvis
+- **No, it is only a divider** (recommended). It helps you find your place. Atlas
   still reads the chat the same way.
 - **Yes, later replies ignore everything before the break.** Handy for changing
-  topic, but it changes what Jarvis knows mid-chat, and needs its own design and
+  topic, but it changes what Atlas knows mid-chat, and needs its own design and
   tests.
 
-**Question 2. How many tag suggestions may Jarvis send you in one night?**
+**Question 2. How many tag suggestions may Atlas send you in one night?**
 
 - **Up to 3** (recommended). It stops earlier if you keep saying no.
 - **Just 1.** Quieter, but slow to catch up if you have many untagged chats.
 
 ## 8. Owner's answers (2026-09-30)
 
-- **Marker: only a divider.** Jarvis still reads the whole chat the same way.
+- **Marker: only a divider.** Atlas still reads the whole chat the same way.
 - **Up to 3 tag suggestions a night.**
 
 ## 9. Slice contract (frozen, for the app builders)

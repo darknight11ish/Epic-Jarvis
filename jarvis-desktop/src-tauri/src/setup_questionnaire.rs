@@ -68,9 +68,9 @@ pub(crate) const ACTIONS: &[&str] = &["read", "plan", "progress", "apply"];
 const MAX_ID_CHARS: usize = 120;
 
 /// What an older backend is told to do about it.
-const UPDATE_WORDS: &str = "This PC's Jarvis does not have the setup questionnaire yet. \
-     In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . \
-     Then restart Jarvis and open this again.";
+const UPDATE_WORDS: &str = "This PC's Atlas does not have the setup questionnaire yet. \
+     In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . \
+     Then restart Atlas and open this again.";
 
 /// The reading and the plan are quick. The plan walks every answer, so it gets
 /// twice the read's time.
@@ -334,7 +334,7 @@ pub async fn setup_questionnaire(
             // stream is stale. The plan above is not held - it changes nothing.
             if app.state::<crate::stream::StreamState>().link().stale {
                 return Err(
-                    "The connection to Jarvis is catching up. Applying your answers \
+                    "The connection to Atlas is catching up. Applying your answers \
                             waits until it is back."
                         .to_string(),
                 );

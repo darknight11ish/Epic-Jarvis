@@ -3,7 +3,7 @@
     python backend/test_schedule_any_job.py
 
 THE OWNER'S DECISION (2026-11-02): a scheduled task may record the owner's own
-words for the job, not only the closed two-name list. At fire time Jarvis
+words for the job, not only the closed two-name list. At fire time Atlas
 resolves the words through the SAME intent/action path chat uses, raises exactly
 ONE approval card naming exactly what it will do, and runs nothing without a
 person's yes. A shell, command or script is refused outright - the decision
@@ -259,7 +259,7 @@ def t_a_carded_phrase_is_refused_at_save():
         # phrase, the words the refusal must use, what the phrase matched
         ("forget everything from last week", "needs your approval each time",
          "forget a time frame"),
-        ("update jarvis", "needs your approval each time", "install an update"),
+        ("update atlas", "needs your approval each time", "install an update"),
         ("turn on background learning", "can need your approval each time",
          "change a setting"),
         ("brief me every weekday at 7", "needs your approval each time",

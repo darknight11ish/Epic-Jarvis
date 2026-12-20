@@ -23,7 +23,7 @@
       "module": "jarvis_voiceprint",
       "install": "handler",
       "stack_order": 145,
-      "summary": "Write Like Me: Jarvis drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it reaches a model.",
+      "summary": "Write Like Me: Atlas drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it reaches a model.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -63,7 +63,7 @@
       "module": "jarvis_self_improve",
       "install": "handler",
       "stack_order": 151,
-      "summary": "two read-only diagnostic GETs: a file:line-cited answer to a question about Jarvis's own source, and the three-outcome check that Ollama is telling Jarvis the truth about what the local model can do.",
+      "summary": "two read-only diagnostic GETs: a file:line-cited answer to a question about Atlas's own source, and the three-outcome check that Ollama is telling Atlas the truth about what the local model can do.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -95,7 +95,7 @@
       "module": "jarvis_antislop",
       "install": "handler",
       "stack_order": 157,
-      "summary": "the Anti-Slop filter: miqdadbadjuber/anti-slop's rules, distilled, so Jarvis writes and builds without the AI tells - no em dashes in prose, no buzzwords or generic CTAs, no decorative code comments, and an audit that checks contrast, dead controls and focus rings.",
+      "summary": "the Anti-Slop filter: miqdadbadjuber/anti-slop's rules, distilled, so Atlas writes and builds without the AI tells - no em dashes in prose, no buzzwords or generic CTAs, no decorative code comments, and an audit that checks contrast, dead controls and focus rings.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -111,7 +111,7 @@
       "module": "jarvis_local_calendar",
       "install": "handler",
       "stack_order": 159,
-      "summary": "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch turns every surface off while keeping every event.",
+      "summary": "Atlas's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch turns every surface off while keeping every event.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -135,7 +135,7 @@
       "module": "jarvis_self_portrait",
       "install": "handler",
       "stack_order": 162,
-      "summary": "what Jarvis is made of on this PC: every place it can open (imported from the Settings and menu registries), every setting with its live on/off value, what asks first, its abilities, its drop-in plugins, its stores' counts and the installer's recorded identity - fixed registry data and live state only, never a secret, a path or a word of chat.",
+      "summary": "what Atlas is made of on this PC: every place it can open (imported from the Settings and menu registries), every setting with its live on/off value, what asks first, its abilities, its drop-in plugins, its stores' counts and the installer's recorded identity - fixed registry data and live state only, never a secret, a path or a word of chat.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -167,7 +167,7 @@
       "module": "jarvis_protection",
       "install": "handler",
       "stack_order": 168,
-      "summary": "a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card for a chat add and one for every removal, and a Settings add that is the owner's own direct act.",
+      "summary": "a list of folders, files and programs Atlas may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card for a chat add and one for every removal, and a Settings add that is the owner's own direct act.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -223,7 +223,7 @@
       "module": "jarvis_upload",
       "install": "handler",
       "stack_order": 185,
-      "summary": "a document from your phone: three routes put one file into a folder Jarvis already looks in, after ONE approval card per file, and then it is processed exactly as a file you dropped there yourself.",
+      "summary": "a document from your phone: three routes put one file into a folder Atlas already looks in, after ONE approval card per file, and then it is processed exactly as a file you dropped there yourself.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -231,7 +231,7 @@
       "module": "jarvis_wifi",
       "install": "handler",
       "stack_order": 186,
-      "summary": "the auto Wi-Fi reconnect: GET/POST /api/wifi-reconnect, ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Jarvis is answering, and every attempt is reported in one calm line.",
+      "summary": "the auto Wi-Fi reconnect: GET/POST /api/wifi-reconnect, ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Atlas is answering, and every attempt is reported in one calm line.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -750,7 +750,7 @@
       "order": 67,
       "module": "jarvis_documents",
       "install": "handler",
-      "summary": "\"Folders Jarvis may look in\": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part at a time, and bringing in a Notion export.",
+      "summary": "\"Folders Atlas may look in\": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part at a time, and bringing in a Notion export.",
       "why": "adds one startup call to jarvis_documents.install(); nothing else"
     },
     {
@@ -836,7 +836,7 @@
       "order": 79,
       "module": "jarvis_tool_updates",
       "install": "handler",
-      "summary": "\"Check for tool updates\", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newest version, or is a newer one out.",
+      "summary": "\"Check for tool updates\", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Atlas is built from still the newest version, or is a newer one out.",
       "why": "adds one startup call to jarvis_tool_updates.install(); nothing else"
     },
     {
@@ -946,7 +946,7 @@
       "order": 93,
       "module": "jarvis_chatbot_routes",
       "install": "handler",
-      "summary": "the routes both apps use to have Jarvis talk to an AI chatbot for the owner.",
+      "summary": "the routes both apps use to have Atlas talk to an AI chatbot for the owner.",
       "why": "adds one startup call to jarvis_chatbot_routes.install(); nothing else"
     },
     {
@@ -956,7 +956,7 @@
       "order": 94,
       "module": "jarvis_live",
       "install": "handler",
-      "summary": "Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no \"hey Jarvis\" between turns.",
+      "summary": "Atlas Live: a back-and-forth voice conversation the owner starts and stops, with no \"hey Atlas\" between turns.",
       "why": "adds one startup call to jarvis_live.install(); nothing else"
     },
     {
@@ -1070,7 +1070,7 @@
       "order": 109,
       "module": "jarvis_spending",
       "install": "handler",
-      "summary": "\"How much did I spend on food last month?\", added up from a bank export the owner dropped into a folder Jarvis may look in.",
+      "summary": "\"How much did I spend on food last month?\", added up from a bank export the owner dropped into a folder Atlas may look in.",
       "why": "adds one startup call to jarvis_spending.install(); nothing else"
     },
     {
@@ -1215,7 +1215,7 @@
       "order": 129,
       "module": "jarvis_docker",
       "install": "handler",
-      "summary": "the containers on Jarvis's OWN list, and start/stop for them.",
+      "summary": "the containers on Atlas's OWN list, and start/stop for them.",
       "why": "adds one startup call to jarvis_docker.install(); nothing else"
     },
     {
@@ -1480,7 +1480,7 @@
       "order": 167,
       "module": "jarvis_history_purge",
       "install": "handler",
-      "summary": "clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Jarvis that deletes in bulk and c",
+      "summary": "clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and ca",
       "why": "adds one startup call to jarvis_history_purge.install(); nothing else"
     },
     {

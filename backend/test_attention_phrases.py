@@ -18,12 +18,12 @@ no code path reaches the model loader, with a stand-in on the module's own
 download. `run_suites.py` also puts HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE into
 every suite's environment, so an accidental download fails fast there too.
 
-"How much Jarvis may interrupt you" is a card in the Brain on the PC. The
+"How much Atlas may interrupt you" is a card in the Brain on the PC. The
 audit of all 117 features (2026-10-08) found the owner could read it and change
 it nowhere; the backend half is `jarvis_arbiter.set_spoken_per_day` /
 `set_digest_hour`, and the route the two screens will use is
 POST /api/attention/settings. This file is the THIRD way in, and the one that
-needs no patch and no screen: asking Jarvis.
+needs no patch and no screen: asking Atlas.
 
     "speak up 5 times a day"        -> that number
     "speak up less" / "speak up more" -> one step, that direction
@@ -39,7 +39,7 @@ What it proves:
 3. The digest hour converts the way people say it: "8pm" is 20, "7 in the
    morning" is 7, and the two the arithmetic gets wrong - 12am is midnight,
    12pm is noon - are right.
-4. A sentence that only looks like one ("let jarvis speak", "speak up") is NOT
+4. A sentence that only looks like one ("let atlas speak", "speak up") is NOT
    a command, so it still goes to the model rather than picking a number.
 """
 from __future__ import annotations
@@ -134,7 +134,7 @@ def t_a_raise_cannot_slip_through_without_the_gate():
     #     "...so nothing was changed";
     #   * on the owner's PC a real `jarvis_gate` is importable, so the raise
     #     becomes a card, and an unanswered card answers "The card was not
-    #     answered in time, so Jarvis still speaks up to 3 times a day."
+    #     answered in time, so Atlas still speaks up to 3 times a day."
     # Both report the same thing - the budget did not move - and the check above
     # already proves it did not. Requiring only the first made this suite pass in
     # CI and fail on the one PC it exists to check.
@@ -189,14 +189,14 @@ def t_the_brief_hour_is_read_the_way_people_say_it():
               (text, AR._digest_hour()))
         check(f"{why}: and the answer names the time",
               f"{hour:02d}:00" in says(r), says(r))
-    check("moving the brief never touches how often Jarvis speaks",
+    check("moving the brief never touches how often Atlas speaks",
           AR._limit() == 3, AR._limit())
 
 
 def t_only_whole_sentences_count():
     fresh()
     AR.configure(gate=None, tier_of=None)
-    for text in ("let jarvis speak", "speak up", "the brief", "speak up sometimes",
+    for text in ("let atlas speak", "speak up", "the brief", "speak up sometimes",
                  "speak up a lot", "the brief at some point"):
         check(f"{text!r} is not treated as a setting",
               not Q.is_command(text), text)

@@ -4,7 +4,7 @@
 `origin/main` `4c604e87`; every line number below was read with
 `git show origin/main:<path>`, not from the working tree.
 
-The owner asked for a cloud model to run Jarvis's brain, "on a version that specifically
+The owner asked for a cloud model to run Atlas's brain, "on a version that specifically
 excludes private information", and chose **two shapes to be designed together**: the
 carded one-question-at-a-time second opinion (Shape A), and the filtered cloud brain
 (Shape B).
@@ -217,7 +217,7 @@ never being switchable off, not about this).
 ## 6. The spend cap
 
 A cloud brain is metered, and the owner's decision of 2026-09-28 already set the shape for
-this in the chatbot driver: **a monthly amount per service, set on the PC; Jarvis stops
+this in the chatbot driver: **a monthly amount per service, set on the PC; Atlas stops
 that service when the amount is reached, and the card says how much is left.**
 
 For these shapes:

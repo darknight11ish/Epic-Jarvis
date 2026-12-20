@@ -1,6 +1,6 @@
-"""jarvis_surface.py - which program the owner is talking to Jarvis from.
+"""jarvis_surface.py - which program the owner is talking to Atlas from.
 
-THE OWNER'S REQUIREMENT (2026-10-31): *Jarvis must know whether the owner is
+THE OWNER'S REQUIREMENT (2026-10-31): *Atlas must know whether the owner is
 talking from the Android app or the desktop program, and tailor its answers and
 features accordingly - and it must work by default, with no setup.*
 

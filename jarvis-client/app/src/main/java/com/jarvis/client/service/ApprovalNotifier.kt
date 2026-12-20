@@ -234,7 +234,7 @@ object ApprovalNotifier {
      * the contract), is the title - built by decodePendingRows from the action
      * name alone, never from `prompt` or `detail` - and `risk.why`. It no
      * longer includes `item.summary`: that now carries the readable part of
-     * `detail` (so the in-app card says what Jarvis wants), which is exactly
+     * `detail` (so the in-app card says what Atlas wants), which is exactly
      * the payload a notification must not show. Posting nothing would be
      * worse: an approval nobody is told about is the failure this whole file
      * exists to prevent.

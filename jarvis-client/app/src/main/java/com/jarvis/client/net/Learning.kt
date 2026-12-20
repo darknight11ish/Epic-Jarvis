@@ -266,7 +266,7 @@ data class MemoryCardView(
      */
     val autoReasonLine: String? = null,
     /**
-     * The PC's "it sounds older than what Jarvis knows" warning (memory idea
+     * The PC's "it sounds older than what Atlas knows" warning (memory idea
      * 4), which it adds to `auto_reason`: on a line of its own, with plain
      * dates ("1 January 2026") - the memory review's I9. Null when there is
      * none. [MemoryWords.cardLines], the desktop's words.
@@ -333,7 +333,7 @@ object MemoryCards {
         "Careful: this may be an instruction someone slipped in, not a fact about you."
     const val PLANTED_ADVICE = "If you did not say this, discard it."
     const val NOT_CHECKED =
-        "Jarvis could not check this card for slipped-in instructions."
+        "Atlas could not check this card for slipped-in instructions."
 
     /** `{"id": <proposal id>}` - one id, one decision, like /api/memory/decide. */
     fun keepBothBody(id: Long): String = """{"id":$id}"""
@@ -508,7 +508,7 @@ object MemoryCards {
 }
 
 /**
- * "What did Jarvis know on this date?" - the one rule both apps use to turn
+ * "What did Atlas know on this date?" - the one rule both apps use to turn
  * a typed `YYYY-MM-DD` into the moment sent as `/api/memory/facts?known_at=`.
  *
  * The LAST second of that day (23:59:59) in the phone's own time zone, so the
@@ -525,7 +525,7 @@ object MemoryCards {
  * `known_at`, which the screen would then have shown as the past.
  */
 object MemoryDates {
-    /** The server ignores moments before September 2001; no Jarvis existed then. */
+    /** The server ignores moments before September 2001; no Atlas existed then. */
     const val EARLIEST_YEAR = 2002
 
     private val SHAPE = Regex("""\d{4}-\d{2}-\d{2}""")
@@ -552,7 +552,7 @@ object MemoryDates {
  *
  * `current` is the backend's own verdict AS OF THAT MOMENT, not as of now:
  * true when the fact had no end date yet then (or one still in its future),
- * false when Jarvis already knew then that it had stopped being true. Absent
+ * false when Atlas already knew then that it had stopped being true. Absent
  * (an older backend) gives no tag rather than a guess.
  */
 object MemoryAsOf {

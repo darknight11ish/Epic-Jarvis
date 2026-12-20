@@ -9,7 +9,7 @@
 //! (`hud_bootstrap.js` strips `window.SpeechRecognition` at injection time).
 //! The button has done nothing since, and the app's own FAQ says so. This
 //! module is the real replacement: audio is captured here, on this machine,
-//! and posted only to the local Jarvis server - never to a cloud vendor.
+//! and posted only to the local Atlas server - never to a cloud vendor.
 //!
 //! WHY THE HUD DOES NOT RECORD ANYTHING ITSELF
 //! `jarvis_hud.html` is vendored from the backend folder, so a future drop
@@ -36,7 +36,7 @@
 //! trying to run two capture threads against one device.
 //!
 //! WHERE "HEY JARVIS" IS HEARD - AND WHY THE AUDIO NEVER LEAVES THIS PC
-//! The Jarvis server on this same PC owns every speech model, so it also owns
+//! The Atlas server on this same PC owns every speech model, so it also owns
 //! the wake-word spotter (`backend/jarvis_wakeword.py`). Each utterance cut
 //! here goes to it over loopback; it runs ONLY the spotter first, and a clip
 //! without "hey Atlas" in it is dropped there - not owner-checked, not
@@ -88,18 +88,18 @@
 //! speech is harmless, so it may act first - and this emits
 //! `VOICE_SPEECH_STARTED`, which silences the reply. Anything longer is an
 //! ordinary clip and goes through every check. To hear the owner over
-//! Jarvis's own voice, the microphone is opened through Windows' echo
+//! Atlas's own voice, the microphone is opened through Windows' echo
 //! cancelling when the machine has it (`aec.rs`, the "communications"
 //! capture category, used only when Windows reports acoustic echo
 //! cancellation active on it); otherwise the plain capture below, as before.
 //! Since 2026-09-25 talking over a reply works too (voice_flow.rs): half a
-//! second of speech tells the Jarvis bar, which pauses the reply and asks
+//! second of speech tells the Atlas bar, which pauses the reply and asks
 //! for the first two seconds to be checked by the PC as "stop or not"
 //! (`source=barge_in`, never transcribed); the utterance still goes as
 //! `source=wake_word` when it ends.
-//! Settings' "Interrupt Jarvis while it talks" (`src/barge-in.js`, on by
-//! default) is read by the Jarvis bar, not here: with it off, the bar
-//! ignores both events - and any question heard - while Jarvis is talking.
+//! Settings' "Interrupt Atlas while it talks" (`src/barge-in.js`, on by
+//! default) is read by the Atlas bar, not here: with it off, the bar
+//! ignores both events - and any question heard - while Atlas is talking.
 //! This listener sends and emits exactly as before either way.
 //!
 //! WHAT "STOP" ACTUALLY DOES
@@ -159,7 +159,7 @@ const SAY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Which microphone this app's clips come from, as the server names it.
 const MIC_DESKTOP: &str = "desktop";
 /// Talk-to-type (talk_type.rs) holds the microphone: the talk button, "hey
-/// Jarvis" listening and Settings' recorder all say so rather than open a
+/// Atlas" listening and Settings' recorder all say so rather than open a
 /// second capture on the same device.
 pub(crate) const TALK_TYPE_HAS_MIC: &str =
     "Talk-to-type is using the microphone. Let go of its key (or tap it again) first.";
@@ -191,7 +191,7 @@ const ZERO_PROBE_WAIT: Duration = Duration::from_millis(1500);
 /// recording officially starts. Handy's pattern: bounded, in memory only, and
 /// dropped with the clip.
 pub(crate) const PREROLL: Duration = Duration::from_millis(300);
-/// Jarvis Live's lookback in front of the sentence that starts it (2026-11-05,
+/// Atlas Live's lookback in front of the sentence that starts it (2026-11-05,
 /// the owner's "it misses my first words"): the SAME ring as the VAD's own
 /// lookback, but longer. A sentence begun the instant Live was pressed reaches
 /// the trigger late - the poll interval, the device's own start-up and the
@@ -617,7 +617,7 @@ struct HeardRaw {
     /// The words asked about something private - a hint.
     #[serde(default)]
     question_private: bool,
-    /// May an answer that uses what Jarvis remembers be read aloud, when
+    /// May an answer that uses what Atlas remembers be read aloud, when
     /// nothing else about it is private? True by default on the PC (the
     /// owner's choice, 2026-09-24). Missing (an older PC) is read as `false`.
     #[serde(default)]
@@ -635,7 +635,7 @@ struct HeardRaw {
     /// is read as `false`.
     #[serde(default)]
     screen_aloud: bool,
-    /// Jarvis Live (since 2026-09-28, backend/jarvis_live.py): "" for a clip
+    /// Atlas Live (since 2026-09-28, backend/jarvis_live.py): "" for a clip
     /// that has nothing to do with Live; for a `source=live` clip the
     /// session after it ("on", "paused", "off", "ended"); "started" when the
     /// owner's words started it.
@@ -692,13 +692,13 @@ pub struct HeardReply {
     pub reason: String,
     /// `source=wake_word` only: "hey Atlas" was heard in this clip, from
     /// the owner. False on a wake-word clip means it was not addressed to
-    /// Jarvis and is dropped without a word.
+    /// Atlas and is dropped without a word.
     pub wake_heard: bool,
     /// The clip was "hey Atlas" and nothing else: the server is listening
     /// for the next clip without the phrase, for `awake_seconds`.
     pub awake: bool,
     pub awake_seconds: f64,
-    /// The clip was the stop word ("stop", "Jarvis, stop"): silence the
+    /// The clip was the stop word ("stop", "Atlas, stop"): silence the
     /// reply being spoken, and nothing else.
     pub stop: bool,
     /// Too short to check; `reason` says how much more to say. Not "that
@@ -721,7 +721,7 @@ pub struct HeardReply {
     /// Answers about the screen may be read aloud (private-speech.js).
     /// `false` when the PC did not say.
     pub screen_aloud: bool,
-    /// Jarvis Live: the session after this clip (see `HeardRaw::live`), and
+    /// Atlas Live: the session after this clip (see `HeardRaw::live`), and
     /// what live-rules.js reads to decide what the bar does next.
     pub live: String,
     pub live_pause: String,
@@ -1057,12 +1057,12 @@ pub fn hud_open_bar(app: AppHandle) -> Result<(), String> {
 /// one sentence. The same limit as face-voice.js's `MAX_TRACK_CHARS`.
 const FACE_VOICE_MAX_TRACK: usize = 262_144;
 
-/// One lip-sync message about the clip the Jarvis bar is playing
+/// One lip-sync message about the clip the Atlas bar is playing
 /// (face-voice.js `followClip`; docs/LIPSYNC.md).
 ///
 /// `track` is the clip's packed mouth track - how loud, how open, how wide
 /// and how round the mouth is, 100 times a second, worked out from the WAV
-/// in the Jarvis bar. It is in the first message about a clip only. The
+/// in the Atlas bar. It is in the first message about a clip only. The
 /// rest are its PLAYBACK CLOCK: `t` seconds into the clip (the audio
 /// element's own position, the sound actually being heard), read at `at`
 /// (milliseconds since 1970, this PC's clock), `playing` or not, at speed
@@ -1113,9 +1113,9 @@ fn check_face_voice(cue: &FaceVoiceCue) -> Result<(), String> {
     Ok(())
 }
 
-/// Lip-sync: hands one [`FaceVoiceCue`] from the Jarvis bar to every window,
+/// Lip-sync: hands one [`FaceVoiceCue`] from the Atlas bar to every window,
 /// as the `face-voice` event, so the faces in the Widget, the floating face
-/// and the HUD move with Jarvis's voice (face-voice.js `relayFaceVoice`).
+/// and the HUD move with Atlas's voice (face-voice.js `relayFaceVoice`).
 ///
 /// Why a command: a page may not send an event itself (no
 /// `core:event:allow-emit` anywhere; tests/security.mjs), and a command that
@@ -1123,8 +1123,8 @@ fn check_face_voice(cue: &FaceVoiceCue) -> Result<(), String> {
 /// It carries no words and no audio - a few numbers per hundredth of a
 /// second about sound already playing on this PC, between this app's own
 /// windows. It decides nothing, and nothing leaves the PC (rule 1). In the
-/// quickbar's `voice` set only: the Jarvis bar is the one window that plays
-/// Jarvis's voice.
+/// quickbar's `voice` set only: the Atlas bar is the one window that plays
+/// Atlas's voice.
 #[tauri::command]
 pub fn face_voice(app: AppHandle, cue: FaceVoiceCue) -> Result<(), String> {
     check_face_voice(&cue)?;
@@ -1148,7 +1148,7 @@ pub fn start_voice_capture(
     if training.recording() {
         return Err(crate::voice_training::MIC_IN_SETTINGS.to_string());
     }
-    // Jarvis Live has the microphone - even while it is closed for a pause:
+    // Atlas Live has the microphone - even while it is closed for a pause:
     // the talk button does not open a second recorder beside it. The same
     // words as the phone's (the Live audit, fit 3).
     if LIVE_MODE.load(Ordering::SeqCst) {
@@ -1369,12 +1369,12 @@ pub fn cancel_voice_capture(state: State<VoiceCaptureState>) -> Result<(), Strin
 /// pointer leaving the mic button, so the "Stop everything" hotkey pressed
 /// while the owner held that button left the `cpal` stream open and the
 /// samples growing until they let go. The owner's own record of this key says
-/// only "halts any action Jarvis is taking on the screen at once"
+/// only "halts any action Atlas is taking on the screen at once"
 /// (docs/DECISIONS.md, 2026-09-25) - a live microphone is not an action to
 /// leave running.
 ///
 /// Called BEFORE the backend is asked, exactly as `talk_type::stop` is: a
-/// machine whose Jarvis is down must still close its microphone.
+/// machine whose Atlas is down must still close its microphone.
 pub fn stop_push_to_talk(app: &AppHandle) {
     app.state::<VoiceCaptureState>().stop();
 }
@@ -1541,7 +1541,7 @@ impl From<TurnRaw> for TurnAnswer {
 /// START of this utterance (`from_start`: the window sent began where the
 /// utterance did, so "opened with" means what it says), it has not been
 /// shown for this utterance yet, and this is "Hey Atlas" listening, not
-/// Jarvis Live (which needs no wake phrase). Pure, so it is tested.
+/// Atlas Live (which needs no wake phrase). Pure, so it is tested.
 pub(crate) fn wake_cue_due(wake_heard: bool, cued: bool, live: bool, from_start: bool) -> bool {
     wake_heard && !cued && !live && from_start
 }
@@ -1638,17 +1638,17 @@ pub(crate) fn wake_audio_refusal(base: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "\"Hey Atlas\" listening only works with the Jarvis server on this PC. \
+        "\"Hey Atlas\" listening only works with the Atlas server on this PC. \
          It is set to {base}, and every sentence said in the room would be sent \
          there before the wake word was heard."
     ))
 }
 
 // ---------------------------------------------------------------------------
-// Jarvis Live (live.rs; docs/LIVE-DESIGN.md): the same listener, held open
+// Atlas Live (live.rs; docs/LIVE-DESIGN.md): the same listener, held open
 // ---------------------------------------------------------------------------
 
-/// While Jarvis Live is on on THIS PC, the listener sends every sentence as
+/// While Atlas Live is on on THIS PC, the listener sends every sentence as
 /// `source=live` - no "hey Atlas" needed, and the PC still checks the voice
 /// before any words exist. Set by live.rs only.
 pub(crate) static LIVE_MODE: AtomicBool = AtomicBool::new(false);
@@ -1724,7 +1724,7 @@ pub(crate) fn live_held(card_paused: bool, stale: bool) -> bool {
     card_paused || stale
 }
 
-/// Jarvis Live: may a sentence that is ready be sent? One that began while
+/// Atlas Live: may a sentence that is ready be sent? One that began while
 /// the bar was playing an answer only when the PC said, over barge-in, that
 /// it was the owner (the review's bug 9: an "mm-hm" over an answer made the
 /// bar say "Say a bit more..." on top of it).
@@ -1756,7 +1756,7 @@ pub(crate) fn live_audio_refusal(base: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "Jarvis Live on this PC only works with the Jarvis server on this PC. It is \
+        "Atlas Live on this PC only works with the Atlas server on this PC. It is \
          set to {base}, and every sentence said in the room would be sent there."
     ))
 }
@@ -1786,7 +1786,7 @@ fn listener_open(app: &AppHandle) -> bool {
         .is_some()
 }
 
-/// Opens the microphone for Jarvis Live. Live owns it while it runs: a
+/// Opens the microphone for Atlas Live. Live owns it while it runs: a
 /// "hey Atlas" listener already open is closed first (and comes back when
 /// Live ends). Needs no "hey Atlas" switch and no card: Live is the owner's
 /// own act (docs/LIVE-DESIGN.md section 2). Audio goes only to a server on
@@ -1891,7 +1891,7 @@ pub(crate) async fn close_for_live(app: &AppHandle) {
             let _ = app.emit(
                 VOICE_HEARD,
                 HeardReply::unavailable(
-                    "Jarvis Live ended, and \"hey Atlas\" listening could not start again. \
+                    "Atlas Live ended, and \"hey Atlas\" listening could not start again. \
                      Turn it on again with the button next to the microphone."
                         .to_string(),
                 ),
@@ -1965,7 +1965,7 @@ pub(crate) enum WakeReadiness {
 pub(crate) fn wake_readiness(status: &serde_json::Value) -> WakeReadiness {
     let Some(wake) = status.get("wake").filter(|w| w.is_object()) else {
         return WakeReadiness::Cannot(
-            "The Jarvis server on this PC is too old for \"hey Atlas\". Run \
+            "The Atlas server on this PC is too old for \"hey Atlas\". Run \
              scripts\\apply-patches.ps1 to update it."
                 .to_string(),
         );
@@ -2006,7 +2006,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
         if e.is_connect() {
             format!("could not reach the Atlas server at {base}")
         } else {
-            format!("could not ask the Jarvis server about the wake word: {e}")
+            format!("could not ask the Atlas server about the wake word: {e}")
         }
     };
     let status: serde_json::Value = client
@@ -2035,7 +2035,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
             if app.state::<crate::stream::StreamState>().link().stale {
                 return Err(
                     "\"Hey Atlas\" is off, and turning it on needs your approval. The \
-                     connection to Jarvis is catching up, so that is held until it does - \
+                     connection to Atlas is catching up, so that is held until it does - \
                      try again in a moment."
                         .to_string(),
                 );
@@ -2055,7 +2055,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
             }
             if reply.get("pending").and_then(|b| b.as_bool()) == Some(true) {
                 return Err(
-                    "\"Hey Atlas\" is off. Jarvis has asked for your approval to turn it \
+                    "\"Hey Atlas\" is off. Atlas has asked for your approval to turn it \
                      on - approve the card in the Atlas bar, on the widget, or on your \
                      phone's Home screen, then turn this on again."
                         .to_string(),
@@ -2106,14 +2106,14 @@ enum VadPhase {
         /// Smart Turn was already asked about the current pause.
         asked: bool,
         /// This utterance's number, for interrupting by talking
-        /// (voice_flow.rs): the Jarvis bar asks about it by this.
+        /// (voice_flow.rs): the Atlas bar asks about it by this.
         id: u64,
         /// The bar was told this utterance held enough speech to be an
         /// interruption (`VOICE_BARGE_ONSET`).
         told: bool,
         /// Its first seconds were sent as `source=barge_in`.
         barge_sent: bool,
-        /// Jarvis Live: it began while the bar was playing an answer (or a
+        /// Atlas Live: it began while the bar was playing an answer (or a
         /// fixed line). Such a sentence is sent only if the PC said, over
         /// barge-in, that it was the owner (`owner_over`) - an "mm-hm" over
         /// an answer is not a new question (the review's bug 9; the phone
@@ -2237,7 +2237,7 @@ fn continue_without_echo_cancelling(
                     microphone: default_microphone_name(),
                     note: Some(
                         "Echo cancelling stopped working, so Atlas is listening through the \
-                         ordinary microphone now. \"Stop\" may not be heard while Jarvis talks."
+                         ordinary microphone now. \"Stop\" may not be heard while Atlas talks."
                             .to_string(),
                     ),
                 },
@@ -2355,7 +2355,7 @@ pub async fn start_automatic_listening(
 }
 
 /// Opens the microphone and starts the listening loop - for "hey Atlas"
-/// (after `ensure_wake_ready`) or for Jarvis Live (`open_for_live`).
+/// (after `ensure_wake_ready`) or for Atlas Live (`open_for_live`).
 fn open_listener(
     app: &AppHandle,
     state: &AutoListenState,
@@ -2524,7 +2524,7 @@ fn run_vad_loop(
                         cued: false,
                     };
                     // No barge-in here any more. In this mode the trigger
-                    // fires on the TV, on other people, and on Jarvis's own
+                    // fires on the TV, on other people, and on Atlas's own
                     // voice from the speakers - stopping a reply for every
                     // one of those would stop every reply. A reply is cut
                     // off when "hey Atlas" is actually heard (below), or -
@@ -2566,7 +2566,7 @@ fn run_vad_loop(
                 let voiced_so_far = *voiced_time;
 
                 // Interrupting by talking (voice_flow.rs): half a second of
-                // speech, and the Jarvis bar hears of it - it pauses a reply
+                // speech, and the Atlas bar hears of it - it pauses a reply
                 // that is playing and asks for this utterance to be checked.
                 // The first two seconds then go to this PC as "stop or not".
                 if crate::voice_flow::onset_due(voiced_so_far, *told) {
@@ -2741,7 +2741,7 @@ fn run_vad_loop(
                         let _ = app.emit(VOICE_BARGE_VERDICT, verdict);
                     }
                     if !live_over_answer_sent(live, began_over_answer, owner_over_answer) {
-                        // Jarvis Live: a sentence that began over an answer
+                        // Atlas Live: a sentence that began over an answer
                         // and was not the owner's interruption goes nowhere.
                         continue;
                     }
@@ -2780,7 +2780,7 @@ fn run_vad_loop(
                             let _ = app.emit(VOICE_SPEECH_STARTED, ());
                         }
                         Ok(reply) if reply.live == "started" => {
-                            // "Hey Jarvis, let's talk": the PC started Jarvis
+                            // "Hey Atlas, let's talk": the PC started Atlas
                             // Live here. Under App lock it is ended again at
                             // once and nothing is said (live.rs `adopt`).
                             if !crate::lock::app_locked(&app) {
@@ -2813,7 +2813,7 @@ fn run_vad_loop(
                             let _ = app.emit(VOICE_HEARD, reply);
                         }
                         Ok(_) => {
-                            // Not addressed to Jarvis, or not the owner. The
+                            // Not addressed to Atlas, or not the owner. The
                             // server kept nothing; neither does this.
                         }
                         Err(reason) => {
@@ -2863,7 +2863,7 @@ pub(crate) fn stop_listening_because(app: &AppHandle, why: String) {
         .take();
     let live = LIVE_MODE.load(Ordering::SeqCst);
     if live {
-        // The microphone is gone: Jarvis Live cannot carry on either.
+        // The microphone is gone: Atlas Live cannot carry on either.
         crate::live::listener_stopped(app);
     }
     // A paused Live has no listener open, but it still ends here: say why.
@@ -2890,7 +2890,7 @@ pub(crate) fn stop_listening_because(app: &AppHandle, why: String) {
 /// What a backend without `/api/voice/status` (or too old to send the nested
 /// shape) is told to do about it. The page shows this sentence, never a
 /// status code or a body.
-pub(crate) const VOICE_UPDATE: &str = "This PC's Jarvis does not report its voice settings yet. \
+pub(crate) const VOICE_UPDATE: &str = "This PC's Atlas does not report its voice settings yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The phone's own words (VoiceTraining.stateLine) for a voice module that
@@ -2953,7 +2953,7 @@ pub(crate) fn wake_change_answer(status: u16, body: &str) -> Result<serde_json::
 }
 
 /// The words for turning ON while the event stream is stale.
-pub(crate) const WAKE_ON_HELD: &str = "The connection to Jarvis is catching up, so \"hey Atlas\" \
+pub(crate) const WAKE_ON_HELD: &str = "The connection to Atlas is catching up, so \"hey Atlas\" \
      cannot be turned on until it does. Turning it off still works.";
 
 /// What the PC's voice settings are: `GET /api/voice/status`
@@ -2961,7 +2961,7 @@ pub(crate) const WAKE_ON_HELD: &str = "The connection to Jarvis is catching up, 
 ///
 /// Settings window only (permissions/surfaces.toml, `settings-surface`). The
 /// token goes out in `X-Jarvis-Token` through [`jarvis_headers`], with
-/// `X-Jarvis-Client: hud`, like every other call to Jarvis, and is never
+/// `X-Jarvis-Client: hud`, like every other call to Atlas, and is never
 /// logged or put in an error.
 #[tauri::command]
 pub async fn get_voice_status(app: AppHandle) -> Result<serde_json::Value, String> {
@@ -3193,7 +3193,7 @@ mod wake_tests {
         ] {
             let why = wake_audio_refusal(no).expect(no);
             assert!(
-                why.contains("only works with the Jarvis server on this PC"),
+                why.contains("only works with the Atlas server on this PC"),
                 "{why}"
             );
         }
@@ -3332,7 +3332,7 @@ mod wake_tests {
         assert!(!wake_cue_due(true, true, false, true));
         // Not heard: nothing to show.
         assert!(!wake_cue_due(false, false, false, true));
-        // Jarvis Live needs no wake phrase, so no cue there.
+        // Atlas Live needs no wake phrase, so no cue there.
         assert!(!wake_cue_due(true, false, true, true));
         // A long sentence whose window no longer starts where it began:
         // "opened with Hey Atlas" would not mean that, so no cue.

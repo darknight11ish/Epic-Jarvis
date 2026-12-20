@@ -14,7 +14,7 @@ import kotlinx.serialization.json.doubleOrNull
  * An answer drawn from email, the calendar or notes is not read aloud
  * unless the question was typed or tapped on the owner's own unlocked
  * device - or the owner chose "voice check is enough". An answer that uses
- * what Jarvis remembers is read aloud by default (the owner's choice,
+ * what Atlas remembers is read aloud by default (the owner's choice,
  * 2026-09-24), unless the owner keeps those on screen too (`memory_aloud`
  * false). For a
  * question that came by VOICE, with the PC's `private_aloud` false (and a
@@ -59,14 +59,14 @@ import kotlinx.serialization.json.doubleOrNull
  * THE PHONE'S OWN PROMISE, THE OWNER'S CHOICE OF 2026-11-05, widened on
  * 2026-11-07. The talk button deliberately runs no voice check (the owner's
  * request of 2026-11-02), so the PC's `memory_aloud` is ALWAYS false for it
- * (`jarvis_speech._QuickMessage`) and an answer that uses what Jarvis
+ * (`jarvis_speech._QuickMessage`) and an answer that uses what Atlas
  * remembers was always kept on screen - even on his own unlocked phone, with
  * his own setting on the PC saying memories may be read aloud. He chose a
  * setting ON THE PHONE for exactly that case: "read them aloud on my
  * unlocked phone". On 2026-11-07 he widened it - "i wanted to read everything
  * out loud ... unless it's extremely sensitive information it's okay" - so
  * the default is ON ([MEMORY_ALOUD_DEFAULT]) and it covers EVERY voice answer
- * on this phone: the mic press, "hey Jarvis" and Jarvis Live. It lifts ONLY
+ * on this phone: the mic press, "hey Atlas" and Atlas Live. It lifts ONLY
  * the remembered-facts refusal, and only when ALL of these hold:
  *
  *  - the phone was UNLOCKED at the moment of that press ([unlockedAtPress],
@@ -107,7 +107,7 @@ object PrivateAloud {
     const val ON_SCREEN = "It's on your screen."
 
     /**
-     * What is said instead of an answer that used what Jarvis remembers, when
+     * What is said instead of an answer that used what Atlas remembers, when
      * the ONLY reason it stays on screen is that rule (the refusal words of
      * 2026-11-05). A sentence that says what happened, rather than the bare
      * [ON_SCREEN]: the owner heard a memory answer kept on screen with no
@@ -146,7 +146,7 @@ object PrivateAloud {
     /**
      * The phone setting's default, written down where the rule reads it: ON.
      * The owner's decision of 2026-11-07: remembered answers are read aloud by
-     * default - including in Jarvis Live and after "hey Jarvis" - unless the
+     * default - including in Atlas Live and after "hey Atlas" - unless the
      * answer uses an EXTREMELY sensitive saved fact (health, money, passwords,
      * other people's private details), which still always stays on screen
      * (the sensitive rule of 2026-09-24 is unchanged). A typed answer is read
@@ -177,7 +177,7 @@ object PrivateAloud {
         /** The router's own `gate: "private"`. */
         PRIVATE_GATE,
 
-        /** It used what Jarvis remembers, and that is kept on screen. */
+        /** It used what Atlas remembers, and that is kept on screen. */
         MEMORY,
 
         /** A PRIVATE tool ran while it was written. */
@@ -267,7 +267,7 @@ object PrivateAloud {
      * status - weather is read with `home_read`, or answered with no tool
      * at all) - and `read_screen`, an answer about the screen (the owner's
      * answer of 2026-09-28; a read the PC records, not a model tool) - and
-     * `read_camera`, an answer about what the camera sees in Jarvis Live (the
+     * `read_camera`, an answer about what the camera sees in Atlas Live (the
      * owner's answer of 2026-09-28; off until the 12 GB card passes the photo
      * test) - and `read_web_page`, one page the owner handed over (the
      * owner's request of 2026-10-05, "post a webpage into jarvis and it can
@@ -278,7 +278,7 @@ object PrivateAloud {
      * saved fact, a private question, the router's private gate, a forgotten
      * event stream - and a stale or dropped stream keeps the answer on screen
      * too. `feature_guide` is the PC's own shipped feature list (2026-11-01):
-     * its answer is Jarvis's own words and its own switch states, never the
+     * its answer is Atlas's own words and its own switch states, never the
      * owner's data, so Live speaks it rather than saying "It's on your
      * screen." Exact names, as the `step` event carries them. The desktop's
      * `READ_ALOUD_TOOLS` (private-speech.js) and the shared table
@@ -337,7 +337,7 @@ object PrivateAloud {
     const val CAMERA_READ = "read_camera"
 
     /**
-     * A `step` event says the screen - or, in Jarvis Live, the camera - was
+     * A `step` event says the screen - or, in Atlas Live, the camera - was
      * read: a tool run named exactly [SCREEN_READ] or [CAMERA_READ]. Both keep
      * to the same rule (the owner's answer of 2026-09-28: camera answers are
      * read aloud like screen answers). The desktop's `isScreenRead`.
@@ -364,13 +364,13 @@ object PrivateAloud {
      *   saved facts, and this voice passed a real check
      * @param screenRead the screen was read (`read_screen`) since the question was asked
      * @param screenAloud the utterance reply's `screen_aloud` (false when
-     *   missing): false for "Hey Jarvis" under "Only trust the talk button"
+     *   missing): false for "Hey Atlas" under "Only trust the talk button"
      *   unless the owner allowed answers about the screen aloud
      * @param phoneMemoryAloud the PHONE's own setting of 2026-11-05
      *   (`data/ClientSettings.readMemoriesAloud`, [MEMORY_ALOUD_DEFAULT]) -
      *   never a new default, and only ever consulted with the two facts below
      * @param talkButton this question came from the phone's mic press (not
-     *   "hey Jarvis", not Jarvis Live)
+     *   "hey Atlas", not Atlas Live)
      * @param unlockedAtPress the phone was unlocked AT THE PRESS (captured
      *   then, never re-read later)
      */
@@ -404,7 +404,7 @@ object PrivateAloud {
      *
      * IT COVERS EVERY VOICE ANSWER ON THIS PHONE since the owner's decision of
      * 2026-11-07 ("i wanted to read everything out loud ... unless it's
-     * extremely sensitive information"): the mic press, "hey Jarvis" and Jarvis
+     * extremely sensitive information"): the mic press, "hey Atlas" and Atlas
      * Live. The [talkButton] argument is kept for the callers that still pass
      * it (and for the words said about the rule) but no longer gates this: it
      * used to, and that restriction is exactly what kept Live silent.
@@ -445,7 +445,7 @@ object PrivateAloud {
         // "voice check is enough" or "read aloud" for memories.
         usesSensitive(route) && !sensitiveAloud -> Refusal.SENSITIVE
         // An answer about the screen stays on screen unless the PC said
-        // `screen_aloud` for this clip - false for "Hey Jarvis" under "Only
+        // `screen_aloud` for this clip - false for "Hey Atlas" under "Only
         // trust the talk button" unless the owner allowed it (the owner's
         // decision, 2026-09-28). Before "voice check is enough", so nothing
         // below lets it through.

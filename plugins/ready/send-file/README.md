@@ -5,7 +5,7 @@
 jarvis android app to view and or download directly?"*; Gemini ruling Q7).
 
 **Drop-in.** Copy this folder into the backend's `jarvis_plugins\` folder (or
-run `scripts\add-plugin.ps1 -Name send-file`) and restart Jarvis. The module it
+run `scripts\add-plugin.ps1 -Name send-file`) and restart Atlas. The module it
 names ships with this repository (`backend/jarvis_send_file.py`), copied into the
 backend by `scripts/apply-patches.ps1`; this folder adds no patch and changes no
 `jarvis_hud.py` line.
@@ -28,8 +28,8 @@ rather than as an error.
 
 ## The one card
 
-The model tool `send_file_to_phone` searches the "Folders Jarvis may look in"
-list (minus anything the optional Protected from Jarvis check refuses), picks
+The model tool `send_file_to_phone` searches the "Folders Atlas may look in"
+list (minus anything the optional Protected from Atlas check refuses), picks
 ONE match, and raises ONE card - `send_file_to_phone`, tier "ask" - whose words
 show the exact filename, the folder and the byte size. Nothing is fetchable
 until that card is approved. The desktop's "Send a file to your phone…" button
@@ -42,7 +42,7 @@ raises the same card for the one file the owner picked in the dialog.
 - the link lasts 10 minutes from the last piece served, and one completed
   download uses it up - a piece before the last may be retried;
 - at most 8 ids in memory, cleared on restart;
-- only inside the "Folders Jarvis may look in" allow-list, unless the owner
+- only inside the "Folders Atlas may look in" allow-list, unless the owner
   picked the file himself in the desktop button's dialog.
 
 The phone's View / Save to Downloads UI (`FileProvider`, `ACTION_VIEW`,

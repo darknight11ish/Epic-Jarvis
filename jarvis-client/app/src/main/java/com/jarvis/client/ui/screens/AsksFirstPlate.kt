@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
  * "What asks first" on Mind ([AsksFirst], the owner's decisions of
  * 2026-09-26) - the desktop's Settings -> What asks first, in the same words.
  *
- * Every action Jarvis can take and whether it asks first, grouped, in the
+ * Every action Atlas can take and whether it asks first, grouped, in the
  * PC's words. On the phone:
  *  - "Ask me first" can be turned ON (stricter) for the short safe list: at
  *    once, never held on a stale link;

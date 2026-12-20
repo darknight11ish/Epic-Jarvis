@@ -315,7 +315,7 @@ class ModelLaneTest {
         assertTrue(text.contains("if (modelDown)"))
     }
 
-    // ------------------------------------- Jarvis restarts it by itself -----
+    // ------------------------------------- Atlas restarts it by itself -----
 
     /**
      * The owner's decision of 2026-10-14: *"Also restart the lane automatically
@@ -347,7 +347,7 @@ class ModelLaneTest {
 
     @Test
     fun `the PC's own sentence is drawn verbatim, and nothing is composed here`() {
-        val sentence = "Jarvis started the local model again at 08:19, because it was " +
+        val sentence = "Atlas started the local model again at 08:19, because it was " +
             "not running. It is waiting for it to answer."
         assertEquals(sentence, ModelLane.notice(autoLane(note = sentence)))
         // A lane with nothing to say draws nothing - and never a sentence of the
@@ -359,7 +359,7 @@ class ModelLaneTest {
 
     @Test
     fun `the capped fallback is the PC's sentence, and the warning stays standing`() {
-        val gaveUp = "Jarvis started the local model 3 times and it did not come up, so " +
+        val gaveUp = "Atlas started the local model 3 times and it did not come up, so " +
             "it has stopped trying. You can still start it yourself."
         val info = autoLane(note = gaveUp, capped = true, attempts = 3,
             state = ModelLane.DOWN)
@@ -403,12 +403,12 @@ class ModelLaneTest {
         fun decode(text: String) =
             JarvisJson.decodeFromString(ModelLaneInfo.serializer(), text)
         val info = decode(
-            "{\"ok\":true,\"state\":\"up\",\"auto_note\":\"Jarvis restarted the local " +
+            "{\"ok\":true,\"state\":\"up\",\"auto_note\":\"Atlas restarted the local " +
                 "model by itself at 08:19, and it is answering now.\",\"auto\":true," +
                 "\"auto_attempts\":2,\"auto_limit\":3,\"auto_capped\":true}"
         )
         assertEquals(
-            "Jarvis restarted the local model by itself at 08:19, and it is answering now.",
+            "Atlas restarted the local model by itself at 08:19, and it is answering now.",
             ModelLane.notice(info),
         )
         assertEquals(true, info.auto)
@@ -500,7 +500,7 @@ class ModelLaneTest {
     @Test
     fun `the runtime reads the lane on the beat whether or not the warning is drawn`() {
         // It used to be read only while the standing line was drawn, which is
-        // exactly when "the model went down and Jarvis started it again" can
+        // exactly when "the model went down and Atlas started it again" can
         // never be said: that is news about a lane that has come BACK.
         val runtime = java.io.File("src/main/java/com/jarvis/client/JarvisRuntime.kt")
         assertTrue("JarvisRuntime.kt is not where the test expects it", runtime.isFile)

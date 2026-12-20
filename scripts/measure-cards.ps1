@@ -32,7 +32,7 @@
 
   It writes nothing, starts nothing, loads or unloads no model, and sends no
   message to any model - `ollama ps` and `/api/ps` only report what is already
-  in memory. So it is safe to run while Jarvis is running, and safe to run
+  in memory. So it is safe to run while Atlas is running, and safe to run
   again straight after a change.
 
   It reads Ollama only at a this-PC address, with the proxy switched off for
@@ -57,7 +57,7 @@
   nothing on this PC is written or changed.
 
 .PARAMETER Scoreboard
-  Where -Save writes, if you want it somewhere else. Default: the Jarvis
+  Where -Save writes, if you want it somewhere else. Default: the Atlas
   settings folder (`%OPENJARVIS_CONFIG_DIR%`, else `%USERPROFILE%\.openjarvis`).
 
 .PARAMETER OllamaUrl
@@ -277,7 +277,7 @@ function Short-CardName {
 # ==========================================================================
 
 Say ""
-Say "Jarvis: the graphics cards, and what the model is doing" White
+Say "Atlas: the graphics cards, and what the model is doing" White
 Say "reads only - nothing is written, started, loaded or unloaded" DarkGray
 Say ""
 
@@ -310,7 +310,7 @@ if (-not $psRun.ran) {
     $dataLines = @($psRun.lines | Where-Object { $_.Trim() -and $_.Trim() -notmatch '^NAME\b' })
     if ($dataLines.Count -eq 0) {
         Say "   No model is loaded in Ollama right now, so there is no split to read." Yellow
-        Say "   Send Jarvis one message (or ask it anything), then run this again." Cyan
+        Say "   Send Atlas one message (or ask it anything), then run this again." Cyan
         Say ""
     } elseif ($psRows.Count -eq 0) {
         Say "   Ollama answered, but this check could not read its table. As it" Yellow
@@ -474,7 +474,7 @@ if (-not (Test-IsThisPc $base)) {
 } else {
     $jsonPs = Get-ThisPcJson ($base + '/api/ps')
     if ($null -eq $jsonPs) {
-        Say "   Ollama did not answer on 127.0.0.1:11434. If Jarvis itself is working," DarkGray
+        Say "   Ollama did not answer on 127.0.0.1:11434. If Atlas itself is working," DarkGray
         Say "   that is only this check's own call failing - try again in a moment." DarkGray
         Say ""
     } else {
@@ -923,7 +923,7 @@ if (-not $Save) {
     }
 
     if (-not $Scoreboard) {
-        Say "Could not work out where the Jarvis settings folder is, so no row was" Yellow
+        Say "Could not work out where the Atlas settings folder is, so no row was" Yellow
         Say "written. Give a path with:  -Save -Scoreboard `"D:\where\cards.jsonl`"" Yellow
         Say ""
     } elseif (-not $line) {

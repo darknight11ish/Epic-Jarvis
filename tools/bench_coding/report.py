@@ -62,8 +62,8 @@ SPEC_ERRORS = (
 HARNESS_GAPS = (
     "**No file-write tool on this PC's chat lane.** `shell_exec` is mapped to the "
     "hard-refused `run_shell_on_host` action and `file_write`/`apply_patch` map to "
-    "`delete_file`, so Jarvis cannot edit the disposable repo itself. The harness "
-    "therefore asks Jarvis for the complete file contents and applies them. This "
+    "`delete_file`, so Atlas cannot edit the disposable repo itself. The harness "
+    "therefore asks Atlas for the complete file contents and applies them. This "
     "measures the model's coding through the live product; it does NOT measure "
     "autonomous repository editing, which this lane cannot do.",
     "**A card raised by the model during a turn is DECLINED, never approved.** "
@@ -277,7 +277,7 @@ def render(document: dict) -> str:
     work = live.get("work") or {}
     resources = live.get("resources") or {}
     lines = [
-        "# Jarvis coding & hybrid routing benchmark - measured report",
+        "# Atlas coding & hybrid routing benchmark - measured report",
         "",
         f"**Run:** `{document.get('run_id')}`  ",
         f"**Started:** {document.get('started')}  **Finished:** "
@@ -388,7 +388,7 @@ def render(document: dict) -> str:
         "`tools/bench_coding/fixture.py` under `%LOCALAPPDATA%\\Jarvis\\"
         "bench-coding`; it has `git init` and ONE commit, and **no remote at all**. "
         "Nothing reads or writes the checkout the tool lives in, `origin/main`, or "
-        "any live Jarvis file.",
+        "any live Atlas file.",
         "",
         "## 4. What the harness itself could not measure",
         "",

@@ -1,10 +1,10 @@
-//! Jarvis's own calendar's ONE switch, for Settings (2026-10-30; JARVIS-API
+//! Atlas's own calendar's ONE switch, for Settings (2026-10-30; JARVIS-API
 //! section 168; `backend/jarvis_local_calendar.py`'s `POST /api/calendar/settings`).
 //!
 //! WHY THIS EXISTS. The PHONE has drawn this switch since its own slice
 //! (`CalendarSettingsPlate.kt`, `JarvisRuntime.calendarSettings`), and the
 //! DESKTOP's calendar lives in the HUD, which is another window with no
-//! Settings page - so before this, "turn the Jarvis Calendar off" had no
+//! Settings page - so before this, "turn the Atlas Calendar off" had no
 //! desktop control at all and the owner's own rule ("every switch findable AND
 //! adjustable in Settings too", 2026-10-22) was not met for it. This is the
 //! Settings window's own narrow path: the ONE switch, read and written.
@@ -15,7 +15,7 @@
 //! two write commands belong to that page, not here.
 //!
 //! NO CARD EITHER WAY, and that is the owner's ruling of 2026-10-29 rather
-//! than an omission: OFF only narrows what Jarvis does, ON is the same feature
+//! than an omission: OFF only narrows what Atlas does, ON is the same feature
 //! back in one press, and the switch is a preference he can change back at
 //! once - the same shape as the Anti-Slop filter. **OFF never deletes an
 //! event**: the store keeps every row and the two apps stop drawing it.
@@ -45,7 +45,7 @@ const STATUS_PATH: &str = "/api/calendar?days=1";
 
 /// A PC whose backend predates the calendar (the same words the phone's plate
 /// shows when its route 404s).
-pub(crate) const MISSING: &str = "This PC's Jarvis does not have the calendar yet. \
+pub(crate) const MISSING: &str = "This PC's Atlas does not have the calendar yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// One small write: ten seconds is plenty.
@@ -103,7 +103,7 @@ pub(crate) fn answer(v: &serde_json::Value) -> serde_json::Value {
     serde_json::Value::Object(out)
 }
 
-/// The Jarvis Calendar's switch, for Settings.
+/// The Atlas Calendar's switch, for Settings.
 #[tauri::command]
 pub async fn calendar_settings(
     app: AppHandle,
@@ -227,8 +227,8 @@ mod tests {
     #[test]
     fn a_switch_answer_keeps_the_pcs_words_and_the_value() {
         assert_eq!(
-            answer(&json!({"ok": true, "on": true, "said": "The Jarvis Calendar is on."})),
-            json!({"ok": true, "on": true, "said": "The Jarvis Calendar is on."})
+            answer(&json!({"ok": true, "on": true, "said": "The Atlas Calendar is on."})),
+            json!({"ok": true, "on": true, "said": "The Atlas Calendar is on."})
         );
         // Nothing else is copied through: the answer is the switch.
         let out = answer(&json!({"ok": true, "on": false, "events": [{"title": "x"}]}));

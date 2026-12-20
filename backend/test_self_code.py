@@ -1,4 +1,4 @@
-"""The self-code map (2026-11-07): Jarvis knows the major parts of its own code.
+"""The self-code map (2026-11-07): Atlas knows the major parts of its own code.
 
     python3 backend/test_self_code.py
 

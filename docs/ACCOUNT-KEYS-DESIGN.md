@@ -1,4 +1,4 @@
-# Keys and accounts set up inside Jarvis — a design note to approve
+# Keys and accounts set up inside Atlas — a design note to approve
 
 **Status: the owner approved it, and parts A, B and C are built** (branch
 `next-account-keys-design`, 2026-10-06). Part C — giving the idle cloud lane a
@@ -6,7 +6,7 @@ real transport — is built too: §5 records what was built and where, and §7's
 Decision 6 is answered.
 
 You asked (CLAUDE.md, the short list, 2026-10-06) that "anything needing a key or
-a sign-in should be settable in the Jarvis app itself", desktop only. This note
+a sign-in should be settable in the Atlas app itself", desktop only. This note
 says what that means in practice, what is already done, what is genuinely new
 work, and the six decisions that are yours before anything is built.
 
@@ -45,7 +45,7 @@ them is the evidence.
 Three different things are all loosely called "a key". They behave differently,
 and this note keeps them apart:
 
-- **An API key.** A long password that lets Jarvis use a paid service on your
+- **An API key.** A long password that lets Atlas use a paid service on your
   account — OpenAI, Groq, and so on. Anyone holding it can spend your money
   there.
 - **A credential or secret in the rule-3 sense.** The same care applies: never
@@ -55,7 +55,7 @@ and this note keeps them apart:
   OpenAI" — that only exists to protect your card.
 
 The rule-3 home for both a key and a secret is **Windows Credential Manager**:
-Windows' own small locked store, tied to your Windows login. Jarvis already uses
+Windows' own small locked store, tied to your Windows login. Atlas already uses
 it for the pairing token, the web-search keys, and four account secrets.
 
 ---
@@ -186,7 +186,7 @@ This is worth saying separately, because it is the one place where the two
 directions want different treatment.
 
 - **Raising** loosens. Card plus Windows Hello, as above.
-- **Lowering** tightens. Everywhere else in Jarvis, "it only makes a turn
+- **Lowering** tightens. Everywhere else in Atlas, "it only makes a turn
   stricter" means no card (`docs/JARVIS-API.md:700`).
 
 But the check that forces Windows Hello is attached to the **action name**, not
@@ -248,7 +248,7 @@ The owner chose the first option, and the service behind the lane is
 | The transport itself: the address, the model the service is asked for, the key, and the refusal when the month's limit cannot pay for the lane | `backend/ollama-direct.patch` — `_completions_url()` inside `jarvis_hud.py`'s `_open`, plus `_auth_headers()` and the 503's words |
 | DeepSeek's address and current model names, verified | `jarvis_chatbot_api.PRESETS["deepseek_api"]`, read from `api-docs.deepseek.com/quick_start/pricing/` on 2026-10-06 |
 | DeepSeek's worst-case prices, and why they are the worst case | `DEFAULT_PRICES` in the same file |
-| "What Jarvis can reach" reports the lane's real state | `backend/jarvis_reach.py` — `_cloud_model()` asks `jarvis_chatbot_api.lane_status()`; it no longer reads `litellm-proxy.yaml` |
+| "What Atlas can reach" reports the lane's real state | `backend/jarvis_reach.py` — `_cloud_model()` asks `jarvis_chatbot_api.lane_status()`; it no longer reads `litellm-proxy.yaml` |
 | The desktop's health light | `jarvis-desktop/src-tauri/src/lib.rs` (`CLOUD_LANE_STATUS_PATH`) and `commands.rs` (`check_server_health`): the old `LITELLM_URL` (`127.0.0.1:4000`) is gone |
 | The honest test | `backend/test_ollama_direct.py` — it used to assert the placeholder; it now asserts the real lane, and `backend/test_chatbot_api.py` covers the resolver and the prices |
 
@@ -374,11 +374,11 @@ through the backend, so a card can be raised and Hello asked.
 
 The context: every default price is a guess written from memory
 (`jarvis_chatbot_api.py:546-566`, all marked UNVERIFIED). A price that is too
-low means Jarvis can spend past your limit without noticing; a price that is too
-high means it stops early and looks broken. There is no way for Jarvis to know
+low means Atlas can spend past your limit without noticing; a price that is too
+high means it stops early and looks broken. There is no way for Atlas to know
 which — only the service's own bill does.
 
-- **Yes, editable in the app, and every price Jarvis uses shows where it came
+- **Yes, editable in the app, and every price Atlas uses shows where it came
   from and when it was set** *(recommended)*. Correcting a price is not a
   loosening, so no card is needed. The spend line keeps saying "about".
 - **Show the list read-only, correction on the command line only.** Fewer moving
@@ -390,7 +390,7 @@ which — only the service's own bill does.
 
 - **OpenRouter** *(recommended)*. You already have an `OPENROUTER_KEY_1` on this
   PC, so it can be tested the same day, and OpenRouter reports a **real** cost
-  per answer, which Jarvis counts instead of estimating
+  per answer, which Atlas counts instead of estimating
   (`jarvis_chatbot_api.py:1261-1264`) — the best case for trusting the limit.
 - **Groq.** Also simple, and its own free tier means no card is needed to try
   it.
@@ -409,7 +409,7 @@ remove"). The options as they were put:
   variables** *(recommended)*. The lane becomes real, and a plain-text key in
   your environment goes away.
 - **Delete the offer, the lane list and the status dot.** Smaller, and honest
-  about what Jarvis does not have.
+  about what Atlas does not have.
 - **Delete `cloud-keys.env` either way.** Not a question — a plain-text key file
   breaks rule 3. Listed here only so it is not forgotten.
 

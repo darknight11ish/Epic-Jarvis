@@ -81,10 +81,10 @@ fun FaceView(
     bindings: Bindings = Bindings.DEFAULTS,
     /** The owner's microphone, 0..1, per audio frame. Null when the mic is shut. */
     micLevel: () -> Float? = { null },
-    /** Jarvis's own voice, 0..1, per audio frame. Null when nothing is playing. */
+    /** Atlas's own voice, 0..1, per audio frame. Null when nothing is playing. */
     speechLevel: () -> Float? = { null },
     /**
-     * Jarvis's voice at the moment being HEARD, read once per frame: writes
+     * Atlas's voice at the moment being HEARD, read once per frame: writes
      * level, open, wide, round (0..1) into the array (4 long) and returns
      * true while a real voice is playing - `Speaker.mouthNow`. While it is
      * true its level is used instead of [speechLevel] (same voice, but timed
@@ -127,13 +127,13 @@ fun FaceView(
      * What it deliberately does NOT touch: the colour patterns and the two
      * flash governors that police them, which still run on real time exactly
      * as before, and state changes, which still animate - a face that stops
-     * moving when Jarvis changes state has stopped reporting state. The caller
+     * moving when Atlas changes state has stopped reporting state. The caller
      * decides when this is on (the owner's Motion setting, or the phone's own
      * "remove animations" when that setting says to follow the phone).
      */
     calmMotion: Boolean = false,
     /**
-     * Jarvis cannot be reached: the link to the PC is down or stale
+     * Atlas cannot be reached: the link to the PC is down or stale
      * (`JarvisRuntime.faceOffline`, whose rules are [FaceLink]'s). The caller
      * passes [state] as STANDBY then; this adds the one thing that tells the
      * two apart - a thin hollow ring just outside the face, still and
@@ -156,7 +156,7 @@ fun FaceView(
      */
     stillMotion: Boolean = false,
     /**
-     * The face is IDLE because a focus session put Jarvis on Quiet
+     * The face is IDLE because a focus session put Atlas on Quiet
      * (`JarvisRuntime.faceFocusQuiet`): the focus buddy shows, awake, not a
      * sleeping animal. Only TalkBack's words differ ([FaceWords.spoken]).
      */
@@ -503,15 +503,15 @@ fun FaceView(
     // The face is the largest thing on the screen and the app's primary status
     // indicator, and to a screen reader it was not there at all: a bare Canvas
     // carries no semantics, so TalkBack treats it as decoration and skips it.
-    // Everything the precedence chain resolves - that Jarvis has errored, that
+    // Everything the precedence chain resolves - that Atlas has errored, that
     // something is waiting - was available only as colour and motion.
     //
     // A live region, because the point of this surface is that it CHANGES.
     // Polite rather than assertive: it should not interrupt what is being read,
     // and the approval card below it is the thing that actually needs reading.
     //
-    // While Jarvis cannot be reached it says so, whatever pose is showing:
-    // the old link-down ladder ended in BANKED and read "Jarvis has notes
+    // While Atlas cannot be reached it says so, whatever pose is showing:
+    // the old link-down ladder ended in BANKED and read "Atlas has notes
     // saved for later" about a PC this phone could not hear (FaceWords).
     val spoken = FaceWords.spoken(state, offline, focusQuiet)
     // The offline ring's colour: the shown state's own bound colour, dimmed
@@ -1062,7 +1062,7 @@ data class FaceFrame(
     val seriousW: Float = 0f,
     val stillW: Float = 0f,
     /**
-     * How much of the animals' sleeping Zs to show, 0..1: 1 unless Jarvis
+     * How much of the animals' sleeping Zs to show, 0..1: 1 unless Atlas
      * cannot be reached (FaceView's `offline`), when the host eases it to 0
      * over [ZS_FADE_S] - not connected is the hollow ring alone, never Zs -
      * and eases it back in only on standby (`ZsRule.step`), so a link that
@@ -1229,7 +1229,7 @@ class FaceHost {
     private var state: FaceState = FaceState.IDLE
     private var prevState: FaceState = FaceState.IDLE
     private var changedAt = -999f
-    /** When Jarvis's voice was last heard playing (see [advance]). */
+    /** When Atlas's voice was last heard playing (see [advance]). */
     private var heardAt = -999f
 
     // What a character face needs to carry on from what was on screen when
@@ -1543,7 +1543,7 @@ class FaceHost {
         serious: Boolean = false,
         /** The "Still" option - see FaceView's `stillMotion`. Eased here. */
         still: Boolean = false,
-        /** Jarvis cannot be reached - see FaceView's `offline`. Fades the Zs out. */
+        /** Atlas cannot be reached - see FaceView's `offline`. Fades the Zs out. */
         offline: Boolean = false,
         /**
          * How an ANIMAL rests (FaceQuality.pace): with it, an animal's
@@ -1555,7 +1555,7 @@ class FaceHost {
         // The face first: a new one starts afresh (see [wear]) and then sees
         // any change of state below as its own.
         wear(face)
-        // While Jarvis's voice is actually playing - and for a moment after -
+        // While Atlas's voice is actually playing - and for a moment after -
         // a resting or busy face shows SPEAKING whatever the state says: the
         // answer's text finishes streaming (and the PC says `idle`) before its
         // last sentences have been spoken, and the animals only move their
@@ -1652,7 +1652,7 @@ class FaceHost {
         }
         if (voice < Spec.VOICE_GATE) voice = 0f
 
-        // The pauses in the owner's talking (listening) and in Jarvis's real
+        // The pauses in the owner's talking (listening) and in Atlas's real
         // voice (speaking), and the stretch as a focus session ends. Both the
         // levels as heard, not the enveloped ones above: the envelope's slow
         // fall-off would put every nod about half a second late and hide a
@@ -2219,7 +2219,7 @@ private fun DrawScope.drawApprovalClock(
 }
 
 /**
- * The offline ring: Jarvis cannot be reached (FaceView's `offline`).
+ * The offline ring: Atlas cannot be reached (FaceView's `offline`).
  *
  * One hollow, COMPLETE circle just outside the face - at [FaceRings.RING_R] of
  * the kit's overlay radius, so outside the face's own rim (0.44 of the box)

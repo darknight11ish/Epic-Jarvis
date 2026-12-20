@@ -1,5 +1,5 @@
 """jarvis_chatbot_perplexity.py - the Perplexity adapter for the chatbot
-driver: Jarvis types into www.perplexity.ai in a browser window the owner
+driver: Atlas types into www.perplexity.ai in a browser window the owner
 can see.
 
 NEW MODULE, shipped whole. A THIN SITE FILE: everything every chatbot
@@ -14,7 +14,7 @@ NOT yet tried against the real site.
 
 THE OWNER'S DECISION (CLAUDE.md, 2026-09-28, "The chatbot driver becomes
 versatile"): more chatbot websites, driven in a visible window like Gemini, each with its
-own SPARE account used only by Jarvis.
+own SPARE account used only by Atlas.
   * Perplexity's terms restrict automated access (not read word for word
     for this file).
     The account may be blocked or closed; the owner accepted that risk (2026-09-29).
@@ -30,7 +30,7 @@ WHAT IT OPENS: only a new question at www.perplexity.ai/ (it becomes
 .../search/<slug>). Any other host is refused. A sign-in page is reached
 only by the OWNER clicking "Sign in" in the window.
 
-ONE-TIME SET-UP ON THE PC (PowerShell, in Jarvis's folder)
+ONE-TIME SET-UP ON THE PC (PowerShell, in Atlas's folder)
     py -3 jarvis_chatbot_perplexity.py sign-in
         sign in once, by hand, to the spare Perplexity account; its own
         profile folder is <config>/chatbot/perplexity-profile
@@ -39,7 +39,7 @@ ONE-TIME SET-UP ON THE PC (PowerShell, in Jarvis's folder)
         step and which selector matched
 
 SOURCES
-Perplexity lists the web pages its answer came from. The reply Jarvis
+Perplexity lists the web pages its answer came from. The reply Atlas
 hands back is the answer's words, then "Sources listed by Perplexity (links
 not opened):" and each listed link as plain text (its label and address),
 read from the reply with get_attribute - never clicked, opened or followed -
@@ -86,7 +86,7 @@ SIGN_IN_HOSTS = ("accounts.google.com", "appleid.apple.com")
 #   reply        ONE reply (the newest is last)
 #   reply_text   the words inside one reply (none found: the whole reply)
 #   sources      the source links listed in one reply, read as text
-#   own          one of Jarvis's own messages (skipped by the warning check)
+#   own          one of Atlas's own messages (skipped by the warning check)
 #   signed_out   a "Sign in" / "Log in" button: nobody is signed in
 #   sign_in_form, captcha, warning, notice: the shared lists in
 #                jarvis_chatbot_web.py, the same for every site
@@ -153,7 +153,7 @@ NOT_SIGNED_IN = SITE.not_signed_in
 
 
 def profile_dir() -> Path:
-    """The browser profile used ONLY for Jarvis's Perplexity window."""
+    """The browser profile used ONLY for Atlas's Perplexity window."""
     return W.profile_dir(SITE)
 
 

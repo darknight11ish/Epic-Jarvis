@@ -137,7 +137,7 @@ class EventService : Service() {
             // Stop on the "Talking to Gemini, 3 of 5" line (ChatbotNotifier):
             // the stream first, like Snooze, then ONE stop for that
             // conversation. Never held on a stale link and never a card - it
-            // only makes Jarvis do less.
+            // only makes Atlas do less.
             JarvisRuntime.startStream()
             stopChatbotFromNotification(intent.getStringExtra(ChatbotNotifier.EXTRA_SESSION_ID))
             return START_STICKY
@@ -457,7 +457,7 @@ class EventService : Service() {
         //
         // Only while nothing is being spoken. release() calls stop(), which
         // would cut a reply off mid-sentence if the user stopped the link from
-        // the tile while Jarvis was talking.
+        // the tile while Atlas was talking.
         runCatching {
             if (JarvisRuntime.voice.phase.value == VoiceSession.Phase.OFF) {
                 JarvisRuntime.voice.speaker.release()

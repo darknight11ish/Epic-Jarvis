@@ -31,8 +31,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Folders Jarvis may look in" on Settings ([Folders], the owner's decisions
- * of 2026-09-26) - the desktop's Settings -> Folders Jarvis may look in, in
+ * "Folders Atlas may look in" on Settings ([Folders], the owner's decisions
+ * of 2026-09-26) - the desktop's Settings -> Folders Atlas may look in, in
  * the same words.
  *
  * The list, the PC's line about reading PDF and Word files, and Remove on
@@ -142,7 +142,7 @@ internal fun FoldersSection(
                                 Text(it, style = MaterialTheme.typography.labelSmall,
                                     color = if (it == Folders.NOT_HERE) chrome.warnInk else chrome.textMid)
                             }
-                            // Removing only lets Jarvis see less: never held.
+                            // Removing only lets Atlas see less: never held.
                             Quiet(v.removeLabel, enabled = !busy, onClick = {
                                 if (!busy) {
                                     busy = true

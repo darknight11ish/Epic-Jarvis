@@ -14,7 +14,7 @@ What is proven, with a scripted model and nothing real touched:
     step (so it neither taints the chat nor counts for skill discovery);
   - a group opened after outside text is named on the next card;
   - a model that cannot use tools gets no tools and no `more_tools`;
-  - the tokens it saves, by Jarvis's own estimate_tokens.
+  - the tokens it saves, by Atlas's own estimate_tokens.
 
     python3 test_short_tool_list.py
 """
@@ -194,7 +194,7 @@ def t_opening_a_group_adds_it_for_the_rest_of_that_chat_only():
     body = json.loads(reply["content"])
     check("the model is told which tools are ready", "set_timer" in body.get("note", ""),
           repr(body))
-    check("more_tools's answer is Jarvis's own, not outside text",
+    check("more_tools's answer is Atlas's own, not outside text",
           AG.OUTSIDE_FIELD not in body)
     check("more_tools is not a step: only the timer is in the chain",
           [s["tool"] for s in (RECORDED[-1] if RECORDED else [])] == ["set_timer"],
@@ -425,7 +425,7 @@ def t_what_it_saves():
     # The cost is paid only with `[tools] short_list = true`, which ships OFF.
     # Pinned 345 -> 380 on 2026-10-28, and here is exactly why, because a pin is
     # a decision: `connect_account` (connecting a calendar or GitHub by talking
-    # to Jarvis, JARVIS-API section 161) needed its own `more_tools` group -
+    # to Atlas, JARVIS-API section 161) needed its own `more_tools` group -
     # raising that ONE card is a single deliberate act and no other group's
     # members may do it - and a group costs about 17 tokens in this text.
     # Measured with this module's own estimate_tokens rule on this tree: without

@@ -1,8 +1,8 @@
-"""test_feature_detail.py - Jarvis talks about every feature IN DETAIL.
+"""test_feature_detail.py - Atlas talks about every feature IN DETAIL.
 
     python -B backend/test_feature_detail.py
 
-THE OWNER'S ASK (2026-10-31): "I want Jarvis to be able to talk about all of
+THE OWNER'S ASK (2026-10-31): "I want Atlas to be able to talk about all of
 its features in detail. make sure you aren't missing anything." #1041 gave
 tell-me/how/limits/asks/surface/why/compare/overview for every catalogue row;
 this suite is the DEPTH half and its acceptance test:
@@ -11,7 +11,7 @@ this suite is the DEPTH half and its acceptance test:
    counting), "explain <title> in detail" and "how do I use <title>" both
    resolve to that row and the detail answer quotes at least five of the row's
    own fields, carries its live/derived state, and points at "Everything
-   Jarvis can do".
+   Atlas can do".
 2. EVERY DETAIL SHAPE. explain-in-detail, tell-me-everything, how-do-I-use,
    what-do-I-say-to-use, give-me-an-example, how-do-I-set-X-up, is-X-private,
    what-does-X-need, why-is-X-on/off, what-can-go-wrong, can-X-do-Y and
@@ -19,7 +19,7 @@ this suite is the DEPTH half and its acceptance test:
    limit/privacy note is said plainly, never invented.
 3. EVERY ALIAS AND THE NEW ROWS. Every `aliases` entry in the source, the
    owner aliases #1041 added (Today board, quiet hours, thinking level,
-   memories), and the newer rows (File from your PC, Protected from Jarvis,
+   memories), and the newer rows (File from your PC, Protected from Atlas,
    Create and customize your notes) are detail-answerable.
 4. NO OVER-CAPTURE. Ordinary conversation about non-features ("explain the
    theory of relativity", "how do I use a screwdriver", "what is love like")
@@ -179,10 +179,10 @@ def t_each_detail_shape_answers_from_the_rows_own_fields():
 
 
 def t_can_x_do_y_answers_only_from_xs_own_text():
-    yes = FG.can_do("galaxy", "a map of what Jarvis knows")
+    yes = FG.can_do("galaxy", "a map of what Atlas knows")
     check("a capability in the row is answered with the row's own words",
           yes.get("kind") == "feature"
-          and "map of what Jarvis knows" in words_of(yes)
+          and "map of what Atlas knows" in words_of(yes)
           and "not listed" not in words_of(yes), words_of(yes)[:320])
     no = FG.can_do("galaxy", "send an email")
     check("a capability NOT in the row says so plainly and gives its limits",
@@ -220,7 +220,7 @@ def t_every_alias_and_the_new_rows_are_detail_answerable():
     check(f"every source alias ({sum(len(r.get('aliases') or ()) for r in SOURCE)}) "
           "resolves in detail to its own row", not bad, bad[:8])
     for title, fid in (("File from your PC", "file-from-pc"),
-                       ("Protected from Jarvis", "protected-items"),
+                       ("Protected from Atlas", "protected-items"),
                        ("Create and customize your notes", "notes-editor")):
         row = next((r for r in SOURCE if r["title"] == title), None)
         check(f"the newer row {title!r} exists in the catalogue", row is not None,

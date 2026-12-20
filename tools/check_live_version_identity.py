@@ -232,7 +232,7 @@ def check(backend_path, desktop_exe=None, *, version_reader: Optional[Callable] 
     if live_version != exe_version:
         out(f"MISMATCH: the live VERSION says {live_version}, but the installed "
             f"desktop is {exe_version} - run the deploy's release-marker step, then "
-            f"restart Jarvis.")
+            f"restart Atlas.")
         return MISMATCH
     out(f"MATCH: the live VERSION and the installed desktop are both {live_version}.")
     return MATCH

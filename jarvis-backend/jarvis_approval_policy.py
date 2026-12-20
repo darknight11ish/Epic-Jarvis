@@ -1,6 +1,6 @@
 """jarvis_approval_policy.py - what needs an approval card, how many yeses it
 takes, and whether Windows Hello stands in front of it - changed by talking to
-Jarvis, one named action at a time.
+Atlas, one named action at a time.
 
 THE OWNER'S ASK (2026-11-05, in their own words): "i would also like the
 ability to change what gets an approval card through chat, including if
@@ -10,7 +10,7 @@ THREE INDEPENDENT THINGS, FOR ONE ACTION AT A TIME
 
   card           Whether the action raises an approval card at all. This is
                  the action's own line in [autonomy.tiers] of the owner's
-                 settings file - the one table every part of Jarvis already
+                 settings file - the one table every part of Atlas already
                  reads (jarvis_framework.action_tier, the gate). This module
                  writes it through jarvis_asks_first.set_tier, so there is one
                  writer and one rule, not a second table that could disagree.
@@ -23,7 +23,7 @@ THREE INDEPENDENT THINGS, FOR ONE ACTION AT A TIME
 
 WHY THE TWO NEW TABLES, AND NOT A SECOND FILE. The owner's settings file
 (jarvis-framework.toml) is already where an action's tier lives, is already
-watched for changes while Jarvis runs, and is already the one file an
+watched for changes while Atlas runs, and is already the one file an
 approval card over a loosening rewrites. A second file would be a second
 place for the same question, and the two could disagree - so the two extra
 dimensions live beside the tier, in the same file, written with the same
@@ -33,7 +33,7 @@ one line, parse it again, and write to a temporary file moved into place).
 THE DIRECTION RULES - the whole safety core, and not negotiable
 
   * TIGHTENING (add a card where there was none, add a second yes, add
-    Windows Hello) is INSTANT and raises NO card. It only ever makes Jarvis
+    Windows Hello) is INSTANT and raises NO card. It only ever makes Atlas
     ask more, like every "turn it off" switch in both apps. It also
     withdraws a waiting card that would loosen the same thing.
   * LOOSENING (remove a card, remove the second yes, remove Windows Hello)
@@ -75,7 +75,7 @@ the extra rules are applied:
     stamped, which is the only thing the gate believes. From the phone
     both yeses carry that phone's own signed approval (2026-12-05).
   * The counter lives in this process's memory, never on disk, and is dropped
-    when Jarvis restarts: a restart makes the owner say yes twice again. That
+    when Atlas restarts: a restart makes the owner say yes twice again. That
     is the safe direction - more asking, never less.
 
 FAIL CLOSED ON A DAMAGED LINE. A line this module cannot read (a typo, a
@@ -141,7 +141,7 @@ _HEADER = re.compile(r"^[ \t]*\[[ \t]*autonomy[ \t]*\.[ \t]*(?P<table>[A-Za-z0-9
                      r"[ \t]*\][ \t]*(?:#.*)?$")
 _ANY_HEADER = re.compile(r"^[ \t]*\[")
 _KEY_LINE = re.compile(r"^[ \t]*(?:[A-Za-z0-9_-]+|\"[^\"]*\"|'[^']*')[ \t]*=")
-_INSERTED_NOTE = "  # set by talking to Jarvis; one action at a time"
+_INSERTED_NOTE = "  # set by talking to Atlas; one action at a time"
 
 # ---------------------------------------------------------------------------
 # What is read, replaceable for the tests (the same shape jarvis_asks_first
@@ -313,7 +313,7 @@ class PolicyError(Exception):
 
 HAND_EDIT = ("Your settings file is written in a way this page cannot change safely, "
              "so nothing was changed. Edit the line by hand in Notepad, then restart "
-             "Jarvis")
+             "Atlas")
 #: Refusals that are the same words the rest of the page already uses.
 NOT_ON_LIST = ("That is not one of the actions this PC can be asked about, so nothing "
                "was changed.")
@@ -641,7 +641,7 @@ def set_policy(action: str, field: str, value, *, path: Optional[Path] = None) -
     it. {"ok": True, "from": ..., "to": ...}. Raises PolicyError."""
     p = path or _config_path()
     if p is None or not Path(p).is_file():
-        raise PolicyError("Jarvis could not find your settings file, so nothing was "
+        raise PolicyError("Atlas could not find your settings file, so nothing was "
                           "changed")
     p = Path(p)
     with _FILE_LOCK:
@@ -697,9 +697,9 @@ PENDING_WORDS = {
     "failed": "It was approved, but the settings file could not be changed, so "
               "nothing changed.",
 }
-PC_ONLY = ("Letting Jarvis ask less can only be done on the PC, with an approval "
+PC_ONLY = ("Letting Atlas ask less can only be done on the PC, with an approval "
            "card and Windows Hello.")
-NO_OWNER_CHECK = ("Your PC's Jarvis cannot ask Windows Hello itself yet, so nothing "
+NO_OWNER_CHECK = ("Your PC's Atlas cannot ask Windows Hello itself yet, so nothing "
                   "can be loosened from the app - run apply-patches.ps1 on the PC.")
 ONE_AT_A_TIME = "A card that would ask less is already waiting - answer it first."
 
@@ -729,18 +729,18 @@ def loosen_card(action: str, field: str) -> str:
     title = _title(action)
     low = _lower_title(action)
     if field == CARD:
-        first = f"Let Jarvis {low} without asking you first?"
-        stops = (f"From now on Jarvis will {low} without an approval card. Nothing "
+        first = f"Let Atlas {low} without asking you first?"
+        stops = (f"From now on Atlas will {low} without an approval card. Nothing "
                  f"else in your settings file changes.")
-        keep = ("It still only runs when you ask it to, and Jarvis never does "
+        keep = ("It still only runs when you ask it to, and Atlas never does "
                 "anything by itself.")
     elif field == CONFIRMATIONS:
-        first = f"Stop asking you twice when you ask Jarvis to {low}?"
-        stops = (f"From now on one yes is enough when you ask Jarvis to {low}. The "
+        first = f"Stop asking you twice when you ask Atlas to {low}?"
+        stops = (f"From now on one yes is enough when you ask Atlas to {low}. The "
                  f"second confirmation goes.")
         keep = ""
     else:
-        first = f"Stop needing Windows Hello when you ask Jarvis to {low}?"
+        first = f"Stop needing Windows Hello when you ask Atlas to {low}?"
         stops = (f"From now on you approve \"{title}\" with the card alone, on this "
                  f"PC or your phone.")
         keep = ""
@@ -872,7 +872,7 @@ def _withdraw(action: str, field: str) -> None:
 
 def _tighten(action: str, field: str, value, write: Callable,
              here: bool) -> tuple:
-    """Instant, cardless: it only makes Jarvis ask more."""
+    """Instant, cardless: it only makes Atlas ask more."""
     with _L_SWITCH:
         _withdraw(action, field)
         try:
@@ -990,14 +990,14 @@ def request_change(body, *, peer=None, local=None, gate: Optional[Callable] = No
             # The second yes is a card the owner must be able to read. An
             # action with no written title can only ask once, normally.
             return 409, {"ok": False, "error": (
-                f"Jarvis has no written words for \"{action}\", so it cannot put a "
+                f"Atlas has no written words for \"{action}\", so it cannot put a "
                 f"second confirmation on it. Nothing was changed.")}
     else:
         wanted = bool(value)
         tighter = wanted is True
         if wanted and not has_written_title(action):
             return 409, {"ok": False, "error": (
-                f"Jarvis has no written words for \"{action}\", so it cannot ask "
+                f"Atlas has no written words for \"{action}\", so it cannot ask "
                 f"Windows Hello for it. Nothing was changed.")}
         if wanted and not here:
             return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
@@ -1005,7 +1005,7 @@ def request_change(body, *, peer=None, local=None, gate: Optional[Callable] = No
         return 200, {"ok": True, "changed": False, "field": field,
                      "action": action, "message": said_for(action)}
     if tighter:
-        # Instant and cardless: it only makes Jarvis ask more.
+        # Instant and cardless: it only makes Atlas ask more.
         return _tighten(action, field, wanted, write, here)
     # ---- loosening: ONE card, from either app (the owner's ruling of ------
     # 2026-12-13). The card's action is always checked, so this PC asks

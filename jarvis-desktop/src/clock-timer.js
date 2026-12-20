@@ -2,7 +2,7 @@
  * clock-timer.js - the self-aligning ticker behind the approval clock
  * (2026-10-08 cohesion audit, finding 2).
  *
- * The Jarvis bar (`main.js`) and the widget (`widget.js`) each used to own a
+ * The Atlas bar (`main.js`) and the widget (`widget.js`) each used to own a
  * bare `setInterval(..., 1000)` whose only job was to repaint the one line
  * under the risk row. Measured over one simulated minute (`tests/timers.mjs`,
  * 2026-10-08), that callback ran 60 times even with NO card on screen and

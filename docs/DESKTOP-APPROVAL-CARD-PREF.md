@@ -30,7 +30,7 @@ dom.approvalPreview.innerHTML = renderMarkdown(approvalPreview(approval));
 What it should draw instead, when the PC's setting is "start short":
 
 * **one line** - `approval.notice.summary`, the PC's own short words
-  ("Jarvis wants to send the email shown.");
+  ("Atlas wants to send the email shown.");
 * a control under it reading **`Explain more`** (and `Show less` to close);
 * then what the control reveals, which is what is drawn today: the whole card.
 
@@ -137,7 +137,7 @@ read.
   ],
   "more_label": "Explain more",
   "less_label": "Show less",
-  "missing": "Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on the PC."
+  "missing": "Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on the PC."
 }
 ```
 
@@ -209,4 +209,4 @@ PC, and `jarvis_quick.py`'s grammar reaches them, so **"always show me the
 whole approval card" already works by voice** - it changes `mode` at once, with
 no card, and answers in one sentence. What does not exist yet is the desktop's
 own switch, which is section 2 above. Until it lands, a desktop owner can only
-change this by asking Jarvis or by using the phone.
+change this by asking Atlas or by using the phone.

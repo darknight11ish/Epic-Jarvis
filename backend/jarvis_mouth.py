@@ -1,4 +1,4 @@
-"""jarvis_mouth.py - the animals' mouths, timed by Jarvis's own voice engine.
+"""jarvis_mouth.py - the animals' mouths, timed by Atlas's own voice engine.
 
 NEW MODULE, shipped whole (like jarvis_speech.py). The owner's choice of
 2026-09-28: "Build it" - take the timing of each speech sound from Kokoro,
@@ -26,7 +26,7 @@ worked out differently from sherpa-onnx's (checked on every sentence: the
 predicted length must equal the real sound's length to the sample), too slow,
 any error at all - and the WAV has no "jmth" block, and the apps work the
 mouth out from the sound, exactly as they did before this file existed.
-Nothing here can stop Jarvis speaking or make it speak later than a small,
+Nothing here can stop Atlas speaking or make it speak later than a small,
 measured wait (MOUTH_WAIT_S).
 
 KOKORO v1.0 TOO (owner, 2026-09-29: "Build exact timing"). Kokoro v1.0's
@@ -446,7 +446,7 @@ def prepare(paths: Optional[dict] = None, force: bool = False,
                                  "right one - run the apply-patches step first")
             if size != int(pin["bytes"]) or sha != str(pin["sha256"]).lower():
                 raise ValueError(
-                    "this is not the Kokoro v1.0 model file Jarvis's install line puts there "
+                    "this is not the Kokoro v1.0 model file Atlas's install line puts there "
                     f"(its fingerprint starts {sha[:12]}, the expected one starts "
                     f"{str(pin['sha256'])[:12]}), so no timing was made from it. Run the "
                     "\"Upgrade the voice pack to Kokoro v1.0\" line in backend\\README.md "
@@ -474,7 +474,7 @@ def prepare(paths: Optional[dict] = None, force: bool = False,
     out.update(ok=True, did="made",
                why=(f"Done in {time.monotonic() - t0:.1f} s: wrote {dst} "
                     f"({dst.stat().st_size / 1e6:.0f} MB). The voice model itself was not "
-                    "changed. Restart Jarvis and the animals' mouths follow Kokoro's own timing."))
+                    "changed. Restart Atlas and the animals' mouths follow Kokoro's own timing."))
     say(out["why"])
     return out
 
@@ -552,7 +552,7 @@ ESPEAK_CHARS_AUTO = 0
 _FFFD_AS_PIPER = "\u00ef\u00bf\u00bd"
 AUDIO_OUTPUT_SYNCHRONOUS = 2
 #: Without this, espeak-ng calls exit() when its data cannot be read - which
-#: would end the whole Jarvis backend. With it, it returns an error instead.
+#: would end the whole Atlas backend. With it, it returns an error instead.
 ESPEAK_INIT_DONT_EXIT = 0x8000
 
 
@@ -822,7 +822,7 @@ def multilang_pieces(text: str, tokens: dict, max_len: int, data_dir: str,
     """[(ids, sounds)] per piece Kokoro v1.0's sherpa-onnx will speak for
     `text` in espeak voice `voice` - or None (espeak-ng unavailable, or the
     text has Chinese in it). The same steps, in the same order, as
-    KokoroMultiLangLexicon with the pack's lexicon left out (Jarvis passes
+    KokoroMultiLangLexicon with the pack's lexicon left out (Atlas passes
     `lang`, not a lexicon): fix the text (multilang_text), a bare
     punctuation mark stands alone, else espeak-ng's sentences as tokens
     (token_pieces), then the short ones joined on (join_short_pieces)."""

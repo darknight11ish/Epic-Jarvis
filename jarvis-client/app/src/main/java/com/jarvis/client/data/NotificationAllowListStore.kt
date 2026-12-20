@@ -82,7 +82,7 @@ class NotificationAllowListStore(private val context: Context) {
     }
 
     /** Takes [packageName] off the list. Never a card, never held: this only
-     * lets Jarvis see less, the same "remove is instant" rule every other
+     * lets Atlas see less, the same "remove is instant" rule every other
      * allow-list in this app already follows (folders, news feeds). */
     fun remove(packageName: String) {
         prefs.edit { putStringSet(KEY_PACKAGES, packages() - packageName) }

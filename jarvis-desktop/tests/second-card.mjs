@@ -142,15 +142,15 @@ await check("one card (today's PC): found in words, every switch shown and none 
   assert.equal(s.cards.length, 1);
   assert.match(s.cards[0], /NVIDIA GeForce RTX 2080 SUPER \(8 GB\)/);
   // 2026-10-05, and again 2026-10-06: no longer "everyday chat runs here",
-  // and no longer "Jarvis's own settings are made for this card" either. With
-  // nothing pinned and nothing the machine will name, Jarvis still has to pick
+  // and no longer "Atlas's own settings are made for this card" either. With
+  // nothing pinned and nothing the machine will name, Atlas still has to pick
   // one card to PLAN around - so the PC's own sentence says exactly that, in
   // the backend's words: it ASSUMES, and this is where it plans, not something
   // it read (jarvis_second_card.py, the 2026-10-06 "true to its reporting"
   // change; test_second_card.py's t_planning_uses_the_card_the_model_is_on
   // asserts the same two halves on the phone's side of the contract).
   assert.match(s.cards[0],
-    /The one chat runs on\. Jarvis ASSUMES everyday chat is here: your settings point at this card/);
+    /The one chat runs on\. Atlas ASSUMES everyday chat is here: your settings point at this card/);
   assert.match(s.cards[0], /so this is where it plans, not something it read/);
   assert.equal(s.blockedHidden, false);
   assert.match(s.blocked, /8 GB or more\): only one graphics card found \(the NVIDIA GeForce RTX 2080 SUPER\)\. /);
@@ -347,7 +347,7 @@ await check("the two choices, where the model really is, and the analysis - the 
     for (const line of card.measured) assert.ok(shown.includes(line), `${card.name}: ${line}`);
   }
   assert.equal(opened.analysisSuggestion, SC.capable_off.chat_card.suggestion.words);
-  assert.match(opened.analysisSuggestion, /^Jarvis's suggestion:/);
+  assert.match(opened.analysisSuggestion, /^Atlas's suggestion:/);
   // Measured or silent: no speed claim anywhere on the page.
   assert.doesNotMatch(opened.all, /\d+ GB\/s|tokens per second|tok\/s|is faster than/);
 });
@@ -395,7 +395,7 @@ await check("a pin Ollama is not using is said plainly, never shown as done", as
       chosen: SC.capable_off.chat_card.cards[1].uuid,
       chosen_name: SC.capable_off.chat_card.cards[1].name,
       problem: "Ollama does not have this pin yet: quit Ollama and start it again after "
-        + "Jarvis sets it, or run the line below yourself.",
+        + "Atlas sets it, or run the line below yourself.",
       pin_command: SC.capable_off.pin_command,
     },
   };
@@ -458,7 +458,7 @@ await check("the choice is offered, in the backend's own words, and a one-card P
   const s = await section(page);
   await page.close();
   assert.equal(s.modeSectionHidden, false, "the choice is hidden on a real answer");
-  assert.match(s.modeTitle, /How should Jarvis use your two graphics cards\?/);
+  assert.match(s.modeTitle, /How should Atlas use your two graphics cards\?/);
   assert.match(s.modeNote, /cannot both run at once/);
   assert.equal(s.modeConflictHidden, true);
   assert.deepEqual(s.modeRows.map((r) => r.id), ["split", "concurrent"]);
@@ -804,7 +804,7 @@ await check("both suggestion signals show, on by default, with the backend's own
     const r = suggestRow(s, id);
     assert.equal(r.checked, true, `${id} is not on by default`);
   }
-  assert.match(suggestRow(s, "struggle").text, /When Jarvis is visibly struggling/);
+  assert.match(suggestRow(s, "struggle").text, /When Atlas is visibly struggling/);
   assert.match(suggestRow(s, "correction").text, /When you correct an answer more than once/);
 });
 
@@ -872,7 +872,7 @@ await check("a switch whose card has gone stays on-but-waiting, and can still be
   assert.equal(s.blockedHidden, false);
 });
 
-await check("a refusal is the backend's own sentence, and the switch goes back to what Jarvis says", async () => {
+await check("a refusal is the backend's own sentence, and the switch goes back to what Atlas says", async () => {
   const refusal = "A card to turn on \"Pictures\" is already waiting - approve or deny that one";
   const page = await open({ status: SC.capable_pending, setFails: refusal });
   await page.locator("#sc-switch-vision").click();
@@ -895,9 +895,9 @@ await check("an older backend (404, or 503 with no module): says to run apply-pa
   noRaw(s.state);
 });
 
-await check("Jarvis not answering: a sentence, never an error dump", async () => {
+await check("Atlas not answering: a sentence, never an error dump", async () => {
   const page = await open({ status: SC.one_card,
-    getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+    getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   const s = await section(page);
   await page.close();
   assert.equal(s.bodyHidden, true);
@@ -1093,7 +1093,7 @@ await check("CONTROL: the picture check asks the second card first, and only a w
   assert.match(pick, /Some\("vision"\)/);
   assert.match(pick, /get\("available"\)\.and_then\(\|a\| a\.as_bool\(\)\) != Some\(true\)/);
   assert.match(rust, /Pictures go to \{model\} on the second graphics card\./);
-  // Same client (loopback Jarvis only) and the same headers as the rest.
+  // Same client (loopback Atlas only) and the same headers as the rest.
   const reader = fnBody(rust, "async fn read_second_card_status(");
   assert.match(reader, /jarvis_base\(app\)/);
   assert.match(reader, /jarvis_headers\(app\)/);

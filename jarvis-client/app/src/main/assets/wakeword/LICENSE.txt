@@ -28,7 +28,7 @@ stays here although no code on the phone loads it any more: it is this
 repository's only real copy of openWakeWord's bytes, and the two backend
 wake-word suites build a fake PC model folder from it.
 
-stop_head.bin is not openWakeWord's. It is Jarvis's own small "stop" model
+stop_head.bin is not openWakeWord's. It is Atlas's own small "stop" model
 (tools/train_stopword.py), trained on openWakeWord embeddings of synthetic
 voices - Piper's LibriTTS-R voice (LibriTTS-R, CC BY 4.0, Koizumi et al.,
 2023) and Kokoro v0.19 (Apache-2.0). It sits on the embedding model above,

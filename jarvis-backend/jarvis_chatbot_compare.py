@@ -1,4 +1,4 @@
-"""jarvis_chatbot_compare.py - "Ask several and compare": Jarvis asks two or
+"""jarvis_chatbot_compare.py - "Ask several and compare": Atlas asks two or
 more AI chatbots the same goal, each in its own conversation, and writes ONE
 summary of where they agree, where they disagree and the sources each gave.
 
@@ -39,13 +39,13 @@ What this file adds:
     summarise() ONE summary, written on this PC by the local model from the
                 chatbots' replies only: the answer, where they agree, where
                 they disagree (naming who said what), the sources each gave
-                (marked "not checked by Jarvis"), what is still open, and
+                (marked "not checked by Atlas"), what is still open, and
                 which chatbot dropped out and why.
 
 WHEN ONE CHATBOT CANNOT GO ON
     An error, a closed page, no reply, a captcha, a sign-in or "unusual
     activity" page, two blocked messages in a row, or a question about the
-    owner: that chatbot is LEFT OUT (its window is closed; Jarvis never
+    owner: that chatbot is LEFT OUT (its window is closed; Atlas never
     solves or skips a captcha) and the others carry on. The summary says
     plainly which one dropped out and why. A single conversation pauses and
     asks at a captcha; in a comparison, pausing would hold up every other
@@ -98,7 +98,7 @@ MIN_AIS = 2
 MAX_AIS = {CB.ONE_CARD: 3, CB.TWO_CARDS: 4}
 
 #: The most web addresses kept per chatbot from its own replies (plain code,
-#: never opened by Jarvis).
+#: never opened by Atlas).
 MAX_SOURCES_PER_AI = 8
 
 #: The sentences the routes and both apps share for the form's checks.
@@ -111,19 +111,19 @@ FINISHED = ("goal_met", "limit_turns", "limit_time", "circles")
 #: The words for a chatbot left out of the comparison, by the code of the
 #: page that stopped it (jarvis_chatbot.PAUSED's codes).
 DROPPED = {
-    "captcha": ("{name} showed a captcha (a \"prove you are a person\" check). Jarvis never "
+    "captcha": ("{name} showed a captcha (a \"prove you are a person\" check). Atlas never "
                 "solves or skips those, so {name} was left out and the others carried on."),
-    "login": ("{name} asked to sign in. Jarvis never signs in for you, so {name} was left out "
+    "login": ("{name} asked to sign in. Atlas never signs in for you, so {name} was left out "
               "and the others carried on. Sign in to it on the PC before the next comparison."),
-    "unusual": ("{name} said it noticed unusual activity. Jarvis will not try to get past that, "
+    "unusual": ("{name} said it noticed unusual activity. Atlas will not try to get past that, "
                 "so {name} was left out and the others carried on."),
-    "other": ("{name} showed a page Jarvis does not recognise, so {name} was left out and the "
+    "other": ("{name} showed a page Atlas does not recognise, so {name} was left out and the "
               "others carried on."),
-    "blocked": ("Jarvis's next message to {name} was blocked twice by the check that keeps "
+    "blocked": ("Atlas's next message to {name} was blocked twice by the check that keeps "
                 "private things on this PC. Nothing more was sent to {name}; the others "
                 "carried on."),
 }
-NOT_ASKED = "Not asked: the comparison stopped before Jarvis got to {name}."
+NOT_ASKED = "Not asked: the comparison stopped before Atlas got to {name}."
 PAUSED_WORDS = "You paused the comparison. Nothing more is sent until you press Resume."
 
 IF_REFUSED = "nothing is sent, and no chatbot window is opened."
@@ -239,7 +239,7 @@ def _chatbot_problem(cid: str, d: CB.Deps) -> str:
     if not info.built:
         return f"{info.name} is not built yet"
     if info.test_only and not d.allow_test_adapters:
-        return f"{info.name} is only for Jarvis's own tests"
+        return f"{info.name} is only for Atlas's own tests"
     if info.ready is not None and d.make_adapter is None:
         try:
             why = str(info.ready() or "")
@@ -355,13 +355,13 @@ def describe(c: Compare) -> str:
     """The approval card: every chatbot, the goal in full, every limit."""
     n = len(c.members) or len(c.chatbots)
     if c.problem:
-        return (f"Jarvis would like to ask {n} chatbots the same question and compare their "
+        return (f"Atlas would like to ask {n} chatbots the same question and compare their "
                 f"answers, but {c.problem}.")
     lim = c.limits
     kinds = {getattr(CB._info(m), "kind", "website") for m in c.members}
     started = _sent(c) > 0
     lines = [
-        f"Let Jarvis ask {n} chatbots the same question and compare their answers? This card "
+        f"Let Atlas ask {n} chatbots the same question and compare their answers? This card "
         f"covers this one comparison only.",
         "",
         "It will ask them one after another, each in its own conversation:",
@@ -381,13 +381,13 @@ def describe(c: Compare) -> str:
         lines += [""] + [_progress_line(m) for m in c.members]
     lines += [
         "",
-        "Then Jarvis writes its own follow-up questions on this PC and sends them WITHOUT "
+        "Then Atlas writes its own follow-up questions on this PC and sends them WITHOUT "
         "asking you each time, within these limits for EACH chatbot:",
         f"  - at most {_plural(lim.max_turns, 'message')} to each chatbot, the goal included "
         f"({lim.max_turns * n} in all)",
         f"  - at most {_plural(lim.max_minutes, 'minute')} with each chatbot "
         f"({lim.max_minutes * n} in all; time spent paused does not count"
-        + ("; time spent waiting while you chat with Jarvis does)" if c.tier.id == CB.ONE_CARD
+        + ("; time spent waiting while you chat with Atlas does)" if c.tier.id == CB.ONE_CARD
            else ")"),
         f"  - it never sends: {CB.BUILT_IN_NEVER}",
         f"  - and never your own never-send words: {CB._never_send_line(c)}",
@@ -396,21 +396,21 @@ def describe(c: Compare) -> str:
         "One that fails is rewritten once; if it fails again, nothing more goes to that "
         "chatbot.",
         "",
-        "While it does this, Jarvis knows only your goal and these conversations - not your "
+        "While it does this, Atlas knows only your goal and these conversations - not your "
         "memory, email, calendar, notes, files or chat history - and it has no tools, so "
-        "nothing a chatbot says can make Jarvis do anything. The chatbots never see each "
+        "nothing a chatbot says can make Atlas do anything. The chatbots never see each "
         "other's answers.",
         "",
         "If one chatbot cannot go on - an error, no reply, a question about you"
         + (", a captcha, a sign-in page or an \"unusual activity\" page" if "website" in kinds
            else "")
         + (", its monthly money limit" if "api" in kinds else "")
-        + " - Jarvis leaves that one out and carries on with the others; the summary says "
+        + " - Atlas leaves that one out and carries on with the others; the summary says "
           "which one dropped out and why."
-        + (" Jarvis never solves or skips a captcha." if "website" in kinds else ""),
+        + (" Atlas never solves or skips a captcha." if "website" in kinds else ""),
         "",
-        "At the end, Jarvis's own model on this PC writes ONE summary: where they agree, where "
-        "they disagree and who said what, the sources each gave (not checked by Jarvis), and "
+        "At the end, Atlas's own model on this PC writes ONE summary: where they agree, where "
+        "they disagree and who said what, the sources each gave (not checked by Atlas), and "
         "what is still open.",
         "",
         f"Version: {CB.TIER_NAMES[c.tier.id]} - {CB.TIER_WORDS[c.tier.id]}",
@@ -429,7 +429,7 @@ def RESUME_HEADER(c: Compare, done: int) -> str:
     """jarvis_task_control's resume card, first line."""
     names = ", ".join(CB._name(m) for m in getattr(c, "members", []) or []) or "the chatbots"
     left = len(getattr(c, "steps", []) or [])
-    return (f"Carry on the comparison of {names} that Jarvis paused? {_plural(done, 'message')} "
+    return (f"Carry on the comparison of {names} that Atlas paused? {_plural(done, 'message')} "
             f"already went and cannot be taken back. At most {left} more may be sent, each "
             f"checked again just before it is sent.")
 
@@ -585,7 +585,7 @@ def run(c: Compare, *, approved, announce: Optional[Callable[[str], None]] = Non
 
 
 ENDED = {
-    "done": "Finished: Jarvis has been through every chatbot on the card.",
+    "done": "Finished: Atlas has been through every chatbot on the card.",
     "stopped": "You stopped the comparison. Nothing more is sent to any of the chatbots.",
     "lockdown": ("Lockdown was turned on, so the comparison stopped. Nothing more is sent to "
                  "any of the chatbots."),
@@ -633,7 +633,7 @@ def _finish(c: Compare, code: str, d: CB.Deps, *, words: str = "") -> None:
 # ============================================================================
 
 SUMMARY_INSTRUCTION = """You compare what several AI chatbots said about the same goal, for \
-Jarvis's owner. Use only what is in the conversations below; each one is headed with the \
+Atlas's owner. Use only what is in the conversations below; each one is headed with the \
 chatbot's name. Say plainly: the best answer to the goal; the points where they agree; the \
 points where they disagree, naming which chatbot said what (use the names exactly as \
 written in the headings); the sources each chatbot gave (you have not checked any of them); \
@@ -713,7 +713,7 @@ def _replies(m) -> list:
 
 def links_in(m) -> list:
     """The web addresses a chatbot's replies named, in order, no repeats -
-    found by plain code, not by the model. Never opened by Jarvis."""
+    found by plain code, not by the model. Never opened by Atlas."""
     out = []
     for r in _replies(m):
         for hit in _URL.findall(r):
@@ -748,7 +748,7 @@ def summarise(c: Compare, deps: Optional[CB.Deps] = None, *, use_model: bool = T
     """ONE summary, written on this PC from the chatbots' replies only. It is
     outside text: shown on screen, never learned from, never read aloud. The
     sources are the addresses found in each chatbot's replies (plain code)
-    plus the ones the model lists; none of them is checked by Jarvis. Who
+    plus the ones the model lists; none of them is checked by Atlas. Who
     dropped out and why is plain code too, never the model's."""
     d = deps or CB.DEPS
     names = {CB._name(m).casefold(): CB._name(m) for m in c.members}
@@ -898,7 +898,7 @@ def start(c: Compare, *, deps: Optional[CB.Deps] = None, wait: bool = False) -> 
                          daemon=True).start()
     return 202, {"ok": True, "compare": c.id, "asking": True,
                  "message": "Nothing has been sent yet. An approval card lists every chatbot "
-                            "Jarvis would ask, the goal word for word, and every limit; the "
+                            "Atlas would ask, the goal word for word, and every limit; the "
                             "comparison starts only if you approve it."}
 
 

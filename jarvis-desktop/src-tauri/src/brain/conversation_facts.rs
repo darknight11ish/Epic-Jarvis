@@ -2,7 +2,7 @@
 //! 2026-09-28; JARVIS-API.md section 79,
 //! `GET /api/memory/conversation-facts?conversation_id=`).
 //!
-//! Deleting a chat now offers to forget the facts Jarvis learned from it:
+//! Deleting a chat now offers to forget the facts Atlas learned from it:
 //! the page lists them with a tick box each (none ticked), asks "are you
 //! sure?", deletes the chat, and forgets each ticked fact through the
 //! ordinary `brain_memory_forget` - ONE fact per call, held on a stale link
@@ -26,7 +26,7 @@ use crate::commands;
 /// What the page is told by a PC whose backend cannot list a chat's facts
 /// yet (no update since 2026-09-28): it deletes the chat as before.
 pub(crate) const CONVERSATION_FACTS_MISSING: &str =
-    "This PC's Jarvis cannot list the facts a chat taught yet - run apply-patches.ps1 on the \
+    "This PC's Atlas cannot list the facts a chat taught yet - run apply-patches.ps1 on the \
      PC to update it.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \

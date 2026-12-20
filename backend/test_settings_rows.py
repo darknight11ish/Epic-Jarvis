@@ -84,10 +84,10 @@ SETTINGS_HTML = REPO / "jarvis-desktop" / "src" / "settings.html"
 #: 31 since the settings audit's G1 (2026-10-28) gave the two learning switches
 #: their own Settings card - the only real switch features with no Settings row
 #: on either app before that.
-#: 32 since "Save facts even when Jarvis had to reword them" joined that card
+#: 32 since "Save facts even when Atlas had to reword them" joined that card
 #: (2026-11-02, option C1 of the memory-card research): one more toggle row,
 #: one more spoken setting, both generated from SETTINGS_ROWS.
-#: 33 since Wave B's "Personalize Jarvis" (2026-11-03) gave the setup reminder
+#: 33 since Wave B's "Personalize Atlas" (2026-11-03) gave the setup reminder
 #: its switch in Notification Preferences (`notif-setup`, Ruling Q4): one more
 #: toggle row, one more spoken setting, both generated from SETTINGS_ROWS.
 #: 34 since hands-free mode (2026-11-04, JARVIS-API section 191) added its one
@@ -266,7 +266,7 @@ def t_setting_links_are_real():
     # `learn_sensitive_topics` LEFT this list on 2026-10-28, when the settings
     # audit's G1 gave them the `learning` card and its two rows - they are
     # linked above now. `antislop` joined on the same day: its desktop control
-    # is the bespoke card in "How Jarvis talks", not a generated toggle row, so
+    # is the bespoke card in "How Atlas talks", not a generated toggle row, so
     # the list was fourteen. `jarvis_calendar` joined on 2026-10-29 for the same
     # reason (typed switch built with the store; the Settings card is the UI
     # slice), so it is fifteen. `voice_check_locked` joined on 2026-11-03: the
@@ -372,25 +372,25 @@ def t_bool_settings_is_the_measured_thirteen():
     further growth has to be argued the same way.
 
     Thirty-two since 2026-10-28: `antislop`, the Anti-Slop filter. A cardless
-    preference in both directions (it changes the words Jarvis writes, opens no
+    preference in both directions (it changes the words Atlas writes, opens no
     network door and loosens no gate), so it is one of the orphans above rather
-    than a linked row: its desktop control is the bespoke card in "How Jarvis
+    than a linked row: its desktop control is the bespoke card in "How Atlas
     talks" (master switch, three scopes, the During/After choice, the Delivery
     Gate and three dials), not one of the generated `<label class="toggle">`
     rows this file counts. Its `section` is "manner", so "open how jarvis
     talks" lands on the card that draws it.
 
     Thirty-five since 2026-11-02: `learn_paraphrase`, "Save facts even when
-    Jarvis had to reword them". One of the twenty linked rows above, because
+    Atlas had to reword them". One of the twenty linked rows above, because
     `learning-paraphrase` was added to the page with its setter.
 
-    Thirty-three since 2026-10-29: `jarvis_calendar`, the Jarvis-owned local
+    Thirty-three since 2026-10-29: `jarvis_calendar`, the Atlas-owned local
     calendar's switch. Cardless either way, ON by default, OFF keeps every
     event; an orphan above too, because the Calendar Settings card that will
     draw it is the UI slice's.
 
     Thirty-four since 2026-11-01: `one_moment`, "Say \"One moment\" if I'm kept
-    waiting". Cardless either way (one cosmetic sentence in Jarvis's own
+    waiting". Cardless either way (one cosmetic sentence in Atlas's own
     voice), and NOT an orphan: it is one of the nineteen linked rows above,
     because `voice-one-moment` already existed on the page - only the setter
     was missing. Its `section` is None, like antislop's, because that field
@@ -398,7 +398,7 @@ def t_bool_settings_is_the_measured_thirteen():
     word's; its own comment says so.
 
     Thirty-six since 2026-11-03: `pc_setup_notification`, Wave B's
-    "Personalize Jarvis" reminder. It is one of the twenty-two linked rows
+    "Personalize Atlas" reminder. It is one of the twenty-two linked rows
     above, because `notif-setup` joined the page with its setter - the same
     shape as the other five PC-notification switches.
 

@@ -22,9 +22,9 @@ the phone and the desktop cannot drift apart on it - the same shape as
 PC.
 
 WHY A FILE OF ITS OWN, BESIDE appearance.json AND animal.json. This is a
-preference about how Jarvis talks to the owner, not about the animal's face, so
+preference about how Atlas talks to the owner, not about the animal's face, so
 it must not be saved inside `animal.json` where the next change to that feature
-could carry it away. It lives in the Jarvis settings folder beside them, is
+could carry it away. It lives in the Atlas settings folder beside them, is
 written by `_save` the same way (a temporary file, then `os.replace`, so a
 machine that dies mid-write leaves the old value rather than half a file), and
 is read by both apps over one route.
@@ -32,7 +32,7 @@ is read by both apps over one route.
 COSMETIC, SO NO CARD - EITHER WAY (CLAUDE.md's standing rule: "cosmetic options
 change at once"). Changing this changes which words are drawn on a card. It
 approves nothing, runs nothing, reads nothing and reaches nothing, so turning
-it on and turning it off are both instant, from either app or by asking Jarvis.
+it on and turning it off are both instant, from either app or by asking Atlas.
 It is never decided by the AI model and it never changes a decision the owner
 makes - the same card, the same buttons, the same words underneath.
 
@@ -99,14 +99,14 @@ MORE_LABEL = "Explain more"
 LESS_LABEL = "Show less"
 
 #: What both apps say when an answer's shape is not one this module knows.
-MISSING = ("Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on "
            "the PC.")
 
 _LOCK = threading.RLock()
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder - the same one appearance.json, animal.json,
+    """The Atlas settings folder - the same one appearance.json, animal.json,
     sky.json and every other shared switch is written to."""
     if fw is not None:
         try:

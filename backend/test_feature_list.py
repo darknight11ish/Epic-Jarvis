@@ -1,9 +1,9 @@
-"""Is "Everything Jarvis can do" still the whole truth, on both apps?
+"""Is "Everything Atlas can do" still the whole truth, on both apps?
 
     python3 test_feature_list.py
 
 WHY THIS EXISTS. The owner asked, 2026-10-08, for one button that lists the
-entire feature set of Jarvis, with an extend button on each feature for more
+entire feature set of Atlas, with an extend button on each feature for more
 (docs/FEATURES-LIST-DESIGN.md). The list is `features/features.json`, and it
 rots two ways, both silent:
 
@@ -23,7 +23,7 @@ It also holds the three copies of the list together: the source, the file the
 desktop page fetches, and the asset the phone reads. They must be
 byte-identical, the same rule `test_base_matches_repo.py` applies to the
 backend copies - two copies that drift mean the two apps disagree about what
-Jarvis does, in the owner's own words.
+Atlas does, in the owner's own words.
 
 And it proves the TEACHING claim is tested, not just made (rule 7, 2026-10-25).
 A feature row can name a lesson that never mentions it, and every other rule

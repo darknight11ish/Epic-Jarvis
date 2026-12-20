@@ -23,7 +23,7 @@ WHAT IT TALKS TO
     refuses a model that is not in it. Nothing is ever downloaded here.
   * The owner picks the model with one line under [chatbot] in
     jarvis-framework.toml: local_model = "<a name from `ollama list`>".
-    Read once when Jarvis starts, so the card and the conversation always
+    Read once when Atlas starts, so the card and the conversation always
     name the same model.
 
 TWO VERSIONS, THE SAME CHECK THE CORE USES (jarvis_chatbot.choose_tier)
@@ -45,7 +45,7 @@ TWO VERSIONS, THE SAME CHECK THE CORE USES (jarvis_chatbot.choose_tier)
     (no reload) - and it waits while the owner is chatting, like the
     driver. Any other model is `ready=False`: "needs your second graphics
     card". Said plainly on the card: on one card this is the same model
-    Jarvis uses, given only the conversation - a fresh look, not a
+    Atlas uses, given only the conversation - a fresh look, not a
     different AI.
 
 OUTSIDE TEXT, STILL
@@ -114,18 +114,18 @@ _CLOUD = re.compile(r"(?:[:-])cloud(?:\b|[-_.:])", re.I)
 _THINK = re.compile(r"<think>.*?</think>\s*", re.S | re.I)
 _LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
-NO_MODEL = ("Choose which model on this PC Jarvis should talk to: add the line "
+NO_MODEL = ("Choose which model on this PC Atlas should talk to: add the line "
             "local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name "
-            "that `ollama list` shows, then restart Jarvis.")
+            "that `ollama list` shows, then restart Atlas.")
 CLOUD = ("\"{model}\" is one of Ollama's cloud models - it is answered on ollama.com, not "
-         "on this PC - so Jarvis will not use it as the second AI on this PC. Choose a model "
+         "on this PC - so Atlas will not use it as the second AI on this PC. Choose a model "
          "that runs here.")
 NEEDS_SECOND = ("\"{model}\" needs your second graphics card. On one card, the only model "
-                "Jarvis can talk to without pushing its own chat model off the card is that "
+                "Atlas can talk to without pushing its own chat model off the card is that "
                 "same model ({main}); your graphics card has no room for a second one. The second "
                 "card is used once it is installed and measured ([chatbot] full_version).")
-NOT_HERE = ("The model Jarvis would talk to is not on this PC (its address is not 127.0.0.1), "
-            "so Jarvis will not use it.")
+NOT_HERE = ("The model Atlas would talk to is not on this PC (its address is not 127.0.0.1), "
+            "so Atlas will not use it.")
 
 
 class LocalUnavailable(RuntimeError):
@@ -174,7 +174,7 @@ _MODEL_LOCK = threading.Lock()
 
 def model_for() -> tuple:
     """(model, problem). Read ONCE per process (a change takes effect when
-    Jarvis restarts), so the card and its conversation name the same model."""
+    Atlas restarts), so the card and its conversation name the same model."""
     with _MODEL_LOCK:
         if "m" not in _MODEL:
             raw = CB._cfg().get(MODEL_KEY)
@@ -251,7 +251,7 @@ def placement(model: str) -> tuple:
     try:
         t = _tier()
     except Exception as exc:
-        return None, f"Jarvis could not tell which graphics cards it may use ({type(exc).__name__})."
+        return None, f"Atlas could not tell which graphics cards it may use ({type(exc).__name__})."
     url = str(getattr(t, "url", "") or "").rstrip("/")
     if not is_loopback(url):
         return None, NOT_HERE
@@ -260,22 +260,22 @@ def placement(model: str) -> tuple:
     if tid == CB.TWO_CARDS:
         same = _same(model, lane_model)
         num_ctx = int(getattr(t, "num_ctx", 0) or LOCAL_NUM_CTX) if same else LOCAL_NUM_CTX
-        words = (f"{model}, on the graphics card that runs Jarvis's longer conversations"
+        words = (f"{model}, on the graphics card that runs Atlas's longer conversations"
                  + ("" if same else f" (that card holds one model at a time, so it swaps "
-                                    f"between {model} and Jarvis's own {lane_model} every "
+                                    f"between {model} and Atlas's own {lane_model} every "
                                     f"message, a few seconds each)"))
         return Place(url, num_ctx, CB.TWO_CARDS, words, swaps=not same), ""
     if _same(model, lane_model):
         return Place(url, CB.ONE_CARD_NUM_CTX, CB.ONE_CARD,
-                     f"{model}, on your graphics card - the same model Jarvis itself uses, "
+                     f"{model}, on your graphics card - the same model Atlas itself uses, "
                      f"given only this conversation: a fresh look, not a different AI. It "
-                     f"waits while you chat with Jarvis"), ""
+                     f"waits while you chat with Atlas"), ""
     return None, NEEDS_SECOND.format(model=model, main=lane_model or "the everyday model")
 
 
 def ready() -> str:
     """"" when a conversation can start; else why not, in plain words. Opens
-    no socket and wakes nothing ("What Jarvis can reach" asks this)."""
+    no socket and wakes nothing ("What Atlas can reach" asks this)."""
     model, problem = model_for()
     if problem:
         return problem
@@ -283,13 +283,13 @@ def ready() -> str:
         return CLOUD.format(model=model)
     if _TIER is None and CB._default_full_version_on():
         # With the full version switched on, which card is free is known only
-        # by asking the second card's lane - and "What Jarvis can reach"
+        # by asking the second card's lane - and "What Atlas can reach"
         # (which asks this) must never probe or wake anything. So say it
         # may run there; the factory decides for real when the conversation
         # opens, and stops in plain words before anything is sent if the
         # lane is not running and the model is not the everyday one.
         _register(f"{model}, on the extra graphics card while its lane is running "
-                  f"(if it is not, only Jarvis's everyday model can be used, and a "
+                  f"(if it is not, only Atlas's everyday model can be used, and a "
                   f"conversation with another one stops before anything is sent)")
         return ""
     place, problem = placement(model)
@@ -305,7 +305,7 @@ def ready() -> str:
 
 class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise LocalUnavailable("Ollama on this PC answered with a redirect, which Jarvis "
+        raise LocalUnavailable("Ollama on this PC answered with a redirect, which Atlas "
                                "never follows.", "redirect")
 
 
@@ -440,7 +440,7 @@ class LocalChatbot(CB.Adapter):
         name = _find(models, self.model)
         if name is None:
             raise LocalUnavailable(f"\"{self.model}\" is not on this PC (Ollama does not list "
-                                   f"it). Jarvis never downloads a model for this - choose one "
+                                   f"it). Atlas never downloads a model for this - choose one "
                                    f"that `ollama list` shows.", "not_installed")
         if self.place.tier == CB.TWO_CARDS and models.get(name, 0) > lane_max_bytes():
             raise LocalUnavailable(f"\"{self.model}\" is too big for the extra graphics card "
@@ -576,7 +576,7 @@ class LocalChatbot(CB.Adapter):
         msg = got.get("message") if isinstance(got, dict) else None
         text = msg.get("content") if isinstance(msg, dict) else None
         if not isinstance(text, str):
-            raise LocalUnavailable("The second AI answered, but not in a shape Jarvis can "
+            raise LocalUnavailable("The second AI answered, but not in a shape Atlas can "
                                    "read.", "unreadable")
         with self._lock:
             for src, dst in (("prompt_eval_count", "prompt_tokens"),
@@ -614,7 +614,7 @@ def _how(where: str = "") -> str:
 CARD_NOTE = ("Nothing leaves this PC: the other AI runs in Ollama here, and never one of "
              "Ollama's cloud models. Its words are still outside text - another model's words "
              "are not yours - so they are shown to you, never learned from and never read "
-             "aloud, and every message Jarvis writes is still checked first.")
+             "aloud, and every message Atlas writes is still checked first.")
 
 
 def _register(where: str = "") -> None:
@@ -655,7 +655,7 @@ def _main(argv, *, out=print) -> int:
     if argv[:1] == ["status"]:
         out(ready() or "Ready: " + where_words())
         return 0
-    out("Jarvis's second AI on this PC. Run in Jarvis's folder, in PowerShell:\n"
+    out("Atlas's second AI on this PC. Run in Atlas's folder, in PowerShell:\n"
         "  py -3 jarvis_chatbot_local.py models   the models this PC has\n"
         "  py -3 jarvis_chatbot_local.py status   whether it can be used now, and where\n"
         "Choose one with local_model = \"<name>\" under [chatbot] in jarvis-framework.toml.")

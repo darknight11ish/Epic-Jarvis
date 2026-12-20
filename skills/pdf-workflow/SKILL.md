@@ -1,6 +1,6 @@
 ---
 name: pdf-workflow
-description: Use when a task involves reading, reviewing or making a PDF where the LAYOUT matters - render the pages and look at them rather than trusting extracted text. Adapted for Jarvis from OpenAI's pdf skill (Apache-2.0).
+description: Use when a task involves reading, reviewing or making a PDF where the LAYOUT matters - render the pages and look at them rather than trusting extracted text. Adapted for Atlas from OpenAI's pdf skill (Apache-2.0).
 license: Apache-2.0
 allowed-tools:
   - my_files
@@ -16,7 +16,7 @@ requires_tools:
 # PDF workflow
 
 Adapted from OpenAI's `pdf` skill (`openai/skills`, `skills/.curated/pdf`, Apache
-License 2.0 - see THIRD-PARTY-NOTICES.txt). The tool names below are Jarvis's
+License 2.0 - see THIRD-PARTY-NOTICES.txt). The tool names below are Atlas's
 own; the upstream skill assumes a terminal and a package manager, which is not
 how this PC is driven.
 
@@ -33,7 +33,7 @@ Not for: text-only extraction where layout is irrelevant - `file_read` is enough
 | step | tool | why |
 |---|---|---|
 | find the document | `my_files` | the owner's own files, wherever they keep them |
-| read it | `file_read` | the text of one file Jarvis is allowed to open |
+| read it | `file_read` | the text of one file Atlas is allowed to open |
 | render, generate, inspect | `shell_exec` | `pdftoppm` to render pages, Python for generation |
 | agree the plan first | `propose_plan` | a build with several steps is worth agreeing before it runs |
 
@@ -58,7 +58,7 @@ things in, and each command is still asked for at its own tier.
 ## Dependencies
 
 `reportlab`, `pdfplumber`, `pypdf` and Poppler's `pdftoppm` must already be on
-this PC. **Jarvis does not install packages on its own**, and this skill asks it
+this PC. **Atlas does not install packages on its own**, and this skill asks it
 to do no such thing: if one is missing, say which one is missing and stop. On a
 local-first machine a package that appears without the owner's say-so is a
 change nobody approved.

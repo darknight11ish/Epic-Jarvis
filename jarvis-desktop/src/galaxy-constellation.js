@@ -66,7 +66,7 @@ export function labelFor(node) {
 /**
  * What every node's button announces. A screen reader hears the name first
  * (that is what the owner is looking for), then its kind in the list's own
- * words, then how much Jarvis knows about it.
+ * words, then how much Atlas knows about it.
  */
 export function buttonLabel(node, kindWord, factWord) {
   const name = labelFor(node) ?? "";

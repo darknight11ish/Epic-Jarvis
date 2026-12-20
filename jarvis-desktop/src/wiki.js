@@ -13,7 +13,7 @@
  * the backend answers with has a `state`:
  *
  *   reading   the model is reading it; no card yet
- *   waiting   the card is up, in the Jarvis bar, on the widget and on the phone
+ *   waiting   the card is up, in the Atlas bar, on the widget and on the phone
  *   writing   approved, writing the pages
  *   done      written                              (the server's sentence)
  *   refused   said no, nobody answered, or the plan was refused - and why

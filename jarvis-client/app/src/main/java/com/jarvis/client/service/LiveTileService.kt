@@ -17,12 +17,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * The Jarvis Live Quick Settings tile (the owner's decision of 2026-09-28,
- * the Jarvis Live extras): start or end Live on this phone from the pulled-
+ * The Atlas Live Quick Settings tile (the owner's decision of 2026-09-28,
+ * the Atlas Live extras): start or end Live on this phone from the pulled-
  * down shade, with the minutes left while it is on ([LiveExtras.tile]).
  *
  * - END is done here, at once: never held, never a card - it only makes
- *   Jarvis do less (JarvisRuntime.liveEndNow).
+ *   Atlas do less (JarvisRuntime.liveEndNow).
  * - START opens the app on the Live screen and starts Live there
  *   (MainActivity.ACTION_START_LIVE): Android only lets a microphone service
  *   start from an app in front, App lock is asked first when it is on, and
@@ -75,7 +75,7 @@ class LiveTileService : TileService() {
             return
         }
         if (JarvisRuntime.liveOnHere()) {
-            // Never held: ending only makes Jarvis do less.
+            // Never held: ending only makes Atlas do less.
             JarvisRuntime.liveEndNow("owner")
             return
         }

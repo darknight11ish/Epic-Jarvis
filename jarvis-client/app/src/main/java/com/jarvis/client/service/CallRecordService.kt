@@ -55,7 +55,7 @@ import kotlinx.serialization.json.JsonObject
  * Records a phone call - on the MICROPHONE, because Android will not give this
  * app the call's own audio.
  *
- * THE OWNER'S REQUEST (2026-11-04): say *"record call"* to Jarvis; Jarvis
+ * THE OWNER'S REQUEST (2026-11-04): say *"record call"* to Atlas; Atlas
  * records the call, the PC turns it into words, dates it, works out who was
  * speaking and writes ONE note in the Obsidian vault named with the date and
  * time. This service is the phone's whole half of that. It never transcribes
@@ -325,7 +325,7 @@ class CallRecordService : Service() {
     }
 
     /**
-     * Is a real call on? The SAME rule Live uses ([LiveRules.onCall]): Jarvis's
+     * Is a real call on? The SAME rule Live uses ([LiveRules.onCall]): Atlas's
      * own two modes are `MODE_IN_COMMUNICATION`, so a reply being spoken is
      * never mistaken for a call, and `MODE_IN_CALL` always is one.
      */
@@ -678,7 +678,7 @@ class CallRecordService : Service() {
     /**
      * The ongoing notification: the state, the clock while recording, the
      * consent line, and Stop. Fixed words only; redacted on a locked phone by
-     * the one shared rule every Jarvis notifier uses.
+     * the one shared rule every Atlas notifier uses.
      */
     private fun build(): Notification {
         val phase = state.phase

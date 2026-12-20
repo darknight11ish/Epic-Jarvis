@@ -274,7 +274,7 @@ html[data-state="streaming"] .shell::before {
 }
 
 /* --------------------------------------------------------------------------
-   Jarvis's face, in miniature
+   Atlas's face, in miniature
    --------------------------------------------------------------------------
    The owner's request of 2026-10-10: the abstract mark on the left of the bar
    is now a miniature of the face they chose (docs/CRITTERS.md). It is the same
@@ -404,7 +404,7 @@ html[data-state="streaming"] .shell::before {
      rest/idle/done/standby (the face itself shows asleep) - theme accent;
      listening (the microphone is live)                - --state-listening;
      speaking (a reply is sounding)                    - --state-speaking;
-     streaming (Jarvis is working on the answer)       - --state-thinking;
+     streaming (Atlas is working on the answer)       - --state-thinking;
      waiting for the owner's approval                  - --state-approval;
      an error                                          - --bad.
    The face inside the frame takes its orb colour from the owner's own
@@ -1088,7 +1088,7 @@ html[data-state="error"] .pulse {
   outline-offset: 2px;
 }
 
-/* Where what Jarvis reads back begins (chat-history.js THREAD_READS_FROM). */
+/* Where what Atlas reads back begins (chat-history.js THREAD_READS_FROM). */
 .thread-reads-from {
   margin: 12px 0 10px;
   padding-top: 8px;
@@ -1709,7 +1709,7 @@ html[data-state="error"] .pulse {
 
 /* The PC is answering and its own model is not (2026-10-13). The same quiet
    strip the widget draws, in this window's own tokens: amber, never the red of
-   "Jarvis isn't connected" - the PC is fine here, only answers are - and no
+   "Atlas isn't connected" - the PC is fine here, only answers are - and no
    button, because nothing about it is a decision. Under the answer, above the
    composer, so it is read before anything is typed and clears itself when the
    lane comes back. */
@@ -1727,7 +1727,7 @@ html[data-state="error"] .pulse {
 .model-notice b { color: var(--warn); font-weight: 600; }
 .model-notice #model-warn-host { color: var(--text-faint); }
 
-/* What Jarvis did by itself (lane-auto.js): the model was down and Jarvis
+/* What Atlas did by itself (lane-auto.js): the model was down and Atlas
    started it again - or it is not doing that, because the owner turned it off.
    The SAME calm box as the warning above it, because it is news about the lane
    rather than a second fault, with the accent edge instead of the warn one so a
@@ -3083,7 +3083,7 @@ html[data-state="approval"] .pulse {
   padding: 1px 7px;
 }
 
-/* -- Jarvis Live (live-rules.js): the sign in the bar ------------------- */
+/* -- Atlas Live (live-rules.js): the sign in the bar ------------------- */
 .jarvis-live {
   display: flex;
   flex-direction: column;
@@ -3645,7 +3645,7 @@ thead .st-cell {
 }
 
 /* ── File history (LM-2C; guardian-panel.js) ───────────────────────────────
-   The copies Jarvis took of a file before changing it. A row is the file's
+   The copies Atlas took of a file before changing it. A row is the file's
    name, when and why - never its words; the difference is one bounded <pre>
    the owner asked for. The whole section is replaced by one sentence in Rust
    while App lock or the hidden lists are on. */
@@ -4034,7 +4034,7 @@ thead .st-cell {
 
 /* The HUD's label type (`.hud-label`, jarvis_hud.html:153-156): mono, 10 px,
    uppercase, tracked. `textContent` is unchanged, so the words a test reads
-   are still Voice / Hey Jarvis / Live / Watch / Incognito. */
+   are still Voice / Hey Atlas / Live / Watch / Incognito. */
 .chip-label {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);

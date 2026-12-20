@@ -71,7 +71,7 @@ class TestThinkingUnits(unittest.TestCase):
     def test_decide_auto(self):
         # Greetings and simple phrases -> off
         self.assertEqual(JT.decide_auto("hi"), JT.OFF)
-        self.assertEqual(JT.decide_auto("hello jarvis, how are you?"), JT.OFF)
+        self.assertEqual(JT.decide_auto("hello atlas, how are you?"), JT.OFF)
         self.assertEqual(JT.decide_auto("what time is it?"), JT.OFF)
 
         # Analytical / comparison -> quick
@@ -111,7 +111,7 @@ class TestThinkingUnits(unittest.TestCase):
 
         # Auto level
         JT.set_level("everyday", "auto")
-        params_simple = JT.reasoning_parameters("smart-model", question="hello jarvis", spoken=False)
+        params_simple = JT.reasoning_parameters("smart-model", question="hello atlas", spoken=False)
         self.assertEqual(params_simple, {"reasoning_effort": "none"})
 
         params_math = JT.reasoning_parameters("smart-model", question="solve the complex integral proof", spoken=False)

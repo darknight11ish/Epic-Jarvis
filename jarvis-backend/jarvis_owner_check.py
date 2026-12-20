@@ -26,8 +26,8 @@ This module closes those two cheap ways:
 
 WHAT IT DOES NOT STOP (said plainly, as the design does)
 
-- A program written specifically to attack Jarvis, running as the owner,
-  can still edit Jarvis's own files or take over its running process.
+- A program written specifically to attack Atlas, running as the owner,
+  can still edit Atlas's own files or take over its running process.
   Windows does not protect one of the owner's programs from another.
 - A card that is NOT risky (it stays on this PC, can be undone, and nothing
   tried to rush it) can still be approved by a program that holds the token.
@@ -90,7 +90,7 @@ from urllib.parse import urlsplit
 
 #: A PC with no Windows Hello: the owner's "no lock, no risky approval".
 #: The desktop's pages add " - nothing was decided. Try again." after it.
-NOT_SET_UP = ("Windows Hello is not set up on this PC, so Jarvis cannot check it is "
+NOT_SET_UP = ("Windows Hello is not set up on this PC, so Atlas cannot check it is "
               "you, and risky approvals are refused until it is. Set up Windows Hello "
               "in Windows Settings (Accounts, Sign-in options) to approve risky "
               "actions - a PIN is enough")
@@ -101,11 +101,11 @@ FAILED = ("The Windows Hello check could not be shown just now, so nothing was "
 #: it was denied meanwhile. A 409, which both apps read as "no longer waiting".
 GONE = ("This request stopped waiting while Windows Hello was open (it ran out of "
         "time or was answered), so it was not approved")
-QUEUE_UNREADABLE = ("The approval queue could not be read, so Jarvis cannot tell "
+QUEUE_UNREADABLE = ("The approval queue could not be read, so Atlas cannot tell "
                     "whether this approval needs Windows Hello. Nothing was approved")
 #: The action has no written words of its own, so a prompt could only quote a
 #: name nobody described: refused before any prompt appears (2026-10-26).
-UNLABELLED = ("Jarvis has no written words for this action yet, so it will not ask "
+UNLABELLED = ("Atlas has no written words for this action yet, so it will not ask "
               "you to confirm it. Nothing was approved")
 
 #: Cards that are approved on THIS PC only, and always with Windows Hello,
@@ -129,7 +129,7 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #:
 #: And RAISING a chatbot service's monthly money limit (jarvis_chatbot_limits.py;
 #: the owner's approval of 2026-10-06, docs/ACCOUNT-KEYS-DESIGN.md decisions 1
-#: and 3): raising it lets Jarvis spend more of the owner's money on that
+#: and 3): raising it lets Atlas spend more of the owner's money on that
 #: service's account, so it is a loosening - it stays on this PC and always
 #: asks Windows Hello. The LOWERING has its own action name,
 #: "lower_api_limit", and is deliberately NOT on this list: it only ever
@@ -146,7 +146,7 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #: either app (the OFF path in jarvis_handoff_mode.request never reaches here).
 #: `raise_api_limit` USED to be in this set, and the owner took it out on
 #: 2026-10-11: "Let the phone raise it too, with its own fingerprint." A raise
-#: is still a RISKY card (`jarvis_asks_first`: tier ask, "lets Jarvis spend more
+#: is still a RISKY card (`jarvis_asks_first`: tier ask, "lets Atlas spend more
 #: of your money"), so the two halves of the rule both stay:
 #:   * on the PC it still asks Windows Hello - `is_risky` sends it there, which
 #:     is why removing it from this set does not weaken the desktop's own path;
@@ -172,7 +172,7 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #:
 #: `desktop_update` WAS in this set from 2026-10-26 to 2026-11-18, for the
 #: reason written there: "the update card replaces this PC's own executable and
-#: patches the folder Jarvis runs from, so only the PC it runs on can say yes".
+#: patches the folder Atlas runs from, so only the PC it runs on can say yes".
 #: The owner took it out on 2026-11-18 - "the phone should be able to ask for
 #: that same update, with the phone's own fingerprint" - and the two halves of
 #: the rule are unchanged, exactly as for the raise above:
@@ -217,7 +217,7 @@ PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              # person's yes, and the Windows Hello check is the
                              # one that says it was this person at this PC.
                              "product_check",
-                             # 2026-11-05: the one card that makes Jarvis ask
+                             # 2026-11-05: the one card that makes Atlas ask
                              # LESS about one thing (jarvis_approval_policy.py).
                              # It removes a card, a second yes or the Windows
                              # Hello check, so only this PC can approve it, and
@@ -450,10 +450,10 @@ MODE_EVERY = "every"
 MODES = (MODE_SMALL, MODE_RISKY, MODE_EVERY)
 DEFAULT_MODE = MODE_SMALL
 
-#: Where the answer is kept: one small file in the folder Jarvis keeps its own
+#: Where the answer is kept: one small file in the folder Atlas keeps its own
 #: state in (`~/.openjarvis`, or OPENJARVIS_CONFIG_DIR / JARVIS_CONFIG_DIR).
 #: NOT in the framework toml: that file is the owner's to edit by hand, and a
-#: setting Jarvis writes belongs in the state folder like approvals.db does.
+#: setting Atlas writes belongs in the state folder like approvals.db does.
 MODE_FILE_NAME = "approvals-mode.json"
 
 #: An environment override, for tests and for a suite that must not touch the
@@ -553,7 +553,7 @@ def _everyday_home(row: dict) -> bool:
 
 
 #: The voice check's own settings (jarvis_voice._CHOICES). Their card is only
-#: ever raised to LOOSEN one of them - who Jarvis obeys, and what it says
+#: ever raised to LOOSEN one of them - who Atlas obeys, and what it says
 #: aloud - and the gate rates that action (`change_own_config`) easy to undo,
 #: so a phone used to approve it by the card alone. THE OWNER'S RULING OF
 #: 2026-12-13 ("cards with fingerprint approval when necessary"): from a phone
@@ -562,7 +562,7 @@ def _everyday_home(row: dict) -> bool:
 VOICE_TRUST_SETTINGS = frozenset({
     "strictness", "privacy", "memory", "sensitive_memory", "hands_free",
     "hands_free_screen", "hands_free_live", "live_end", "talk_to_type",
-    "wake_confirm", "voice_id_model",
+    "voice_id_model",
 })
 
 
@@ -638,7 +638,7 @@ def approval_message(row: Optional[dict]) -> str:
     title = str(notice.get("title") or "").strip()
     if not title:
         action = row.get("action")
-        title = f"Approve: {action}" if isinstance(action, str) else "Approve a Jarvis action"
+        title = f"Approve: {action}" if isinstance(action, str) else "Approve an Atlas action"
     risk = row.get("risk") if isinstance(row.get("risk"), dict) else {}
     why = str(risk.get("why") or "").strip() or "Check the card before you confirm."
     return f"{title}\n{why}"[:300]
@@ -649,7 +649,7 @@ def has_written_title(action) -> bool:
 
     `approval_message` can always build a readable line, because the card's
     own title is there - but for an action with no phrase in the card words,
-    that title is a name Jarvis quotes back (`title_for`'s fallback), not a
+    that title is a name Atlas quotes back (`title_for`'s fallback), not a
     description of anything. A prompt showing only that asks the owner to
     confirm a blank, so `approve_check` refuses before the prompt appears
     (2026-10-26).
@@ -769,7 +769,7 @@ _HUD_TOKEN_COOKIE = "jarvis_token"
 #: Peers believed when NO token is configured: this PC only.
 _HUD_LOOPBACK_PEERS = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1"})
 
-#: The two private mesh ranges a browser or a phone reaches Jarvis on:
+#: The two private mesh ranges a browser or a phone reaches Atlas on:
 #: Tailscale and NordVPN Meshnet both hand out 100.64.0.0/10, and the IPv6
 #: range is Tailscale's own. A public address is deliberately NOT here - the
 #: app never opens a public tunnel (CLAUDE.md rule 2).
@@ -830,7 +830,7 @@ def _served_ports(served_origins) -> frozenset:
 
 def _mesh_origin_ok(origin: str, handler, served_origins) -> bool:
     """A browser on this PC or on the owner's private mesh, talking to
-    Jarvis by the machine's mesh name, sends an Origin the server's own
+    Atlas by the machine's mesh name, sends an Origin the server's own
     configuration cannot list in advance: `_served_origins()` is built from
     the bind address and the port, not from a `.nord` / `.ts.net` DNS name.
     Without this the page loaded, then every POST that carried `Origin:
@@ -906,7 +906,7 @@ def origin_ok(handler, served_origins) -> bool:
     attacker.example rebinds that name to 127.0.0.1, sends
     Origin: http://attacker.example and Host: attacker.example, they match,
     and a page you merely visited was inside the CSRF defence - approving
-    Jarvis's own pending shell commands. The Host header is not an identity.
+    Atlas's own pending shell commands. The Host header is not an identity.
     Trust is derived from what THIS server was configured to answer on, which
     is exactly the `served_origins` set the caller supplies.
 
@@ -924,7 +924,7 @@ def origin_ok(handler, served_origins) -> bool:
     hud`, which forces a CORS preflight and so cannot be produced by a
     drive-by simple request.
 
-    SURFACE (2026-10-31, the owner's requirement that Jarvis knows whether he
+    SURFACE (2026-10-31, the owner's requirement that Atlas knows whether he
     is talking from the Android app or the desktop program): this is the one
     gate every chat request already passes through, so it also reads
     `X-Jarvis-Surface` ONCE for the request and keeps it on the request's own
@@ -1513,7 +1513,7 @@ def _hello_ask(line: str) -> tuple:
     except (TypeError, ValueError, OverflowError):
         asked = DEFAULT_TIME_LEFT
     seconds = min(max(1.0, asked), _PROMPT_MAX)
-    return str(ask.get("message") or "Approve a Jarvis action"), seconds
+    return str(ask.get("message") or "Approve an Atlas action"), seconds
 
 
 def _hello_child(message: str, timeout: float,
@@ -1642,7 +1642,7 @@ def _hello_child(message: str, timeout: float,
         x = user32.GetSystemMetrics(0) // 2
         y = user32.GetSystemMetrics(1) // 2
         hwnd = user32.CreateWindowExW(0x00000080 | 0x00000008,       # TOOLWINDOW | TOPMOST
-                                      "STATIC", "Jarvis - approval check",
+                                      "STATIC", "Atlas - approval check",
                                       0x80000000 | 0x10000000,        # POPUP | VISIBLE
                                       x, y, 1, 1, None, None,
                                       kernel32.GetModuleHandleW(None), None)
@@ -1706,7 +1706,7 @@ def _hello_child(message: str, timeout: float,
 LATE_APPROVAL = (
     "That card is not waiting for you any more: the request that asked has "
     "finished, so nothing can be approved from it. Nothing was changed - ask "
-    "Jarvis again if you still want it.")
+    "Atlas again if you still want it.")
 
 
 def _no_deadline(row: dict) -> bool:
@@ -1968,7 +1968,7 @@ def _approval_extras(action) -> dict:
     2026-11-05): {"confirmations": 1|2, "windows_hello": bool}.
 
     Read from the same settings file the "What asks first" page reads, on
-    every approval, so a change made by talking to Jarvis is enforced at the
+    every approval, so a change made by talking to Atlas is enforced at the
     next card without a restart. Every value that IS readable is read by that
     module, which fails closed on a damaged line.
 
@@ -2106,7 +2106,7 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
             return refused
     if ((is_risky(row) or action in PC_ONLY_ACTIONS) and not small_skips
             or need_hello) and here:
-        # A prompt may only ask about something Jarvis can NAME. An action with
+        # A prompt may only ask about something Atlas can NAME. An action with
         # no written words gets a title made up from its own name
         # (`jarvis_card_words.FALLBACK`), which reads fine but describes
         # nothing - so the owner would be asked to confirm a blank. Refused

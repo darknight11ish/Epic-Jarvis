@@ -8,7 +8,7 @@ import kotlin.math.abs
 
 /**
  * "Ring my phone" (backend `jarvis_find_phone.py`, the owner's choice of
- * 2026-09-28; docs/JARVIS-API.md section 74): said or typed to Jarvis on the
+ * 2026-09-28; docs/JARVIS-API.md section 74): said or typed to Atlas on the
  * PC, answered there without the AI model, and heard here as ONE
  * `ring_phone` event - `{"id", "state": "ring"|"stop", "at", "until",
  * "seconds"}`, no words at all. This phone then rings on the alarm channel
@@ -44,7 +44,7 @@ object FindPhone {
     /** The shortest - an event that says less rings this long. */
     const val MIN_SECONDS = 10
 
-    const val TITLE = "Jarvis is ringing this phone"
+    const val TITLE = "Atlas is ringing this phone"
     const val TEXT = "You asked Atlas to find your phone. Press Stop to stop the ringing."
     const val LOCK_SCREEN = "Atlas: you asked to find this phone."
 

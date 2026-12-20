@@ -1,4 +1,4 @@
-"""test_update_chat.py - "is there an update?", "what changed?", "update Jarvis"
+"""test_update_chat.py - "is there an update?", "what changed?", "update Atlas"
 (2026-10-26; backend/jarvis_quick.py; docs/JARVIS-API.md section 158).
 
     python3 backend/test_update_chat.py
@@ -11,7 +11,7 @@ Runs anywhere. NO REAL NETWORK CALL: every release-manifest read is a fake this
 file supplies, and every gate call is a fake too. What it proves:
 
 1. THE WORDS. The three phrasings answer without the model; the near-misses do
-   not (bare "what's new", "how do I update Jarvis", "when is the next
+   not (bare "what's new", "how do I update Atlas", "when is the next
    update", "update my settings", "did the update break anything").
 2. THE STATES, each with its own honest sentence, never the same one twice:
    no report of the running build; a build with no update key; a failed
@@ -109,7 +109,7 @@ def t_the_three_questions_answer():
         ("is there an update", "update_ask"),
         ("is there an update available", "update_ask"),
         ("any updates?", "update_ask"),
-        ("is Jarvis up to date", "update_ask"),
+        ("is Atlas up to date", "update_ask"),
         ("do I need an update", "update_ask"),
         ("what version am I on", "update_ask"),
         ("check for updates", "update_ask"),
@@ -117,8 +117,8 @@ def t_the_three_questions_answer():
         ("what's new in the update", "update_notes"),
         ("what is in the latest version", "update_notes"),
         ("what does the update change", "update_notes"),
-        ("update Jarvis", "update_start"),
-        ("update, Jarvis", "update_start"),
+        ("update Atlas", "update_start"),
+        ("update, Atlas", "update_start"),
         ("update", "update_start"),
         ("start the update", "update_start"),
         ("install the update", "update_start"),
@@ -174,7 +174,7 @@ def t_the_near_misses_are_not_update_commands():
     for text in (
         "what's new",
         "what's new with you",
-        "how do I update Jarvis",
+        "how do I update Atlas",
         "when is the next update",
         "update my settings",
         "update my address in the email",
@@ -371,7 +371,7 @@ def t_the_card_says_exactly_what_will_happen():
           and "app restarts" in detail["text"], json.dumps(detail))
     check("the card says it leaves this PC (the download)",
           detail.get("leaves_this_pc") is True, json.dumps(detail))
-    for phrase in ("Jarvis wants to update itself",
+    for phrase in ("Atlas wants to update itself",
                    "test suites",
                    "checks its signature",
                    "then the app restarts",

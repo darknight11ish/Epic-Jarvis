@@ -1,4 +1,4 @@
-"""jarvis_tag_suggest.py - "Suggest tags overnight": while the owner sleeps, Jarvis may
+"""jarvis_tag_suggest.py - "Suggest tags overnight": while the owner sleeps, Atlas may
 look at a few untagged chats and SUGGEST a tag; each suggestion is a card, and
 nothing is filed until a person taps Approve (the owner's decision of 2026-09-30;
 docs/OVERNIGHT-TAGS-DESIGN.md, JARVIS-API section 104).
@@ -25,7 +25,7 @@ offered fewer than 2 times, and not looked at in the last 14 days (see below).
 
 WHAT THE MODEL SEES. Only the owner's own first 6 messages, cut to 1,500 characters in
 all, plus the tag names, in a prompt that says the chat is DATA to label. Never
-Jarvis's answers, other chats or memory. CODE checks the reply: it must be exactly a
+Atlas's answers, other chats or memory. CODE checks the reply: it must be exactly a
 real tag name (case ignored), else no card. The model cannot make a tag, and the
 only thing chat words can do is make it pick a name that already exists.
 
@@ -81,15 +81,15 @@ _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
 # --------------------------------------------------------------------------
 
 CARD_TITLE = "Suggested tag for a chat"
-CARD_BODY = ("Jarvis thinks this chat belongs under \"{tag}\". Approve to file it there. "
-             "Nothing else changes. Deny and Jarvis will not suggest a tag for this chat again.")
-SWITCH_CARD = ("Let Jarvis read a few of your old chats at night, on this PC only, to suggest "
+CARD_BODY = ("Atlas thinks this chat belongs under \"{tag}\". Approve to file it there. "
+             "Nothing else changes. Deny and Atlas will not suggest a tag for this chat again.")
+SWITCH_CARD = ("Let Atlas read a few of your old chats at night, on this PC only, to suggest "
                "a tag? It only ever suggests: each one needs your Approve. It never reads "
                "chats that read email or web pages, difficult moments, or Live, support and "
                "AI-chat records. Turn it off any time.")
 #: The gate's `what` for each card: no title, no tag name, no number.
 CARD_WHAT = "file one chat under a tag"
-SWITCH_WHAT = "let Jarvis read a few of your old chats at night to suggest tags"
+SWITCH_WHAT = "let Atlas read a few of your old chats at night to suggest tags"
 
 WORDS = {
     "tag_suggest_label": "Suggest tags overnight",
@@ -108,13 +108,13 @@ WORDS = {
 }
 ERRORS = {
     "bad_request": "That request was not understood.",
-    "no_local_model": ("Jarvis needs a model on this PC to do this, and none answered. "
+    "no_local_model": ("Atlas needs a model on this PC to do this, and none answered. "
                        "It does not use a cloud model for this."),
     "no_tags": "Make a tag first.",
 }
 LAST_WORDS = {
     "filed": "The chat was filed under the suggested tag.",
-    "denied": "You said no, so Jarvis will not suggest a tag for that chat again.",
+    "denied": "You said no, so Atlas will not suggest a tag for that chat again.",
     "timed_out": "Nobody answered the card in time, so nothing was filed.",
     "stale": "The chat or the tag changed while the card waited, so nothing was filed.",
     "withdrawn": "You turned Suggest tags overnight off while the card waited, so nothing was filed.",

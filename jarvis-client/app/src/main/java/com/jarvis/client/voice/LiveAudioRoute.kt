@@ -1,7 +1,7 @@
 package com.jarvis.client.voice
 
 /**
- * Which microphone Jarvis Live records from, and what the phone's audio system
+ * Which microphone Atlas Live records from, and what the phone's audio system
  * must be told *before* the recorder is opened.
  *
  * WHY THIS FILE EXISTS. The owner, 2026-11-02: *"when I am using jarvis live in
@@ -20,7 +20,7 @@ package com.jarvis.client.voice
  *
  * WHY IT IS A SEPARATE, PURE FILE. That failure only happens in a car, and a
  * JVM test cannot sit in one. So every decision is made here, from plain
- * values - the connected devices, whether Jarvis is talking, the owner's
+ * values - the connected devices, whether Atlas is talking, the owner's
  * microphone choice - and `service/LiveService.kt` only does the Android calls
  * this file asks for. Nothing here imports `android.*`, the same rule as
  * [LiveRules] and [LiveExtras], so `LiveAudioRouteTest` runs on the JVM. The
@@ -85,8 +85,8 @@ object LiveAudioRoute {
      * @param outputTypes `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` types.
      * @param communication `AudioManager.availableCommunicationDevices`, names
      *   included because the route's words name which microphone it is using.
-     * @param speaking Jarvis is talking: the reply is a voice call so the echo
-     *   canceller can take Jarvis's own voice out of what the microphone hears.
+     * @param speaking Atlas is talking: the reply is a voice call so the echo
+     *   canceller can take Atlas's own voice out of what the microphone hears.
      * @param choice the owner's microphone choice ([MicChoice]).
      */
     data class Inputs(
@@ -104,7 +104,7 @@ object LiveAudioRoute {
      * @param source the `MediaRecorder.AudioSource` to open the recorder with.
      * @param holdMode the `AudioManager` mode the app must hold while recording,
      *   or null to leave the mode alone ([com.jarvis.client.audio.Speaker]
-     *   owns it while Jarvis talks).
+     *   owns it while Atlas talks).
      * @param communicationType the `AudioDeviceInfo` type to make the
      *   communication device, or null for none.
      * @param needsScoLink true when the SCO/HFP call link itself has to come up
@@ -155,15 +155,15 @@ object LiveAudioRoute {
      *    devices): the call configuration. `VOICE_COMMUNICATION` is the only
      *    source that receives audio from that microphone, the mode must be
      *    `MODE_IN_COMMUNICATION` for the link to exist, and the car must be the
-     *    communication device. It is the SAME configuration whether Jarvis is
+     *    communication device. It is the SAME configuration whether Atlas is
      *    talking or listening, so the recorder is not torn down at every reply.
      * 3. **Anything else**: unchanged - `VOICE_RECOGNITION` while listening
      *    (the un-beautified path the voice print was trained on), plus
-     *    `VOICE_COMMUNICATION` while Jarvis talks so the echo canceller works.
+     *    `VOICE_COMMUNICATION` while Atlas talks so the echo canceller works.
      *    A wired or USB headset needs no help: Android already records from it.
      *    Bluetooth that offers no microphone (A2DP only) cannot be a microphone
      *    at all, and the screen says so - that is the difference between "the
-     *    car has no microphone" and "Jarvis is broken".
+     *    car has no microphone" and "Atlas is broken".
      */
     fun decide(i: Inputs): Route {
         val wanted = if (i.choice == MicChoice.PHONE) null else handsFree(i.communication)
@@ -215,7 +215,7 @@ object LiveAudioRoute {
     /**
      * The undo for [applied], given the mode the phone was in before the app
      * changed it. Only a mode the app actually held is restored - the phone
-     * route never touches the mode (the Speaker owns it while Jarvis talks), so
+     * route never touches the mode (the Speaker owns it while Atlas talks), so
      * stopping Live must not reset a mode somebody else is using.
      */
     fun undo(applied: Route, beforeMode: Int): Undo = Undo(

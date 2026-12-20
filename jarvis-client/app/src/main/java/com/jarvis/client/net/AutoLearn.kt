@@ -16,7 +16,7 @@ import java.time.ZoneId
  * Automatic learning - the phone's side of docs/JARVIS-API.md section 19
  * ("Automatic learning", added 2026-09-24).
  *
- * The owner decided (CLAUDE.md, 2026-09-24) that Jarvis learns
+ * The owner decided (CLAUDE.md, 2026-09-24) that Atlas learns
  * automatically by default: facts about the owner and their projects, from
  * the owner's own words only, are saved without a per-fact yes, and every
  * one is listed in both apps with a one-tap Forget. Sensitive topics still
@@ -84,7 +84,7 @@ object AutoLearn {
             path = "/api/memory/learning/auto",
             action = "learning_auto_enable",
             title = "Learn automatically",
-            under = "Jarvis saves facts about you and your projects from what you type or say to it - " +
+            under = "Atlas saves facts about you and your projects from what you type or say to it - " +
                 "never from web pages, emails, documents or notes. You can forget any of them here.",
             key = "auto",
             waitingKey = "auto_waiting",
@@ -95,7 +95,7 @@ object AutoLearn {
             action = "learning_sensitive_enable",
             title = "Also remember sensitive topics automatically",
             under = "Health, money, and private details about other people. When this is off, " +
-                "Jarvis asks you first. Passwords, PINs, account and ID numbers, birthdays, " +
+                "Atlas asks you first. Passwords, PINs, account and ID numbers, birthdays, " +
                 "phone numbers and email addresses always wait for your yes.",
             key = "auto_sensitive",
             waitingKey = "sensitive_waiting",
@@ -110,7 +110,7 @@ object AutoLearn {
         PARAPHRASE(
             path = "/api/memory/learning/paraphrase",
             action = "learning_paraphrase_enable",
-            title = "Save facts even when Jarvis had to reword them",
+            title = "Save facts even when Atlas had to reword them",
             under = "When a fact's words are Atlas's own rather than yours, it saves it and " +
                 "marks it \"Atlas's own words\" instead of asking. It may write down " +
                 "something you did not say, so every one is listed here with Forget. " +
@@ -122,12 +122,12 @@ object AutoLearn {
     }
 
     /** The mark a fact saved under [Which.PARAPHRASE] carries, in both apps. */
-    const val REWORDED_MARK = "Jarvis's own words"
+    const val REWORDED_MARK = "Atlas's own words"
 
     /** Said under the mark, for a long press or a screen reader. */
     const val REWORDED_NOTE =
         "Atlas reworded this in its own words, and you turned on \"Save facts even " +
-            "when Jarvis had to reword them\". Forget it if it does not say what you said."
+            "when Atlas had to reword them\". Forget it if it does not say what you said."
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
 
@@ -271,7 +271,7 @@ object AutoLearn {
         Which.SENSITIVE -> "Waiting for your approval to remember sensitive topics automatically. " +
             Approvals.WHERE
         Which.PARAPHRASE ->
-            "Waiting for your approval to save facts in Jarvis's own words. ${Approvals.WHERE}"
+            "Waiting for your approval to save facts in Atlas's own words. ${Approvals.WHERE}"
     }
 
     /**
@@ -293,12 +293,12 @@ object AutoLearn {
                     "under Saved automatically."
                 Which.SENSITIVE -> "On. Sensitive facts from your own words are saved without asking too."
                 Which.PARAPHRASE -> "On. A fact in Atlas's own words is saved and marked " +
-                    "\"Jarvis's own words\"."
+                    "\"Atlas's own words\"."
             }
             Switch.OFF -> when (which) {
                 Which.AUTO -> "Off. Every fact Atlas learns waits for your yes, as a card."
                 Which.SENSITIVE -> "Off. Sensitive facts wait for your yes, as a card."
-                Which.PARAPHRASE -> "Off. A fact in Jarvis's own words waits for your yes, as a card."
+                Which.PARAPHRASE -> "Off. A fact in Atlas's own words waits for your yes, as a card."
             } + " Turning it on asks you first, with an approval card."
         }
         // The background-learning note goes under "Learn automatically" only:
@@ -388,7 +388,7 @@ object AutoLearn {
             Which.SENSITIVE -> if (on) "Sensitive topics are remembered automatically." else
                 "Sensitive topics wait for your yes again."
             Which.PARAPHRASE -> if (on) "Facts in Atlas's own words are saved and marked." else
-                "A fact in Jarvis's own words waits for your yes again."
+                "A fact in Atlas's own words waits for your yes again."
         }
     }
 
@@ -417,8 +417,8 @@ object AutoLearn {
          */
         val topic: Int? = null,
         /**
-         * 2026-11-02: saved under "Save facts even when Jarvis had to reword
-         * them" - the words are Jarvis's, not the owner's. A flag only; the
+         * 2026-11-02: saved under "Save facts even when Atlas had to reword
+         * them" - the words are Atlas's, not the owner's. A flag only; the
          * row shows [AutoLearn.REWORDED_MARK].
          */
         val reworded: Boolean = false,
@@ -431,7 +431,7 @@ object AutoLearn {
         /** 2026-12-13: "Don't bring this up" was tapped on it ([KeptQuiet]). */
         val quiet: Boolean = false,
     ) {
-        /** Said aloud to Jarvis (a verified voice turn), not typed. */
+        /** Said aloud to Atlas (a verified voice turn), not typed. */
         val aloud: Boolean get() = provenance == Provenance.VOICE
     }
 
@@ -579,7 +579,7 @@ object AutoLearn {
         "Atlas keeps a record that it once knew this, but will not use it again. " +
             "This cannot be undone."
 
-    const val FORGOTTEN = "Forgotten. Jarvis will not use it again."
+    const val FORGOTTEN = "Forgotten. Atlas will not use it again."
 
     /** Said when the PC answers 404: there is no such fact, so it is not recalled either way. */
     const val ALREADY_GONE = "Atlas had no such fact any more."
@@ -635,7 +635,7 @@ object AutoLearn {
      * runtime's own words then).
      */
     fun readFailure(e: ApiError): String? = when (e) {
-        ApiError.NotFound -> "Your PC's Jarvis does not have automatic learning yet."
+        ApiError.NotFound -> "Your PC's Atlas does not have automatic learning yet."
         ApiError.NotAvailable -> NOT_RUNNING
         is ApiError.Server -> if (e.code == 503) pcError(e.body) ?: NOT_RUNNING else null
         else -> null

@@ -1,20 +1,20 @@
-"""jarvis_voices.py - custom voices: Jarvis speaking in a voice you recorded.
+"""jarvis_voices.py - custom voices: Atlas speaking in a voice you recorded.
 
 NEW MODULE, shipped whole beside jarvis_hud.py (apply-patches.ps1 copies it).
 `voices.patch` adds the routes that call it; `jarvis_speech.say()` asks it
 first, before the built-in Kokoro voice.
 
 WHAT IT DOES, in plain words. The owner (or someone with their permission)
-records 3-10 seconds of a person reading a sentence Jarvis shows, or uploads a
+records 3-10 seconds of a person reading a sentence Atlas shows, or uploads a
 clip and types exactly what is said in it. After an approval card, the clip
-is kept on this PC and Jarvis can speak in that voice. Two engines make the
+is kept on this PC and Atlas can speak in that voice. Two engines make the
 voice:
 
     ZipVoice   (sherpa-onnx, on the PROCESSOR). Always the one used first.
                Model files in <config dir>/voice-models/zipvoice/.
     F5-TTS     (PyTorch, on the SECOND graphics card). Better, optional, OFF
                by default: the "better voice" switch. Its own process
-               (jarvis_f5_worker.py), started only when Jarvis is about to
+               (jarvis_f5_worker.py), started only when Atlas is about to
                speak in a custom voice, stopped after idle minutes, in
                standby and when the switch goes off. While it loads, ZipVoice
                speaks in the same voice - never silence.
@@ -46,11 +46,11 @@ THE ROUTES (voices.patch):
                                      one-time "has its own voice. Use it?" answer
 
 THE PERMISSION MODEL (docs/ARCHITECTURE.md section 3). Creating a voice and
-switching Jarvis to one each raise ONE approval card through jarvis_gate,
+switching Atlas to one each raise ONE approval card through jarvis_gate,
 action `custom_voice`, tier "ask" (checked before the card and again on the
 answer; only "ask" + "approved" does anything). Switching back to the
 built-in voice and deleting a voice are immediate: both only narrow what
-Jarvis does. The better-voice switch is its own action,
+Atlas does. The better-voice switch is its own action,
 `better_voice_enable`, the same shape as the second card's switches: ON is a
 card, OFF is immediate. The speaking speed, and which built-in voice speaks,
 are no action at all - they trust nothing more, so neither direction asks
@@ -62,16 +62,16 @@ process's memory until the card is answered; approved, it is written to
 and voice.json); denied, timed out or refused, it is dropped. There is no
 network call in this module and none in jarvis_f5_worker.py
 (test_voices.py scans both); the F5 process is spoken to through pipes, not a
-port. The clip, the transcript and the text Jarvis speaks are never logged,
+port. The clip, the transcript and the text Atlas speaks are never logged,
 never put in an audit line, and never in an event.
 
 THE SAFETY RULE (the owner's decision 4). A voice that sounds like the
 OWNER's is refused: the clip is scored against every trained voice print
 (jarvis_voice.py) and refused at or above that print's threshold minus a
-margin ([voice] custom_voice_margin, 0.10). The reason is not vanity: Jarvis
+margin ([voice] custom_voice_margin, 0.10). The reason is not vanity: Atlas
 speaking through the speakers in the owner's voice could pass its own "is it
 the owner talking?" check. The check runs when the voice is created, when
-Jarvis is switched to it, and again before the first word after any voice
+Atlas is switched to it, and again before the first word after any voice
 print changes (a voice made before the owner trained a print is checked
 against it the moment one exists).
 
@@ -124,7 +124,7 @@ import jarvis_kokoro as K
 #   Constants
 # --------------------------------------------------------------------------
 
-#: The gate action for creating a voice and for switching Jarvis to one.
+#: The gate action for creating a voice and for switching Atlas to one.
 ACTION = "custom_voice"
 #: The gate action for the better voice (F5-TTS on the second card).
 BETTER_ACTION = "better_voice_enable"
@@ -380,7 +380,7 @@ def set_speed(body) -> tuple:
 # the SAME UI pattern in both apps, right beside it: set from either app
 # (POST /api/voice/voices/speaker), kept in voices/state.json, NO CARD EITHER
 # WAY - manner.patch's shape: a voice is cosmetic, it never changes what
-# Jarvis does, asks or remembers.
+# Atlas does, asks or remembers.
 #
 # SAVED BY NAME (the owner's decision, 2026-09-28: Kokoro v1.0). The choice
 # used to be a bare number, and a number means a different voice in a
@@ -399,9 +399,9 @@ def set_speed(body) -> tuple:
 # owner's current choice if it is not among them (jarvis_kokoro.offered).
 
 def _voices_file() -> str:
-    """Where the voices file is that Jarvis speaks from: the one the speech
+    """Where the voices file is that Atlas speaks from: the one the speech
     engine was BUILT with, once it is built (jarvis_speech._TTS_VOICES - so a
-    blend file made while Jarvis runs is not believed until the engine has
+    blend file made while Atlas runs is not believed until the engine has
     really loaded it), else the place it will load from (jarvis_speech's
     `[voice] tts_voices` setting, or the pinned blend file beside the pack
     when it is there)."""
@@ -416,7 +416,7 @@ def _voices_file() -> str:
 
 
 def pack_kind() -> str:
-    """"v1" (Kokoro v1.0), "v019" (the pack Jarvis shipped with) or "" (no
+    """"v1" (Kokoro v1.0), "v019" (the pack Atlas shipped with) or "" (no
     pack, or one this does not know). Cheap: one file's size. The blend file
     (Ashby and Clara) is Kokoro v1.0 too: this is the PACK; table_kind() is
     the one that knows about the two extra voices."""
@@ -431,9 +431,9 @@ def table_kind() -> str:
     return K.table_kind_of_file(_voices_file())
 
 
-SPEAKER_TITLE = "Jarvis's built-in voice"
-SPEAKER_DETAIL = ("Which of the voices in Kokoro (the voice program Jarvis speaks with) "
-                  "Jarvis's built-in voice uses. It is never a voice you recorded; those are "
+SPEAKER_TITLE = "Atlas's built-in voice"
+SPEAKER_DETAIL = ("Which of the voices in Kokoro (the voice program Atlas speaks with) "
+                  "Atlas's built-in voice uses. It is never a voice you recorded; those are "
                   "under Voices below. Hear it plays a short sample and does not change your "
                   "choice.")
 #: "Hear it": the one line the PC says. Fixed here - an app never sends
@@ -441,7 +441,7 @@ SPEAKER_DETAIL = ("Which of the voices in Kokoro (the voice program Jarvis speak
 SAMPLE_LINE = "Hello, I'm Atlas. This is how I sound."
 #: When a sample or a check cannot be made. The reason (a Python class name) goes to the
 #: log only, never on screen.
-SAMPLE_FAILED = "Jarvis's voice could not make the sample. Restart Jarvis and try again."
+SAMPLE_FAILED = "Atlas's voice could not make the sample. Restart Atlas and try again."
 SAMPLE_BUSY = "The PC is still making another voice sample. Try again in a moment."
 
 
@@ -592,8 +592,8 @@ def speaker_view() -> dict:
                     f"{K.label_of(now['name'])} speaks.")
         elif now["chosen"] in K.MIX and K.family(kind) == K.V1:
             made = K.blend_state(_voices_file()) == "ready"
-            note = (f"You chose {chose}, which Jarvis has not loaded yet (see below). Until it "
-                    f"does, {K.label_of(now['name'])} speaks. Restart Jarvis to load it." if made else
+            note = (f"You chose {chose}, which Atlas has not loaded yet (see below). Until it "
+                    f"does, {K.label_of(now['name'])} speaks. Restart Atlas to load it." if made else
                     f"You chose {chose}, which is not made yet (see below). Until it is, "
                     f"{K.label_of(now['name'])} speaks.")
         else:
@@ -643,7 +643,7 @@ def speaker_view() -> dict:
 def _store_speaker(name: str) -> tuple:
     """(code, why) - the ONE write of the built-in voice, after the checks a
     person's own pick gets (it must be a name the pack offers; a blend made for
-    Jarvis is voice-checked first). 200 and "" when it was stored.
+    Atlas is voice-checked first). 200 and "" when it was stored.
 
     Every path that changes which built-in voice speaks goes through here:
     `POST /api/voice/voices/speaker` (both apps' pickers, and the chat sentence
@@ -656,7 +656,7 @@ def _store_speaker(name: str) -> tuple:
     if name not in ids:
         return 400, "choose one of the listed voices"
     if name in K.MIX:
-        # Ashby and Clara: the voice check first - Jarvis must not speak in
+        # Ashby and Clara: the voice check first - Atlas must not speak in
         # anything that sounds like the owner's own voice. Made once per set
         # of voice prints (blend_check keeps the answer).
         if not _TRY_LOCK.acquire(blocking=False):
@@ -686,7 +686,7 @@ def set_speaker(body) -> tuple:
     if code != 200:
         return code, {"ok": False, "error": why}
     return 200, {"ok": True,
-                 "message": f"Jarvis's built-in voice is now {K.label_of(choice)}.",
+                 "message": f"Atlas's built-in voice is now {K.label_of(choice)}.",
                  "speaker": speaker_view()}
 
 
@@ -694,7 +694,7 @@ def set_speaker_name(name) -> tuple:
     """Store `name` as the built-in voice for a caller that is not a route -
     today the one caller is a chosen personality applying its voice to this
     PC-wide setting (jarvis_manner._apply_personality_voice), when the owner
-    kept "switch Jarvis's spoken voice" on.
+    kept "switch Atlas's spoken voice" on.
 
     (ok, label-or-reason): `label` is the voice's word for a screen ("British
     (male) - George"), `reason` the plain sentence why nothing changed. NO
@@ -752,7 +752,7 @@ def migrate_saved_choices() -> list:
 # --------------------------------------------------------------------------
 #
 # A recorded voice is refused if it sounds like the OWNER (owner_check): a
-# Jarvis speaking in the owner's voice could pass its own voice check. Nothing
+# Atlas speaking in the owner's voice could pass its own voice check. Nothing
 # stops a blend of two Kokoro voices from landing near it by chance, so the
 # two made-for-Jarvis voices get the same check, on a sample of what they say:
 #
@@ -772,7 +772,7 @@ def migrate_saved_choices() -> list:
 # as long as the prints do not change, so a pass nobody earned would be read
 # as "checked and fine" by every door below, and Ashby or Clara would speak
 # unchecked - in broad mode, where the voice check accepts any voice at all, a
-# blend that happens to sound like the owner would then pass Jarvis's own
+# blend that happens to sound like the owner would then pass Atlas's own
 # voice check from the speakers. So blend_check refuses that answer itself
 # (BLEND_NO_PRINT): the pack's default speaks. The moment the owner trains
 # their voice the fingerprints change, the answer is dropped and the check
@@ -781,14 +781,14 @@ def migrate_saved_choices() -> list:
 #: Said when a blend cannot be checked at all - no voice print has been trained
 #: yet. Not a pass: it is not listed, not chosen and not spoken with.
 BLEND_NO_PRINT = ("Your own voice has not been trained yet, so there is nothing to check "
-                  "{who} against. A voice Jarvis has not checked could pass its own voice "
+                  "{who} against. A voice Atlas has not checked could pass its own voice "
                   "check, so it will not speak in it. Train your voice under Voice, Your "
                   "voice, and {who} is checked then.")
 #: Said when a print is there but could not be compared with the blend (it was
 #: made with a different voice check than the one installed now). Same refusal,
 #: named honestly rather than blamed on the blend.
 BLEND_NOT_COMPARED = ("Your saved voice print could not be compared with {who}: it was made "
-                      "with a different voice check than the one installed now. A voice Jarvis "
+                      "with a different voice check than the one installed now. A voice Atlas "
                       "has not checked could pass its own voice check, so it will not speak in "
                       "it. Train your voice again under Voice, Your voice, and {who} is "
                       "checked then.")
@@ -890,7 +890,7 @@ def blend_check(name: str, speech_module=None) -> dict:
     except Exception as exc:
         _audit("voices.blend_check_failed", {"voice": name, "error": type(exc).__name__})
         return {"ok": False, "unchecked": True,
-                "why": (f"Jarvis could not compare {K.MIX[name]['name']} with your saved voice, "
+                "why": (f"Atlas could not compare {K.MIX[name]['name']} with your saved voice, "
                         f"so it will not use it yet. Try again, or retrain your voice under "
                         f"Voice, Your voice.")}
     keep = {k: chk[k] for k in ("ok", "why", "fingerprint", "score", "bar", "checked",
@@ -899,10 +899,10 @@ def blend_check(name: str, speech_module=None) -> dict:
         # owner_check's own words talk about "a recording" and "someone else"
         # - not what to say about a built-in voice.
         keep["why"] = (f"{who} sounds too close to your own voice, and a voice that sounds like "
-                       f"you could pass Jarvis's own voice check. Jarvis will not use it, so "
+                       f"you could pass Atlas's own voice check. Atlas will not use it, so "
                        f"the normal voice speaks."
                        if keep.get("refused") == "owner_voice" else
-                       f"Jarvis could not compare {who} with your saved voice, so it will not "
+                       f"Atlas could not compare {who} with your saved voice, so it will not "
                        f"use it yet. Try again, or retrain your voice under Voice, Your voice.")
     elif not keep.get("checked"):
         # owner_check passed it with nothing actually compared: the print is
@@ -954,8 +954,8 @@ def _recheck_saved_blend(kind: str) -> None:
 # EVENT, NO AUDIT LINE (bar that check's one line), nothing saved and the
 # chosen voice untouched: it only makes a sound for the app that asked, like
 # an animal's "Try it" (below), so it is not a way out of this PC and is not
-# held on a stale link. What the apps do around it - never over Jarvis, not
-# while the talk button, "hey Jarvis" or Jarvis Live has the microphone, only
+# held on a stale link. What the apps do around it - never over Atlas, not
+# while the talk button, "hey Atlas" or Atlas Live has the microphone, only
 # in an unlocked app - is the apps' own, exactly as for "Try it".
 #
 # One at a time (the same lock "Try it" uses: the sound is made on the
@@ -1060,7 +1060,7 @@ def handle_audio(route: str, body, speech_module=None) -> tuple:
 # turns it on for an animal face - OFFER_QUESTION), set
 # from either app (POST /api/voice/voices/face), kept in voices/state.json.
 # NO CARD EITHER WAY: like the speed and the built-in voice, it is cosmetic -
-# it never changes what Jarvis does, asks or remembers.
+# it never changes what Atlas does, asks or remembers.
 #
 # The face is read from <config dir>/appearance.json (appearance.patch),
 # the one place both apps store it. A PC without that file (the desktop then
@@ -1140,7 +1140,7 @@ ANIMALS_DETAIL = ("Pick a voice, a pitch and a pace for each animal. Its mouth m
 PACE_LABEL = {"slower": "Slower", "normal": "Normal", "faster": "Faster"}
 #: "Try it": the one line an animal says. Fixed here - an app never sends
 #: words to be spoken this way.
-TRY_LINE = "Hello, it's Jarvis. This is how I sound as the {name}."
+TRY_LINE = "Hello, it's Atlas. This is how I sound as the {name}."
 
 # THE ONE-TIME QUESTION (the owner, 2026-09-28): the first time the owner
 # picks an animal face, one line asks "The Red Panda has its own voice. Use
@@ -1398,8 +1398,8 @@ def set_face_voice(body) -> tuple:
     _audit("voices.face_voice", {"enabled": on})
     _publish({"what": "face_voice", "outcome": "on" if on else "off"})
     return 200, {"ok": True,
-                 "message": ("Jarvis's voice now follows the face." if on else
-                             "Jarvis's voice now stays the same whatever the face."),
+                 "message": ("Atlas's voice now follows the face." if on else
+                             "Atlas's voice now stays the same whatever the face."),
                  "face_voice": face_voice_view()}
 
 
@@ -1435,7 +1435,7 @@ def answer_face_offer(body) -> tuple:
         message = (f"The {name} speaks in its own voice now. \"{FACE_VOICE_TITLE}\" is on; "
                    f"turn it off in the voice settings to go back.")
     else:
-        message = f"Jarvis keeps your voice for the {name}. Each animal asks once for itself."
+        message = f"Atlas keeps your voice for the {name}. Each animal asks once for itself."
     return 200, {"ok": True, "message": message, "face_voice": face_voice_view()}
 
 
@@ -1704,7 +1704,7 @@ def _state_problem() -> str:
 
 def _need_numpy() -> None:
     if np is None:
-        raise BadInput("numpy is not installed in the Python that runs Jarvis, so "
+        raise BadInput("numpy is not installed in the Python that runs Atlas, so "
                        "recordings cannot be read (py -3 -m pip install numpy)")
 
 
@@ -1723,7 +1723,7 @@ def decode_wav(raw: bytes):
             rate, width, chans = w.getframerate(), w.getsampwidth(), w.getnchannels()
             frames = w.readframes(w.getnframes())
     except (wave.Error, EOFError, ValueError, OSError):
-        raise BadInput("that is not a WAV recording Jarvis can read - save it as a "
+        raise BadInput("that is not a WAV recording Atlas can read - save it as a "
                        "16-bit WAV file and try again") from None
     if width not in (2, 3):
         raise BadInput(f"the recording is {width * 8}-bit; save it as a 16-bit WAV file")
@@ -2115,7 +2115,7 @@ def owner_check(samples, margin: Optional[float] = None) -> dict:
     except Exception:
         return {"ok": False, "refused": "no_voice_check", "fingerprint": fp,
                 "why": ("the voice check (jarvis_voice.py) is not installed on this PC, so "
-                        "Jarvis cannot make sure this is not your own voice")}
+                        "Atlas cannot make sure this is not your own voice")}
     profs = _owner_profiles(V)
     if not profs:
         return {"ok": True, "checked": 0, "fingerprint": fp, "prints": [],
@@ -2165,7 +2165,7 @@ def owner_check(samples, margin: Optional[float] = None) -> dict:
                 "score": r["score"], "bar": r["bar"],
                 "why": (f"this recording sounds too much like YOUR voice (it scored "
                         f"{r['score']:.2f} against your {where}voice print; anything from "
-                        f"{r['bar']:.2f} up is refused). Jarvis will not speak in your voice: "
+                        f"{r['bar']:.2f} up is refused). Atlas will not speak in your voice: "
                         f"its own speech through the speakers could then pass the check that "
                         f"makes sure it is you talking. Use a recording of someone else")}
     if not compared:
@@ -2225,7 +2225,7 @@ def zipvoice_state() -> tuple:
     """(available, why) from file checks only - nothing is loaded."""
     if sherpa_onnx is None:
         return False, ("the sherpa-onnx package is not installed in the Python that runs "
-                       "Jarvis (py -3 -m pip install sherpa-onnx)")
+                       "Atlas (py -3 -m pip install sherpa-onnx)")
     if not hasattr(sherpa_onnx, "OfflineTtsZipvoiceModelConfig"):
         return False, ("this sherpa-onnx has no ZipVoice (1.13.8 has it; that is the version "
                        "this was tested with): "
@@ -2236,7 +2236,7 @@ def zipvoice_state() -> tuple:
         missing.append("espeak-ng-data")
     if missing:
         return False, (f"the ZipVoice model files are not on this PC yet (missing "
-                       f"{', '.join(missing)} in {zipvoice_dir()}); the README.md file inside the backend folder of your Jarvis folder, "
+                       f"{', '.join(missing)} in {zipvoice_dir()}); the README.md file inside the backend folder of your Atlas folder, "
                        f"\"Custom voices\", has the one-line install")
     return True, "ready"
 
@@ -2476,7 +2476,7 @@ def pocket_state(verify: bool = True) -> tuple:
     SHA-256 against its pin (fail closed). Loads no model."""
     if sherpa_onnx is None:
         return False, ("the sherpa-onnx package is not installed in the Python that runs "
-                       "Jarvis (py -3 -m pip install sherpa-onnx)")
+                       "Atlas (py -3 -m pip install sherpa-onnx)")
     if not hasattr(sherpa_onnx, "OfflineTtsPocketModelConfig") or \
             not hasattr(sherpa_onnx, "GenerationConfig"):
         return False, ("this sherpa-onnx has no Pocket TTS (1.12.26 and newer have it; this "
@@ -2485,7 +2485,7 @@ def pocket_state(verify: bool = True) -> tuple:
     missing = [POCKET_FILES[k][0] for k, p in f.items() if not Path(p).is_file()]
     if missing:
         return False, (f"the Pocket TTS files are not on this PC (missing "
-                       f"{', '.join(missing)} in {pocket_dir()}); the README.md file inside the backend folder of your Jarvis folder, "
+                       f"{', '.join(missing)} in {pocket_dir()}); the README.md file inside the backend folder of your Atlas folder, "
                        f"\"Voice upgrades: the bake-off\", has the one-line install")
     if verify:
         for role, p in f.items():
@@ -2495,9 +2495,9 @@ def pocket_state(verify: bool = True) -> tuple:
                 return False, f"{POCKET_FILES[role][0]} could not be read ({type(exc).__name__})"
             if got != POCKET_FILES[role][1]:
                 return False, (f"{POCKET_FILES[role][0]} in {pocket_dir()} is not the file this "
-                               f"Jarvis was checked with (its SHA-256 is different), so Pocket "
+                               f"Atlas was checked with (its SHA-256 is different), so Pocket "
                                f"TTS is not used. Install it again with the line in "
-                               f"the README.md file inside the backend folder of your Jarvis folder")
+                               f"the README.md file inside the backend folder of your Atlas folder")
     return True, "ready"
 
 
@@ -2624,7 +2624,7 @@ def _f5_files_state() -> tuple:
         missing.append("vocos/config.yaml and vocos/pytorch_model.bin")
     if missing:
         return False, (f"the F5-TTS model files are not on this PC yet (missing "
-                       f"{', '.join(missing)} in {f5_dir()}); the README.md file inside the backend folder of your Jarvis folder, "
+                       f"{', '.join(missing)} in {f5_dir()}); the README.md file inside the backend folder of your Atlas folder, "
                        f"\"The better voice\", has the install")
     return True, ""
 
@@ -2715,9 +2715,9 @@ def _kill_tree(p) -> None:
 _ASLEEP = {"on": False, "why": ""}
 
 
-def sleep(why: str = "Jarvis is on standby") -> dict:
+def sleep(why: str = "Atlas is on standby") -> dict:
     """Standby: stop the F5 process, freeing the second card, and keep it
-    stopped until Jarvis leaves standby. Custom voices keep working, on the
+    stopped until Atlas leaves standby. Custom voices keep working, on the
     processor (ZipVoice). {"stopped", "sentence"}. Never raises."""
     try:
         _ASLEEP.update(on=True, why=f"asleep: {why}")
@@ -2737,7 +2737,7 @@ def wake() -> None:
 
 
 def _still_asleep() -> bool:
-    """Asleep until Jarvis has left standby. A power module that cannot be
+    """Asleep until Atlas has left standby. A power module that cannot be
     read leaves it asleep: the safe side of a promise to free the card."""
     if not _ASLEEP["on"]:
         return False
@@ -2757,7 +2757,7 @@ def f5_blocked(state: Optional[dict] = None) -> str:
     if not st["better_voice"]:
         return "the better-voice switch is off"
     if _still_asleep():
-        return "Jarvis is on standby, so the second graphics card is kept free"
+        return "Atlas is on standby, so the second graphics card is kept free"
     ok, why = _f5_files_state()
     if not ok:
         return why
@@ -2781,7 +2781,7 @@ class _F5Engine:
         self.lock = threading.RLock()
         self.call_lock = threading.Lock()
         self.state = "off"
-        self.why = "not running - it starts when Jarvis speaks in a custom voice"
+        self.why = "not running - it starts when Atlas speaks in a custom voice"
         self.proc = None
         self.lines: Optional[queue.Queue] = None
         self.gen = 0
@@ -2855,7 +2855,7 @@ class _F5Engine:
         self.card = sc["name"]
         self.state, self.since, self.load_seconds = "loading", time.time(), None
         self.last_used = _mono()
-        self.why = (f"loading F5-TTS on the {sc['name']} - Jarvis speaks with "
+        self.why = (f"loading F5-TTS on the {sc['name']} - Atlas speaks with "
                     f"{ENGINE_NAMES[PROCESSOR_ENGINE]}, in "
                     f"the same voice, until it is ready")
         proc, lines = self.proc, self.lines
@@ -3011,7 +3011,7 @@ class _F5Engine:
             if now - self.last_used < _f5_idle_minutes() * 60:
                 return False
             self.stop(f"stopped after {_f5_idle_minutes()} minutes with nothing to say, to "
-                      f"free the second graphics card; it starts again when Jarvis next "
+                      f"free the second graphics card; it starts again when Atlas next "
                       f"speaks in a custom voice")
             return True
 
@@ -3041,7 +3041,7 @@ def _start_reaper() -> None:
 
 def shutdown() -> None:
     try:
-        _F5.stop("Jarvis is shutting down")
+        _F5.stop("Atlas is shutting down")
     except Exception:
         pass
 
@@ -3190,7 +3190,7 @@ def _better_row(st: dict) -> dict:
         can, why = False, f"needs a capable second graphics card: {sc['why']}"
     else:
         can, why = True, (f"F5-TTS on the {sc['name']}: a better copy of the custom voice. "
-                          f"It starts when Jarvis speaks in a custom voice and stops after "
+                          f"It starts when Atlas speaks in a custom voice and stops after "
                           f"{_f5_idle_minutes()} idle minutes")
     files_ok, files_why = _f5_files_state()
     return {"enabled": st["better_voice"], "pending": pending, "can_turn_on": can,
@@ -3355,10 +3355,10 @@ def describe_create(name: str, vid: str, seconds: float, transcript: str, chk: d
     """The card for adding a voice. Every word from here; the transcript in
     full (it is what the voice will be built from); what saying no costs."""
     return (
-        f"Add a voice called \"{name}\" that Jarvis can speak in?\n\n"
+        f"Add a voice called \"{name}\" that Atlas can speak in?\n\n"
         f"The recording: {seconds:.1f} seconds, and the words said in it:\n\"{transcript}\"\n\n"
         f"If you say yes: the recording and those words are kept on this PC, in "
-        f"{voices_dir() / vid}. Nothing is sent anywhere. Jarvis does not start speaking in "
+        f"{voices_dir() / vid}. Nothing is sent anywhere. Atlas does not start speaking in "
         f"this voice yet - switching to it is its own card.\n\n"
         f"A copied voice sounds like a real person. Only add the voice of someone who has "
         f"agreed to it.\n\n"
@@ -3373,15 +3373,15 @@ def describe_switch(v: Voice, current: str, chk: dict, st: dict) -> str:
         how += (", or on the second graphics card (F5-TTS, the better voice) once that "
                 "has loaded")
     return (
-        f"Make Jarvis speak in the voice \"{v.name}\"?\n\n"
-        f"If you say yes: everything Jarvis says aloud, on this PC and on your phone, "
+        f"Make Atlas speak in the voice \"{v.name}\"?\n\n"
+        f"If you say yes: everything Atlas says aloud, on this PC and on your phone, "
         f"sounds like the person in that recording. It is made {how}; nothing is sent "
-        f"anywhere. If the voice cannot be made (missing, failing or too slow), Jarvis uses "
+        f"anywhere. If the voice cannot be made (missing, failing or too slow), Atlas uses "
         f"its built-in voice and says why. You can switch back at any time, and switching "
         f"back never asks.\n\n"
         f"{_check_line(chk)}\n\n"
         f"If you did not just do this, say no.\n\n"
-        f"If you say no: Jarvis keeps speaking in {current}.")
+        f"If you say no: Atlas keeps speaking in {current}.")
 
 
 def create(body, *, gate: Optional[Callable] = None, tier_of: Optional[Callable] = None,
@@ -3475,7 +3475,7 @@ def _decide_create(pid: str, gate: Callable, check: Callable) -> dict:
         vid, name, seconds = _PENDING["voice"], _PENDING["name"], _PENDING["seconds"]
         transcript, chk = _PENDING["transcript"], _PENDING["check"]
     text = describe_create(name, vid, seconds, transcript, chk)
-    detail = {"text": text, "what": "add a custom voice for Jarvis to speak in",
+    detail = {"text": text, "what": "add a custom voice for Atlas to speak in",
               "voice": vid, "seconds": seconds, "kept_in": str(voices_dir() / vid),
               "leaves_this_pc": False}
     try:
@@ -3539,13 +3539,13 @@ def switch(body, *, gate: Optional[Callable] = None, tier_of: Optional[Callable]
         _audit("voices.builtin", {})
         _publish({"what": "switch", "outcome": "builtin"})
         return 200, {"ok": True, "active": BUILTIN, "pending": False,
-                     "message": "Jarvis speaks in its built-in voice."}
+                     "message": "Atlas speaks in its built-in voice."}
     v = load_voice(vid)
     if v is None:
         return 404, {"ok": False, "error": "there is no voice with that id"}
     if st["active"] == vid:
         return 200, {"ok": True, "active": vid, "pending": False,
-                     "message": f"Jarvis already speaks in \"{v.name}\"."}
+                     "message": f"Atlas already speaks in \"{v.name}\"."}
     with _PENDING_LOCK:
         if _PENDING:
             return 409, {"ok": False, "pending": True,
@@ -3568,7 +3568,7 @@ def switch(body, *, gate: Optional[Callable] = None, tier_of: Optional[Callable]
     if tier != "ask":
         return 409, {"ok": False, "pending": False,
                      "error": (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; switching "
-                               f"Jarvis's voice needs a person to say yes, so it must be 'ask'")}
+                               f"Atlas's voice needs a person to say yes, so it must be 'ask'")}
     pid = _uuid.uuid4().hex
     current = "its built-in voice"
     if st["active"] != BUILTIN:
@@ -3608,7 +3608,7 @@ def _decide_switch(pid: str, gate: Callable, check: Optional[Callable]) -> dict:
     if v is None:
         return _finish(pid, "failed", "the voice was deleted")
     text = describe_switch(v, current, chk, _read_state())
-    detail = {"text": text, "what": "make Jarvis speak in a custom voice", "voice": vid,
+    detail = {"text": text, "what": "make Atlas speak in a custom voice", "voice": vid,
               "leaves_this_pc": False}
     try:
         verdict = gate(ACTION, detail, text)
@@ -3637,7 +3637,7 @@ def _decide_switch(pid: str, gate: Callable, check: Optional[Callable]) -> dict:
 
 def delete(body) -> tuple:
     """POST /api/voice/voices/delete. Immediate: it only takes a voice away.
-    If Jarvis was speaking in it, it goes back to the built-in voice."""
+    If Atlas was speaking in it, it goes back to the built-in voice."""
     if not isinstance(body, dict) or not isinstance(body.get("voice"), str):
         return 400, {"ok": False, "error": "send {\"voice\": \"<id>\"}"}
     vid = body["voice"].strip()
@@ -3676,12 +3676,12 @@ def describe_better(sc: dict) -> str:
     return (
         "Turn on the better voice on the second graphics card?\n\n"
         f"Which card: the {sc['name']} (id {sc['uuid']}).\n\n"
-        f"If you say yes: when Jarvis speaks in a custom voice, it starts F5-TTS on that "
+        f"If you say yes: when Atlas speaks in a custom voice, it starts F5-TTS on that "
         f"card, in its own program, and uses it for a more natural copy of the voice. It "
         f"needs about {F5_NEED_MB:,} MB of the card's memory (an estimate - not measured "
         f"yet). It stops after {_f5_idle_minutes()} minutes with nothing to say, in standby, "
-        f"and when you turn this off. While it loads, Jarvis speaks with the processor's "
-        f"copy of the same voice. It talks to Jarvis through pipes, not the network; "
+        f"and when you turn this off. While it loads, Atlas speaks with the processor's "
+        f"copy of the same voice. It talks to Atlas through pipes, not the network; "
         f"nothing leaves this PC. F5-TTS's model is for non-commercial use only.\n\n"
         f"If you did not just ask for this, say no.\n\n"
         f"If you say no: nothing changes. Custom voices keep working on the processor.")

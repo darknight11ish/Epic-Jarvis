@@ -3,11 +3,11 @@ section 77).
 
 NEW MODULE, shipped whole, no patch of its own. jarvis_quick.py asks it for
 "where is my passport?" and jarvis_auto_learn.py asks it whether a newly
-learned fact only MOVES a thing the owner already told Jarvis about.
+learned fact only MOVES a thing the owner already told Atlas about.
 
 THE OWNER'S CHOICE (2026-09-28, docs/RESEARCH-AUDIT-2026-09-28.md section 3,
 idea 4): from the owner's own words - "the passport is in the top drawer",
-"I put the spare key under the blue pot" - Jarvis keeps where a thing is. A
+"I put the spare key under the blue pot" - Atlas keeps where a thing is. A
 NEWER place replaces the older one (older news is kept as history and never
 overwrites newer news), and "where is my passport?" / "where did I put the
 spare key?" is answered WITHOUT the AI model, plainly, with when it was
@@ -34,7 +34,7 @@ is new is only this:
     (the owner's choice: things move, and asking every time the keys move
     would be a nag), and the older place is ended as history by
     apply_move() - using the "true from" rules every correction uses, so
-    OLDER news (a place the owner's words date before the one Jarvis keeps)
+    OLDER news (a place the owner's words date before the one Atlas keeps)
     is filed as history and never replaces the newer place.
   * where_question(text) is the fast path's grammar: "where is my
     passport?", "where did I put the spare key?", "where are my car keys?",
@@ -85,7 +85,7 @@ _DID = re.compile(
     rf"(?:(?:the|their|his|her|my|our|a|an)\s+)?(?P<thing>{_THING})\s+"
     rf"(?P<prep>{_PREP_RX})\s+(?P<place>.+)$", re.I)
 
-#: Things that are not things: people, pets, events, and what Jarvis already
+#: Things that are not things: people, pets, events, and what Atlas already
 #: keeps one of in its own slot (where the owner lives or works).
 _NOT_THINGS = set("""
 sister brother mum mom mother dad father parents parent wife husband partner son daughter

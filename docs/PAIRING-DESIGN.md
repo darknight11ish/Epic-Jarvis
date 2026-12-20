@@ -21,7 +21,7 @@
 - **On the phone**, the pairing screen gets **Scan the code on your PC** and
   **Type the code instead**. The phone shows four short words, for example
   `tulip · anchor · mellow · crane`.
-- **On the PC an approval card appears**: "Connect a new device to Jarvis?",
+- **On the PC an approval card appears**: "Connect a new device to Atlas?",
   with the phone's name and the same four words. It always needs Windows
   Hello, and it can only be approved on the PC. If the words match, approve.
   Only then does the phone get its own key.
@@ -50,7 +50,7 @@
   pairing itself is refused over anything else.
 
 What it does not fix, said plainly: a program already running as the owner
-on the PC can still read the PC's own key and edit Jarvis's files
+on the PC can still read the PC's own key and edit Atlas's files
 (ARCHITECTURE §3, "A known limit"). Pairing does not change that. What it
 does change: a copied phone key can be removed on its own, the old shared
 key stops working from other devices once retired, and phase 2 then makes
@@ -195,7 +195,7 @@ old one; a card still waiting for the old one is withdrawn (section 6.3).
 
 ## 4. What is stored
 
-**Backend: `<Jarvis settings folder>/devices/registry.json`** (the settings
+**Backend: `<Atlas settings folder>/devices/registry.json`** (the settings
 folder is `~/.openjarvis/`). In a **subfolder on purpose**: backups copy
 only `*.json` directly in the settings folder (`jarvis_backup.py:47-49`),
 so a restore can never bring back a removed device's key.
@@ -414,7 +414,7 @@ Withdraws a waiting card.
 
 ### 6.2 The phone's half (no key needed, mesh only)
 
-These two routes are the only ones in Jarvis that take no key: the phone
+These two routes are the only ones in Atlas that take no key: the phone
 has none yet. The QR secret or the typed code is what proves the phone may
 ask.
 
@@ -509,7 +509,7 @@ A new gate action, **`pair_device`**, tier `ask`:
   up; the old shared key still works meanwhile.
 - in the gate's "acts only on tier ask" set and `_RISK` table, like
   `phone_notifications_read` (`backend/phone-notifications.patch:5,17`):
-  `("yes", "local", "gives <name> its own key to talk to Jarvis; you can
+  `("yes", "local", "gives <name> its own key to talk to Atlas; you can
   remove it any time in Settings, Devices")`.
 - raised on a background thread, exactly like
   `jarvis_phone_notifications._decide` (`jarvis_phone_notifications.py:
@@ -521,9 +521,9 @@ A new gate action, **`pair_device`**, tier `ask`:
 
 Its words (`jarvis_card_words.TITLES` and the card text):
 
-> **Jarvis wants to connect a new device**
+> **Atlas wants to connect a new device**
 >
-> "Pixel 9" is asking for its own key to talk to Jarvis.
+> "Pixel 9" is asking for its own key to talk to Atlas.
 > Check that phone shows these four words: **tulip · anchor · mellow · crane**
 >
 > Approve only if you are pairing that phone right now, on this PC. If you
@@ -603,13 +603,13 @@ nothing else) so the other app re-reads the list.
   Windows 10 2004 and newer; `Win32_UI_WindowsAndMessaging` is already an
   enabled feature in `Cargo.toml`). A screenshot, a screen recording or a
   meeting's screen share shows a black box instead of the code; so does
-  Jarvis's own "Look at this". Put back when the panel closes. It is a
+  Atlas's own "Look at this". Put back when the panel closes. It is a
   cheap guard against the easiest copy of the code, not a wall (a program
   running as the owner has other ways in; ARCHITECTURE §3).
 - Behind App lock like the rest of Settings.
 - **The device list**: This PC (no Remove), then each device - name, kind,
   "paired 3 Sep", "last used 2 minutes ago" - each with **Remove**, which
-  asks "Remove Pixel 9? It stops reaching Jarvis at once. To use it again,
+  asks "Remove Pixel 9? It stops reaching Atlas at once. To use it again,
   pair it again with the QR code." (Cancel / Remove).
 - **The old shared key** row: "Old shared key - used by this PC, and by
   devices paired before per-device keys." Then one of:
@@ -630,7 +630,7 @@ nothing else) so the other app re-reads the list.
 **Pairing screen** (`PairingScreen.kt`), new at the top, shown when the
 PC has `capabilities.pairing` or when nothing is paired yet:
 - **Scan the code on your PC** (the one filled button). Asks for the
-  camera the first time, with one sentence first: "Jarvis uses the camera
+  camera the first time, with one sentence first: "Atlas uses the camera
   only to read the code on your PC. Nothing is recorded or sent." Refused
   camera: says so, and offers the typed code.
 - **Type the code instead**: two fields - "Your PC's Tailscale or Meshnet
@@ -654,7 +654,7 @@ PC has `capabilities.pairing` or when nothing is paired yet:
 
 **Settings, Devices** (new `DevicesPlate.kt`): the same list, same words,
 same Remove confirm. "This phone" tagged. Removing this phone itself says
-"This phone will stop reaching Jarvis at once and go back to the pairing
+"This phone will stop reaching Atlas at once and go back to the pairing
 screen." **Retire for other devices** is offered only when this phone uses
 its own key (the backend refuses it otherwise anyway, 6.4). **Bring it
 back** is not offered on the phone - one-sided on purpose (section 12).
@@ -710,7 +710,7 @@ checkable from here.
 - R8 (the tool that shrinks the app): ZXing core needs no keep rules that
   are known here; **check the release build scans**, since the emulator
   smoke job is the first place it runs.
-- Size: CameraX adds a few MB; ZXing core about 0.5 MB. Jarvis Live's camera
+- Size: CameraX adds a few MB; ZXing core about 0.5 MB. Atlas Live's camera
   (`docs/LIVE-DESIGN.md`) will want CameraX later anyway.
 
 Not chosen, and why:
@@ -732,7 +732,7 @@ jarvis-pair:1/<host>/<port>/<pair_id>/<secret>/<expires>
 
 | field | rule |
 |---|---|
-| `1` | the format version; anything else: "This code is from a newer Jarvis - update the app." |
+| `1` | the format version; anything else: "This code is from a newer Atlas - update the app." |
 | `host` | lower case, `[a-z0-9.-]`, 1-253 characters, ending `.ts.net` or `.nord`, and passing the phone's own-networks rule |
 | `port` | 1-65535, digits only, no leading zero |
 | `pair_id` | 16 lowercase hex characters |
@@ -740,7 +740,7 @@ jarvis-pair:1/<host>/<port>/<pair_id>/<secret>/<expires>
 | `expires` | seconds since 1970, 10 digits. Shown as a countdown only; the PC decides (clocks may differ). |
 
 Exactly six `/`-separated parts after `jarvis-pair:`; nothing before or
-after; no spaces. Anything else is "That is not a Jarvis pairing code."
+after; no spaces. Anything else is "That is not an Atlas pairing code."
 The strict shape is on purpose: one parser, the same cases in Python,
 Kotlin and Rust, no URL library guessing at an odd string.
 
@@ -761,7 +761,7 @@ Kotlin and Rust, no URL library guessing at an odd string.
   also break the mesh's encryption could try all codes offline. Inside
   Tailscale or Meshnet that is not a realistic worry, and the session is
   used up within seconds anyway. A PAKE (a way to make a short code safe
-  even from a listener: SPAKE2, RFC 9382) is the upgrade if Jarvis ever
+  even from a listener: SPAKE2, RFC 9382) is the upgrade if Atlas ever
   allows pairing outside the mesh. Not needed now.
 
 ### 8.6 Scrubbers
@@ -774,14 +774,14 @@ case from the shared file.
 ## 9. Key attestation: recommended to defer
 
 Key attestation lets the PC check that a key really lives in a phone's
-security chip, for the real Jarvis app. **Recommendation: not in phase 1,
+security chip, for the real Atlas app. **Recommendation: not in phase 1,
 and in phase 2 only if it is built "record, do not refuse".** Reasons,
 weighed plainly:
 
 - **It stops little here.** The attack it answers - a program that copied
   the QR code pairing from another device - already meets the mesh (the
   other device must be one of the owner's own), the PC-only card, Windows
-  Hello, and the four words. And the Jarvis APK is public on the
+  Hello, and the four words. And the Atlas APK is public on the
   `client-latest` release, so an attacker with their own Android phone
   passes attestation with the real app anyway.
 - **It is the part most likely to lock the owner out.** A GrapheneOS phone
@@ -1093,8 +1093,8 @@ so it is the owner's decision, not a repair.
 Pairing is phone-shaped. The PC draws a QR (`GET /api/pair/session`), **the
 phone's camera reads it**, the phone proves the code (`/api/pair/claim`) and
 the PC approves a `pair_device` card with Windows Hello. A desktop app is not
-in that flow at all: it **supervises this PC's own backend** ("Let Jarvis
-Desktop start and stop Jarvis"), and its address field *publishes* this PC
+in that flow at all: it **supervises this PC's own backend** ("Let Atlas
+Desktop start and stop Atlas"), and its address field *publishes* this PC
 rather than naming a remote one - `jarvis-desktop/src/first-run-settings.js:359`,
 "This PC's address on Tailscale or NordVPN Meshnet", saving `bindAddress` only
 (`set_api_settings { base: null, token: null, bindAddress: address }` at :394).
@@ -1131,7 +1131,7 @@ two things below, not a locked door.
 1. **A camera-free way to claim the code.** The typed short code already
    exists as the QR backup (§8.5), so a desktop can type it. Nothing new is
    invented here.
-2. **A client mode.** The desktop would be *connected to another PC's Jarvis*
+2. **A client mode.** The desktop would be *connected to another PC's Atlas*
    while not supervising that backend: `base` set to the other PC's mesh
    address, and a key of its own in place of the shared token.
 3. **Its own device key**, the shape a phone gets (§5.1, §5.2) - and with it,
@@ -1139,16 +1139,16 @@ two things below, not a locked door.
 
 ### 16.4 What a client-mode desktop loses, in plain words
 
-- **It is no longer the supervisor.** Start/stop Jarvis, the log folder, the
+- **It is no longer the supervisor.** Start/stop Atlas, the log folder, the
   restart watchdog and the **hang and crash notes** all describe *this* PC's
-  processes (`docs/ARCHITECTURE.md:2163`); pointed at another PC's Jarvis they
+  processes (`docs/ARCHITECTURE.md:2163`); pointed at another PC's Atlas they
   describe nothing on this machine. Two windows with one name, unless the
   window says which PC it is talking to.
 - **The other PC's Windows Hello is not reachable from here.** A risky card is
   the *other* PC's card; this PC's fingerprint cannot decide it, and vice
   versa. A second PC is a device, not a second owner.
 - **One backend, two brains.** `base` points one way at a time. A desktop
-  cannot supervise its own Jarvis *and* be a client of another's in one window;
+  cannot supervise its own Atlas *and* be a client of another's in one window;
   that is a choice the owner makes, not a toggle left on.
 
 ### 16.5 What is sufficient, and what is not
@@ -1161,7 +1161,7 @@ type the code; those two are the phase.
 
 ### 16.6 The question for the owner
 
-**Does the desktop app ever act as a client of another PC's Jarvis, or is it
+**Does the desktop app ever act as a client of another PC's Atlas, or is it
 always the machine that owns the backend?** If "always the owner", this section
 closes as "not built, deliberately". If "yes, a second PC", the phase is:
 client mode + typed code + its own device key, with the three losses in §16.4

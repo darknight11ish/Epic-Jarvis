@@ -1,4 +1,4 @@
-"""A denial can carry the owner's own note: "No, and tell Jarvis what to do".
+"""A denial can carry the owner's own note: "No, and tell Atlas what to do".
 
     python3 test_gate_redirect_note.py
 

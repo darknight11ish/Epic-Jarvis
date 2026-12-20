@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
  * about the "client transcript" - and the desktop HUD page already sends one
  * (`jarvis_hud.html`, `S.messages.slice(-12)`).
  *
- * WHAT IS KEPT. Only pairs of (what the owner asked, what Jarvis answered),
+ * WHAT IS KEPT. Only pairs of (what the owner asked, what Atlas answered),
  * as plain text, and only for answers that finished. No system messages, no
  * tool results, no approvals, no ids. A past answer that says "I have
  * proposed sending that email" is just words: nothing in `/api/chat` treats
@@ -229,7 +229,7 @@ object ChatHistory {
         picture: String? = null,
         interrupted: String? = null,
         /**
-         * Jarvis Live (docs/LIVE-DESIGN.md): the newest message was SAID in a
+         * Atlas Live (docs/LIVE-DESIGN.md): the newest message was SAID in a
          * Live conversation - `live: true` on it, so the PC adds its Live
          * note (short answers, choices in words, side talk answered with the
          * marker only). Never on the history, never on a typed message.
@@ -361,7 +361,7 @@ object ChatHistory {
         live: Boolean = false,
         screen: ScreenLook.Attach? = null,
         /**
-         * `true` only when the owner asked Jarvis to think about THIS one
+         * `true` only when the owner asked Atlas to think about THIS one
          * question ([Thinking.ONE_SHOT], the "Think" key beside the chat box).
          * Never sent as `false`, like [temporary] and [cloudYes], so an
          * ordinary question is exactly the request it always was. It is ONE
@@ -517,14 +517,14 @@ object ChatHistory {
     /** Appended to the words about a temporary chat starting, when the chat before it was kept. */
     const val LAST_IN_HISTORY = " The chat before it is in History."
 
-    /** Jarvis Live started here, and the chat Home was in was kept (phone worst-three #1). */
+    /** Atlas Live started here, and the chat Home was in was kept (phone worst-three #1). */
     const val LIVE_STARTED_NOTE = "Atlas Live started a new conversation. The one before it is in History."
 
-    /** Jarvis Live ended: its session is its own chat in History. */
+    /** Atlas Live ended: its session is its own chat in History. */
     const val LIVE_ENDED_NOTE = "Live ended. If chat history is on, this session is in History."
 
     /** "Continue this chat" is refused while Live runs here: it would swap the chat under it. */
-    const val CONTINUE_LIVE = "Jarvis Live is on here. End Live first, then continue the chat."
+    const val CONTINUE_LIVE = "Atlas Live is on here. End Live first, then continue the chat."
 
     /** An id this PC could never have made. */
     const val CONTINUE_INVALID = "That is not a conversation this PC keeps."
@@ -537,13 +537,13 @@ object ChatHistory {
                     thresholdMs: Long = IDLE_NEW_MS): Boolean =
         hasConversation && lastAtMs > 0 && nowMs - lastAtMs >= thresholdMs
 
-    /* Home's words for the chat it is in - the desktop's Jarvis bar says the same. */
+    /* Home's words for the chat it is in - the desktop's Atlas bar says the same. */
     const val EARLIER_CHATS = "Earlier chats"
     const val EARLIER_CHATS_TITLE = "Your kept chats, in History."
     /** "3 older questions were not loaded - ..." - with the count (the second chat audit, 2026-09-28). */
     fun continuedTrimmed(n: Int): String =
         (if (n == 1) "1 older question was" else "${n.coerceAtLeast(0)} older questions were") +
-            " not loaded - Jarvis reads back only the newest ones."
+            " not loaded - Atlas reads back only the newest ones."
 
     /** "2 earlier questions were left out: ..." - a pair whose answer was not kept is not carried on. */
     fun continuedSkipped(n: Int): String =
@@ -553,16 +553,16 @@ object ChatHistory {
             "${n.coerceAtLeast(0)} earlier questions were left out: their answers were not kept."
         }
     const val CONTINUED_TAINTED =
-        "Jarvis read outside text earlier in this chat, so writing notes and some other actions ask you first."
+        "Atlas read outside text earlier in this chat, so writing notes and some other actions ask you first."
     const val CONTINUED_NOTHING =
-        "None of its answers were kept, so Jarvis has nothing to read back. New questions are still " +
+        "None of its answers were kept, so Atlas has nothing to read back. New questions are still " +
             "filed with this chat."
     const val CONTINUED_TEMPORARY_OFF = "Incognito is off: a continued chat is kept."
 
     /**
      * Chat history is off, or cannot keep anything right now: what was said in
      * the chat can be read, but what is said from now on is not filed with it
-     * (the owner, 2026-09-29). The desktop's Jarvis bar says the same words
+     * (the owner, 2026-09-29). The desktop's Atlas bar says the same words
      * (tools/gen_history_cases.py).
      */
     const val CONTINUED_HISTORY_OFF = "Chat history is off, so new messages in this chat will not be kept."
@@ -590,7 +590,7 @@ object ChatHistory {
     fun keepsInThread(crisis: Boolean): Boolean = !crisis
     const val CONTINUE_BUSY = "Wait for the answer to finish, then continue the chat."
     const val CHAT_GONE =
-        "That chat was deleted, so this is a new conversation. Nothing from it is sent to Jarvis again."
+        "That chat was deleted, so this is a new conversation. Nothing from it is sent to Atlas again."
     const val MOVED_HERE = "Carrying on the same chat here."
     const val NEW_CONVERSATION = "New conversation."
 
@@ -677,7 +677,7 @@ object ChatHistory {
         if (n == 1) "Earlier in this chat · 1 question" else "Earlier in this chat · $n questions"
 
     /**
-     * The line drawn in the thread where what Jarvis reads back begins: the
+     * The line drawn in the thread where what Atlas reads back begins: the
      * thread shows the whole conversation, but only the newest questions go to
      * the model with the next one (the second chat audit, 2026-09-28). The
      * desktop's bar says the same.
@@ -755,7 +755,7 @@ object ChatHistory {
 
     private fun sideTalk(answer: String): Boolean {
         val a = answer.trim().lowercase().replace(Regex("\\.+$"), "").trim()
-        return a == "[not for me]" || a == "(not for jarvis)"
+        return a == "[not for me]" || a == "(not for atlas)"
     }
 
     private fun userTurn(u: UserTurn): JsonObject = buildJsonObject {

@@ -6,7 +6,7 @@ package com.jarvis.client.service
  * Why: Android tells notifications apart by their number (plus an optional
  * tag). Two notifications with the same number replace each other, and
  * cancelling one removes the other. That already happened twice: the chatbot
- * line and the "Hey Jarvis is off since the phone restarted" notice both used
+ * line and the "Hey Atlas is off since the phone restarted" notice both used
  * 0x3200, and the wake-word service and the screen-watch service both used
  * 0x4A57 as their foreground-service notification. Keeping the numbers side by
  * side makes a clash visible, and `NotificationIdsTest` fails if two are equal.

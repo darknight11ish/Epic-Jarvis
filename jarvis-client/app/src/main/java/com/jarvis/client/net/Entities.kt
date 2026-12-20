@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * "People and things" - a plain grouped LIST of the people, pets, places,
- * organisations, projects and things Jarvis's saved facts name, the facts
+ * organisations, projects and things Atlas's saved facts name, the facts
  * behind each, and the other names those same facts mention (the owner's
  * decision of 2026-09-30, docs/GALAXY-PANEL-DESIGN.md sections 4 and 7,
  * option B; the connections added 2026-10-11, see below).
@@ -29,7 +29,7 @@ import java.util.Locale
  * the android phone? I should be able to see it" - and, offered a choice,
  * picked "a light, read-only version built for the phone". What he wanted to
  * see is the same information the desktop's map carries: which people and
- * things Jarvis knows, how many facts each is in, and **who appears
+ * things Atlas knows, how many facts each is in, and **who appears
  * alongside whom**. That last part is the map's edges, and it is the half a
  * plain list was missing.
  *
@@ -85,10 +85,10 @@ object Entities {
     const val UNDER =
         "The people, pets, places and things your saved facts name. Tap a name to read the facts behind it, and the other names those facts mention."
     /**
-     * A fresh Jarvis has nothing to draw here, and the screen says so rather
+     * A fresh Atlas has nothing to draw here, and the screen says so rather
      * than showing an empty list that reads like a fault. Deliberately NOT
      * "you have no memories": this list holds only the names that saved facts
-     * mention, so a Jarvis that knows plenty about the owner but has never
+     * mention, so an Atlas that knows plenty about the owner but has never
      * saved a fact naming a person or thing is empty here too, and the words
      * must not claim otherwise.
      */
@@ -434,7 +434,7 @@ object Entities {
      * One fact can name more than one person or thing ("Priya and Dan live in
      * Portugal" is one fact behind two names), so adding each name's own count
      * would count that fact once per name. The headline would then be
-     * "name-fact links", which cannot be reconciled with what Jarvis holds
+     * "name-fact links", which cannot be reconciled with what Atlas holds
      * whenever two names share a fact - exactly the case the Galaxy exists to
      * show (AND-2, found 2026-10-24). The per-name count on a row is left as it
      * was, because "Priya, 2 facts" is true on its own.

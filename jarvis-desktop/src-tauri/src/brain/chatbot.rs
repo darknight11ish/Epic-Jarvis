@@ -3,7 +3,7 @@
 //! `jarvis_chatbot_routes.py` over `jarvis_chatbot.py`; JARVIS-API.md
 //! section 87).
 //!
-//! Jarvis asks an AI chatbot about something for the owner and writes its
+//! Atlas asks an AI chatbot about something for the owner and writes its
 //! own follow-ups on the PC, within limits approved on ONE card. The Brain's
 //! Work tab is the only window with these commands:
 //!
@@ -16,7 +16,7 @@
 //! * [`chatbot_limits`] - `POST /api/chatbot/limits`: a NEW card. Held on a
 //!   stale link.
 //! * [`chatbot_stop`] - `POST /api/chatbot/stop`. Never held: it only makes
-//!   Jarvis do less.
+//!   Atlas do less.
 //! * [`chatbot_pause`] / [`chatbot_resume`] - the existing
 //!   `/api/task/pause` and `/api/task/resume` (a conversation runs as a
 //!   task). Pause is never held; Resume raises its own card and is held.
@@ -39,7 +39,7 @@ use crate::commands;
 /// A PC whose backend has no chatbot routes. The phone says the same
 /// (`Chatbot.MISSING`).
 pub(crate) const CHATBOT_MISSING: &str =
-    "Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot talk to chatbots yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";

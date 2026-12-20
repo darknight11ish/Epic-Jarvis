@@ -511,7 +511,7 @@ OTHER_ACTIONS = (
     ("spend_money", "spend money"),
     ("delete_file", "delete a file"),
     ("run_shell_on_host", "run a command on this PC"),
-    ("change_own_config", "change one of Jarvis's own settings"),
+    ("change_own_config", "change one of Atlas's own settings"),
 )
 
 

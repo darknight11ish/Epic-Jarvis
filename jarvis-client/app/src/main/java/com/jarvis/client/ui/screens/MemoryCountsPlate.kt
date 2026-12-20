@@ -24,14 +24,14 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * How much Jarvis remembers, and whether it is learning - the desktop's
+ * How much Atlas remembers, and whether it is learning - the desktop's
  * Memory pane numbers ([com.jarvis.client.net.MemoryCounts]) - and the
  * learning switch. Turning it ON raises an approval card on the PC, so it
  * reads "waiting" while that card is in the queue; OFF is immediate.
  *
  * Under it, automatic learning's two switches ([AutoLearnSwitches],
  * docs/JARVIS-API.md section 19) - the same shape - and, after a
- * `memory_saved` event, a quiet "Jarvis remembered N things" line. A count
+ * `memory_saved` event, a quiet "Atlas remembered N things" line. A count
  * only, never a fact's words - until it is tapped: since 2026-09-25 it opens
  * the facts themselves, read from the PC by id, with Forget beside each
  * ([UsedFactsList]), and "Show everything saved automatically" goes on to
@@ -77,7 +77,7 @@ internal fun MemoryCountsSection(
         learning = JarvisRuntime.memoryLearning()
     }
 
-    Section("What Jarvis remembers", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
+    Section("What Atlas remembers", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             val shown = rows
             val err = readError
@@ -100,7 +100,7 @@ internal fun MemoryCountsSection(
             }
             if (tidyOn) {
                 // The overnight tidy (2026-09-28): once on, off is one tap, at
-                // once - it only makes Jarvis ask less, so it is not held on a
+                // once - it only makes Atlas ask less, so it is not held on a
                 // stale link (JarvisRuntime.setSleepTime). Turning it ON stays
                 // the daily offer's Enable.
                 Quiet(

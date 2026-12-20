@@ -97,14 +97,14 @@ _SAID = {
 #: Why a call did not work, in the owner's own words - never a stack trace,
 #: never the exception's message (which could quote a file path).
 _REASON_WORDS = {
-    "not_installed": ("Jarvis could not reach Windows' media controls on this PC - "
+    "not_installed": ("Atlas could not reach Windows' media controls on this PC - "
                       "winrt-Windows.Media.Control is not installed (see backend/README.md, "
                       "\"Music and video control\")."),
     "not_windows": "Music and video control only works on Windows.",
     "nothing": "Nothing seems to be playing right now.",
     "refused": "Windows did not do that just now - try again in a moment.",
 }
-_UNKNOWN_REASON = "Jarvis could not do that just now."
+_UNKNOWN_REASON = "Atlas could not do that just now."
 
 
 # --------------------------------------------------------------------------
@@ -212,7 +212,7 @@ def control(action: str, *, deps: Optional[Deps] = None) -> dict:
     deps = deps or DEPS
     action = str(action or "").strip().lower()
     if action not in _ACTIONS:
-        return {"ok": False, "said": "Jarvis does not know that media command."}
+        return {"ok": False, "said": "Atlas does not know that media command."}
     try:
         out = deps.control(action)
     except Exception as exc:

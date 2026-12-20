@@ -5,8 +5,8 @@ reads it, and `jarvis_chatbot_routes.py` (already installed) answers its one
 route.
 
 THE OWNER'S DECISION (2026-10-09), in his words: *"1 by default with the option
-for 2 in the settings of Jarvis"*. When a captcha or a sign-in page blocks the
-browser Jarvis is driving, there are two things Jarvis may do about the window
+for 2 in the settings of Atlas"*. When a captcha or a sign-in page blocks the
+browser Atlas is driving, there are two things Atlas may do about the window
 on the PC, and the owner chose which:
 
   * "Leave it where it is" (`LEAVE_IN_PLACE`, the DEFAULT, and the stricter
@@ -16,7 +16,7 @@ on the PC, and the owner chose which:
     solves it there when they are ready. Nothing appears, moves or takes the
     keyboard from under the owner.
   * "Bring it to the front" (`BRING_TO_FRONT`): that one window is raised and
-    activated the moment Jarvis gets stuck, so it is in front and ready to
+    activated the moment Atlas gets stuck, so it is in front and ready to
     type into.
 
 WHY "BRING IT TO THE FRONT" IS GATED, AND "LEAVE IT WHERE IT IS" IS NOT (the
@@ -28,7 +28,7 @@ approval cards come from; the same shape as `jarvis_handoff_mode.py`'s own
   * raising and ACTIVATING a window takes the owner's screen attention and
     their keyboard focus away from whatever they were doing, whenever it
     happens - possibly in the middle of typing somewhere else, possibly into
-    an account page of their own. That is MORE than Jarvis was doing before,
+    an account page of their own. That is MORE than Atlas was doing before,
     so choosing it is ONE approval card (`handoff_bring_to_front`, tier
     "ask"), and it is also on `jarvis_owner_check.PC_ONLY_ACTIONS`: the card
     is decided on the PC, with Windows Hello, and the PC refuses it from any
@@ -91,16 +91,16 @@ FILE_NAME = "handoff-front.json"
 #: What each value is called, and its one line, in BOTH apps, word for word
 #: (tools/gen_handoff_cases.py carries them into both apps' contract file).
 WORDS = {
-    "title": "When a captcha stops Jarvis",
-    "detail": ("When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser "
+    "title": "When a captcha stops Atlas",
+    "detail": ("When Atlas is stuck on a captcha or a sign-in page, it can leave that browser "
                "window exactly where it is - or bring it to the front so you can type into it. "
                "Either way the PC says which window is stuck."),
     "leave_in_place": "Leave it where it is",
     "leave_in_place_detail": ("The window is not touched: it keeps its size, its place and whatever "
-                              "is in front of it. The PC says which window Jarvis is stuck on, and "
+                              "is in front of it. The PC says which window Atlas is stuck on, and "
                               "you solve it there when you are ready."),
     "bring_to_front": "Bring it to the front",
-    "bring_to_front_detail": ("That one window is raised and activated the moment Jarvis is stuck, "
+    "bring_to_front_detail": ("That one window is raised and activated the moment Atlas is stuck, "
                               "so it is in front and ready to type into. It takes your screen and "
                               "your keyboard away from whatever you were doing, so turning this on "
                               "asks for your approval."),
@@ -113,7 +113,7 @@ WORDS = {
 }
 
 LAST_WORDS = {
-    "on": "You approved the card, so the window comes to the front when a captcha stops Jarvis.",
+    "on": "You approved the card, so the window comes to the front when a captcha stops Atlas.",
     "denied": "The card was turned down, so the window still stays where it is.",
     "timed_out": "Nobody answered the card in time, so the window still stays where it is.",
     "refused": "Your PC's settings do not let this be approved, so the window still stays where it "
@@ -258,21 +258,21 @@ _SWITCH = threading.Lock()
 
 def card_text() -> str:
     return "\n".join([
-        "Bring that browser window to the front when a captcha stops Jarvis?",
+        "Bring that browser window to the front when a captcha stops Atlas?",
         "",
-        "When Jarvis is stuck on a captcha or a sign-in page in a browser window it is driving, "
+        "When Atlas is stuck on a captcha or a sign-in page in a browser window it is driving, "
         "the window is left exactly where it is today: it keeps its size, its place and whatever "
         "is in front of it, and the PC says plainly which window is stuck so you can solve it "
         "there.",
         "",
-        "With this on, that one window is raised and activated the moment Jarvis is stuck, so it "
+        "With this on, that one window is raised and activated the moment Atlas is stuck, so it "
         "is in front and ready to type into.",
         "",
         "What it costs: it takes your screen and your keyboard away from whatever you are doing, "
         "whenever it happens - possibly in the middle of typing somewhere else, and that window "
         "may be showing your own account details.",
         "",
-        "What it never does: Jarvis still never solves a captcha for you, and no page, picture or "
+        "What it never does: Atlas still never solves a captcha for you, and no page, picture or "
         "typed word is read or kept by this setting. The PC still says which window it is stuck "
         "on either way.",
         "",

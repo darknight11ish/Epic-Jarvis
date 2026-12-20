@@ -10,7 +10,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * "Watch with me" on THIS phone (the owner's decision of 2026-09-28,
  * docs/SCREEN-DESIGN.md section 4): the owner starts it, Android asks its own
- * question every time, and while it runs a notification says "Jarvis is
+ * question every time, and while it runs a notification says "Atlas is
  * watching" with Stop. It ends by itself after [MAX_MINUTES], when the phone
  * locks or the screen goes off, or when Android ends the screen sharing.
  *
@@ -311,7 +311,7 @@ object ScreenWatch {
         val url = got.dataUrl
         if (url == null) {
             // The same sentence is not repeated on every question for a minute
-            // (a typed question inside Jarvis is always about Jarvis itself).
+            // (a typed question inside Atlas is always about Atlas itself).
             got.said?.let {
                 val now = clock()
                 if (it != lastSaid || now - lastSaidAt > SAID_REPEAT_MS) {

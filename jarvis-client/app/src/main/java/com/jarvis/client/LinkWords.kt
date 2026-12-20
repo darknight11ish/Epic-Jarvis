@@ -11,7 +11,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * 2026-09-27): "Not connected to the desktop, so this decision cannot be
  * delivered." was shown on an approval card both when the PC really was
  * out of reach AND when the link was up but "catching up" - updates had
- * stopped for a while, so Jarvis could not be sure the card was still the
+ * stopped for a while, so Atlas could not be sure the card was still the
  * latest. The second is not "not connected", and Home's own status line was
  * saying "Catching up…" at the same moment. Now each state has its own
  * words, and the gate itself is exactly as strict as before: either state

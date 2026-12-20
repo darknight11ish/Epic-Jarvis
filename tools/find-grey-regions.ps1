@@ -2,7 +2,7 @@
 # and the window on top of each. Run it with -Prove first; see below.
 #
 # WHY THIS EXISTS (2026-10-11). The owner keeps reporting "large grey areas when
-# Jarvis on my desktop is running", and `find-flat-regions.ps1` cannot answer it:
+# Atlas on my desktop is running", and `find-flat-regions.ps1` cannot answer it:
 # that tool takes the N most common EXACT colours and floods each one, so a grey is
 # invisible twice over - a mid-grey is not common enough for the top of the list,
 # and a soft grey (a gradient, a translucent overlay, a shadowed panel) has no

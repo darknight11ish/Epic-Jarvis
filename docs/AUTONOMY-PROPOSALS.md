@@ -2,7 +2,7 @@
 
 What the owner asked for, in their own words:
 
-> "I want Jarvis to have more autonomy on tasks than just asking me for
+> "I want Atlas to have more autonomy on tasks than just asking me for
 > permission for everything, when it does want more autonomy or I ask it to
 > act with more autonomy, it should come up with a straightforward proposal
 > with the details and limits of what it plans to do, along with update me
@@ -85,7 +85,7 @@ real desktop source rather than assumed:
   field exists at all.** `announce()`'s actual sentences
   ("Step 2/3: click 'Send' in Support Chat") are called on the backend but
   have nowhere to land on the wire today - the owner sees a generic
-  "thinking" face, not what Jarvis is actually doing.
+  "thinking" face, not what Atlas is actually doing.
 - `jarvis-desktop/src/widget.js`'s approval card (`openApproval`) renders
   exactly `action`, `detail`, `risk`, and `raised` - and offers exactly two
   buttons, Yes and No (`decide(approved)` takes a bare boolean). **No
@@ -243,7 +243,7 @@ described, one layer closer to done rather than fully closed.
 (`/api/task/pause|resume|stop|note`, `/api/pending/<id>/amend`) and reports
 `activity: "paused"` from a real pause. Two deliberate differences from the
 text above: Resume raises one approval card listing the remaining steps
-(it never just carries on), and a note on a card does **not** make Jarvis
+(it never just carries on), and a note on a card does **not** make Atlas
 re-plan the card's options - it is kept with the card and handed to the
 model with the owner's answer, so Deny is how to ask for a different plan.
 3a (options) and 3c are unchanged. See `backend/README.md`'s section on it.

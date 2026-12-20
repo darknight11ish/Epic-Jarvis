@@ -393,7 +393,7 @@ def t_home_assistant_reads():
           isinstance(ready, dict) and ready.get("state") in ("on", "off", "asks"))
     got, why = SK.parse_home({"ok": True, "states": [{"state": "exceptional", "attributes": "{}"}]},
                              40.0, 1.0)
-    check("a condition Jarvis does not draw draws nothing", got is None and why)
+    check("a condition Atlas does not draw draws nothing", got is None and why)
     os.environ.pop("JARVIS_HOME_URL", None)
     fresh()
 

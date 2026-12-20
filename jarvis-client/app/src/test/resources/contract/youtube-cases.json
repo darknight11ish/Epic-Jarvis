@@ -1,9 +1,9 @@
 {
  "about": "The shared words and small rules of \"Quiz me on a YouTube video\" (docs/STUDY-FROM-TEXT-DESIGN.md section 14, JARVIS-API section 112), word for word, plus sample replies of the frozen shapes. Written by tools/gen_youtube_cases.py: both apps' tests read this file.",
  "failures": {
-  "age_restricted": "This video is age-restricted. Jarvis does not sign in to YouTube, so it cannot read its captions.",
+  "age_restricted": "This video is age-restricted. Atlas does not sign in to YouTube, so it cannot read its captions.",
   "fetch_timeout": "YouTube took too long to answer. Nothing was changed - try again later.",
-  "library_missing": "Your PC's Jarvis does not have the caption reader installed yet - run apply-patches.ps1 on the PC.",
+  "library_missing": "Your PC's Atlas does not have the caption reader installed yet - run apply-patches.ps1 on the PC.",
   "model_unavailable": "The model on this PC did not answer. Nothing was changed - try again in a moment.",
   "no_captions": "No captions for this video. The person who posted it may have turned them off, or there are none.",
   "no_captions_language": "This video has no captions in that language.",
@@ -44,11 +44,11 @@
    "status": 400
   },
   "card_unavailable": {
-   "message": "Jarvis could not raise the approval card. Nothing was fetched.",
+   "message": "Atlas could not raise the approval card. Nothing was fetched.",
    "status": 503
   },
   "link_has_login": {
-   "message": "That link has a name or password in it, so Jarvis will not use it. Paste the plain video address.",
+   "message": "That link has a name or password in it, so Atlas will not use it. Paste the plain video address.",
    "status": 400
   },
   "no_video": {
@@ -64,11 +64,11 @@
    "status": 404
   },
   "not_youtube": {
-   "message": "That is not a YouTube video link. Jarvis only reads captions from youtube.com or youtu.be.",
+   "message": "That is not a YouTube video link. Atlas only reads captions from youtube.com or youtu.be.",
    "status": 400
   },
   "outside_text_turn": {
-   "message": "Jarvis has just read outside text or private things in this conversation, so it will not fetch a video's captions now. Start from the Quiz page.",
+   "message": "Atlas has just read outside text or private things in this conversation, so it will not fetch a video's captions now. Start from the Quiz page.",
    "status": 409
   },
   "playlist_link": {
@@ -161,7 +161,7 @@
   "info": {
    "body": {
     "available": true,
-    "intro": "Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.",
+    "intro": "Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.",
     "latest": {
      "error": null,
      "id": "0123456789ab",
@@ -181,7 +181,7 @@
      "text": 20000
     },
     "ok": true,
-    "outside": "The captions are treated as outside text: Jarvis never learns facts from them. Your answers are marked by the model on this PC.",
+    "outside": "The captions are treated as outside text: Atlas never learns facts from them. Your answers are marked by the model on this PC.",
     "terms": "This breaks YouTube's terms and may be blocked. Only the caption text is fetched - never the video or its sound. The link tells YouTube which video you are studying.",
     "title": "Quiz me on a YouTube video"
    },
@@ -324,13 +324,13 @@
   "refused_not_youtube": {
    "body": {
     "error": "not_youtube",
-    "message": "That is not a YouTube video link. Jarvis only reads captions from youtube.com or youtu.be.",
+    "message": "That is not a YouTube video link. Atlas only reads captions from youtube.com or youtu.be.",
     "ok": false
    },
    "expect": {
     "code": "not_youtube",
     "ok": false,
-    "shown": "That is not a YouTube video link. Jarvis only reads captions from youtube.com or youtu.be."
+    "shown": "That is not a YouTube video link. Atlas only reads captions from youtube.com or youtu.be."
    },
    "status": 400
   },
@@ -427,10 +427,10 @@
  "unknown_state_limit_seconds": 180,
  "words": {
   "cancel": "Cancel",
-  "intro": "Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.",
+  "intro": "Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.",
   "label": "From YouTube captions",
-  "missing": "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.",
-  "outside": "The captions are treated as outside text: Jarvis never learns facts from them. Your answers are marked by the model on this PC.",
+  "missing": "Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.",
+  "outside": "The captions are treated as outside text: Atlas never learns facts from them. Your answers are marked by the model on this PC.",
   "placeholder": "Paste a YouTube video link",
   "start": "Read the captions and write questions",
   "terms": "This breaks YouTube's terms and may be blocked. Only the caption text is fetched - never the video or its sound. The link tells YouTube which video you are studying.",

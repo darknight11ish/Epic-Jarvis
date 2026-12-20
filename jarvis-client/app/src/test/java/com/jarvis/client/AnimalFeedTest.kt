@@ -417,7 +417,7 @@ class AnimalFeedTest {
         assertEquals("eased out within a second or so", 0f, f.opts(0f, 0f, 0f).pet, 0.02f)
     }
 
-    // ---- Fewer small moves when Jarvis is not being used (2026-09-29) ----------
+    // ---- Fewer small moves when Atlas is not being used (2026-09-29) ----------
 
     @Test
     fun attentionIsOneForTheFirstFiveMinutesAndAfterUseThenEasesToZero() {
@@ -443,7 +443,7 @@ class AnimalFeedTest {
         repeat(130) { f.stepWeights(1f / 60f, 1f, now = t0 + 400 * s) }
         assertEquals(1f, f.opts(0f, 0f, 0f).attention, 0f)
         f.petUp()
-        // and so does using Jarvis: listening, thinking, speaking, waiting on you - not idle
+        // and so does using Atlas: listening, thinking, speaking, waiting on you - not idle
         AnimalNow.activeAt = 0L
         val g = AnimalFeed()
         g.onState(FaceState.IDLE, voiced = false, now = t0)

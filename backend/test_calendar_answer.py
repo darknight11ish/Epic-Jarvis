@@ -1,5 +1,5 @@
 """test_calendar_answer.py - "can you connect to my calendar?" gets the real
-steps, not "Jarvis cannot connect ... without a bridge".
+steps, not "Atlas cannot connect ... without a bridge".
 
     python3 backend/test_calendar_answer.py
 
@@ -7,7 +7,7 @@ WHY THIS EXISTS. On 2026-10-28 the owner asked, in the HUD chat:
 
     "can you connect directly to external calendars like google or outlook?"
 
-and Jarvis answered that it *"cannot connect directly ... without you manually
+and Atlas answered that it *"cannot connect directly ... without you manually
 granting permissions and setting up a bridge"*, then offered to explain
 exporting the calendar to an ICS file. On "set up a calendar bridge for me" it
 refused again. Every sentence of that is wrong about this PC, and wrong in the
@@ -30,7 +30,7 @@ no connection, no card - and this suite holds it to the truth:
   2. near misses keep their own answer - a reminder is still a reminder, "open
      my calendar" still opens it, and one more condition still falls through.
      **Since 2026-10-31 (pass 11) a plain "what's on my calendar today" is the
-     LOCAL Jarvis Calendar's read** (`local_calendar_read`, the chat-honesty
+     LOCAL Atlas Calendar's read** (`local_calendar_read`, the chat-honesty
      lane), not this suite's and not the model's: this file now checks that the
      Google answer still owns the CONNECT shapes and the event changes, and
      reads its own disconnected sentence through the module itself;
@@ -131,8 +131,8 @@ OWNER_SAID_2 = "set up a calendar bridge for me"
 #:     request in other words - and changes nothing.
 #:
 #: These two are that third shape, measured on the merged tree.
-SETUP_SAID = "sync my calendar with jarvis"
-SETUP_SAID_2 = "give jarvis access to my calendar"
+SETUP_SAID = "sync my calendar with atlas"
+SETUP_SAID_2 = "give atlas access to my calendar"
 
 #: The model's answer in the screenshot, which this fix exists to replace. Only
 #: the false claims are quoted - "bridge" itself is in the honest answer too
@@ -188,9 +188,9 @@ def t_close_phrasings():
     #: Sentences THIS answer owns - the card's grammar declines them, so the
     #: setup steps are the only answer. Measured, not guessed.
     ours = (
-        "sync my calendar with jarvis",
-        "import my ics file into jarvis",
-        "give jarvis access to my calendar",
+        "sync my calendar with atlas",
+        "import my ics file into atlas",
+        "give atlas access to my calendar",
         "calendar setup",
     )
     for s in ours:
@@ -221,7 +221,7 @@ def t_close_phrasings():
         "set up my calendar please",
         "set up a calendar bridge for me",
         "link my outlook calendar",
-        "hook up my calendar to jarvis",
+        "hook up my calendar to atlas",
         "how do I connect my calendar",
         "how do I set up a calendar connection",
         "connect a calendar",
@@ -276,10 +276,10 @@ def t_one_owner_per_sentence():
         ("connect my gmail", "connect_account", "card", "gmail"),
         # -- this answer: the setup shapes the card does not claim --
         ("calendar setup", "calendar_setup", None, None),
-        ("sync my calendar with jarvis", "calendar_setup", None, None),
+        ("sync my calendar with atlas", "calendar_setup", None, None),
         # -- the Google answer: reads and event changes, asked only last --
         # Since 2026-10-31 (pass 11) a calendar READ is answered by the LOCAL
-        # Jarvis Calendar (`local_calendar_read`) before this fall-through, so
+        # Atlas Calendar (`local_calendar_read`) before this fall-through, so
         # only the CONNECT shapes are this suite's read-owner rows now; the
         # Google answer still owns the event changes and its connect sentence.
         ("what's on my calendar today", "local_calendar_read", None, None),

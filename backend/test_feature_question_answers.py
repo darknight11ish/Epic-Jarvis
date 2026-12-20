@@ -14,10 +14,10 @@ REPRESENTATIVE reconstructions of the class - except the read-aloud one, which
 is the measured strongest candidate:
 
   QUEUED tree (eb776a6e0) and LIVE 0.2.439, driven through the real matcher,
-  no model: "does jarvis have a feature for reading out loud?" answered
+  no model: "does atlas have a feature for reading out loud?" answered
   `quick: capability_answer` from the `read-web-page` row -
   "Yes - Read one web page out loud. Fetch the one page you named ..."
-  - while the row he means is `read-aloud` ("Jarvis reads its answers aloud").
+  - while the row he means is `read-aloud` ("Atlas reads its answers aloud").
   Root cause: the read-web-page row's own alias is "read out loud", so its
   NAME beat the read-aloud row's words. The echo was DETERMINISTIC, not the
   model, and the LIVE build showed the same wrong row.
@@ -129,26 +129,26 @@ def _answer(sentence):
 #: The third column is the echo witness: the unrelated row that was measured
 #: being quoted for the read-aloud question before this fix.
 KNOWN = (
-    ("does jarvis have a feature for reading out loud?",
+    ("does atlas have a feature for reading out loud?",
      "read-aloud", "Read one web page out loud"),
-    ("does jarvis have a feature for reading its answers aloud?",
+    ("does atlas have a feature for reading its answers aloud?",
      "read-aloud", "Read one web page out loud"),
-    ("does jarvis have a feature for reading its answers out loud?",
+    ("does atlas have a feature for reading its answers out loud?",
      "read-aloud", "Read one web page out loud"),
-    ("does jarvis have the read-aloud feature?",
+    ("does atlas have the read-aloud feature?",
      "read-aloud", "Read one web page out loud"),
-    ("does jarvis have a feature called read aloud?",
+    ("does atlas have a feature called read aloud?",
      "read-aloud", "Read one web page out loud"),
     ("is there a feature for reading aloud?",
      "read-aloud", "Read one web page out loud"),
-    ("does jarvis have a feature for reading documents?",
+    ("does atlas have a feature for reading documents?",
      "documents", None),
-    ("does jarvis have a feature that can read my documents?",
+    ("does atlas have a feature that can read my documents?",
      "documents", None),
-    ("does jarvis have a feature called decks?", "decks", None),
-    ("does jarvis have a feature that turns a Notion export into an "
+    ("does atlas have a feature called decks?", "decks", None),
+    ("does atlas have a feature that turns a Notion export into an "
      "Obsidian vault? Answer in one sentence.", "notion-import", None),
-    ("can jarvis read my email?", "email-read", None),
+    ("can atlas read my email?", "email-read", None),
 )
 
 #: "what can you tell me about <a known feature>" - a known row only.
@@ -163,10 +163,10 @@ KNOWN_TELL = (
 
 #: Explicit feature questions naming no row: the honest answer, never the model.
 UNKNOWN = (
-    "does jarvis have a feature for foo?",
-    "does jarvis have a feature called foo?",
+    "does atlas have a feature for foo?",
+    "does atlas have a feature called foo?",
     "is there a feature for foo?",
-    "does jarvis have a feature for a crystal-powered flux capacitor?",
+    "does atlas have a feature for a crystal-powered flux capacitor?",
 )
 
 
@@ -191,7 +191,7 @@ def t_known_feature_questions_answer_from_their_row():
 
 def t_the_measured_echo_is_gone():
     """The exact measured before/after pair, in every shape that names it."""
-    sentence = "does jarvis have a feature for reading out loud?"
+    sentence = "does atlas have a feature for reading out loud?"
     # The root cause, pinned at the resolver: it used to return read-web-page.
     row = Q._cap_resolve(sentence)
     check("the capability resolver names read-aloud for 'reading out loud'",
@@ -202,7 +202,7 @@ def t_the_measured_echo_is_gone():
           Q._cap_alias_normalise(sentence))
     res, _ = _answer(sentence)
     check("the answer is built from the read-aloud row",
-          res is not None and "Jarvis reads its answers aloud" in res.reply,
+          res is not None and "Atlas reads its answers aloud" in res.reply,
           res.reply[:200] if res else "no answer")
     check("... the unrelated read-web-page row is nowhere in it",
           res is not None and "Read one web page out loud" not in res.reply,
@@ -477,7 +477,7 @@ def t_the_model_prompt_does_not_carry_the_catalogue():
           next((t for t in long_titles if t and t in lane), ""))
     # A feature question's real prompt shape: the rules first, then the words.
     msgs = AG.with_rules_first([{"role": "user",
-                                 "content": "does jarvis have a feature for "
+                                 "content": "does atlas have a feature for "
                                             "reading out loud?"}])
     prompt = "\n".join(str(m.get("content") or "") for m in msgs)
     check("no row title in the rules-first prompt",

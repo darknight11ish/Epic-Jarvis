@@ -160,7 +160,7 @@ now followed by one `SKIPPED BY NAME` line naming every suite that did not
 run here, which `ci.yml` copies into the job's Summary.
 
 THE UPDATE LOCK. A backend update holds `update-in-progress.lock` in the
-folder Jarvis keeps its own data in (`OPENJARVIS_CONFIG_DIR`, then
+folder Atlas keeps its own data in (`OPENJARVIS_CONFIG_DIR`, then
 `JARVIS_CONFIG_DIR`, then `~/.openjarvis`). While that lock is VALID (live pid,
 heartbeat under 30 minutes, run under 3 hours), this runner REFUSES immediately
 with exit 3, naming the lock's pid, pace and start time - a sweep beside an
@@ -1111,7 +1111,7 @@ def suite_result(name: str, took: str, code, stdout, stderr, why="") -> tuple:
 # An update patches the backend and then runs these very suites; a second
 # sweep beside it (or the desktop's watchdog restarting the backend mid-run)
 # starves the CPU and doubles the wall time a real update measured at 2h8m.
-# The update tool writes `update-in-progress.lock` in the folder Jarvis keeps
+# The update tool writes `update-in-progress.lock` in the folder Atlas keeps
 # its own data in; this runner refuses to start while that lock is VALID
 # (live pid, fresh heartbeat, under the 3-hour ceiling) unless the caller is
 # the update's own suite phase: `--ignore-update-lock` or

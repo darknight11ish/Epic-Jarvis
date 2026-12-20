@@ -254,7 +254,7 @@ await check("simple (Simple) is the essentials only, and every heavy surface is 
   // No side panel is on the glass and no return pill is claimed.
   assert.deepEqual([...L.rightColumn(doc).cards], [], "Simple has a right column");
   assert.deepEqual([...L.visibleCards(doc, "left_rail")], ["bar_launcher"],
-    "Simple's left rail carries more than the protected Jarvis bar");
+    "Simple's left rail carries more than the protected Atlas bar");
   assert.equal(L.returnPillFor(doc), null, "Simple claims a return pill");
 });
 

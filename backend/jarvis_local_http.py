@@ -222,7 +222,7 @@ def plain_http_problem(url: str, env_name: str, secret: str) -> str:
 # elsewhere, never acts on what it reads".)
 #
 # `plain_http_problem` above answers "is this one of the owner's OWN
-# networks?" for a password Jarvis sends TO a service the owner set up
+# networks?" for a password Atlas sends TO a service the owner set up
 # (Home Assistant, the calendar). This answers the opposite question, for
 # an address the owner typed expecting it to be OUT on the internet: "does
 # this address actually lead to this PC or the home network?" A feed or a
@@ -343,7 +343,7 @@ def _resolved_addresses(host: str) -> list:
 
 
 def _is_private(ip) -> bool:
-    """Is this an address Jarvis must not reach for a fetch meant to be on
+    """Is this an address Atlas must not reach for a fetch meant to be on
     the open internet?
 
     Unwraps a carried IPv4 FIRST (see `_address_carries`): an IPv6 address
@@ -357,17 +357,17 @@ def _is_private(ip) -> bool:
 
 
 def private_fetch_problem(url: str) -> str:
-    """"" when Jarvis may fetch `url` - an address the OWNER TYPED, meant to
+    """"" when Atlas may fetch `url` - an address the OWNER TYPED, meant to
     be somewhere on the open internet - else the plain sentence why not.
 
     Refused when the host is a bare address in a private, loopback or
     link-local range, OR a name whose real DNS answer, looked up just now,
     resolves to one of those: a news feed or "tell me when this page
-    changes" address must never become a way to make Jarvis's own PC, or
+    changes" address must never become a way to make Atlas's own PC, or
     anything on its home network, fetch itself. Every address is checked,
     never only the first. `http` and `https` only; anything else (a file
     path, `ftp://`, a bare host with no scheme) is refused too, since this
-    is only ever called before a GET Jarvis itself makes.
+    is only ever called before a GET Atlas itself makes.
 
     Call this again immediately before every fetch, not only when the
     address is first added - see the module docstring."""
@@ -393,7 +393,7 @@ def private_fetch_problem(url: str) -> str:
 def _private_words(host, ip) -> str:
     return (f"{host} leads to {ip}, which is this PC or a private network address, "
             f"not somewhere on the open internet. Refused, so a web address could "
-            f"never be used to make Jarvis fetch something from its own network.")
+            f"never be used to make Atlas fetch something from its own network.")
 
 
 # --------------------------------------------------------------------------

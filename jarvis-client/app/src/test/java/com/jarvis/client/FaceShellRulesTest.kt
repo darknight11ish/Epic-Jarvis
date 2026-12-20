@@ -33,7 +33,7 @@ import kotlin.math.sin
 /**
  * The face shell's small rules (face/FaceShellRules.kt), and the FaceHost
  * clocks that use one of them: how an animal is dimmed, what TalkBack says
- * when Jarvis cannot be reached, when the face shows it cannot be reached,
+ * when Atlas cannot be reached, when the face shows it cannot be reached,
  * and that keeping the clocks small never makes the face jump.
  */
 class FaceShellRulesTest {
@@ -213,7 +213,7 @@ class FaceShellRulesTest {
         error("$rel not found above ${System.getProperty("user.dir")}")
     }
 
-    // --- when the face shows Jarvis is out of reach (FaceLink) --------------
+    // --- when the face shows Atlas is out of reach (FaceLink) --------------
 
     @Test
     fun `a healthy link shows the face as it is`() {

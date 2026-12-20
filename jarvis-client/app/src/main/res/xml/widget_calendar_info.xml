@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Jarvis Calendar" (2026-10-29; widget/CalendarWidget.kt, docs/JARVIS-API.md
+<!-- "Atlas Calendar" (2026-10-29; widget/CalendarWidget.kt, docs/JARVIS-API.md
      section 163): today's date and the next three events, in 4x2.
 
      initialLayout is required for the same reason as widget_approval_info.xml -
@@ -15,7 +15,7 @@
      that redraws this widget with the app closed, which is why the widget
      itself says so: just after midnight it can still show yesterday for up to
      half an hour. An AlarmManager wake-up would fix that and is not in this
-     slice. While Jarvis runs, JarvisRuntime redraws it whenever the link, the
+     slice. While Atlas runs, JarvisRuntime redraws it whenever the link, the
      calendar or the two privacy switches change. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_initial"

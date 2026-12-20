@@ -7,7 +7,7 @@
  * backend.
  *
  * What the owner can do here:
- *  - see every action Jarvis can take and whether it asks first, grouped,
+ *  - see every action Atlas can take and whether it asks first, grouped,
  *    in the PC's own words;
  *  - "Ask me first" on the short safe list: ON makes it stricter, at once,
  *    never held on a stale link; OFF lets it go ahead without asking - on the
@@ -17,7 +17,7 @@
  *    on a stale link), OFF is at once.
  *  - Lockdown (2026-09-28): one tap makes every way out of the PC ask first,
  *    or stop. ON is at once, never held (set_asks_first with the action
- *    "lockdown" and ask: true - it only makes Jarvis ask more); OFF is the
+ *    "lockdown" and ask: true - it only makes Atlas ask more); OFF is the
  *    PC only, ONE loosening card that needs Windows Hello, held on a stale
  *    link. The phone can turn it on, never off.
  *
@@ -27,13 +27,13 @@
 /** The page, the PC's words (jarvis_asks_first.py). */
 export const TITLE = "What asks first";
 export const DETAIL =
-  "Everything Jarvis can do that might need your OK, and whether it asks you first. " +
+  "Everything Atlas can do that might need your OK, and whether it asks you first. " +
   "The PC writes this list from its own settings - the AI model does not write it. " +
   "\"Ask me first\" makes one ask every time, at once, from either app. Letting one " +
   "go ahead without asking is only for the short list below, only on the PC, and " +
   "takes an approval card and Windows Hello.";
 export const MISSING =
-  "Your PC's Jarvis cannot show what asks first yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot show what asks first yet - run apply-patches.ps1 on the PC.";
 export const SWITCH_LABEL = "Ask me first";
 export const WAITING =
   "Waiting for your yes on the approval card, and Windows Hello, on your PC.";
@@ -42,9 +42,9 @@ export const PHONE_LOOSEN =
   "It takes an approval card and Windows Hello.";
 export const LIGHTS_LABEL = "Lights, plugs and fans without a card";
 export const LIGHTS_DETAIL =
-  "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis " +
+  "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas " +
   "switches it without an approval card. Locks, doors, alarms, covers and garage doors " +
-  "always ask, each with a card of its own, and so does everything after Jarvis has " +
+  "always ask, each with a card of its own, and so does everything after Atlas has " +
   "read outside text in the chat. Turning this on shows you an approval card first; " +
   "turning it off happens at once.";
 export const LIGHTS_WAITING = "Waiting for your yes on the approval card, on your PC or phone.";
@@ -79,7 +79,7 @@ export const SWITCHABLE = Object.freeze([
  * the six on-demand GitHub tools that landed with the GitHub tools branch, the
  * four pack-manager tools, hands-free's send_text_message and the
  * approval-policy tool's own row; wave 13's carded github_create_repo made it
- * 61, 62 added project_read's own row, the read half of "Jarvis takes over dev
+ * 61, 62 added project_read's own row, the read half of "Atlas takes over dev
  * work", wave 16's three GitHub tools of 2026-11-10 - the read-only PR cockpit,
  * the carded merge and the carded fix-and-push - made it 65, wave 16E's two
  * local review gates made it 67, and the parity pass added the full
@@ -119,14 +119,14 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   "calculator", "memory_search", "file_read", "web_search", "my_files",
   "propose_plan", "change_setting", "feature_guide",
   // Reading one file of code inside a folder you listed (2026-11-09): the read
-  // half of "Jarvis takes over dev work", decided under file_read's own action
+  // half of "Atlas takes over dev work", decided under file_read's own action
   "project_read",
   // The two local, cardless pre-push gates (2026-11-10, wave 16E): the review
   // packet and the repository record check. The switch is the only way in -
   // neither is in the shipped enabled list - and once on, neither raises a card
   // of its own: they only read a checkout on this PC and write nothing.
   "review_changes", "check_records",
-  // Jarvis's own tools, which had no switch row at all before 2026-11-04 (25:
+  // Atlas's own tools, which had no switch row at all before 2026-11-04 (25:
   // the original 12, plus the four pack-manager tools, hands-free's
   // send_text_message, the seventeen on-demand GitHub tools and the approval row)
   "goals_list", "goal_add", "goal_progress", "goal_done",
@@ -215,7 +215,7 @@ export const GITHUB_MODE_WHERE =
 export const TOOLS_ELSEWHERE_LABEL = "Also on in your settings file";
 export const TOOLS_ELSEWHERE_OFF =
   "Off now. This page has no switch to turn it back on: add it back to [tools].enabled in " +
-  "jarvis-framework.toml on this PC by hand, then restart Jarvis.";
+  "jarvis-framework.toml on this PC by hand, then restart Atlas.";
 /** The four tools that have no switch of their own (`tools.not_switchable`). */
 export const TOOLS_NOT_SWITCHABLE_LABEL = "Not a switch on this page";
 
@@ -241,7 +241,7 @@ export const LOCKDOWN_PC_ONLY =
   "card and Windows Hello.";
 export const LOCKDOWN_WAITING =
   "Waiting for your yes on the approval card, and Windows Hello, on your PC.";
-/** The Jarvis bar's strip while Lockdown is on (index.html #lockdown-strip). */
+/** The Atlas bar's strip while Lockdown is on (index.html #lockdown-strip). */
 export const LOCKDOWN_BAR_LABEL = "Lockdown is on";
 export const LOCKDOWN_BAR_LINE =
   "Everything that would leave this PC asks you first, and anything that runs by itself has " +
@@ -436,7 +436,7 @@ export function readAsksFirst(answer) {
 /**
  * Lockdown's box: {show, on, lines, button: {label, ask, disabled} | null}.
  * `ask` is what set_asks_first sends: true turns it on (never held - it only
- * makes Jarvis ask more), false asks for the ONE card that turns it off -
+ * makes Atlas ask more), false asks for the ONE card that turns it off -
  * only when the PC says this app may, on a live link, and not while that
  * card already waits.
  */
@@ -619,7 +619,7 @@ export function githubGroupSwitchView(g, tools, live) {
 
 /**
  * The row to draw for the master GitHub group switch in its own group
- * ("Jarvis's own tools"), or null from a PC older than 2026-11-10. It is not
+ * ("Atlas's own tools"), or null from a PC older than 2026-11-10. It is not
  * an item: this is the one place the page reads it from.
  */
 export function githubGroupRow(tools) {
@@ -699,7 +699,7 @@ export function extraToolsView(tools) {
 /**
  * Every "Let the AI use this" row, in the PC's own groups and order (seven
  * groups since 2026-11-04: the four that were there, plus "Raw and powerful",
- * "Everyday helpers" and "Jarvis's own tools"). The item carries its group, so
+ * "Everyday helpers" and "Atlas's own tools"). The item carries its group, so
  * an older PC that sends no `groups` still draws every row.
  */
 export function toolGroupsView(tools) {

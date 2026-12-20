@@ -1,4 +1,4 @@
-// jarvis_llama_jni.cpp - JNI bridge for the Jarvis on-device GGUF engine (E1).
+// jarvis_llama_jni.cpp - JNI bridge for the Atlas on-device GGUF engine (E1).
 //
 // Adapted for Epic-Jarvis from the MIT-licensed Android plugin in
 //   orailnoor/cross-platform-llm-client  (MIT (c) 2025 dragneel2074)

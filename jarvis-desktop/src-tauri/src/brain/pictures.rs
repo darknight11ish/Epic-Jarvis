@@ -28,7 +28,7 @@
 //!   the drawing program and the folder. ONE named change at a time, and the
 //!   backend refuses all of it unless it came from this PC.
 //!   [`choose_pictures_folder`] opens the same Windows "Select folder" dialog
-//!   "Folders Jarvis may look in" uses and hands the path to that route.
+//!   "Folders Atlas may look in" uses and hands the path to that route.
 //!
 //! **A PROMPT IS THE OWNER'S OWN WORDS.** Nothing here reads a file, an email,
 //! a page or a saved fact, and the picture is never handed to a model. Every
@@ -59,7 +59,7 @@ use crate::commands;
 /// A PC whose backend has no pictures feature yet. Plain words, the same shape
 /// every other Brain surface uses for an older PC.
 pub(crate) const PICTURES_MISSING: &str =
-    "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have pictures yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -204,7 +204,7 @@ pub(crate) fn prompt_body(
 ) -> Result<serde_json::Value, String> {
     let text = prompt.trim();
     if text.is_empty() {
-        return Err("Say what the picture should show, and Jarvis will draw it.".to_string());
+        return Err("Say what the picture should show, and Atlas will draw it.".to_string());
     }
     if text.chars().count() > MAX_PROMPT {
         return Err(format!(
@@ -418,7 +418,7 @@ pub async fn brain_pictures_settings(
 }
 
 /// Choose the folder pictures are kept in: the SAME Windows "Select folder"
-/// dialog "Folders Jarvis may look in" and "Choose a folder for backups" use,
+/// dialog "Folders Atlas may look in" and "Choose a folder for backups" use,
 /// then one settings change. No card, and the PC accepts the path only from
 /// this PC.
 #[tauri::command]
@@ -472,7 +472,7 @@ mod tests {
         );
         assert_eq!(
             prompt_body("   ", None).unwrap_err(),
-            "Say what the picture should show, and Jarvis will draw it."
+            "Say what the picture should show, and Atlas will draw it."
         );
         assert!(prompt_body(&"x".repeat(MAX_PROMPT), None).is_ok());
         let too_long = prompt_body(&"x".repeat(MAX_PROMPT + 1), None).unwrap_err();
@@ -654,12 +654,12 @@ mod tests {
     fn a_refusal_is_the_pcs_sentence_as_sent() {
         let body = serde_json::json!({
             "ok": false,
-            "error": "Jarvis has no picture-making program set up yet, so it cannot draw one."
+            "error": "Atlas has no picture-making program set up yet, so it cannot draw one."
         })
         .to_string();
         assert_eq!(
             pictures_answer(503, &body, "pictures").unwrap_err(),
-            "Jarvis has no picture-making program set up yet, so it cannot draw one."
+            "Atlas has no picture-making program set up yet, so it cannot draw one."
         );
         // The switch being off is a sentence too, never a red error.
         let off = serde_json::json!({

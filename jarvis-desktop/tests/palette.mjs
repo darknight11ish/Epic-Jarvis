@@ -264,7 +264,7 @@ check("a screen is found by the word the owner would use", () => {
   assert.equal(work.id, "brain.tab.work", `"work" found ${work.id}`);
 });
 
-check("the words Jarvis itself answers to are searchable", () => {
+check("the words Atlas itself answers to are searchable", () => {
   // The catalogue's aliases are what voice and chat already match, so typing
   // one has to reach the same row here - otherwise the palette is harder to
   // use than asking out loud. (A group may come first when its own name is

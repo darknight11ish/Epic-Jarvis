@@ -20,7 +20,7 @@ import org.junit.Test
  *       app's promise that a safety control is never hidden is not the owner's
  *       problem, only the strip's height was;
  *     - the three informational cards - Right now, Attention budget and What
- *       Jarvis is doing - open from the app's More menu.
+ *       Atlas is doing - open from the app's More menu.
  *  2. Past conversations are easy to reach: a plain History row in the More
  *     menu, opening the ONE existing History screen.
  *  3. The Home HUD's header no longer runs "30 CARDS" into "Rearrange…": the
@@ -196,7 +196,7 @@ class HomeMoreMenuTest {
         assertEquals("Emergency stop", HudLayout.card(HudLayout.EMERGENCY_STOP)!!.title)
         assertEquals("Right now", HudLayout.card("brain.now.right-now")!!.title)
         assertEquals("Attention budget", HudLayout.card("brain.now.budget")!!.title)
-        assertEquals("What Jarvis is doing", HudLayout.card("brain.now.trace")!!.title)
+        assertEquals("What Atlas is doing", HudLayout.card("brain.now.trace")!!.title)
     }
 
     @Test

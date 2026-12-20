@@ -101,7 +101,7 @@ import kotlinx.serialization.json.JsonPrimitive
 private const val BRAIN_REFRESH_STUCK_MS = 30_000L
 
 /**
- * State of Mind — what Jarvis is doing, thinking with, and holding.
+ * State of Mind — what Atlas is doing, thinking with, and holding.
  *
  * Deliberately a status board rather than an animated node graph, and that is a
  * measurement rather than a preference: there is no 60fps content in this data.
@@ -304,7 +304,7 @@ fun BrainScreen(
      */
     onOpenSettings: (() -> Unit)? = null,
     /**
-     * Opens "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the
+     * Opens "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the
      * owner's request of 2026-10-08) - the whole feature list, read-only,
      * drawn beside the Tutorials section. Null draws no way in.
      */
@@ -323,7 +323,7 @@ fun BrainScreen(
      */
     onOpenMenuList: (() -> Unit)? = null,
     /**
-     * "Jarvis Calendar" (the owner's ask of 2026-10-29): opens the calendar
+     * "Atlas Calendar" (the owner's ask of 2026-10-29): opens the calendar
      * screen from the row beside Coming up. Null (the default) hides the way
      * in - a screen this app does not have cannot be promised by a button.
      */
@@ -396,7 +396,7 @@ fun BrainScreen(
             )
         }
 
-        // Held so "Jarvis remembered N things" can bring "Saved
+        // Held so "Atlas remembered N things" can bring "Saved
         // automatically" into view: it is the item right after the plate
         // that line is on, and that plate is on screen when it is tapped.
         val listState = rememberLazyListState()
@@ -467,7 +467,7 @@ fun BrainScreen(
          * `plate(if (plateDrawn("wiki")) "wiki" else "wiki-hidden")`.
          *
          * A shut heading asks this before it shows "N inside". It used to count
-         * both of every pair: the phone read "10 inside" over "What Jarvis knows
+         * both of every pair: the phone read "10 inside" over "What Atlas knows
          * about you", which draws 7, and "2 inside" over "Waiting for you", which
          * draws 1.
          */
@@ -715,7 +715,7 @@ fun BrainScreen(
             },
         )
 
-            // What Jarvis knows about the owner: the facts, and the lists built from them.
+            // What Atlas knows about the owner: the facts, and the lists built from them.
             brainSection(
                 BrainSections.SECTIONS[1],
                 open = openKey == "knows",
@@ -723,7 +723,7 @@ fun BrainScreen(
                 visible = ::plateDrawn,
             plates = {
 
-                // How much Jarvis remembers, and whether it is learning - the
+                // How much Atlas remembers, and whether it is learning - the
                 // desktop's Memory pane numbers, read-only (MemoryCountsPlate.kt).
                 if (menus.shows("brain.memory.learning")) plate("memory-counts") {
                     MenuFrame(menus, "brain.memory.learning") {
@@ -742,7 +742,7 @@ fun BrainScreen(
                                 com.jarvis.client.JarvisRuntime.menus.showForVisit("brain.memory.auto")
                                 listScope.launch { scrollToKey(listState, plateKeyAt("memory-auto")) }
                             },
-                            // "Jarvis remembered N things" opens those facts: a memory
+                            // "Atlas remembered N things" opens those facts: a memory
                             // list, hidden like the others.
                             privateHidden = privateHidden,
                             showPrivateBusy = showPrivateBusy,
@@ -750,7 +750,7 @@ fun BrainScreen(
                         )
                     }
                 }
-                // What Jarvis saved without a card (automatic learning,
+                // What Atlas saved without a card (automatic learning,
                 // docs/JARVIS-API.md section 19), each with a Forget. Right after
                 // the plate its switches are on - the line above scrolls to it.
                 // Hidden like the other memory lists (AutoLearnPlate.kt).
@@ -766,7 +766,7 @@ fun BrainScreen(
                     }
                 }
                 // "Always keep in mind" (the owner's decision, 2026-09-24): the
-                // facts Jarvis reads with every question, pinned from the list
+                // facts Atlas reads with every question, pinned from the list
                 // just above, each with an Unpin (ProfilePlate.kt). Right after
                 // that list, not before it: the line in "memory-counts" scrolls
                 // to the item after itself, which must stay "Saved automatically".
@@ -814,7 +814,7 @@ fun BrainScreen(
                     }
                 }
                 // Topics (the owner's request of 2026-09-30; TopicsPlate.kt, docs/
-                // TOPIC-CONTROLS-DESIGN.md): which topics Jarvis may learn about and
+                // TOPIC-CONTROLS-DESIGN.md): which topics Atlas may learn about and
                 // use in answers. Its names hide under "Hide memory lists and chat
                 // history" as rows "Topic 1, 41 facts, mode" (the plate does that
                 // itself, so it is drawn in both cases). "switch off my work topic"
@@ -939,7 +939,7 @@ fun BrainScreen(
             },
         )
 
-            // What Jarvis is doing right now: live state, and the jobs that steer it.
+            // What Atlas is doing right now: live state, and the jobs that steer it.
             brainSection(
                 BrainSections.SECTIONS[2],
                 open = openKey == "doing",
@@ -1096,7 +1096,7 @@ fun BrainScreen(
                         Probed(
                             "Findings",
                             brain.initiative,
-                            "What Jarvis noticed on its own",
+                            "What Atlas noticed on its own",
                             brain.initiativeRead,
                             retry,
                             emptyNote = remember(brain.initiative) { initiativeNote(brain.initiative) },
@@ -1162,7 +1162,7 @@ fun BrainScreen(
 
                 // "Widgets" (the owner's choice of 2026-09-28, the SAFE version):
                 // widgets described in the owner's words, previewed before Add,
-                // and which one each home-screen "Jarvis widget" shows
+                // and which one each home-screen "Atlas widget" shows
                 // (WidgetsPlate.kt) - the desktop's Brain -> Work -> Widgets.
                 if (menus.shows("brain.work.widgets")) plate("widgets", drawn = { true }) {
                     MenuFrame(menus, "brain.work.widgets") {
@@ -1185,7 +1185,7 @@ fun BrainScreen(
                     }
                 }
 
-                // "Jarvis Calendar" (the owner's ask of 2026-10-29): the row
+                // "Atlas Calendar" (the owner's ask of 2026-10-29): the row
                 // beside Coming up, which opens the calendar screen
                 // (CalendarPlate.kt, JARVIS-API section 163). It shares Coming
                 // up's own menu id rather than inventing a second one: the two
@@ -1469,7 +1469,7 @@ fun BrainScreen(
             },
         )
 
-            // Jarvis on your PC: the machine, and the way into the rest of the app.
+            // Atlas on your PC: the machine, and the way into the rest of the app.
             brainSection(
                 BrainSections.SECTIONS[6],
                 open = openKey == "pc",
@@ -1554,7 +1554,7 @@ fun BrainScreen(
                     }
                 }
 
-                // "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the
+                // "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the
                 // owner's request of 2026-10-08): the whole feature list, in plain
                 // words, read-only on this phone. Right after Tutorials, because
                 // this is the phone's Tutorials row and the two belong together -
@@ -1701,9 +1701,9 @@ fun BrainScreen(
                     }
                 }
 
-                // The "Settings" group used to live here in full - "How Jarvis
-                // talks", web search, "What asks first", "What Jarvis can
-                // reach", "Sending email", "Folders Jarvis may look in" and the
+                // The "Settings" group used to live here in full - "How Atlas
+                // talks", web search, "What asks first", "What Atlas can
+                // reach", "Sending email", "Folders Atlas may look in" and the
                 // smartwatch notification setting. The ease-of-use audit's row
                 // 16 (2026-09-27) moved all seven, whole, into their own
                 // Settings screen (SettingsScreen.kt), alongside voice, security
@@ -1747,7 +1747,7 @@ fun BrainScreen(
             // owner checks at a glance, which is why BrainSections.ALWAYS_DRAWN
             // lists it.
             //
-            // It lived inside "What Jarvis is doing" until 2026-10-10. That
+            // It lived inside "What Atlas is doing" until 2026-10-10. That
             // heading was one of the two that crashed when tapped, so the budget
             // was missing from the collapsed Brain AND unreachable - the same
             // rule broken from both ends.
@@ -1802,7 +1802,7 @@ private fun RushBanner(rush: JsonObject, lastSeenAtMs: Long? = null) {
         // here can say which one it sends - so both are read, on both apps.
         (rush.str("quote") ?: rush.str("phrase"))?.let {
             Gap(8)
-            // Quoted, because it is a quote — and never rendered as if Jarvis
+            // Quoted, because it is a quote — and never rendered as if Atlas
             // said it.
             Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
         }
@@ -1998,7 +1998,7 @@ private fun LiveModelsBody(
     val entries = models.entries
     // Is the model actually ON the graphics card? Nothing else on the
     // phone says, and the only symptom of a spill is that everything got
-    // slow - which reads as "Jarvis is slow", not "the model is on the CPU".
+    // slow - which reads as "Atlas is slow", not "the model is on the CPU".
     val off = models.offload
     if (off != null && off.bad) {
         Text(
@@ -2247,7 +2247,7 @@ private fun bytes(n: Long): String = when {
  *
  * It is a plate of the screen itself, NOT of a heading: nothing here is behind a
  * tap, and nothing may put it behind one. The card [Section] around it is the
- * same one it was drawn in while it lived under "What Jarvis is doing", so the
+ * same one it was drawn in while it lived under "What Atlas is doing", so the
  * owner's reading of it does not change - only its place in the list does.
  */
 @Composable
@@ -2714,7 +2714,7 @@ private fun Probed(
 }
 
 /**
- * Why Findings is empty, when it is: Jarvis has no background checks.
+ * Why Findings is empty, when it is: Atlas has no background checks.
  *
  * The rebuilt `jarvis_initiative.py` runs a timer with an EMPTY check list -
  * the original list was not recoverable, and inventing unattended checks was
@@ -2996,7 +2996,7 @@ private fun SleepOfferCard(
     // Enable and Stop asking are writes to the desktop, so they dim with the
     // link. Not now stays live: it hides this card on this phone for today
     // and tells the PC, which then keeps the offer quiet for a day, then a
-    // week, then a month (JarvisRuntime.sleepNotNow) - it only makes Jarvis
+    // week, then a month (JarvisRuntime.sleepNotNow) - it only makes Atlas
     // quieter, so refusing it on a stale link would guard nothing.
     val canWrite = !busy && canAct
     Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
@@ -3106,7 +3106,7 @@ private fun MemoryProposalRow(
             Gap(2)
             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
-        // The PC's "it sounds older than what Jarvis knows" warning, on its
+        // The PC's "it sounds older than what Atlas knows" warning, on its
         // own line with plain dates (the memory review's I9) - the desktop
         // shows it the same way, under the reason.
         card.olderNewsLine?.let {

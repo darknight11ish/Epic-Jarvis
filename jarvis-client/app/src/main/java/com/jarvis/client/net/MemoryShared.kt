@@ -15,7 +15,7 @@ import kotlinx.serialization.json.longOrNull
  *
  * A shared joke or nickname is an ordinary fact - "Remember: we call the
  * printer 'the beast'" is saved exactly as any other "Remember: ..." is -
- * with a label the owner's own tap adds: `meta.kind = "shared"`. Jarvis
+ * with a label the owner's own tap adds: `meta.kind = "shared"`. Atlas
  * may use it in an answer when relevant, in Warm manner only (never
  * Plain) - never set automatically, and never by the model.
  *
@@ -60,7 +60,7 @@ object MemoryShared {
     const val EMPTY = "Nothing tagged yet. Use \"Between us\" on a fact to add a shared joke or nickname here."
 
     /** A PC without the list: a 404 or a 501 on the read. */
-    const val MISSING = "Your PC's Jarvis does not have the \"Between us\" list yet."
+    const val MISSING = "Your PC's Atlas does not have the \"Between us\" list yet."
 
     /** A tag/untag the PC could not do at all (no route, or an older store). */
     const val TOO_OLD =

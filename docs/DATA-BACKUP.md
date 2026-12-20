@@ -3,7 +3,7 @@
 Written 2026-10-13, the day the coverage gap was measured and closed. Every
 number here was read off the owner's own PC, not estimated.
 
-This page is about **`backend/jarvis_backup.py`** - the backup feature Jarvis
+This page is about **`backend/jarvis_backup.py`** - the backup feature Atlas
 already had, the one behind the Backups panel and the **Back up now** button.
 It writes one locked `.jbak` file into a folder you choose, under a recovery
 code shown once. Four of them sat in `C:\Users\alex\Documents\Jarvis
@@ -28,7 +28,7 @@ reason.
 Two more files were missing for a plainer reason still. The feature carried
 every `*.json` file in the settings folder - and **`config.toml` is not a
 `.json`**, so the HUD's own settings file, the one holding every choice you
-made in Jarvis's window, was in **no backup of any kind**. `speed.jsonl` (the
+made in Atlas's window, was in **no backup of any kind**. `speed.jsonl` (the
 speed samples the desktop graph is drawn from) was missed by the same rule.
 
 ## What was added
@@ -66,7 +66,7 @@ inferred:
 * **`USER.md`, `SOUL.md`, `MEMORY.md`** and `first_chat_sent`: 18, 69, 18 and 0
   bytes of unedited template.
 * **The `devices/` folder.** It holds a SHA-256 of each paired device's token
-  and the list of devices allowed to talk to Jarvis. That is authorization
+  and the list of devices allowed to talk to Atlas. That is authorization
   state - restoring an old copy would re-authorize a phone you had removed -
   and it is credential material that belongs on the PC that checks it. This
   was already true (the `*.json` rule cannot reach into a subfolder); it is
@@ -80,7 +80,7 @@ inferred:
 
 A SQLite database keeps recent writes in a *write-ahead log* - the `-wal` file
 beside it - and folds them back into the main file later, or never while a
-program holds the database open, which Jarvis always does. So the `-wal` file
+program holds the database open, which Atlas always does. So the `-wal` file
 can hold more than the database does.
 
 **That is why a plain copy is not a backup.** Measured on your PC: `agents.db`
@@ -153,7 +153,7 @@ tampered archive cannot write an arbitrary file there.
 * The module's own docstring, at the top of `backend/jarvis_backup.py`, is the
   full record: every name it carries, every name it refuses, and the reason.
 
-# Your Jarvis data, and the copy that now exists
+# Your Atlas data, and the copy that now exists
 
 Written 2026-10-13, the day the copy was built. Every number here was measured
 on the owner's PC, not estimated.
@@ -223,7 +223,7 @@ It also does not cover everything. Its list of databases names 12 of the 19;
 `traces.db` and `digest.db` are not on it, `approvals.db` (51 rows) is left out
 on purpose, its `*.json` rule does not match `speed.jsonl`, and its only
 settings file is `jarvis-framework.toml`, which lives in the program folder -
-so **`~/.openjarvis/config.toml`, Jarvis's own settings, is in no backup of any
+so **`~/.openjarvis/config.toml`, Atlas's own settings, is in no backup of any
 kind.**
 
 So the two sit side by side, doing different jobs:
@@ -251,7 +251,7 @@ Neither one replaces the other. If you want one thing to do, keep pressing the
 button for the locked, code-protected archive, and let the weekly job be the
 safety net that runs whether or not you remember.
 
-## How a snapshot is taken, and why that is safe while Jarvis is running
+## How a snapshot is taken, and why that is safe while Atlas is running
 
 **Nothing is ever copied with `Copy-Item`.** SQLite is asked to copy itself:
 
@@ -261,7 +261,7 @@ safety net that runs whether or not you remember.
 2. **`VACUUM INTO`** writes a fresh, compacted, single-file copy. SQLite reads
    one consistent view of the database and folds the write-ahead log into the
    result, so a database caught mid-write still produces a file that opens.
-   Measured with Jarvis running: **all 19 databases, `PRAGMA integrity_check`
+   Measured with Atlas running: **all 19 databases, `PRAGMA integrity_check`
    "ok" for every one, row counts identical to the live source.**
 3. If `VACUUM INTO` refuses (an old SQLite, or a lock that will not clear), the
    same connection falls back to SQLite's **online backup API** - the equivalent
@@ -273,8 +273,8 @@ safety net that runs whether or not you remember.
    `speed.jsonl`, every other file at the top level, and the small folders -
    including `voice/`, which holds your voice-print enrolments.
 
-**Jarvis is never stopped, and is not asked to stop.** The snapshot cannot be
-made inconsistent by a running Jarvis, and Jarvis cannot be damaged by the
+**Atlas is never stopped, and is not asked to stop.** The snapshot cannot be
+made inconsistent by a running Atlas, and Atlas cannot be damaged by the
 snapshot: after the copy, the suite that proves this writes another row to the
 same live database and confirms it still commits.
 
@@ -507,13 +507,13 @@ whoever needs that file will be reading it at the worst possible moment.
 
 **`folder` in `C:\Users\alex\.openjarvis\backup.json` is the one setting.**
 It is the key the locked `.jbak` backups have used since 2026-09-27, and this
-tool now reads the same key, at run time, so both halves of Jarvis put their
+tool now reads the same key, at run time, so both halves of Atlas put their
 backups in the same place - the folder **you** chose, not two folders that
 disagree.
 
 **What you click:** Jarvis Desktop → Settings → **Backups** → **"Choose a
 folder…"**. That opens Windows' own "Select folder" dialog (the same one
-"Folders Jarvis may look in" uses), shows the folder's full path back to you,
+"Folders Atlas may look in" uses), shows the folder's full path back to you,
 and raises one approval card on the PC. Until this change this tool ignored that
 setting and wrote to `C:\Users\alex\jarvis-data-snapshots` instead.
 
@@ -530,9 +530,9 @@ and before any card is raised:
 | rule | what you see |
 |---|---|
 | it must be a folder that is there | "…is not there any more. Choose the folder again." |
-| Jarvis must be able to write into it | one empty probe file, created and deleted at once; "Jarvis cannot write into…" if it is refused |
-| never inside `C:\Users\alex\.openjarvis` | "…is inside Jarvis's own data folder - the very thing being backed up. A backup kept inside what it is backing up is not a backup…" |
-| never inside a program folder | "…is inside <folder>, where Jarvis's own program lives. A backup kept there is lost with the program…" |
+| Atlas must be able to write into it | one empty probe file, created and deleted at once; "Atlas cannot write into…" if it is refused |
+| never inside `C:\Users\alex\.openjarvis` | "…is inside Atlas's own data folder - the very thing being backed up. A backup kept inside what it is backing up is not a backup…" |
+| never inside a program folder | "…is inside <folder>, where Atlas's own program lives. A backup kept there is lost with the program…" |
 | another drive | not a refusal: a question naming the drive, asked before anything is sent |
 
 The weekly tool applies the same rules and says the same things in its own
@@ -729,7 +729,7 @@ of them is this tool deciding for you.
   (64 MB, a downloaded model cache) or `logs` (13 MB of daily diagnostics).**
   Each is named with its reason in every snapshot's `manifest.json`, so nothing
   is dropped in silence.
-* **It does not stop, restart or reconfigure Jarvis**, and it does not touch
+* **It does not stop, restart or reconfigure Atlas**, and it does not touch
   `config.toml` - it copies it, and that is all.
 
 ## If something looks wrong

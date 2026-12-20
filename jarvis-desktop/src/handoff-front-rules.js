@@ -1,19 +1,19 @@
 /**
- * The rules of Settings -> "When a captcha stops Jarvis" (the owner's own
+ * The rules of Settings -> "When a captcha stops Atlas" (the owner's own
  * decision of 2026-10-09, his words: "1 by default with the option for 2 in
- * the settings of Jarvis"; backend/jarvis_handoff_front.py;
+ * the settings of Atlas"; backend/jarvis_handoff_front.py;
  * docs/CAPTCHA-HANDOFF-DESIGN.md). Pure: no page, no Tauri, so
  * tests/handoff-front.mjs can run it.
  *
- * When a captcha or a sign-in page blocks the browser window Jarvis is
+ * When a captcha or a sign-in page blocks the browser window Atlas is
  * driving, this setting is what happens to that window on the PC:
  *
  *  - "Leave it where it is" (the DEFAULT, and the narrower one): the window is
  *    not touched - it keeps its size, its place and whatever is in front of
- *    it - and the PC says plainly which window Jarvis is stuck on
+ *    it - and the PC says plainly which window Atlas is stuck on
  *    (jarvis_handoff.STUCK), so the owner solves it there when they are ready;
  *  - "Bring it to the front": that one window is raised and activated the
- *    moment Jarvis is stuck, so it is in front and ready to type into. It
+ *    moment Atlas is stuck, so it is in front and ready to type into. It
  *    takes the owner's screen and keyboard away from whatever they were doing,
  *    so choosing it is ONE approval card on the PC with Windows Hello. Going
  *    back is instant.
@@ -27,15 +27,15 @@
  */
 
 export const HANDOFF_FRONT = Object.freeze({
-  title: "When a captcha stops Jarvis",
+  title: "When a captcha stops Atlas",
   detail:
-    "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
+    "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
   leaveInPlace: "Leave it where it is",
   leaveInPlaceDetail:
-    "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Jarvis is stuck on, and you solve it there when you are ready.",
+    "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Atlas is stuck on, and you solve it there when you are ready.",
   bringToFront: "Bring it to the front",
   bringToFrontDetail:
-    "That one window is raised and activated the moment Jarvis is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
+    "That one window is raised and activated the moment Atlas is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
   opensWindowsHello:
     "Turning \"Bring it to the front\" on asks for your approval on the PC.",
   waiting:

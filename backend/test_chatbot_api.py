@@ -704,7 +704,7 @@ def t_rate_limits():
     a = _adapter(sleep=waits.append)
     a.send("Hello?")
     err = expect_error(a)
-    check("a 429 asking for longer than Jarvis waits is not retried at all",
+    check("a 429 asking for longer than Atlas waits is not retried at all",
           err is not None and err.code == "rate_limited" and len(SRV.requests) == 1
           and not waits and "120 seconds" in err.owner_words, err and err.owner_words)
     SRV.reset()
@@ -934,7 +934,7 @@ def t_money_counted_per_month():
     point_all(limit=5.0)
     STORE[API.KEY_TARGETS["openai_api"]] = KEY
     # 1,000,000 in and 100,000 out at the default $0.25 / $2.00: $0.45 each.
-    # A service that ignores the cap: Jarvis still counts what it reports.
+    # A service that ignores the cap: Atlas still counts what it reports.
     SRV.obey = False
     SRV.script = [(200, {}, big_reply(REPLIES[0], 1_000_000, 100_000))]
     d = deps()
@@ -1103,7 +1103,7 @@ def t_money_rollover_boundary():
           outcome(API._load) == "MoneyFileError", outcome(API._load))
     why, cap = API.money_check("openai_api", "gpt-5-mini")
     check("... money_check refuses in the module's own words, not a crash",
-          why.startswith("Jarvis's record of API spending")
+          why.startswith("Atlas's record of API spending")
           and API.MONEY_FILE in why and cap == 0, why)
     check("... and record_spend raises the refusal a caller can catch",
           outcome(lambda: API.record_spend("openai_api", "gpt-5-mini", 1, 1))
@@ -1118,7 +1118,7 @@ def t_money_rollover_boundary():
     check("... money_check refuses it in words",
           outcome(lambda: API.money_check("openai_api", "gpt-5-mini")) != "AttributeError"
           and API.money_check("openai_api", "gpt-5-mini")[0].startswith(
-              "Jarvis's record of API spending"),
+              "Atlas's record of API spending"),
           outcome(lambda: API.money_check("openai_api", "gpt-5-mini")))
     check("... spent_of refuses it too, rather than reading a string as a row",
           outcome(lambda: API.spent_of("openai_api")) == "MoneyFileError",
@@ -1179,7 +1179,7 @@ def t_money_cap_shrinks_then_stops():
         view = CB.session_view(s)
     check("the card shows what is left: about $0.02 of $0.02",
           "About $0.02 of $0.02 left this month for OpenAI" in card, card)
-    check("the card says Jarvis asks OpenAI to keep answers short enough",
+    check("the card says Atlas asks OpenAI to keep answers short enough",
           "asks OpenAI to keep each answer short enough to stay within that limit" in card,
           card)
     caps = [b.get("max_completion_tokens") for b in sent_bodies()]
@@ -1305,7 +1305,7 @@ def t_cut_off_note():
     point_all()
     check("both apps' note is the module's own, word for word",
           R.WORDS["cut_off"] == API.CUT_OFF
-          == ("Jarvis asked for a short answer so it stays within your limit; the rest "
+          == ("Atlas asked for a short answer so it stays within your limit; the rest "
               "was cut off."))
     STORE[API.KEY_TARGETS["openai_api"]] = KEY
     body = reply_body("Snake plants cope with")
@@ -1323,7 +1323,7 @@ def t_cut_off_note():
     check("... and the next, whole answer is not", a.cut_off() is False)
     a.close()
     # DeepSeek now carries a cap too (its own API reference names
-    # max_tokens), so a "length" there IS Jarvis's doing and gets the note -
+    # max_tokens), so a "length" there IS Atlas's doing and gets the note -
     # the reverse of what this check asserted while that field was unverified.
     SRV.reset()
     SRV.script = [(200, {}, body)]
@@ -1347,7 +1347,7 @@ def t_cut_off_note():
     err = expect_error(a)
     check("a cap used up before any answer ends with plain words, not 'empty'",
           err is not None and err.code == "cut_off"
-          and "used up the answer length Jarvis asked for" in err.owner_words,
+          and "used up the answer length Atlas asked for" in err.owner_words,
           err and err.owner_words)
     a.close()
     # Through the core: the transcript entry both apps read.
@@ -1790,7 +1790,7 @@ def t_the_cloud_lane_sends_nothing_unless_it_can():
 
 
 def t_the_cloud_lane_status_never_carries_a_key():
-    """What the apps, "What Jarvis can reach" and the desktop's health light
+    """What the apps, "What Atlas can reach" and the desktop's health light
     read: names, models, hosts, whether each lane can be used, and the money
     left - never a key, never a message."""
     clean()
@@ -2081,7 +2081,7 @@ def t_the_one_egress_gate_decides_every_case():
 
         # 7. A host no service on this PC has settings for.
         got = ask("https://example.invalid/v1/chat/completions")
-        check("a host Jarvis has no settings for: refused as unknown_service",
+        check("a host Atlas has no settings for: refused as unknown_service",
               got.allowed is False and got.reason == G.UNKNOWN_SERVICE
               and "example.invalid" in got.words, got)
 

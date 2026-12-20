@@ -25,7 +25,7 @@ import java.io.File
 
 /**
  * THE OWNER'S RULING OF 2026-10-30, PINNED: *"if there is anything that needs
- * approval for Jarvis on desktop with the Windows Hello PIN as well, make the
+ * approval for Atlas on desktop with the Windows Hello PIN as well, make the
  * Android app require a fingerprint to approve the same card - but I can
  * approve the same level of card on Android as well."*
  *
@@ -353,7 +353,7 @@ class ApproveAsksFingerprintTest {
      * path that sends the decision unsigned.
      *
      * The PC's own gate row for the action is ("no", "local"): raising the cap
-     * sends nothing anywhere, but it lets Jarvis spend more of the owner's
+     * sends nothing anywhere, but it lets Atlas spend more of the owner's
      * money and cannot be taken back - so it is risky, and it is NOT one of
      * the read-only cards the owner allowed to be approved by the card alone
      * (2026-11-01).

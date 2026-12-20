@@ -96,7 +96,7 @@ await check("a voice-heard event from a stranger sends nothing", async () => {
   assert.ok(!sent.some(([cmd]) => cmd === "stream_chat"), "ambient speech from someone else reached the chat turn");
 });
 
-await check('"hey Jarvis." on its own (awake) sends nothing and keeps listening', async () => {
+await check('"hey Atlas." on its own (awake) sends nothing and keeps listening', async () => {
   const page = await quickbar({});
   await page.locator("#voice-auto").click();
   await page.waitForTimeout(150);
@@ -174,7 +174,7 @@ await check("CONTROL (Rust): every wake-word clip and turn check is re-checked f
 
 // AP-2 / CONN-4 (audit 3): asking to turn the wake word on raises an
 // approval card, and was not held on a stale link.
-await check("CONTROL (Rust): asking to turn \"hey Jarvis\" on is held on a stale link, before its POST", async () => {
+await check("CONTROL (Rust): asking to turn \"hey Atlas\" on is held on a stale link, before its POST", async () => {
   const ready = fnBody(rustSrc("voice.rs"), "async fn ensure_wake_ready(");
   const off = ready.indexOf("WakeReadiness::Off => {");
   assert.ok(off > -1);
@@ -187,7 +187,7 @@ await check("CONTROL (Rust): asking to turn \"hey Jarvis\" on is held on a stale
   assert.doesNotMatch(ready.slice(0, off), /link\(\)\.stale/);
 });
 
-await check("CONTROL (Rust): changing the server address in Settings stops \"hey Jarvis\" listening", async () => {
+await check("CONTROL (Rust): changing the server address in Settings stops \"hey Atlas\" listening", async () => {
   const set = fnBody(rustSrc("commands.rs"), "pub async fn set_api_settings(");
   const save = set.lastIndexOf(".save()");
   const stop = set.indexOf("crate::voice::stop_listening_because(");

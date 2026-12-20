@@ -55,8 +55,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The Overlay path of "Floating Jarvis" (`data/FloatingAvatar.kt`,
- * `docs/JARVIS-API.md` section 56): a small, draggable Jarvis avatar drawn
+ * The Overlay path of "Floating Atlas" (`data/FloatingAvatar.kt`,
+ * `docs/JARVIS-API.md` section 56): a small, draggable Atlas avatar drawn
  * on top of every other app (`TYPE_APPLICATION_OVERLAY`).
  *
  * Voice only, and display only. This window shows two things - a coloured
@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
  * [updateAvatar]) - and does exactly one thing on a tap: bring the real app
  * to the front. It cannot change a setting, approve a card, or read
  * anything out loud by itself - the microphone it answers to is
- * [WakeWordService]'s own "hey Jarvis" listener, started and stopped from
+ * [WakeWordService]'s own "hey Atlas" listener, started and stopped from
  * the app's own Checks screen, never from here (rule 4, and CLAUDE.md's "a
  * client must not do speech-to-text": nothing here transcribes anything).
  *
@@ -161,11 +161,11 @@ class AvatarOverlayService : Service() {
                 JarvisRuntime.link,
                 JarvisRuntime.settings.security,
                 WakeWordService.state,
-                // "Floating Jarvis" yields to Android's picture-in-picture
+                // "Floating Atlas" yields to Android's picture-in-picture
                 // window (2026-10-30, docs/PIP-DESIGN.md §2.2): while that
                 // window is up this overlay hides its own view - GONE, not a
                 // stop, so the setting is untouched - and comes back when the
-                // window ends. One Jarvis on screen, and the one showing real
+                // window ends. One Atlas on screen, and the one showing real
                 // content is the one that stays.
                 PipPresence.up,
             ) { link, security, listening, pipUp -> Facts(link, security, listening, pipUp) }
@@ -205,7 +205,7 @@ class AvatarOverlayService : Service() {
             // MainActivity.onResume ran, its own LaunchedEffect saw Overlay
             // still on and the permission still granted, and started this
             // right back up. "Turn off" now really turns it off, with the
-            // exact call Settings' own Floating Jarvis switch uses
+            // exact call Settings' own Floating Atlas switch uses
             // (MainActivity's onFloatingAvatarChange, wired to
             // SettingsScreen).
             JarvisRuntime.settings.setFloatingAvatar(FloatingAvatarMode.OFF)
@@ -323,7 +323,7 @@ class AvatarOverlayService : Service() {
      * overlay YIELDS (2026-10-30, `docs/PIP-DESIGN.md` §2.2) - the whole view
      * goes [View.GONE], not stopped, so the setting and the permission are
      * untouched and the face is shown again the moment the window ends. One
-     * Jarvis on screen, and the one showing the owner real content - the small
+     * Atlas on screen, and the one showing the owner real content - the small
      * window with the answer or the conversation - is the one that stays.
      */
     private fun updateAvatar(

@@ -2,7 +2,7 @@
 
     python3 test_own_network_cases.py
 
-The owner decided on 2026-09-26 (CLAUDE.md) that both apps accept a Jarvis
+The owner decided on 2026-09-26 (CLAUDE.md) that both apps accept an Atlas
 server address on the owner's own networks only. Neither app has a rule of
 its own: both follow this folder's `jarvis_local_http._own_network`, the
 rule plain http:// to Home Assistant and the calendar already uses, through
@@ -77,7 +77,7 @@ def t_the_sentence():
                     "NordVPN Meshnet", ".nord"):
         check(f"it names what is allowed: {allowed}", allowed in said)
     check("the unshown form leaves the address out cleanly",
-          G.MESSAGE_UNSHOWN.startswith("Jarvis's address is not on your own networks"),
+          G.MESSAGE_UNSHOWN.startswith("Atlas's address is not on your own networks"),
           G.MESSAGE_UNSHOWN)
 
 

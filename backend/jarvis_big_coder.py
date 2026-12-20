@@ -1,4 +1,4 @@
-"""jarvis_big_coder.py - the 30B coder: all three cards, with Jarvis paused.
+"""jarvis_big_coder.py - the 30B coder: all three cards, with Atlas paused.
 
 WHAT THIS IS, AND WHY IT EXISTS
 
@@ -129,7 +129,7 @@ SETTLE_S = 6.0
 
 #: The PAUSE's own window and poll, and they are deliberately not SETTLE_S
 #: (2026-11-28). The owner met this live on the phone's Brain screen: "the pooled
-#: lane did not start: Jarvis did not pause every model it must ... still loaded
+#: lane did not start: Atlas did not pause every model it must ... still loaded
 #: - qwen3.5:9b on port 11436". `pause_lanes` did already poll before this
 #: change, but only for SETTLE_S's 6 s at 0.25 s; a 9B holding a 196,608-token
 #: KV cache can take longer than that to hand its VRAM back, and the read that
@@ -925,7 +925,7 @@ def pause_lanes(*, url_for: Callable[[int], str] = _url) -> dict:
         proof.append(f"port {lane.port}: {lane.model} is not loaded - the lane is paused")
     why = ""
     if still:
-        why = ("Jarvis did not pause every model it must, so the big coding model was NOT "
+        why = ("Atlas did not pause every model it must, so the big coding model was NOT "
                "started: still loaded - " + "; ".join(still)
                + ". Nothing was loaded, and what was unloaded is being put back.")
     return {"ok": not still, "why": why, "unloaded": unloaded, "still": still,
@@ -1089,7 +1089,7 @@ def restore_lanes(*, url_for: Callable[[int], str] = _url) -> dict:
     why = ""
     if wrong:
         why = ("The everyday lane was not put back exactly as it was: "
-               + "; ".join(wrong) + ". Start it from the Power screen, or restart Jarvis.")
+               + "; ".join(wrong) + ". Start it from the Power screen, or restart Atlas.")
     return {"ok": not wrong, "why": why, "proof": proof, "wrong": wrong}
 
 
@@ -1232,7 +1232,7 @@ def start(*, by: str = "", gate_check: Optional[Callable] = None,
     if not enabled():
         return 409, {"ok": False, "running": False,
                      "error": ("the big coding model is switched off - turn it on in "
-                               "Settings first, or ask Jarvis to")}
+                               "Settings first, or ask Atlas to")}
     current = running_mode()
     if current is not None:
         if current == m.key:

@@ -2,7 +2,7 @@
 
     python3 backend/test_memory_said_again.py
 
-When the owner says something Jarvis already knows, the learner's proposal
+When the owner says something Atlas already knows, the learner's proposal
 is dropped as before - and now the day they said it is kept, for good, in
 the memory file (MemoryStore.said_again), and shown as "said again N times"
 under a fact in both apps' "Saved automatically" list.

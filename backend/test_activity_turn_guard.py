@@ -3,7 +3,7 @@
     python3 backend/test_activity_turn_guard.py
 
 WHY THIS SUITE EXISTS. Measured 2026-11-06: `/api/bench/run` refused with
-`409 {"error": "Jarvis is answering. Measuring now would time the queue, not
+`409 {"error": "Atlas is answering. Measuring now would time the queue, not
 the model."}` for over four hours, while `/api/bench` said `running: null`,
 `/api/status` said no latch, `/api/voice/status` said not live and
 `/api/pending` was empty. The reason was the HUD's in-memory activity mark:

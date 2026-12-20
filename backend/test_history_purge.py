@@ -8,7 +8,7 @@ THE OWNER'S REQUEST (2026-11-04, in his own words, and the bug behind it)
     "how long does it take for you to clear old chats if i batched a lot of
     them together?"
 
-The live Jarvis answered that it had no built-in "clear old chats" action and
+The live Atlas answered that it had no built-in "clear old chats" action and
 did not track how long it would take. He then said what he wants: clear
 conversations it does NOT have pinned when asked to clear ones of a certain
 date, INCLUDING FACTS; a card with all the details; a DOUBLE confirmation of

@@ -3,7 +3,7 @@
  *
  * Until 2026-10-08 Help was in three places, and the Settings card "Help and
  * FAQ" held fifteen questions ONLY this app's program answers (Quiet against
- * Standby, Alt+Space, "I closed the window but Jarvis is still running", the
+ * Standby, Alt+Space, "I closed the window but Atlas is still running", the
  * pairing token, a lost phone). The audit's first suggestion was to delete the
  * card; that was refused, because the questions are the page. So the owner
  * chose to fold it: the questions moved, word for word, to the Brain's own
@@ -53,7 +53,7 @@ const src = (rel) => readFileSync(join(HERE, "..", rel), "utf8");
 const QUESTIONS = [
   "Does anything I say to Atlas leave this computer?",
   "Where do I approve or deny what Atlas wants to do?",
-  "What is Jarvis Live, and how do I end it?",
+  "What is Atlas Live, and how do I end it?",
   "Why is there no \"approve everything\" button?",
   "My Alt+Space shortcut does not do anything.",
   "What can I say?",
@@ -64,7 +64,7 @@ const QUESTIONS = [
   "Will Atlas update itself without asking?",
   "I closed the window, but Atlas is still running. Is that a bug?",
   "Is my pairing token safe?",
-  "How do I update Jarvis?",
+  "How do I update Atlas?",
   "I lost my phone. What do I do?",
 ];
 
@@ -154,7 +154,7 @@ await check("settings.js carries none of the removed card's wiring", async () =>
 /** The one shared question the harness stands in for the PC's answer with, so
  *  the page really has two halves (the backend's own twenty are held to the
  *  backend by tests/tutorials.mjs; what is under test here is the split). */
-const SHARED_Q = "Does Jarvis send my things anywhere?";
+const SHARED_Q = "Does Atlas send my things anywhere?";
 
 /** The Brain, on the Tutorials and the FAQ tab. */
 async function brainHelp() {
@@ -235,7 +235,7 @@ await check("no NEW page error while the Help tab renders", async () => {
   assert.deepEqual(errors, [], errors.join(" | "));
 });
 
-/* ── 4. "Everything Jarvis can do" moved with the FAQ ────────────────────── */
+/* ── 4. "Everything Atlas can do" moved with the FAQ ────────────────────── */
 
 await check("the button is in the Help tab, and pressing it asks for the window", async () => {
   const page = await brainHelp();
@@ -295,9 +295,9 @@ await check("every desktop surface says where to approve in the same words, phon
                       "src/settings.html", "src/brain.html", "src/onboarding.html",
                       "src-tauri/src/voice.rs"]) {
     const text = squash(src(file));
-    assert.doesNotMatch(text, /in the Jarvis bar and on the widget/, file);
-    assert.doesNotMatch(text, /You approve it in the Jarvis bar\./, file);
-    assert.doesNotMatch(text, /in the Jarvis bar \(<kbd>Alt<\/kbd>\+<kbd>Space<\/kbd> opens it\) and on the widget/, file);
+    assert.doesNotMatch(text, /in the Atlas bar and on the widget/, file);
+    assert.doesNotMatch(text, /You approve it in the Atlas bar\./, file);
+    assert.doesNotMatch(text, /in the Atlas bar \(<kbd>Alt<\/kbd>\+<kbd>Space<\/kbd> opens it\) and on the widget/, file);
   }
 });
 

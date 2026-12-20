@@ -14,7 +14,7 @@ WHAT THE OWNER ASKED FOR (2026-10-28, their own words)
 So this module is the READING half of that, and only the reading half:
 
     GET  /api/models/recommendations          what is cached + what is measured
-    GET  /api/models/resources               what is LOADED right now + cards + Jarvis
+    GET  /api/models/resources               what is LOADED right now + cards + Atlas
     GET  /api/models/measured                the speed runs + suite scorecards already stored
     POST /api/models/check                    one click: look, cache, answer
     POST /api/models/benchmark   {"ref"}      measure an INSTALLED model here
@@ -216,7 +216,7 @@ from typing import Callable, Optional
 PATH_RECOMMENDATIONS = "/api/models/recommendations"
 #: The Brain's "Loaded now / Resources" plate (2026-11-09): what is loaded right
 #: now, with its context size, its spill and the cards carrying it, plus each
-#: card's memory and Jarvis's own RAM/CPU. Served by `jarvis_model_resources`;
+#: card's memory and Atlas's own RAM/CPU. Served by `jarvis_model_resources`;
 #: routed through THIS module's already-installed PC-only wrapper so the plate
 #: needs no new permission, no new install call and no second HTTP stack.
 PATH_RESOURCES = "/api/models/resources"
@@ -1398,7 +1398,7 @@ def preset_recommendations(*, presets: Optional[list] = None,
 
 #: The owner's words are matched, never guessed at by a model. Order is the
 #: precedence, so "keep it, but faster" keeps. Each rule is a plain noun in the
-#: answer so the owner can see what Jarvis thought they meant.
+#: answer so the owner can see what Atlas thought they meant.
 _OPINION_RULES = (
     ("keep", re.compile(
         r"\b(keep|leave (?:it|them|this)|no change|don'?t change|unchanged|"
@@ -1637,7 +1637,7 @@ def _peer_local(handler) -> tuple:
 
 def resources_view() -> dict:
     """The Brain's "Loaded now / Resources" plate: what is loaded, on which
-    cards, at which context, and what Jarvis itself is using.
+    cards, at which context, and what Atlas itself is using.
 
     Read-only and network-free beyond each local lane's own `/api/ps` (a read
     that loads nothing). The module is imported lazily so a PC without it - or
@@ -1734,7 +1734,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         route = urllib.parse.urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in GET_PATHS:
             if get0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not an Atlas route"})
             return get0(self)
         if not _allowed(self, route):
             return None
@@ -1761,7 +1761,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         route = urllib.parse.urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in POST_PATHS:
             if post0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not an Atlas route"})
             return post0(self)
         if not _allowed(self, route):
             return None

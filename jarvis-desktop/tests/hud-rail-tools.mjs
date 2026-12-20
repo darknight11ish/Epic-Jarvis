@@ -125,7 +125,7 @@ check("no shell hides the rail's toolbar, in any of the six shells", () => {
   // Every rule that hides something under a shell attribute, one by one: none
   // of them may hide the TOOLBAR ITSELF. `.rail-toolbar-btn .rt-label` is a
   // different thing and is allowed - that is the Studio rail hiding the word
-  // and keeping the icon, exactly as the Jarvis-bar pill does.
+  // and keeping the icon, exactly as the Atlas-bar pill does.
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map((m) => ({ selector: m[1].replace(/\s+/g, " ").trim(), body: m[2] }));
   const hiders = rules.filter((r) => /display\s*:\s*none/.test(r.body)

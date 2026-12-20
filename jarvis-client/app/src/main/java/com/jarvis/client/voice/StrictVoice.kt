@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  *   read an answer from email, the calendar or notes aloud when the voice
  *   passed. The second is only offered while the check is very strict;
  *   choosing balanced puts private answers back on screen.
- * - What Jarvis remembers (added 2026-09-24, the owner's choice: "looser
+ * - What Atlas remembers (added 2026-09-24, the owner's choice: "looser
  *   now, with a setting to make it more strict"): answers that use it are
  *   READ ALOUD by default, or KEPT ON SCREEN. Offered only when the PC
  *   reports the setting.
@@ -37,10 +37,10 @@ import kotlin.math.roundToInt
  * - Hands-free ("Hey Atlas") (the owner's decision, 2026-09-24): a question
  *   started with "Hey Atlas" is trusted THE SAME AS THE TALK BUTTON by
  *   default, or ONLY THE TALK BUTTON is trusted - then a hands-free turn
- *   cannot teach Jarvis facts without a card, and memory, sensitive or
+ *   cannot teach Atlas facts without a card, and memory, sensitive or
  *   private answers stay on screen. Offered only when the PC reports it.
  *
- * The same shape as every other switch that widens what Jarvis does:
+ * The same shape as every other switch that widens what Atlas does:
  * LOOSENING (balanced, voice is enough, memories or sensitive facts read
  * aloud, "Hey Atlas" trusted like the button again) raises one approval
  * card on the PC
@@ -95,7 +95,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.MEMORY_ALOUD,
             "Read aloud (recommended)",
-            "When you ask by voice, answers that use what Jarvis remembers about you are read " +
+            "When you ask by voice, answers that use what Atlas remembers about you are read " +
                 "aloud. Anyone near the speaker will hear them. Questions about email, your " +
                 "calendar, notes, health or money still stay on screen.",
         ),
@@ -106,7 +106,7 @@ object StrictVoice {
         ),
     )
 
-    const val MEMORY_TITLE = "Answers that use what Jarvis remembers"
+    const val MEMORY_TITLE = "Answers that use what Atlas remembers"
 
     /**
      * Answers that use a SENSITIVE saved fact - health, money, passwords,
@@ -183,7 +183,7 @@ object StrictVoice {
     const val HANDS_FREE_SCREEN_TITLE = "Answers about your screen or the camera after \"Hey Atlas\""
 
     /**
-     * Jarvis Live under "Only trust the talk button" (the owner's answers,
+     * Atlas Live under "Only trust the talk button" (the owner's answers,
      * 2026-09-28): trusted like the talk button by default however it was
      * started. Two stricter choices apply at once; each looser one raises
      * the voice card. The desktop's `HANDS_FREE_LIVE` (voice-training.js),
@@ -194,7 +194,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_TRUST_FULLY,
             "Trust Live fully (default)",
-            "What you say in Jarvis Live is trusted like the talk button, however you started Live.",
+            "What you say in Atlas Live is trusted like the talk button, however you started Live.",
         ),
         Choice(
             VoiceStrict.LIVE_BUTTON_START_ONLY,
@@ -205,7 +205,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_LIKE_WAKE,
             "Be as careful as with \"Hey Atlas\"",
-            "Everything said in Jarvis Live gets the \"Hey Atlas\" caution: no facts learned without a " +
+            "Everything said in Atlas Live gets the \"Hey Atlas\" caution: no facts learned without a " +
                 "card, and memory or private answers stay on screen.",
         ),
     )
@@ -216,7 +216,7 @@ object StrictVoice {
     /** Under the Live choices while "Same as the talk button" is chosen. The desktop's `LIVE_ONLY_WHEN_STRICT_NOTE`. */
     const val LIVE_ONLY_WHEN_STRICT =
         "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the " +
-            "talk button\", Jarvis Live is trusted like the talk button already."
+            "talk button\", Atlas Live is trusted like the talk button already."
 
     /**
      * Under the screen choices while "Same as the talk button" is chosen:
@@ -227,34 +227,6 @@ object StrictVoice {
     const val SCREEN_ONLY_WHEN_STRICT =
         "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the " +
             "talk button\", answers about your screen or the camera are read aloud already."
-
-    /**
-     * "Better voice" (the owner's group, 2026-09-28): a second "hey Atlas"
-     * detector on the PC that must agree with the first. One is the default
-     * (today's behaviour, marked "(default)"); two is the stricter choice and
-     * applies at once; going back to one asks first. It checks every "Hey
-     * Atlas" clip on the PC - this phone's too, which hears the same phrase
-     * now. The setting changes nothing on the phone itself: one detector
-     * there, as before. Two cannot be chosen while the PC does not have the
-     * second detector ([blockedWhy]).
-     */
-    val WAKE_CONFIRM: List<Choice> = listOf(
-        Choice(
-            VoiceStrict.WAKE_ONE,
-            "One detector (default)",
-            "One detector listens for \"Hey Atlas\", as before. Your voice is still checked every " +
-                "time before anything is written down or done.",
-        ),
-        Choice(
-            VoiceStrict.WAKE_BOTH,
-            "Two detectors must agree",
-            "A second, differently built detector (microWakeWord) must also hear \"Hey Atlas\" " +
-                "within a second. Fewer false wake-ups; it may miss you a little more often. " +
-                "Measure it on your PC first (the backend README, \"Better voice\").",
-        ),
-    )
-
-    const val WAKE_CONFIRM_TITLE = "Second \"Hey Atlas\" check"
 
     /**
      * Which stronger voice-ID model the PC uses (the same day). The measured
@@ -272,7 +244,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.MODEL_RESNET,
             "The newer one (not measured yet)",
-            "WeSpeaker's ResNet221. Not measured on real voices here, so Jarvis cannot say how well it " +
+            "WeSpeaker's ResNet221. Not measured on real voices here, so Atlas cannot say how well it " +
                 "keeps other people out; on computer-made voices it let in far more of them. It is " +
                 "slower, too. It cannot tell your voice from a recording or a copy of it either.",
         ),
@@ -280,9 +252,8 @@ object StrictVoice {
 
     const val VOICE_ID_MODEL_TITLE = "Voice-ID model"
 
-    /** The choice of each "Better voice" setting that needs something installed on the PC. */
+    /** The choice of the "Better voice" setting that needs something installed on the PC. */
     private val NEEDS_INSTALL = mapOf(
-        VoiceStrict.WAKE_CONFIRM to VoiceStrict.WAKE_BOTH,
         VoiceStrict.VOICE_ID_MODEL to VoiceStrict.MODEL_RESNET,
     )
 
@@ -327,9 +298,6 @@ object StrictVoice {
     /** The one note shown under [setting]'s choices as a whole, or null. */
     fun plateNote(setting: String, view: VoiceStrict.View): String? = when {
         !settingOpen(setting, view) -> MEMORY_WHILE_VOICE_IS_ENOUGH
-        // "Both" chosen, but the PC cannot run the second detector: said plainly.
-        setting == VoiceStrict.WAKE_CONFIRM && view.wakeConfirmNote.isNotBlank() ->
-            VoiceRounds.sentence(view.wakeConfirmNote)
         setting == VoiceStrict.SENSITIVE_MEMORY && view.memory == VoiceStrict.MEMORY_ON_SCREEN &&
             view.privacy != VoiceStrict.VOICE_IS_ENOUGH -> SENSITIVE_COVERED_BY_MEMORY
         setting == VoiceStrict.HANDS_FREE_SCREEN && view.handsFree == VoiceStrict.SAME_AS_BUTTON ->
@@ -350,7 +318,6 @@ object StrictVoice {
         VoiceStrict.HANDS_FREE -> HANDS_FREE
         VoiceStrict.HANDS_FREE_SCREEN -> HANDS_FREE_SCREEN
         VoiceStrict.HANDS_FREE_LIVE -> HANDS_FREE_LIVE
-        VoiceStrict.WAKE_CONFIRM -> WAKE_CONFIRM
         VoiceStrict.VOICE_ID_MODEL -> VOICE_ID_MODEL
         else -> PRIVACY
     }
@@ -363,7 +330,6 @@ object StrictVoice {
         VoiceStrict.HANDS_FREE -> view.handsFree
         VoiceStrict.HANDS_FREE_SCREEN -> view.handsFreeScreen
         VoiceStrict.HANDS_FREE_LIVE -> view.handsFreeLive
-        VoiceStrict.WAKE_CONFIRM -> view.wakeConfirm
         VoiceStrict.VOICE_ID_MODEL -> view.voiceIdModel
         else -> view.privacy
     }
@@ -412,7 +378,6 @@ object StrictVoice {
             setting == VoiceStrict.MEMORY && view.memory.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.SENSITIVE_MEMORY && view.sensitiveMemory.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE && view.handsFree.isBlank() -> NOT_ON_THIS_PC
-            setting == VoiceStrict.WAKE_CONFIRM && view.wakeConfirm.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.VOICE_ID_MODEL && view.voiceIdModel.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE_SCREEN && view.handsFreeScreen.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE_LIVE && view.handsFreeLive.isBlank() -> NOT_ON_THIS_PC

@@ -14,13 +14,13 @@
 //! `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`
 //! (1 = light, 0 = dark), the same value tao reads for its own dark mode.
 //!
-//! ## Held until Jarvis is resting
+//! ## Held until Atlas is resting
 //!
 //! Like the phone (MainActivity's "Follow the system defers rather than
 //! fires"): a switch Windows makes on its own is not applied while an
-//! approval is waiting or Jarvis is busy, because a ground that changes
+//! approval is waiting or Atlas is busy, because a ground that changes
 //! mid-approval is the "is it telling me something?" ambiguity the approval
-//! card exists to avoid. It lands the next time Jarvis is idle. A theme the
+//! card exists to avoid. It lands the next time Atlas is idle. A theme the
 //! owner picks by hand applies at once - they are the one changing it.
 
 use std::sync::Mutex;
@@ -70,7 +70,7 @@ pub fn apply_now(app: &AppHandle, theme: &str) {
     crate::emit_all(app, crate::events::THEME_CHANGED, theme.to_string());
 }
 
-/// Whether a switch may land now: nothing waiting on a decision, and Jarvis
+/// Whether a switch may land now: nothing waiting on a decision, and Atlas
 /// not in the middle of anything. The phone's `resting` is idle, standby or
 /// banked - all three are `activity == "idle"` with no approval waiting.
 pub fn resting(approvals: usize, activity: &str) -> bool {
@@ -153,7 +153,7 @@ pub fn apps_use_light_theme() -> Option<bool> {
 mod tests {
     use super::resting;
 
-    /// A switch is held while anything is waiting on the owner or Jarvis is
+    /// A switch is held while anything is waiting on the owner or Atlas is
     /// busy, and lands when it is idle.
     #[test]
     fn a_switch_waits_for_jarvis_to_rest() {

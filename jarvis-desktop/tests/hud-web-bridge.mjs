@@ -641,8 +641,8 @@ await check("all three bridge twins: the pairing sheet names the real terminal s
       `${file} points at "Add a browser device", a Settings button that has never existed`);
     assert.ok(js.includes("--add-device") && js.includes("--kind laptop"),
       `${file} does not give the laptop's terminal step`);
-    assert.ok(!/["'][^"'\n]*\bJarvis\b[^"'\n]*["']/.test(js.split("\n").filter((l) => /textContent|aria-label/.test(l)).join("\n")),
-      `${file} still names the assistant Jarvis in the pairing sheet`);
+    assert.ok(!/["'][^"'\n]*\bAtlas\b[^"'\n]*["']/.test(js.split("\n").filter((l) => /textContent|aria-label/.test(l)).join("\n")),
+      `${file} still names the assistant Atlas in the pairing sheet`);
   }
 });
 

@@ -15,7 +15,7 @@ are kept as the record, not as the current total.
 
 ## The problem this solves
 
-Jarvis's backend lives on your PC, not in this repository. This repository
+Atlas's backend lives on your PC, not in this repository. This repository
 holds **changes** for it: 122 patch files, applied by
 `scripts/apply-patches.ps1` in one fixed order.
 
@@ -44,7 +44,7 @@ your backend folder\
             README.md
 ```
 
-Add the folder, restart Jarvis, the feature is on. Take it out, it is off.
+Add the folder, restart Atlas, the feature is on. Take it out, it is off.
 No patch, no edit to `jarvis_hud.py`, no change to any module file.
 
 To switch one off without deleting it, put an empty file called `disabled`
@@ -104,7 +104,7 @@ those features keep their patch, and the catalogue says so for each one.
 
 Every one of the 18 drop-in features **already has its patch applied** on a
 current install, so its folder is inert: the loader calls `install()` and
-the module itself answers "(already on)". Jarvis stays exactly as it is; the
+the module itself answers "(already on)". Atlas stays exactly as it is; the
 banner simply lists them.
 
 So the folders matter for:

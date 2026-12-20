@@ -24,7 +24,7 @@ the first and still fault on the second:
      the proxy on its own flags Google's own androidx libraries and would make
      this check cry wolf.
 
-For this app the second library that matters is the "hey Jarvis" spotter:
+For this app the second library that matters is the "hey Atlas" spotter:
 `libonnxruntime.so` and `libonnxruntime4j_jni.so` are prebuilt by Microsoft
 and shipped inside `com.microsoft.onnxruntime:onnxruntime-android`, and
 nothing in this repository can re-align them - the fix, if one is ever needed,

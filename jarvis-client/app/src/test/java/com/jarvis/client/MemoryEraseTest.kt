@@ -102,7 +102,7 @@ class MemoryEraseTest {
         assertNull(MemoryErase.erasedAt(obj("""{"text":"x"}""")))
         assertEquals("Erased on 21 September 2026",
             MemoryErase.erasedLine(1790000000.0, ZoneId.of("UTC")))
-        // "What did Jarvis know on this date?": the erased row is kept, as a
+        // "What did Atlas know on this date?": the erased row is kept, as a
         // date, and the marker is never its text.
         val answer = MemoryAsOf.parse(obj("""{"available":true,"facts":[
             {"id":3,"text":"The owner lives on Elm Street","current":true,"erased_at":null},
@@ -115,7 +115,7 @@ class MemoryEraseTest {
     fun theChatQuestionSaysWhatStaysWhenTheChatGoes() {
         // The chat's OTHER facts stay, and older backups keep copies (the second chat audit).
         val none = MemoryErase.chatStays(0, "chat")
-        assertTrue(none.startsWith("Facts Jarvis learned stay."))
+        assertTrue(none.startsWith("Facts Atlas learned stay."))
         assertTrue(none.contains("Copies in older backups stay until they age out."))
         assertTrue(MemoryErase.chatStays(1, "chat").startsWith("1 other fact Atlas learned in that chat stays."))
         assertTrue(MemoryErase.chatStays(3, "live").startsWith("3 other facts Atlas learned in that chat stay."))

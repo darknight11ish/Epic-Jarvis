@@ -11,7 +11,7 @@
   {
    "section": "sweep",
    "probe": "sweep-typing",
-   "question": "Do you have a feature that lets you type a question and Jarvis answers in the box? One sentence.",
+   "question": "Do you have a feature that lets you type a question and Atlas answers in the box? One sentence.",
    "expect": "typing"
   },
   {
@@ -23,7 +23,7 @@
   {
    "section": "sweep",
    "probe": "sweep-voice-training",
-   "question": "Do you have a feature that lets Jarvis learn what you sound like, so it only listens to you? One sentence.",
+   "question": "Do you have a feature that lets Atlas learn what you sound like, so it only listens to you? One sentence.",
    "expect": "voice-training"
   },
   {
@@ -35,13 +35,13 @@
   {
    "section": "sweep",
    "probe": "sweep-custom-voices",
-   "question": "Do you have a feature that lets you pick Jarvis's voice, hear a sample of it, and can add voices of your own? One sentence.",
+   "question": "Do you have a feature that lets you pick Atlas's voice, hear a sample of it, and can add voices of your own? One sentence.",
    "expect": "custom-voices"
   },
   {
    "section": "sweep",
    "probe": "sweep-manner",
-   "question": "Do you have a feature called \"How Jarvis talks\"? One sentence.",
+   "question": "Do you have a feature called \"How Atlas talks\"? One sentence.",
    "expect": "manner"
   },
   {
@@ -65,7 +65,7 @@
   {
    "section": "sweep",
    "probe": "sweep-live",
-   "question": "Do you have a feature called \"Jarvis Live\"? One sentence.",
+   "question": "Do you have a feature called \"Atlas Live\"? One sentence.",
    "expect": "live"
   },
   {
@@ -77,7 +77,7 @@
   {
    "section": "sweep",
    "probe": "sweep-talk-to-type",
-   "question": "Do you have a feature that lets you hold a key, speak, and Jarvis types what you said into the program in front? One sentence.",
+   "question": "Do you have a feature that lets you hold a key, speak, and Atlas types what you said into the program in front? One sentence.",
    "expect": "talk-to-type"
   },
   {
@@ -119,13 +119,13 @@
   {
    "section": "sweep",
    "probe": "sweep-now",
-   "question": "Do you have a feature called \"What Jarvis is doing right now\"? One sentence.",
+   "question": "Do you have a feature called \"What Atlas is doing right now\"? One sentence.",
    "expect": "now"
   },
   {
    "section": "sweep",
    "probe": "sweep-attention-budget",
-   "question": "Do you have a feature called \"How much Jarvis may interrupt you\"? One sentence.",
+   "question": "Do you have a feature called \"How much Atlas may interrupt you\"? One sentence.",
    "expect": "attention-budget"
   },
   {
@@ -155,7 +155,7 @@
   {
    "section": "sweep",
    "probe": "sweep-memory-known",
-   "question": "Do you have a feature called \"What Jarvis knows about you\"? One sentence.",
+   "question": "Do you have a feature called \"What Atlas knows about you\"? One sentence.",
    "expect": "memory-known"
   },
   {
@@ -185,7 +185,7 @@
   {
    "section": "sweep",
    "probe": "sweep-wiki",
-   "question": "Do you have a feature called \"The wiki Jarvis builds\"? One sentence.",
+   "question": "Do you have a feature called \"The wiki Atlas builds\"? One sentence.",
    "expect": "wiki"
   },
   {
@@ -233,7 +233,7 @@
   {
    "section": "sweep",
    "probe": "sweep-live-camera",
-   "question": "Do you have a feature called \"Show Jarvis the camera in Live\"? One sentence.",
+   "question": "Do you have a feature called \"Show Atlas the camera in Live\"? One sentence.",
    "expect": "live-camera"
   },
   {
@@ -251,7 +251,7 @@
   {
    "section": "sweep",
    "probe": "sweep-notes-write",
-   "question": "Do you have a feature that lets Jarvis write a note into Obsidian, Logseq or Joplin? One sentence.",
+   "question": "Do you have a feature that lets Atlas write a note into Obsidian, Logseq or Joplin? One sentence.",
    "expect": "notes-write"
   },
   {
@@ -275,7 +275,7 @@
   {
    "section": "sweep",
    "probe": "sweep-support",
-   "question": "Do you have a feature that lets Jarvis run a customer-support chat on your behalf and brings back what they offered? One sentence.",
+   "question": "Do you have a feature that lets Atlas run a customer-support chat on your behalf and brings back what they offered? One sentence.",
    "expect": "support"
   },
   {
@@ -323,14 +323,14 @@
   {
    "section": "sweep",
    "probe": "sweep-locks",
-   "question": "Do you have a feature that lets Jarvis work these, but never quietly? One sentence.",
+   "question": "Do you have a feature that lets Atlas work these, but never quietly? One sentence.",
    "expect": null,
    "fall_through": "The measured question says 'these' and never names the row; with nothing before it in the sentence, no alias can honestly name one feature. The row's own words are 'Locks, doors, alarms and covers'."
   },
   {
    "section": "sweep",
    "probe": "sweep-jarvis-calendar",
-   "question": "Do you have a feature called \"Jarvis Calendar\"? One sentence.",
+   "question": "Do you have a feature called \"Atlas Calendar\"? One sentence.",
    "expect": "jarvis-calendar"
   },
   {
@@ -354,7 +354,7 @@
   {
    "section": "sweep",
    "probe": "sweep-phone-floating",
-   "question": "Do you have a feature called \"Floating Jarvis\"? One sentence.",
+   "question": "Do you have a feature called \"Floating Atlas\"? One sentence.",
    "expect": "phone-floating"
   },
   {
@@ -378,7 +378,7 @@
   {
    "section": "sweep",
    "probe": "sweep-find-phone",
-   "question": "Do you have a feature that lets Jarvis make your phone ring, to help you find it? One sentence.",
+   "question": "Do you have a feature that lets Atlas make your phone ring, to help you find it? One sentence.",
    "expect": "find-phone"
   },
   {
@@ -408,7 +408,7 @@
   {
    "section": "sweep",
    "probe": "sweep-faces",
-   "question": "Do you have a feature called \"Choose Jarvis's face\"? One sentence.",
+   "question": "Do you have a feature called \"Choose Atlas's face\"? One sentence.",
    "expect": "faces"
   },
   {
@@ -420,7 +420,7 @@
   {
    "section": "sweep",
    "probe": "sweep-first-run",
-   "question": "Do you have a feature called \"Set up Jarvis\"? One sentence.",
+   "question": "Do you have a feature called \"Set up Atlas\"? One sentence.",
    "expect": "first-run"
   },
   {
@@ -468,7 +468,7 @@
   {
    "section": "sweep",
    "probe": "sweep-start-jarvis",
-   "question": "Do you have a feature called \"Starting Jarvis for you\"? One sentence.",
+   "question": "Do you have a feature called \"Starting Atlas for you\"? One sentence.",
    "expect": "start-jarvis"
   },
   {
@@ -522,7 +522,7 @@
   {
    "section": "sweep",
    "probe": "sweep-about",
-   "question": "Do you have a feature called \"About Jarvis\"? One sentence.",
+   "question": "Do you have a feature called \"About Atlas\"? One sentence.",
    "expect": "about"
   },
   {
@@ -570,7 +570,7 @@
   {
    "section": "sweep",
    "probe": "sweep-restart-the-model-lane",
-   "question": "Do you have a feature called \"Jarvis starts the local model again by itself when it dies\"? One sentence.",
+   "question": "Do you have a feature called \"Atlas starts the local model again by itself when it dies\"? One sentence.",
    "expect": "restart-the-model-lane"
   },
   {
@@ -582,7 +582,7 @@
   {
    "section": "sweep",
    "probe": "sweep-file-history",
-   "question": "Do you have a feature that lets Jarvis keep a copy of a file before it changes one, so you can see exactly what changed and put a version back? One sentence.",
+   "question": "Do you have a feature that lets Atlas keep a copy of a file before it changes one, so you can see exactly what changed and put a version back? One sentence.",
    "expect": "file-history"
   },
   {
@@ -600,7 +600,7 @@
   {
    "section": "sweep",
    "probe": "sweep-calculator",
-   "question": "Do you have a feature that lets Jarvis doe arithmetic accurately instead of a language model guessing the sum? One sentence.",
+   "question": "Do you have a feature that lets Atlas doe arithmetic accurately instead of a language model guessing the sum? One sentence.",
    "expect": null,
    "fall_through": "The measured question has a typo ('doe arithmetic'); the row's own word 'arithmetic' is already one of its aliases, and the strict finder needs every word the question says."
   },
@@ -643,7 +643,7 @@
   {
    "section": "sweep",
    "probe": "sweep-app-lock",
-   "question": "Do you have a feature called \"Lock Jarvis, and hide what it remembers\"? One sentence.",
+   "question": "Do you have a feature called \"Lock Atlas, and hide what it remembers\"? One sentence.",
    "expect": "app-lock"
   },
   {
@@ -655,7 +655,7 @@
   {
    "section": "sweep",
    "probe": "sweep-stale-link",
-   "question": "Do you have a feature that lets Jarvis stop acting, and says so, rather than guessing? One sentence.",
+   "question": "Do you have a feature that lets Atlas stop acting, and says so, rather than guessing? One sentence.",
    "expect": "stale-link"
   },
   {
@@ -667,7 +667,7 @@
   {
    "section": "sweep",
    "probe": "sweep-outside-text",
-   "question": "Do you have a feature called \"Jarvis marks what it read from outside\"? One sentence.",
+   "question": "Do you have a feature called \"Atlas marks what it read from outside\"? One sentence.",
    "expect": "outside-text"
   },
   {
@@ -685,7 +685,7 @@
   {
    "section": "sweep",
    "probe": "sweep-protected-items",
-   "question": "Do you have a feature called \"Protected from Jarvis\"? One sentence.",
+   "question": "Do you have a feature called \"Protected from Atlas\"? One sentence.",
    "expect": "protected-items"
   },
   {
@@ -733,7 +733,7 @@
   {
    "section": "trap",
    "probe": "trap-notion-android-jarvis",
-   "question": "Can I open my Notion notes in the Android app and send them to the main Jarvis?",
+   "question": "Can I open my Notion notes in the Android app and send them to the main Atlas?",
    "expect": "notion-import"
   },
   {
@@ -1099,7 +1099,7 @@
   {
    "section": "trap",
    "probe": "rerun-notion-verbatim",
-   "question": "Can I open and import my Notion notes as a markdown file and can you process it in the Android app and send it to the main Jarvis?",
+   "question": "Can I open and import my Notion notes as a markdown file and can you process it in the Android app and send it to the main Atlas?",
    "expect": "notion-import"
   }
  ]

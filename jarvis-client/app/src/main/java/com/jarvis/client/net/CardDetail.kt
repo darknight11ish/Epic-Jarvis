@@ -28,7 +28,7 @@ package com.jarvis.client.net
  *
  * WHY THE DETAIL AND NOT THE PC'S NOTICE. `notice.summary`/`notice.full` are
  * built from the ACTION NAME and the risk table, never from the payload
- * (`jarvis_gate.notice_for`), so they can say "Jarvis wants to change one of its
+ * (`jarvis_gate.notice_for`), so they can say "Atlas wants to change one of its
  * settings" but they cannot say WHICH setting or to what - that sentence is the
  * row's `detail`. A card whose notice is readable but whose detail is not still
  * cannot be judged, which is exactly the measured cloud card: its notice read
@@ -43,7 +43,7 @@ object CardDetail {
      * What the card says instead of a body when the detail did not arrive.
      *
      * The owner's words for this shape, in the brief that asked for the fix:
-     * *"Jarvis did not describe this change. Refresh, or deny it and ask
+     * *"Atlas did not describe this change. Refresh, or deny it and ask
      * again."* - the PC's [CardWords.NO_DETAIL], so the desktop says the same
      * sentence. It names both honest ways out - re-read the queue, or refuse and
      * ask again - and it never pretends the missing detail is not missing.

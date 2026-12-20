@@ -1104,7 +1104,7 @@ def t_no_squash_rebase_admin_or_force_path_exists():
           r.body == {"merge_method": "merge", "sha": "a" * 40}, r.body)
     # And a sha that is not a full 40 hex characters is refused, not shortened.
     # An EMPTY one is no longer an error: since 2026-11-15 leaving all three out
-    # is how the model asks Jarvis to read the pull request and pin its head
+    # is how the model asks Atlas to read the pull request and pin its head
     # (t_an_approved_merge_card_names_the_real_head... drives that).
     for bad in ("abc", "a" * 39, "a" * 41, "HEAD", "refs/heads/main",
                 "z" * 40):
@@ -1516,7 +1516,7 @@ def t_a_file_read_shows_the_files_text_not_the_envelope():
     text = out.get("text", "")
     check("a base64 file answer is decoded to the file's own text",
           out.get("ok") is True and "The README's own words." in text
-          and "# Jarvis" in text, repr(text)[:300])
+          and "# Jarvis" in text, repr(text)[:300])  # atlas-rename: keep (base64 of a README)
     check("... wrapped in the data delimiters, because a file is fetched text "
           "too (2026-11-10 prompt-injection hardening)",
           text.startswith(GH.GITHUB_TEXT_BEGINS)
@@ -2153,7 +2153,7 @@ def t_an_approved_merge_card_names_the_real_head_not_a_bad_echo():
     check("... and the card names that commit, its title and its base branch",
           HEAD_SHA in text and "Title: Fix the tray icon" in text
           and "Target branch: main" in text, text[:600])
-    check("... and says the values came from Jarvis reading it just now",
+    check("... and says the values came from Atlas reading it just now",
           "just read this pull request itself" in text, text[:600])
 
     # The approved run then really merges, at exactly the commit the card named.
@@ -2380,7 +2380,7 @@ def t_a_refused_merge_is_refused_in_the_words_its_cause_deserves():
           all(w in err for w in ("required checks", "review gate",
                                  "merge queue")), err)
 
-    # The merge queue itself, which Q6 says Jarvis must refuse rather than join.
+    # The merge queue itself, which Q6 says Atlas must refuse rather than join.
     # GitHub has answered both 405 and 409 for this, so the words are chosen from
     # its own message and not from the status alone.
     for status in (405, 409):
@@ -2897,7 +2897,7 @@ def t_the_job_log_redirect_is_allowlisted_and_strips_the_token():
 
 
 def t_a_job_log_read_error_is_not_shown_as_a_log_tail():
-    """A log Jarvis could not read is said as a READ error, never as its tail.
+    """A log Atlas could not read is said as a READ error, never as its tail.
 
     `_failing_evidence` used to put the error sentence in the log field, and the
     renderer printed it under "The end of its log:" - words that claim evidence
@@ -4265,7 +4265,7 @@ def t_ci_status_reads_five_runs_and_refuses_a_cut():
     # the marker the CAP added - never one the test typed. Before the fix the
     # read stopped at MAX_BYTES and returned an unparseable prefix with no
     # marker, and this exact case came out as "GitHub answered without saying
-    # anything about CI" about an answer Jarvis had itself truncated.
+    # anything about CI" about an answer Atlas had itself truncated.
     import io
 
     class _Overlong:
@@ -4936,13 +4936,13 @@ def t_rerun_by_check_refuses_an_ambiguous_name_and_prefers_the_red_check():
 
     "Prefer the failing check" is the ruling's own rule, and it is what the
     question means after a red CI answer. When two runs BOTH hold a red check by
-    that name there is no answer Jarvis can pick for the owner, so it refuses and
+    that name there is no answer Atlas can pick for the owner, so it refuses and
     prints the candidates.
     """
     rows = [_check_row_doc(1, "face-shots", "failure", "4242"),
             _check_row_doc(2, "face-shots", "failure", "4243")]
     runs = _runs_answer(_run_doc_doc("4242", attempt=1),
-                        _run_doc_doc("4243", name="Jarvis client", attempt=2))
+                        _run_doc_doc("4243", name="Atlas client", attempt=2))
     fake = _face_shots_fake(checks=_checks_answer(rows), runs=runs)
     with _Token():
         try:
@@ -5146,7 +5146,7 @@ def t_an_invented_target_is_refused_before_anything_else_is_sent():
           and fake.calls[1]["url"].endswith("/branches/main")
           and any("/actions/runs" in u for u in fake.urls()), out)
 
-    # 5. A RENAMED repository: GitHub answers with a redirect, and Jarvis never
+    # 5. A RENAMED repository: GitHub answers with a redirect, and Atlas never
     #    follows one or silently substitutes the new name.
     fake = Routed([(root_url, (301, "{}"))])
     _r, out = _run("github_list", fake, args={"scope": "pulls", "repo": gh_repo})
@@ -5188,7 +5188,7 @@ def t_an_invented_target_is_refused_before_anything_else_is_sent():
           and [c["method"] for c in fake.calls] == ["POST"], (out, fake.methods()))
 
     # 7. No answer at all, and a token GitHub refused: NEITHER may become
-    #    "there is no such repository" - that is a claim Jarvis cannot make.
+    #    "there is no such repository" - that is a claim Atlas cannot make.
     sent = []
 
     def down(method, url, **_kw):

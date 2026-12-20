@@ -252,7 +252,7 @@ await check("snooze and named lists: both apps' words, and the PC's", async () =
   const py = readRepo("backend/jarvis_schedule.py");
   assert.ok(py.includes(`SNOOZE_DEFAULT = ${SNOOZE_SECONDS}.0`));
   assert.ok(py.includes('DEFAULT_LIST_TITLE = "To-do list"'));
-  // "Clear the shopping list" said to Jarvis points here, by this button's name.
+  // "Clear the shopping list" said to Atlas points here, by this button's name.
   assert.ok(readRepo("backend/jarvis_quick.py").includes(CLEAR_LIST_LABEL));
   assert.equal(clearListQuestion("Shopping list", 3),
     "Clear the shopping list? This deletes all 3 items on it, and cannot be undone.");

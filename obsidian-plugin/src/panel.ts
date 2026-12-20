@@ -1,5 +1,5 @@
 /*
- * The right-side Jarvis panel: the persistent "Jarvis lives in Obsidian" home.
+ * The right-side Atlas panel: the persistent "Atlas lives in Obsidian" home.
  *
  * Wave 1 (read-only): the active note's title/path, headings, links, backlinks,
  * unresolved links and frontmatter keys from Obsidian's metadata cache (bounded),
@@ -7,7 +7,7 @@
  *
  * Wave 2 (structured edits): insert under a chosen heading, selection actions
  * (Bold / Italic / Checklist / Replace / Set tag), and "new note from a
- * template". Every edit calls a Jarvis route that raises Jarvis's own ONE card
+ * template". Every edit calls an Atlas route that raises Atlas's own ONE card
  * and takes its own File Guardian copy and Undo. This panel NEVER writes the
  * vault, NEVER approves a card, and NEVER shows "saved" before the backend does.
  */
@@ -38,7 +38,7 @@ import type { NoteContext, WriteKind } from "./types";
 export const VIEW_TYPE_JARVIS_PANEL = "jarvis-notes-panel";
 
 const READY_MESSAGE =
-  "Ready. Every edit below goes through Jarvis's own one card; this panel never writes the note.";
+  "Ready. Every edit below goes through Atlas's own one card; this panel never writes the note.";
 
 export class JarvisPanel extends ItemView {
   private bodyEl: HTMLElement | null = null;
@@ -57,7 +57,7 @@ export class JarvisPanel extends ItemView {
   private templateNotePathValue = "";
   private templatePathTouched = false;
   /** The last read-only answer, kept across re-renders so the panel does not lose it. */
-  private askAnswer = "Read-only: Jarvis answers here.";
+  private askAnswer = "Read-only: Atlas answers here.";
   /** The last write result, kept across re-renders so the PC's sentence is not wiped. */
   private lastResultMessage = READY_MESSAGE;
   private lastResultKind: WriteKind | undefined = undefined;
@@ -71,7 +71,7 @@ export class JarvisPanel extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Jarvis";
+    return "Atlas";
   }
 
   getIcon(): string {
@@ -95,7 +95,7 @@ export class JarvisPanel extends ItemView {
     el.addClass("jarvis-panel");
     this.resultEl = null;
 
-    el.createEl("h4", { text: "Jarvis" });
+    el.createEl("h4", { text: "Atlas" });
     const statusLine = el.createEl("p", { cls: "jarvis-status", text: this.plugin.statusText() });
     liveRegion(statusLine);
 
@@ -122,7 +122,7 @@ export class JarvisPanel extends ItemView {
     if (!context) {
       el.createEl("p", {
         cls: "jarvis-hint",
-        text: "Open a note to see its context and to ask Jarvis about it.",
+        text: "Open a note to see its context and to ask Atlas about it.",
       });
       return;
     }
@@ -239,11 +239,11 @@ export class JarvisPanel extends ItemView {
             context.path,
           );
           this.askAnswer =
-            outcome.kind === "ok" ? outcome.answer : "Could not ask Jarvis: " + outcome.message;
+            outcome.kind === "ok" ? outcome.answer : "Could not ask Atlas: " + outcome.message;
           answer.setText(this.askAnswer);
           liveRegion(answer, outcome.kind === "ok" ? "polite" : "assertive");
         } catch (error) {
-          this.askAnswer = "Could not ask Jarvis: " + shortError(error);
+          this.askAnswer = "Could not ask Atlas: " + shortError(error);
           answer.setText(this.askAnswer);
           liveRegion(answer, "assertive");
         } finally {
@@ -266,11 +266,11 @@ export class JarvisPanel extends ItemView {
   /* ------------------------------------------------------------------ */
 
   private renderEditControls(el: HTMLElement, context: NoteContext): void {
-    el.createEl("h5", { text: "Edit this note through Jarvis" });
+    el.createEl("h5", { text: "Edit this note through Atlas" });
     el.createEl("p", {
       cls: "jarvis-hint",
       text:
-        "Each edit raises Jarvis's own one card. Answer it in the Jarvis window on the PC; this panel only waits and reports.",
+        "Each edit raises Atlas's own one card. Answer it in the Atlas window on the PC; this panel only waits and reports.",
     });
 
     /* Insert one line under one of the note's own headings. */
@@ -336,17 +336,17 @@ export class JarvisPanel extends ItemView {
       });
     }
     const selectionRow = el.createDiv({ cls: "jarvis-row jarvis-row-wrap" });
-    group(selectionRow, "Edit the selection through Jarvis");
+    group(selectionRow, "Edit the selection through Atlas");
     const bold = selectionRow.createEl("button", { text: "Bold" });
     const italic = selectionRow.createEl("button", { text: "Italic" });
     const checklist = selectionRow.createEl("button", { text: "Checklist" });
     const replace = selectionRow.createEl("button", { text: "Replace\u2026" });
     const tag = selectionRow.createEl("button", { text: "Set tag\u2026" });
-    accessibleName(bold, "Make the selection bold through Jarvis");
-    accessibleName(italic, "Make the selection italic through Jarvis");
-    accessibleName(checklist, "Turn the selection's line into a checklist item through Jarvis");
-    accessibleName(replace, "Replace the selection through Jarvis");
-    accessibleName(tag, "Set a tag on this note through Jarvis");
+    accessibleName(bold, "Make the selection bold through Atlas");
+    accessibleName(italic, "Make the selection italic through Atlas");
+    accessibleName(checklist, "Turn the selection's line into a checklist item through Atlas");
+    accessibleName(replace, "Replace the selection through Atlas");
+    accessibleName(tag, "Set a tag on this note through Atlas");
     // Deliberately NOT disabled when nothing is selected: selecting text does
     // not re-render the panel, so a disabled state computed here would stay
     // wrong after the owner drags a selection. Each handler re-reads the
@@ -368,7 +368,7 @@ export class JarvisPanel extends ItemView {
     el.createEl("p", {
       cls: "jarvis-hint",
       text:
-        "Names come from Jarvis (read-only) and from the vault Templates folder. The note is created by Jarvis's create route, one card.",
+        "Names come from Atlas (read-only) and from the vault Templates folder. The note is created by Atlas's create route, one card.",
     });
     const templateSelect = el.createEl("select", { cls: "dropdown jarvis-select" });
     accessibleName(templateSelect, "Template for a new note");
@@ -428,7 +428,7 @@ export class JarvisPanel extends ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWrite(
-        'Asking Jarvis to add a line under "' + heading + '"',
+        'Asking Atlas to add a line under "' + heading + '"',
         (sha) => this.plugin.client.insertUnderHeading(path, text, heading, sha),
         (message, kind) => this.showResult(message, kind),
         path,
@@ -453,7 +453,7 @@ export class JarvisPanel extends ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWrite(
-        "Asking Jarvis to make the selection " + style,
+        "Asking Atlas to make the selection " + style,
         (sha) => this.plugin.client.formatSpan(path, selection, style, "add", sha),
         (message, kind) => this.showResult(message, kind),
         path,
@@ -476,7 +476,7 @@ export class JarvisPanel extends ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWrite(
-        "Asking Jarvis to turn that line into a checklist item",
+        "Asking Atlas to turn that line into a checklist item",
         (sha) => this.plugin.client.customizeLine(path, "checklist", line, sha),
         (message, kind) => this.showResult(message, kind),
         path,
@@ -534,10 +534,10 @@ export class JarvisPanel extends ItemView {
     if (!choices.length) {
       const option = document.createElement("option");
       option.value = "";
-      option.text = "No templates found (Jarvis has none, and the Templates folder is empty)";
+      option.text = "No templates found (Atlas has none, and the Templates folder is empty)";
       option.disabled = true;
       select.appendChild(option);
-      preview.setText(backendWhy ? "Jarvis said: " + backendWhy : "");
+      preview.setText(backendWhy ? "Atlas said: " + backendWhy : "");
       createButton.disabled = true;
       hint(createButton, "No template can be read from this vault yet, so there is nothing to create.");
       return;
@@ -548,7 +548,7 @@ export class JarvisPanel extends ItemView {
       option.text = templateLabel(choice);
       // Deliberately NOT `option.disabled`: browsers skip a disabled option when
       // arrowing through a select, so a keyboard user could never reach - or
-      // hear - the "Jarvis only - text not readable here" label. Create is held
+      // hear - the "Atlas only - text not readable here" label. Create is held
       // back below, and the preview explains why.
       select.appendChild(option);
     }
@@ -561,7 +561,7 @@ export class JarvisPanel extends ItemView {
     const initial = remembered ?? firstUsable;
     select.value = initial ? initial.name : "";
     if (initial) this.templateChoice = initial.name;
-    // "Jarvis only" names are listed but cannot be created from: no route sends
+    // "Atlas only" names are listed but cannot be created from: no route sends
     // template text back, and the plugin will not invent a body.
     createButton.disabled = select.value === "";
     const refresh = (): void => {
@@ -580,7 +580,7 @@ export class JarvisPanel extends ItemView {
           createButton,
           createButton.disabled
             ? "That template's text cannot be read from this vault, so this plugin will not invent a body."
-            : "Create this note through Jarvis's one card.",
+            : "Create this note through Atlas's one card.",
         );
         const filePath = templateFilePath(this.plugin.settings.templatesFolder, name);
         try {
@@ -596,7 +596,7 @@ export class JarvisPanel extends ItemView {
           preview.setText(
             "This template's text cannot be read from the vault (" +
               shortError(error) +
-              "). Jarvis knows the name, but no route sends template text back, so this plugin will not invent a body.",
+              "). Atlas knows the name, but no route sends template text back, so this plugin will not invent a body.",
           );
         }
       })();
@@ -628,7 +628,7 @@ export class JarvisPanel extends ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWriteUnhashed(
-        "Asking Jarvis to create " + target,
+        "Asking Atlas to create " + target,
         () => this.plugin.client.createNote(target, body),
         (message, kind) => this.showResult(message, kind),
       );

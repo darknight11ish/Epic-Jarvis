@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""test_web_access_truth.py - Jarvis tells the truth about what reaches the web.
+"""test_web_access_truth.py - Atlas tells the truth about what reaches the web.
 
     py -3 -B backend/test_web_access_truth.py
 
 WHY THIS EXISTS (the owner's 2026-11-09 report)
 
-The owner asked why Jarvis denied web browsing while `web_search` was switched
+The owner asked why Atlas denied web browsing while `web_search` was switched
 ON, and asked it to create a repository called "Fitness Band". Both were the
-same fault in how Jarvis describes itself: FOUR different things leave this PC
+same fault in how Atlas describes itself: FOUR different things leave this PC
 for the internet, each with its own switch, and the answer treated "the web" as
 one thing:
 

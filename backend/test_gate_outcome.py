@@ -13,7 +13,7 @@ TWO THINGS.
    handling: a denial is an answer and must not be retried; a timeout is the
    absence of one and is worth asking again later.
 
-2. The claim "there is no approve-all anywhere in Jarvis" is prose about code.
+2. The claim "there is no approve-all anywhere in Atlas" is prose about code.
    docs/PEERS.md records what happens to prose like that: cline's own docs
    still describe three auto-approve toggles their UI stopped rendering in
    June, same repo, both shipped. So the last test here reads the source and
@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder
 # in the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, explain
 import _base  # noqa: E402
 
@@ -224,7 +224,7 @@ def t_a_denial_proposes_a_constraint_never_writes_one():
 
 def t_a_no_on_an_always_ask_card_proposes_nothing():
     """AP-11: second_card_enable always asks (the module acts on nothing
-    else), so "I do not want Jarvis to second card enable without asking me
+    else), so "I do not want Atlas to second card enable without asking me
     first" says nothing - and every "no" used to put it in the Memory tab."""
     import threading
     calls = []
@@ -332,7 +332,7 @@ def t_an_approval_nobody_stamped_is_refused():
     check("an unstamped approval is refused, not run",
           v is not None and v.allowed is False and v.outcome == "refused", f"got {v}")
     check("and the reason says why",
-          v is not None and "not through Jarvis's own approval check" in v.reason, f"got {v}")
+          v is not None and "not through Atlas's own approval check" in v.reason, f"got {v}")
 
 
 def t_approved_written_straight_into_the_database_is_refused():

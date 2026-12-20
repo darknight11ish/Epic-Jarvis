@@ -25,7 +25,7 @@ import kotlinx.serialization.json.put
  *
  * Answers are typed. A client must not do speech-to-text.
  *
- * The pasted text is outside text ([OUTSIDE_TEXT]): Jarvis never learns facts
+ * The pasted text is outside text ([OUTSIDE_TEXT]): Atlas never learns facts
  * from it. A mark is never a fact about the owner, and there is no streak,
  * no letter grade and no number shown as if it were exact.
  *
@@ -36,21 +36,21 @@ object Quiz {
 
     // ---- The shared words (docs/STUDY-FROM-TEXT-DESIGN.md section 11), word for word. ----
     const val TITLE = "Quiz me on a text"
-    const val INTRO = "Paste some text and Jarvis writes a few questions about it. Your answers are marked by the " +
+    const val INTRO = "Paste some text and Atlas writes a few questions about it. Your answers are marked by the " +
         "model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC."
     const val START = "Write questions"
     const val ANSWER = "Check my answer"
     const val GOT_IT = "Got it"
     const val PARTLY = "Partly"
     const val NOT_YET = "Not yet"
-    const val GUESS = "Jarvis's guess"
+    const val GUESS = "Atlas's guess"
     const val FINISH = "Finish"
     const val STOP = "Stop and forget this quiz"
     const val CLOSE = "Close"
     const val HIDDEN_TEXT = "(hidden)"
     const val SUMMARY_TITLE = "Look at these again"
     const val SUMMARY_EMPTY = "Nothing to look at again."
-    const val OUTSIDE_TEXT = "This text is treated as outside text: Jarvis never learns facts from it."
+    const val OUTSIDE_TEXT = "This text is treated as outside text: Atlas never learns facts from it."
 
     // ---- This phone's own words. ----
     const val STARTING = "Writing questions…"
@@ -60,7 +60,7 @@ object Quiz {
     const val PASSAGE_LABEL = "From the text"
     const val NEXT = "Next question"
     // Word for word the desktop's line (src/quiz.js QUIZ_MISSING).
-    const val MISSING = "Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC."
     const val TOO_OLD = MISSING
     const val UNREADABLE = "Your PC sent something this phone could not read."
 
@@ -77,7 +77,7 @@ object Quiz {
     const val ANSWER_PREFIX = "Answer: "
     const val ACCENT_ROW_LABEL = "Spanish letters"
     // Word for word the contract's line for a PC that sends no "mode" (C2).
-    const val OLD_PC = "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC."
+    const val OLD_PC = "Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC."
     const val KEEP_OPEN = "Keep these questions"
     const val KEEP_DO = "Keep and finish"
     const val CANCEL = "Cancel"
@@ -133,7 +133,7 @@ object Quiz {
 
     /**
      * [markedBy] is "code" only when the PC says so; anything else (a missing
-     * field included) reads as "model", so the honest "Jarvis's guess" label
+     * field included) reads as "model", so the honest "Atlas's guess" label
      * fails toward being shown. [expected] and [keyLabel] are Spanish practice's.
      */
     data class Mark(
@@ -610,7 +610,7 @@ object Quiz {
     fun answerNote(answer: String): String = "${answer.length} / $MAX_ANSWER characters"
 
     /**
-     * The words beside a mark: "Got it", plus " - Jarvis's guess" only when the
+     * The words beside a mark: "Got it", plus " - Atlas's guess" only when the
      * model marked it and the grader has not been measured on this PC. A mark
      * made by code (a Spanish fill-the-blank) never carries the label.
      */

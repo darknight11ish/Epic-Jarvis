@@ -5,7 +5,7 @@ that really changes it (2026-11-03; F5 M1-M6; docs/JARVIS-API.md section 183).
 
 WHAT THIS PROVES, AND WHY EACH CHECK IS HERE
 
-The owner's ask: for ANY feature, function or setting, Jarvis must answer what
+The owner's ask: for ANY feature, function or setting, Atlas must answer what
 it is, where it lives, WHAT IT IS SET TO RIGHT NOW, and the exact phrase that
 changes it. Before this slice the explain door
 (`jarvis_settings_registry.find_explain_setting` / `explain_setting_words`)
@@ -178,7 +178,7 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     Thirty-six since 2026-11-03: "Check my voice when my phone is locked" (the
     owner's ask), whose reader is jarvis_live's own voice_check_setting().
 
-    Thirty-seven on the same day: the "Personalize Jarvis" reminder
+    Thirty-seven on the same day: the "Personalize Atlas" reminder
     (`pc_setup_notification`, Wave B), whose reader is `_read_notify
     ("notif_setup")` in this table.
 
@@ -194,7 +194,7 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("24 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 24, len(R.CHOICE_SETTINGS))
+    check("23 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13; the second wake detector's row left 2026-12-20)", len(R.CHOICE_SETTINGS) == 23, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
     # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
     check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))
@@ -253,7 +253,7 @@ def t_every_row_explains_with_a_real_value():
 def t_the_number_explains_with_its_range():
     """`live_idle_seconds` explains, with its value AND the range it accepts."""
     row = R.NUMBER_SETTINGS[0]
-    found = R.find_explain_setting("the jarvis live timeout")
+    found = R.find_explain_setting("the atlas live timeout")
     check("the number setting is reached by its own name",
           found is not None and found.get("kind") == "number"
           and found.get("key") == row.key, found)
@@ -599,7 +599,7 @@ def t_an_unreadable_value_is_the_fixed_sentence_and_never_a_default():
         try:
             LV.quiet_seconds = lambda: 300
             words = R.explain_setting_words(
-                R.find_explain_setting("the jarvis live timeout") or {})
+                R.find_explain_setting("the atlas live timeout") or {})
             check("a patched number shows the patched value in the row's own words",
                   row.words(300) in words, (row.words(300), words))
             check("...and does NOT show the row's default instead",
@@ -607,7 +607,7 @@ def t_an_unreadable_value_is_the_fixed_sentence_and_never_a_default():
                   (row.words(row.default), words))
             LV.quiet_seconds = lambda: None
             words = R.explain_setting_words(
-                R.find_explain_setting("the jarvis live timeout") or {})
+                R.find_explain_setting("the atlas live timeout") or {})
             check("a number reader that answers nothing is not a value",
                   R.UNREADABLE_VALUE_WORDS in words
                   or row.words(row.default) not in words, words)
@@ -630,7 +630,7 @@ def t_a_missing_module_is_the_fixed_sentence_not_an_exception():
     cases = [
         ("bool", "prompt coach", "jarvis_feature_guide"),
         ("choice", "the personality", "jarvis_manner"),
-        ("number", "the jarvis live timeout", "jarvis_live"),
+        ("number", "the atlas live timeout", "jarvis_live"),
         ("animal", "listening nods", "jarvis_animal"),
         ("sky", "the sun and moon", "jarvis_sky"),
         ("weather", "the weather source", "jarvis_sky"),

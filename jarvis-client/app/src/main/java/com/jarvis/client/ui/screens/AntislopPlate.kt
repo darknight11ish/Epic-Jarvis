@@ -28,8 +28,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Anti-Slop filter", drawn under the existing "How Jarvis talks" card on
- * Settings ([MannerSection]) - the desktop's Settings -> How Jarvis talks ->
+ * "Anti-Slop filter", drawn under the existing "How Atlas talks" card on
+ * Settings ([MannerSection]) - the desktop's Settings -> How Atlas talks ->
  * Anti-Slop filter, and the same route (2026-10-28; docs/JARVIS-API.md section
  * 159; backend `jarvis_antislop.py`).
  *

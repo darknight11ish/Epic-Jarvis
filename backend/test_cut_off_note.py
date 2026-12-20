@@ -2,13 +2,13 @@
 2026-09-25; jarvis_agent.CUT_OFF_NOTE, with_cut_off_note; docs/JARVIS-API.md
 section 17, 6).
 
-When the owner interrupts Jarvis's spoken answer, the app puts the last
+When the owner interrupts Atlas's spoken answer, the app puts the last
 sentence the owner heard on its next question, as `interrupted` on the
 newest user message. What is proven, on what really goes to the model:
 
   - the note is sent, once, just before the newest question, quoting that
     sentence - cleaned to one line and at most CUT_OFF_MAX characters;
-  - never first: the Jarvis rules lead EVERY local turn, in the request itself
+  - never first: the Atlas rules lead EVERY local turn, in the request itself
     (jarvis_agent.with_rules_first, 2026-10-14 - not left to a Modelfile, which
     the owner's everyday model qwen3.5:9b does not have), then the note;
   - with the spoken-style note too, both are there, neither first;
@@ -31,7 +31,7 @@ import traceback
 from pathlib import Path
 
 # THE QUIZ IS FINISHED HERE (2026-11-04). Wave B's `dress_messages` adds one
-# "Personalize Jarvis: the setup quiz is unfinished" system line while the quiz
+# "Personalize Atlas: the setup quiz is unfinished" system line while the quiz
 # is unfinished, and an ABSENT setup.json reads as unfinished (0 of 25 answered)
 # - so in a fresh config folder, as in CI, one more system line lands in every
 # prompt this file pins word for word. This suite is about the CUT-OFF note and
@@ -60,7 +60,7 @@ AG._manner_now = lambda *a, **k: None
 # suite, test_answer_style.py; this one pins the request word for word, so the
 # note is left out here.
 AG.answer_style_message = lambda: None
-# The Personalize Jarvis line (jarvis_agent.with_setup_state_note, Wave B
+# The Personalize Atlas line (jarvis_agent.with_setup_state_note, Wave B
 # 2026-11-03) is ONE system line added to every local turn while the quiz is
 # unfinished - correct to send, but not inside a test that pins the request
 # word for word. test_setup_quiz.py proves that line and its placing.
@@ -166,7 +166,7 @@ def t_the_note_goes_just_before_the_newest_question():
 
 def t_never_first():
     msgs, passed = turn([cut("no, the other one", provenance="typed")])
-    check("first question: the Jarvis rules first, word for word, then the note",
+    check("first question: the Atlas rules first, word for word, then the note",
           msgs == [BLOCK, note(SAID)] + passed, json.dumps(msgs)[:400])
     msgs, passed = turn([cut("no, the other one")])
     check("spoken too: the rules, the spoken note, the cut-off note, the question",

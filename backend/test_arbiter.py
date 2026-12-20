@@ -349,7 +349,7 @@ class Banked(Sandbox):
             self.assertTrue(AB.banked())
 
     def test_banked_replaces_only_a_resting_face(self):
-        """The budget governs what Jarvis STARTS. Interrupting a sentence it
+        """The budget governs what Atlas STARTS. Interrupting a sentence it
         is already in the middle of, to somebody who asked for it, would be a
         different bug wearing the same name."""
         with cfg(spoken_per_day=0):

@@ -52,13 +52,13 @@ const PATH: &str = "/api/history/settings";
 const STATUS_PATH: &str = "/api/history?limit=1";
 
 /// A PC whose backend predates chat history (the same words the Brain uses).
-pub(crate) const MISSING: &str = "This PC's Jarvis does not keep chat history yet. \
+pub(crate) const MISSING: &str = "This PC's Atlas does not keep chat history yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// ON asks for a card; a retention change deletes older conversations at
 /// once with no card. Both are held while the link is stale (rule 4). OFF is
 /// never held.
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so changing this is held \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so changing this is held \
      until it does - try again in a moment. Turning chat history off works at once.";
 
 /// ON answers 202 at once and OFF is one small write: ten seconds is plenty.

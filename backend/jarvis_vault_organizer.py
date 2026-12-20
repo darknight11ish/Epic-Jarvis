@@ -161,7 +161,7 @@ ARCHIVE_STUBS_DIR = "99 - Archive/Empty Stubs"
 #: permission model.
 SWITCH_ACTION = "change_own_config"
 STATE_NAME = "vault-organizer.json"
-SWITCH_CARD = ("Jarvis will organize an Obsidian vault on this PC. It reads "
+SWITCH_CARD = ("Atlas will organize an Obsidian vault on this PC. It reads "
                "the vault's notes, adds tags and Map-of-Content links to them, "
                "and (later, with your approval) can move notes between folders. "
                "Nothing leaves this PC. Nothing is deleted. You can turn this "
@@ -1179,7 +1179,7 @@ def _home_body(plan: Plan) -> str:
     mocs = sorted(m["name"] for m in plan.mocs)
     dbs = sorted(n.name for n in plan.notes if n.kind == "database")
     lines = ["# Vault Home", "",
-             f"A map of this vault, organized on the PC by Jarvis. "
+             f"A map of this vault, organized on the PC by Atlas. "
              f"{len(notes):,} note(s) in {len(mocs):,} topic(s).", ""]
     lines.append("## Maps of Content")
     for name in mocs:
@@ -1588,7 +1588,7 @@ COPY_DEFAULT = True
 _APPLY_LOCK = threading.Lock()
 
 ORGANIZE_CARD = (
-    "Jarvis will organize the Obsidian vault \"{name}\" on this PC.\n"
+    "Atlas will organize the Obsidian vault \"{name}\" on this PC.\n"
     "  Plan: {scheme_words}.\n"
     "  {files} file(s) will change: {notes} note(s) get tags and an up: link,"
     "{moves} note(s) move, {creates} note(s) are created (Maps of Content and"
@@ -1600,9 +1600,9 @@ ORGANIZE_CARD = (
 )
 #: The first-run card. The real vault is NOT the thing this batch changes.
 ORGANIZE_CARD_COPY = (
-    "Jarvis will organize a COPY of your Obsidian vault \"{name}\" on this PC.\n"
+    "Atlas will organize a COPY of your Obsidian vault \"{name}\" on this PC.\n"
     "  The real vault is NOT touched: this batch runs on \"{copy}\", a copy "
-    "Jarvis makes beside it first.\n"
+    "Atlas makes beside it first.\n"
     "  Plan: {scheme_words}.\n"
     "  {files} file(s) will change on the copy: {notes} note(s) get tags and "
     "an up: link, {moves} note(s) move, {creates} note(s) are created (Maps of "
@@ -1617,7 +1617,7 @@ ORGANIZE_CARD_COPY = (
 #: exactly what the scoped plan does: tags on the selected notes, no moves, no
 #: MOC/Home, no deletion, one Undo for the batch.
 ORGANIZE_CARD_SCOPED = (
-    "Jarvis will organize {notes} selected note(s) in the Obsidian vault "
+    "Atlas will organize {notes} selected note(s) in the Obsidian vault "
     "\"{name}\" on this PC.\n"
     "  Scope: only the notes you picked are read and changed; no other note "
     "is read for content, no note moves, and no Map-of-Content or Vault Home "
@@ -1630,10 +1630,10 @@ ORGANIZE_CARD_SCOPED = (
 )
 #: The first-run scoped card: the real vault is not the thing this batch touches.
 ORGANIZE_CARD_SCOPED_COPY = (
-    "Jarvis will organize {notes} selected note(s) in a COPY of your Obsidian "
+    "Atlas will organize {notes} selected note(s) in a COPY of your Obsidian "
     "vault \"{name}\" on this PC.\n"
     "  The real vault is NOT touched: this batch runs on \"{copy}\", a copy "
-    "Jarvis makes beside it first.\n"
+    "Atlas makes beside it first.\n"
     "  Scope: only the notes you picked are read and changed; no other note "
     "is read for content, no note moves, and no Map-of-Content or Vault Home "
     "is created in a scoped run.\n"
@@ -2109,7 +2109,7 @@ def _verdict_ok(verdict, tier_of: Callable[[str], str]) -> tuple:
 
 def _refresh_documents_index(vault: str) -> str:
     """Best effort: if the vault is one of the folders the owner already let
-    Jarvis read, ask `jarvis_documents.py` to re-index it (`the_index().
+    Atlas read, ask `jarvis_documents.py` to re-index it (`the_index().
     reconcile`). It is NEVER required for the organize itself: a vault not on
     that list is simply not indexed, and says so."""
     try:
@@ -2290,7 +2290,7 @@ def _write_copy_note(copy_path: Path, original: str, plan: "Plan") -> None:
             "copy_of": os.path.realpath(str(original)),
             "plan_id": plan.plan_id, "scheme": plan.scheme,
             "created": time.time(),
-            "note": "This is a Jarvis-created copy for a first-run organize. "
+            "note": "This is an Atlas-created copy for a first-run organize. "
                     "The real vault was not changed.",
         }, indent=1).encode("utf-8"))
     except OSError:

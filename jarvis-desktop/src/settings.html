@@ -32,10 +32,10 @@
     <!--
       Jarvis Desktop — settings.
 
-      The only window here that can change where Jarvis is and whether this
+      The only window here that can change where Atlas is and whether this
       app may start it. One long page of cards, Connection first, under a jump
-      list, with a read-only "What Jarvis does" group at the end. Folded away:
-      the face tuning, and "More options" near the end (starting Jarvis for
+      list, with a read-only "What Atlas does" group at the end. Folded away:
+      the face tuning, and "More options" near the end (starting Atlas for
       you, starting with Windows, the logs and the crash notes).
 
       NO EVERYDAY / RARE SPLIT (the owner, 2026-10-27: "get rid of the general
@@ -45,7 +45,7 @@
       reader which cards were ordinary before they had read any of them, and it
       put Updates — the card a search for "update" is looking for — in the band
       called Rare. Every card, id, anchor and jump link is still here; the only
-      heading left is "What Jarvis does", which is a fact about those cards
+      heading left is "What Atlas does", which is a fact about those cards
       (they report, they change nothing) rather than a guess about how often
       you need them.
 
@@ -53,7 +53,7 @@
       is really disorganized" — about forty links in eleven flat rows). The
       short place rows are the page's own, not a new idea: they are the groups
       `docs/ease-audit-2026-09-27/customize.md` proposed and `critic.md:199`
-      kept, in that order, with one labelled group for "What Jarvis does".
+      kept, in that order, with one labelled group for "What Atlas does".
 
       Every link is the one that was already there: same href, same words,
       same card. `backend/test_settings_registry.py` holds this shape to
@@ -84,7 +84,7 @@
       </div>
       <!-- "Open the card" (card-link.js): shown while an approval card waits -
            one raised by a button in this window, or anywhere else. Its button
-           opens the Jarvis bar on the card; it decides nothing. -->
+           opens the Atlas bar on the card; it decides nothing. -->
       <div class="card-link" id="card-link" hidden></div>
 
       <!-- ── Search ─────────────────────────────────────────────────────────
@@ -169,14 +169,14 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Talk and voice</span>
             <a href="#voice">Voice</a>
-            <a href="#manner">How Jarvis talks</a>
+            <a href="#manner">How Atlas talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
             <a href="#briefing-settings">Morning briefing</a>
-            <a href="#calendar">Jarvis Calendar</a>
+            <a href="#calendar">Atlas Calendar</a>
             <a href="#notifications">Notifications</a>
             <a href="#todo-carryover">To-do list carry-over</a>
           </div>
@@ -216,7 +216,7 @@
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">The tools Atlas uses</span>
-            <a href="#folders">Folders Jarvis may look in</a>
+            <a href="#folders">Folders Atlas may look in</a>
             <a href="#protection">Protected from Atlas</a>
             <a href="#spending">Spending</a>
             <a href="#screen-look">Look at this and Watch with me</a>
@@ -241,7 +241,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">What Atlas may do</span>
             <a href="#asks-first">What asks first</a>
-            <a href="#reach">What Jarvis can reach</a>
+            <a href="#reach">What Atlas can reach</a>
             <a href="#skills-menu">Skills</a>
             <a href="#limits">Limits and frequency</a>
             <a href="#email-sending">Sending email</a>
@@ -273,7 +273,7 @@
            raising its card where the rule requires."
 
            GATHERS, DOES NOT DUPLICATE. `onboarding.html` already exists and
-           is five static screens that teach what Jarvis is; it has no
+           is five static screens that teach what Atlas is; it has no
            controls, so it is not this. `settings.html` already holds all five
            of these settings further down; this card puts the five that matter
            on the first run together, in order, and every control in it calls
@@ -371,7 +371,7 @@
            src-tauri/src/setup_questionnaire.rs, setup-questionnaire.js). It is
            written by hand rather than generated: it is not a toggle row.
         -->
-      <!-- ── "Personalize Jarvis" (Wave B, 2026-11-03) ────────────────────────
+      <!-- ── "Personalize Atlas" (Wave B, 2026-11-03) ────────────────────────
            The setup questionnaire, now a 25-question quiz in seven sections
            (Gemini's ruling Q1: sections + a one-at-a-time stepper INSIDE this
            card, not a second window; Q3: a "show only new / unanswered" filter
@@ -398,7 +398,7 @@
            progress note (POST /api/setup/progress, cardless and desktop-only,
            through the same Rust command) - the first records a timestamp and
            hides the offer for a day, the second records that the owner is happy
-           as things are so Jarvis stops offering at all
+           as things are so Atlas stops offering at all
            (`src-tauri/src/setup_offer.rs`). Neither calls a setter.
 
            It is written by hand rather than generated: it is not a toggle row.
@@ -837,7 +837,7 @@
            place, the Brain's own "Tutorials and the FAQ" tab (brain.html,
            tutorials.js): the card's questions moved there word for word
            (jarvis-desktop/src/desktop-help.js keeps them, and tests/faq.mjs
-           pins every one), and the "Everything Jarvis can do" button moved with
+           pins every one), and the "Everything Atlas can do" button moved with
            them. Nothing was deleted: the card was a second way in to help, and
            the owner chose to fold it properly rather than keep two. The
            questions BOTH apps answer were never here - the backend serves those
@@ -858,7 +858,7 @@
             Match Windows light or dark mode
             <span class="toggle-detail" id="follow-system-detail">
               Daylight when Windows is light, your dark theme when it is dark.
-              A switch waits until Jarvis is idle, never mid-approval.
+              A switch waits until Atlas is idle, never mid-approval.
             </span>
           </span>
         </label>
@@ -896,9 +896,9 @@
           <span>
             Floating face
             <span class="toggle-detail" id="floating-detail">
-              A small window, always on top, that shows only Jarvis's face -
+              A small window, always on top, that shows only Atlas's face -
               no text box. Drag it anywhere. Say "open a chat", or press
-              Alt+Space, to bring up the real Jarvis bar. Alt+Shift+F shows
+              Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows
               or hides this face (see Shortcuts below to change either key).
             </span>
           </span>
@@ -971,7 +971,7 @@
 
       <!-- ── Animal options ─────────────────────────────────────────────────
            The owner's decisions of 2026-09-28: every animal option in one
-           place, and Jarvis changes any of them when asked. Three parts,
+           place, and Atlas changes any of them when asked. Three parts,
            each labelled with where it is kept:
              - shared with the phone, kept on the PC: "Keep the animal
                still" and the behaviour switches (animal-settings.js;
@@ -1044,7 +1044,7 @@
              floating face's and the HUD's (face-tuning.js). Closed every
              visit, like the phone's Face editor. Per computer and never sent
              to the phone - what one machine's graphics card can draw says
-             nothing about another's. Jarvis changes it when asked ("make the
+             nothing about another's. Atlas changes it when asked ("make the
              animal sharper"): the answer names the change and this computer
              applies it (main.js, animal-shared.js stepTuning). -->
         <details class="more" id="face-tuning">
@@ -1199,8 +1199,8 @@
               <div class="choices" id="vt-live" role="group" aria-label="How far Atlas Live is trusted, under Only trust the talk button"></div>
               <p class="note" id="vt-live-note"></p>
             </div>
-            <!-- When App lock ends Jarvis Live on this PC (the owner's
-                 decision, 2026-09-28): a PC setting, kept by Jarvis on the
+            <!-- When App lock ends Atlas Live on this PC (the owner's
+                 decision, 2026-09-28): a PC setting, kept by Atlas on the
                  PC (the voice setting `live_end`), so the looser choice can
                  be an approval card. The phone keeps App lock's own rule. -->
             <div id="vt-live-end-box" hidden>
@@ -1222,11 +1222,6 @@
               </p>
             </div>
             <!-- "Better voice" (docs/JARVIS-API.md section 80): both apps. -->
-            <div id="vt-wakeconfirm-box" hidden>
-              <h3 class="subhead" id="vt-wakeconfirm-title">Second "Hey Atlas" check</h3>
-              <div class="choices" id="vt-wakeconfirm" role="group" aria-label="Second hey Atlas check: one detector, or two that must agree"></div>
-              <p class="note" id="vt-wakeconfirm-note"></p>
-            </div>
             <div id="vt-voiceid-box" hidden>
               <h3 class="subhead">Voice-ID model</h3>
               <div class="choices" id="vt-voiceid" role="group" aria-label="Voice-ID model: which model tells your voice from other people's"></div>
@@ -1281,16 +1276,15 @@
           <p class="sc-line" id="voice-verifier" hidden></p>
           <p class="sc-line" id="voice-stop-word" hidden></p>
           <p class="sc-line" id="voice-turn" hidden></p>
-          <p class="sc-line" id="voice-wake2" hidden></p>
           <p class="sc-line" id="voice-vad" hidden></p>
         </div>
 
         <!-- A setting of this PC's, not the server's, so it works whether
-             or not Jarvis answered above (live-rules.js, barge-in.js; the
+             or not Atlas answered above (live-rules.js, barge-in.js; the
              phone has the same setting for its own microphone). ONE
-             setting for ordinary replies and Jarvis Live alike (the
-             owner's answer of 2026-09-28): it replaced "Interrupt Jarvis
-             while it talks" and "Interrupting Jarvis in Live", and an
+             setting for ordinary replies and Atlas Live alike (the
+             owner's answer of 2026-09-28): it replaced "Interrupt Atlas
+             while it talks" and "Interrupting Atlas in Live", and an
              older choice carries over. -->
         <h3 class="subhead" id="voice-interrupt-title">Interrupting Atlas</h3>
         <div class="choices" id="voice-interrupt" role="group" aria-labelledby="voice-interrupt-title"></div>
@@ -1325,16 +1319,16 @@
         </label>
       </section>
 
-      <!-- ── How Jarvis talks ─────────────────────────────────────────────
+      <!-- ── How Atlas talks ─────────────────────────────────────────────
            Warm and brief (the default), or plain (manner-settings.js;
            src-tauri/src/plain_errors.rs get_manner, set_manner; backend
-           jarvis_manner.py). Wording only - never what Jarvis does, asks or
+           jarvis_manner.py). Wording only - never what Atlas does, asks or
            remembers - so neither choice raises an approval card. Held on a
            stale link like every change sent to the PC. The phone's Settings has
            the same, in the same words. -->
       <section class="card" id="manner">
-        <h2>How Jarvis talks</h2>
-        <p class="note" id="mn-detail">Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.</p>
+        <h2>How Atlas talks</h2>
+        <p class="note" id="mn-detail">Changes only how Atlas words its answers. It never changes what Atlas does, what it asks you, or what it remembers.</p>
         <p class="state" id="mn-state" role="status">Asking Atlas…</p>
         <div id="mn-body" hidden>
           <fieldset class="theme-list" id="mn-list">
@@ -1348,7 +1342,7 @@
                points, or plain paragraphs - the owner's "if atlas has a long
                response can it be put with bullet points", "and adjust it in the
                settings and adjust it through chat". Wording/layout only, never
-               what Jarvis does, asks or remembers, and NEVER a spoken answer
+               what Atlas does, asks or remembers, and NEVER a spoken answer
                (it is read aloud); a change is cardless either way and held on a
                stale link like every other setting. The three labels and the
                reasons are the PC's own (jarvis_answer_style.LABEL / WHY), so
@@ -1362,7 +1356,7 @@
           <!-- Simple words (2026-12-05): the same PC setting file and route
                (answer-style.json, GET/POST /api/answer-style {"words": ...}).
                Everyday wording with each technical term explained where it is
-               used; wording only, never what Jarvis does, asks or remembers;
+               used; wording only, never what Atlas does, asks or remembers;
                off to start; typed answers only. The two labels and reasons are
                the PC's own (jarvis_answer_style.WORDS_LABEL / WORDS_WHY). -->
           <fieldset class="theme-list" id="as-words-list">
@@ -1397,7 +1391,7 @@
                dials and the owner's own saved mixes. The words and the eight
                presets' data are personalities.js's; the PC's own answer wins
                whenever it carries the fields. Wording and voice only - never
-               what Jarvis does, asks or remembers - so no control here asks
+               what Atlas does, asks or remembers - so no control here asks
                for a yes. On a PC whose backend does not have the fields yet
                the controls stay visible but disabled, with the plain "run
                apply-patches.ps1" sentence, and the two choices above keep
@@ -1417,7 +1411,7 @@
             <div id="mn-dials"></div>
             <label class="mn-sync-row">
               <input type="checkbox" id="mn-sync" data-live="true" />
-              <span>Switch Jarvis's spoken voice to match the chosen personality
+              <span>Switch Atlas's spoken voice to match the chosen personality
                 <span class="toggle-detail" id="mn-sync-detail"></span></span>
             </label>
           </div>
@@ -1460,7 +1454,7 @@
                Notice explains that thinking spends conversation room. -->
           <div id="thinking">
             <h3 class="subhead" id="th-title">Thinking levels</h3>
-            <p class="note" id="th-detail">Lets Jarvis think through complex questions before answering. Thinking spends some of your conversation room.</p>
+            <p class="note" id="th-detail">Lets Atlas think through complex questions before answering. Thinking spends some of your conversation room.</p>
             <p class="note warning" id="th-notice"></p>
             <p class="state" id="th-state" role="status">Asking Atlas…</p>
             <div id="th-body" hidden>
@@ -1475,7 +1469,7 @@
              section 133): the owner's own writing samples, the computed
              voiceprint and the local ON/OFF switch. Drawn by
              voiceprint-settings.js into this empty section, mounted once from
-             manner-settings.js - the same "How Jarvis talks" card both apps
+             manner-settings.js - the same "How Atlas talks" card both apps
              keep this under. A READ is never held; the three writes (the
              switch, "Keep this sample", "Forget this sample") are held while
              the link catches up, here and in src-tauri/src/voiceprint.rs.
@@ -1485,7 +1479,7 @@
              exemption, the During/After mode, the Delivery Gate switch and the
              three Liveliness dials. Drawn by antislop-settings.js into this
              empty section, from antislop.js's words and the PC's own state -
-             the same "How Jarvis talks" card both apps keep this under, and the
+             the same "How Atlas talks" card both apps keep this under, and the
              same shape as "Write like me" below.
 
              NO CARD EITHER WAY, AND NOT HELD ON A STALE LINK: it filters the
@@ -1636,7 +1630,7 @@
            button sits beside the box where you type and asks the model on this
            PC what is missing from the question - advice only, never a send,
            never a change to the owner's own words. That button and the panel
-           it opens are a later piece of work (they belong to the Jarvis bar);
+           it opens are a later piece of work (they belong to the Atlas bar);
            this card is its switch.
 
            NEITHER DIRECTION IS A LOOSENING: nothing here opens a way out of
@@ -1727,7 +1721,7 @@
         </div>
       </section>
 
-      <!-- ── The Jarvis Calendar (2026-10-30; JARVIS-API section 168) ────────
+      <!-- ── The Atlas Calendar (2026-10-30; JARVIS-API section 168) ────────
            The phone has drawn this switch since its own slice
            (`CalendarSettingsPlate.kt`); the desktop's calendar is the HUD's own
            card, and the HUD is a different window with no Settings page - so
@@ -1738,14 +1732,14 @@
            ONE route the phone's row and the typed sentence use
            (POST /api/calendar/settings, one field per request) via the
            `calendar_settings` command. NO approval card either way: OFF only
-           narrows what Jarvis draws and is one press away from coming back, the
+           narrows what Atlas draws and is one press away from coming back, the
            same shape as the Anti-Slop filter. **OFF never deletes an event** -
            every row stays on this PC - so the sentence under the switch says
            that rather than letting it be discovered. The command drops the
            calendar's events, titles, places and counts in Rust, so this page
            draws one switch and can never read the owner's day. -->
       <section class="card" id="calendar">
-        <h2>Jarvis Calendar</h2>
+        <h2>Atlas Calendar</h2>
         <p class="note">
           Atlas's own calendar, kept on this PC: the events you add in the HUD are never
           sent to Google or iCal, and asking "what is on today?" reads them. Turning it off
@@ -1753,7 +1747,7 @@
         </p>
         <p class="state" id="cal-set-state" role="status">Asking Atlas…</p>
         <div id="cal-set-body" hidden>
-          <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Jarvis Calendar off</button>
+          <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Atlas Calendar off</button>
           <p class="note" id="cal-set-on">On. The Calendar card is drawn in the HUD, and the phone's Calendar screen works.</p>
           <p class="note" id="cal-set-off" hidden>Off. Nothing was deleted - every event is still on this PC - and no app draws it until you turn it back on.</p>
           <p class="note" id="cal-set-line"></p>
@@ -1816,7 +1810,7 @@
           </span>
         </label>
 
-        <!-- Wave B (2026-11-03): "Personalize Jarvis" has its own switch -
+        <!-- Wave B (2026-11-03): "Personalize Atlas" has its own switch -
              `notif_setup` -> `setup`, Ruling Q4's "give it a switch in
              Notification Preferences". The row below is GENERATED from
              `backend/jarvis_settings_registry.py` by `tools/gen_settings_cases.py`
@@ -1978,17 +1972,17 @@
 
       <!-- ── The big HUD window ─────────────────────────────────────────────
            The owner's request of 2026-10-06, looking at the big "Jarvis"
-           window: keep the "Open the Jarvis bar" button beside the window's
+           window: keep the "Open the Atlas bar" button beside the window's
            own chat box (PR #85), AND add a Settings option controlling
            whether that button shows in that window at all.
 
-           Cosmetic: it changes nothing about what Jarvis does, asks or
+           Cosmetic: it changes nothing about what Atlas does, asks or
            remembers - the window's own chat box, its Send and the
            microphone button are untouched, and Alt+Space still opens the
-           Jarvis bar - so it changes at once and raises no approval card
+           Atlas bar - so it changes at once and raises no approval card
            (CLAUDE.md), exactly like the floating face's own switch in
            Appearance. On by default: that is the state the owner already
-           approved ("The 'Open the Jarvis bar' button stays in that window,
+           approved ("The 'Open the Atlas bar' button stays in that window,
            beside the box").
 
            This computer only, in localStorage (hud-window.js OPEN_BAR_KEY);
@@ -2009,9 +2003,9 @@
             Show the "Open the Atlas bar" button
             <span class="toggle-detail" id="hud-open-bar-detail">
               On: the button sits beside the big window's own chat box, and
-              opens the Jarvis bar ready to type. Off: the button is not drawn
+              opens the Atlas bar ready to type. Off: the button is not drawn
               there. The chat box, its Send and the microphone button are
-              unchanged, and Alt+Space still opens the Jarvis bar.
+              unchanged, and Alt+Space still opens the Atlas bar.
             </span>
           </span>
         </label>
@@ -2030,7 +2024,7 @@
              SettingsCatalog.kt), and this change owns neither the phone's lane
              nor a backend file. The shape below is Settings' own for a
              checkbox the registry does not carry - `#mn-sync` under "How
-             Jarvis talks" is the existing one - so the row still reads and
+             Atlas talks" is the existing one - so the row still reads and
              behaves like its neighbours.
 
              What it does NOT do: it does not turn read-aloud on or off, it
@@ -2060,7 +2054,7 @@
 
              WHERE THE VALUE LIVES. The PC's backend, not localStorage:
              GET/POST /api/read-aloud (jarvis_read_aloud.py) through two Tauri
-             commands (read_aloud.rs). That is what lets a chat or Jarvis Live
+             commands (read_aloud.rs). That is what lets a chat or Atlas Live
              sentence change the SAME value the quickbar's voice answers obey -
              one source of truth, no second copy in this window. Drawn and
              saved by read-aloud-settings.js. -->
@@ -2418,7 +2412,7 @@
         </p>
       </section>
 
-      <!-- ── Jarvis's voice ────────────────────────────────────────────────
+      <!-- ── Atlas's voice ────────────────────────────────────────────────
            Custom voices: GET /api/voice/voices and its four POSTs
            (voice-panel.js; the words are in custom-voices.js). Adding a
            voice and switching to one each raise ONE approval card; going
@@ -2943,7 +2937,7 @@
       <!-- ── Second graphics card ─────────────────────────────────────────
            Read from GET /api/second-card (settings.js, second-card part).
            Every switch is OFF until the owner turns it on, and can only be
-           turned on once Jarvis sees a capable second card. Turning one ON
+           turned on once Atlas sees a capable second card. Turning one ON
            raises an approval card and changes nothing by itself; turning
            one OFF happens at once. docs/SECOND-CARD.md is the owner's guide. -->
       <section class="card" id="second-card">
@@ -2996,7 +2990,7 @@
             <span class="status" id="sc-status" role="status"></span>
           </div>
 
-          <!-- A third graphics card (2026-09-28): shown only once Jarvis
+          <!-- A third graphics card (2026-09-28): shown only once Atlas
                finds a genuinely capable one. Moving a switch here does not
                turn it on or off - the switches above still do that - it
                only says WHICH physical card an already-on switch runs on.
@@ -3043,11 +3037,11 @@
           </div>
 
           <!-- "When to suggest the bigger model" (2026-09-27): whether
-               Jarvis may OFFER "One bigger model on both cards" on its
+               Atlas may OFFER "One bigger model on both cards" on its
                own, never what it may do without a person's yes - so
                neither switch raises a card either way, the same shape as
                Humour above. Accepting an offer is answering the SAME card
-               the switch above raises; this only decides whether Jarvis
+               the switch above raises; this only decides whether Atlas
                asks. -->
           <h3 class="subhead" id="sc-suggest-title">When to suggest the bigger model</h3>
           <p class="note" id="sc-suggest-detail"></p>
@@ -3115,7 +3109,7 @@
            processor and the SSD, for background jobs only: the wiki builder
            and deep questions. Never chat, voice or approvals. Every switch is
            OFF until the owner turns it on, and can only be turned on once
-           Jarvis has found everything it needs (`detected.capable`). Turning
+           Atlas has found everything it needs (`detected.capable`). Turning
            one ON raises an approval card and changes nothing by itself;
            turning one OFF happens at once. docs/BIG-MODEL.md is the guide. -->
       <section class="card" id="big-model">
@@ -3159,7 +3153,7 @@
                switch from the PC's own route (/api/big-coder through the
                big_coder command); ON is ONE approval card, OFF is immediate,
                and starting the model is deliberately NOT offered here - it
-               pauses Jarvis's own lanes and is the model's separate call. -->
+               pauses Atlas's own lanes and is the model's separate call. -->
           <h3 class="subhead">The big coding model (30B coder)</h3>
           <p class="note">
             A big coding model that needs both graphics cards at once, so
@@ -3200,7 +3194,7 @@
         </div>
       </section>
 
-      <!-- ── Folders Jarvis may look in ────────────────────────────────────
+      <!-- ── Folders Atlas may look in ────────────────────────────────────
            The owner's decisions of 2026-09-26: asking about PDFs and Word
            files, and bringing in a Notion export (folders-settings.js;
            folders.rs get_folders, add_folder, remove_folder, import_notion,
@@ -3216,7 +3210,7 @@
            route uses. Nothing is fetchable before that yes, and the phone
            finds it under "File from your PC". -->
       <section class="card" id="folders">
-        <h2>Folders Jarvis may look in</h2>
+        <h2>Folders Atlas may look in</h2>
         <p class="note" id="fo-detail"></p>
         <p class="state" id="fo-state" role="status">Asking Atlas…</p>
         <div id="fo-body" hidden>
@@ -3278,9 +3272,9 @@
         </div>
       </section>
 
-      <!-- ── Protected from Jarvis ─────────────────────────────────────────
+      <!-- ── Protected from Atlas ─────────────────────────────────────────
            The owner's request of 2026-10-31: folders, files and programs he
-           adds himself that Jarvis must leave alone, in one of two modes
+           adds himself that Atlas must leave alone, in one of two modes
            (Blocked - no access, or Read-only). Contract
            `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`;
            protected-settings.js, protected.js; src-tauri/src/protected.rs
@@ -3423,7 +3417,7 @@
            The owner's decision of 2026-09-28 (look-settings.js, look-rules.js;
            look.rs screen_status, screen_never; backend jarvis_screen.py;
            JARVIS-API sections 62 and 96). What the two ways do, in plain
-           words, and the "Never look at" list: programs and websites Jarvis
+           words, and the "Never look at" list: programs and websites Atlas
            never looks at. Adding is at once; taking one off is ONE approval
            card on this PC. The keys are under Shortcuts. -->
       <section class="card" id="screen-look">
@@ -3475,10 +3469,10 @@
            The owner's decision of 2026-09-29 (browser-engine.js,
            browser-engine-rules.js; browser_engine.rs browser_engine; backend
            jarvis_browser_engine.py and jarvis_obscura.py; JARVIS-API section
-           97). A browser with no window that Jarvis may choose, per task,
+           97). A browser with no window that Atlas may choose, per task,
            instead of the visible one for plain reading. Off by default; on is
            ONE approval card; off is at once. The mode list says which browser
-           Jarvis uses by default. There is NO proxy field and no address
+           Atlas uses by default. There is NO proxy field and no address
            field here, and none can be added. The PC gives every word. -->
       <section class="card" id="browser-engine">
         <h2 id="be-title">Browser without a window (Obscura)</h2>
@@ -3526,7 +3520,7 @@
            CAPTCHA-HANDOFF-DESIGN.md section 5). The captcha hand-off shows a
            live picture of ONE of the owner's browser windows on their phone.
            "Stop early" is the DEFAULT: about a minute with nobody looking, then
-           the hand-off ends and the PC says which window Jarvis is stuck on, so
+           the hand-off ends and the PC says which window Atlas is stuck on, so
            the owner solves it there. "Keep offering it" keeps it for the full
            15 minutes - more exposure for a window that may hold the owner's own
            account details - so choosing it is ONE approval card on this PC with
@@ -3548,12 +3542,12 @@
 
       <!-- ── What a captcha does about that window ──────────────────────────
            The owner's own decision of 2026-10-09, in his words: "1 by default
-           with the option for 2 in the settings of Jarvis" (handoff-front.js;
+           with the option for 2 in the settings of Atlas" (handoff-front.js;
            handoff.rs handoff_front; backend jarvis_handoff_front.py). When a
-           captcha or a sign-in page blocks the browser window Jarvis is
+           captcha or a sign-in page blocks the browser window Atlas is
            driving: "Leave it where it is" is the DEFAULT - the window keeps its
            size, its place and whatever is in front of it, and the PC says which
-           window Jarvis is stuck on. "Bring it to the front" raises and
+           window Atlas is stuck on. "Bring it to the front" raises and
            activates that one window, taking the owner's screen and keyboard, so
            choosing it is ONE approval card on this PC with Windows Hello;
            choosing "Leave it where it is" again is instant. Every word comes
@@ -3622,12 +3616,12 @@
       <!-- ── Backups ────────────────────────────────────────────────────────
            The owner's decision of 2026-09-27: "one locked backup file into
            a folder the owner picks ... locked with a recovery code only
-           the owner has (shown once) ... Jarvis keeps only the last few"
+           the owner has (shown once) ... Atlas keeps only the last few"
            (backup-settings.js; backup.rs get_backup, set_backup_folder,
            backup_now, finish_phone_backup, list_backups, preview_restore,
            restore_backup;
            backend jarvis_backup.py). Setting the folder reuses the Windows
-           folder picker "Folders Jarvis may look in" uses; "Back up now"
+           folder picker "Folders Atlas may look in" uses; "Back up now"
            has no card; restore is one card that always needs Windows
            Hello. The phone shows the folder's state and may ASK for a
            backup; since 2026-10-24 its own finish tap writes the file (the
@@ -3796,12 +3790,12 @@
              three the page could reorder.
 
              This is NOT "Check for tool updates" below. That one is a
-             report about the packages Jarvis is built from and never installs
+             report about the packages Atlas is built from and never installs
              anything; this installs. They stay separate on purpose.
 
              Where the two folders come from: `backend_update.rs`. Nothing is
              searched for - the backend folder is read off the box here, then
-             off the folder this app already starts Jarvis from, then off
+             off the folder this app already starts Atlas from, then off
              JARVIS_BACKEND; the program folder is only ever the box here.
              Empty means "not said", and the run is REFUSED rather than
              guessed at. -->
@@ -3930,10 +3924,10 @@
            The owner's own request, made directly (not from the feasibility
            backlog): "a feature that allows me to run it on request that
            looks for updates of current tools that are integrated into
-           Jarvis already (through GitHub)." A DIFFERENT thing from
+           Atlas already (through GitHub)." A DIFFERENT thing from
            "Updates" above, which is Jarvis Desktop's own version - this
            checks the Python packages, Rust building blocks and any pinned
-           GitHub tool Jarvis is BUILT FROM. Report only: it never installs
+           GitHub tool Atlas is BUILT FROM. Report only: it never installs
            or changes a file itself, only shows the exact command to run
            yourself. The first press ever asks once, with a card; every
            later press just checks, in the background (it can take a few
@@ -3959,7 +3953,7 @@
 
       <!-- ── More options ──────────────────────────────────────────────────
            Closed every visit, the phone's pattern. Nothing here is needed
-           day to day, and none of it hides whether Jarvis is connected -
+           day to day, and none of it hides whether Atlas is connected -
            that line stays in Connection above. -->
       <details class="more more-options" id="more-options">
         <summary>
@@ -4141,7 +4135,7 @@
            Mind shows the same page, with stricter switches only. -->
       <section class="card" id="asks-first">
         <h2>What asks first</h2>
-        <p class="note">Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
+        <p class="note">Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
         <p class="note" id="af-search-words">On this page: lights without asking, the tiered "Let the AI use this" tool switches, and the short lists above.</p>
         <p class="state" id="af-state" role="status">Asking Atlas…</p>
         <div id="af-body" hidden>
@@ -4152,17 +4146,17 @@
         </div>
       </section>
 
-      <!-- ── What Jarvis can reach ─────────────────────────────────────────
+      <!-- ── What Atlas can reach ─────────────────────────────────────────
            The Muse audit, 2026-09-25 (reach-settings.js; reach.rs get_reach;
-           backend jarvis_reach.py). Every way Jarvis can reach something
+           backend jarvis_reach.py). Every way Atlas can reach something
            outside itself, whether each is on, where it goes (a host only)
            and whether it asks first - written by the PC from its settings,
            never by the AI model. Read only: nothing here changes anything,
            so nothing is held on a stale link. The phone's Settings shows the
            same list in the same words. -->
       <section class="card" id="reach">
-        <h2>What Jarvis can reach</h2>
-        <p class="note">Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.</p>
+        <h2>What Atlas can reach</h2>
+        <p class="note">Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.</p>
 
         <p class="state" id="reach-state" role="status">Asking Atlas…</p>
 
@@ -4271,7 +4265,7 @@
       <!-- ── Limits and frequency ─────────────────────────────────────────
            The audit of every feature (2026-10-08) found the numbers the owner
            could see and change nowhere: how long an Undo stays possible, how
-           much Jarvis gets on with at once, what counts as news from a watched
+           much Atlas gets on with at once, what counts as news from a watched
            project, how many cards a study run shows, how long a chat must sit
            before the overnight tag suggester may read it, and whether a model
            looks for people and things in what the owner saves.
@@ -4280,7 +4274,7 @@
            through GET /api/limits (limits-read.patch) and changed through POST
            /api/limits/settings (limits-settings.patch) - limits.rs, two
            commands, Settings window only. Turning a number DOWN changes at
-           once; turning one UP that lets Jarvis do more is a loosening the
+           once; turning one UP that lets Atlas do more is a loosening the
            BACKEND puts to the owner on an approval card before writing
            anything. -->
       <section class="card" id="limits">
@@ -4314,7 +4308,7 @@
            plugins/ready/sandbox/; JARVIS-API section 142). The AI model may
            run a small Python script for sums, averages and percentages, in the
            module's own read-only sandbox: no network, no file writes, only the
-           files the owner already listed for Jarvis, and every AST refusal,
+           files the owner already listed for Atlas, and every AST refusal,
            time limit, output cap and memory cap exactly as before. OFF by
            default. Turning it ON raises ONE normal approval card on the PC;
            turning it OFF is instant. Every word after the row's own label is
@@ -4456,7 +4450,7 @@
       </section>
 
       <section class="card" id="backend-supports">
-      <!-- What the Jarvis server says it has: GET /api/version's
+      <!-- What the Atlas server says it has: GET /api/version's
            capabilities, by name (settings.js, "This backend supports"). The
            same list the phone shows under "This backend". -->
       <h2 id="caps-heading">What this backend supports</h2>

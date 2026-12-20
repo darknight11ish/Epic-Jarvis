@@ -1,6 +1,6 @@
 /**
  * Settings -> Voice (training on this PC, how strict, private answers, the
- * guided test, Live additions and held-out numbers) and Settings -> Jarvis's
+ * guided test, Live additions and held-out numbers) and Settings -> Atlas's
  * voice (custom voices): the page.
  *
  * The words are in voice-training.js and custom-voices.js; this only draws
@@ -15,7 +15,7 @@
  * count and the held-out FRR/FAR come from the PC's status and measure
  * answer; adapt-reset is wired through the same Rust command.
  *
- * What changes anything goes one way only: making Jarvis stricter, going
+ * What changes anything goes one way only: making Atlas stricter, going
  * back to the built-in voice, deleting a voice and turning the better voice
  * off happen at once; finishing a training, loosening a setting, adding a
  * voice, switching to one, turning the better voice on and using the
@@ -84,7 +84,7 @@ function problemWords(error) {
 }
 
 /** Said, when the event stream is stale, instead of sending a card. */
-const HELD = "The connection to Jarvis is catching up, so this cannot be sent until it does.";
+const HELD = "The connection to Atlas is catching up, so this cannot be sent until it does.";
 let linkStale = false;
 
 /**
@@ -790,7 +790,7 @@ function paintSettings() {
       say($("vt-screen-note"), screenNote);
     }
   }
-  // The seventh: Jarvis Live under "Only trust the talk button" (the
+  // The seventh: Atlas Live under "Only trust the talk button" (the
   // owner's answers, 2026-09-28). Three choices; a stricter one applies at
   // once, a looser one is the card, held on a stale link.
   const liveBox = $("vt-live-box");
@@ -804,7 +804,7 @@ function paintSettings() {
       say($("vt-live-note"), liveNote);
     }
   }
-  // The eighth: when App lock ends Jarvis Live on this PC (the owner's
+  // The eighth: when App lock ends Atlas Live on this PC (the owner's
   // decision, 2026-09-28). "Only when Windows locks" is the looser one, the
   // card, held on a stale link.
   const endBox = $("vt-live-end-box");
@@ -827,13 +827,11 @@ function paintSettings() {
       say($("vt-talktype-note"), VT.TALK_TO_TYPE.find((c) => c.id === view.talkToType).detail);
     }
   }
-  // "Better voice" (2026-09-28): the second "hey Atlas" check and the
-  // voice-ID model. Offered only when the PC reports them. A choice that
-  // needs something the PC does not have is greyed out, with the PC's own
-  // words saying why (VT.blockedWhy); the looser choice of each is held on
-  // a stale link (changeSetting, VT.loosens).
+  // "Better voice" (2026-09-28): the voice-ID model. Offered only when the
+  // PC reports it. A choice that needs something the PC does not have is
+  // greyed out, with the PC's own words saying why (VT.blockedWhy); the
+  // looser choice is held on a stale link (changeSetting, VT.loosens).
   const better = [
-    ["vt-wakeconfirm", VT.wakeConfirmChoices(phrase), view.wakeConfirm, "wake_confirm"],
     ["vt-voiceid", VT.VOICE_ID_MODEL, view.voiceIdModel, "voice_id_model"],
   ];
   for (const [id, list, chosen, setting] of better) {
@@ -841,11 +839,6 @@ function paintSettings() {
     if (!box) continue;
     box.hidden = !chosen;
     if (!chosen) continue;
-    if (id === "vt-wakeconfirm") {
-      say($("vt-wakeconfirm-title"), `Second "${phrase}" check`);
-      $("vt-wakeconfirm").setAttribute("aria-label",
-        `Second ${phrase} check: one detector, or two that must agree`);
-    }
     group($(id), list, chosen, setting, (c) => Boolean(VT.blockedWhy(status, setting, c.id)));
     const blocked = list.map((c) => VT.blockedWhy(status, setting, c.id)).find(Boolean);
     const detail = list.find((c) => c.id === chosen).detail;
@@ -870,7 +863,7 @@ async function changeSetting(setting, value, current) {
   paintSettings();
   say(out, loosening ? "Asking…" : "Changing it…");
   try {
-    // Jarvis Live's three choices: the Rust side needs the choice now to
+    // Atlas Live's three choices: the Rust side needs the choice now to
     // tell a stricter move from a looser one.
     const args = setting === "hands_free_live" ? { setting, value, current } : { setting, value };
     const answer = await invoke("set_voice_setting", args);
@@ -883,12 +876,12 @@ async function changeSetting(setting, value, current) {
   } finally {
     settingBusy = false;
   }
-  // The choice shows what Jarvis says, never what was clicked.
+  // The choice shows what Atlas says, never what was clicked.
   await reload();
 }
 
 /* ==========================================================================
-   How often Jarvis asks you to repeat, and the guided test
+   How often Atlas asks you to repeat, and the guided test
    ========================================================================== */
 
 const test = { view: "idle", lines: null, heldOut: [], tone: "", condition: "" };
@@ -1189,7 +1182,7 @@ function paintReplyTimings() {
 }
 
 /* ==========================================================================
-   Jarvis's voice: custom voices
+   Atlas's voice: custom voices
    ========================================================================== */
 
 const cv = {
@@ -1228,7 +1221,7 @@ async function loadVoices() {
   if (seq !== cv.seq) return;
   if (!answer || typeof answer !== "object" || answer.available === false || !Array.isArray(answer.voices)) {
     cvProblem(answer && typeof answer.why === "string" && answer.why ? answer.why
-      : "This PC's Jarvis does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again.");
+      : "This PC's Atlas does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again.");
     return;
   }
   cv.status = answer;
@@ -1319,7 +1312,7 @@ function paintSpeed() {
   paintChoiceRow(CV.speedView(cv.status), "cv-speed", setSpeed);
 }
 
-/** "Jarvis's built-in voice": the PC's choices, as radios - the same row
+/** "Atlas's built-in voice": the PC's choices, as radios - the same row
  * as speed, right next to it. */
 function paintSpeaker() {
   paintChoiceRow(CV.speakerView(cv.status), "cv-speaker", setSpeaker, hearVoice);
@@ -1599,11 +1592,11 @@ async function sendAnimal(face, args) {
 }
 
 /*
- * Is Jarvis talking or listening? "Try it" must never play over a real
+ * Is Atlas talking or listening? "Try it" must never play over a real
  * answer, and the microphone must never hear it. The phone asks its own
  * voice session (VoiceSession.tryAnimalVoice); this window plays no voice
- * of Jarvis's, so it is told by the events every window hears:
- *  - `face-voice`: the Jarvis bar is playing a spoken answer (a clock at
+ * of Atlas's, so it is told by the events every window hears:
+ *  - `face-voice`: the Atlas bar is playing a spoken answer (a clock at
  *    least every 250 ms while it plays, face-voice.js `followClip`);
  *  - `voice-capture-started`: the talk button just opened the microphone
  *    (voice.rs `start_voice_capture`; the Rust also refuses "Try it" while
@@ -1657,8 +1650,8 @@ async function tryAnimal(face) {
 
 /**
  * "Hear it" (2026-09-29): the PC says one fixed line in one built-in voice,
- * by name, and the voice Jarvis uses does not change. The same play-it-here
- * rules as "Try it": never over Jarvis, stopped the moment a question or an
+ * by name, and the voice Atlas uses does not change. The same play-it-here
+ * rules as "Try it": never over Atlas, stopped the moment a question or an
  * answer starts, nothing held on a stale link (it changes nothing).
  */
 async function hearVoice(voice, label, hearButton) {
@@ -1685,7 +1678,7 @@ async function hearVoice(voice, label, hearButton) {
 /**
  * Asks the PC for one short sound (`command` returns it as a data URI) and
  * plays it in this window - "Try it" and "Hear it" both. One at a time: what
- * was playing stops first. `busyWords` are said instead when Jarvis is talking
+ * was playing stops first. `busyWords` are said instead when Atlas is talking
  * or listening, before asking and again after the PC answered.
  */
 async function playFromPc({ command, args, statusEl, button: askButton, busyWords, playingWords, doneWords, beforeAsk, whilePlaying }) {
@@ -1746,7 +1739,7 @@ async function playFromPc({ command, args, statusEl, button: askButton, busyWord
   }
 }
 
-/** Follows whether Jarvis is talking or listening (see `voiceNow`). */
+/** Follows whether Atlas is talking or listening (see `voiceNow`). */
 function followJarvisVoice() {
   onLink((l) => {
     voiceNow.stale = Boolean(!l || l.stale);
@@ -1861,7 +1854,7 @@ async function chooseVoice(row) {
   } finally {
     cv.busy = false;
   }
-  // The list shows what Jarvis says, never what was clicked.
+  // The list shows what Atlas says, never what was clicked.
   await loadVoices();
   paintVoices();
 }

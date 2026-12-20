@@ -1,5 +1,5 @@
 /**
- * The Jarvis bar's Tasks panel and its side questions (2026-12-15).
+ * The Atlas bar's Tasks panel and its side questions (2026-12-15).
  *
  * The owner asked for "a better way to be able to see task progress,
  * completion eta, recent tasks and their eta and details if I click see more

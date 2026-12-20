@@ -16,7 +16,7 @@ import java.io.File
  * 21:5x, and this app looked normally connected the whole time. `GET
  * /api/status` carried `"ollama": false` from the first minute - the phone was
  * already asking for that route - and its `StatusInfo` had no field to put it
- * in, so the fact arrived and was thrown away. Jarvis only admitted it when the
+ * in, so the fact arrived and was thrown away. Atlas only admitted it when the
  * owner asked a question and the answer came back `model_not_running`.
  *
  * Every check here is one of three things: the words themselves, the rule for

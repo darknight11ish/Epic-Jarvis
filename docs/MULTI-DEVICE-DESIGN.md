@@ -177,7 +177,7 @@ no future piece of this feature can quietly break one.
 5. **Removing a device revokes its key immediately, and says so.** It is
    card-free *because* it narrows: the row's hash is emptied, its signing key
    dropped, its open streams cut, and the answer — "… was removed. It can no
-   longer reach Jarvis." — names the device by the name the owner was looking
+   longer reach Atlas." — names the device by the name the owner was looking
    at.
 6. **Never log the token or any device key.** `jarvis_scrub` knows the key's
    shape (`jdk1.d<8 hex>.<43>`); `_hide()` registers each secret; audit lines

@@ -117,7 +117,7 @@ def contract_problems(data: dict) -> list:
             for i, ex in enumerate(examples):
                 if (not isinstance(ex, dict) or not str(ex.get("user") or "").strip()
                         or not str(ex.get("jarvis") or "").strip()):
-                    bad.append(f"{pid}: exemplar {i + 1} needs a non-empty user and jarvis line")
+                    bad.append(f"{pid}: exemplar {i + 1} needs a non-empty user and atlas line")
         hint = str(row.get("post_history_hint") or "")
         if not hint.strip():
             bad.append(f"{pid}: no post_history_hint")

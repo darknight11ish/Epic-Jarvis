@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Jarvis desktop widget — AMOLED glass
+   Atlas desktop widget — AMOLED glass
    --------------------------------------------------------------------------
    A 320px-wide pane that lives on the desktop for hours, so it is tuned
    differently from the spotlight: denser tint, tighter type, no animation that
@@ -218,7 +218,7 @@ body {
 }
 
 /* Connected but stale, or still connecting: amber, not red. Nothing can be
-   approved in either, but neither is "Jarvis is down". The words carry the
+   approved in either, but neither is "Atlas is down". The words carry the
    difference too (jarvis-link.js linkWords), so it is never hue alone. */
 .widget-offline[data-tone="warn"] {
   border-left-color: var(--warn);
@@ -305,8 +305,8 @@ body {
   color: var(--text);
 }
 
-/* "Jarvis is working on your screen" (screen-work.js): the same shape as the
-   focus countdown, edged in the warn colour - Jarvis is moving the mouse and
+/* "Atlas is working on your screen" (screen-work.js): the same shape as the
+   focus countdown, edged in the warn colour - Atlas is moving the mouse and
    typing right now, which is worth noticing - with the words carrying it
    too, never hue alone. */
 .screen-strip {
@@ -518,7 +518,7 @@ body {
   background: linear-gradient(180deg, rgb(var(--shade-rgb) / 0.25), rgb(var(--shade-rgb) / 0.4));
 }
 
-/* Jarvis's live face. Circular to match the tray icon and the reactor's own
+/* Atlas's live face. Circular to match the tray icon and the reactor's own
    vignette elsewhere in the app, rather than a hard-edged rectangle that
    would fight the face's own round geometry. */
 .face-wrap {
@@ -655,7 +655,7 @@ body {
   white-space: nowrap;
 }
 
-/* The card's title - the PC's own words ("Jarvis wants to search the web"),
+/* The card's title - the PC's own words ("Atlas wants to search the web"),
    up to two lines, never cut to a code name. */
 .appr-title {
   margin: 0 0 6px;
@@ -876,7 +876,7 @@ body {
 }
 
 /* The PC is answering and its own model is not (2026-10-13). Amber, the same
-   family as the stale row above and never the red of "Jarvis is down": the PC
+   family as the stale row above and never the red of "Atlas is down": the PC
    is fine, only answers are. It wraps instead of clipping - the sentence is
    the whole point of the row, and the widget's own frame is measured from this
    content, so nothing here is a fixed height. It carries no button: this is
@@ -897,7 +897,7 @@ body {
   font-weight: 500;
 }
 
-/* What Jarvis did by itself (lane-auto.js): the model was down and Jarvis
+/* What Atlas did by itself (lane-auto.js): the model was down and Atlas
    started it again - or it is not doing that, because the owner turned it off.
    The same calm row as the one above, with the accent edge instead of the warn
    one, so "it came back" never reads as a problem. */
@@ -919,7 +919,7 @@ body {
    that decide whether an action runs, and theme.css's own rule is that
    "nothing that protects or warns the owner is set below" `--text-sm`
    (10-11px here was the audit's own example - docs/DEEP-AUDITS-2026-10-05.md
-   §5, item 8). The Jarvis bar's `.approval-button` already sits on the same
+   §5, item 8). The Atlas bar's `.approval-button` already sits on the same
    floor (style.css:1851), so this also makes the two surfaces agree. */
 .btn {
   flex: 1;
@@ -941,7 +941,7 @@ body {
 }
 
 
-/* Matches the Jarvis bar's own Approve button (`style.css` `.approval-approve`):
+/* Matches the Atlas bar's own Approve button (`style.css` `.approval-approve`):
    the same soft tinted fill, not a solid bright green - so the two can never
    look like two different controls, and Approve never pulls the eye harder
    here than it does there. */

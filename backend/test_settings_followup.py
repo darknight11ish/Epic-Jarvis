@@ -3,7 +3,7 @@
     python backend/test_settings_followup.py
 
 THE OWNER'S REPORT (2026-11-23, with screenshots)
-    He asked Jarvis to find duplicate notes. The answer said the notes search
+    He asked Atlas to find duplicate notes. The answer said the notes search
     tool was off and where to switch it on, so he replied "Turn on that setting
     for me." - and got:
 

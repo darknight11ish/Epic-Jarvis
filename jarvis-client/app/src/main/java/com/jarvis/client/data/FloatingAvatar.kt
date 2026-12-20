@@ -1,11 +1,11 @@
 package com.jarvis.client.data
 
 /**
- * "Floating Jarvis" (Settings -> This app): a small Jarvis avatar that stays
- * on screen while using other apps, so the owner can talk to Jarvis without
+ * "Floating Atlas" (Settings -> This app): a small Atlas avatar that stays
+ * on screen while using other apps, so the owner can talk to Atlas without
  * switching back to it. Voice only - it never shows a text box, and it is
  * never a way to change a setting or approve a card; it only listens, shows
- * whether Jarvis is reachable, and opens the real app (`docs/JARVIS-API.md`
+ * whether Atlas is reachable, and opens the real app (`docs/JARVIS-API.md`
  * section 56).
  *
  * Off by default (this project's house style for anything new). Two ways to
@@ -16,7 +16,7 @@ package com.jarvis.client.data
  *   API 30+). No extra permission dialog from this app - only Android's own
  *   per-app "Allow bubbles" switch, which this app cannot turn on for the
  *   owner (`FloatingAvatarPlate.kt` links to it). Tied to the existing
- *   "hey Jarvis" listening notification ([com.jarvis.client.service.WakeWordService]);
+ *   "hey Atlas" listening notification ([com.jarvis.client.service.WakeWordService]);
  *   with listening off there is nothing to bubble.
  * - [OVERLAY]: a window drawn on top of every app (`TYPE_APPLICATION_OVERLAY`),
  *   gated behind the owner granting "draw over other apps"
@@ -46,7 +46,7 @@ enum class FloatingAvatarMode(val wire: String, val label: String) {
  * decision, 2026-09-27, cross-cutting audit finding #7 - matching the
  * desktop's own floating face, whose surfaceState keeps showing link,
  * approval and error state regardless of App lock). What it shows is only
- * connectivity and "am I listening right now" - never a word Jarvis heard,
+ * connectivity and "am I listening right now" - never a word Atlas heard,
  * said or is about, never an approval's own text, and there is no button to
  * act on any of it - so showing it while locked reveals nothing the desktop
  * doesn't already, and the widget and tray already show this much on the

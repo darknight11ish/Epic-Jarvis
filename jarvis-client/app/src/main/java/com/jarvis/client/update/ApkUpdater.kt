@@ -1,5 +1,5 @@
 /*
- * Adapted for Jarvis from Mobile-Harness:
+ * Adapted for Atlas from Mobile-Harness:
  *   app/src/main/java/com/jarves/mh/update/AppUpdater.kt
  *   mobile-harness-update.json
  *   Copyright (c) 2026 Mobile Harness Contributors
@@ -19,7 +19,7 @@
  * download is offered for install only when it matches that manifest. The
  * existing fetch and certificate check stay exactly where they are, and the
  * two gates are ANDed: a file must match the published checksum AND be signed
- * by Jarvis's key before the Install button can appear.
+ * by Atlas's key before the Install button can appear.
  *
  * WHAT THIS FILE DELIBERATELY DOES NOT DO:
  *  - it never installs anything, and has no `Intent`, `PackageInstaller` or
