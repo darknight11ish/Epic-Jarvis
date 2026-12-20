@@ -585,7 +585,9 @@ await check("Settings: reading a website you named - three choices with pros and
   let page = await settings(C.pc_shipped);
   const text = await page.locator("#af-browser").innerText();
   const ask = await page.locator("#af-browser-ask").isChecked();
-  await page.locator("#af-browser-app").check();
+  // click, not check(): the box redraws from the PC's answer, and the PC still
+  // says "ask" until the card is approved, so the radio does not stay ticked.
+  await page.locator("#af-browser-app").click();
   await page.waitForTimeout(300);
   let calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
   await page.close();
