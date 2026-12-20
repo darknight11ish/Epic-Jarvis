@@ -55,9 +55,11 @@ object LocalAiWords {
 
     /** Where a model comes from. */
     const val BRING_YOUR_OWN =
-        "The model is a .gguf file you choose - copy it to this phone over USB, or paste a " +
-            "link to one under Models once this screen is on. Atlas never fetches a model by " +
-            "itself: only from a link you paste, and only when you tap."
+        "The model is a .gguf file (or a .litertlm file, for Google's engine) you choose - copy it " +
+            "to this phone over USB, pick one of the " +
+            "recommended models, or paste a link to one under Models once this screen is on. Atlas " +
+            "never fetches a model by itself: only a recommended model you pick or a link you " +
+            "paste, and only when you tap."
 
     /** The import button. */
     const val IMPORT = "Import a model"

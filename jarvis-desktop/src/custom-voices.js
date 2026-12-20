@@ -220,9 +220,9 @@ export function animalVoicesView(status) {
 /** While the PC makes the sound. */
 export const TRY_ASKING = "Asking the PC for the sound…";
 /** Refused: Jarvis is talking, or listening to the owner. */
-export const TRY_BUSY = "Jarvis is busy talking or listening. Try it again in a moment.";
+export const TRY_BUSY = "Atlas is busy talking or listening. Try it again in a moment.";
 /** Cut short: a question or an answer started while it played. */
-export const TRY_STOPPED = "Stopped, because Jarvis is talking or listening now.";
+export const TRY_STOPPED = "Stopped, because Atlas is talking or listening now.";
 /** A PC whose backend has no "Try it" route yet (said by the Rust, voice_training.rs). */
 export const TRY_UPDATE = "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
 /** While it plays. */
@@ -242,9 +242,9 @@ export const tryDone = (name) => `That was the ${name}'s voice.`;
 /** The button on each voice. */
 export const HEAR_LABEL = "Hear it";
 /** Refused: Jarvis is talking, or listening to the owner, or Jarvis Live has the microphone. */
-export const HEAR_BUSY = "Jarvis is busy talking or listening. Try again in a moment.";
+export const HEAR_BUSY = "Atlas is busy talking or listening. Try again in a moment.";
 /** Refused: App lock would ask again (the button is out of reach then; belt and braces). */
-export const HEAR_LOCKED = "Jarvis is locked right now. Unlock it, then try again.";
+export const HEAR_LOCKED = "Atlas is locked right now. Unlock it, then try again.";
 /** A PC whose backend has no sample route yet (said by the Rust, voice_training.rs). */
 export const HEAR_UPDATE = "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
 /** The button's words while a sample plays (pressing it again stops the sample). */
@@ -268,7 +268,7 @@ export function speakingLine(status) {
 /** Why the built-in voice is used instead of the chosen one, or null. */
 export function fallbackLine(status) {
   const why = String(obj(status).fallback || "").trim().replace(/\.$/, "");
-  return why ? `Jarvis is using its built-in voice instead, because ${why}.` : null;
+  return why ? `Atlas is using its built-in voice instead, because ${why}.` : null;
 }
 
 /** A card waiting to add a voice or switch to one, or null. */
@@ -304,7 +304,7 @@ export function voiceRows(status) {
     if (!ready) {
       detail = `Cannot be used: ${String(v.why || "it is not ready").trim().replace(/\.$/, "")}.`;
     } else if (builtin) {
-      detail = "Jarvis's own voice. Always there to fall back on.";
+      detail = "Atlas's own voice. Always there to fall back on.";
     } else {
       detail = `A ${num(v.seconds).toFixed(1)}-second recording.`;
     }
@@ -416,7 +416,7 @@ export function addBlocker({ way, name, words, recording, file, linkBlocker, sta
 }
 
 /** The plain sentence for a recording that sounds like the owner. */
-export const OWNER_VOICE = "This sounds like you, so Jarvis won't copy it.";
+export const OWNER_VOICE = "This sounds like you, so Atlas won't copy it.";
 
 /**
  * What the PC answered to adding, switching, deleting or the better voice,
@@ -430,7 +430,7 @@ export function voiceReply(answer, approveWhere) {
   }
   if (a.refused === "owner_check_failed" || a.refused === "no_voice_check") {
     return {
-      text: "Jarvis could not make sure this is not your own voice, so it won't copy it.",
+      text: "Atlas could not make sure this is not your own voice, so it won't copy it.",
       detail: sentence(a.error),
       tone: "bad",
       waiting: false,
@@ -447,13 +447,13 @@ export function voiceReply(answer, approveWhere) {
   }
   if (a.ok === true && a.deleted) return { text: "Deleted.", detail: "", tone: "ok", waiting: false };
   if (a.ok === true) return { text: sentence(a.message) || "Done.", detail: "", tone: "ok", waiting: false };
-  return { text: "Jarvis did not say whether it changed.", detail: "", tone: "bad", waiting: false };
+  return { text: "Atlas did not say whether it changed.", detail: "", tone: "bad", waiting: false };
 }
 
 /** The question asked before deleting a voice. */
 export function deleteQuestion(row) {
   const r = obj(row);
-  return `Delete the voice "${r.name}" for good? Its recording is deleted from your PC.${r.active ? " Jarvis goes back to its built-in voice." : ""}`;
+  return `Delete the voice "${r.name}" for good? Its recording is deleted from your PC.${r.active ? " Atlas goes back to its built-in voice." : ""}`;
 }
 
 /** Said beside "Add a voice", always. */

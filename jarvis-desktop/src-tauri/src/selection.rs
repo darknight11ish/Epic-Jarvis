@@ -120,7 +120,7 @@ pub(crate) fn selection_answer(status: u16, body: &str) -> Result<serde_json::Va
             .ok()
             .filter(|v| v.get("ok").is_some_and(|ok| ok.is_boolean()))
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });

@@ -695,7 +695,12 @@ def handler(ctx, params: dict) -> dict:
     runner = params.get("_runner") if callable(params.get("_runner")) else None
     repo = str(params.get("repo") or "")
     rows = []
-    for n in out_prs:
+    total = len(out_prs)
+    for i, n in enumerate(out_prs):
+        # How far along, for "how's it going?" (2026-12-15): a fraction AND a
+        # fixed-phrase note. Not wrapped in try: progress() is also the
+        # Stop check, and a swallowed stop would keep the job running.
+        ctx.progress(i / total, note=f"checking pull request {i + 1} of {total}")
         trigger = poll(n, runner=runner, repo=repo)
         if trigger.get("error"):
             rows.append({"pr": n, "outcome": "ignored", "reason_code": "unreadable_trigger"})

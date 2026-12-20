@@ -1366,12 +1366,19 @@ HARD_LIMITS = frozenset({
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
+    # The pull request worker's ONE switch (2026-12-15): the same shape.
+    "pr_worker_enable",
     # Making a new office file (jarvis_office.py, 2026-12-09): ONE card showing the full
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
     # per recording; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
+    # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
+    # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module
+    # refuses either at any tier but "ask", so the page never offers to loosen them.
+    "trash_delete_for_good",
+    "trash_keep_shorter",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1399,6 +1406,7 @@ HARD_LIMITS = frozenset({
     # yes. It is a one-off action the owner starts from Settings, Devices.
     "devices_cleanup",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
+    "cloud_review",
     "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
@@ -1458,6 +1466,7 @@ MUST_ASK = frozenset({
     "devices_cleanup",
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
+    "cloud_review",
     "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
@@ -1548,7 +1557,7 @@ GROUPS = (
                             # will always require a card with fingerprint or
                             # windows hello confirmation"): up to twenty notes
                             # leave the vault on ONE card that names every one.
-                            # Its own risk row says neither app can put one back
+                            # Its own risk row says only Atlas's Trash can put one back
                             # (the bytes survive in the vault's .trash, which
                             # Obsidian hides), so the card needs Windows Hello or
                             # the asking phone's fingerprint - the owner asked for
@@ -1573,7 +1582,11 @@ GROUPS = (
                             # the module raises its card through jarvis_gate.check
                             # and does not refuse a looser tier itself. No app
                             # switch either, so the honest note is NOTE_FILE.
-                            "empty_vault_trash"]),
+                            "empty_vault_trash",
+                            # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting
+                            # things in it for good, and a shorter keep time - one card
+                            # each, never loosened (HARD_LIMITS).
+                            "trash_delete_for_good", "trash_keep_shorter"]),
     ("Timers and reminders", ["fixed:timers", "todo_add", "fixed:repeats", "fixed:goals",
                               "referee_tick", "schedule_repeat",
                               # reminder-actions.patch (2026-10-27): a reminder
@@ -1636,6 +1649,8 @@ GROUPS = (
                       # The product check's ONE switch (jarvis_product_check.py,
                       # 2026-12-03). A card can name it, so the page names it.
                       "product_check_enable",
+                      # The pull request worker's ONE switch (jarvis_pr_worker.py, 2026-12-15).
+                      "pr_worker_enable",
                       # Making a new office file (jarvis_office.py, 2026-12-09): a card can name it.
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
@@ -1702,6 +1717,7 @@ GROUPS = (
                       "github_search_run", "github_search_run_authenticated",
                       "review_changes", "check_records",
                       "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
+                      "cloud_review",
                       # The hand-off's own setting (jarvis_handoff_mode.py, the owner's
                       # decision of 2026-10-08): keeping the live picture of one of the
                       # owner's own browser windows on offer for 15 minutes instead of
@@ -1971,7 +1987,7 @@ FIXED = {
     "fixed:screen": ("Look at your screen (\"Look at this\") or watch with you (\"Watch with me\")",
                      SAYS_NO_CARD,
                      "Your own key or words, on this PC only. \"Watch with me\" shows a "
-                     "\"Jarvis is watching\" sign the whole time, pauses on password boxes and on apps "
+                     "\"Atlas is watching\" sign the whole time, pauses on password boxes and on apps "
                      "you exclude, and Stop or \"stop everything\" ends it at once. What it reads "
                      "counts as outside text and is never saved. Taking an app off the \"Never look "
                      "at\" list asks with a card."),

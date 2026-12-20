@@ -13,8 +13,8 @@
  * the chat itself uses, so a lane on another port is judged where it really
  * is) - and neither app drew it.
  *
- * THE STATE IS ITS OWN, not "Jarvis isn't connected". The two mean opposite
- * things about the PC: "Jarvis isn't connected" is this device unable to
+ * THE STATE IS ITS OWN, not "Atlas isn't connected". The two mean opposite
+ * things about the PC: "Atlas isn't connected" is this device unable to
  * reach the PC at all, while this one is the PC answering perfectly and its
  * own model server being down. Saying "isn't connected" over a live PC is the
  * exact confusion the 2026-10-09 note in `hud_bootstrap.js` was written to
@@ -115,8 +115,8 @@ export function startHealthBeat(probe, { doc = document, waitMs = HEALTH_BEAT_MS
  * yet - which is not a claim that the PC is down, so it is not drawn either.
  */
 export function hostWords(connected) {
-  if (connected === true) return "The PC is answering - Jarvis' own model server is not.";
-  if (connected === false) return "Jarvis is not answering either.";
+  if (connected === true) return "The PC is answering - Atlas' own model server is not.";
+  if (connected === false) return "Atlas is not answering either.";
   return "";
 }
 

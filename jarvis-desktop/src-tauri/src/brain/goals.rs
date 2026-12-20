@@ -60,7 +60,7 @@ pub(crate) const GOALS_TOO_OLD: &str = "Not changed: your PC's Jarvis does not h
 /// The goal is not on the list any more (a 404 that says so).
 pub(crate) const NO_SUCH_GOAL: &str = "That is not on the list any more.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// A goal id as the PC makes them: "g" and ten hex digits (jarvis_goals.py,

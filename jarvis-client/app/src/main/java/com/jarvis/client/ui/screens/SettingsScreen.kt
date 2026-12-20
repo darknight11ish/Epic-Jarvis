@@ -740,7 +740,12 @@ fun SettingsScreen(
             // `menus.shows(...)` and MenuFrame like every hideable row
             // (MenuVisibilityTest).
             if (drawn("learning")) if (menus.shows("settings.learning")) item(key = "learning") {
-                MenuFrame(menus, "settings.learning") { LearningSection(canAct = canAct) }
+                MenuFrame(menus, "settings.learning") {
+                    LearningSection(canAct = canAct)
+                    // "Smart memory" (2026-12-13, jarvis_smart_memory.py): the
+                    // five switches, under the same card as on the desktop.
+                    SmartMemoryPlate(canAct = canAct)
+                }
             }
 
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
@@ -802,7 +807,7 @@ fun SettingsScreen(
 
             if (menus.shows("settings.email-sending")) if (drawn("email-sending")) if (menus.shows("settings.email-sending")) item(key = "email-sending") { MenuFrame(menus, "settings.email-sending") { EmailSendingSection() } }
 
-            if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) } }
+            if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) ; if (menus.shows("settings.media-index")) MediaIndexSection() } }
 
             // "File from your PC" (2026-10-31, the owner's ask; Gemini Q7;
             // docs/JARVIS-API.md section 172; SendFilePlate.kt): ONE file Jarvis
