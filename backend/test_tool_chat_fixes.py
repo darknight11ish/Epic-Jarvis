@@ -525,8 +525,11 @@ def _spy5(name):
 
 
 saved5 = (R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS)
-saved5_gate = R5.CHAT_CARD_GATE
-R5.CHAT_CARD_GATE = lambda action, detail, prompt: None   # this block checks wiring, not the card
+# A change asked for in chat shows a card first (2026-12-15); this checks the
+# setter each sentence reaches, not the card (test_chat_change_card.py does),
+# so the gate's own test stand-in lets the change through.
+saved5_gate = getattr(R5, "CHAT_CARD_GATE", None)
+R5.CHAT_CARD_GATE = lambda action, detail, prompt: None
 R5.set_reading_tool = _spy5("set_reading_tool")
 R5.set_card_mode = _spy5("set_card_mode")
 R5.CHOICE_SETTINGS = tuple(
