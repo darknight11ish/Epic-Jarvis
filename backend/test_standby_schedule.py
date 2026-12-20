@@ -241,7 +241,7 @@ def t_no_card_to_set_it_up():
           said == "Standby schedule set up, every day from 01:00 to 07:00. Next: Saturday 26 "
                   "September, 01:00 to 07:00. Delete it under Coming up to stop it.", said)
     check("its lock-screen words are the kind's, and it says notify false",
-          v["lock_screen"] == "Jarvis: standby schedule." and v["notify"] is False, v)
+          v["lock_screen"] == "Atlas: standby schedule." and v["notify"] is False, v)
     try:
         w.s.add_repeat("standby", {"every": "day", "at": "02:00", "until": "06:00"})
         check("only one standby schedule", False)

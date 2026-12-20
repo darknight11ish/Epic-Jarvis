@@ -1517,7 +1517,7 @@ def repo_status() -> dict:
 # look is due the moment the card is approved, so the baseline is taken then.
 KIND = "repo_watch"
 NOUN = "repository watch"
-LOCK_SCREEN = "Jarvis: a GitHub repository watch cannot look right now."
+LOCK_SCREEN = "Atlas: a GitHub repository watch cannot look right now."
 #: How often a watch may look, in minutes. Ten is the same floor the older
 #: GitHub "tell me when" watch uses; each look is conditional, so an unchanged
 #: repository costs no rate-limit point.

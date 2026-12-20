@@ -58,7 +58,7 @@ pub(crate) const SENDERS_MISSING: &str =
     "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
 
 /// All a toast ever says (jarvis_briefing.LOCK_SCREEN).
-pub(crate) const LOCK_SCREEN: &str = "Jarvis: your morning briefing is ready.";
+pub(crate) const LOCK_SCREEN: &str = "Atlas: your morning briefing is ready.";
 
 /// The toast's title - both apps' words.
 pub(crate) const TOAST_TITLE: &str = "Morning briefing";

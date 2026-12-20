@@ -157,7 +157,7 @@ class World:
         os.environ["JARVIS_REFEREE_FILE"] = str(_TMP / f"r{_N}.json")
         R._reset_for_tests()
         self.before_answer = None
-        S.register_kind(G.KIND, "goal check-in", "Jarvis: a goal check-in is due.",
+        S.register_kind(G.KIND, "goal check-in", "Atlas: a goal check-in is due.",
                         on_fire=lambda jid: None, **G.KIND_OPTIONS)
 
     def read(self, project, b):

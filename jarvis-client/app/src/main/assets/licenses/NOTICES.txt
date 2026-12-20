@@ -50,6 +50,11 @@ https://github.com/microsoft/onnxruntime
   third-party notices (for the parts it bundles) come with it:
   https://github.com/microsoft/onnxruntime/blob/v1.22.0/ThirdPartyNotices.txt
 
+LiteRT-LM 0.20.1 (com.google.ai.edge.litertlm:litertlm-android) - Apache
+License 2.0. Copyright 2025 Google LLC.
+https://github.com/google-ai-edge/LiteRT-LM
+  Runs .litertlm models (such as Gemma 4 E2B) on the phone's Local AI screen.
+
 ZXing ("Zebra Crossing") core 3.5.3 (com.google.zxing:core) - Apache License
 2.0. Copyright ZXing authors. https://github.com/zxing/zxing
   Finds the pairing QR code in a camera picture, on the phone.
@@ -102,6 +107,14 @@ stop_head.bin (in assets/wakeword/) - Jarvis's own small "stop" model,
 Smart Turn v3.2 (smart-turn-v3.2-cpu.onnx, in assets/turn/) - by Daily (the
   Pipecat project), https://github.com/pipecat-ai/smart-turn. Unmodified,
   from the pipecat-ai 1.11.0 package. BSD 2-Clause License, full text below.
+
+Moonshine Tiny (tokens.txt in assets/speech/moonshine-tiny/, and
+  encoder_model.onnx and decoder_model_merged.onnx, which the app downloads
+  only when you tap Download on the Local AI screen) - by Useful Sensors,
+  https://github.com/usefulsensors/moonshine. The model files are unmodified,
+  from Useful Sensors' Hugging Face repository, and kept only if their SHA-256
+  fingerprints match; tokens.txt is the token list from their tokenizer.json.
+  MIT License, Copyright (c) 2024 Useful Sensors, full text below.
 
 
 CODE IDEAS RE-WRITTEN IN THE APP
