@@ -614,6 +614,38 @@ got = AG._auto_tools_for_task(watch(HAIRCUT, provenance="pasted"), base, gate_sa
 check("a pasted message turns nothing on and asks nothing", got == base and not cards)
 L.set_limit(WT.AUTO_TOOLS_LIMIT, False)
 
+# == Part 4: progress lines on the phone for a browser plan ========================
+
+import jarvis_phone_updates as PP  # noqa: E402
+
+sent = []
+real_notify = PP.notify
+PP.notify = lambda kind, done=None, total=None: sent.append((kind, done, total))
+
+
+def fake_run(plan, **kw):
+    for st in plan.steps:
+        kw["announce"]("step")
+    if kw.get("review"):
+        kw["review"]({"site": "evergreenbeauty.example", "steps": [],
+                      "final": {"role": "button", "name": "Book"}})
+    return {"ok": True}
+
+
+B.run = fake_run
+try:
+    told = []
+    AG._run_browser_control({}, plan_for(), announce=told.append,
+                            checker=lambda *a: Yes(), watch=watch(), out=None)
+finally:
+    B.run = real_run
+    PP.notify = real_notify
+check("a two-step plan sends '1 of 2 steps done', 'waiting for you' and 'finished'",
+      sent == [("step", 1, 2), ("waiting", None, None), ("finished", None, None)], repr(sent))
+check("the owner's own announce line still runs for every step", told == ["step", "step"])
+check("a one-step plan sends nothing",
+      AG._phone_progress(type("P", (), {"steps": [1]})(), None, None)[0] is None)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 if FAILED:

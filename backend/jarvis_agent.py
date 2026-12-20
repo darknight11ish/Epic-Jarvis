@@ -803,6 +803,41 @@ def _hosts_of_browser_result(result) -> set:
     return hosts
 
 
+def _phone_progress(plan_obj, announce, review):
+    """(announce, review, done(result)) wrapped to send the phone's fixed-word
+    progress lines. Nothing changes when the plan has one step or
+    `[progress_push]` is off (jarvis_phone_updates.notify checks it, and never
+    waits or raises)."""
+    total = len(getattr(plan_obj, "steps", None) or [])
+    if total < 2:
+        return announce, review, (lambda _result: None)
+    try:
+        import jarvis_phone_updates as PP
+    except ImportError:
+        return announce, review, (lambda _result: None)
+    seen = [0]
+
+    def told(text):
+        seen[0] += 1
+        if seen[0] > 1:
+            PP.notify("step", seen[0] - 1, total)
+        if announce is not None:
+            announce(text)
+
+    wrapped = review
+    if review is not None:
+        def wrapped(info, _review=review):
+            PP.notify("waiting")
+            return _review(info)
+
+    def done(result):
+        if not isinstance(result, dict):
+            return
+        PP.notify("finished" if result.get("ok") else "problem")
+
+    return told, wrapped, done
+
+
 def _site_login_hook(plan_obj, checker, watch, out):
     """(secrets hook or None, the list its plain reasons go into). None when the
     plan types no saved site login - the browser then gets no secrets, as before."""
@@ -920,9 +955,16 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
     # PC's "save a login" card and the plan waits for it. Any other plan: no
     # secrets at all, exactly as before.
     secrets_hook, login_notes = _site_login_hook(plan_obj, checker, watch, out)
+    # Progress on the phone (jarvis_phone_updates.py, [progress_push], off by
+    # default; 2026-12-20): a browser plan of two or more steps sends the same
+    # fixed-word lines a background task does - "2 of 5 steps done", "waiting
+    # for you" when the Submit card goes up, "finished" or "stopped with a
+    # problem" - never a site, a step's words or anything typed.
+    announce, review, phone_done = _phone_progress(plan_obj, announce, review)
     result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
                    approved=True, review=review, snapshot=snapshot,
                    fingerprint=fingerprint, secrets=secrets_hook)
+    phone_done(result)
     if login_notes and isinstance(result, dict) and result.get("ok") is False:
         result = dict(result, login_note=" ".join(login_notes))
     if watch is not None and isinstance(result, dict):
