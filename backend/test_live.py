@@ -1116,7 +1116,10 @@ def t_status_and_events_carry_no_words():
                # Added 2026-11-05: a session that just started, while the
                # speech engines warm behind an open microphone. Both are fixed
                # words and a boolean - the wire shape grows, nothing else.
-               "starting", "starting_words"}
+               "starting", "starting_words",
+               # Added 2026-12-19: Live errands' counts, ids and states
+               # (jarvis_live_errands.summary) - never a question or answer.
+               "errands"}
     check("every event is the status and nothing else", w.events and all(
         k == "live" and set(d) == allowed for k, d in w.events), w.events[:1])
     fixed = (set(L.PAUSE_WORDS.values()) | set(L.HINT_WORDS.values())

@@ -139,6 +139,8 @@ class VoiceSession(
      * before. A model ANSWER never reaches this.
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /** "turn on quick answers" / "keep my key facts on the phone" (2026-12-19): THIS PHONE's switches. */
+    private val onConnectedHelpCommand: (suspend (com.jarvis.client.localai.ConnectedHelpCommand.Asked) -> String?)? = null,
     /**
      * Hearing the owner on THIS phone while the PC is off (2026-12-14,
      * `offline/speech`). Null: a clip with the PC away fails as before.
@@ -1763,6 +1765,19 @@ class VoiceSession(
                 return heard
             }
         }
+        // "turn on quick answers" / "keep my key facts on the phone" and the
+        // state questions (2026-12-19): this phone's switches, the same parser
+        // the typed box uses, so nothing is sent to the model.
+        onConnectedHelpCommand?.let { ask ->
+            com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { wanted ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                val line = runCatching { ask(wanted) }.getOrNull()
+                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
         setPhase(turn, Phase.THINKING)
         // Armed once, here, for the whole turn - never inside `play`. A reply
         // is spoken sentence by sentence, so clearing the flag per sentence
@@ -2084,4 +2099,5 @@ fun Heard.liveIn(): LiveRules.ReplyIn = LiveRules.ReplyIn(
     liveElsewhere = liveElsewhere,
     stop = stop,
     tooShort = tooShort,
+    liveErrand = liveErrand,
 )

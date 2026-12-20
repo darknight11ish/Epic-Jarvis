@@ -1819,6 +1819,31 @@ permissions = [
   "allow-photo-add-reminder",
 ]
 
+# Reminder offers for a promise in chat (2026-12-13; jarvis_promise.py,
+# the ready plug-in promise-offer): the bar sends the ONE line the owner just
+# typed, the PC reads it with plain code and PROPOSES a reminder; only the
+# owner's tap adds it (no card, held on a stale link). "Not now" quiets the
+# offers for 1, 7, then 30 days; the Settings switch turns them off.
+[[set]]
+identifier = "promise-offer"
+description = "Ask the PC whether one typed line holds a promise, add ONE reminder on the owner's tap, or say \"Not now\"."
+permissions = [
+  "allow-promise-offer",
+  "allow-promise-remind",
+  "allow-promise-not-now",
+]
+
+# The switch for those offers, under Coming up in the Brain: whether they are
+# on and until when they are quiet, and turning them on or off. Immediate
+# either way and no card - it only decides whether a question is asked.
+[[set]]
+identifier = "promise-switch"
+description = "Read whether reminder offers for promises are on, and turn them on or off (no card either way)."
+permissions = [
+  "allow-promise-status",
+  "allow-set-promise-offers",
+]
+
 # "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek" (history-import.patch; the
 # owner's choice of 2026-09-28): the owner picks an export file on this PC in
 # the Windows "Open" dialog (run in Rust - the window gets no file access),

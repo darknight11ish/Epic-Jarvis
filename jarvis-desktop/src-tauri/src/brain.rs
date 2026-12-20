@@ -61,6 +61,7 @@ pub mod pictures;
 pub mod profile;
 pub mod progress;
 pub mod projects;
+pub mod promise;
 pub mod quiz;
 pub mod quiz_cloud;
 pub mod retirement;

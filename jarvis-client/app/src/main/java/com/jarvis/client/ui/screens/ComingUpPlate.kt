@@ -512,6 +512,8 @@ internal fun ComingUpSection(
             }
         }
     }
+    // "Offer a reminder when I promise something in chat" (PromiseSwitchPlate.kt).
+    PromiseSwitchRow()
 }
 
 /**

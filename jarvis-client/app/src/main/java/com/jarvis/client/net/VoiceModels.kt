@@ -611,6 +611,8 @@ data class Heard(
     @SerialName("live_short") val liveShort: String = "",
     /** "Hey Atlas" here while Live is on the other device: which one ("desktop"). */
     @SerialName("live_elsewhere") val liveElsewhere: String = "",
+    /** Live errands (2026-12-19): [text] is a job to start on the PC, not a question to answer. */
+    @SerialName("live_errand") val liveErrand: Boolean = false,
 ) {
     enum class Outcome {
         /** Verified, transcribed. Feed [text] to the chat. */

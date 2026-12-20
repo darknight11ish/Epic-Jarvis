@@ -1250,6 +1250,21 @@ def _cal_said(ev: dict, now: float) -> str:
     return words
 
 
+def _cal_clash_words(out: dict, now: float) -> str:
+    """" Heads up: it overlaps Team sync, today at 15:00 to 16:00." from the
+    calendar's own clash list on an add or move answer; "" when none. The
+    event is still saved - the owner may well mean both."""
+    items = [c for c in (out.get("clashes") or []) if isinstance(c, dict)]
+    if not items:
+        return ""
+    named = [_cal_said(dict(c, all_day=False), now) for c in items]
+    more = int(out.get("clashes_more") or 0)
+    if more:
+        named.append(f"{more} more")
+    joined = named[0] if len(named) == 1 else f"{'; '.join(named[:-1])} and {named[-1]}"
+    return f" Heads up: it overlaps {joined}."
+
+
 def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     f = intent.f
@@ -1307,6 +1322,7 @@ def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional
     if remind:
         import jarvis_schedule as S
         words += f" I'll remind you {S.length_words(int(remind) * 60)} before."
+    words += _cal_clash_words(out, now)
     return Result(words, n)
 
 
@@ -1473,6 +1489,7 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
     words = f"Moved on your Atlas calendar: {_cal_said(out.get('event') or ev, now)}."
     if str(ev.get("recurrence") or "none") != "none":
         words += " The whole series moved with it."
+    words += _cal_clash_words(out, now)
     return Result(words, n)
 
 
@@ -14294,6 +14311,7 @@ PLUGIN_CATALOGUE = (
     ('product-check', 'check one Amazon product page for sponsored-review and incentive patterns: ONE card before the page is opened, read-only in your own signed-in browser, with no trust score and no per-review verdict.'),
     ('progress', "the activity heatmap and the owner's balance chart (the owner's decision of 2026-09-30, docs/BUILD-QUEUE-2026-09-30.md item 7; docs/GOALS-PROGRESS-..."),
     ('projects', 'Projects, steps 1 and 2.'),
+    ('promise-offer', 'offer a reminder when the owner promises something on a day in chat ("I\'ll send Sam the file Friday"): POST /api/promise reads that one typed line by plain code and proposes; only the owner\'s tap sets the reminder. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns it off.'),
     ('protected-items', 'a list of folders, files and programs Atlas may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
     ('quotes', 'quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.'),

@@ -667,6 +667,11 @@ struct HeardRaw {
     /// The bar says it when this clip's answer comes back empty or fails.
     #[serde(default)]
     live_fail_say: String,
+    /// Live errands (2026-12-19, backend jarvis_live_errands.py): the owner
+    /// asked for an ERRAND ("in the background, ..."), and `text` is the job.
+    /// The bar starts it and keeps listening instead of answering it.
+    #[serde(default)]
+    live_errand: bool,
 }
 
 fn default_true() -> bool {
@@ -726,6 +731,8 @@ pub struct HeardReply {
     pub live_short: String,
     pub live_elsewhere: String,
     pub live_fail_say: String,
+    /// Live errands: `text` is a job to start, not a question to answer.
+    pub live_errand: bool,
 }
 
 impl HeardReply {
@@ -759,6 +766,7 @@ impl HeardReply {
             live_short: String::new(),
             live_elsewhere: String::new(),
             live_fail_say: String::new(),
+            live_errand: false,
         }
     }
 }
@@ -792,6 +800,7 @@ impl From<HeardRaw> for HeardReply {
             live_short: raw.live_short,
             live_elsewhere: raw.live_elsewhere,
             live_fail_say: raw.live_fail_say,
+            live_errand: raw.live_errand,
         }
     }
 }
@@ -3118,6 +3127,21 @@ mod heard_tests {
         assert_eq!(older["liveFailSay"], "");
         let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
         assert_eq!(off["liveFailSay"], "");
+    }
+
+    /// 2026-12-19: a Live errand reaches the bar as `liveErrand: true`; an
+    /// ordinary question, an older PC and "can't listen" all read false.
+    #[test]
+    fn a_live_errand_is_passed_on_and_missing_is_false() {
+        let errand = reply(
+            r#"{"is_owner": true, "text": "Research budget monitors", "live": "on", "live_errand": true}"#,
+        );
+        assert_eq!(errand["liveErrand"], true);
+        assert_eq!(errand["text"], "Research budget monitors");
+        let older = reply(r#"{"is_owner": true, "text": "hello", "live": "on"}"#);
+        assert_eq!(older["liveErrand"], false);
+        let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
+        assert_eq!(off["liveErrand"], false);
     }
 }
 
