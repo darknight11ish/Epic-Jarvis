@@ -828,15 +828,15 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 54: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 55: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15",
-          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, and model-pick's switch-every-time on 2026-12-14",
+          len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1540,6 +1540,13 @@ class _Owners:
             # 2026-12-12: how easily "Hey Atlas" wakes. Read from the wake
             # module, not jarvis_voice, but staged through the same route.
             "wake_sensitivity": "normal",
+
+            # 2026-12-13: model auto-pick's pin and return time, two
+            # jarvis_limits rows. The stand-in keeps the row's own VALUE.
+            "model_pick_mode": 2,
+            "model_pick_pin": 0,
+            "model_pick_idle": 10,
+            "model_pick_move_up": 2,
         }
         self.calls = []
         self._saved = {}
@@ -1815,6 +1822,47 @@ class _Owners:
         hud._appearance_view = lambda: {"readable": True, "face": self.state["face"]}
         hud._appearance_set_face = self._face
         out["jarvis_hud"] = hud
+
+        # Model auto-pick's two named-choice rows (2026-12-13) live in
+        # jarvis_limits. The stand-in answers for THOSE two rows only, through
+        # the real rows (words, choices), and hands every other key to the
+        # real module, so no other row of this suite changes.
+        import jarvis_limits as real_lim
+        lim = types.ModuleType("jarvis_limits")
+        # 2026-12-19: the one model-pick setting joined them, and main's
+        # chat-history and memory-cap stand-in (`_LIMIT_ROWS`) is folded in
+        # here, because only one `jarvis_limits` stand-in can be installed.
+        mine = {"model_pick_mode": "model_pick_mode",
+                "model_pick_pin": "model_pick_pin",
+                "model_pick_idle_minutes": "model_pick_idle",
+                "model_pick_move_up": "model_pick_move_up"}
+
+        def _value_of(row):
+            if getattr(row, "key", None) in self._LIMIT_ROWS:
+                return self.state[row.key]
+            if getattr(row, "key", None) in mine:
+                return self.state[mine[row.key]]
+            return real_lim.value_of(row)
+
+        def _change(body, *, peer=None, local=None):
+            key = (body or {}).get("key")
+            if key in self._LIMIT_ROWS:
+                return self._history_limit(body, peer=peer, local=local)
+            if key not in mine:
+                return real_lim.change(body, peer=peer, local=local)
+            row = real_lim.find(key)
+            value = (body or {}).get("value")
+            self.calls.append((key, value))
+            if not isinstance(value, int) or value not in row.choices:
+                return 400, {"ok": False, "error": "That is not one of the choices."}
+            self.state[mine[key]] = value
+            return 200, {"ok": True, "said": f"{row.title} is now {row.words(value)}."}
+
+        lim.find = real_lim.find
+        lim.value_of = _value_of
+        lim.change = _change
+        lim.LIMITS = real_lim.LIMITS
+        out["jarvis_limits"] = lim
         return out
 
     def install(self):

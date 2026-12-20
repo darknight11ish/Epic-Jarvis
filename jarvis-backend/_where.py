@@ -1618,6 +1618,11 @@ SHIPPED = (
     # the ordinary preset card). Reached through jarvis_quick's chat door; no
     # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_preset_advisor.py",
+    # Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
+    # multi-step tasks, as a suggestion or by itself (one card turns that on).
+    # Reached through jarvis_agent.choose_lane and jarvis_quick; no patch. Same
+    # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_model_pick.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card
