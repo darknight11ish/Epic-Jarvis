@@ -25225,7 +25225,14 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         # The model sends the value as words ("three minutes", "180", "3 minutes").
         # Seconds is the unit every number setting's setter takes; a value the
         # range refuses is answered with the row's own range and changes nothing.
-        seconds = _number_setting_seconds(value)
+        # A Limits row that is not a length (2026-12-15) reads its own kind of
+        # value - "8" jobs, "11 pm", "48" hours for the undo window - through
+        # the registry's own reader, the one the phrase grammar uses too.
+        words_value = getattr(R, "number_value_from_words", None)
+        handled, seconds = (words_value(number, value) if words_value is not None
+                            else (False, None))
+        if not handled:
+            seconds = _number_setting_seconds(value)
         if seconds is None:
             return stop(_number_setting_words(number))
         key = number.key

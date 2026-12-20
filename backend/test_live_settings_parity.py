@@ -116,6 +116,12 @@ os.environ.pop("JARVIS_BACKEND", None)
 import jarvis_asks_first as AF  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 
 # --------------------------------------------------------------------------
 #   Q2 (the owner's 2026-11-10 00:05 PT ruling): cache the repeated STATIC
@@ -479,6 +485,21 @@ def t_live_s_other_timings_and_switches_change_the_same_way_in_both_doors():
         "live_hold_words": ("turn on the live hold on words", True),
         "live_say_failures": ("turn off the live failure line", False),
         "voice_on_graphics_card": ("turn on the voice on the graphics card", True),
+        # 2026-12-15: every other Limits row by asking.
+        "undo_window": ("set the undo window to a week", 604800),
+        "approval_wait": ("set the approval wait to 30 minutes", 1800),
+        "jobs_per_tick": ("set the jobs at once limit to 6", 6),
+        "watch_star_jump": ("set the news jump to 40%", 0.4),
+        "watch_star_floor": ("set the news floor to 50", 50),
+        "study_run_cards": ("set the study run size to 40", 40),
+        "tag_suggest_age": ("set the tag suggestion age to 1 hour", 3600),
+        "memory_people": ("turn on the people and things pass", True),
+        "voice_bar": ("set the voice check bar to 50%", 50),
+        "trusted_actions": ("set the trusted mode limit to 10", 10),
+        "standby_hours_on": ("turn on keep atlas quiet during my hours", True),
+        "standby_hours_unload": ("turn off unload the graphics cards during my hours", False),
+        "standby_hours_start": ("set the start of my hours to 11 pm", "23:00"),
+        "standby_hours_end": ("set the end of my hours to 7 am", "07:00"),
     }
     rows = [r for r in R.NUMBER_SETTINGS if r.key != "live_idle_seconds"]
     check("every other number row has a case here",
