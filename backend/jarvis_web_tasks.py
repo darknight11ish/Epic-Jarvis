@@ -637,7 +637,7 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
 #     THIS request only. Nothing is written; the next request starts as before.
 #     Each of these still raises its own card where it always did (a web page
 #     read asks per address).
-#   * a tool that touches privacy (`PRIVATE_TOOLS`: working a website with your
+#   * a tool that touches privacy (`ASK_FIRST_TOOLS`: working a website with your
 #     sign-ins, your mail, calendar, files, home, phone, messages, money) is
 #     never turned on silently: Atlas shows the Tools page's own card for that
 #     tool (enable_reading_tool, Windows Hello or the phone's fingerprint) with
@@ -658,7 +658,7 @@ LOW_RISK_TOOLS = frozenset({
 })
 
 #: Tools that touch privacy, with the plain words the card's first line uses.
-PRIVATE_TOOLS = {
+ASK_FIRST_TOOLS = {
     "browser_control": "work a website for you in a browser, including signing in",
     "email_check": "read your email",
     "draft_email": "save an email draft for you",
@@ -734,7 +734,7 @@ def plan_auto_tools(words, enabled, known) -> tuple:
             continue
         if t in LOW_RISK_TOOLS:
             low.append(t)
-        elif t in PRIVATE_TOOLS:
+        elif t in ASK_FIRST_TOOLS:
             ask.append(t)
     return low, ask[:MAX_ASKS_PER_MESSAGE]
 
@@ -742,7 +742,7 @@ def plan_auto_tools(words, enabled, known) -> tuple:
 def auto_card_intro(tool: str, words: str) -> str:
     """The line on top of the Tools page's own card, built from the owner's
     own words and this table - never a model's."""
-    what = PRIVATE_TOOLS.get(tool, "use this tool")
+    what = ASK_FIRST_TOOLS.get(tool, "use this tool")
     quoted = " ".join(str(words or "").split())[:160]
     return (f"Your request \"{quoted}\" needs Atlas to {what}, and that is switched off. "
             "Turn it on? A yes keeps it on, as if you switched it on in Settings, Tools.")

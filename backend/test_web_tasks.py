@@ -550,11 +550,11 @@ check("the browser touches privacy, so it is asked about, and a tool already on 
       low == [] and ask == ["browser_control"], repr((low, ask)))
 check("a tool that is not a real tool here is never turned on",
       WT.plan_auto_tools(HAIRCUT, set(), {"web_search"}) == (["web_search"], []))
-check("every private tool is a real tool", set(WT.PRIVATE_TOOLS) <= set(AG.TOOLS),
-      sorted(set(WT.PRIVATE_TOOLS) - set(AG.TOOLS)))
+check("every private tool is a real tool", set(WT.ASK_FIRST_TOOLS) <= set(AG.TOOLS),
+      sorted(set(WT.ASK_FIRST_TOOLS) - set(AG.TOOLS)))
 check("every low-risk tool is a real tool", set(WT.LOW_RISK_TOOLS) <= set(AG.TOOLS),
       sorted(set(WT.LOW_RISK_TOOLS) - set(AG.TOOLS)))
-check("no tool is both low risk and private", not (set(WT.LOW_RISK_TOOLS) & set(WT.PRIVATE_TOOLS)))
+check("no tool is both low risk and private", not (set(WT.LOW_RISK_TOOLS) & set(WT.ASK_FIRST_TOOLS)))
 check("at most two privacy cards a message",
       len(WT.plan_auto_tools("book it, check my inbox, my calendar, send an email",
                              set(), set(AG.TOOLS))[1]) <= WT.MAX_ASKS_PER_MESSAGE)
