@@ -4433,7 +4433,7 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card per recording; a denial answers that recording, never a standing rule (2026-12-12)
 }
 _RISK.update({
-    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+    "recording_transcript_write": ("yes", "local", "turns the speech in one recording - or in each recording directly inside one folder, one at a time - into words on this PC and saves each as a NEW transcript file beside it; no recording is changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),
 })
 
 # --------------------------------------------------------------------------
@@ -4547,4 +4547,54 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 }
 _RISK.update({
     "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12)
+# --------------------------------------------------------------------------
+# `transcript_speaker_names` is the action the `my_files` tool's `name_speakers` is
+# asked under: the speaker labels in ONE transcript Atlas made are renamed in
+# place, after the File Guardian has copied the old version. Its own "ask" line
+# is in both shipped settings copies and the module refuses any other tier.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + repair tool).
+_TOOL_ACTIONS.update({
+    "transcript_speaker_names": "transcript_speaker_names",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask": ONE card per transcript; a denial answers that transcript, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "transcript_speaker_names": ("yes", "local", "changes only the speaker names in ONE transcript file Atlas made (for example Speaker 1 becomes Grandma) - never the words people said; the version before is saved by the File Guardian first, so it can be put back; nothing is sent anywhere"),
+})
+
+# --------------------------------------------------------------------------
+#   Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12)
+# --------------------------------------------------------------------------
+# `transcript_clean_write` is asked under the `my_files` tool. Its own "ask" line is in both
+# shipped settings copies and the module refuses any other tier. HERE, AT THE
+# END OF THE FILE (the 2026-11-14 ruling: base + repair tool, never a patch).
+_TOOL_ACTIONS.update({
+    "transcript_clean_write": "transcript_clean_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "transcript_clean_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that transcript, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "transcript_clean_write": ("yes", "local", "writes a NEW clean copy beside one transcript Atlas made - or beside each one directly inside one folder - with um, uh and words said three or more times in a row taken out by fixed rules; nothing is added or reworded, the original transcript is not changed, no existing file is overwritten, nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),
+})
+
+# --------------------------------------------------------------------------
+#   Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12)
+# --------------------------------------------------------------------------
+# `family_book_write` is asked under the `my_files` tool. Its own "ask" line is in both
+# shipped settings copies and the module refuses any other tier. HERE, AT THE
+# END OF THE FILE (the 2026-11-14 ruling: base + repair tool, never a patch).
+_TOOL_ACTIONS.update({
+    "family_book_write": "family_book_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "family_book_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that book, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "family_book_write": ("yes", "local", "writes ONE NEW Word document beside the transcripts in one folder, with one chapter per transcript Atlas made, built from their own words by fixed rules (no model writes or rewrites anything); the transcripts are not changed, no existing file is overwritten, nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
 })

@@ -1372,13 +1372,22 @@ HARD_LIMITS = frozenset({
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
-    # per recording; the module refuses any other tier, so the page never offers to loosen it.
+    # per recording or per folder; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
     # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
     # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module
     # refuses either at any tier but "ask", so the page never offers to loosen them.
     "trash_delete_for_good",
     "trash_keep_shorter",
+    # Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12): ONE card per
+    # transcript; the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_speaker_names",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_clean_write",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "family_book_write",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1664,6 +1673,12 @@ GROUPS = (
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
                       "recording_transcript_write",
+                      # Naming a transcript's speakers (jarvis_transcripts.py step 3, 2026-12-12).
+                      "transcript_speaker_names",
+                      # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+                      "transcript_clean_write",
+                      # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+                      "family_book_write",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).

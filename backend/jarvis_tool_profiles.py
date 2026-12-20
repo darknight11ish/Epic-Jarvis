@@ -2038,17 +2038,23 @@ PROFILES: dict = {
             "Search what was said in recordings, and read one recording's words",
             "Make a NEW spreadsheet, Word document or slide deck from text you give it, "
             "after one card that shows the full text",
-            "Turn a recording of up to four hours into a NEW transcript file beside it, "
-            "with time stamps and who spoke, after one card; it runs in the background",
+            "Turn a recording of up to four hours, or every recording in one folder, into "
+            "NEW transcript files beside them, with time stamps and who spoke, after one "
+            "card; it runs in the background and carries on after a restart. Then give "
+            "the speakers names (\"Speaker 1\" becomes \"Grandma\"), make clean copies "
+            "without um and uh, and a Word draft of a book from them, each after one card",
         ],
         "touches": "files",
         "limits": [
             "Only inside \"Folders Jarvis may look in\". With no folder listed the "
             "tool is not offered at all",
             "One part of one file per call - a long document comes back in pieces",
-            "Reading, except three actions that each ask first: turning pictures into a PDF, "
-            "making a new office file and saving a recording's transcript. Each writes ONE "
-            "NEW file only; it never overwrites, renames, moves or deletes a file",
+            "Reading, except six actions that each ask first: turning pictures into a PDF, "
+            "making a new office file, saving recordings' transcripts, making clean copies "
+            "of them, making a book draft from them, and naming the speakers in a "
+            "transcript it made. All but naming "
+            "write only NEW files; naming changes only the speaker names, after the File "
+            "Guardian copies the old version. It never renames, moves or deletes a file",
             "A file or folder on the \"Protected from Jarvis\" list is refused "
             "before it is opened",
         ],
