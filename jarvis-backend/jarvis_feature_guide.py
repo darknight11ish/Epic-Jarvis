@@ -819,6 +819,13 @@ STATE_READERS = {
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     # The shorter tool list's switch (2026-12-13), read through its limits row.
     "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
+    # "Search, then book" (2026-12-20), read through its limits row.
+    "forms_after_search": lambda: _read_notify("web_book_after_search"),
+    "website_logins": lambda: _read_notify("web_site_logins"),
+    "auto_tools": lambda: _read_notify("web_auto_tools"),
+    "live_view": lambda: _read_notify("web_live_view"),
+    "background_web_jobs": lambda: _read_notify("web_background"),
+    "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
     "humor": _read_humor,
     "match_style": _read_match_style,
     "read_moment": _read_read_moment,

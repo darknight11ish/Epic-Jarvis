@@ -794,7 +794,7 @@ def _elements_from_cdp(ax_nodes: list, snapshot: dict) -> tuple:
 
     Returns (elements, omitted): elements in page order, each
         {"role", "name", "text", "enabled", "interactive", "sensitive",
-         "password", "within_role", "within_name", "box"}
+         "password", "card", "within_role", "within_name", "box"}
     and how many were left out by the _MAX_ELEMENTS cap. An element is left
     out entirely (not just flagged) when it is not visible, or when
     something painted after it covers it completely - an element behind a
@@ -1047,6 +1047,9 @@ def _elements_from_cdp(ax_nodes: list, snapshot: dict) -> tuple:
             "interactive": bool(interactive),
             "sensitive": bool(sensitive),
             "password": input_type == "password",
+            # A payment card's own box (autocomplete="cc-..."), 2026-12-20:
+            # Atlas never types into one (plan(), _CARD_FIELD_NAME).
+            "card": autocomplete.startswith("cc-"),
             "within_role": within_role, "within_name": within_name,
             "box": ({"x": r.x1, "y": r.y1, "w": r.x2 - r.x1, "h": r.y2 - r.y1}
                     if r is not None else None),
@@ -1280,6 +1283,12 @@ _DOM_QUIET_JS = r"""
 })
 """
 
+#: A box for a payment card's number, expiry or security code, by its name -
+#: for a page that does not mark it with autocomplete="cc-..." (2026-12-20).
+_CARD_FIELD_NAME = re.compile(
+    r"\b(?:card ?number|credit card|debit card|cvv|cvc|cv2|security code|"
+    r"expir(?:y|ation)(?: date)?|exp\.? date|name on card)\b", re.I)
+
 _SENSITIVE_FIELD_JS = r"""
 (el) => {
   const type = (el.getAttribute && (el.getAttribute('type') || '')).toLowerCase();
@@ -1322,6 +1331,22 @@ _HEADLESS = False
 # Extra Playwright launch options, for the same live test (pointing at a
 # Chromium build that is not the one Playwright expects). Empty by default.
 _LAUNCH_OPTIONS: dict = {}
+
+
+def _launch_options() -> dict:
+    """`_LAUNCH_OPTIONS`, plus the background mode's start-minimized flag when
+    `[web_tasks] background` is on (jarvis_web_tasks.py part 4, 2026-12-20).
+    The window is still a real, visible window - only minimized - so the owner
+    can open it from the taskbar at any time."""
+    opts = dict(_LAUNCH_OPTIONS)
+    try:
+        import jarvis_web_tasks as WT
+        extra = WT.launch_args()
+    except Exception:
+        extra = []
+    if extra and not _HEADLESS:
+        opts["args"] = list(opts.get("args") or []) + extra
+    return opts
 
 # What the page did, per session, since the last read: dialogs, pop-ups,
 # downloads, crashes, navigations. Filled by listeners (_wire_page), emptied
@@ -1494,7 +1519,7 @@ def _page_for(session: str, *, create: bool):
     if _browser is None:
         from playwright.sync_api import sync_playwright  # type: ignore
         _playwright = sync_playwright().start()
-        _browser = _playwright.chromium.launch(headless=_HEADLESS, **_LAUNCH_OPTIONS)
+        _browser = _playwright.chromium.launch(headless=_HEADLESS, **_launch_options())
     # One browser context per session: its own cookies, and downloads
     # refused at the browser level, not only by our listener.
     context = _browser.new_context(accept_downloads=False)
@@ -2116,11 +2141,22 @@ def plan(goal: str, session: str, requests: list, *,
             unmatched.append({**r, "reason": "a password, payment, or hidden field - "
                                               "its contents are never read back"})
             continue
+        if action == "type" and (e.get("card") or _CARD_FIELD_NAME.search(str(name or ""))):
+            # Paying with a card the SITE already saved is the only way Atlas
+            # pays (jarvis_web_tasks.py, the owner's pick of 2026-12-20): a card
+            # number, expiry or security code never passes through the model.
+            unmatched.append({**r, "value": "(withheld)",
+                              "reason": "a payment card's box - Atlas never types a card "
+                                        "number, expiry date or security code; it can only "
+                                        "pay with a card the website already saved"})
+            continue
         if action == "type" and e.get("password") and not secret_names:
             unmatched.append({**r, "value": "(withheld)",
                               "reason": "a password field only takes a <secret>name</secret> "
                                         "placeholder, so the real value never passes through "
-                                        "the model or this card"})
+                                        "the model or this card (a website's saved login: "
+                                        "<secret>site_username</secret> and "
+                                        "<secret>site_password</secret>)"})
             continue
         if action == "type" and secret_names:
             heavy = True

@@ -286,15 +286,17 @@ def t_setting_links_are_real():
     check("...and the BoolSettings with no desktop row are the known thirty-three (show_where_enabled joined 2026-12-16: the PC's Show me where to click card draws its switch from the PC's own answer; the full tool list switch and gap_watch joined 2026-12-13: full_tool_list's control is the Limits screen's row, gap_watch's is the generated Limits row; the pull request worker joined 2026-12-15, typed switch real, no Settings control yet; the five smart memory switches joined 2026-12-13: their desktop control is the Smart memory block's own card, not a generated toggle row; the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
           orphans == ["antislop", "big_coder", "big_model",
                       "big_model_deep_questions", "big_model_wiki", "chat_history",
-                      "fade_unused", "full_tool_list", "gap_watch", "jarvis_calendar", "lights_without_card",
+                      "fade_unused", "forms_after_search", "full_tool_list", "gap_watch",
+                      "jarvis_calendar", "lights_without_card", "live_view",
                       "media_index",
-                      "merge_repeats", "phone_notifications", "pr_worker", "price_radar",
+                      "merge_repeats", "pay_saved_card", "phone_notifications", "pr_worker",
+                      "price_radar",
                       "product_check", "quiet_recall", "second_card_combined",
                       "second_card_suggest_correction", "second_card_suggest_struggle",
                       "show_where_enabled", "skip_questions", "smartwatch_notifications", "talk_to_type", "timeline_chats",
                       "timeline_habits", "timeline_mood", "vault_organizer",
-                      "voice_check_locked", "wifi_auto_reconnect", "worth_cards",
-                      "write_like_me"], str(orphans))
+                      "voice_check_locked", "website_logins", "wifi_auto_reconnect",
+                      "worth_cards", "write_like_me"], str(orphans))
     phone_linked = sorted(r.setting for r in R.SETTINGS_ROWS
                           if r.owner == "phone" and r.setting)
     check("the three phone rows name the three phone-side spoken settings",

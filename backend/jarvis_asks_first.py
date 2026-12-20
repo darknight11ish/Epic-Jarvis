@@ -1395,6 +1395,13 @@ HARD_LIMITS = frozenset({
     # must never become a standing rule (jarvis_gate._NO_RULE_FROM_DENIAL).
     "app_build_android", "app_install_android",
     "run_plan", "phone_notifications_read", "browser_form_submit", "topic_loosen", "referee_tick",
+    # A saved website login's first use (jarvis_web_tasks.py, 2026-12-20): ONE
+    # card per site, ever; a looser line would type a login nobody was asked
+    # about, so it must stay "ask" and is never loosened from an app.
+    "use_site_login",
+    # The PAY card (jarvis_web_tasks.py part 5, 2026-12-20): one card per
+    # payment, never a standing yes.
+    "browser_pay_saved_card",
     "chat_tags_suggest_on", "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
@@ -1456,7 +1463,9 @@ MUST_ASK = frozenset({
     "change_approval_policy",
     "restore_backup", "check_tool_updates", "desktop_update", "run_plan",
     "phone_notifications_read",
-    "browser_form_submit", "topic_loosen", "referee_tick", "chat_tags_suggest_on", "chat_tag_suggest",
+    "browser_form_submit", "use_site_login", "browser_pay_saved_card", "topic_loosen",
+    "referee_tick", "chat_tags_suggest_on",
+    "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
     "storage_cleanup", "pair_device", "unretire_shared_key",
@@ -1659,7 +1668,9 @@ GROUPS = (
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
                       "tool_update_undo",
-                      "control_browser", "browser_form_submit", "obscura_enable",
+                      "control_browser", "browser_form_submit", "use_site_login",
+                      "browser_pay_saved_card",
+                      "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
                       "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",

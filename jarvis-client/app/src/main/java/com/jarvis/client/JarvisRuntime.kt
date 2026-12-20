@@ -11188,6 +11188,17 @@ object JarvisRuntime {
     }
 
     /** End Live from anywhere that must not wait (the notification, the End Live button): the runtime's own scope. */
+    /**
+     * Watching a website job (2026-12-20, net/BrowserLive.kt): the PC's one-line
+     * status, and a picture only when [picture] is true (Home's Watch view is
+     * open). Null when the PC cannot be read. A read: never held on a stale link.
+     */
+    suspend fun readBrowserLive(picture: Boolean): com.jarvis.client.net.BrowserLive.Status? {
+        if (!::api.isInitialized) return null
+        val r = api.probe(com.jarvis.client.net.BrowserLive.pathFor(picture))
+        return if (r is ApiResult.Ok) com.jarvis.client.net.BrowserLive.parse(r.value) else null
+    }
+
     fun liveEndNow(why: String = "owner") {
         scope.launch { liveStop(why) }
     }

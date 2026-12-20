@@ -860,6 +860,10 @@ SHIPPED = (
     # held in memory only (form-review.patch adds the gate lines and the
     # install block)
     "jarvis_form_review.py",
+    # Jobs on a website, start to finish (2026-12-20): the rules behind each
+    # [web_tasks] switch - search then book, per-site logins and the rest.
+    # Library only, no route and no patch: jarvis_agent imports it.
+    "jarvis_web_tasks.py",
     # "Ask several and compare": several of the conversations above, ONE
     # card, ONE summary. No patch of its own: jarvis_chatbot.py loads it and
     # chatbot-routes.patch already installs the routes that reach it.

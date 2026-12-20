@@ -59,6 +59,10 @@
       "title": "Atlas wants to send a form you were shown on a website"
     },
     {
+      "action": "browser_pay_saved_card",
+      "title": "Atlas wants to pay on a website with the card it saved"
+    },
+    {
       "action": "calendar_read",
       "title": "Atlas wants to read your calendar"
     },
@@ -671,6 +675,10 @@
       "title": "Atlas wants to let the old shared key work from other devices again"
     },
     {
+      "action": "use_site_login",
+      "title": "Atlas wants to type the login you saved for a website"
+    },
+    {
       "action": "user_profile_manage",
       "title": "Atlas wants to change your profile"
     },
@@ -831,6 +839,18 @@
         "summary": "Atlas wants to send a form you were shown.",
         "full": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
         "body": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "browser_pay_saved_card",
+      "notice": {
+        "title": "Atlas wants to pay on a website with the card it saved",
+        "summary": "Atlas wants to pay with the website's saved card.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -2668,6 +2688,18 @@
         "full": "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant. nothing has happened yet.",
         "body": "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "use_site_login",
+      "notice": {
+        "title": "Atlas wants to type the login you saved for a website",
+        "summary": "Atlas wants to type your saved login, only on that website.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

@@ -1,0 +1,864 @@
+"""test_web_tasks.py - jobs on a website, start to finish (jarvis_web_tasks.py,
+2026-12-20). Part 1: "search, then book" in one request.
+
+    python3 backend/test_web_tasks.py
+
+Runs anywhere: no model, no browser, no network. What it proves:
+
+1. The rules: only public web reads count as "public", a private read never
+   does, and a site is vouched for only by the owner's own words or this
+   turn's web search results (a subdomain of a named site counts; a look-alike
+   does not).
+2. The agent: with the switch OFF a form after a web search is refused and the
+   refusal names the switch; ON, a form after a web search passes the first
+   check, but a mail or file read, a pasted message, an app-added message or an
+   earlier turn's outside read still refuses exactly as before.
+3. The run: a site the owner and the search did not name is refused before
+   anything runs; a named one runs, and the Submit card says that a search came
+   first and how the site was found. The card stays "ask"-only.
+4. The switch is a Limits row on both apps (default off, ON is a loosening, so
+   it asks), the shipped settings files carry it, chat and Atlas Live can turn
+   it on and off, and "is it on?" reads the same line back.
+"""
+import os
+import shutil
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+sys.path.insert(0, str(HERE))
+from _where import require_shipped  # noqa: E402
+os.environ.setdefault("JARVIS_TEST_UNSEALED_FIXTURES", "1")
+require_shipped("jarvis_web_tasks.py", "jarvis_agent.py", "jarvis_form_review.py",
+                "jarvis_browser_control.py", "jarvis_limits.py",
+                "jarvis_settings_registry.py", "jarvis_quick.py",
+                "jarvis_feature_guide.py")
+sys.path.append(str(HERE / "rebuilt"))
+
+TMP = Path(tempfile.mkdtemp(prefix="jarvis-web-tasks-"))
+os.environ["JARVIS_FRAMEWORK_TOML"] = str(TMP / "jarvis-framework.toml")
+os.environ["OPENJARVIS_CONFIG_DIR"] = str(TMP)
+os.environ["JARVIS_CONFIG_DIR"] = str(TMP)
+SHIPPED = REPO / "backend" / "rebuilt" / "jarvis-framework.toml"
+shutil.copyfile(SHIPPED, TMP / "jarvis-framework.toml")
+
+import jarvis_web_tasks as WT  # noqa: E402
+import jarvis_agent as AG  # noqa: E402
+import jarvis_form_review as FR  # noqa: E402
+import jarvis_browser_control as B  # noqa: E402
+import jarvis_limits as L  # noqa: E402
+import jarvis_settings_registry as R  # noqa: E402
+import jarvis_quick as Q  # noqa: E402
+import jarvis_feature_guide as G  # noqa: E402
+
+FAILED, PASSED = [], []
+
+
+def check(name, cond, detail=""):
+    (PASSED if cond else FAILED).append(name)
+    print(f"{'ok   ' if cond else 'FAIL '} {name}"
+          + (f"\n        {detail}" if detail and not cond else ""))
+
+
+def toml_value():
+    data = tomllib.loads((TMP / "jarvis-framework.toml").read_text(encoding="utf-8"))
+    return (data.get("web_tasks") or {}).get("book_after_search", "<missing>")
+
+
+def switch(on: bool):
+    L.set_limit("web_book_after_search", on)
+
+
+LOCAL = {"url": "http://127.0.0.1:11434", "model": "qwen3:8b"}
+SITE = "https://evergreenbeauty.example/book"
+REQS = [
+    {"role": "textbox", "name": "Name", "action": "type", "value": "Boss", "why": "name"},
+    {"role": "button", "name": "Book", "action": "click", "why": "book it",
+     "leaves_machine": True, "final": True},
+]
+ARGS = {"goal": "book", "session": "s", "requests": [dict(r) for r in REQS]}
+
+
+def watch(words="book a haircut at the evergreen beauty school for next wednesday",
+          *, provenance="typed", tainted=False):
+    msgs = [{"role": "user", "content": words}]
+    w = AG._TurnWatch(msgs, {"messages": [dict(msgs[0], provenance=provenance)]},
+                      tainted=tainted)
+    w.lane = LOCAL
+    return w
+
+
+class Form:
+    def __init__(self, url=SITE):
+        self.url = url
+        self.sent = []
+
+    def read(self, session):
+        return {"url": self.url, "title": "Book", "events": [], "elements": [
+            {"role": "textbox", "name": "Name", "text": "Name", "enabled": True},
+            {"role": "button", "name": "Book", "text": "Book", "enabled": True}]}
+
+
+def plan_for(url=SITE):
+    return B.plan("book a visit", "s", [dict(r) for r in REQS], read=Form(url).read)
+
+
+class Yes:
+    allowed = True
+    outcome = "approved"
+    tier = "ask"
+
+
+# -- 1. the rules -------------------------------------------------------------
+
+check("a web search alone is a public read", WT.public_reads_only({"web_search": 1}))
+check("a search and a web page are public reads",
+      WT.public_reads_only({"web_search": 1, "read_web_page": 1, "browser_control": 2}))
+check("no other read at all is not 'public reads only'",
+      not WT.public_reads_only({"browser_control": 1}))
+for private in ("read_email", "my_files", "notes_search", "memory_search", "calendar_read"):
+    check(f"a {private} read is never public",
+          not WT.public_reads_only({"web_search": 1, private: 1}))
+check("the same site, with or without www", WT.same_site("www.school.example", "school.example"))
+check("a part of the named site", WT.same_site("book.school.example", "school.example"))
+check("the named site is not vouched for by its own subdomain",
+      not WT.same_site("school.example", "book.school.example"))
+check("a look-alike is not the same site",
+      not WT.same_site("school.example.evil.test", "school.example"))
+check("a look-alike ending is not the same site",
+      not WT.same_site("notschool.example", "school.example"))
+ok, line = WT.site_origin(["evergreenbeauty.example"],
+                          owner_words="book me at evergreenbeauty.example please")
+check("a site the owner typed is vouched for", ok and line == WT.FOUND_TYPED, repr((ok, line)))
+src = [{"kind": "web", "url": "https://www.evergreenbeauty.example/salon",
+        "title": "Evergreen Beauty School - Salon"}]
+ok, line = WT.site_origin(["evergreenbeauty.example"], owner_words="book a haircut",
+                          sources=src)
+check("a site a web search found is vouched for, and the card names the result",
+      ok and "web search" in line and "Evergreen Beauty School" in line, repr((ok, line)))
+ok, host = WT.site_origin(["booking.elsewhere.test"], owner_words="book a haircut",
+                          sources=src)
+check("a site nobody named is refused, and its host is returned for the words",
+      not ok and host == "booking.elsewhere.test", repr((ok, host)))
+check("the refusal names the site and says nothing was sent",
+      "booking.elsewhere.test" in WT.refused_site_unknown(host)
+      and "Nothing was sent" in WT.refused_site_unknown(host))
+check("a note row is never a web source",
+      not WT.site_origin(["evergreenbeauty.example"], owner_words="",
+                         sources=[{"kind": "note", "url": SITE}])[0])
+check("no hosts at all is refused", not WT.site_origin([], owner_words=SITE)[0])
+check("the card's line is the same words in both modules",
+      FR.AFTER_SEARCH_LINE == WT.CARD_AFTER_SEARCH)
+
+# -- 2. the agent's first check -----------------------------------------------
+
+switch(False)
+w = watch()
+w.read["web_search"] = 1
+check("switch off: a form after a web search is refused, naming the switch",
+      AG._form_review_refusal(ARGS, w) == WT.REFUSED_SWITCH_OFF
+      and "Settings, Limits" in WT.REFUSED_SWITCH_OFF)
+switch(True)
+check("switch on: the settings file says so", toml_value() is True)
+w = watch()
+w.read["web_search"] = 1
+check("switch on: a form after a web search passes the first check",
+      AG._form_review_refusal(ARGS, w) == "" and w.form_after_search is True)
+w = watch()
+w.read["web_search"] = 1
+w.read["read_email"] = 1
+check("switch on, and a mail was read too: refused as before",
+      AG._form_review_refusal(ARGS, w) == AG.FORM_REVIEW_OUTSIDE)
+w = watch(provenance="pasted")
+w.read["web_search"] = 1
+check("switch on, a pasted message: refused as before",
+      AG._form_review_refusal(ARGS, w) == AG.FORM_REVIEW_OUTSIDE)
+w = watch()
+w.app_context = True
+w.read["web_search"] = 1
+check("switch on, text the app added: refused as before",
+      AG._form_review_refusal(ARGS, w) == AG.FORM_REVIEW_OUTSIDE)
+w = watch(tainted=True)
+w.read["web_search"] = 1
+check("switch on, an earlier turn read outside text: refused as before",
+      AG._form_review_refusal(ARGS, w) == AG.FORM_REVIEW_OUTSIDE)
+w = watch()
+w.read["web_search"] = 1
+w.lane = {"url": "https://api.example.com", "model": "x"}
+check("switch on, a model not on this PC: refused as before",
+      AG._form_review_refusal(ARGS, w) == AG.FORM_REVIEW_NOT_LOCAL)
+w = watch()
+check("no read at all: unchanged (allowed, and not marked as after a search)",
+      AG._form_review_refusal(ARGS, w) == "" and w.form_after_search is False)
+
+# -- 3. the run ---------------------------------------------------------------
+
+FR._reset_for_tests()
+seen = {}
+real_run = B.run
+B.run = lambda plan, **kw: seen.update(kw) or {"ok": True}
+try:
+    w = watch()
+    w.read["web_search"] = 1
+    AG._form_review_refusal(ARGS, w)
+    out = AG._run_browser_control({}, plan_for(), checker=lambda *a: Yes(), watch=w, out=None)
+    check("a site nobody named is refused before anything runs",
+          out.get("ok") is False and out.get("submitted") is False
+          and "evergreenbeauty.example" in out.get("error", "") and not seen, repr(out))
+
+    w = watch()
+    w.read["web_search"] = 1
+    w.sources = list(src)
+    AG._form_review_refusal(ARGS, w)
+    details = []
+    out = AG._run_browser_control({}, plan_for(),
+                                  checker=lambda a, d, p: details.append((a, d)) or Yes(),
+                                  watch=w, out=None)
+    check("a site the search found runs", out == {"ok": True} and "review" in seen, repr(out))
+    verdict = seen["review"]({"site": "evergreenbeauty.example", "steps": [],
+                              "final": {"role": "button", "name": "Book"}})
+    check("the Submit card is still asked, and a yes is a yes",
+          verdict.get("approved") is True and details and details[0][0] == FR.ACTION,
+          repr(verdict))
+    text = details[0][1]["text"] if details else ""
+    check("the card says a web search came first", WT.CARD_AFTER_SEARCH in text, text[:300])
+    check("the card says how the site was found",
+          "a web search result" in text and "Evergreen Beauty School" in text, text[:400])
+    check("the card still says the click cannot be undone", "cannot be undone" in text)
+
+    seen.clear()
+    details.clear()
+    w = watch()
+    out = AG._run_browser_control({}, plan_for(),
+                                  checker=lambda a, d, p: details.append((a, d)) or Yes(),
+                                  watch=w, out=None)
+    seen["review"]({"site": "evergreenbeauty.example", "steps": [],
+                    "final": {"role": "button", "name": "Book"}})
+    text = details[0][1]["text"] if details else ""
+    check("with no search first the card is exactly as it was",
+          WT.CARD_AFTER_SEARCH not in text and "How Atlas found" not in text, text[:300])
+finally:
+    B.run = real_run
+
+tiers = tomllib.loads(SHIPPED.read_text(encoding="utf-8"))
+tier_table = ((tiers.get("autonomy") or {}).get("tiers") or {})
+check("the Submit card stays 'ask' in the shipped file",
+      tier_table.get("browser_form_submit") == "ask", repr(tier_table.get("browser_form_submit")))
+
+# -- 4. the switch everywhere -----------------------------------------------------
+
+row = L.find(WT.BOOK_AFTER_SEARCH_LIMIT)
+check("the Limits table has the row", row is not None)
+if row is not None:
+    check("the row writes [web_tasks] book_after_search",
+          (row.section, row.name) == (WT.SECTION, WT.BOOK_AFTER_SEARCH_KEY))
+    check("an on/off, off by default, on both apps",
+          row.kind == "bool" and row.default is False and row.app == "both")
+    check("turning it on is a loosening, so it asks", row.loosening == "up")
+shipped = tomllib.loads(SHIPPED.read_text(encoding="utf-8"))
+check("the shipped toml sets book_after_search = false",
+      (shipped.get("web_tasks") or {}).get("book_after_search") is False)
+twin = REPO / "jarvis-backend" / "jarvis-framework.toml"
+check("the jarvis-backend toml is the same file", twin.read_bytes() == SHIPPED.read_bytes())
+
+setting = next((b for b in R.BOOL_SETTINGS if b.key == "forms_after_search"), None)
+check("the chat switch exists", setting is not None)
+for words, want in (("turn on forms after a web search", True),
+                    ("turn off forms after a web search", False),
+                    ("turn on search then book", True)):
+    it = Q.match(words)
+    got = (getattr(it, "name", None), (getattr(it, "f", None) or {}).get("key"),
+           (getattr(it, "f", None) or {}).get("on"))
+    check(f"'{words}' is the switch",
+          got == ("settings_bool", "forms_after_search", want), repr(got))
+if setting is not None:
+    switch(True)
+    setting.set(False)
+    check("the chat switch turns it off at once", toml_value() is False)
+    asked = []
+    L.configure(gate=lambda action, detail, prompt: asked.append(action) or type(
+        "V", (), {"allowed": False, "outcome": "denied", "reason": "you said no"})(),
+        tier_of=lambda action: "ask")
+    out = setting.set(True)
+    check("turning it on by asking raises its card, and a no changes nothing",
+          asked == [L.RAISE_ACTION] and toml_value() is False,
+          f"{asked!r} {out!r} -> {toml_value()!r}")
+    asked.clear()
+    L.configure(gate=lambda action, detail, prompt: asked.append(action) or Yes(),
+                tier_of=lambda action: "ask")
+    out = setting.set(True)
+    check("...and a yes on that card turns it on",
+          asked == [L.RAISE_ACTION] and toml_value() is True,
+          f"{asked!r} {out!r} -> {toml_value()!r}")
+it = Q.match("is search then book on?")
+check("'is search then book on?' asks its state",
+      getattr(it, "name", None) == "feature_state_setting"
+      and (getattr(it, "f", None) or {}).get("key") == "forms_after_search", repr(it))
+reader = G.STATE_READERS.get("forms_after_search")
+check("the state reader exists", reader is not None)
+if reader is not None:
+    switch(True)
+    a = reader()
+    switch(False)
+    b = reader()
+    check("the state reader follows the file", a is True and b is False, f"{a!r} / {b!r}")
+check("a missing section reads as off", WT.book_after_search_on({}) is False)
+check("a word in the file reads as off unless it means yes",
+      WT.book_after_search_on({"web_tasks": {"book_after_search": "maybe"}}) is False)
+
+# == Part 2: logins for named websites =========================================
+
+import json  # noqa: E402
+import jarvis_token_store as TS  # noqa: E402
+import jarvis_connect_account as CA  # noqa: E402
+
+
+class FakeStore:
+    """A stand-in for one Credential Manager entry."""
+    VAULT: dict = {}
+
+    def __init__(self, target):
+        self.target = target
+
+    def read(self):
+        return FakeStore.VAULT.get(self.target)
+
+    def write(self, value):
+        FakeStore.VAULT[self.target] = value
+
+    def delete(self):
+        return FakeStore.VAULT.pop(self.target, None) is not None
+
+
+TS._STORE_FACTORY = FakeStore
+USER, PW = "boss@example.com", "hunter2-Correct-Horse"
+
+
+def logins(on: bool):
+    L.set_limit(WT.SITE_LOGINS_LIMIT, on)
+
+
+check("a site's name: lower case, without www.",
+      WT.normal_domain("https://WWW.EvergreenBeauty.example/book?x=1") == "evergreenbeauty.example")
+for bad in ("localhost", "user:pw@shop.example", "https://user:pw@shop.example/", "127.0.0.1",
+            "", "not a site", "-bad-.example"):
+    check(f"{bad!r} is not a site Atlas keeps a login for", WT.normal_domain(bad) == "")
+
+logins(False)
+try:
+    CA.raise_site_login_card("evergreenbeauty.example")
+    raised = True
+except CA.ConnectAccountError as exc:
+    raised = "switched off" in str(exc)
+    raised = not raised
+check("switch off: no login card can be raised", raised is False)
+
+logins(True)
+view = CA.raise_site_login_card("https://www.evergreenbeauty.example/book", "the page asked")
+check("switch on: the card is a connect card the PC draws with two boxes",
+      view["kind"] == "connect_account" and [f["name"] for f in view["fields"]]
+      == ["username", "password"] and view["fields"][1]["secret"] is True
+      and view["from_this_pc_only"] is True, repr(view)[:300])
+check("the card names the exact site and where the login goes",
+      "evergreenbeauty.example" in view["service_label"]
+      and view["store_entries"] == [WT.target("evergreenbeauty.example", "username"),
+                                    WT.target("evergreenbeauty.example", "password")])
+check("the model's note is shown as unverified", view["agent_note_is_untrusted"] is True)
+check("the card is waiting", CA.card_waiting(view["card_id"]))
+try:
+    CA.save_card(view["card_id"], {"username": USER, "password": PW, "extra": "x"})
+    extra_ok = False
+except CA.ConnectAccountError:
+    extra_ok = True
+check("an extra box is refused and nothing is saved",
+      extra_ok and not WT.has_login("evergreenbeauty.example"))
+receipt = CA.save_card(view["card_id"], {"username": USER, "password": PW})
+check("saving puts both halves in the keyring, under the site's own names",
+      FakeStore.VAULT.get(WT.target("evergreenbeauty.example", "username")) == USER
+      and FakeStore.VAULT.get(WT.target("evergreenbeauty.example", "password")) == PW)
+check("the receipt never holds a value",
+      USER not in json.dumps(receipt) and PW not in json.dumps(receipt), repr(receipt))
+check("the card is spent", not CA.card_waiting(view["card_id"]))
+index_text = (TMP / WT.INDEX_NAME).read_text(encoding="utf-8")
+check("the index file names the site and holds no username or password",
+      "evergreenbeauty.example" in index_text and USER not in index_text
+      and PW not in index_text, index_text)
+check("the list says the site, and nothing secret",
+      "evergreenbeauty.example" in WT.list_words() and PW not in WT.list_words())
+check("the exact site has the login", WT.login_for_host("evergreenbeauty.example")
+      == "evergreenbeauty.example" and WT.login_for_host("www.evergreenbeauty.example")
+      == "evergreenbeauty.example")
+for other in ("book.evergreenbeauty.example", "evergreenbeauty.example.evil.test",
+              "notevergreenbeauty.example"):
+    check(f"{other} does not get it", WT.login_for_host(other) == "")
+
+cards = []
+
+
+def gate_says(yes):
+    def checker(action, detail, prompt):
+        cards.append((action, detail))
+        return Yes() if yes else type("No", (), {"allowed": False, "outcome": "denied"})()
+    return checker
+
+
+notes = []
+hook = WT.make_secrets(gate_says(False), notes=notes)
+check("first use, and the owner says no: nothing is typed",
+      hook(WT.LOGIN_PASS, "evergreenbeauty.example") is None
+      and cards and cards[0][0] == WT.USE_ACTION and notes, repr(notes))
+check("the first-use card names the site and never the password",
+      "evergreenbeauty.example" in cards[0][1]["text"] and PW not in json.dumps(cards[0][1]))
+cards.clear()
+hook = WT.make_secrets(gate_says(True))
+check("first use, and a yes: the username is typed",
+      hook(WT.LOGIN_USER, "www.evergreenbeauty.example") == USER and len(cards) == 1)
+check("...and the password in the same plan asks nothing more",
+      hook(WT.LOGIN_PASS, "evergreenbeauty.example") == PW and len(cards) == 1)
+cards.clear()
+hook = WT.make_secrets(gate_says(False))
+check("the yes is remembered for that site", hook(WT.LOGIN_PASS, "evergreenbeauty.example")
+      == PW and not cards)
+check("another site gets nothing", hook(WT.LOGIN_PASS, "book.evergreenbeauty.example") is None)
+check("a secret that is not a site login gets nothing here", hook("bank_pin", "evergreenbeauty.example") is None)
+logins(False)
+notes = []
+hook = WT.make_secrets(gate_says(True), notes=notes)
+check("switch off: nothing is typed, and the reason names the switch",
+      hook(WT.LOGIN_PASS, "evergreenbeauty.example") is None and "switched off" in notes[0])
+logins(True)
+
+asked = []
+
+
+def ask_for_login(domain):
+    asked.append(domain)
+    WT.store_login(domain, "me", "pw-typed-on-the-card")
+    return True
+
+
+cards.clear()
+hook = WT.make_secrets(gate_says(False), ask_for_login=ask_for_login)
+check("a page that needs a login that is not saved asks for one, and the plan goes on",
+      hook(WT.LOGIN_PASS, "salon.example") == "pw-typed-on-the-card"
+      and asked == ["salon.example"] and not cards, repr((asked, cards)))
+notes = []
+hook = WT.make_secrets(gate_says(True), ask_for_login=lambda d: False, notes=notes)
+check("a login card that is cancelled stops with nothing typed",
+      hook(WT.LOGIN_PASS, "other.example") is None and "no saved login" in notes[0])
+
+# the wait for the PC's card
+clock = [0.0]
+waited = WT.wait_for_login("wait.example", raise_card=lambda d: "card-1",
+                           still_waiting=lambda c: True, timeout=5, poll=1,
+                           sleep=lambda s: clock.__setitem__(0, clock[0] + s),
+                           clock=lambda: clock[0])
+check("a card nobody answers runs out, and the wait says no", waited is False and clock[0] >= 5)
+waited = WT.wait_for_login("wait.example", raise_card=lambda d: "card-1",
+                           still_waiting=lambda c: False, sleep=lambda s: None)
+check("a cancelled card ends the wait at once", waited is False)
+
+# forgetting
+check("forgetting a login deletes it from the keyring and the list",
+      WT.forget_login("evergreenbeauty.example")
+      and WT.target("evergreenbeauty.example", "password") not in FakeStore.VAULT
+      and not WT.has_login("evergreenbeauty.example"))
+WT.store_login("evergreenbeauty.example", USER, PW)
+cards.clear()
+hook = WT.make_secrets(gate_says(True))
+hook(WT.LOGIN_PASS, "evergreenbeauty.example")
+check("a login saved again asks its first-use card again", len(cards) == 1)
+
+# the sentences
+for words, kind in (("what website logins have you saved?", "list"),
+                    ("forget my login for shop.example", "forget"),
+                    ("save a login for www.shop.example", "save")):
+    it = Q.match(words)
+    check(f"'{words}' is the logins sentence ({kind})",
+          getattr(it, "name", None) == "site_logins"
+          and WT.parse_login_words(words)[0] == kind, repr(it))
+check("'forget that I like jazz' is still a saved fact",
+      getattr(Q.match("forget that I like jazz"), "name", None) == "forget_fact")
+said = WT.handle_login_words("save a login for shop.example",
+                             raise_card=lambda d, note: CA.raise_site_login_card(d, note))
+check("asking to save one raises the PC's card and says so",
+      "waiting on your PC" in said and any(c["service"] == "site_login:shop.example"
+                                           for c in CA.pending_cards()), said)
+said = WT.handle_login_words("forget my login for salon.example")
+check("forgetting by asking is at once", said.startswith("Done.")
+      and not WT.has_login("salon.example"), said)
+said = WT.handle_login_words("forget my login for nowhere.example")
+check("forgetting one that is not there changes nothing", "nothing was changed" in said)
+
+# the agent hands the hook to the browser only for a plan that uses a site login
+plain = plan_for()
+check("a plan with no site login gets no secrets", AG._site_login_hook(plain, None, None, None)[0] is None)
+login_reqs = [{"role": "textbox", "name": "Name", "action": "type",
+               "value": "<secret>site_username</secret>", "why": "sign in"}]
+login_plan = B.plan("sign in", "s", login_reqs, read=Form().read)
+hook, said_notes = AG._site_login_hook(login_plan, gate_says(True), watch(), None)
+check("a plan that types a site login gets the hook", callable(hook))
+seen.clear()
+B.run = lambda plan, **kw: seen.update(kw) or {"ok": False, "reason": "stopped"}
+try:
+    out = AG._run_browser_control({}, login_plan, checker=gate_says(True), watch=watch(), out=None)
+finally:
+    B.run = real_run
+check("the agent passes it to the browser", callable(seen.get("secrets")))
+
+# a real run: the value reaches the page and never the result
+WT.store_login("evergreenbeauty.example", USER, PW)
+
+
+class LoginForm(Form):
+    def __init__(self):
+        super().__init__()
+        self.typed = []
+
+    def observe(self, session):
+        return {"url": self.url, "events": []}
+
+    def act(self, step):
+        self.typed.append(step.value)
+        return None
+
+
+page = LoginForm()
+p = B.plan("sign in", "s", login_reqs, read=page.read)
+res = B.run(p, read=page.read, act=page.act, observe=page.observe, approved=True,
+            secrets=WT.make_secrets(gate_says(True)))
+check("the real username is typed on the page", page.typed == [USER], repr(page.typed))
+check("the result never holds it", USER not in json.dumps(res), json.dumps(res)[:300])
+
+TS._STORE_FACTORY = None
+
+# == Part 3: tools that turn on by themselves for the task =======================
+
+import jarvis_asks_first as AF  # noqa: E402
+
+HAIRCUT = "please book a haircut at the evergreen beauty school in everett wa for next wednesday"
+check("a booking request needs the browser, and a search to find the place",
+      WT.tools_for_task(HAIRCUT) == ["browser_control", "web_search"],
+      repr(WT.tools_for_task(HAIRCUT)))
+low, ask = WT.plan_auto_tools("read this page https://example.com/a", set(), {"read_web_page"})
+check("reading a page is low risk", low == ["read_web_page"] and ask == [])
+low, ask = WT.plan_auto_tools(HAIRCUT, {"web_search"}, set(AG.TOOLS))
+check("the browser touches privacy, so it is asked about, and a tool already on is left",
+      low == [] and ask == ["browser_control"], repr((low, ask)))
+check("a tool that is not a real tool here is never turned on",
+      WT.plan_auto_tools(HAIRCUT, set(), {"web_search"}) == (["web_search"], []))
+check("every private tool is a real tool", set(WT.ASK_FIRST_TOOLS) <= set(AG.TOOLS),
+      sorted(set(WT.ASK_FIRST_TOOLS) - set(AG.TOOLS)))
+check("every low-risk tool is a real tool", set(WT.LOW_RISK_TOOLS) <= set(AG.TOOLS),
+      sorted(set(WT.LOW_RISK_TOOLS) - set(AG.TOOLS)))
+check("no tool is both low risk and private", not (set(WT.LOW_RISK_TOOLS) & set(WT.ASK_FIRST_TOOLS)))
+check("at most two privacy cards a message",
+      len(WT.plan_auto_tools("book it, check my inbox, my calendar, send an email",
+                             set(), set(AG.TOOLS))[1]) <= WT.MAX_ASKS_PER_MESSAGE)
+
+
+def tools_line():
+    data = tomllib.loads((TMP / "jarvis-framework.toml").read_text(encoding="utf-8"))
+    return set((data.get("tools") or {}).get("enabled") or [])
+
+
+auto_row = L.find(WT.AUTO_TOOLS_LIMIT)
+check("the auto tools Limits row: off by default, both apps, ON asks",
+      auto_row is not None and (auto_row.section, auto_row.name) == ("web_tasks", "auto_tools")
+      and auto_row.default is False and auto_row.app == "both" and auto_row.loosening == "up")
+check("the shipped toml sets auto_tools = false",
+      (tomllib.loads(SHIPPED.read_text(encoding="utf-8")).get("web_tasks") or {})
+      .get("auto_tools") is False)
+
+base = set(AG.offered_tools(AG.enabled_tools_for_turn()))
+L.set_limit(WT.AUTO_TOOLS_LIMIT, False)
+cards.clear()
+got = AG._auto_tools_for_task(watch(HAIRCUT), base, gate_says(True))
+check("switch off: the tool set is unchanged and nobody is asked", got == base and not cards)
+
+L.set_limit(WT.AUTO_TOOLS_LIMIT, True)
+said = []
+got = AG._auto_tools_for_task(watch("read this page https://example.com/a"), base,
+                              gate_says(True), announce=said.append)
+check("a low-risk tool is on for this request, with no card",
+      "read_web_page" in got and not cards and "read_web_page" not in tools_line())
+check("...and the owner is told it is for this request only",
+      said and "this request only" in said[0], repr(said))
+
+cards.clear()
+w = watch(HAIRCUT)
+w.conversation_id = "c-auto-1"
+got = AG._auto_tools_for_task(w, base, gate_says(False))
+check("a private tool raises the Tools page's own card, naming the request",
+      cards and cards[0][0] == AF.ENABLE_TOOL_ACTION and "evergreen beauty school"
+      in cards[0][1]["text"] and "work a website" in cards[0][1]["text"], repr(cards)[:300])
+check("a no leaves it off, in this turn and in the settings file",
+      "browser_control" not in got and "browser_control" not in tools_line())
+cards.clear()
+AG._auto_tools_for_task(w, base, gate_says(True))
+check("the no is remembered for the rest of the chat", not cards)
+
+cards.clear()
+w = watch(HAIRCUT)
+w.conversation_id = "c-auto-2"
+got = AG._auto_tools_for_task(w, base, gate_says(True))
+check("a yes turns it on for this turn", "browser_control" in got and len(cards) == 1)
+check("...and keeps it on in the settings file", "browser_control" in tools_line())
+AF.set_tools_enabled("browser_control", False)
+
+cards.clear()
+got = AG._auto_tools_for_task(watch(HAIRCUT, provenance="pasted"), base, gate_says(True))
+check("a pasted message turns nothing on and asks nothing", got == base and not cards)
+L.set_limit(WT.AUTO_TOOLS_LIMIT, False)
+
+# == Part 4: progress lines on the phone for a browser plan ========================
+
+import jarvis_phone_updates as PP  # noqa: E402
+
+sent = []
+real_notify = PP.notify
+PP.notify = lambda kind, done=None, total=None: sent.append((kind, done, total))
+
+
+def fake_run(plan, **kw):
+    for st in plan.steps:
+        kw["announce"]("step")
+    if kw.get("review"):
+        kw["review"]({"site": "evergreenbeauty.example", "steps": [],
+                      "final": {"role": "button", "name": "Book"}})
+    return {"ok": True}
+
+
+B.run = fake_run
+try:
+    told = []
+    AG._run_browser_control({}, plan_for(), announce=told.append,
+                            checker=lambda *a: Yes(), watch=watch(), out=None)
+finally:
+    B.run = real_run
+    PP.notify = real_notify
+check("a two-step plan sends '1 of 2 steps done', 'waiting for you' and 'finished'",
+      sent == [("step", 1, 2), ("waiting", None, None), ("finished", None, None)], repr(sent))
+check("the owner's own announce line still runs for every step", told == ["step", "step"])
+sent.clear()
+PP.notify = lambda kind, done=None, total=None: sent.append((kind, done, total))
+try:
+    one = B.plan("book a visit", "s", [dict(REQS[1])], read=Form().read)
+    told_one, _r, done_one = AG._phone_progress(one, None, None)
+    told_one("step")
+    done_one({"ok": True})
+finally:
+    PP.notify = real_notify
+check("a one-step plan sends nothing to the phone", sent == [], repr(sent))
+
+# == Part 5: the live view, and the background mode ===============================
+
+import base64  # noqa: E402
+
+for key, limit, loosen in (("live_view", WT.LIVE_VIEW_LIMIT, "up"),
+                           ("background", WT.BACKGROUND_LIMIT, "none")):
+    row = L.find(limit)
+    check(f"the {key} Limits row: off by default, both apps, loosening {loosen}",
+          row is not None and (row.section, row.name) == ("web_tasks", key)
+          and row.default is False and row.app == "both" and row.loosening == loosen)
+check("the two routes agree", FR.LIVE_ROUTE == WT.LIVE_ROUTE)
+
+class FakePage:
+    url = "https://www.evergreenbeauty.example/book"
+
+    def __init__(self):
+        self.shots = 0
+
+    def screenshot(self, **kw):
+        self.shots += 1
+        assert kw.get("full_page") is False and kw.get("type") == "jpeg"
+        return TINY_JPEG
+
+
+# a real, tiny JPEG (1x1), so FR.fit can read its size
+TINY_JPEG = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8Q"
+    "EBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=")
+fake_page = FakePage()
+live_seen = []
+
+
+def live_run(plan, **kw):
+    for _ in plan.steps:
+        kw["announce"]("step")
+        live_seen.append(WT.live_status(picture=True))
+    return {"ok": True}
+
+
+L.set_limit(WT.LIVE_VIEW_LIMIT, True)
+B._sessions["s"] = fake_page
+B.run = live_run
+try:
+    AG._run_browser_control({}, plan_for(), checker=lambda *a: Yes(), watch=watch(), out=None)
+finally:
+    B.run = real_run
+    B._sessions.pop("s", None)
+first = live_seen[0] if live_seen else {}
+check("while the plan runs, the status names the site and the step",
+      first.get("running") is True and first.get("site") == "evergreenbeauty.example"
+      and "step 1 of 2" in first.get("words", ""), repr({k: v for k, v in first.items() if k != "jpeg"}))
+check("a picture of the tab is taken before each step, viewport only",
+      fake_page.shots == 2 and first.get("jpeg"), fake_page.shots)
+after = WT.live_status(picture=True)
+check("when the plan ends, the picture is gone at once",
+      after["running"] is False and "jpeg" not in after and after["words"] == WT.LIVE_IDLE)
+check("the plain status never carries a picture",
+      "jpeg" not in WT.live_status(picture=False))
+
+L.set_limit(WT.LIVE_VIEW_LIMIT, False)
+fake_page.shots = 0
+live_seen.clear()
+B._sessions["s"] = fake_page
+B.run = live_run
+try:
+    AG._run_browser_control({}, plan_for(), checker=lambda *a: Yes(), watch=watch(), out=None)
+finally:
+    B.run = real_run
+    B._sessions.pop("s", None)
+check("switch off: no picture is taken, and the status says how to turn it on",
+      fake_page.shots == 0 and live_seen and "jpeg" not in live_seen[0]
+      and live_seen[0].get("picture_words") == WT.LIVE_OFF)
+check("...but the one-line status still says what Atlas is doing",
+      live_seen and live_seen[0]["running"] is True)
+
+# the route, behind the server's own checks
+class Handler:
+    def do_GET(self):
+        self.sent = ("old", None)
+
+    def _send(self, code, body):
+        self.sent = (code, body)
+
+
+FR.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: getattr(h, "tok", False))
+h = Handler()
+h.path = "/api/browser/live?picture=1"
+h.tok = False
+h.do_GET()
+check("the live route refuses a request without the token", h.sent[0] == 401)
+h.tok = True
+h.do_GET()
+check("with the token it answers the status", h.sent[0] == 200 and h.sent[1]["ok"] is True
+      and "running" in h.sent[1], repr(h.sent))
+h.path = "/api/something-else"
+h.do_GET()
+check("any other address goes to the server as before", h.sent == ("old", None))
+
+# the background mode
+L.set_limit(WT.BACKGROUND_LIMIT, False)
+check("background off: no extra start-up flag", "args" not in B._launch_options())
+L.set_limit(WT.BACKGROUND_LIMIT, True)
+check("background on: the browser starts minimized",
+      "--start-minimized" in (B._launch_options().get("args") or []))
+check("turning background on asks nothing (it only shows less)",
+      L.find(WT.BACKGROUND_LIMIT).loosening == "none")
+L.set_limit(WT.BACKGROUND_LIMIT, False)
+
+# == Part 6: paying with a card the website saved ================================
+
+check("the PAY action is the same name in both modules", FR.PAY_ACTION == WT.PAY_ACTION)
+pay_row = L.find(WT.PAY_LIMIT)
+check("the pay Limits row: off by default, both apps, ON asks",
+      pay_row is not None and (pay_row.section, pay_row.name) == ("web_tasks", "pay_saved_card")
+      and pay_row.default is False and pay_row.app == "both" and pay_row.loosening == "up")
+check("the PAY card stays 'ask' in the shipped file",
+      tier_table.get(WT.PAY_ACTION) == "ask" or
+      ((tomllib.loads(SHIPPED.read_text(encoding="utf-8")).get("autonomy") or {})
+       .get("tiers") or {}).get(WT.PAY_ACTION) == "ask")
+for name in ("Pay now", "Place order", "Buy now", "Complete purchase", "Confirm and pay",
+             "Pay $42.00"):
+    check(f"'{name}' is a payment click", WT.is_payment_click(name))
+for name in ("Book appointment", "Next", "Submit", "Confirm booking"):
+    check(f"'{name}' is not a payment click", not WT.is_payment_click(name))
+PAGE = "Haircut  $25.00\nTax $2.00\nOrder total: $27.00\nPaying with Visa ending in 4242"
+check("the total is the page's last total", WT.find_total(PAGE) == "$27.00", WT.find_total(PAGE))
+check("the saved card is read as the page shows it",
+      WT.saved_card_words(PAGE) == "Visa ending 4242", WT.saved_card_words(PAGE))
+check("no total on the page: none is made up", WT.find_total("Pay now") == "")
+
+PAY_REQS = [{"role": "textbox", "name": "Name", "action": "type", "value": "Boss", "why": "name"},
+            {"role": "button", "name": "Pay now", "action": "click", "why": "pay",
+             "leaves_machine": True, "final": True}]
+
+
+class PayPage(FakePage):
+    def __init__(self, text=PAGE):
+        super().__init__()
+        self.text = text
+
+    def inner_text(self, selector, timeout=0):
+        return self.text
+
+
+class PayForm(Form):
+    def read(self, session):
+        return {"url": self.url, "title": "Checkout", "events": [], "elements": [
+            {"role": "textbox", "name": "Name", "text": "Name", "enabled": True},
+            {"role": "button", "name": "Pay now", "text": "Pay now", "enabled": True}]}
+
+
+def pay_run(page_text, *, on):
+    L.set_limit(WT.PAY_LIMIT, on)
+    asked, verdicts = [], []
+    p = B.plan("book a haircut", "s", [dict(r) for r in PAY_REQS], read=PayForm().read)
+    assert p.steps, vars(p)
+    B._sessions["s"] = PayPage(page_text)
+
+    def run(plan, **kw):
+        verdicts.append(kw["review"]({"site": "evergreenbeauty.example", "steps": [],
+                                      "final": {"role": "button", "name": "Pay now"}}))
+        return {"ok": True}
+
+    B.run = run
+    try:
+        AG._run_browser_control({}, p, checker=lambda a, d, pr: asked.append((a, d)) or Yes(),
+                                watch=watch(), out=None)
+    finally:
+        B.run = real_run
+        B._sessions.pop("s", None)
+    return asked, verdicts[0] if verdicts else {}
+
+
+asked, verdict = pay_run(PAGE, on=False)
+check("switch off: the page is handed back unpaid, and nobody is asked",
+      verdict.get("approved") is False and verdict.get("reason") == WT.PAY_HAND_BACK
+      and not asked, repr(verdict))
+asked, verdict = pay_run(PAGE, on=True)
+check("switch on: ONE card, under the PAY action", len(asked) == 1 and asked[0][0] == WT.PAY_ACTION,
+      repr([a for a, _ in asked]))
+text = asked[0][1]["text"] if asked else ""
+check("the PAY card names the total and the saved card from the page",
+      "PAY $27.00" in text and "Visa ending 4242" in text and "never saw" in text, text[:400])
+check("...and only a yes pays", verdict.get("approved") is True)
+asked, verdict = pay_run("Pay now", on=True)
+check("no total on the page: nothing is paid and nobody is asked",
+      verdict.get("approved") is False and verdict.get("reason") == WT.PAY_NO_TOTAL and not asked)
+L.set_limit(WT.PAY_LIMIT, False)
+
+# Atlas never types into a card box, switch or no switch
+card_page = {"url": SITE, "title": "Checkout", "events": [], "elements": [
+    {"role": "textbox", "name": "Card number", "text": "Card number", "enabled": True},
+    {"role": "textbox", "name": "Email", "text": "Email", "enabled": True, "card": True}]}
+p = B.plan("pay", "s", [{"role": "textbox", "name": "Card number", "action": "type",
+                         "value": "4242424242424242", "why": "x"},
+                        {"role": "textbox", "name": "Email", "action": "type",
+                         "value": "4242424242424242", "why": "x"}], read=lambda s: card_page)
+check("typing into a card box is refused, by its name or its autocomplete mark",
+      not p.steps and len(p.unmatched) == 2
+      and all("card" in u["reason"] for u in p.unmatched), repr(p.unmatched))
+check("...and the refusal never repeats the number",
+      "4242424242424242" not in json.dumps(p.unmatched))
+
+shutil.rmtree(TMP, ignore_errors=True)
+print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
+if FAILED:
+    print("failed: " + ", ".join(FAILED))
+sys.exit(1 if FAILED else 0)

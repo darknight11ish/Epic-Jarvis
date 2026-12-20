@@ -1310,6 +1310,104 @@ def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
                                   "short list again."))
 
 
+def set_forms_after_search(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Search, then book" (jarvis_web_tasks.py, 2026-12-20): `[web_tasks]
+    book_after_search`, through jarvis_limits.change - the same route the Limits
+    row on both apps calls. ON is a loosening and raises its one card there;
+    OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the forms after a web search switch")
+    code, out = LIM.change({"key": "web_book_after_search", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas may now fill in a form after a web search "
+                                  "in the same request. The form still waits for your yes."
+                                  if on else
+                                  "Done. Atlas no longer fills in a form after a web "
+                                  "search."))
+
+
+def set_website_logins(on: bool, *, peer=None, local=None) -> Outcome:
+    """Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20):
+    `[web_tasks] site_logins`, through jarvis_limits.change. ON is a loosening
+    and raises its one card there; OFF is at once and keeps the saved logins,
+    unused, until they are forgotten."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the website logins switch")
+    code, out = LIM.change({"key": "web_site_logins", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas may now use a login you saved for a "
+                                  "website, on that website only, and asks once before "
+                                  "it first uses each one." if on else
+                                  "Done. Atlas will not use any saved website login. "
+                                  "They stay saved until you ask me to forget them."))
+
+
+def set_auto_tools(on: bool, *, peer=None, local=None) -> Outcome:
+    """Tools that turn on by themselves for the task (jarvis_web_tasks.py part
+    3, 2026-12-20): `[web_tasks] auto_tools`, through jarvis_limits.change. ON
+    is a loosening and raises its one card there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switch for turning on the tools a request needs")
+    code, out = LIM.change({"key": "web_auto_tools", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A request that needs a low-risk tool now gets it "
+                                  "for that request, and a tool that touches your privacy "
+                                  "asks you first." if on else
+                                  "Done. Atlas no longer turns on tools by itself."))
+
+
+def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
+    """Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20):
+    `[web_tasks] live_view`, through jarvis_limits.change. ON asks its one card
+    there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the live view switch")
+    code, out = LIM.change({"key": "web_live_view", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. While Atlas works on a website, both apps can show "
+                                  "a picture of it after every step." if on else
+                                  "Done. Website jobs are no longer shown as pictures."))
+
+
+def set_background_web(on: bool, *, peer=None, local=None) -> Outcome:
+    """Website jobs in the background (2026-12-20): `[web_tasks] background`.
+    At once either way: it only changes whether the browser starts minimized."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the background switch for website jobs")
+    code, out = LIM.change({"key": "web_background", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. The browser Atlas works in will start minimized "
+                                  "from the next time it starts." if on else
+                                  "Done. The browser Atlas works in will open normally."))
+
+
+def set_pay_saved_card(on: bool, *, peer=None, local=None) -> Outcome:
+    """Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    2026-12-20): `[web_tasks] pay_saved_card`, through jarvis_limits.change.
+    ON asks its one card there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switch for paying with a saved card")
+    code, out = LIM.change({"key": "web_pay_saved_card", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. At a payment page Atlas will show you the total on a "
+                                  "card, and pay with the website's saved card only after "
+                                  "your yes." if on else
+                                  "Done. At a payment page Atlas will stop and leave the page "
+                                  "for you."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3357,6 +3455,41 @@ BOOL_SETTINGS: tuple = (
                ("the full tool list", "full tool list", "every tool",
                 "all the tools", "the whole tool list", "full tool list fallback"),
                None, set_full_tool_list),
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
+    # both apps. ON asks one card (a loosening), OFF is at once.
+    BoolSetting("forms_after_search",
+               ("forms after a web search", "filling in forms after a web search",
+                "fill in a form after a web search", "booking after a web search",
+                "search then book", "search and book"),
+               None, set_forms_after_search),
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20).
+    BoolSetting("website_logins",
+               ("website logins", "web site logins", "logins for websites",
+                "site logins", "saved website logins", "website sign-ins"),
+               None, set_website_logins),
+    # Tools that turn on by themselves for the task (2026-12-20).
+    BoolSetting("auto_tools",
+               ("turning on tools for a request", "automatic tools", "auto tools",
+                "tools turning on by themselves", "turning on the tools a request needs",
+                "tools on demand"),
+               None, set_auto_tools),
+    # Watching a website job, and running it in the background (2026-12-20).
+    BoolSetting("live_view",
+               ("the live view", "live view", "watching website jobs",
+                "the website live view", "watching atlas on a website",
+                "the browser live view"),
+               None, set_live_view),
+    BoolSetting("background_web_jobs",
+               ("website jobs in the background", "background website jobs",
+                "background mode", "the background mode", "running website jobs in the background",
+                "the minimized browser"),
+               None, set_background_web),
+    # Paying with a card the website saved (2026-12-20).
+    BoolSetting("pay_saved_card",
+               ("paying with a saved card", "pay with a saved card",
+                "paying with the website's saved card", "paying on websites",
+                "website payments", "saved card payments"),
+               None, set_pay_saved_card),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
