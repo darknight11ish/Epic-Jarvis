@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 186 rows from features/features.json.
+The owner's feature list, as data: 187 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 6dde5ec95144ad5a124ed0558adec409e31a428df945db67b46eed9f671fa20d); the apps' Features pages read their own
+`features/features.json` (sha256 5faa05fc42ed559600b9268467594f5b1c274dddb114f7edc801a957c0a14bdd); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "6dde5ec95144ad5a124ed0558adec409e31a428df945db67b46eed9f671fa20d"
+SOURCE_SHA256 = "5faa05fc42ed559600b9268467594f5b1c274dddb114f7edc801a957c0a14bdd"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -634,7 +634,7 @@ FEATURES = (
         "what": "A live look at your screen that you start and stop.",
         "where": "Settings, Look at this and Watch with me, or the Watch button in the Jarvis bar. A key can be picked for it (Alt+Shift+V is free).",
         "asks": "Starting is held while the connection is catching up or App lock would ask; stopping never is.",
-        "limit": "A visible \"Jarvis is watching\" sign shows the whole time. It pauses on password fields and on the apps you exclude (banking), and nothing is saved.",
+        "limit": "A visible \"Atlas is watching\" sign shows the whole time. It pauses on password fields and on the apps you exclude (banking), and nothing is saved.",
         "surface": "both",
         "aliases": ["watches my screen with me and comments on it"],
         "covers": ["screens-and-pictures"],
@@ -1063,6 +1063,18 @@ FEATURES = (
         "covers": ["brain.work.mood"],
     },
     {
+        "id": "trackers",
+        "group": "Money and health",
+        "title": "Trackers",
+        "what": "Your own running record of any number - gas money, hours of sleep, cups of coffee - with an optional note on each entry, and a plain total for any day, week, month or year.",
+        "where": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "asks": "No card: an entry is personal logging, like ticking a to-do. Deleting a whole tracker asks \"are you sure\" in the app first, and chat never deletes a tracker that still has entries.",
+        "limit": "A total is the plain sum of what you logged - no score, goal, streak or comment. Hours and minutes convert; other units do not. Kept with your lists on the PC, backed up and locked with them, and never learned from.",
+        "surface": "both",
+        "aliases": ["gas tracker", "sleep tracker", "spending tracker", "track a number", "keep track of how much i spend"],
+        "covers": [],
+    },
+    {
         "id": "workout-coach",
         "group": "Money and health",
         "title": "Workout coach",
@@ -1482,7 +1494,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Models",
         "what": "The models Jarvis can use - switch the everyday one, install another by name, roll back, and on the PC check Hugging Face for newer ones that fit your graphics cards.",
-        "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models. The Model tab also holds Compute and Skills.",
+        "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. The Model tab also holds Compute and Skills.",
         "asks": "A model already installed that you pick in either app's own model list switches at once, with no card - the model it replaced is one line above it. Installing or downloading still raises one approval card, and nothing downloads until you approve it. A check raises no card and downloads nothing; benchmarking measures this PC and changes nothing; the preset advice is applied only through the PC's own preset control (a local preset picked there switches at once).",
         "limit": "On the PC the check shows a short list the PC chose from what fits your graphics cards - not a searchable catalogue, and nothing in it is called better until it has been measured on this PC. The phone still has no list at all: you type the model's name by hand, the same as at a terminal.",
         "surface": "both",
@@ -1822,11 +1834,10 @@ FEATURES = (
         "group": "The PC itself",
         "title": "File history",
         "what": "Jarvis keeps a copy of a file before it changes one, so you can see exactly what changed and put a version back.",
-        "where": "Brain -> Projects -> File history. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
-        "asks": "Showing a difference asks nothing. A restore raises ONE card in the Jarvis bar; a denied or timed-out card changes nothing. The whole drawer hides while App lock or Hide memory lists and chat history is on.",
-        "limit": "This PC only: the copies are files on this PC, and a phone has no page for them.",
-        "surface": "desktop",
-        "surface_reason": "The copies are files on this PC, and a phone has no page for them (the row's own limit).",
+        "where": "Brain -> Projects -> File history, in both apps. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
+        "asks": "Showing a difference asks nothing. A restore raises ONE approval card, whichever app asked; a denied or timed-out card changes nothing. The whole list hides while App lock or Hide memory lists and chat history is on.",
+        "limit": "The copies themselves stay on the PC; since 2026-12-12 (the owner's ruling) the phone shows the list and the difference and can ask for a restore.",
+        "surface": "both",
         "aliases": ["file history", "version history", "keep a copy of a file before it changes one, so you can see exactly what changed and put a version back"],
         "covers": ["guardian_history"],
     },

@@ -122,7 +122,7 @@ class BriefingTest {
         assertNull(Briefing.readyFrom(obj("""{"id":"all","kind":"briefing","state":"ready"}""")))
         assertTrue(Briefing.isAbout(obj("""{"id":"s00000000b1","kind":"briefing","state":"fired"}""")))
         assertFalse(Briefing.isAbout(obj("""{"id":"s00000000b1","kind":"timer","state":"fired"}""")))
-        assertEquals("Jarvis: your morning briefing is ready.", Briefing.LOCK_SCREEN)
+        assertEquals("Atlas: your morning briefing is ready.", Briefing.LOCK_SCREEN)
         assertTrue(Briefing.missing(ApiError.NotFound))
     }
 
@@ -201,7 +201,7 @@ class BriefingTest {
         )!!.jobs.single()
         assertEquals("Morning briefing", Schedule.titleOf(job))
         assertEquals("Morning briefing", Schedule.title("briefing"))
-        assertEquals("Jarvis: your morning briefing is ready.", Schedule.lockScreen("briefing"))
+        assertEquals("Atlas: your morning briefing is ready.", Schedule.lockScreen("briefing"))
         assertEquals("briefing", Schedule.tag("briefing"))
     }
 

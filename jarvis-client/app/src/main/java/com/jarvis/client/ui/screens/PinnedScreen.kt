@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.data.ChatPins
 import com.jarvis.client.data.PinnedMessage
+import com.jarvis.client.net.MessagePins
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -41,8 +42,13 @@ import com.jarvis.client.ui.theme.LocalChrome
  * this screen's own way in stay visible, for the same reason History keeps its
  * settings visible - they say nothing about what is in the list.
  *
- * Nothing on this screen sends anything anywhere: unpinning is a local edit,
- * and opening a chat is History's own read.
+ * SINCE 2026-12-15 (the owner's ask: "a list of pinned messages I can view
+ * that puts all of the pinned messages from a variety of conversations") the
+ * list comes first from the PC ([pcPins], docs/JARVIS-API.md section 18.8),
+ * which keeps each pin with its chat, so the desktop shows the same list.
+ * Unpin there is one request to the PC; Open chat opens History at that chat
+ * and scrolls to the message. The pins this phone keeps itself - for what the
+ * PC cannot keep - follow under their own heading, and stay local edits.
  */
 @Composable
 fun PinnedScreen(
@@ -51,6 +57,13 @@ fun PinnedScreen(
     onUnpin: (key: String) -> Unit,
     /** Opens that conversation in History. Called only for a pin with a chat id. */
     onOpenChat: (chatId: String) -> Unit,
+    /** The PC's list (section 18.8), or null before the first read. */
+    pcPins: MessagePins.Listing? = null,
+    /** The link is up and fresh: an unpin on the PC waits for it. */
+    canAct: Boolean = true,
+    onUnpinPc: (MessagePins.Pin) -> Unit = {},
+    /** Opens that chat in History, scrolled to the pinned message. */
+    onOpenPcPin: (MessagePins.Pin) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     /** "Hide memory lists and chat history" is on: the list stays hidden until Show. */
@@ -61,13 +74,15 @@ fun PinnedScreen(
     val chrome = LocalChrome.current
     // A ticking clock, so "2 minutes ago" does not sit there wrong for as long
     // as the screen is open. The same 15s beat Home's own freshness lines use.
-    val now = rememberTickingNow(pins.size)
+    val pcRows = pcPins?.takeIf { it.available && !it.hidden }?.pins.orEmpty()
+    val total = pins.size + pcRows.size
+    val now = rememberTickingNow(total)
 
     Column(modifier.fillMaxSize().background(chrome.surface0)) {
         TopBar(
             ChatPins.TITLE,
             onBack,
-            subtitle = if (pins.size == 1) "1 pinned message" else "${pins.size} pinned messages",
+            subtitle = if (total == 1) "1 pinned message" else "$total pinned messages",
         )
 
         if (privateHidden) {
@@ -99,13 +114,65 @@ fun PinnedScreen(
                 }
             }
 
-            if (pins.isEmpty()) {
+            // A PC that cannot keep pins yet: said once, and the list below is
+            // this phone's own until it can.
+            if (pcPins != null && !pcPins.available) {
+                item(key = "old-pc") {
+                    Text(
+                        ChatPins.OLD_PC,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = chrome.textMid,
+                    )
+                }
+            }
+
+            if (pins.isEmpty() && pcRows.isEmpty()) {
                 item(key = "empty") {
                     Text(
                         ChatPins.EMPTY,
                         style = MaterialTheme.typography.bodyMedium,
                         color = chrome.textMid,
                     )
+                }
+            }
+
+            // The PC's pins: every chat, newest pin first, as the PC sent them.
+            if (pcRows.isNotEmpty()) {
+                item(key = "pc-count") {
+                    Text(
+                        "${pcPins?.count ?: pcRows.size} of ${pcPins?.cap ?: MessagePins.CAP} pinned",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
+                    )
+                }
+            }
+            items(pcRows, key = { "pc-" + it.key }) { pin ->
+                PcPinRow(
+                    pin = pin,
+                    nowMs = now,
+                    canAct = canAct,
+                    onUnpin = { onUnpinPc(pin) },
+                    onOpen = { onOpenPcPin(pin) },
+                )
+            }
+
+            // This phone's own pins, under their own heading when the PC's
+            // list is there too.
+            if (pins.isNotEmpty() && pcRows.isNotEmpty()) {
+                item(key = "phone-only") {
+                    Column {
+                        Gap(6)
+                        Text(
+                            ChatPins.PHONE_ONLY,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = chrome.textHi,
+                        )
+                        Text(
+                            ChatPins.PHONE_ONLY_DETAIL,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                    }
                 }
             }
 
@@ -155,6 +222,42 @@ private fun PinRow(
             if (ChatPins.opens(row)) {
                 Quiet(ChatPins.OPEN_CHAT, color = chrome.textMid, onClick = onOpenChat)
             }
+        }
+    }
+}
+
+/**
+ * One pin the PC keeps: its words (the PC's short copy), which chat and when it
+ * was said, then Unpin and Open chat. Open chat opens History at that chat,
+ * scrolled to the message.
+ */
+@Composable
+private fun PcPinRow(
+    pin: MessagePins.Pin,
+    nowMs: Long,
+    canAct: Boolean,
+    onUnpin: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    Plate {
+        Text(
+            (if (pin.role == "user") "You: " else "Atlas: ") + ChatPins.snippet(pin.text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textHi,
+        )
+        Gap(4)
+        val chat = if (pin.title.isNotBlank()) ChatPins.CHAT_PREFIX + ChatPins.chatLabel(pin.title) else ChatPins.CHAT_ON_PC
+        val said = if (pin.atSeconds > 0) " · " + ChatPins.ageLine(pin.atSeconds * 1000L, nowMs) else ""
+        Text(
+            chat + said,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+        )
+        Gap(6)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quiet(ChatPins.UNPIN, color = chrome.textMid, enabled = canAct, onClick = onUnpin)
+            Quiet(ChatPins.OPEN_CHAT, color = chrome.textMid, onClick = onOpen)
         }
     }
 }

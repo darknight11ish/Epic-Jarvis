@@ -56,7 +56,7 @@ await check("the words say what an incognito chat promises", async () => {
   assert.match(PRIVATE_LINE, /won't run tools/);
   assert.doesNotMatch(PRIVATE_LINE, /^Private/,
     "the one chip says Incognito; the strip line must not start with the old name");
-  assert.match(PRIVATE_UNAVAILABLE, /isn't available on this PC's version of Jarvis/);
+  assert.match(PRIVATE_UNAVAILABLE, /isn't available on this PC's version of Atlas/);
   assert.match(PRIVATE_UNAVAILABLE, /nothing was sent/);
   assert.match(PRIVATE_ENDED, /next question starts a normal chat/);
   assert.match(PRIVATE_STARTED, /won't use memory/);

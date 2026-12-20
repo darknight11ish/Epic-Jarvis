@@ -783,9 +783,12 @@ def main(argv=None):
     # 2026-12-13: the smart-memory row JOINED as a new Switchable/Adjustable
     # row (five switches, drawn in the Learning card on both apps). 48 + 1 ->
     # 49 Switchable; with the workout coach above, 186 features. Measured, not chosen.
+    # 2026-12-15 (trackers): "Trackers" joined as ONE Command-Only row - a
+    # number the owner logs from chat or a Brain card, with no switch.
+    # 105 + 1 -> 106 Command-Only, 186 + 1 -> 187 features. Measured, not chosen.
     expected_label_counts = {
         LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 105, LAB_ALWAYS: 12,
+        LAB_COMMAND: 106, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

@@ -58,7 +58,7 @@ export const TIME_LABEL = "Time";
 export const WHAT_PLACEHOLDER = "What is it for?";
 export const CHOOSE_NOTE =
   "Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in " +
-  "it and suggests a reminder; nothing is set up until you tap Add. In the Jarvis bar, " +
+  "it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, " +
   "Alt+Shift+S then \"Find a date in it\" does the same for your screen.";
 export const NOT_A_PICTURE = "That is not a picture Jarvis can read. Choose a JPEG or PNG.";
 

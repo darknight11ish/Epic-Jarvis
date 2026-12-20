@@ -147,7 +147,7 @@ class ClientSettings(context: Context) : HostSource {
      * I want it to interrupt its response and process the new thing I said. also
      * add this to the settings as a changeable Default"*.
      *
-     * On, a press of the microphone while Jarvis is speaking stops the reply at
+     * On, a press of the microphone while Atlas is speaking stops the reply at
      * once (the stop word's own [com.jarvis.client.voice.VoiceSession.stopSpeaking])
      * and starts listening for the next thing - the desktop's talk button
      * behaviour. Off is the old behaviour: the press waits for the reply to
@@ -273,6 +273,36 @@ class ClientSettings(context: Context) : HostSource {
         _floatingAvatar.value = mode
     }
 
+    private val _floatingIconSize = MutableStateFlow(
+        FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),
+    )
+
+    /**
+     * The size of the Overlay's small floating icon ([FloatingIconSize]).
+     * Medium unless chosen - the size it always was. Settable in Settings or
+     * by chat ("make the floating icon smaller"). Saved on this phone only.
+     */
+    val floatingIconSize: StateFlow<FloatingIconSize> = _floatingIconSize.asStateFlow()
+
+    fun setFloatingIconSize(size: FloatingIconSize) {
+        prefs.edit { putString(KEY_FLOATING_ICON_SIZE, size.wire) }
+        _floatingIconSize.value = size
+    }
+
+    private val _floatingIconMotion = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_ICON_MOTION, true))
+
+    /**
+     * Whether the small floating icon moves ([floatingMotion]). On by default:
+     * the owner asked for an animated icon (2026-12-16). Android's own
+     * "Remove animations" still keeps it still. Saved on this phone only.
+     */
+    val floatingIconMotion: StateFlow<Boolean> = _floatingIconMotion.asStateFlow()
+
+    fun setFloatingIconMotion(value: Boolean) {
+        prefs.edit { putBoolean(KEY_FLOATING_ICON_MOTION, value) }
+        _floatingIconMotion.value = value
+    }
+
     private val _pipMode = MutableStateFlow(
         PipMode.fromWire(prefs.getString(KEY_PIP_MODE, null)),
     )
@@ -386,6 +416,21 @@ class ClientSettings(context: Context) : HostSource {
     fun setWakeAway(value: Boolean) {
         prefs.edit { putBoolean(KEY_WAKE_AWAY, value) }
         _wakeAway.value = value
+    }
+
+    private val _quickStop = MutableStateFlow(prefs.getBoolean(KEY_QUICK_STOP, false))
+
+    /**
+     * Quick phrase "Stop" (2026-12-15, voice/QuickStop.kt): while an Atlas
+     * alarm rings, "stop" with no "Hey Atlas" silences it, like its Stop
+     * button. OFF by default - it acts on a word heard without the wake
+     * phrase, and Google warns the same thing can go off by mistake.
+     */
+    val quickStop: StateFlow<Boolean> = _quickStop.asStateFlow()
+
+    fun setQuickStop(value: Boolean) {
+        prefs.edit { putBoolean(KEY_QUICK_STOP, value) }
+        _quickStop.value = value
     }
 
     /** "Hey Atlas" was ON the last time the PC answered (false until it has answered once). */
@@ -572,6 +617,8 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_KEEP_ALIVE_OFFERED = "keep_alive_offered"
         const val KEY_KEEP_ALIVE_PENDING = "keep_alive_pending"
         const val KEY_FLOATING_AVATAR = "floating_avatar"
+        const val KEY_FLOATING_ICON_SIZE = "floating_icon_size"
+        const val KEY_FLOATING_ICON_MOTION = "floating_icon_motion"
         const val KEY_PIP_MODE = "pip_mode"
         const val KEY_ACTIVITY_PANEL = "activity_panel"
         const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"
@@ -584,6 +631,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_LISTEN_WANTED = "phone_listening_wanted"
         const val KEY_WAKE_STATS = "wake_stats"
         const val KEY_WAKE_AWAY = "wake_away"
+        const val KEY_QUICK_STOP = "quick_stop"
         const val KEY_WAKE_LAST_ON = "wake_last_on"
         const val KEY_WAKE_LAST_THRESHOLD = "wake_last_threshold"
         /** `quick_tile_0`, `quick_tile_1`, ... - one per tile slot. */

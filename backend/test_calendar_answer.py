@@ -283,8 +283,11 @@ def t_one_owner_per_sentence():
         # only the CONNECT shapes are this suite's read-owner rows now; the
         # Google answer still owns the event changes and its connect sentence.
         ("what's on my calendar today", "local_calendar_read", None, None),
-        ("add a meeting Tuesday 3pm", None, None, None),
-        ("add a calendar event at 5pm", None, None, None),
+        # Since 2026-12-12 an event sentence writes the ATLAS calendar by code
+        # (`calendar_add`, test_calendar_chat.py); Google takes it only when it
+        # can be written and is preferred.
+        ("add a meeting Tuesday 3pm", "calendar_add", None, None),
+        ("add a calendar event at 5pm", "calendar_add", None, None),
         # -- and the two that must never move --
         ("open my calendar", "open_app", None, None),
         ("remind me to connect my calendar at 5pm", "reminder_set", None, None),
@@ -338,13 +341,18 @@ def t_one_owner_per_sentence():
         check("... it keeps the command that chooses the read-only way",
               "py -3 jarvis_google_calendar.py mode ical" in reply
               and "in the backend folder" in reply, reply)
+        # Google not writable (mode off): the sentence goes on the ATLAS
+        # calendar since 2026-12-12, and the answer names that calendar. The
+        # Google answer itself still never claims a Google event was created.
         add = Q.answer("add a meeting Tuesday 3pm", sched=_Sched())
-        check("an event sentence is the Google answer's too",
-              add is not None and add.intent == "google_calendar", add)
-        check("... and it never claims the event was created",
-              add is not None and "needs the Google sign-in way" in add.reply and
-              "I have added" not in add.reply and "Done" not in add.reply,
-              add and add.reply)
+        check("an event sentence goes on the Atlas calendar when Google cannot "
+              "be written",
+              add is not None and add.intent == "calendar_add"
+              and "Atlas calendar" in add.reply, add)
+        gadd = G.answer("add a meeting Tuesday 3pm") or ""
+        check("... and the Google answer never claims a Google event was created",
+              "needs the Google sign-in way" in gadd and
+              "I have added" not in gadd and "Done" not in gadd, gadd)
         read = Q.answer("what's on my calendar today", sched=_Sched())
         check("a calendar READ is now the LOCAL calendar's answer (pass 11)",
               read is not None and read.intent == "local_calendar_read",

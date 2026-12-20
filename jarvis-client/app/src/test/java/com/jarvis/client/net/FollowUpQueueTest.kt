@@ -96,4 +96,53 @@ class FollowUpQueueTest {
         queue.clear()
         assertEquals(FollowUpQueue.State(), queue.state.value)
     }
+
+    @Test
+    fun `Send now moves one message to the front and it goes next, through a hold`() {
+        val queue = q("a", "b", "c")
+        queue.pause(FollowUpQueue.Pause.FAILED)
+        assertTrue(queue.jumpTo(queue.state.value.items[2].id))
+        assertEquals(listOf("c", "a", "b"), queue.state.value.items.map { it.text })
+        assertTrue(queue.beginRun())
+        assertEquals("c", queue.takeNext()?.text)
+        // Only that one: the list that was held stays held.
+        assertEquals(FollowUpQueue.Pause.FAILED, queue.state.value.pause)
+        assertNull(queue.takeNext())
+    }
+
+    @Test
+    fun `the answer Send now cuts off does not hold the picked message`() {
+        val queue = q("a", "b")
+        queue.jumpTo(queue.state.value.items[1].id)
+        queue.pause(FollowUpQueue.Pause.STOPPED)
+        assertEquals(FollowUpQueue.Pause.NONE, queue.state.value.pause)
+        assertEquals("b", queue.takeNext()?.text)
+        assertEquals("a", queue.takeNext()?.text)
+    }
+
+    @Test
+    fun `a lost link or the owner's Stop still holds after Send now`() {
+        val offline = q("a", "b")
+        offline.jumpTo(offline.state.value.items[1].id)
+        offline.pause(FollowUpQueue.Pause.OFFLINE)
+        assertFalse(offline.state.value.jump)
+        assertNull(offline.takeNext())
+
+        val stopped = q("a", "b")
+        stopped.jumpTo(stopped.state.value.items[1].id)
+        stopped.dropJump()
+        stopped.pause(FollowUpQueue.Pause.STOPPED)
+        assertNull(stopped.takeNext())
+    }
+
+    @Test
+    fun `removing the picked message cancels the jump and unknown ids do nothing`() {
+        val queue = q("a", "b")
+        queue.pause(FollowUpQueue.Pause.STOPPED)
+        queue.jumpTo(queue.state.value.items[1].id)
+        queue.remove(queue.state.value.items[0].id)
+        assertFalse(queue.state.value.jump)
+        assertNull(queue.takeNext())
+        assertFalse(queue.jumpTo(999L))
+    }
 }
