@@ -142,11 +142,13 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # 5,465 -> 5,520 (2026-12-13): the smart-memory row's own shapes. Measured.
     # 5,520 -> 5,585 (2026-12-15): the trackers row's 5 aliases, title and
     # id words add 65.
-    # 5,585 -> 5,630 (2026-12-19): the hands off row's 3 aliases, title and id
+    # 5,585 -> 5,605 (2026-12-19): the phone notifications row's two digest
+    # aliases. Measured.
+    # 5,605 -> 5,650 (2026-12-19): the hands off row's 3 aliases, title and id
     # words add 45. Measured.
-    check("the full sweep really is the 5,630 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5630,
-          "not 5630")
+    check("the full sweep really is the 5,650 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5650,
+          "not 5650")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

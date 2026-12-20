@@ -3,7 +3,7 @@
 The owner's feature list, as data: 188 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 2411b321061927240416d58d5ae1dc10959b8eef40957df1b987d06f7dba936e); the apps' Features pages read their own
+`features/features.json` (sha256 7a2d5d25e51bde9af98b7e161895698aed6f7b7380be43d9bd84fb69789fefe0); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "2411b321061927240416d58d5ae1dc10959b8eef40957df1b987d06f7dba936e"
+SOURCE_SHA256 = "7a2d5d25e51bde9af98b7e161895698aed6f7b7380be43d9bd84fb69789fefe0"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1252,13 +1252,13 @@ FEATURES = (
         "id": "phone-notifications",
         "group": "Phone",
         "title": "Let Jarvis read phone notifications",
-        "what": "Jarvis may read the notifications of the apps you choose, so you can ask what came in.",
-        "where": "Settings, Phone notifications.",
+        "what": "Jarvis may read the notifications of the apps you choose, so you can ask what came in. A digest counts what came in over the last day, by app, without repeating what any notification said: ask \"what did I miss on my phone\" in chat, or turn on one quiet daily digest note, in the morning or the evening.",
+        "where": "Settings, Phone notifications. The digest is in the same card, under Notification digest.",
         "asks": "Off by default. Turning it on raises one card; turning it off is instant.",
         "limit": "Only the apps you choose, never banking. One-time codes are hidden before anything reaches the model, and it never makes Jarvis act. Never text messages, and Jarvis never replies or sends.",
         "surface": "phone",
         "surface_reason": "A Windows desktop has no equivalent to \"which app posted a notification, and what did it say\": NotificationListenerService is an Android concept (docs/ARCHITECTURE.md section 8).",
-        "aliases": ["reads the notifications of apps i choose on my phone"],
+        "aliases": ["reads the notifications of apps i choose on my phone", "notification digest", "what did i miss on my phone"],
         "covers": ["settings.phone-notify", "phone-notifications"],
     },
     {
