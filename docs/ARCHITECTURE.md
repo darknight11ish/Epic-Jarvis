@@ -7996,3 +7996,5 @@ a branch off `main` after a merge - `docs/SELF-CODE-MAP.md` has the steps, and
 `.github/workflows/self-code-map.yml` fails, naming that command, when the
 committed map and main's tree have drifted apart. It adds **no route, no model
 tool, no gate action, no reach row and no permission of any kind**.
+
+**The phone notification digest is the phone's own** (2026-12-13): `data/NotificationDigest.kt` counts what `CapturedNotifications` already keeps, by app, for the last day, and names apps and counts only. The chat sentences ("what did I miss on my phone", "turn on the daily digest") are answered by `JarvisRuntime.phoneLocalCommand` before anything is sent, like the Local AI switch, because the PC never sees phone notifications. The daily note is a WorkManager job (`service/NotificationDigestNote.kt`), off by default, with its switch and time in this phone's own preferences. It adds **no route, no PC setting and no model tool**.

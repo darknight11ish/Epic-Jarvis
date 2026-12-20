@@ -339,6 +339,10 @@ fun BrainScreen(
     // Which menus this phone has hidden or folded (docs/MENU-VISIBILITY-DESIGN.md). A link that
     // opened a hidden menu shows it for THIS visit only; leaving the screen ends the visit.
     val menus by com.jarvis.client.JarvisRuntime.menus.view.collectAsState()
+    // What the PC is doing now and did lately: read here (not only inside the
+    // plate) so the "Task progress" plate can be left out of the list - and out
+    // of its heading's count - while both of its lists are empty.
+    val taskProgress by com.jarvis.client.JarvisRuntime.taskProgress.collectAsState()
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose { com.jarvis.client.JarvisRuntime.menus.endVisit() }
     }
@@ -1046,6 +1050,17 @@ fun BrainScreen(
                 // heading, below the last one - see "Attention budget" further
                 // down. Its menu can never be hidden or folded, so it may not
                 // sit inside a heading that can be shut (BrainSections.ALWAYS_DRAWN).
+
+                // "Task progress" (TaskProgressPlate.kt, the owner's ask of
+                // 2026-12-15): what the PC is doing now with its step and time
+                // left, and the tasks it finished lately with "See more". Behind
+                // the same menu as the job lists (it is what the PC is working
+                // on), and left out entirely while the PC lists nothing at all -
+                // `taskProgress` is read above, so the plate appears when the
+                // first reading arrives. It reads JarvisRuntime directly.
+                if (menus.shows("brain.work.jobs")) plate("task-progress", drawn = { !taskProgress.isEmpty }) {
+                    TaskProgressSection()
+                }
 
                 // "Background jobs" - Long Fuse's way in and out, the desktop's
                 // Work tab in the phone's words (JobsPlate.kt, the owner's slice

@@ -190,6 +190,16 @@ permissions = ["allow-stop-everything"]
 # Separate from `approvals` because it is a different question: `approvals`
 # answers a gate Jarvis is waiting on, this interrupts work already running.
 # A window could plausibly want one and not the other.
+# A side question while a task runs (2026-12-15, the owner: "asking atlas in
+# chat without disrupting the tasks being completed"). Its own stream slot
+# (hud_proxy::side_chat), so it never cancels the answer that runs the task.
+# The same chat whitelist as the HUD's; it approves, starts and grants nothing
+# a normal question could not.
+[[set]]
+identifier = "side-question"
+description = "Ask Atlas one question on its own stream while another answer runs, and stop that question. Grants nothing a normal chat question cannot."
+permissions = ["allow-side-chat", "allow-side-chat-cancel"]
+
 [[set]]
 identifier = "task-control"
 description = "Pause, resume, stop or annotate the running turn."

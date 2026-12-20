@@ -114,6 +114,8 @@ fn main() {
             "hud_get",
             "hud_chat",
             "hud_chat_cancel",
+            "side_chat",
+            "side_chat_cancel",
             // The desktop's answer to a screen command Atlas took from chat
             // ("move the calendar card left"): a report of what the page did,
             // no setting and no card (hud_proxy.rs).
