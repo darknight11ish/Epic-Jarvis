@@ -4288,7 +4288,10 @@ def _phone_apps_tool_text() -> str:
             "(com.company.app), and \"remove\" takes the name; each raises ONE "
             "approval card naming it. ONE app per call. Never guess a package id - "
             "if the owner does not know it, ask them to find it on the PC "
-            "(adb shell pm list packages). Nothing changes until the card is approved.")
+            "(adb shell pm list packages). Nothing changes until the card is approved. "
+            "\"remember\" keeps one short note on how to use a listed app, learned while "
+            "using it (where its search is, which tab holds what); the owner's choice "
+            "decides whether that is a card, no card, or refused.")
 
 
 class _PhoneAppsListed:
@@ -4329,7 +4332,7 @@ def _prepare_phone_apps(args: dict):
             f"jarvis_phone_apps.py is not in the backend folder ({type(exc).__name__})"),
             "Manage the phone's allowed apps")
     extra = sorted(str(k) for k in (args or {})
-                   if str(k) not in ("action", "name", "package"))
+                   if str(k) not in ("action", "name", "package", "note"))
     if extra:
         return (_PhoneAppsRefused(
             "one app at a time, please - this tool takes an action, a name and a "
@@ -4338,6 +4341,26 @@ def _prepare_phone_apps(args: dict):
     action = str((args or {}).get("action") or "").strip().lower()
     if action == "list":
         return _PhoneAppsListed(PA.view()), "List the apps Jarvis may open on the phone"
+    if action == "remember":
+        # App notes (the owner's app-learning picks, 2026-12-12). The choice
+        # is jarvis_asks_first.app_notes_mode(): "offer" is this card, "auto"
+        # skips it in _one_call (APP_NOTE_WITHOUT_CARD), "off" refuses here.
+        try:
+            import jarvis_asks_first as AF
+            mode = AF.app_notes_mode()
+        except Exception:
+            mode = "offer"
+        if mode == "off":
+            return (_PhoneAppsRefused(
+                "the owner chose not to have Atlas remember how to use apps (Settings, "
+                "What asks first), so nothing was saved"), "Remember a note about an app")
+        try:
+            name, note = PA.check_note((args or {}).get("name"), (args or {}).get("note"))
+        except PA.PhoneAppsError as exc:
+            return _PhoneAppsRefused(str(exc)), "Remember a note about an app"
+        return ({"action": "remember", "name": name, "note": note,
+                 "how": "auto" if mode == "auto" else "card"},
+                PA.note_card_text(name, note))
     if action not in ("add", "remove"):
         return (_PhoneAppsRefused(
             'say "list" to see the apps, or "add" or "remove" with one app\'s name, '
@@ -4372,6 +4395,8 @@ def _execute_phone_apps(args: dict, state) -> dict:
                 "error": f"the app list could not be changed "
                          f"(jarvis_phone_apps.py is not here: {type(exc).__name__})"}
     try:
+        if state.get("action") == "remember":
+            return PA.add_note(state.get("name"), state.get("note"), state.get("how") or "card")
         return PA.write(state.get("action"), state.get("name"), state.get("package"))
     except PA.PhoneAppsError as exc:
         return {"ok": False, "changed": False, "error": str(exc)}
@@ -7134,16 +7159,20 @@ TOOLS: dict = {
         "paired Android phone. Or: list_apps names the apps the owner allows "
         "(alone it costs no card); open_app starts one by \"app\"; play starts "
         "it and searches for \"query\" (one tap in the app may still be "
-        "needed). An app off that list is refused, not guessed.",
+        "needed). An app off that list is refused, not guessed. In an app new to "
+        "you, read the screen (ui_dump) first, then tap_label a button's exact "
+        "words; list_apps says what each app can do and any saved notes.",
         {"type": "object", "properties": {
             "device": {"type": "string", "description":
                 "adb serial; leave it out for the one phone connected"},
             "goal": {"type": "string"},
             "requests": {"type": "array", "items": {"type": "object", "properties": {
                 "action": {"type": "string",
-                    "enum": ["tap", "swipe", "key", "text", "screenshot",
+                    "enum": ["tap", "tap_label", "swipe", "key", "text", "screenshot",
                              "long_press", "open_app", "play", "ui_dump",
                              "list_apps"]},
+                "label": {"type": "string", "description":
+                    "tap_label: the button's exact words on screen"},
                 "app": {"type": "string", "description":
                     "the app's name from list_apps"},
                 "query": {"type": "string", "description":
@@ -7182,11 +7211,13 @@ TOOLS: dict = {
         "phone_apps",
         _phone_apps_tool_text(),
         {"type": "object", "properties": {
-            "action": {"type": "string", "enum": ["list", "add", "remove"]},
+            "action": {"type": "string", "enum": ["list", "add", "remove", "remember"]},
             "name": {"type": "string", "description":
                 "the app's name, e.g. Maps"},
             "package": {"type": "string", "description":
-                "add: the Android package, e.g. com.example.maps"}},
+                "add: the Android package, e.g. com.example.maps"},
+            "note": {"type": "string", "description":
+                "remember: one short sentence on how to use the app"}},
          "required": ["action"]},
         _prepare_phone_apps,
         _execute_phone_apps,
@@ -10273,6 +10304,207 @@ def _lights_without_card(plan_obj, watch: "_TurnWatch") -> bool:
                                       shaped=watch.note_needs_a_person()) == ""
     except Exception:
         return False
+
+
+#: PHONE_WITHOUT_CARD - the owner's choice of 2026-12-12: "stop asking for
+#: harmless phone actions". ONE control_phone call runs with no card only when
+#: jarvis_android_control.everyday_problem finds nothing wrong: nothing from
+#: outside shaped this turn, the newest message is the owner's own words, and
+#: every step opens an app on their own list that they named in full, searches
+#: inside one, or presses a media or volume key - never a bank, wallet,
+#: password, code, Settings, dialer or messages app. Lockdown puts every call
+#: back on its card. control_phone stays in NEEDS_A_PERSON, it stays off until
+#: the owner turns it on, and nothing here is an approval: no card is raised,
+#: nobody says yes, and the audit log records that no card was needed.
+
+
+#: The owner's two phone settings (trust levels, 2026-12-12), each its own
+#: line in [autonomy.tiers] and its own row on the "What asks first" page:
+#: "auto" (the shipped value) runs that kind of harmless step with no card,
+#: "ask" puts it back on its card. A settings file with no line reads "ask".
+#:   phone_everyday     opening an app you named, searching in it, media keys
+#:   phone_screen_read  reading the screen of an app you named (screenshot or
+#:                      screen text) - never a bank, wallet, password, code,
+#:                      Settings, dialer or messages app, and only while that
+#:                      app is in front (run() checks)
+PHONE_EVERYDAY_ACTION = "phone_everyday"
+PHONE_SCREEN_READ_ACTION = "phone_screen_read"
+
+
+class _PhoneNoCard:
+    """What _one_call reads in place of a gate verdict for a harmless phone
+    plan (PHONE_WITHOUT_CARD). `outcome` "auto" is the gate's own word for
+    "ran, no human involved"."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "jarvis_android_control_run"
+    request_id = None
+    reason = "harmless phone step: an app on your list, or a media key"
+
+
+def _phone_without_card(plan_obj, watch: "_TurnWatch") -> bool:
+    """True when this control_phone plan may run with no card (see
+    PHONE_WITHOUT_CARD). Fails closed: any error is a card."""
+    try:
+        import jarvis_asks_first as AF
+        if AF.lockdown_on():
+            return False
+    except Exception:
+        return False
+    open_and_keys = _tier_of(PHONE_EVERYDAY_ACTION) in ("auto", "notify")
+    screen_reads = _tier_of(PHONE_SCREEN_READ_ACTION) in ("auto", "notify")
+    if not (open_and_keys or screen_reads):
+        return False
+    try:
+        import jarvis_android_control as A
+        return A.everyday_problem(plan_obj, watch.newest_own_words,
+                                  shaped=watch.note_needs_a_person(),
+                                  open_and_keys=open_and_keys,
+                                  screen_reads=screen_reads) == ""
+    except Exception:
+        return False
+
+
+class _BrowserNoCard:
+    """What _one_call reads in place of a gate verdict for a browser plan that
+    only reads a site the owner named, with the owner's own choice on
+    (BROWSER_WITHOUT_CARD). Like _PhoneNoCard: not an approval, nobody asked."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "control_browser"
+    request_id = None
+    reason = "only reading a website you named, with your choice on"
+
+
+#: BROWSER_WITHOUT_CARD (the owner's trust levels, 2026-12-12). With the
+#: owner's choice on ("What asks first", Reading a website you named - it ships
+#: as "Always ask"), a browser plan that only READS a site the owner named in
+#: their own words, in a turn nothing from outside shaped, with no address the
+#: owner did not give after outside text or recalled memories, runs with no
+#: card. jarvis_asks_first.browser_reads_without_card() is the choice (False
+#: under Lockdown); jarvis_browser_control.read_named_problem() is the plan.
+def _browser_without_card(plan_obj, watch: "_TurnWatch") -> bool:
+    try:
+        import jarvis_asks_first as AF
+        if not AF.browser_reads_without_card():
+            return False
+        import jarvis_browser_control as B
+        return B.read_named_problem(plan_obj, watch.newest_own_words,
+                                    shaped=watch.note_needs_a_person()) == ""
+    except Exception:
+        return False
+
+
+def _record_browser_no_card(plan_obj) -> None:
+    try:
+        urls = []
+        for st in getattr(plan_obj, "steps", []) or []:
+            for u in (getattr(st, "value", None) if getattr(st, "action", "") == "navigate"
+                      else None, getattr(st, "url", "")):
+                if isinstance(u, str) and u.strip() and u.strip() not in urls:
+                    urls.append(u.strip())
+        _owed_audit("browser.no_card", {"actions": [getattr(st, "action", "") for st in
+                                                    getattr(plan_obj, "steps", []) or []],
+                                        "addresses": urls[:10]})
+    except Exception:
+        pass
+
+
+class _AppNoteNoCard:
+    """A phone_apps "remember" call with the owner's choice "auto" (APP_NOTE_
+    WITHOUT_CARD): saved with no card and listed in Settings with a Forget.
+    Not an approval - nobody asked."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "change_own_config"
+    request_id = None
+    reason = "an app note, saved automatically by your choice"
+
+
+def _app_note_without_card(name: str, state) -> bool:
+    if name != PHONE_APPS_TOOL or not isinstance(state, dict):
+        return False
+    if state.get("action") != "remember" or state.get("how") != "auto":
+        return False
+    try:
+        import jarvis_asks_first as AF
+        # Lockdown wins, as for every other cardless step: a note then asks.
+        if AF.lockdown_on():
+            return False
+        return AF.app_notes_mode() == "auto"
+    except Exception:
+        return False
+
+
+class _ComputerNoCard:
+    """What _one_call reads in place of a gate verdict for a control_computer
+    plan that only reads a window the owner named, with the owner's own line
+    `computer_read_named` set to "auto" or "notify" (COMPUTER_WITHOUT_CARD).
+    Like _PhoneNoCard: not an approval, nobody asked."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "control_computer"
+    request_id = None
+    reason = "only reading a window you named, with your choice on"
+
+
+#: COMPUTER_WITHOUT_CARD (the owner's trust levels, 2026-12-12). The line
+#: `computer_read_named` ships "ask", so nothing changes until the owner
+#: loosens it (one card plus Windows Hello on the PC). Then a control_computer
+#: plan of READ steps only, in one window the owner named in their own words,
+#: never a money, password, mail or messages window, in a turn nothing from
+#: outside shaped, runs with no card. Lockdown puts it back on its card.
+COMPUTER_READ_ACTION = "computer_read_named"
+
+
+def _computer_without_card(plan_obj, watch: "_TurnWatch") -> bool:
+    try:
+        import jarvis_asks_first as AF
+        if AF.lockdown_on():
+            return False
+        if _tier_of(COMPUTER_READ_ACTION) not in ("auto", "notify"):
+            return False
+        import jarvis_ui_control as U
+        return U.read_named_problem(plan_obj, watch.newest_own_words,
+                                    shaped=watch.note_needs_a_person()) == ""
+    except Exception:
+        return False
+
+
+def _record_computer_no_card(plan_obj) -> None:
+    try:
+        _owed_audit("computer.no_card", {
+            "window": str(getattr(plan_obj, "window", ""))[:120],
+            "steps": len(getattr(plan_obj, "steps", []) or [])})
+    except Exception:
+        pass
+
+
+def _phone_read_nothing(name: str, result) -> bool:
+    """True for a control_phone result that brought no screen back: no
+    screenshot and no screen text, only the module's own words about what was
+    sent ("done", or why a step stopped). Opening an app or pressing a media
+    key takes nothing in from outside, so it is not recorded as a read and does
+    not mark the chat - a screen read still is (PHONE_WITHOUT_CARD)."""
+    if name != "control_phone" or not isinstance(result, dict):
+        return False
+    return not result.get("screenshots") and not result.get("ui")
+
+
+def _record_phone_no_card(plan_obj) -> None:
+    """The audit line for a phone plan run without a card: the step kinds and
+    the packages, never a search's words."""
+    steps = list(getattr(plan_obj, "steps", None) or [])
+    _owed_audit("phone.no_card", {
+        "actions": [getattr(st, "action", "") for st in steps],
+        "packages": [pk for pk in (
+            (st.argv[st.argv.index("-p") + 1]
+             if "-p" in (st.argv or []) and st.argv.index("-p") + 1 < len(st.argv)
+             else "") for st in steps) if pk]})
 
 
 def _everyday_lights(plan_obj) -> bool:
@@ -14473,7 +14705,7 @@ class _TurnWatch:
             # The product check's report is delivered by code, never read out of
             # a tool result (see _TurnWatch.product_result); this is the belt.
             result = {k: v for k, v in result.items() if k != "_product_report"}
-        if name not in _NOT_READING:
+        if name not in _NOT_READING and not _phone_read_nothing(name, result):
             self.read[name] = self.read.get(name, 0) + 1
             self._note_outside_now()
             # `read` IS THE THIS-TURN SIGNAL. `tainted` IS THE CONVERSATION'S.
@@ -23567,6 +23799,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # and marking the chat would refuse the very next spending question.
     ran = [s["tool"] for s in steps if s.get("ran") and s["tool"] not in
            (SPENDING_TOOL, RETIREMENT_TOOL, PRODUCT_CHECK_TOOL)]
+    # A phone run that read no screen took nothing in (_phone_read_nothing):
+    # "open YouTube Music" must not mark the chat, or the next "pause it"
+    # would need a card (PHONE_WITHOUT_CARD). One that did read is kept.
+    if "control_phone" in ran and "control_phone" not in watch.read:
+        ran = [t for t in ran if t != "control_phone"]
     if picture_text is not None and picture_text.get("read"):
         ran = [PICTURE_TEXT_TOOL] + ran
     if file_text is not None and file_text.get("read"):
@@ -26534,6 +26771,22 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # owner's setting on, a light, plug or fan the owner named in their own
     # words, in a turn nothing from outside shaped, runs with no card.
     lights_ok = name == "home_control" and _lights_without_card(state, watch)
+    # "Stop asking for harmless phone actions" (PHONE_WITHOUT_CARD): an app on
+    # the owner's list that they named, or a media key, in a turn nothing from
+    # outside shaped, runs with no card. Read like the lights setting, and
+    # skipped wherever lights_ok is.
+    phone_ok = name == "control_phone" and _phone_without_card(state, watch)
+    # "Reading a website you named" (BROWSER_WITHOUT_CARD): only when the owner
+    # chose it, only reads, only named sites - and never when the address card
+    # lines above found an address the owner did not give.
+    browser_ok = (name == "browser_control" and not url_why
+                  and _browser_without_card(state, watch))
+    # "Reading a window you named" (COMPUTER_WITHOUT_CARD): only reads, one
+    # named window, and only when the owner loosened the line themselves.
+    computer_ok = name == "control_computer" and _computer_without_card(state, watch)
+    # An app note with the owner's choice "auto" (APP_NOTE_WITHOUT_CARD).
+    note_ok = _app_note_without_card(name, state)
+    lights_ok = lights_ok or phone_ok or browser_ok or computer_ok or note_ok
     # What shaped this request, when anything from outside did: added to the
     # text the card shows (never to the plan that runs), and before the
     # length check below, so a card is never cut short by it.
@@ -26625,7 +26878,24 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         return _card_detail(name, plan_text, state), words
 
     card_fp = ""                         # set only when a card's words exist
-    if lights_ok:
+    if phone_ok:
+        # No card: a harmless phone plan (PHONE_WITHOUT_CARD). Not a verdict
+        # from the gate and not an approval - nobody is asked, and the audit
+        # log says so.
+        verdict = _PhoneNoCard()
+    elif browser_ok:
+        # No card: reading a site the owner named, with their choice on
+        # (BROWSER_WITHOUT_CARD). Nobody is asked, and the audit log says so.
+        verdict = _BrowserNoCard()
+    elif computer_ok:
+        # No card: reading a window the owner named, with their line loosened
+        # (COMPUTER_WITHOUT_CARD). Nobody is asked, and the audit log says so.
+        verdict = _ComputerNoCard()
+    elif note_ok:
+        # No card: an app note, by the owner's choice "auto". The note module
+        # writes its own audit line when it saves.
+        verdict = _AppNoteNoCard()
+    elif lights_ok:
         # No card: the owner's own setting, for exactly this set of named
         # lights, plugs and fans (LIGHTS_WITHOUT_CARD). Not a verdict from
         # the gate and not an approval - nobody is asked, and the audit log
@@ -26878,7 +27148,17 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             kwargs["checkpoint"] = (lambda tid=task_id, w=watch:
                                     "stop" if w.stopped() else tc.checkpoint(tid))
         step["ran"] = True
-        if lights_ok:
+        if phone_ok:
+            # The audit line for a phone plan run without a card, written only
+            # when it really runs (PHONE_WITHOUT_CARD).
+            _record_phone_no_card(state)
+        elif browser_ok:
+            _record_browser_no_card(state)
+        elif computer_ok:
+            _record_computer_no_card(state)
+        elif note_ok:
+            pass                    # jarvis_phone_apps.add_note audits the save
+        elif lights_ok:
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
             _record_lights_no_card(state)

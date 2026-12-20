@@ -172,6 +172,14 @@ def cases() -> dict:
             "says_search": AF.SAYS_SEARCH,
             "tools_label": AF.TOOLS_LABEL, "tools_detail": AF.TOOLS_DETAIL,
             "tools_pc_only": AF.TOOLS_PC_ONLY, "tools_not_on_list": AF.TOOLS_NOT_ON_LIST,
+            # "Reading a website you named" (2026-12-12): its action, its three
+            # modes and the sentence both apps show where loosening is the PC's.
+            "browser_action": AF.BROWSER_ACTION, "browser_modes": list(AF.BROWSER_MODES),
+            "browser_pc_only": AF.BROWSER_PC_ONLY,
+            # "Remembering how to use an app" (2026-12-13): the same three.
+            "app_notes_action": AF.APP_NOTES_ACTION,
+            "app_notes_modes": list(AF.APP_NOTES_MODES),
+            "app_notes_pc_only": AF.APP_NOTES_PC_ONLY,
             "tools_not_switched_why": AF.TOOLS_NOT_SWITCHED_WHY,
             "no_switch_note": dict(AF.NO_SWITCH_NOTE),
             # The master GitHub group switch's own words and id (2026-11-10).

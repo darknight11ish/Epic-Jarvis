@@ -1,7 +1,70 @@
 {
  "cases": {
   "pc_github_group_card_waiting": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -467,6 +530,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -2140,7 +2261,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -3228,7 +3352,70 @@
    "waiting": null
   },
   "pc_github_group_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -3694,6 +3881,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -5367,7 +5612,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -6451,7 +6699,70 @@
    "waiting": null
   },
   "pc_github_group_partial": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -6917,6 +7228,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -8590,7 +8959,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -9682,7 +10054,70 @@
    "waiting": null
   },
   "pc_lockdown_off_card_waiting": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -10151,6 +10586,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -11826,7 +12319,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -12918,7 +13414,70 @@
    "waiting": null
   },
   "pc_lockdown_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -13387,6 +13946,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -15062,7 +15679,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -16154,7 +16774,70 @@
    "waiting": null
   },
   "pc_shipped": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -16620,6 +17303,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -18293,7 +19034,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -19385,7 +20129,70 @@
    "waiting": null
   },
   "pc_stricter_lights_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -19846,6 +20653,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -21519,7 +22384,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -22611,7 +23479,70 @@
    "waiting": null
   },
   "pc_unlisted_tool_turned_off": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -23077,6 +24008,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -24750,7 +25739,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -25853,7 +26845,70 @@
    "waiting": null
   },
   "pc_unlisted_tools_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": true,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -26319,6 +27374,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": true,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -27992,7 +29105,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -29090,7 +30206,70 @@
    "waiting": null
   },
   "phone_cards_waiting": {
+   "app_notes": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": false,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -29551,6 +30730,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -31224,7 +32461,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -32320,7 +33560,70 @@
    }
   },
   "phone_lockdown_on": {
+   "app_notes": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": false,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -32789,6 +34092,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -34464,7 +35825,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -35556,7 +36920,70 @@
    "waiting": null
   },
   "phone_shipped": {
+   "app_notes": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
+   "browser": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One card each time, even for a page you just named.",
+      "id": "ask",
+      "label": "Always ask (recommended)",
+      "pros": "You see every website Atlas opens before it opens it. Nothing to set up."
+     },
+     {
+      "cons": "Atlas chooses the exact page on that site, and a page you never saw can carry words meant to steer it (the next step then asks again).",
+      "id": "app",
+      "label": "Let me switch it on in the app",
+      "pros": "No card to read a site you named. Switched on with one card and Windows Hello on the PC; switching back is instant from either app."
+     },
+     {
+      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice above once the line is there.",
+      "id": "file",
+      "label": "Only while my settings file says so",
+      "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add to your settings file by hand. Nothing in an app or a chat can add the line."
+     }
+    ],
+    "detail": "Whether Atlas may open and read a website you named yourself - \"read the BBC's front page\" - without a card. Only reading: clicking, typing, forms and signing in always ask, and banks, password managers, email and health sites stay refused at every choice. After Atlas reads a page, the next step in that conversation asks again.",
+    "file_help": "Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: browser_read_named = \"auto\". Taking it out puts the card back.",
+    "file_line": "browser_read_named = \"auto\"",
+    "file_says": "ask",
+    "label": "Reading a website you named",
+    "last": null,
+    "mode": "ask",
+    "on": false,
+    "waiting": null,
+    "why": ""
+   },
    "can_loosen": false,
    "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
@@ -36022,6 +37449,64 @@
       }
      ],
      "title": "Your smart home"
+    },
+    {
+     "rows": [
+      {
+       "action": "phone_everyday",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_everyday",
+       "note": "Only on your own phone, only apps on your phone's app list that you named in your own words, and only opening one, searching in it, or a play, pause, skip or volume key. Never a bank, wallet, password, code, Settings, dialer or messages app, and never after Atlas read outside text in the chat. With \"Ask me first\" on, each of these waits for a card again. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Open an app you named, or press a media key, on your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "phone_screen_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "phone_screen_read",
+       "note": "A screenshot or the screen's text, only while an app you named is in front - never a bank, wallet, password, code, Settings, dialer or messages app. It comes to this PC and nowhere else. A chat that read a screen counts as having read outside text. With \"Ask me first\" on, every screen read waits for a card. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read the screen of a phone app you named",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your phone"
+    },
+    {
+     "rows": [
+      {
+       "action": "computer_read_named",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "computer_read_named",
+       "note": "Only reading, never a click or typing, in one window on this PC that you named in your own words. Never a window that looks like a bank, wallet, password manager, mail or messages app, and never after Atlas read outside text in the chat. It ships asking; with \"Ask me first\" off, these reads skip their card. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "says": "Asks you first, every time",
+       "switch": {
+        "asks": true,
+        "can_loosen": false,
+        "loose": "auto"
+       },
+       "tier": "ask",
+       "title": "Read a window you named on this PC",
+       "windows_hello": false
+      }
+     ],
+     "title": "Your PC"
     },
     {
      "rows": [
@@ -37695,7 +39180,10 @@
     "read_logseq_page",
     "create_logseq_page",
     "power_manage",
-    "github_inspect"
+    "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named"
    ],
    "title": "What asks first",
    "tools": {
@@ -38791,12 +40279,15 @@
   "append_logseq_journal": "auto",
   "append_obsidian_daily": "auto",
   "calendar_read": "auto",
+  "computer_read_named": "auto",
   "create_joplin_note": "notify",
   "create_logseq_page": "auto",
   "email_read": "auto",
   "github_inspect": "auto",
   "home_read": "auto",
   "notes_search": "auto",
+  "phone_everyday": "auto",
+  "phone_screen_read": "auto",
   "power_manage": "auto",
   "read_files_readonly": "auto",
   "read_joplin_note": "auto",
@@ -38815,7 +40306,10 @@
   "read_logseq_page",
   "create_logseq_page",
   "power_manage",
-  "github_inspect"
+  "github_inspect",
+  "phone_everyday",
+  "phone_screen_read",
+  "computer_read_named"
  ],
  "tools_switchable": [
   "calendar_read",
@@ -38912,6 +40406,20 @@
   "project_export_obsidian_hub"
  ],
  "words": {
+  "app_notes_action": "app_notes",
+  "app_notes_modes": [
+   "offer",
+   "auto",
+   "off"
+  ],
+  "app_notes_pc_only": "Saving app notes automatically can only be chosen on the PC (Settings, What asks first), with an approval card and Windows Hello. The other two choices work from anywhere.",
+  "browser_action": "browser_read_named",
+  "browser_modes": [
+   "ask",
+   "app",
+   "file"
+  ],
+  "browser_pc_only": "Letting Atlas read a website without a card can only be chosen on the PC (Settings, What asks first), with an approval card and Windows Hello. \"Always ask\" works from anywhere.",
   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
   "github_group": "github_tools_group",
   "github_group_card_title": "Offer ALL TWENTY GitHub and review tools to the AI model?",
