@@ -1336,6 +1336,7 @@ select:focus-visible {
    2026-10-08) draws the browser's own time input - the same control the
    Notifications card has always used - never "−/+" over a clock string. */
 .sc-gpu-time { font: inherit; margin-left: 8px; }
+.sc-gpu-words { font: inherit; margin-left: 8px; min-width: 16em; flex: 1 1 16em; }
 /* Lockdown: the state line, each note and the button sit on their own lines. */
 .af-lockdown > strong, .af-lockdown > .sc-gpu-role { display: block; margin-top: 4px; }
 .af-lockdown > .btn { margin-top: 8px; }

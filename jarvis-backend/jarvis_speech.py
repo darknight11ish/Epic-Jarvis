@@ -2937,6 +2937,15 @@ def _live_phrase(text: str):
         return None
 
 
+def _wake_alone_starts() -> bool:
+    if jarvis_live is None:
+        return False
+    try:
+        return bool(jarvis_live.wake_alone_starts())
+    except Exception:
+        return False
+
+
 def _live_start(mic: str) -> Optional[dict]:
     """Starts Live on `mic` (the owner's own words, checked; `started_by`
     voice). None when there is nothing to start it on - no device named (an
@@ -4156,6 +4165,18 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         offer = _offer_move(mic, engine, common)
         if offer is not None:
             return offer
+        # A plain "Hey Atlas" starts Atlas Live (the owner's choice of
+        # 2026-12-13; `[live] wake_alone_starts`, on by default). Only from a
+        # clip long enough for a full owner check - the bar "let's talk" has:
+        # a short one was let through as the wake path only (step 3b), so it
+        # still just opens the window. Refused (Live already on elsewhere, the
+        # hands-free Live setting, standby) or no device named: the window,
+        # as before, so a quick question still works.
+        if not short and _wake_alone_starts():
+            started = _live_start(mic)
+            if started is not None and started.get("ok"):
+                return _live_started(started, engine, True, common, mic=mic,
+                                     verdict=verdict)
         secs = _open_awake(mic)
         return Heard(True, text="", engine=engine, wake_heard=True, awake=True,
                      awake_seconds=secs, reason="listening", **common)

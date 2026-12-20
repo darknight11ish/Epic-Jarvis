@@ -3213,6 +3213,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
 
+    # --- the owner's own words that start Atlas Live (2026-12-13) -----------
+    # Early, because "remove <words> from my Live start words" otherwise reads
+    # as a pasted reply further down. Every sentence names the Live start
+    # words themselves, so nothing else can be taken for one.
+    got = _live_start_words_intent(s)
+    if got is not None:
+        return got
+
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
     # exchange, replay ITS routing through this very function, and explain it.
@@ -11081,6 +11089,61 @@ _ANTISLOP_SCOPES = {
     "ui": "ui", "design": "ui", "web": "ui", "pages": "ui", "page": "ui",
     "interface": "ui", "screens": "ui", "screen": "ui",
 }
+
+
+# The owner's own words that start Atlas Live (jarvis_live.check_start_words;
+# the row `live_start_words`). What the setting is called, in the ways a person
+# says it.
+# "make ... start Live" and "stop ... starting Live" take the words only in
+# quotes: unquoted, "let me start Live" or "make the phone start Live" would be
+# read as words to add.
+_LSW_NOUN = (r"(?:(?:my|the|your) )?(?:own )?(?:(?:atlas )?live (?:start(?:ing)?|starter) "
+             r"(?:words?|phrases?)|(?:words?|phrases?) (?:that|which|to) starts? "
+             r"(?:atlas )?live)")
+_LSW_ADD = re.compile(
+    r"(?:please )?(?:add|save|include|use) (?P<w>.+?) (?:to|as|into|in) "
+    r"(?:(?:a|one of|another) )?" + _LSW_NOUN
+    + r"|(?:please )?(?:make|let) \"(?P<w2>[^\"]+)\" (?:also )?(?:start|open) (?:atlas )?live"
+    + r"(?: too| as well)?")
+_LSW_REMOVE = re.compile(
+    r"(?:please )?(?:remove|delete|drop|take|get rid of) (?P<w>.+?) "
+    r"(?:from|off|out of) " + _LSW_NOUN
+    + r"|(?:please )?(?:stop|don't let) \"(?P<w2>[^\"]+)\" (?:from )?(?:starting|start|opening|open) "
+      r"(?:atlas )?live")
+_LSW_CLEAR = re.compile(
+    r"(?:please )?(?:clear|remove|delete|forget|reset)(?: all(?: of)?)? " + _LSW_NOUN)
+_LSW_LIST = re.compile(
+    r"(?:(?:what|which) (?:are|is) " + _LSW_NOUN
+    + r"|(?:list|show)(?: me)? " + _LSW_NOUN
+    + r"|(?:what|which) (?:words|phrases) (?:can )?(?:start|open) (?:atlas )?live)")
+
+
+def _live_start_words_intent(s: str) -> Optional[Intent]:
+    """"add let's chat to my Live start words", "remove ... from ...", "what
+    are my Live start words", "clear my Live start words" - or None.
+
+    A phrase that is nothing once "hey Atlas" and the like are taken off ("stop
+    hey Atlas starting Live") is not one of these: it is the plain-wake switch's
+    own sentence, so it is left to that."""
+    if "live" not in s:
+        return None
+    if _LSW_LIST.fullmatch(s):
+        return Intent("live_start_words", {"op": "list", "words": ""})
+    if _LSW_CLEAR.fullmatch(s):
+        return Intent("live_start_words", {"op": "clear", "words": ""})
+    for rx, op in ((_LSW_ADD, "add"), (_LSW_REMOVE, "remove")):
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        words = (m.group("w") or m.group("w2") or "").strip().strip("\"'").strip()
+        try:
+            import jarvis_live as L
+            if not L.normalise(words):
+                return None
+        except Exception:
+            return None
+        return Intent("live_start_words", {"op": op, "words": words})
+    return None
 
 
 def _antislop_intent(s: str) -> Optional[Intent]:
@@ -21414,6 +21477,12 @@ CHANGE_BY_ASKING = frozenset({
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
     "gap_watch",
+    # 2026-12-13: a plain "Hey Atlas" starts Atlas Live. The owner asked for it
+    # to be changeable "in settings and through chat". A Limits row through
+    # jarvis_limits.change, cardless both ways: it only changes which words
+    # start Live, never the owner check that must pass first. Its reader
+    # (`_read_live_wake_alone`) answers a real True/False.
+    "live_wake_alone_starts",
 })
 
 
@@ -44881,6 +44950,15 @@ def _run_settings_antislop_bad(f: dict) -> Result:
                   "was changed.", "settings_antislop_bad")
 
 
+def _run_live_start_words(f: dict, peer, local) -> Result:
+    """The owner's own Live start words, through the registry's setter - the
+    same `jarvis_limits.change` both apps' Settings row posts to."""
+    import jarvis_settings_registry as R
+    out = R.set_live_start_words(str(f.get("op") or ""), str(f.get("words") or ""),
+                                 peer=peer, local=local)
+    return Result(out.said, "live_start_words")
+
+
 def _run_control_set(f: dict, peer, local,
                      conversation: Optional[str] = None) -> Result:
     """The one generic multi-field setter: the SAME ChoiceSetting.set the
@@ -46548,6 +46626,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_settings_antislop_state(f)
     if n == "settings_antislop_bad":
         return _run_settings_antislop_bad(f)
+    if n == "live_start_words":
+        return _run_live_start_words(f, peer, local)
     if n == "control_set":
         return _run_control_set(f, peer, local, conversation=conversation)
     if n == "control_ask":

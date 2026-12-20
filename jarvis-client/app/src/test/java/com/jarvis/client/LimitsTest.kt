@@ -515,6 +515,28 @@ class LimitsTest {
     }
 
     @Test
+    fun `a line of words stays the words the PC sent, and is posted as typed`() {
+        // 2026-12-13: the owner's own phrases that start Atlas Live.
+        val rows = Limits.read(JarvisJson.parseToJsonElement(
+            """{"limits":[{"key":"live_start_words","title":"Your own words that start Atlas Live",
+              "kind":"words","value":"let's chat; we need to talk","words":"let's chat; we need to talk",
+              "app":"both"},{"key":"not_words","kind":"words","value":3}]}""").jsonObject)
+        assertEquals("a words row without a string is left out", listOf("live_start_words"),
+            rows.map { it.key })
+        val w = rows.single()
+        assertTrue(w.isWords)
+        assertFalse(w.isTime)
+        assertEquals("let's chat; we need to talk", w.text)
+        assertNull("no step up", w.up)
+        assertNull("and none down", w.down)
+        assertEquals("""{"key":"live_start_words","value":"let's chat"}""",
+            Limits.body("live_start_words", Limits.wordsJson("  let's chat ")))
+        val plate = source(PLATE)
+        assertTrue("a words row opens its own dialog", plate.contains("WordsRowDialog("))
+        assertTrue("and nothing is sent before Save", plate.contains("Limits.SAVE_WORDS"))
+    }
+
+    @Test
     fun `the phone checks the clock's shape before anything is sent`() {
         assertEquals("the PC's own shape, normalised", "07:05", Limits.validTime("7:05"))
         assertEquals("already normal", "22:00", Limits.validTime(" 22:00 "))

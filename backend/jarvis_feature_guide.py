@@ -566,6 +566,11 @@ def _read_search(flag: str):
     return M.settings().get(flag) is True
 
 
+def _read_live_wake_alone():
+    import jarvis_live as LV
+    return bool(LV.wake_alone_starts())
+
+
 def _read_notify(flag: str):
     import jarvis_limits as M
     limit = M.find(flag)
@@ -790,6 +795,10 @@ STATE_READERS = {
     "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
     # Model auto-pick (2026-12-13), read through its own limits rows.
     "model_switch_every_time": lambda: _read_notify("model_pick_every_time"),
+
+    # A plain "Hey Atlas" starts Atlas Live (2026-12-13): the reader the wake
+    # path itself uses, so the answer is the value Atlas acts on.
+    "live_wake_alone_starts": _read_live_wake_alone,
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
@@ -4052,6 +4061,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The checks between briefings (2026-12-13): they read this PC's own to-do
     # list and add quiet lines to the daily list - no card either way.
     "gap_watch",
+    # Which words start Atlas Live, never the owner check that must pass
+    # first: no card either way (2026-12-13).
+    "live_wake_alone_starts",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

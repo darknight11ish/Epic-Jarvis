@@ -282,6 +282,7 @@ def t_setting_links_are_real():
           orphans == ["antislop", "big_coder", "big_model",
                       "big_model_deep_questions", "big_model_wiki", "chat_history",
                       "fade_unused", "full_tool_list", "gap_watch", "jarvis_calendar", "lights_without_card",
+                      "live_wake_alone_starts",
                       "media_index",
                       "merge_repeats", "model_switch_every_time", "phone_notifications", "pr_worker", "price_radar",
                       "product_check", "quiet_recall", "second_card_combined",

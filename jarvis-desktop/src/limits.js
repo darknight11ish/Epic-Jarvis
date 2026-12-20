@@ -43,9 +43,14 @@ export function normaliseLimits(body) {
         // time ("22:00"), the quiet hours' two ends (2026-10-08). A time keeps
         // its STRING: `Number("22:00")` is NaN, and a time of day is never a
         // number of minutes. Everything else is drawn as a number.
-        kind: r.kind === "bool" ? "bool" : r.kind === "time" ? "time" : "int",
+        // FOUR since 2026-12-13: "words" is one line of text the owner reads
+        // and types as it is (their own phrases that start Atlas Live). It
+        // keeps its STRING, like a time; turning it into a number would draw
+        // a "-/+" over words.
+        kind: r.kind === "bool" ? "bool" : r.kind === "time" ? "time"
+          : r.kind === "words" ? "words" : "int",
         value: r.kind === "bool" ? r.value === true
-          : r.kind === "time" ? String(r.value == null ? "" : r.value)
+          : (r.kind === "time" || r.kind === "words") ? String(r.value == null ? "" : r.value)
             : Number(r.value),
         words: String(r.words || ""),
         choices: Array.isArray(r.choices) ? r.choices.map(Number) : [],
@@ -97,7 +102,9 @@ export function validTime(text) {
 export function stepped(limit, direction) {
   // A bool has no steps, and neither has a clock time: an hour is chosen on a
   // clock, not nudged into 22:01.
-  if (!limit || limit.kind === "bool" || limit.kind === "time") return null;
+  if (!limit || limit.kind === "bool" || limit.kind === "time" || limit.kind === "words") {
+    return null;
+  }
   const dir = direction < 0 ? -1 : 1;
   if (limit.choices.length) {
     const sorted = [...limit.choices].sort((a, b) => a - b);
@@ -124,6 +131,8 @@ export function valueFor(limit, value) {
   // NaN, and a time of day is never a number of minutes - the PC refuses a bare
   // 1320 in plain words, and this card must never send one.
   if (limit.kind === "time") return String(value);
+  // A line of words goes as the words the owner typed; the PC checks them.
+  if (limit.kind === "words") return String(value == null ? "" : value);
   return Number(value);
 }
 
@@ -133,6 +142,7 @@ export function rowWords(limit) {
   if (limit.words) return limit.words;
   if (limit.kind === "bool") return limit.value ? "on" : "off";
   if (limit.kind === "time") return String(limit.value || "");
+  if (limit.kind === "words") return String(limit.value || "") || "none yet";
   return `${limit.value}${limit.unit ? " " + limit.unit : ""}`;
 }
 
