@@ -424,8 +424,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its fifty-five spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15; model_switch_every_time 2026-12-14)",
-          len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its seventy spoken settings (sixteen more when the twelve settings pull requests merged together, 2026-12-20; vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15; model_switch_every_time 2026-12-14)",
+          len(R.BOOL_SETTINGS) == 70, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

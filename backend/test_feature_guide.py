@@ -2193,7 +2193,10 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # registry row `vault_organizer`; ONE card, no Settings card yet).
     # 20 on 2026-12-19: Hands off, you take over joined (its switch is the
     # registry row `hands_off_enabled`; at once both ways, the PC's card).
-    check("there are single-switch Switchable rows to check", len(single) == 20,
+    # 22 on 2026-12-20, when the twelve settings pull requests merged together:
+    # routines (`routines_enabled`) and how full is this chat
+    # (`chat_fullness_line`) joined, each one switch at once both ways.
+    check("there are single-switch Switchable rows to check", len(single) == 22,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2704,7 +2707,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # the phone), the chat history row and the memory cap joined, so
     # twenty-one -> twenty-four. Measured, not chosen.
     # 2026-12-12: the Hey Atlas wake sensitivity joined, twenty-four -> twenty-five.
-    check("twenty-five named-choice settings to answer (where Live opens apps, chat history, the memory cap, wake_sensitivity)", len(real) == 25, len(real))
+    check("thirty-four named-choice settings to answer (where Live opens apps, chat history, the memory cap; ten more when the twelve settings pull requests merged together, 2026-12-20)", len(real) == 34, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

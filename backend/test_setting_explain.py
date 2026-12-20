@@ -189,15 +189,15 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     (ruling Q4), whose reader is `_read_wifi_auto_reconnect` in this table.
     Forty on 2026-11-27: `price_radar`, the price and flight radar's ONE
     `price_radar_enable` card, whose reader is `_read_price_radar`."""
-    check("55 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker 2026-12-15; model_switch_every_time 2026-12-14)", len(R.BOOL_SETTINGS) == 55,
+    check("70 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker 2026-12-15; model_switch_every_time 2026-12-14; sixteen more when the twelve settings pull requests merged together, 2026-12-20)", len(R.BOOL_SETTINGS) == 70,
           len(R.BOOL_SETTINGS))
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("25 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13, wake_sensitivity)", len(R.CHOICE_SETTINGS) == 25, len(R.CHOICE_SETTINGS))
+    check("34 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13; ten more when the twelve settings pull requests merged together, 2026-12-20)", len(R.CHOICE_SETTINGS) == 34, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
     # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
-    check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))
+    check("24 NUMBER_SETTINGS (three more when the twelve settings pull requests merged together, 2026-12-20)", len(R.NUMBER_SETTINGS) == 24, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",

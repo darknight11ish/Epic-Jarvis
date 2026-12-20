@@ -476,8 +476,10 @@ def settings() -> list:
 #: assumed: a registry that grows must not grow the model's context with it.
 #: `more` says what was left out. 2026-12-20: model pick's five rows took the
 #: measured total to 83 (55 switches + 28 choices), past the old cap of 80, so
-#: the cap is 100 - still a bound, with room for the next few rows.
-DIGEST_MAX = 100
+#: the cap is 100 - still a bound, with room for the next few rows. The twelve
+#: settings pull requests merged together (2026-12-20) took it to 104 (70
+#: switches + 34 choices), so the cap is 130.
+DIGEST_MAX = 130
 
 
 def live_settings_digest() -> dict:

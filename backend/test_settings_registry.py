@@ -1871,15 +1871,17 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-five named-choice settings (ten voice-check rows joined 2026-12-02, "
-              "Live's where-apps-open row, chat history and the memory cap 2026-12-13, the wake sensitivity)", len(R.CHOICE_SETTINGS) == 25,
+        check("thirty-four named-choice settings (ten voice-check rows joined 2026-12-02, "
+              "Live's where-apps-open row, chat history and the memory cap 2026-12-13, ten more "
+              "when the twelve settings pull requests merged together, 2026-12-20)", len(R.CHOICE_SETTINGS) == 34,
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.
         # 2026-12-15: the last fourteen Limits rows joined, so every row of the
         # Limits table can be changed by asking, 7 -> 21.
-        check("twenty-one number settings (every Limits row by asking, 2026-12-15)",
-              len(R.NUMBER_SETTINGS) == 21,
+        check("twenty-four number settings (every Limits row by asking, 2026-12-15; three "
+              "more when the twelve settings pull requests merged together, 2026-12-20)",
+              len(R.NUMBER_SETTINGS) == 24,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:

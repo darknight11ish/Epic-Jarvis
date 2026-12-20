@@ -828,7 +828,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 55: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 70: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
@@ -836,7 +836,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
           " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, the plain Hey Atlas starts Live switch on 2026-12-13, model-pick's switch-every-time on 2026-12-14, hands off on 2026-12-19, the two chat-tidy suggestion switches on 2026-12-15, call recording's three on 2026-12-12, the coaching pause on 2026-12-12, the check-in list on 2026-12-12, routines on 2026-12-13, and the chat fullness line on 2026-12-13",
-          len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
+          len(R.BOOL_SETTINGS) == 70, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1560,6 +1560,9 @@ class _Owners:
             # 2026-12-19: what happens after the owner takes over a job Atlas
             # is doing in another program (jarvis_hands_off's own two words).
             "hands_off_after": "ask",
+            # 2026-12-12: how often the check-in list is looked at. The row's
+            # VALUE is the hour count as a string; the module stores an int.
+            "checkin_every": "6",
         }
         self.calls = []
         self._saved = {}
@@ -1917,8 +1920,15 @@ class _Owners:
                 "model_pick_idle_minutes": "model_pick_idle",
                 "model_pick_move_up": "model_pick_move_up"}
 
+        # 2026-12-14: Live speed and how quickly Live answers are folded in
+        # too (their stand-in keeps the number each one stores), for the same
+        # one-stand-in reason (the merge of 2026-12-20).
+        live_rows = ("live_speed", "live_finish_wait")
+
         def _value_of(row):
             if getattr(row, "key", None) in self._LIMIT_ROWS:
+                return self.state[row.key]
+            if getattr(row, "key", None) in live_rows:
                 return self.state[row.key]
             if getattr(row, "key", None) in mine:
                 return self.state[mine[row.key]]
@@ -1928,6 +1938,8 @@ class _Owners:
             key = (body or {}).get("key")
             if key in self._LIMIT_ROWS:
                 return self._history_limit(body, peer=peer, local=local)
+            if key in live_rows:
+                return self._limit_change(body, peer=peer, local=local)
             if key not in mine:
                 return real_lim.change(body, peer=peer, local=local)
             row = real_lim.find(key)

@@ -655,7 +655,7 @@ def _ordinary_shapes(row):
 # asks, so "the core is a subset of the full sweep" is a fact this file can
 # prove (and `backend/test_capability_core_subset.py` does prove).
 #
-# CORE_OWNER_WORDED (188): one ordinary question naming each catalogue row's
+# CORE_OWNER_WORDED (191): one ordinary question naming each catalogue row's
 # own title - the words the owner reads on the Features pages. It is the
 # per-row ratchet, one question per row, so a row that loses its own words
 # fails on every PR. 188 is the catalogue's own length; the review's "180" was
@@ -1391,7 +1391,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 188
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 191
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1625,10 +1625,11 @@ def t_outside_the_catalogue_falls_through():
 # 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
 # one picture into another format); 185 since 2026-12-12, the workout coach;
 # 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once.
+# 191 since 2026-12-20, when hands off, routines and how full is this chat merged together.
 # The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 188 rows", len(C.FEATURES) == 188,
+    check("the catalogue has its 191 rows", len(C.FEATURES) == 191,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:
