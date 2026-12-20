@@ -1853,7 +1853,7 @@ mod capture_tests {
             );
         }
         // The two badges are deliberately absent: their whole job is to say
-        // Jarvis is listening or looking, and a capture that misses them would
+        // Atlas is listening or looking, and a capture that misses them would
         // hide the notice rather than the secret.
         assert!(
             !SNAPSHOT_LABELS.contains(&crate::live::BADGE_LABEL)

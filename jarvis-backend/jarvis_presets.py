@@ -4055,6 +4055,17 @@ def install(Handler, *, origin_ok, token_ok, read_body):
             read_body=read_body))
     except Exception as exc:                     # noqa: BLE001 - never blocks start-up
         print(f"  reversible  not installed ({type(exc).__name__})")
+    # THE CLOUD KINDS (2026-12-19, the owner's picks 1A and 2A): a level for
+    # each kind of cloud help, and "yes for this session". Four routes under
+    # /api/cloud/, wired here the same way as the model switch above, so no
+    # new patch touches jarvis_hud.py. A failure never blocks start-up.
+    try:
+        import jarvis_cloud_kinds
+        print("  " + jarvis_cloud_kinds.install(
+            Handler, origin_ok=origin_ok, token_ok=token_ok,
+            read_body=read_body))
+    except Exception as exc:                     # noqa: BLE001 - never blocks start-up
+        print(f"  cloud kinds not installed ({type(exc).__name__})")
     original_get = getattr(Handler, "do_GET", None)
 
     def do_GET(self):

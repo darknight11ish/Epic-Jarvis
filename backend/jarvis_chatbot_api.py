@@ -1657,6 +1657,15 @@ class ApiChatbot(CB.Adapter):
         if self.preset.cap_field and self._cap > 0:
             # The hard stop: the service itself will not write past this.
             payload[self.preset.cap_field] = int(self._cap)
+        if self.preset.id == ZDR_PRESET:
+            # ZERO DATA RETENTION, on every OpenRouter request (2026-12-19, the
+            # owner's code route "OpenRouter, keeping nothing"). OpenRouter's
+            # own docs (openrouter.ai/docs/features/zdr): with `zdr: true` the
+            # request "will only be routed to ZDR endpoints", and a model with
+            # no such endpoint is refused rather than sent somewhere that keeps
+            # it. Asked on every request, not only for code, because privacy is
+            # the owner's first rule and it costs nothing.
+            payload["provider"] = {"zdr": True}
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         return urllib.request.Request(url, data=body, method="POST", headers={
             "Content-Type": "application/json", "Accept": "application/json",
@@ -2572,6 +2581,9 @@ DEFAULT_LANE = ("deepseek_api", "deepseek-flash")
 #: in CLOUD_LANES on purpose: it names no fixed service, `lane_service()`
 #: resolves it to the next ready free service, and it is never DeepSeek.
 LIVE_LANE = "jarvis-live-free"
+#: The one service whose every request asks for zero data retention
+#: (`provider.zdr`, ApiChatbot._request; 2026-12-19).
+ZDR_PRESET = "openrouter_api"
 
 #: The most characters of one message the check assumes when a lane is asked
 #: whether it can be used at all, before any message exists. Deliberately
