@@ -1545,6 +1545,7 @@
     tools.refresh = function () {
       if (readItem) readItem.hidden = !answer;
       if (copyItem) copyItem.hidden = !answer;
+      if (pinItem) pinItem.hidden = !answer;
       if (testItem) testItem.hidden = !(answer && current === "wrong");
       paintSpeech();
     };
@@ -2099,6 +2100,47 @@
       } catch (err) {
         receipt(button, "Could not copy.");
       }
+    });
+    // "Pin message" (the owner's ask of 2026-12-15; JARVIS-API.md section
+    // 18.8): puts THIS answer in Pinned messages, the one list of pins from
+    // every chat, kept on the PC with the chat (the Brain's History tab and
+    // the phone show it). It names the chat the answer was said in and the
+    // answer's own words, as the PC kept them; the PC finds the message. No
+    // card: a pin is the owner's own bookmark, nothing is sent or learned.
+    // The item starts as "Pin message" and turns into "Unpin message" after
+    // a pin from THIS menu; a pin made elsewhere is not read back here.
+    var pinnedHere = false;
+    var pinBusy = false;
+    var pinItem = item("Pin message", function (button) {
+      if (pinBusy || !shellInvoke) return;
+      var hook = window.__jarvisAnswerPinTarget;
+      var target = typeof hook === "function" ? hook(msg) : null;
+      if (!target) {
+        receipt(button, "Only a finished answer can be pinned.");
+        return;
+      }
+      var want = !pinnedHere;
+      pinBusy = true;
+      shellInvoke("hud_message_pin", { id: target.id, pinned: want, text: target.text })
+        .then(function (reply) {
+          pinBusy = false;
+          if (reply && reply.ok === true) {
+            pinnedHere = reply.pinned === true;
+            button.dataset.receiptLabel = pinnedHere ? "Unpin message" : "Pin message";
+            receipt(button, pinnedHere ? "Pinned." : "Unpinned.");
+          } else {
+            // A receipt shows for a moment, so the PC's reason in a few words.
+            var code = reply && reply.error;
+            receipt(button, code === "not_kept" ? "Not kept on your PC, so it can't be pinned."
+              : code === "full" ? "200 pinned. Unpin one first."
+                : code === "locked" ? "History is hidden. Show it first."
+                  : "Could not pin it.");
+          }
+        }, function (err) {
+          pinBusy = false;
+          var words = String((err && err.message) || err || "");
+          receipt(button, /apply-patches/.test(words) ? "Update your PC to pin." : "Could not pin it.");
+        });
     });
     // "Save question as a test" (the owner's choice, 2026-12-08): only after
     // the answer is marked wrong, and only on this tap. The PC keeps the

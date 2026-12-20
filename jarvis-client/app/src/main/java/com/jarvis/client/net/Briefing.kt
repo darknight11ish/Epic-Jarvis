@@ -78,7 +78,7 @@ object Briefing {
     const val MISSED_BODY = "{\"missed\":true}"
 
     /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */
-    const val LOCK_SCREEN = "Jarvis: your morning briefing is ready."
+    const val LOCK_SCREEN = "Atlas: your morning briefing is ready."
 
     /**
      * The last line when the weather is not in the briefing

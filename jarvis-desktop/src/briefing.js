@@ -59,7 +59,7 @@ export const MISSED_MISSING =
   "Your PC's Jarvis does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC.";
 
 /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */
-export const LOCK_SCREEN = "Jarvis: your morning briefing is ready.";
+export const LOCK_SCREEN = "Atlas: your morning briefing is ready.";
 export const TOAST_TITLE = "Morning briefing";
 
 /**

@@ -44,6 +44,12 @@ HERE = Path(__file__).resolve().parent
 _TMP = Path(tempfile.mkdtemp(prefix="jarvis-ghmode-router-"))
 os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP)
 os.environ["JARVIS_CONFIG_DIR"] = str(_TMP)
+# A two-strike coding turn is the "debugging" kind (jarvis_cloud_kinds,
+# 2026-12-19), and code reaches the cloud only through its code route's
+# service - OpenRouter by default, never DeepSeek. This suite is not about the
+# route, so its scratch PC has OpenRouter chosen; test_cloud_kinds.py proves
+# the route refusal itself.
+(_TMP / "cloud-choice.json").write_text('{"provider": "openrouter_api"}', encoding="utf-8")
 os.environ["JARVIS_LOG_DIR"] = str(_TMP / "logs")
 os.environ["JARVIS_SUITE_RUNNING"] = "1"
 os.environ["JARVIS_NTFY_TOPIC"] = ""

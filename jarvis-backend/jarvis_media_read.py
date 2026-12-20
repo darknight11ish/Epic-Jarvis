@@ -89,7 +89,7 @@ CHILD_TIMEOUT = 180.0
 #: replace this with a lock they hold to prove the guard.
 READ_LOCK = threading.Lock()
 
-BUSY_WORDS = ("Not now: Jarvis is listening or speaking, so this recording was "
+BUSY_WORDS = ("Not now: Atlas is listening or speaking, so this recording was "
               "not opened. Ask again when the conversation is quiet.")
 NO_FFMPEG = ("This PC has no ffmpeg, so this file's sound cannot be read. A WAV "
              "file needs no ffmpeg; an MP3, M4A or video does.")
