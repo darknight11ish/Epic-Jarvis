@@ -157,6 +157,9 @@ STALE_PLANNED = {
     # 2026-12-11 (settings-by-chat audit): NEW, the same recorded state: the
     # vault organizer's switch is a registry row before it has a Settings card.
     "vault-organizer",      # 'turn on the vault organizer switch' -> settings_bool
+    # 2026-12-12: NEW, the same recorded state: call recording's three switches
+    # are registry rows before they have a Settings card.
+    "call-recording",       # 'turn on call recording' -> settings_bool
     "second-card",          # 'turn on one bigger model on both cards' -> settings_bool
     "topics",               # 'stop using my work topic' -> topic_mode
     "weather-sky",          # 'turn on the sun and moon' -> animal_sky
@@ -789,9 +792,12 @@ def main(argv=None):
     # 2026-12-19 (hands off, you take over): its row joined as Switchable/
     # Adjustable - one switch and one named choice on the PC's Hands off card,
     # changed by asking. 49 + 1 -> 50 Switchable; 188 features. Measured, not chosen.
+    # 2026-12-12: call recording's row LEFT Command-Only for Switchable when its
+    # three switches joined the registry (ON is ONE card each): 50 + 1 -> 51
+    # Switchable, 106 -> 105 Command-Only, still 188 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 50, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 106, LAB_ALWAYS: 12,
+        LAB_SWITCH: 51, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

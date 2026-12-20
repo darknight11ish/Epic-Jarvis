@@ -3149,6 +3149,31 @@ def set_chat_continue(on: bool, *, peer=None, local=None) -> Outcome:
 def set_chat_tidy_weekly(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_chat_tidy("weekly", on)
 
+# --- call recording's three switches (jarvis_call_notes.py, 2026-12-12) -----
+
+def _set_call_recording(key: str, label: str, on: bool) -> Outcome:
+    """One of call recording's switches: OFF at once, ON is ONE
+    `change_own_config` card, decided by `jarvis_call_notes.request_choice` -
+    the one door this table, Atlas Live and the settings tool all reach."""
+    try:
+        import jarvis_call_notes as CN
+    except Exception:
+        return _missing(label)
+    code, out = CN.request_choice(key, bool(on))
+    return _say(code, out)
+
+
+def set_call_recording(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_call_recording("enabled", "call recording", on)
+
+
+def set_call_recording_keep_audio(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_call_recording("keep_audio", "keeping the sound of recorded calls", on)
+
+
+def set_call_recording_consent(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_call_recording("consent_handled", "the call-recording consent switch", on)
+
 
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
@@ -3594,6 +3619,26 @@ BOOL_SETTINGS: tuple = (
                ("the weekly chat tidy", "weekly chat tidy", "chat tidy suggestions",
                 "the small chats suggestion"),
                None, set_chat_tidy_weekly),
+
+    # Call recording's three switches (2026-12-12, the owner's ask). Each is
+    # OFF at once and ON through ONE `change_own_config` card, decided by
+    # `jarvis_call_notes.request_choice`. `section` is None: neither Settings
+    # page draws a call-recording card yet, so asking is the only control.
+    # No name here means the opposite of its switch: "the consent reminder"
+    # is deliberately NOT a name of call_recording_consent, because turning
+    # the reminder OFF would turn this switch ON.
+    BoolSetting("call_recording",
+               ("call recording", "recording calls", "the call recorder",
+                "phone call recording"),
+               None, set_call_recording),
+    BoolSetting("call_recording_keep_audio",
+               ("keeping call audio", "keep the call audio", "the call audio",
+                "keeping the sound of calls", "keeping recorded call audio"),
+               None, set_call_recording_keep_audio),
+    BoolSetting("call_recording_consent",
+               ("i get consent myself", "i get everyone's consent myself",
+                "call recording consent", "getting consent myself"),
+               None, set_call_recording_consent),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

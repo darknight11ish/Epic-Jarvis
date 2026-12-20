@@ -21474,6 +21474,8 @@ CHANGE_BY_ASKING = frozenset({
     # Smart memory (2026-12-13): instant either way, no card
     # (jarvis_smart_memory.set_switch); each one's reader answers True/False.
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
+    # 2026-12-12: call recording's three switches, the same shape; each reads back.
+    "call_recording", "call_recording_keep_audio", "call_recording_consent",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
     # Hands off, you take over (2026-12-19, jarvis_hands_off.py).
     "hands_off_enabled",

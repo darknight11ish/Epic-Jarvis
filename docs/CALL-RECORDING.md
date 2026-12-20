@@ -311,13 +311,39 @@ deleted as soon as it has been read, so they do not accumulate.
   asks `POST .../start`, and that route asks the approval gate under the action
   **`record_call`** - tier `ask` in the shipped `jarvis-framework.toml`. Never
   on boot, never on a timer, never because something else asked.
-- **Off by default.** `[call_recording] enabled = false`. Turning it on is a
-  hand edit of that one line - there is no in-app switch, the same shape
-  `github_search` and `shell_exec` use. With the table missing, it is off too.
+- **Off by default.** `[call_recording] enabled = false`. Since 2026-12-12 it
+  can also be turned on by asking: "turn on call recording", in chat or Atlas
+  Live, raises ONE `change_own_config` card, and nothing changes until it is
+  approved; "turn off call recording" is at once. The answer is saved in
+  `<config dir>/call-recording-choices.json`, and once saved it wins over the
+  settings file. With neither, it is off. There is no Settings screen for it
+  yet (the feature contract records that gap, owner setup-ui).
+- **Two more switches, the same shape (2026-12-12).**
+  - **Keeping the sound** (`call_recording_keep_audio`, on by default). Say
+    "turn off keeping call audio" and Atlas keeps only the words: once the
+    transcript is written, `audio.pcm`, `audio.wav` and any `part-*.wav` are
+    deleted, the note says "not kept (only the words were saved)", and the
+    receipt's `audio_kept` is false. If no words were recognised, or the
+    transcription failed, the sound is KEPT and the reply says why, so nothing
+    is lost that cannot be read again. The phone still sends audio while the
+    call runs - the transcript is made from it on the PC - so this is "keep
+    only the words afterwards", not "never record sound".
+  - **"I get consent myself"** (`call_recording_consent`, off by default).
+    Washington needs everyone on a call to agree. The owner said he gets that
+    consent himself when he starts a recording, so with this switch on the
+    start card, the reply and the note say "you said you get everyone's
+    consent yourself" instead of reminding him to tell the other person.
+    Turning it on is one card that names Washington. It changes wording
+    only: a recording still starts only from his own command and its
+    `record_call` card, and the phone still shows its recording notification.
+  - Each `start` stores both choices on the receipt, so a switch changed
+    mid-call does not change that call. The start answer and `GET
+    /api/call/recording` carry `keep_audio` and `consent_handled`.
 - **The consent reminder** is on the phone (its own recording notification), on
   the start card, in the reply, in the note's frontmatter and as a visible line
-  in the note's body. `consent_notice: "on"` is required before a recording can
-  be finished.
+  in the note's body - unless "I get consent myself" is on, when the PC's
+  sentences say that instead. `consent_notice: "on"` is still required before a
+  recording can be finished.
 - **No network, no tunnel, no cloud.** The module imports no HTTP client and
   opens no socket. The audio and the words never leave this PC.
 - **The three POST routes for the audio are the phone's by necessity; the read
@@ -374,6 +400,14 @@ deleted as soon as it has been read, so they do not accumulate.
   route. Encrypting them is an OWNER decision and is **not implemented** here;
   §7 lists what deletes them instead.
 - **No import of the phone's own call recorder.** Not built (§1).
+- **The phone's own notification still says "tell the other person"
+  (2026-12-12).** The PC reads "I get consent myself"; the phone's
+  `CallRecordRules.CONSENT_LINE` does not yet. Reading the start answer's
+  `consent_handled` flag on the phone is the next step. It errs on the side of
+  reminding, so it is not a safety gap.
+- **Keeping only the words deletes the sound after the transcript, not
+  before.** The phone has to send the audio for the PC to read it, so the sound
+  exists on the PC while the call is transcribed.
 - **English only**, because the local reader is English only.
 - **A segment is the reader's 10-second window**, so overlapping speakers in one
   window share a label.
