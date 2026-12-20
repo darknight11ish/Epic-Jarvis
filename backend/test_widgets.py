@@ -878,9 +878,36 @@ def t_it_says_what_it_cannot_do():
           not W.shows_something(widget({"type": "title", "text": "Weather"})))
 
 
+def t_change_and_ideas():
+    """"Change my reminders widget to ..." and "suggest a widget" (2026-12-20)."""
+    s = "change my reminders widget to also show timers"
+    check("chat: a change", getattr(Q.match(s), "name", None) == "widget_change", Q.match(s))
+    check("chat: ideas", getattr(Q.match("suggest a widget"), "name", None) == "widget_ideas")
+    check("chat: a theme change is not a widget", getattr(Q.match("change my theme to daylight"),
+          "name", None) != "widget_change")
+    st = fresh_store()
+    base = {"name": "Reminders", "layout": "stack", "blocks": [
+        {"type": "list", "source": "reminders"}, {"type": "button", "action": "stop_everything"}]}
+    _, out = W.draft("reminders and a stop button", provenance="typed",
+                     ask=Asker(json.dumps(base)), st=st)
+    first, _ = st.keep(out["draft"]["id"])
+    more = dict(base, blocks=base["blocks"] + [{"type": "list", "source": "timers"}])
+    turn = [{"role": "user", "content": s, "provenance": "typed"}]
+    said = W.change_from_chat("reminders", s, messages=turn, ask=Asker(json.dumps(more)), st=st)
+    check("a change is only a preview", "to replace" in said and len(st.widgets()) == 1, said)
+    after, why = st.keep(st.drafts()[0]["id"])
+    check("Add replaces it, same id", why is None and after["id"] == first["id"]
+          and len(st.widgets()) == 1 and len(st.widgets()[0]["blocks"]) == 3, why)
+    check("a button it already had stays", any(x.get("action") == "stop_everything"
+          for x in after["blocks"]))
+    said = W.change_from_chat("weather", s, messages=turn, ask=Asker("{}"), st=st)
+    check("an unknown widget is not guessed", "don't know which widget" in said, said)
+    check("ideas name both ways in", "make me a widget" in W.ideas() and "change my" in W.ideas())
+
+
 if __name__ == "__main__":
     for fn in (t_the_apps_cases_are_up_to_date, t_on_the_menu_is_kept, t_off_the_menu_is_refused, t_the_buttons_are_the_tile_actions,
-               t_it_says_what_it_cannot_do,
+               t_it_says_what_it_cannot_do, t_change_and_ideas,
                t_text_is_cleaned, t_raw_json_is_strict, t_the_arrangement_is_a_closed_list,
                t_the_look_is_a_closed_list,
                t_drafts_from_own_words_only,

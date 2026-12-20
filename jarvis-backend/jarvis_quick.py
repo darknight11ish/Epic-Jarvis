@@ -3856,6 +3856,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # button" is about a widget, not a timer to set now.
     if _WIDGET.fullmatch(s):
         return Intent("widget_make", {"words": str(text)})
+    m = _WIDGET_CHANGE.fullmatch(s)
+    if m:
+        return Intent("widget_change", {"name": m.group("name"), "words": str(text)})
+    if _WIDGET_IDEAS.fullmatch(s):
+        return Intent("widget_ideas", {})
 
     # --- "make my notifications look like ..." (2026-10-30) -------------------
     # A CLOSED style spec (jarvis_notification_styles.py), never a layout and
@@ -7145,6 +7150,17 @@ _WIDGET = re.compile(
     r"(?:new\s+|small\s+|little\s+)?(?:jarvis\s+)?widget\s+"
     r"(?:showing|that\s+shows|with|for|to\s+show|which\s+shows|of|listing|that\s+has)\s+.+")
 
+#: "Change my reminders widget to also show timers": the widget is named.
+_WIDGET_CHANGE = re.compile(
+    r"(?:change|update|edit)\s+(?:my|the)\s+(?P<name>[\w &'-]{1,40}?)\s+widget\s+"
+    r"(?:to|so\s+(?:that\s+)?it|and)\s+.+")
+
+#: "Suggest a widget" / "what widgets can you make?" - a fixed list.
+_WIDGET_IDEAS = re.compile(
+    r"(?:(?:suggest|recommend)\s+(?:me\s+)?(?:a\s+|some\s+|a\s+few\s+)?widgets?(?:\s+ideas)?"
+    r"|(?:what|which)\s+widgets\s+(?:can|could|should)\s+(?:you\s+make|i\s+(?:make|have))(?:\s+me)?"
+    r"|(?:give\s+me\s+)?(?:some\s+)?widget\s+(?:ideas|suggestions))")
+
 WIDGETS_MISSING = ("Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.")
 
 
@@ -7158,6 +7174,24 @@ def _run_widget(f: dict, conversation, messages) -> Result:
         return Result(WIDGETS_MISSING, "widget_make")
     return Result(W.from_chat(str(f.get("words") or ""), conversation=conversation,
                               messages=messages), "widget_make")
+
+
+def _run_widget_change(f: dict, conversation, messages) -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_change")
+    return Result(W.change_from_chat(str(f.get("name") or ""), str(f.get("words") or ""),
+                                     conversation=conversation, messages=messages),
+                  "widget_change")
+
+
+def _run_widget_ideas() -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_ideas")
+    return Result(W.ideas(), "widget_ideas")
 
 
 #: "Notification styles you describe" (jarvis_notification_styles.py,
@@ -46284,6 +46318,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "widget_make":
         # `messages`: the request's, as they arrived - for the taint check.
         return _run_widget(f, conversation, messages)
+    if n == "widget_change":
+        # `messages`: the request's, as they arrived - for the taint check.
+        return _run_widget_change(f, conversation, messages)
+    if n == "widget_ideas":
+        return _run_widget_ideas()
     if n == "notify_style":
         # The same taint rule, because the owner's words make this too.
         return _run_style(f, conversation, messages)
