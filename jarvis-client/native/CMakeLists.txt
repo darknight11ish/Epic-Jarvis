@@ -56,6 +56,22 @@ set(GGML_RPC OFF CACHE BOOL "no phone-cluster RPC backend" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "NDK has no libomp to package" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "cross-compiling: never tune for the build host" FORCE)
 set(GGML_CPU ON CACHE BOOL "CPU backend" FORCE)
+
+# The second build, tuned for newer Arm cores (option 1b of the owner's
+# on-phone model picks, 2026-12-18): dot product, int8 matrix multiply and
+# half-precision vectors, which the Snapdragon 8+ Gen 1 and most phones from
+# 2021 on have. It ships BESIDE the generic library as libjarvis_llama_armv82.so
+# and the app loads it only when every core lists all three features
+# (com.jarvis.client.localai.NativeVariant). Built by
+# .github/workflows/native-arm-build.yml; OFF builds the generic library exactly
+# as before.
+option(JARVIS_TUNED "build libjarvis_llama_armv82.so for armv8.2-a+dotprod+fp16+i8mm" OFF)
+if (JARVIS_TUNED)
+    set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod+fp16+i8mm" CACHE STRING "tuned Arm build" FORCE)
+    set(JARVIS_LIB_NAME jarvis_llama_armv82)
+else()
+    set(JARVIS_LIB_NAME jarvis_llama)
+endif()
 set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 
@@ -98,10 +114,10 @@ target_include_directories(jarvis_llama PRIVATE
 target_link_libraries(jarvis_llama PRIVATE llama ggml android log)
 
 set_target_properties(jarvis_llama PROPERTIES
-    OUTPUT_NAME jarvis_llama
+    OUTPUT_NAME ${JARVIS_LIB_NAME}
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON
 )
 
-message(STATUS "jarvis_llama: JNI wrapper -> ${CMAKE_BINARY_DIR}/lib/libjarvis_llama.so")
+message(STATUS "jarvis_llama: JNI wrapper -> ${CMAKE_BINARY_DIR}/lib/lib${JARVIS_LIB_NAME}.so")
