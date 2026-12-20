@@ -786,9 +786,16 @@ def main(argv=None):
     # 2026-12-15 (trackers): "Trackers" joined as ONE Command-Only row - a
     # number the owner logs from chat or a Brain card, with no switch.
     # 105 + 1 -> 106 Command-Only, 186 + 1 -> 187 features. Measured, not chosen.
+    # 2026-12-20 (the settings review, the owner's "7b"): four rows had a
+    # typed path the contract still called refused - picture in picture, the
+    # theme (Appearance), Floating Atlas and interrupting Atlas each change by
+    # asking now, applied by the app that keeps them (`app_setting`). They
+    # moved to Switchable/Adjustable: three from PC-Only, one from
+    # Command-Only. 49 + 4 -> 53 Switchable, 18 -> 15 PC-Only, 106 -> 105
+    # Command-Only; 187 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 106, LAB_ALWAYS: 12,
+        LAB_SWITCH: 53, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

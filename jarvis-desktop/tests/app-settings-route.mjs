@@ -161,6 +161,22 @@ await check("the bar holds exactly the commands it calls, and no more", () => {
   assert.deepEqual(called.map((c) => `allow-${c.replace(/_/g, "-")}`).sort(), listed);
 });
 
+await check("when a new conversation starts is saved through chat-history's own saver", async () => {
+  assert.deepEqual(A.parseAppSetting({ app_setting: { key: "idle_new", value: "1h" } }),
+    { key: "idle_new", value: "1h" });
+  assert.equal(A.parseAppSetting({ app_setting: { key: "idle_new", value: "2h" } }), null);
+  const f = fakeDeps();
+  let saved = null;
+  f.deps.saveIdleNew = (id) => { saved = id; return id; };
+  assert.equal(await A.applyAppSetting({ key: "idle_new", value: "4h" }, f.deps), "");
+  assert.equal(saved, "4h");
+  assert.deepEqual(f.calls, []);
+  f.deps.saveIdleNew = () => "30m";   // a storage that would not take it
+  assert.match(await A.applyAppSetting({ key: "idle_new", value: "4h" }, f.deps), /could not be changed/);
+  const main = read("src/main.js");
+  assert.match(main, /saveIdleNew: saveIdleNewChoice/);
+});
+
 await check("the bar applies it from every answer's route", () => {
   const main = read("src/main.js");
   assert.match(main, /applyFaceTuningFromRoute\(state\.turnRoute\);\n\s*applyAppSettingFromRoute\(state\.turnRoute\);/);

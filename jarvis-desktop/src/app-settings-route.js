@@ -24,6 +24,9 @@ export const PC_KEYS = Object.freeze({
   heard_sound: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
+  // "A new conversation starts after ..." (2026-12-20, the settings review):
+  // chat-history.js's five ids, the same as the phone's.
+  idle_new: ["30m", "10m", "1h", "4h", "never"],
 });
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
@@ -86,7 +89,8 @@ export function failedLine(error) {
 /**
  * Applies one parsed change. `deps`:
  *   invoke(command, args) - a Tauri call that REJECTS on failure;
- *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
+ *   saveHeard(on), saveOpenBarShown(on) - return whether they saved;
+ *   saveIdleNew(id) - chat-history.js saveIdleNewChoice, answers what it saved.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -134,6 +138,10 @@ export async function applyAppSetting(change, deps) {
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":
         return deps.saveOpenBarShown(on) ? "" : failedLine(new Error("this computer would not save it"));
+      case "idle_new":
+        // saveIdleNewChoice answers with what was really saved.
+        return deps.saveIdleNew && deps.saveIdleNew(change.value) === change.value
+          ? "" : failedLine(new Error("this computer would not save it"));
       default:
         return "";
     }

@@ -39,6 +39,18 @@ object AppSettingRoute {
         "app_lock" to ON_OFF,
         "private_lists" to ON_OFF,
         "swipe_to_decide" to ON_OFF,
+        // The phone's own voice, look and update settings, by asking
+        // (2026-12-20, the settings review; the owner's "7b").
+        "interrupt" to listOf("voice", "tap", "off"),
+        "live_talk_over" to listOf("pause", "lower"),
+        "haptics" to listOf("off", "light", "normal", "strong"),
+        "mic_stops_speech" to ON_OFF,
+        "activity_panel" to listOf("off", "devices", "always"),
+        "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
+        "wake_away" to ON_OFF,
+        "quick_stop" to ON_OFF,
+        "update_checks" to ON_OFF,
+        "live_look" to listOf("full", "classic"),
     )
 
     /** The change the header names, or null. */
@@ -77,6 +89,8 @@ object AppSettingRoute {
             "smaller" -> "The small floating icon is already as small as it goes. Nothing changed."
             else -> "The small floating icon is already that size."
         }
+        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look" ->
+            "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }
 }

@@ -4739,3 +4739,28 @@ def heritage_words(part: str) -> str:
 
 def heritage_digests() -> dict:
     return {key: str(row.get("digest") or "") for key, row in HERITAGE.items()}
+
+
+# --------------------------------------------------------------------------
+#   App-kept settings have a typed path (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+# The review found the guide still telling the owner these could not be changed
+# by asking: picture in picture, interrupting Atlas, the appearance theme and
+# Floating Atlas. Each now has one - an `app_setting` sentence that the app
+# which asked applies itself (jarvis_settings_registry.APP_SETTINGS) - so each
+# is a real adjust path, proven through the real matcher like every other row.
+# Appended at the end so the open pull requests that edit this file do not
+# meet it.
+FEATURE_ADJUST_PHRASES.update({
+    "phone-pip": ("pip-mode", "set picture in picture to the face"),
+    "interrupt": ("voice", "set interrupting atlas to by button only"),
+    "appearance": ("appearance-card", "switch to the light theme"),
+    "phone-floating": ("floating-avatar", "turn on the floating bubble"),
+})
+OWN_CONTROLS.update({
+    "phone-pip": ((), ("app_setting",), {}),
+    "interrupt": ((), ("app_setting",), {}),
+    "appearance": ((), ("app_setting",), {}),
+    "phone-floating": ((), ("app_setting",), {}),
+})
+EXTRA_ADJUST = {**EXTRA_ADJUST, "interrupt": tuple(EXTRA_ADJUST.get("interrupt", ())) + ("voice",)}

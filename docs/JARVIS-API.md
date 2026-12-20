@@ -967,6 +967,13 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+Since 2026-12-20 the phone also reads `interrupt` (`"voice"`, `"tap"`, `"off"`),
+`live_talk_over` (`"pause"`, `"lower"`), `haptics` (`"off"`, `"light"`, `"normal"`,
+`"strong"`), `mic_stops_speech`, `activity_panel` (`"off"`, `"devices"`, `"always"`),
+`wake_away`, `quick_stop`, `update_checks` and `live_look` (`"full"`, `"classic"`), and
+both apps read `idle_new` (`"30m"`, `"10m"`, `"1h"`, `"4h"`, `"never"`). None of these
+touches security. The model's `change_setting` tool cannot apply an app-kept setting
+(the route is sent before a model turn runs); it answers with the sentence that does.
 
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
