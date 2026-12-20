@@ -672,7 +672,7 @@ def t_ambiguous_phrasing_is_left_alone():
 # ======================================================== 4. PC_ONLY_ACTIONS genuinely refuses
 
 
-def t_loosen_asks_first_pc_only():
+def t_loosen_asks_first_from_a_phone_is_one_card():
     check("loosen_what_asks_first is really on PC_ONLY_ACTIONS (not invented for this test)",
           "loosen_what_asks_first" in OC.PC_ONLY_ACTIONS)
     AF._reset_for_tests()
@@ -687,10 +687,17 @@ def t_loosen_asks_first_pc_only():
                                  or "already asks" in r.reply))
         check("... and the tier really is 'ask' now", AF._tier("calendar_read") == "ask")
         r = go("stop asking before my calendar", peer=PHONE)
-        check("looser, from a phone-shaped peer: refused, plain words, nothing raised",
-              r is not None and "PC" in r.reply and "Windows Hello" in r.reply)
-        check("... and the tier is still 'ask' - nothing was raised or changed",
-              AF._tier("calendar_read") == "ask" and not AF._L_STATE["pending"])
+        # The owner's ruling of 2026-12-13: a phone may ask to loosen too, but
+        # only through ONE card that the phone's own fingerprint or PIN (or
+        # Windows Hello on the PC) approves. Nothing changes before that yes.
+        check("looser, from a phone-shaped peer: ONE card, approved by the phone's "
+              "fingerprint or PIN or by Windows Hello",
+              r is not None and "Waiting for your approval" in r.reply
+              and "fingerprint or PIN" in r.reply and "Windows Hello" in r.reply,
+              r and r.reply)
+        check("... and the tier is still 'ask' - nothing changes before the yes",
+              AF._tier("calendar_read") == "ask")
+        AF._reset_for_tests()
         r = go("stop asking before my calendar", peer=PC)
         check("looser, from this PC: the SAME card jarvis_asks_first.request_tier raises",
               r is not None and "approval" in r.reply.lower() and "Windows Hello" in r.reply)
@@ -707,9 +714,8 @@ def t_enable_reading_tool_is_risky_not_pc_only():
 
     The action left PC_ONLY_ACTIONS and became a RISKY card instead (the gate's
     own `_RISK` row), so a person still confirms it - Windows Hello on the PC,
-    this phone's signature on the phone. The ROUTE is still PC-only for RAISING
-    the card (the phone's page is read-only), and OFF is still instant from
-    anywhere. This fails on the old code at the first check."""
+    this phone's signature on the phone. Since the owner's ruling of 2026-12-13
+    a phone may RAISE that card too, and OFF is still instant from anywhere. This fails on the old code at the first check."""
     check("enable_reading_tool is NOT on PC_ONLY_ACTIONS any more",
           "enable_reading_tool" not in OC.PC_ONLY_ACTIONS, sorted(OC.PC_ONLY_ACTIONS))
     import test_approval_contract as AC
@@ -722,8 +728,10 @@ def t_enable_reading_tool_is_risky_not_pc_only():
     try:
         before = set(AF.tools_enabled_set())
         r = go("let the ai model read my calendar", peer=PHONE)
-        check("ON, from a phone-shaped peer: still requested from the PC only (the "
-              "phone's page is read-only)", r is not None and "PC" in r.reply)
+        check("ON, from a phone-shaped peer: ONE card, approved on the phone or the PC "
+              "(the owner's ruling of 2026-12-13)",
+              r is not None and "Waiting for your approval" in r.reply
+              and "fingerprint or PIN" in r.reply, r and r.reply)
         check("... and [tools].enabled is unchanged", AF.tools_enabled_set() == before)
         AF._reset_for_tests()
         r = go("let the ai model read my calendar", peer=PC)
@@ -1721,13 +1729,45 @@ def t_the_small_approvals_setting_is_one_rule():
     check("...saying it again changes nothing and says it is already so",
           out.ok and "already" in out.said, out)
 
-    # ---- turning the check off is this PC's own decision, never a phone's.
-    out = R.set_small_approvals(False, peer="100.101.102.103", local="100.64.0.5")
-    check("a phone cannot turn it off, and nothing changes",
-          (not out.ok) and out.refused_pc_only and OC.approvals_mode() == OC.MODE_RISKY,
-          (out, OC.approvals_mode()))
-    check("...and the sentence says where it can be changed",
-          "on your PC" in out.said, out.said)
+    # ---- a phone may ASK to turn the check off (the owner's ruling of
+    # 2026-12-13), but only through ONE always-checked card: nothing changes
+    # until a person approves it, and a refusal leaves it as it was.
+    phone = dict(peer="100.101.102.103", local="100.64.0.5")
+    old_armed, old_gate, old_spawn = OC.armed, R._small_approvals_gate, R._small_approvals_spawn
+    asked, queued = [], []
+    try:
+        OC.armed = lambda: False
+        out = R.set_small_approvals(False, **phone)
+        check("with approvals unchecked on this PC, a phone cannot loosen it",
+              (not out.ok) and OC.approvals_mode() == OC.MODE_RISKY,
+              (out, OC.approvals_mode()))
+        OC.armed = lambda: True
+        R._small_approvals_spawn = lambda fn: queued.append(fn)
+        out = R.set_small_approvals(False, **phone)
+        check("a phone's ask raises a card and changes nothing yet",
+              out.ok and out.waiting and OC.approvals_mode() == OC.MODE_RISKY,
+              (out, OC.approvals_mode()))
+        check("...and the sentence names the phone's fingerprint and Windows Hello",
+              "fingerprint" in out.said and "Windows Hello" in out.said, out.said)
+        again = R.set_small_approvals(False, **phone)
+        check("a second ask while the card waits raises no second card",
+              (not again.ok) and len(queued) == 1, (again, len(queued)))
+        R._small_approvals_gate = lambda action, detail, prompt: (
+            asked.append((action, detail)) or type("V", (), {"outcome": "refused"})())
+        queued.pop()()
+        check("the card goes through the gate as an approval-policy card",
+              len(asked) == 1 and asked[0][1].get("setting") == "small_approvals", asked)
+        check("a refused card leaves the check exactly as it was",
+              OC.approvals_mode() == OC.MODE_RISKY, OC.approvals_mode())
+        out = R.set_small_approvals(False, **phone)
+        R._small_approvals_gate = lambda action, detail, prompt: type(
+            "V", (), {"allowed": True, "outcome": "approved", "tier": "ask"})()
+        queued.pop()()
+        check("an approved card is what moves it to card-only small approvals",
+              out.waiting and OC.approvals_mode() == OC.MODE_SMALL, OC.approvals_mode())
+        OC.set_approvals_mode(OC.MODE_RISKY)
+    finally:
+        OC.armed, R._small_approvals_gate, R._small_approvals_spawn = old_armed, old_gate, old_spawn
 
     # ---- back to the default, from this PC.
     out = R.set_small_approvals(False, peer="127.0.0.1", local="127.0.0.1")
@@ -1811,7 +1851,8 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-one named-choice settings (ten voice-check rows joined 2026-12-02)", len(R.CHOICE_SETTINGS) == 21,
+        check("twenty-four named-choice settings (ten voice-check rows joined 2026-12-02, "
+              "Live's where-apps-open row, chat history and the memory cap 2026-12-13)", len(R.CHOICE_SETTINGS) == 24,
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.

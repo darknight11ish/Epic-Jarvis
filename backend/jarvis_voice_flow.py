@@ -80,7 +80,7 @@ THE OWNER'S THREE DECISIONS (2026-09-24), in plain words:
 
 3. "ONE MOMENT." If no sound has started about a second after the owner
    finished, the apps may play a short clip: "One moment.", in the voice
-   Jarvis is speaking in now (custom voices too), made once and kept in
+   Atlas is speaking in now (custom voices too), made once and kept in
    memory until the voice changes (moment(), GET /api/voice/moment). The
    apps decide when to play it and must never play it over the reply.
    Since 2026-09-25 both play it when a tool starts during a spoken
@@ -849,6 +849,15 @@ STEPS = (
      lambda r: _diff(r["first_token_ms"], r["chat_ms"])),
     ("first_sentence_ms", "the rest of the first sentence",
      lambda r: _diff(r["first_sentence_ms"], r["first_token_ms"])),
+    # The gap the 2026-12-18 field test could not see (steps of 0.16, 2.4 and
+    # 1.0 s, but 17.8 s from finishing to the first sound ready): from the
+    # first sentence written to the app asking for its sound. It holds the
+    # answer travelling to the app, the app waiting for a sentence to end, and
+    # the PC's own hold on words claiming an action. `say_start_ms` was stored
+    # and never summed up.
+    ("to_say_ms", "the app asking for the first sentence's sound",
+     lambda r: _diff(r["say_start_ms"], r["first_sentence_ms"]
+                     if r["first_sentence_ms"] is not None else r["first_token_ms"])),
     ("say_ms", "making the first sentence's sound", lambda r: r["say_ms"]),
     ("first_audio_ms", "on this PC: from your words arriving to the first sound ready",
      lambda r: r["first_audio_ms"]),

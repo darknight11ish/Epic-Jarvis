@@ -298,7 +298,7 @@ export function formProblem(view, { company, address, goal, rows, messages, minu
     return "Type the company's help page, starting with https://";
   }
   const g = String(goal || "").trim();
-  if (!g) return "Say what Jarvis should get done.";
+  if (!g) return "Say what Atlas should get done.";
   if (g.length > MAX_GOAL) return `The goal is longer than ${MAX_GOAL} characters.`;
   const d = detailRows(rows);
   if (d.length > MAX_DETAILS) return `At most ${MAX_DETAILS} details.`;

@@ -368,7 +368,33 @@ CREATE INDEX IF NOT EXISTS ix_grants ON job_grants(job_id, action, state);
 #: where a column can be added, and a fresh install needs no ALTER at all.
 _ADDED_COLUMNS = (
     ("priority", "INTEGER NOT NULL DEFAULT 0"),
+    # Which app the owner asked from (2026-12-12): "phone", "desktop" or
+    # NULL (an older row, a script, a tick). See `surface_of`.
+    ("surface", "TEXT"),
 )
+
+
+def surface_of(value=None) -> Optional[str]:
+    """"phone" or "desktop" for the app a job was asked from, else None.
+
+    THE OWNER'S ASK (2026-12-12): they mainly use the Android app and want
+    Atlas to know which device a message came from where it matters. A job's
+    finish notice is one such place: it goes to the app that asked, so a job
+    started on the phone does not also pop up on the PC, and the other way
+    round. `value` is what a caller passed; with none, the request's own
+    `X-Jarvis-Surface` (`jarvis_surface.current()`) is read. Anything else -
+    no header, a tick, a script, a module that will not load - is None, which
+    is the old behaviour: both apps are told. This chooses who is TOLD and
+    nothing else; it is never read by permission, taint, caps or state.
+    """
+    try:
+        if value is None:
+            import jarvis_surface
+            value = jarvis_surface.current()
+        text = str(value).strip().lower()
+    except Exception:
+        return None
+    return text if text in ("phone", "desktop") else None
 
 
 def _add_missing_columns(c: sqlite3.Connection) -> None:
@@ -610,6 +636,10 @@ def _emit(row: dict, note: str = "", force: bool = True) -> None:
             "label": (row.get("label") or "")[:80],
             "note": (note or row.get("note") or "")[:120],
             "tainted": bool(row.get("tainted")),
+            # "phone"/"desktop" when the owner asked from one app, else "".
+            # Each app tells the owner only about its own jobs and about
+            # unmarked ones (surface_of).
+            "surface": surface_of(row.get("surface") or "") or "",
         })
     except Exception:
         pass
@@ -676,7 +706,8 @@ def _row_payload(row: dict, note: str = "") -> dict:
     return {"row": {"id": row.get("id"), "state": row.get("state"),
                     "progress": row.get("progress"),
                     "label": (row.get("label") or "")[:80],
-                    "tainted": bool(row.get("tainted"))},
+                    "tainted": bool(row.get("tainted")),
+                    "surface": surface_of(row.get("surface") or "") or ""},
             "note": str(note or "")[:120]}
 
 
@@ -905,7 +936,8 @@ def _protection_params_refusal(params: dict, *, write: bool) -> str:
 
 
 def create(handler: str, params: Optional[dict] = None, label: str = "",
-           caps=(), when: Any = None, tainted: Optional[bool] = None) -> str:
+           caps=(), when: Any = None, tainted: Optional[bool] = None,
+           surface: Optional[str] = None) -> str:
     """Schedule a job and return its id.
 
     `caps` is the complete set of actions this job may ever take. It is
@@ -917,6 +949,10 @@ def create(handler: str, params: Optional[dict] = None, label: str = "",
     as well, and the two are OR-ed. A caller who could untaint a job by
     passing a flag would be a laundering path, which is the exact thing the
     persisted taint exists to close.
+
+    `surface` is the app the owner asked from ("phone"/"desktop"); with none,
+    the request's own header is read (`surface_of`). It decides only which
+    app is told when the job ends.
     """
     _init()
     handler = (handler or "").strip()
@@ -961,15 +997,15 @@ def create(handler: str, params: Optional[dict] = None, label: str = "",
     row = {"id": jid, "handler": handler, "params": blob,
            "label": (label or handler)[:200], "caps": json.dumps(frozen),
            "tainted": 1 if is_tainted else 0, "state": "queued",
-           "due": due, "created": now}
+           "due": due, "created": now, "surface": surface_of(surface)}
 
     def _insert(c: sqlite3.Connection):
         c.execute(
             "INSERT INTO jobs (id,handler,params,label,caps,tainted,state,"
-            " progress,due,created) VALUES (?,?,?,?,?,?,?,0,?,?)",
+            " progress,due,created,surface) VALUES (?,?,?,?,?,?,?,0,?,?,?)",
             (row["id"], row["handler"], row["params"], row["label"],
              row["caps"], row["tainted"], row["state"], row["due"],
-             row["created"]))
+             row["created"], row["surface"]))
     _write(_insert)
 
     # The label is the owner's own words and the params can carry a path or a
@@ -978,7 +1014,8 @@ def create(handler: str, params: Optional[dict] = None, label: str = "",
                             "tainted": is_tainted, "due": due,
                             "param_keys": sorted(params.keys())[:12]})
     _emit({"id": jid, "state": "queued", "progress": 0.0,
-           "label": row["label"], "tainted": is_tainted}, note="scheduled")
+           "label": row["label"], "tainted": is_tainted,
+           "surface": row["surface"]}, note="scheduled")
     return jid
 
 
@@ -2049,7 +2086,8 @@ def collect(limit: int = 20) -> list[dict]:
     return [{"id": p["id"], "handler": p["handler"], "label": p["label"],
              "state": p["state"], "result": p["result"], "error": p["error"],
              "tainted": p["tainted"], "finished": p["finished"],
-             "created": p["created"]} for p in picked]
+             "created": p["created"],
+             "surface": surface_of(p.get("surface") or "") or ""} for p in picked]
 
 
 def status() -> dict:

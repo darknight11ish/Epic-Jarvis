@@ -55,7 +55,7 @@ pub(crate) const PROJECTS_MISSING: &str =
 const STALE: &str =
     "The connection to Jarvis is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// A PC without the plan read (`GET /api/projects/<id>/plan`, added by the

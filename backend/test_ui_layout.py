@@ -90,7 +90,7 @@ for line in kt.splitlines():
     if "safety = true" in line:
         phone_safety.add(cid)
 check("the phone catalogue names exactly HudLayout.kt's cards",
-      set(U.PHONE_CARDS) == set(phone_cards) and len(phone_cards) >= 30)
+      set(U.PHONE_CARDS) == set(phone_cards) and len(phone_cards) >= 29)  # 29: the Undo shelf card retired 2026-12-13
 check("every phone label is HudLayout.kt's own title",
       all(U.PHONE_CARDS[i][0] == phone_cards[i] for i in U.PHONE_CARDS))
 check("the phone's protected cards are HudLayout.kt's safety cards",

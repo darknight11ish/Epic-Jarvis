@@ -63,7 +63,7 @@ object Spending {
     const val TABLE_GONE = "This table is no longer kept. Ask again to see it."
 
     /** Brain's plate on a PC too old to have the route (the phrase Folders uses). */
-    const val MISSING = "Your PC's Jarvis cannot add up spending yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC."
 
     /** Said when the PC's answer was not a table this app can read. */
     const val UNREADABLE = "The desktop sent something this app could not read."

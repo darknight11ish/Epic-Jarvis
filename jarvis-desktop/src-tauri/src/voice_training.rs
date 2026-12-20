@@ -106,13 +106,13 @@ pub(crate) const TRY_UPDATE: &str =
     "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
 /// "Try it" while the talk button records: it would be recorded with the
 /// question. The phone says the same (CustomVoices.kt `TRY_BUSY`).
-pub(crate) const TRY_BUSY: &str = "Jarvis is busy talking or listening. Try it again in a moment.";
+pub(crate) const TRY_BUSY: &str = "Atlas is busy talking or listening. Try it again in a moment.";
 /// "Hear it" (a voice's sample) while the talk button records or Jarvis Live
 /// has the microphone. The phone says the same (CustomVoices.kt `HEAR_BUSY`).
-pub(crate) const HEAR_BUSY: &str = "Jarvis is busy talking or listening. Try again in a moment.";
+pub(crate) const HEAR_BUSY: &str = "Atlas is busy talking or listening. Try again in a moment.";
 /// "Hear it" while App lock would ask again. The phone says the same
 /// (CustomVoices.kt `HEAR_LOCKED`).
-pub(crate) const HEAR_LOCKED: &str = "Jarvis is locked right now. Unlock it, then try again.";
+pub(crate) const HEAR_LOCKED: &str = "Atlas is locked right now. Unlock it, then try again.";
 /// "Hear it" on a PC whose backend has no such route yet - the same words on
 /// the phone (CustomVoices.kt `HEAR_UPDATE`; custom-voices.js too).
 pub(crate) const HEAR_UPDATE: &str =
@@ -237,7 +237,7 @@ pub fn start_voice_sample(
     // so they cannot deadlock.
     if talk.busy() {
         return Err(
-            "The Jarvis bar's talk button is using the microphone. Let go of it first.".to_string(),
+            "The Atlas bar's talk button is using the microphone. Let go of it first.".to_string(),
         );
     }
     if state.recording() {
@@ -1332,7 +1332,7 @@ const TRY_MAX_BYTES: usize = 4_000_000;
 /// nothing on the PC, so it is not held on a stale link. A refusal is the
 /// PC's own sentence, as for every other voice answer. Refused while the
 /// talk button records ([`TRY_BUSY`]): the sound would go into the question.
-/// Settings also refuses while Jarvis is speaking, from the events it hears
+/// Settings also refuses while Atlas is speaking, from the events it hears
 /// (voice-panel.js `jarvisBusy`).
 #[tauri::command]
 pub async fn try_voice_animal(

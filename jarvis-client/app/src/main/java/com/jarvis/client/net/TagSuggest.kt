@@ -66,7 +66,7 @@ object TagSuggest {
 
     /** Phone wording (not in the shared list): an older PC has no such route. */
     const val OLD_PC =
-        "This PC's Jarvis cannot suggest tags yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot suggest tags yet. Update it by running apply-patches.ps1 on the PC."
 
     /** Shown while a change is being sent. */
     const val ASKING = "Asking your PC…"

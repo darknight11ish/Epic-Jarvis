@@ -435,7 +435,7 @@ export function formProblem(view, { chatbot, goal, messages, minutes }) {
     if (bot.made && bot.note) return /[.!?]$/.test(bot.note) ? bot.note : `${bot.note}.`;
     return `${bot.name} is not built yet.`;
   }
-  if (!String(goal || "").trim()) return "Say what Jarvis should find out.";
+  if (!String(goal || "").trim()) return "Say what Atlas should find out.";
   if (String(goal).trim().length > 1000) return "The goal is longer than 1000 characters.";
   if (limitOf(messages, view.tier.turnsMax) === null) {
     return `Most messages: 1 to ${view.tier.turnsMax} in this version.`;

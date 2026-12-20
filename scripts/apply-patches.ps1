@@ -2336,6 +2336,7 @@ $SHIPPED = @(
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
+    'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_lock_card.py'        # lock private files (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings - no patch; one ask card per change
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
@@ -2362,6 +2363,7 @@ $SHIPPED = @(
     'jarvis_local_http.py'       # HTTP to this PC's own services (Ollama, Joplin, the second card) never through a proxy
     'jarvis_child_env.py'        # what the second Ollama and colibri inherit: an allowlist, so no token or key goes with them
     'jarvis_price_sources.py'    # price radar F2: local SearXNG price mentions + dual-persona steering probe (no route yet)
+    'jarvis_price_watch.py'      # "track the price of X" (2026-12-15): one product, several shops, a price history, one alert per drop; a "tell me when" source, one card per watch
     'jarvis_voices.py'           # voices.patch: custom voices (ZipVoice on the processor); jarvis_speech.say() asks it first
     'jarvis_f5_worker.py'        # the better voice (F5-TTS) as its own program on the second card; jarvis_voices.py starts it
     'jarvis_voicestudio.py'      # the VoiceStudio sidecar CLIENT: HTTP to 127.0.0.1:11439 only, stdlib plus this repository's proxy-free opener. No AGPL code, no route, no import of its program, no weights; OFF by default ([voicestudio] enabled = false) and nothing calls it yet - the speaking voice is the next slice. docs/VOICESTUDIO.md
@@ -2405,6 +2407,7 @@ $SHIPPED = @(
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
     'jarvis_self_check.py'     # the learn-you self-check (2026-12-06): up to 40 questions made from the owner's own facts, the memory asked what it would hand the model for each, a numbers-only score file. Run by tools/self_check.py; no route, no screen, no model.
     'jarvis_cloud_check.py'    # the cloud answer check and the what-leaves preview (2026-12-11): pure, no socket. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
+    'jarvis_cloud_kinds.py'    # a cloud setting for each kind of help, and "yes for this session" (2026-12-19). Its four /api/cloud/ routes come from install(), called by jarvis_presets.install, so no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_job_check.py'      # the "is this job real?" check (2026-12-06): pure, no network. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_repo_rating.py'    # 1-10 ratings for a scanned repo (2026-12-08): pure, no network. Shipped whole and in backend/_where.SHIPPED
     'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Jarvis Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
@@ -2539,6 +2542,7 @@ $SHIPPED = @(
     'jarvis_chatbot_local.py'    # "a second AI on this PC": another Ollama model, loopback only, never a cloud model; one card allows only the everyday model, two cards any model on the second card
     'jarvis_cloud_settings.py'   # the hybrid/cloud settings from chat (2026-11-18): the chosen service, the standing escalation switch and the monthly cap are read from the PC's own files (cloud-choice.json, escalate-cloud.json, chatbot\api-money.json) and answered with the file and its date; a change goes through jarvis_presets.apply_cloud / cloud_escalate or jarvis_chatbot_limits.change - the same cards the Presets menu and the money route raise - so no route and no write of its own; jarvis_quick.py calls it
     'jarvis_cloud_lessons.py'    # cloud answers kept as lessons (2026-12-08): off by default, its own switch (ON raises one card); a cleaned copy of a cloud question and answer kept on this PC only, never from a private or outside-text chat; looked up later as a hint; sends nothing; jarvis_quick.py calls it
+    'jarvis_cloud_review.py'     # cloud review for complex changes (2026-12-18): one bounded, per-review carded review of a complex or risky change; the cloud gets only the redacted diff, changed-file list, test results and review question the card shows and returns findings only; the local model applies every edit and runs every test; no route, no key store, no new gate row
     # --- looking at the screen (2026-09-28/29): the session rules, the Windows readers and the routes (screen.patch) ---
     'jarvis_screen_win.py'       # the Windows half of "Look at this" and "Watch with me": what is in front (password box, capture protection, lock), the picture (in memory, never on disk) and the window's own text; copied before jarvis_screen.py
     'jarvis_screen.py'           # "Look at this" and "Watch with me": session states, pause rules, caps, the Never look at list, GET/POST /api/screen and /api/screen/never-look (screen.patch)
@@ -2606,6 +2610,7 @@ $SHIPPED = @(
     'jarvis_quiz_cloud.py'       # quiz-cloud.patch: ONE card per request (quiz_cloud_grade) listing exactly what leaves the PC, then one message to the cheapest set-up cloud service (jarvis_chatbot_api.py); never for a private quiz or after a crisis answer
     # --- "Read this page out loud" (2026-10-05, readpage.patch) ---
     'jarvis_readpage.py'         # readpage.patch: the model's read_web_page tool - ONE card per address (read_web_page, tier ask, risky: the PC contacts that one site), then ONE plain GET and the words a reader would see, handed back as outside text; never a link on the page, never a second page, no new dependency
+    'jarvis_shared_chat.py'      # shared AI chats: a Gemini, ChatGPT or Claude share link read once through the page reader's own card and GET, its turns shown so Atlas carries on from it (2026-12-15)
     'jarvis_readpages.py'        # the model's read_web_pages tool - up to three addresses behind ONE card (read_web_pages, tier ask, risky), the same guarded fetch as read_web_page; never a link on a page, never a fourth page, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card
@@ -2811,6 +2816,10 @@ $SHIPPED = @(
 # inside-the-vault rule. Standard library only, no patch -
 # plugins/ready/vault-organizer calls install().
 'jarvis_vault_organizer.py'
+# --- Smart memory's five switches (2026-12-13): GET/POST /api/memory/smart,
+# one small settings file, no card either way. Standard library only, no
+# patch - plugins/ready/smart-memory calls install().
+'jarvis_smart_memory.py'
 # --- Two-stage context compaction (2026-10-16, the owner's "keep the thread").
 # A cleared older tool result becomes a small exact stub (tool, target, an
 # outcome that reads denied_by_owner when the gate refused it, up to three
@@ -3451,9 +3460,15 @@ $SHIPPED = @(
     'jarvis_learn_mistakes.py'   # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)
     'jarvis_workout.py'          # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
     'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
+    'jarvis_big_ask.py'          # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
+    'jarvis_first_use.py'        # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
+    'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
+    'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
+    'jarvis_pr_worker.py'        # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
+    'jarvis_ai_jobs.py'          # scheduled AI jobs: read-only, the local model, one card for a repeat (2026-12-12)
     'jarvis_bench.py'
 )
 

@@ -419,6 +419,104 @@ def t_the_words_are_what_a_reader_would_see():
           "still here" in RP.words_of("<p>still here<span"))
 
 
+# ================================================ 5b. the article, not the clutter
+
+NEWS = ("<html><head><title>Rain on Tuesday</title></head><body>"
+        "<header class='site-header'><a href='/'>Daily Paper</a> <a href='/sub'>Subscribe</a>"
+        "</header>"
+        "<div class='ad-slot top-ad'>Buy shoes now</div>"
+        "<article><header><h1>Rain on Tuesday</h1><p class='byline'>By Sam Lee</p></header>"
+        "<p>Heavy rain is expected on Tuesday across the valley, the forecasters said.</p>"
+        "<div class='advertisement'><p>Advertisement</p><p>Cheap flights to Rome</p></div>"
+        "<p>Advertisement</p>"
+        "<p>Rivers may rise by a metre, and roads near the water could close for a day.</p>"
+        "<div class='share-bar'><a>Facebook</a> <a>X</a> <a>Email</a></div>"
+        "<aside class='related'><h2>Related stories</h2><p>Snow last winter</p></aside>"
+        "<div id='newsletter-signup'><p>Sign up for our newsletter</p></div>"
+        "<div aria-hidden='true'>Hidden promo text</div>"
+        "<div style='display: none'>Also hidden</div>"
+        "<p>Read more: <a href='/x'>How to keep your basement dry this winter</a></p>"
+        "<p>Bring an umbrella, and check the <a href='/m'>river map</a> before you drive.</p>"
+        "<div class='comments'><p>Comment from Joe: fake news</p></div>"
+        "</article><footer>Copyright 2026</footer></body></html>")
+
+
+def t_the_article_without_the_clutter():
+    """The owner (2026-12-15): "can atlas efficiently read the content of a
+    webpage outloud? And by that I mean skipping ads, fillers, or other non
+    related article info?" """
+    text = RP.words_of(NEWS)
+    for kept in ("Rain on Tuesday", "By Sam Lee", "Heavy rain is expected",
+                 "Rivers may rise by a metre", "Bring an umbrella, and check the river map"):
+        check(f"the article keeps: {kept!r}", kept in text, text)
+    for gone in ("Buy shoes now", "Cheap flights to Rome", "Facebook", "Related stories",
+                 "Snow last winter", "Sign up for our newsletter", "Hidden promo text",
+                 "Also hidden", "How to keep your basement dry", "Comment from Joe",
+                 "Daily Paper", "Subscribe", "Copyright 2026"):
+        check(f"the clutter is skipped: {gone!r}", gone not in text, text)
+    check("a line that is only 'Advertisement' is skipped",
+          "Advertisement" not in text.split("\n"), text)
+    whole = RP.words_of(NEWS, whole_page=True)
+    check("whole_page keeps what the page's markup calls clutter",
+          "Cheap flights to Rome" in whole and "Facebook" in whole
+          and "Advertisement" in whole.split("\n"), whole)
+    check("... but never an aside or a footer, as before",
+          "Related stories" not in whole and "Copyright 2026" not in whole, whole)
+
+
+def t_the_clutter_rules_read_whole_words():
+    check("an ad box by class", RP.is_clutter("div", [("class", "ad-slot")]))
+    check("an ad box by id", RP.is_clutter("div", [("id", "gpt_ad_1")]))
+    check("a sponsored box", RP.is_clutter("section", [("class", "Sponsored")]))
+    check("a dialog by role", RP.is_clutter("div", [("role", "dialog")]))
+    check("a data-ad attribute", RP.is_clutter("div", [("data-ad-slot", "x")]))
+    for word in ("header", "headline", "reader", "loading", "shadow", "address",
+                 "download", "article-body", "paddle", "body"):
+        check(f"letters inside a word are not an ad: {word!r}",
+              not RP.is_clutter("div", [("class", word)]))
+    check("a span inside a paragraph is judged only by its own box rules",
+          not RP.is_clutter("p", [("class", "ad")]))
+    check("a link is never dropped by its class", not RP.is_clutter("a", [("class", "share")]))
+
+
+def t_a_missing_end_tag_does_not_hide_the_page():
+    text = RP.words_of("<html><body><article><p>" + "a" * 250 + "</p>"
+                       "<div class='ad'><span>buy</span></article>"
+                       "<p>After the article</p></body></html>")
+    check("an ad box left open closes with its article", "a" * 250 in text, text[:60])
+    loose = RP.words_of("<html><body><div class='promo'>x<p>Words that matter "
+                        "here</p></body></html>")
+    check("... and a stray end tag never closes more than is open",
+          "Words that matter" not in loose, loose)
+    check("an end tag with nothing open is ignored",
+          "still here" in RP.words_of("<p>still here</p></div></section>"))
+
+
+def t_one_read_holds_most_of_an_article():
+    check("a single read now holds most of an ordinary article",
+          RP.MAX_TEXT_CHARS >= 4000, RP.MAX_TEXT_CHARS)
+    import jarvis_readpages as RPS
+    check("three pages behind one card keep the smaller window each",
+          RPS.PAGE_CHARS == 1500, RPS.PAGE_CHARS)
+    shown, more, _ = RP.window("x" * 5000, 0, RPS.PAGE_CHARS)
+    check("... and the window honours it", len(shown) == 1500 and more == 1500, more)
+
+
+def t_the_whole_page_choice_reaches_the_read():
+    page = RP.Page("https://example.com/a", 0, True)
+    check("the card says everything is read when asked",
+          "ads and menus included" in RP.describe(page), RP.describe(page))
+    check("the card says clutter is skipped otherwise",
+          "skipped" in RP.describe(RP.Page("https://example.com/a")))
+    import jarvis_agent as A
+    props = A.TOOLS["read_web_page"].parameters["properties"]
+    check("the tool offers whole_page as a yes/no",
+          props.get("whole_page", {}).get("type") == "boolean", props)
+    check("... and so does the combined read_web",
+          A.TOOLS["read_web"].parameters["properties"].get("whole_page", {}).get("type")
+          == "boolean")
+
+
 # ======================================================== 6. no new dependency
 
 def t_no_new_dependency():
