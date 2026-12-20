@@ -4571,6 +4571,15 @@ class MainActivity : FragmentActivity() {
                             scope.launch { JarvisRuntime.pushAppearance() }
                         },
                         onUndoBindings = { appearance.setBindings(it) },
+                        // The approval look: the same bindings the colour
+                        // editor writes, pushed at once like a face pick, so the
+                        // PC's face changes too.
+                        onPickApprovalLook = {
+                            appearance.setBindings(
+                                com.jarvis.client.face.ApprovalLook.apply(appearance.bindings.value, it),
+                            )
+                            scope.launch { JarvisRuntime.pushAppearance() }
+                        },
                         // On the runtime's scope, not a composition one: this can
                         // fire from the screen's onDispose as it leaves, and on a
                         // rotation every composition scope is being cancelled at
