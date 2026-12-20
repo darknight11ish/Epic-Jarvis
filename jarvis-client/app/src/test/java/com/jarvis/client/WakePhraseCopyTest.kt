@@ -185,19 +185,19 @@ class WakePhraseCopyTest {
             skip = setOf("features.json", "FeatureDirectory.kt"),
         ),
         Rule(
-            Regex("(?i)wake phrase:\\s*hey atlas"),
+            Regex("(?i)wake phrase:\\s*hey jarvis"),  // atlas-rename: keep (a guard against the old phrase)
             "states the old phrase as the factual sentence; it is \"Wake phrase: Hey Atlas.\" now",
         ),
         Rule(
-            Regex("(?i)hears\\s*\\\\?\"hey atlas"),
+            Regex("(?i)hears\\s*\\\\?\"hey jarvis"),  // atlas-rename: keep (a guard against the old phrase)
             "says THIS PHONE hears \"hey jarvis\"; its own model hears \"Hey Atlas\"",
         ),
         Rule(
-            Regex("(?i)heard\\s*\\\\?\"hey atlas"),
+            Regex("(?i)heard\\s*\\\\?\"hey jarvis"),  // atlas-rename: keep (a guard against the old phrase)
             "says THIS PHONE heard \"hey jarvis\"; its own model hears \"Hey Atlas\"",
         ),
         Rule(
-            Regex("(?i)listening (?:for|to)\\s*\\\\?\"hey atlas"),
+            Regex("(?i)listening (?:for|to)\\s*\\\\?\"hey jarvis"),  // atlas-rename: keep (a guard against the old phrase)
             "says THIS PHONE listens for \"hey jarvis\"; its own model hears \"Hey Atlas\"",
         ),
     )

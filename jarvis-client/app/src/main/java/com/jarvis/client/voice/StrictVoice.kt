@@ -205,7 +205,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_LIKE_WAKE,
             "Be as careful as with \"Hey Atlas\"",
-            "Everything said in Jarvis Live gets the \"Hey Atlas\" caution: no facts learned without a " +
+            "Everything said in Atlas Live gets the \"Hey Atlas\" caution: no facts learned without a " +
                 "card, and memory or private answers stay on screen.",
         ),
     )

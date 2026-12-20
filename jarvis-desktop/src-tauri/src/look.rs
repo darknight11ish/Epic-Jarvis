@@ -116,7 +116,7 @@ pub(crate) const PICTURE_MISSING: &str = "This PC's Atlas is missing this featur
      on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 const STALE_HELD: &str = "Reconnecting to Atlas. Looking at the screen waits until the \
      connection is back - try again in a moment.";
-pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar and \
+pub(crate) const APP_LOCK_HELD: &str = "Atlas is locked (App lock). Open the Atlas bar and \
      unlock it with Windows Hello, then ask Atlas to look.";
 pub(crate) const NOT_THIS_PC: &str = "Atlas only looks at the screen of the PC it runs on, and \
      this app is set to an Atlas on another machine. Change the address in Settings, Connection, \
@@ -613,18 +613,18 @@ pub fn look_from_hotkey(app: &AppHandle) {
 
 async fn look_then_bar(app: &AppHandle) {
     if !crate::voice::is_loopback_base(&commands::jarvis_base(app)) {
-        commands::notify(app, "Jarvis", NOT_THIS_PC);
+        commands::notify(app, "Atlas", NOT_THIS_PC);
         return;
     }
     if let Some(why) = held(app) {
-        commands::notify(app, "Jarvis", why);
+        commands::notify(app, "Atlas", why);
         return;
     }
     let started = std::time::Instant::now();
     let out = match post(app, "/api/screen", attach_body(false), ATTACH_TIMEOUT).await {
         Ok(out) => out,
         Err(why) => {
-            commands::notify_guarded(app, "Jarvis", &why, None);
+            commands::notify_guarded(app, "Atlas", &why, None);
             return;
         }
     };

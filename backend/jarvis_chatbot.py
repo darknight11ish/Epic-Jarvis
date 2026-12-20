@@ -1300,7 +1300,7 @@ def request_approval(s: Session, *, deps: Optional[Deps] = None) -> bool:
 #   The driver: the clean context and the move
 # ============================================================================
 
-FIXED_INSTRUCTION = """You are Atlas's conversation driver. Jarvis is a personal assistant; \
+FIXED_INSTRUCTION = """You are Atlas's conversation driver. Atlas is a personal assistant; \
 its owner asked it to find something out by talking to an AI chatbot. You write Atlas's next \
 message to that chatbot.
 
@@ -1366,7 +1366,7 @@ def _plain(text: str) -> str:
 
 
 def _turn_line(t: dict, name: str) -> str:
-    who = "Jarvis" if t.get("who") == "jarvis" else name
+    who = "Atlas" if t.get("who") == "jarvis" else name
     body = _plain(t.get("text")) if t.get("who") == "chatbot" else str(t.get("text") or "")
     tag = "outside text" if t.get("who") == "chatbot" else "sent"
     return f"[{who}, message {t.get('n')}, {tag}]\n{body}"

@@ -94,7 +94,7 @@ class PairPayloadTest {
     @Test
     fun `a typed code takes the PC's name, with or without a port`() {
         val a = (Pairing.typedTarget("Atlas-PC.tail1234.ts.net", "k7qm-4txd", 4719) as Pairing.Parsed.Ok).target
-        assertEquals("jarvis-pc.tail1234.ts.net", a.host)
+        assertEquals("atlas-pc.tail1234.ts.net", a.host)
         assertEquals(4719, a.port)
         assertEquals("code", a.method)
         assertNull(a.pairId)

@@ -1379,7 +1379,7 @@ pub(crate) fn toast_title(kind: &str) -> &'static str {
         // A quote (backend jarvis_quotes.py, 2026-11-05): both apps' words
         // (coming-up.js, net/Schedule.kt).
         "quote" => "Quote of the day",
-        _ => "Jarvis",
+        _ => "Atlas",
     }
 }
 
@@ -2016,7 +2016,7 @@ pub(crate) async fn snooze_from_toast(app: AppHandle, id: String) {
     // that were not ours to put on a toast.
     commands::notify_guarded(
         &app,
-        "Jarvis",
+        "Atlas",
         &said,
         Some(if refused { SNOOZE_REFUSED } else { SNOOZED }),
     );

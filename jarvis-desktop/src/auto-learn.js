@@ -111,7 +111,7 @@ export const SWITCHES = Object.freeze({
     lastField: "paraphraseLast",
     waiting: (where) =>
       `Waiting for your approval to save facts in Atlas's own words. Approve it ${where}.`,
-    on: "Atlas now saves a fact in its own words, marked \"Jarvis's own words\" here.",
+    on: "Atlas now saves a fact in its own words, marked \"Atlas's own words\" here.",
     off: "A fact in Atlas's own words waits for your yes again.",
   },
 });

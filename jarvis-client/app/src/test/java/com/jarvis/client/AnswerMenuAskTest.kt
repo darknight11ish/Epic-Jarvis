@@ -51,11 +51,11 @@ class AnswerMenuAskTest {
     }
 
     @Test
-    fun `a leading hey jarvis or jarvis is allowed`() {
+    fun `a leading hey atlas or atlas is allowed, and the old name is not`() {
         assertTrue(AnswerMenuAsk.matches("hey atlas, was this answer right?"))
         assertTrue(AnswerMenuAsk.matches("Hey Atlas was that right"))
         assertTrue(AnswerMenuAsk.matches("atlas, was the last answer right?"))
-        assertTrue(AnswerMenuAsk.matches("JARVIS was this right"))
+        assertFalse(AnswerMenuAsk.matches("JARVIS was this right"))  // atlas-rename: keep (the old name no longer works)
         // The product's own name, the same way.
         assertTrue(AnswerMenuAsk.matches("Hey Atlas, was that right?"))
         assertTrue(AnswerMenuAsk.matches("atlas, was this right"))

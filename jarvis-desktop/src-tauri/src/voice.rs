@@ -1629,7 +1629,7 @@ pub(crate) fn wake_audio_refusal(base: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "\"Hey Atlas\" listening only works with the Jarvis server on this PC. \
+        "\"Hey Atlas\" listening only works with the Atlas server on this PC. \
          It is set to {base}, and every sentence said in the room would be sent \
          there before the wake word was heard."
     ))
@@ -1882,7 +1882,7 @@ pub(crate) async fn close_for_live(app: &AppHandle) {
             let _ = app.emit(
                 VOICE_HEARD,
                 HeardReply::unavailable(
-                    "Jarvis Live ended, and \"hey Atlas\" listening could not start again. \
+                    "Atlas Live ended, and \"hey Atlas\" listening could not start again. \
                      Turn it on again with the button next to the microphone."
                         .to_string(),
                 ),
@@ -1956,7 +1956,7 @@ pub(crate) enum WakeReadiness {
 pub(crate) fn wake_readiness(status: &serde_json::Value) -> WakeReadiness {
     let Some(wake) = status.get("wake").filter(|w| w.is_object()) else {
         return WakeReadiness::Cannot(
-            "The Jarvis server on this PC is too old for \"hey Atlas\". Run \
+            "The Atlas server on this PC is too old for \"hey Atlas\". Run \
              scripts\\apply-patches.ps1 to update it."
                 .to_string(),
         );
@@ -2046,7 +2046,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
             }
             if reply.get("pending").and_then(|b| b.as_bool()) == Some(true) {
                 return Err(
-                    "\"Hey Atlas\" is off. Jarvis has asked for your approval to turn it \
+                    "\"Hey Atlas\" is off. Atlas has asked for your approval to turn it \
                      on - approve the card in the Atlas bar, on the widget, or on your \
                      phone's Home screen, then turn this on again."
                         .to_string(),
@@ -2944,7 +2944,7 @@ pub(crate) fn wake_change_answer(status: u16, body: &str) -> Result<serde_json::
 }
 
 /// The words for turning ON while the event stream is stale.
-pub(crate) const WAKE_ON_HELD: &str = "The connection to Jarvis is catching up, so \"hey Atlas\" \
+pub(crate) const WAKE_ON_HELD: &str = "The connection to Atlas is catching up, so \"hey Atlas\" \
      cannot be turned on until it does. Turning it off still works.";
 
 /// What the PC's voice settings are: `GET /api/voice/status`

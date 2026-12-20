@@ -15537,7 +15537,7 @@ subscribe();
         banner.textContent = OFF_BANNER;
       } else if (!read.available) {
         banner.textContent = "The calendar isn't available right now: "
-          + (read.why || "your PC's Jarvis did not answer.") + " Everything else in Atlas still works.";
+          + (read.why || "your PC's Atlas did not answer.") + " Everything else in Atlas still works.";
       } else if (read.hidden) {
         banner.textContent = "App lock is on: titles, places and notes are hidden. "
           + "The dates, times and counts are still right.";
@@ -16722,7 +16722,7 @@ mountOneBoxMenu();
     button.setAttribute("aria-pressed", on ? "true" : "false");
     button.title = on
       ? "Atlas Live is on - click to end it"
-      : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
+      : "Atlas Live: talk back and forth, no \"Hey Atlas\" needed";
   };
   /** `live-rules.js`'s own rule, one line, kept here for the reason above:
    *  `status.on === true && status.device === me`. Anything else - another

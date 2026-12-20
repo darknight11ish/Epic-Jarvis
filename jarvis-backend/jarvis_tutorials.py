@@ -1322,7 +1322,7 @@ CATALOGUE = (
              "body": "Your voice is sent to this PC, where the model makes the "
                      "words. The phone's talk button is not put to the voice "
                      "check - a press on your own phone is your act, like typing "
-                     "- while \"Hey Atlas\" and Jarvis Live still are. The phone "
+                     "- while \"Hey Atlas\" and Atlas Live still are. The phone "
                      "never turns speech "
                      "into text itself, and it never keeps the model or your "
                      "memory.",

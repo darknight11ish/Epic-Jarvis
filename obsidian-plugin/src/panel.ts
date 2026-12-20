@@ -71,7 +71,7 @@ export class JarvisPanel extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Jarvis";
+    return "Atlas";
   }
 
   getIcon(): string {
@@ -95,7 +95,7 @@ export class JarvisPanel extends ItemView {
     el.addClass("jarvis-panel");
     this.resultEl = null;
 
-    el.createEl("h4", { text: "Jarvis" });
+    el.createEl("h4", { text: "Atlas" });
     const statusLine = el.createEl("p", { cls: "jarvis-status", text: this.plugin.statusText() });
     liveRegion(statusLine);
 

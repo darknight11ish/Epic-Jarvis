@@ -137,7 +137,7 @@ pub(crate) const LIVE_MISSING: &str = "This PC's Atlas does not have Atlas Live 
      scripts\\apply-patches.ps1 on the PC to add it.";
 const STALE_HELD: &str = "The connection to Atlas is catching up, so Atlas Live is held \
      until it does - try again in a moment.";
-pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar \
+pub(crate) const APP_LOCK_HELD: &str = "Atlas is locked (App lock). Open the Atlas bar \
      and unlock it with Windows Hello, then start Atlas Live.";
 /// The talk button while Live has the microphone (live-rules.js
 /// `SEEN.busy_mic`, the same words on the phone).

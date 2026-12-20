@@ -180,7 +180,7 @@ class BackgroundJobsTest {
     @Test
     fun `the two bodies are the contract's, letter for letter`() {
         assertEquals(
-            """{"kind":"watch_github","text":"watch the jarvis repo","needs":[]}""",
+            """{"kind":"watch_github","text":"watch the atlas repo","needs":[]}""",
             Jobs.startBody("watch_github", "watch the atlas repo"),
         )
         assertEquals("""{"id":"j1","approved":true}""", Jobs.answerBody("j1", true))
