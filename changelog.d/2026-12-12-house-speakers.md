@@ -1,1 +1,0 @@
-- **Ask Atlas how to hear "Hey Atlas" in other rooms.** Say "how do I set up speakers around the house?" and Atlas gives you the steps to use a spare Android phone as a room speaker: install the app, pair it from the PC, turn on its wake phrase and leave it on its charger. Answers about your email, calendar, notes or memory still stay on the screen.
