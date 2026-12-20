@@ -15790,7 +15790,8 @@ function renderJobs() {
   const board = boardOn();
   if (!board) boardLane = null;
   const shown = board ? inLane(list, boardLane) : list;
-  const { needs, quiet } = partitionJobs(shown);
+  // Board off: the whole list, split by the shared predicate as before.
+  const { needs, quiet } = board ? partitionJobs(shown) : partitionJobs(list);
   // What `rows()` used to do for this container, now done explicitly: the card
   // is a form, then up to two sections, then the task list. There is no
   // "Needs you" node at all when `needs` is empty - zero pixels, not an empty

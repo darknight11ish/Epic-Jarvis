@@ -3094,7 +3094,6 @@ backend routes, in both directions; the rest are listed here only.
   the "Open the card" line and, when on, the floating needs-you card. The
   chat setting `tab_dots` is the phone app's only; asked on the PC it says so.
   No route, so `tools/check_parity.py` has nothing new.
-
 - **The desktop's "Working now" strip and its Open conversation buttons are
   desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
   conversation it is"). The server's `activity` event and SSE `hello` snapshot
