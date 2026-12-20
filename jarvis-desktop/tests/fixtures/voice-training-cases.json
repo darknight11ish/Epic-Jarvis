@@ -246,7 +246,7 @@
     },
     "needs_model": {
       "body": {
-        "error": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
+        "error": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
         "needs_model": true,
         "pending": false
       },
@@ -622,7 +622,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -687,7 +687,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -1051,7 +1051,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -1117,7 +1117,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 1790000000.0,
         "choices": {
@@ -1312,7 +1312,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -1471,7 +1471,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -1531,7 +1531,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -1893,7 +1893,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -1954,7 +1954,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -2308,7 +2308,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -2373,7 +2373,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -2759,7 +2759,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -2825,7 +2825,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -3179,7 +3179,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": true,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -3244,7 +3244,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -3602,7 +3602,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": true,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -3668,7 +3668,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -3863,7 +3863,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -4082,7 +4082,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -4501,7 +4501,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -4696,7 +4696,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -4855,7 +4855,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -4915,7 +4915,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -5287,7 +5287,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -5348,7 +5348,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -5702,7 +5702,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -5767,7 +5767,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -6139,7 +6139,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -6205,7 +6205,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -6559,7 +6559,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -6624,7 +6624,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -6989,7 +6989,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -7055,7 +7055,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -7409,7 +7409,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out",
+        "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -7474,7 +7474,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -7832,7 +7832,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -7898,7 +7898,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -8252,7 +8252,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -8317,7 +8317,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -8675,7 +8675,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -8741,7 +8741,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -9095,7 +9095,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -9160,7 +9160,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -9524,7 +9524,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -9590,7 +9590,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 1790000000.0,
         "choices": {
@@ -9944,7 +9944,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -10013,7 +10013,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -10383,7 +10383,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -10453,7 +10453,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -10807,7 +10807,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -10880,7 +10880,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -11260,7 +11260,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -11334,7 +11334,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -11529,7 +11529,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -11688,7 +11688,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -11748,7 +11748,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -12110,7 +12110,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -12171,7 +12171,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -12366,7 +12366,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -12525,7 +12525,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -12585,7 +12585,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -12974,7 +12974,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -13035,7 +13035,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -13389,7 +13389,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -13454,7 +13454,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -13815,7 +13815,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -13881,7 +13881,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 0.0,
         "choices": {
@@ -14235,7 +14235,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -14300,7 +14300,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -14664,7 +14664,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -14730,7 +14730,7 @@
       "settings": {
         "blocked": {
           "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-          "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+          "wake_confirm": "the second \"hey Atlas\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
         },
         "changed": 1790000000.0,
         "choices": {
@@ -14901,7 +14901,7 @@
     "already_active": {
       "body": {
         "active": "grandpa",
-        "message": "Jarvis already speaks in \"Grandpa\".",
+        "message": "Atlas already speaks in \"Grandpa\".",
         "ok": true,
         "pending": false
       },
@@ -15286,7 +15286,7 @@
     "builtin": {
       "body": {
         "active": "builtin",
-        "message": "Jarvis speaks in its built-in voice.",
+        "message": "Atlas speaks in its built-in voice.",
         "ok": true,
         "pending": false
       },
@@ -15312,7 +15312,7 @@
     },
     "create_owner_voice": {
       "body": {
-        "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
+        "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Atlas will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
         "ok": false,
         "refused": "owner_voice"
       },
@@ -15510,7 +15510,7 @@
           "speaking": false,
           "title": "Voice follows the face"
         },
-        "message": "Jarvis's voice now stays the same whatever the face.",
+        "message": "Atlas's voice now stays the same whatever the face.",
         "ok": true
       },
       "code": 200
@@ -15678,7 +15678,7 @@
           "speaking": false,
           "title": "Voice follows the face"
         },
-        "message": "Jarvis keeps your voice for the Red Panda. Each animal asks once for itself.",
+        "message": "Atlas keeps your voice for the Red Panda. Each animal asks once for itself.",
         "ok": true
       },
       "code": 200
@@ -16000,7 +16000,7 @@
           "speaking": true,
           "title": "Voice follows the face"
         },
-        "message": "Jarvis's voice now follows the face.",
+        "message": "Atlas's voice now follows the face.",
         "ok": true
       },
       "code": 200
@@ -16014,7 +16014,7 @@
     },
     "pack_v1_ashby": {
       "body": {
-        "message": "Jarvis's built-in voice is now Ashby (made for Jarvis).",
+        "message": "Atlas's built-in voice is now Ashby (made for Atlas).",
         "ok": true,
         "speaker": {
           "choice": "mix_ashby",
@@ -16022,12 +16022,12 @@
             {
               "detail": "A warm British butler, calm and a little slower. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_ashby",
-              "label": "Ashby (made for Jarvis)"
+              "label": "Ashby (made for Atlas)"
             },
             {
               "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_clara",
-              "label": "Clara (made for Jarvis)"
+              "label": "Clara (made for Atlas)"
             },
             {
               "id": "af_heart",
@@ -16075,7 +16075,7 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -16084,7 +16084,7 @@
             "voices": 54
           },
           "saved": "mix_ashby",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 53
         }
       },
@@ -16092,14 +16092,14 @@
     },
     "pack_v1_ashby_refused": {
       "body": {
-        "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.",
+        "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.",
         "ok": false
       },
       "code": 400
     },
     "pack_v1_heart": {
       "body": {
-        "message": "Jarvis's built-in voice is now American (female) - Heart.",
+        "message": "Atlas's built-in voice is now American (female) - Heart.",
         "ok": true,
         "speaker": {
           "choice": "af_heart",
@@ -16150,16 +16150,16 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
-          "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
+          "note": "Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Atlas folder. Then restart Atlas.",
           "pack": {
             "kind": "v1",
             "name": "Kokoro v1.0",
             "voices": 54
           },
           "saved": "af_heart",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 3
         }
       },
@@ -16167,7 +16167,7 @@
     },
     "pack_v1_sample_refused": {
       "body": {
-        "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.",
+        "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.",
         "ok": false
       },
       "code": 400
@@ -16202,7 +16202,7 @@
     },
     "speaker_george": {
       "body": {
-        "message": "Jarvis's built-in voice is now British (male) - George.",
+        "message": "Atlas's built-in voice is now British (male) - George.",
         "ok": true,
         "speaker": {
           "choice": "bm_george",
@@ -16245,7 +16245,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -16254,7 +16254,7 @@
             "voices": 0
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         }
       },
@@ -16324,7 +16324,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -16570,7 +16570,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -16579,7 +16579,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -16650,7 +16650,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -16896,7 +16896,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "While the Red Panda face is showing, its own voice speaks instead (\"Voice follows the face\" is on); this choice is used the rest of the time.",
         "pack": {
@@ -16905,7 +16905,7 @@
           "voices": 0
         },
         "saved": "bm_george",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 9
       },
       "speaking_with": "kokoro",
@@ -16976,7 +16976,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -16984,14 +16984,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -17000,7 +17000,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -17216,7 +17216,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -17225,7 +17225,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -17271,7 +17271,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": true,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": {
           "at": 1790000000.0,
@@ -17283,14 +17283,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -17299,7 +17299,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -17515,7 +17515,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -17524,7 +17524,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -17570,7 +17570,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -17578,14 +17578,14 @@
         "need_mb_measured": false,
         "pending": true,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -17594,7 +17594,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -17810,7 +17810,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -17819,7 +17819,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -17865,7 +17865,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -17873,14 +17873,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -17889,7 +17889,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -18105,7 +18105,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -18114,7 +18114,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -18160,7 +18160,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -18168,14 +18168,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -18184,7 +18184,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -18400,16 +18400,16 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
-        "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis. Your choice carries over. Ashby and Clara, two voices made for Jarvis, need the newer voice pack (Kokoro v1.0).",
+        "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Atlas folder. Then restart Atlas. Your choice carries over. Ashby and Clara, two voices made for Atlas, need the newer voice pack (Kokoro v1.0).",
         "pack": {
           "kind": "v019",
           "name": "Kokoro v0.19",
           "voices": 11
         },
         "saved": "bm_george",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 9
       },
       "speaking_with": "kokoro",
@@ -18455,7 +18455,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -18463,14 +18463,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -18479,7 +18479,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -18701,7 +18701,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -18710,7 +18710,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -18756,7 +18756,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -19007,7 +19007,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -19016,7 +19016,7 @@
           "voices": 0
         },
         "saved": "bm_george",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 9
       },
       "speaking_with": "kokoro",
@@ -19087,7 +19087,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -19095,14 +19095,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -19111,7 +19111,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -19327,7 +19327,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -19336,7 +19336,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -19382,7 +19382,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -19390,14 +19390,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -19406,7 +19406,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -19622,7 +19622,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -19631,7 +19631,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -19677,7 +19677,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -19685,14 +19685,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -19701,7 +19701,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -19922,7 +19922,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -19931,7 +19931,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -19977,7 +19977,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -19985,14 +19985,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -20001,7 +20001,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -20217,7 +20217,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "While the Pygmy Owl face is showing, its own voice speaks instead (\"Voice follows the face\" is on); this choice is used the rest of the time.",
         "pack": {
@@ -20226,7 +20226,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -20272,7 +20272,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -20518,7 +20518,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "While the Red Panda face is showing, its own voice speaks instead (\"Voice follows the face\" is on); this choice is used the rest of the time.",
         "pack": {
@@ -20527,7 +20527,7 @@
           "voices": 0
         },
         "saved": "bm_george",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 9
       },
       "speaking_with": "kokoro",
@@ -20598,7 +20598,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -20606,14 +20606,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -20622,7 +20622,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -20843,7 +20843,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -20852,7 +20852,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -20898,7 +20898,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -21144,7 +21144,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -21153,7 +21153,7 @@
           "voices": 0
         },
         "saved": "bm_george",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 9
       },
       "speaking_with": "kokoro",
@@ -21224,7 +21224,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -21232,14 +21232,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": true,
@@ -21248,7 +21248,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -21405,7 +21405,7 @@
         "speaking": false,
         "title": "Voice follows the face"
       },
-      "fallback": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install",
+      "fallback": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install",
       "last": {
         "at": 1790000000.0,
         "kind": "switch",
@@ -21470,7 +21470,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -21479,7 +21479,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -21512,7 +21512,7 @@
           "chars": 13,
           "engine": "kokoro",
           "failed": "",
-          "fallback": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install",
+          "fallback": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install",
           "note": "",
           "rtf": 0.42,
           "seconds": 0.84,
@@ -21548,7 +21548,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -21556,14 +21556,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -21572,7 +21572,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -21788,16 +21788,16 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
-        "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis. Your choice carries over. Ashby and Clara, two voices made for Jarvis, need the newer voice pack (Kokoro v1.0).",
+        "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Atlas folder. Then restart Atlas. Your choice carries over. Ashby and Clara, two voices made for Atlas, need the newer voice pack (Kokoro v1.0).",
         "pack": {
           "kind": "v019",
           "name": "Kokoro v0.19",
           "voices": 11
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -21843,7 +21843,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -21851,14 +21851,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -21867,7 +21867,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -22099,16 +22099,16 @@
           }
         ],
         "default": "af_heart",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
-        "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
+        "note": "Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Atlas folder. Then restart Atlas.",
         "pack": {
           "kind": "v1",
           "name": "Kokoro v1.0",
           "voices": 54
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 3
       },
       "speaking_with": "kokoro",
@@ -22154,7 +22154,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -22162,14 +22162,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": true,
@@ -22367,12 +22367,12 @@
           {
             "detail": "A warm British butler, calm and a little slower. Blended from two Kokoro voices; not modelled on anyone.",
             "id": "mix_ashby",
-            "label": "Ashby (made for Jarvis)"
+            "label": "Ashby (made for Atlas)"
           },
           {
             "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
             "id": "mix_clara",
-            "label": "Clara (made for Jarvis)"
+            "label": "Clara (made for Atlas)"
           },
           {
             "id": "af_heart",
@@ -22420,7 +22420,7 @@
           }
         ],
         "default": "af_heart",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -22429,7 +22429,7 @@
           "voices": 54
         },
         "saved": "mix_ashby",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 53
       },
       "speaking_with": "kokoro",
@@ -22475,7 +22475,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -22483,14 +22483,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": true,
@@ -22688,7 +22688,7 @@
           {
             "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
             "id": "mix_clara",
-            "label": "Clara (made for Jarvis)"
+            "label": "Clara (made for Atlas)"
           },
           {
             "id": "af_heart",
@@ -22736,16 +22736,16 @@
           }
         ],
         "default": "af_heart",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
-        "note": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.",
+        "note": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.",
         "pack": {
           "kind": "v1",
           "name": "Kokoro v1.0",
           "voices": 54
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 3
       },
       "speaking_with": "kokoro",
@@ -22791,7 +22791,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -22799,14 +22799,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": true,
@@ -23004,12 +23004,12 @@
           {
             "detail": "A warm British butler, calm and a little slower. Blended from two Kokoro voices; not modelled on anyone.",
             "id": "mix_ashby",
-            "label": "Ashby (made for Jarvis)"
+            "label": "Ashby (made for Atlas)"
           },
           {
             "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
             "id": "mix_clara",
-            "label": "Clara (made for Jarvis)"
+            "label": "Clara (made for Atlas)"
           },
           {
             "id": "af_heart",
@@ -23057,7 +23057,7 @@
           }
         ],
         "default": "af_heart",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -23066,7 +23066,7 @@
           "voices": 54
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 3
       },
       "speaking_with": "kokoro",
@@ -23112,7 +23112,7 @@
         "card": "NVIDIA GeForce RTX 2060",
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -23120,14 +23120,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
-        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
+        "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": false,
@@ -23136,7 +23136,7 @@
         "zipvoice": {
           "available": false,
           "where": "this PC's processor",
-          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Jarvis folder, \"Custom voices\", has the one-line install"
+          "why": "the ZipVoice model files are not on this PC yet (missing tokens, encoder, decoder, vocoder, espeak-ng-data in ~/.openjarvis/voice-models/zipvoice); the README.md file inside the backend folder of your Atlas folder, \"Custom voices\", has the one-line install"
         }
       },
       "face_voice": {
@@ -23368,16 +23368,16 @@
           }
         ],
         "default": "af_heart",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
-        "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
+        "note": "Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Atlas folder. Then restart Atlas.",
         "pack": {
           "kind": "v1",
           "name": "Kokoro v1.0",
           "voices": 54
         },
         "saved": "af_heart",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 3
       },
       "speaking_with": "kokoro",
@@ -23423,7 +23423,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -23669,7 +23669,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -23678,7 +23678,7 @@
           "voices": 0
         },
         "saved": "bm_george",
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 9
       },
       "speaking_with": "kokoro",
@@ -23749,7 +23749,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -23995,7 +23995,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -24004,7 +24004,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "zipvoice",
@@ -24085,7 +24085,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -24331,7 +24331,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -24340,7 +24340,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -24411,7 +24411,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -24419,14 +24419,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
         "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": true,
@@ -24662,7 +24662,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -24671,7 +24671,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -24727,7 +24727,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -24973,7 +24973,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -24982,7 +24982,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
@@ -25038,7 +25038,7 @@
         "card": null,
         "enabled": false,
         "files": false,
-        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
+        "files_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Atlas folder, \"The better voice\", has the install",
         "idle_minutes": 10,
         "last": null,
         "load_seconds": null,
@@ -25046,14 +25046,14 @@
         "need_mb_measured": false,
         "pending": false,
         "state": "off",
-        "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+        "state_why": "not running - it starts when Atlas speaks in a custom voice",
         "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
       },
       "engines": {
         "f5": {
           "available": false,
           "where": "the second graphics card",
-          "why": "not running - it starts when Jarvis speaks in a custom voice"
+          "why": "not running - it starts when Atlas speaks in a custom voice"
         },
         "kokoro": {
           "available": true,
@@ -25284,7 +25284,7 @@
           }
         ],
         "default": "af",
-        "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+        "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
         "make_line": "",
         "note": "",
         "pack": {
@@ -25293,7 +25293,7 @@
           "voices": 0
         },
         "saved": null,
-        "title": "Jarvis's built-in voice",
+        "title": "Atlas's built-in voice",
         "value": 0
       },
       "speaking_with": "kokoro",
