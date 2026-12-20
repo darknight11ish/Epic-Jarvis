@@ -55,6 +55,12 @@ import jarvis_voice as V  # noqa: E402
 import jarvis_speech as S  # noqa: E402
 import jarvis_voice_flow as F  # noqa: E402
 import jarvis_voices as VS  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_agent as AG  # noqa: E402
 import jarvis_turn as T  # noqa: E402
 import _ollama_wire as OW  # noqa: E402
