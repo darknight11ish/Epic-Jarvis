@@ -83,22 +83,17 @@ object ScreenNever {
     // held by a test and are the same wherever they are shown.
     const val SETTING_TITLE = "Let Atlas read this phone's screen"
     const val SETTING_DETAIL =
-        "Off by default. When on, pressing and holding Home (or your phone's assistant " +
-            "gesture) lets Atlas read the WORDS on the screen in front, for your next " +
-            "question - this works only when Atlas is set as your phone's assistant app. " +
-            "Set this in Android Settings, Default apps, Digital assistant app. " +
-            "It also lets you start \"Watch this phone with me\" on Home, where Atlas " +
-            "takes one picture only when you ask a question. Nothing is saved, and the " +
-            "words or picture go only to your PC, over your private link. Turning it on " +
-            "asks for your fingerprint or PIN."
+        "Off by default. Hold Home to let Atlas read the words on screen for your next " +
+        "question, or to use \"Watch this phone with me\". First set Atlas as your " +
+        "assistant app (Android Settings, Default apps, Digital assistant app). " +
+        "Nothing is saved; it goes only to your PC. Turning it on asks for your " +
+        "fingerprint or PIN."
     const val LIST_TITLE = "Never look at list"
     const val LIST_DETAIL =
-        "Atlas never looks at itself, at a password manager, or at an app that looks like " +
-            "a bank or payment app. That last check is a guess from the app's name and " +
-            "category, not a promise, so add any app you want left alone. Password boxes " +
-            "are left out of what is read, but Android does not always mark them, so add " +
-            "an app here if it shows private numbers. Taking an app off this list asks " +
-            "for your fingerprint or PIN."
+        "Atlas skips itself, password managers and apps that look like banks. That is " +
+        "a guess, so add any app you want left alone, especially one that shows " +
+        "passwords or private numbers. Taking an app off asks for your fingerprint or " +
+        "PIN."
     const val LIST_EMPTY = "You have not added any apps."
 
     /** What Jarvis says when it did not look. */

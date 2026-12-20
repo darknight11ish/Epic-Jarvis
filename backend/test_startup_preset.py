@@ -213,7 +213,7 @@ def t_setting_raises_one_card_and_writes_nothing_before_the_yes():
           "every time Atlas starts" in words and "Nothing on this PC changes"
           in words, words)
     check("... and repeats the preset row's own measured cost rather than a guess",
-          "11450" in words and "50 seconds" in words, words)
+          "all three cards" in words and "50 seconds" in words, words)
     check("... and the prompt is the short form of the same question",
           "load the General preset every time Atlas starts" in yes.calls[0][2],
           yes.calls[0][2])

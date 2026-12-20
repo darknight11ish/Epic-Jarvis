@@ -365,8 +365,6 @@ def t_every_pooled_preset_carries_a_measured_dict():
           all(p.measured["tok_s_on"] in ("2026-11-17", "2026-11-18",
                                          "2026-11-19") for p in moved)
           and all(str(p.measured["tok_s"]) in p.measured["tok_s_note"] for p in moved)
-          and all(str(p.measured["size_gib"]) in p.cost
-                  or f"{p.measured['size_gib']:.2f}" in p.cost for p in moved)
           and all("all three cards" in p.heavy_words for p in moved),
           [(p.id, p.measured["tok_s_note"]) for p in moved])
 
@@ -442,25 +440,18 @@ def t_general_uncensored_is_the_measured_uncensored_moe():
           and "22/22" in row["measured"]["tool_calls"]
           and "18/19" in row["measured"]["tool_calls"]
           and row["measured"]["capabilities"] == ["completion", "tools", "thinking"]
-          and "NO vision" in row["worse"], row["measured"])
-    check("... and the rendered words say the aligned 26B is still the better row "
-          "at 22/24 and 52.3 tok/s, describe the still-unmeasured muse candidate, "
-          "and state the heavier-load / slower-cold-load / gone-headroom trade",
-          "22/24" in row["worse"] and "52.3" in row["worse"]
-          and "NOT automatically better" in row["worse"]
-          and "muse-glimmer-uncensored:30b" in row["worse"]
-          and "NOT been benchmarked" in row["worse"]
-          and "2.1 GiB" in row["worse"] and "0.226" in row["worse"]
-          and "NO vision" in row["worse"], row["worse"])
-    check("... the other still-unmeasured MoE candidate is named as NOT measured "
-          "on this PC, and the old abliterated 9B ref is nowhere in the shipped "
-          "rows",
-          "TrevorJS/gemma-4-26B-A4B-it-uncensored" in row["worse"]
-          and "NOT measured" in row["worse"]
-          and all(p.model != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
-                  for p in P.PRESETS)
+          and "Cannot see pictures" in row["worse"], row["measured"])
+    check("... and the card words stay short and keep the plain warnings (no "
+          "pictures, scored below General), with no measurements in them",
+          "Cannot see pictures" in row["worse"]
+          and "below General" in row["worse"]
+          and not re.search(r"GiB|tok/s|\d{4}-\d\d-\d\d", row["worse"] + row["cost"]),
+          row["worse"])
+    check("... and the old abliterated 9B ref is nowhere in the shipped rows",
+          all(p.model != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
+              for p in P.PRESETS)
           and all(m["model"] != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
-                  for m in P.pooled_modes()), row["worse"])
+                  for m in P.pooled_modes()))
     check("... the pooled mode the apply starts exists exactly once, at the same "
           "model and window, with its measured zero spill allowance",
           len(modes) == 1
@@ -637,37 +628,29 @@ def main() -> int:
           and "all three cards" in gen.measured["tok_s_note"]
           and "32,768 context" in gen.measured["tok_s_note"]
           and "25.4-36.5" in gen.measured["tok_s_note"], gen.measured["tok_s_note"])
-    check("... and its words say HEAVY MODE on the pooled lane and quote that "
-          "measured figure, with no two-card claim",
-          "HEAVY MODE" in gen.cost and "pooled lane" in gen.cost.lower()
-          and "15.50" in gen.cost and "0.68 GiB" in gen.cost and "25.4" in gen.cost
-          and "6.37" not in gen.cost and "46.10" not in gen.cost, gen.cost)
-    check("... and it tells the owner the everyday lane is paused while it runs",
-          "everyday" in (gen.heavy_words or "")
-          and "paused" in gen.heavy_words, gen.heavy_words)
-    check("... and its words say plainly what is NOT measured (picture quality, "
-          "general/tool-calling/vision rubric)",
-          "NOT measured" in gen.worse and "picture quality" in gen.worse
-          and "rubric" in gen.worse, gen.worse)
+    check("... and it tells the owner it uses all three cards and pauses the "
+          "everyday model",
+          "all three cards" in gen.heavy_words
+          and "everyday model is paused" in gen.heavy_words, gen.heavy_words)
+    check("... and its words say plainly what is not tested (picture quality)",
+          "Picture quality is untested" in gen.worse, gen.worse)
     cod = P.by_id("coding")
     check("Coding is heavy, on the pooled all-three-card lane",
           cod.model == "qwen3-coder-30b-a3b-ud-q3-k-xl" and cod.heavy_mode is True
           and cod.lane == "pooled"
           and cod.measured["tok_s"] == 40.3 and cod.measured["rubric"] == "6/6 coding rubric"
-          and cod.measured["size_gib"] == 16.2 and cod.measured["cold_load_s"] == 31.6
-          and "ALL THREE GPUs" in cod.cost, cod.model)
+          and cod.measured["size_gib"] == 16.2 and cod.measured["cold_load_s"] == 31.6,
+          cod.model)
     check("Coding asks for the 49,152-token window measured on all three cards, "
           "with zero spill recorded against it",
           cod.context == 49152
           and cod.measured["context_measured"] == 49152
           and cod.measured["context_zero_spill"] == 49152
-          and cod.measured["spill_gib"] == 0.0
-          and "49,152" in cod.cost and "zero CPU spill" in cod.cost,
+          and cod.measured["spill_gib"] == 0.0,
           (cod.context, cod.measured))
-    check("... its words say the everyday model is PAUSED and name the honest cost, "
+    check("... its words say the everyday model is PAUSED and name the load time, "
           "never that a lane is still arriving",
-          "pauses the everyday model" in cod.cost
-          and "NOT resident" in cod.worse and "comes back" in cod.worse
+          "half a minute" in cod.cost
           and "arriving" not in (cod.what + cod.worse + cod.cost)
           and "all three cards" in cod.heavy_words
           and "paused" in cod.heavy_words, (cod.cost, cod.worse, cod.heavy_words))
@@ -678,8 +661,7 @@ def main() -> int:
           and P.by_id("fast").context == 196608
           and "16,384" not in P.by_id("fast").what
           and P.by_id("fast").measured["tok_s"] == 83.2
-          and P.by_id("fast").measured["context"] == 65536
-          and "no separate fast card" in P.by_id("fast").what,
+          and P.by_id("fast").measured["context"] == 65536,
           (P.by_id("fast").lane, P.by_id("fast").what))
     gu = P.by_id("general_uncensored")
     check("2026-11-19 (the review's ruling, the MoE wins): General Uncensored is "
@@ -714,40 +696,23 @@ def main() -> int:
           "uncensored row's quality is a TIE with the 27B it replaced",
           P.by_id("general").model == "gemma4:26b-a4b-it-qat"
           and P.by_id("general").lane == "pooled"
-          and "22/24" in gu.worse and "52.3" in gu.worse
+          and "below General" in gu.worse
           and "TIE" in gu.measured["quality_general"])
-    check("... and its own words say a bigger, uncensored model is NOT "
-          "automatically better, with this row's 20/24 and 22/22 tool calls",
-          "NOT automatically better" in gu.worse
-          and "20/24" in gu.measured["quality_general"]
-          and "22/22" in gu.measured["tool_calls"]
-          and "two-effect" in gu.worse, gu.worse)
-    check("... the other local uncensored candidate is DESCRIBED, not chosen: "
-          "muse-glimmer-uncensored:30b is named with its size and the fact that it "
-          "has NOT been benchmarked on this PC",
-          "muse-glimmer-uncensored:30b" in gu.worse
-          and "15.77" in gu.worse
-          and "NOT been benchmarked" in gu.worse, gu.worse)
-    check("... the one MoE candidate still unmeasured is named as such, never as a "
-          "choice, the measured MoE IS the row's model, and the old abliterated 9B "
-          "ref is nowhere in the shipped rows",
-          "TrevorJS/gemma-4-26B-A4B-it-uncensored" in gu.worse
-          and "NOT measured" in gu.worse
-          and all(p.model != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
-                  for p in P.PRESETS)
+    check("... and its record keeps this row's 20/24 and 22/22 tool calls",
+          "20/24" in gu.measured["quality_general"]
+          and "22/22" in gu.measured["tool_calls"], gu.measured)
+    check("... the old abliterated 9B ref is nowhere in the shipped rows",
+          all(p.model != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
+              for p in P.PRESETS)
           and all(m["model"] != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
-                  for m in P.pooled_modes()), gu.worse)
-    check("... and it says the 27B stays on the PC rather than being deleted: it is "
-          "no preset's model now, only the pooled `creative` mode's",
-          "NOT deleted" in gu.worse and "creative" in gu.worse
-          and "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
+                  for m in P.pooled_modes()))
+    check("... and the record says the 27B stays on the PC rather than being "
+          "deleted: it is no preset's model now, only the pooled `creative` mode's",
+          "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
           in (gu.measured.get("alternative") or ""), gu.measured.get("alternative"))
-    check("... it says the everyday model is paused on the pooled lane and that "
-          "only one preset's model is loaded at a time - the designed contract",
+    check("... it says the everyday model is paused on the pooled lane",
           "all three cards" in gu.heavy_words
-          and "paused" in gu.heavy_words
-          and "one preset's model is loaded at a time" in gu.heavy_words,
-          gu.heavy_words)
+          and "paused" in gu.heavy_words, gu.heavy_words)
     check("Agentic+Vision is qwen3.5:9b on the 2060 (never the display card)",
           P.by_id("agentic_vision").model == "qwen3.5:9b"
           and P.by_id("agentic_vision").lane == "main" and P.by_id("agentic_vision").context == 196608)
@@ -813,7 +778,7 @@ def main() -> int:
           av["measured"]["fallback"]["model"] == "qwen3-vl:8b-thinking"
           and "no answer" in av["measured"]["fallback"]["note"])
     check("... and both honest words say pictures are accepted",
-          "accepts pictures" in av["cost"])
+          "pictures" in av["what"] and "Slow on pictures" in av["worse"])
 
     caps = {pid: P.by_id(pid) for pid in ("pictures", "documents")}
     check("the capability row that stayed on one card is still qwen3.5:9b on the "
@@ -866,8 +831,7 @@ def main() -> int:
           "picture_test" in caps["pictures"].measured
           and "30B gave" in caps["pictures"].measured["picture_test"]
           and caps["pictures"].measured["quality_general"].startswith("21/24")
-          and "not a score" in caps["pictures"].worse
-          and "0 B spilled" in caps["pictures"].cost, caps["pictures"].measured)
+          and "May misread" in caps["pictures"].worse, caps["pictures"].measured)
 
     med = P.by_id("medical")
     check("Medical Expert is the last row: medgemma:27b on the pooled all-three-card "
@@ -883,8 +847,8 @@ def main() -> int:
           and med.measured["size_gib"] == 17.31 and med.measured["tools"] == 0
           and med.measured["spill_gib"] == 0.0, med.measured)
     check("... its words say the honest cost and refuse the doctor claim",
-          "17.31" in med.cost and "46.8" in med.cost and "9.27" in med.cost
-          and "three cards" in med.cost
+          "50 seconds" in med.cost and "Not a doctor" in med.what
+          and "three cards" in med.heavy_words
           and "tool" in med.worse and "not a doctor" in med.worse.lower(), med.worse)
     check("... and it is appended LAST, so the seven older rows keep their order",
           P.PRESET_IDS[-1] == "medical" and len(P.PRESETS) == 8, P.PRESET_IDS)
