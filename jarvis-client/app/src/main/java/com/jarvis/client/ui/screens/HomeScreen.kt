@@ -1869,6 +1869,10 @@ fun HomeScreen(
             // is, and every other Home card is one tap behind "Cards".
             if (!chatOnly) {
                 PresetLoadingLine()
+                // The task the PC is working through, with its step and time
+                // left (TaskProgressPlate.kt; the same 4-second read as the
+                // preset line, so no new request). Drawn only while one runs.
+                TaskProgressHomeLine()
                 HomeBar(
                     layout = hudLayout,
                     menus = hudMenus,
@@ -5662,6 +5666,23 @@ private fun Composer(
     // a new message waits in line instead of going out beside it.
     val busy = state.streaming || state.followUps.running
     val canQueue = busy && canSend
+    // While a plan task runs, the button sends the words now, as a side
+    // question, instead of putting them in line - and says so. The same
+    // decision MainActivity makes when it is pressed
+    // (SideQuestions.shouldAskOnTheSide), read from the same two flows.
+    val taskProgressNow by com.jarvis.client.JarvisRuntime.taskProgress.collectAsState()
+    val sideItems by com.jarvis.client.JarvisRuntime.sideQuestions.items.collectAsState()
+    val queueLabel = if (
+        com.jarvis.client.net.SideQuestions.shouldAskOnTheSide(
+            streaming = state.streaming,
+            taskRunning = taskProgressNow.taskRunning,
+            sideInFlight = sideItems.any { it.phase == com.jarvis.client.net.SideQuestions.Phase.ASKING },
+        )
+    ) {
+        com.jarvis.client.net.SideQuestions.BUTTON
+    } else {
+        "Queue"
+    }
     // THE one send path. The Send button, the keyboard's Send key and the
     // prompt coach's "Send mine" all come through here, so the words below
     // cannot be sent to the PC by one of them and not the others.
@@ -5768,6 +5789,9 @@ private fun Composer(
         onSendNext = actions.onSendNextQueued,
         onSendNow = actions.onSendNowQueued,
     )
+    // Questions asked on the side while a task runs (net/SideQuestions.kt):
+    // each with its answer, marked "Side question", never part of the chat.
+    com.jarvis.client.ui.parts.SideQuestionList()
     com.jarvis.client.ui.parts.KeptForPcList(
         state = state.pcWait,
         canSend = state.link == LinkState.CONNECTED && !state.stale && !busy,
@@ -5974,7 +5998,7 @@ private fun Composer(
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Queue", style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+                Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
             }
             Spacer(Modifier.width(8.dp))
         }
