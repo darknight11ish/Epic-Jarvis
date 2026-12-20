@@ -4284,14 +4284,11 @@ def _phone_apps_tool_text() -> str:
     package names are not guessable and a wrong one would name someone else's
     app."""
     return ("Manage which apps Atlas may open on the owner's phone. \"list\" names "
-            "them (no card). \"add\" takes the app's name and Android package "
-            "(com.company.app), and \"remove\" takes the name; each raises ONE "
-            "approval card naming it. ONE app per call. Never guess a package id - "
-            "if the owner does not know it, ask them to find it on the PC "
-            "(adb shell pm list packages). Nothing changes until the card is approved. "
-            "\"remember\" keeps one short note on how to use a listed app, learned while "
-            "using it (where its search is, which tab holds what); the owner's choice "
-            "decides whether that is a card, no card, or refused.")
+            "them (no card). \"add\" takes the name and Android package "
+            "(com.company.app), \"remove\" the name; each is ONE card. One app per "
+            "call. Never guess a package id - ask the owner (adb shell pm list "
+            "packages). \"remember\" keeps one short note on using a listed app "
+            "(where its search is); the owner's choice says card, no card or refused.")
 
 
 class _PhoneAppsListed:
@@ -7155,13 +7152,11 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: "jarvis_ui_control_run"),
     "control_phone": Tool(
         "control_phone",
-        "Tap, swipe, type, press a key or take a screenshot on the owner's "
-        "paired Android phone. Or: list_apps names the apps the owner allows "
-        "(alone it costs no card); open_app starts one by \"app\"; play starts "
-        "it and searches for \"query\" (one tap in the app may still be "
-        "needed). An app off that list is refused, not guessed. In an app new to "
-        "you, read the screen (ui_dump) first, then tap_label a button's exact "
-        "words; list_apps says what each app can do and any saved notes.",
+        "Tap, swipe, type, press a key or screenshot the owner's paired Android "
+        "phone. list_apps names the allowed apps and their notes (no card); "
+        "open_app starts one by \"app\"; play also searches \"query\" (one tap "
+        "may still be needed). Apps off it are refused. New app: ui_dump, then "
+        "tap_label its words.",
         {"type": "object", "properties": {
             "device": {"type": "string", "description":
                 "adb serial; leave it out for the one phone connected"},
@@ -7171,8 +7166,7 @@ TOOLS: dict = {
                     "enum": ["tap", "tap_label", "swipe", "key", "text", "screenshot",
                              "long_press", "open_app", "play", "ui_dump",
                              "list_apps"]},
-                "label": {"type": "string", "description":
-                    "tap_label: the button's exact words on screen"},
+                "label": {"type": "string"},
                 "app": {"type": "string", "description":
                     "the app's name from list_apps"},
                 "query": {"type": "string", "description":
@@ -7217,7 +7211,7 @@ TOOLS: dict = {
             "package": {"type": "string", "description":
                 "add: the Android package, e.g. com.example.maps"},
             "note": {"type": "string", "description":
-                "remember: one short sentence on how to use the app"}},
+                "remember: one short sentence"}},
          "required": ["action"]},
         _prepare_phone_apps,
         _execute_phone_apps,
