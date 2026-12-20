@@ -1657,7 +1657,6 @@ pub fn run() {
             // takeover - at once, no card, never held on a stale link.
             hands_off::get_hands_off,
             hands_off::set_hands_off,
-
             // Settings' "Search everywhere" (2026-12-13; backend
             // jarvis_search_everywhere.py): which of the four places one
             // "search everywhere for ..." looks in (a read), and ONE place on
@@ -1666,7 +1665,6 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
-
             // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
             // the routines the owner saved by chat or Atlas Live and the "Run
             // routines by name" switch (a read), and the switch or ONE delete -
@@ -1674,7 +1672,6 @@ pub fn run() {
             // raises its own card when it runs. Settings window only.
             routines::get_routines,
             routines::set_routines,
-
             // "How full is this chat" (2026-12-13; backend
             // jarvis_chat_fullness.py): the switch for the line under the
             // chat. The quickbar reads it; Settings reads and changes it - at

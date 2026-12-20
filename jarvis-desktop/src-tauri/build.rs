@@ -646,21 +646,18 @@ fn main() {
             // at once, no card, never held on a stale link. Settings only.
             "get_hands_off",
             "set_hands_off",
-
             // Settings' "Search everywhere" (2026-12-13; backend
             // jarvis_search_everywhere.py): the four places (a read) and ONE
             // on or off - at once both ways, no card, never held on a stale
             // link. Settings window only.
             "get_search_everywhere",
             "set_search_everywhere",
-
             // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
             // the saved routines and the switch (a read), and the switch or
             // ONE delete - at once, no card, never held on a stale link.
             // Settings window only.
             "get_routines",
             "set_routines",
-
             // "How full is this chat" (2026-12-13; backend
             // jarvis_chat_fullness.py): the switch, read by the quickbar and
             // Settings, changed in Settings only - at once, no card.
