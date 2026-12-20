@@ -2070,6 +2070,83 @@ def t_the_card_only_list_of_2026_12_05():
           set(re.findall(r'"(\w+)"', block)) == set(OC.CARD_ONLY_ACTIONS))
 
 
+# ------------------ the voice check's loosening cards, from a phone --
+#
+# THE OWNER'S RULING OF 2026-12-13 ("cards with fingerprint approval when
+# necessary"): a card that LOOSENS one of the voice check's own settings
+# (who Atlas obeys, what it says aloud) needs the asking phone's own signed
+# fingerprint or PIN. The mark is the `setting` the PC's own code writes into
+# the card's detail. This PC's own path is unchanged.
+
+
+def _voice_row(rid="vt1", setting="hands_free", to="on"):
+    return {"id": rid, "action": "change_own_config", "tier": "ask",
+            "created": time.time() - 5, "expires_in": 150, "raised": None,
+            "prompt": "Let Atlas act on your voice without a second check?",
+            "detail": json.dumps({"text": "Turn hands-free on", "setting": setting,
+                                  "to": to, "leaves_this_pc": False}),
+            "risk": {"reversible": "yes", "reach": "local", "why": "a setting",
+                     "swipe_ok": True, "classified": True}}
+
+
+def t_a_voice_loosening_card_needs_the_phones_own_signature():
+    check("a voice setting's card is one", OC.loosens_voice_trust(_voice_row()) is True)
+    check("... read from the detail even when it is a dict",
+          OC.loosens_voice_trust(dict(_voice_row(), detail={"setting": "privacy", "to": "off"})))
+    check("a setting that is not the voice check's is not one",
+          OC.loosens_voice_trust(_voice_row(setting="theme")) is False)
+    check("another action with the same detail is not one",
+          OC.loosens_voice_trust(dict(_voice_row(), action="save_note")) is False)
+    check("an unreadable row or detail is not one",
+          OC.loosens_voice_trust(None) is False
+          and OC.loosens_voice_trust(dict(_voice_row(), detail="{not json")) is False
+          and OC.loosens_voice_trust(dict(_voice_row(), detail={"setting": "privacy"})) is False)
+
+    import jarvis_devices as D
+    real = D.check_signed_approval
+    seen = []
+
+    def signed(body, r, dev):
+        seen.append(dev)
+        return None
+    row = _voice_row()
+    try:
+        D.check_signed_approval = signed
+        _fresh_stamps()
+        got = OC.approve_check({"id": "vt1"}, peer=PHONE_PEER[0], local=PHONE_PEER[1],
+                               pending=lambda: [row], own=(), device="dev1")
+    finally:
+        D.check_signed_approval = real
+    check("from a paired phone it asks THAT phone's own signature",
+          got is None and seen == ["dev1"], (got, seen))
+
+    def refused(body, r, dev):
+        return 403, {"ok": False, "owner_check": "no_approval_key", "error": "no key"}
+    try:
+        D.check_signed_approval = refused
+        _fresh_stamps()
+        got = OC.approve_check({"id": "vt1"}, peer=PHONE_PEER[0], local=PHONE_PEER[1],
+                               pending=lambda: [row], own=(), device="dev1")
+    finally:
+        D.check_signed_approval = real
+    check("... and a phone without that signature is refused",
+          got is not None and got[0] == 403, got)
+
+    # CONTROL: the same action for a setting that is not the voice check's is
+    # not asked for a signature, so the mark is what carries the check.
+    other = _voice_row(rid="vt2", setting="theme")
+    seen.clear()
+    try:
+        D.check_signed_approval = signed
+        _fresh_stamps()
+        got = OC.approve_check({"id": "vt2"}, peer=PHONE_PEER[0], local=PHONE_PEER[1],
+                               pending=lambda: [other], own=(), device="dev1")
+    finally:
+        D.check_signed_approval = real
+    check("CONTROL: another setting's card from the phone asks no signature",
+          seen == [], (got, seen))
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

@@ -180,6 +180,27 @@ class ChatChunkParserTest {
         assertEquals(ChatChunkParser.Result.Status("working"), ChatChunkParser.consume(": jarvis-status working"))
     }
 
+    /**
+     * `: jarvis-undo <id>` (docs/JARVIS-API.md section 132) names a change the
+     * answer made, for its Undo button. A comment: never text, and a malformed
+     * one is no id.
+     */
+    @Test
+    fun `an undo line gives its receipt id and is never text`() {
+        assertEquals(
+            ChatChunkParser.Result.Undo("rc0123456789ab"),
+            ChatChunkParser.consume(": jarvis-undo rc0123456789ab"),
+        )
+        assertEquals(
+            ChatChunkParser.Result.Undo("rc0123456789ab"),
+            ChatChunkParser.consume(": jarvis-undo rc0123456789ab \r"),
+        )
+        for (bad in listOf(": jarvis-undo", ": jarvis-undo ", ": jarvis-undo a/b/c", ": jarvis-undo rc1 extra")) {
+            assertEquals(bad, ChatChunkParser.Result.Ignored, ChatChunkParser.consume(bad))
+        }
+        assertFalse(ChatChunkParser.consume("jarvis-undo rc0123456789ab") is ChatChunkParser.Result.Undo)
+    }
+
     @Test
     fun `a malformed spending table line is ignored, never text and never an id`() {
         for (bad in listOf(

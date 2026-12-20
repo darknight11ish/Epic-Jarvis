@@ -180,6 +180,67 @@ check("older benchmark sentences keep their owners",
       route("run a benchmark")[0] == "bench_run" and route("benchmark the coding model")[0] == "bench_run"
       and route("run the benchmark suites")[0] == "bench_suites")
 
+
+# ---- a THINKING model (2026-12-16) -----------------------------------------
+# It spends its answer budget reasoning: with a budget under 200 tokens and no
+# "think": false it returns an EMPTY answer. Before the fix it scored 0.
+class Thinker(Fake):
+    def __init__(self, honours_think=True):
+        super().__init__()
+        self.honours, self.bodies = honours_think, []
+
+    def post(self, base, path, payload, timeout=900):
+        if path == "/api/show":
+            return {"model_info": {"x.context_length": 16384},
+                    "capabilities": ["completion", "thinking"]}
+        if path == "/api/chat":
+            self.bodies.append(dict(payload))
+            if "think" in payload and not self.honours:
+                import urllib.error
+                raise urllib.error.HTTPError(base + path, 400, "think not supported", {}, None)
+        reply = super().post(base, path, payload, timeout)
+        if path != "/api/chat":
+            return reply
+        budget = payload["options"]["num_predict"]
+        if payload.get("think") is False:
+            return reply
+        if budget < 200:                          # all of it went on thinking
+            reply["message"] = {"content": "", "thinking": "Let me think... " * 40}
+        else:                                     # thinks out loud, then answers
+            reply["message"] = {"content": "<think>the codes might be x-1</think>"
+                                + reply["message"]["content"]}
+        return reply
+
+
+th = Thinker()
+ctxp = C.part_context("http://127.0.0.1:11434", "thinker:1", max_ctx=8192, post=th.post, get=th.get)
+check("a thinking model is asked not to think on the memory test, and finds all three codes",
+      ctxp["thinking_model"] is True and all(r["found"] == 3 for r in ctxp["rows"])
+      and all(b.get("think") is False for b in th.bodies), str(ctxp["rows"]))
+gen = C.part_general("http://127.0.0.1:11434", "thinker:1", post=th.post)
+check("a thinking model is asked not to think on the general test, and gets answers scored",
+      gen["pass"] > 0, str(gen))
+
+old = Thinker(honours_think=False)
+ctxo = C.part_context("http://127.0.0.1:11434", "thinker:1", max_ctx=8192, post=old.post, get=old.get)
+check("an Ollama that refuses the think switch is asked again without it, with room to answer",
+      all(r["found"] == 3 for r in ctxo["rows"])
+      and any("think" not in b and b["options"]["num_predict"] >= 200 for b in old.bodies),
+      str(ctxo["rows"]))
+check("the reasoning is never scored: a <think> block is cut, an unclosed one to the end",
+      C.answer_text({"message": {"content": "<think>vault-1</think> amber-2"}}) == "amber-2"
+      and C.answer_text({"message": {"content": "<think>vault-1 and on"}}) == ""
+      and C.answer_text({"message": {"content": "", "thinking": "amber-2"}}) == "")
+plain, sent = Fake(), []
+def _plain_post(base, path, payload, timeout=900):
+    if path == "/api/chat":
+        sent.append(payload)
+    return plain.post(base, path, payload, timeout)
+C.part_context("http://127.0.0.1:11434", "plain:1", max_ctx=4096, post=_plain_post, get=plain.get)
+check("a model that cannot think is sent no think switch and keeps the short budget",
+      sent and all("think" not in b and b["options"]["num_predict"] == 60 for b in sent)
+      and C.can_think({"capabilities": ["completion"]}) is False and C.can_think(None) is False)
+
 src = (HERE / "jarvis_model_compare.py").read_text(encoding="utf-8")
 check("it never switches a model or preset",
       not any(w in src for w in ("jarvis_presets", "/api/pull", "switch_model", "ollama create")))

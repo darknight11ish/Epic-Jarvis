@@ -146,7 +146,7 @@ export async function askDeep(invoke, question) {
     return { text: text(out.message) || "Queued. The answer appears in the list when it is done.",
       tone: "ok", queued: true };
   }
-  return { text: text(out && out.error) || "Jarvis did not take the question. Nothing was asked.",
+  return { text: text(out && out.error) || "Atlas did not take the question. Nothing was asked.",
     tone: "bad", queued: false };
 }
 

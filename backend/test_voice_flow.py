@@ -499,6 +499,11 @@ def t_one_row_of_numbers_per_spoken_turn():
         s = {x["step"]: x for x in F.summary()}
         check("the summary has one line per step, with its median",
               s["stt_ms"]["turns"] == 1 and s["total_ms"]["median_ms"] == r["total_ms"], s)
+        # 2026-12-19: the gap the field test could not see is its own line.
+        check("the summary has the wait for the app to ask for the first sound",
+              s["to_say_ms"]["turns"] == 1
+              and s["to_say_ms"]["median_ms"] == round(r["say_start_ms"] - r["first_sentence_ms"], 1),
+              s.get("to_say_ms"))
 
 
 def t_no_row_without_words():
@@ -748,6 +753,16 @@ def t_status_block():
         check("...and barge-in answers \"do not stop\"", b["stop"] is False
               and b["why"] == "not_installed", b)
 
+
+
+def t_to_say_falls_back_to_the_first_word():
+    """A row with no first sentence still gets its to_say_ms line, measured from
+    the first word (2026-12-19)."""
+    row = {k: None for k in F.FIELDS}
+    row.update({"first_token_ms": 1000.0, "say_start_ms": 1600.0})
+    s = {x["step"]: x for x in F.summary([row])}
+    check("to_say_ms from the first word when no sentence was marked",
+          s["to_say_ms"]["median_ms"] == 600.0, s["to_say_ms"])
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

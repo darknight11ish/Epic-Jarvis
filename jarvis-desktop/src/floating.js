@@ -43,7 +43,7 @@ let talkTypeListening = false;
 
 /** What this window says to a screen reader: the face itself is hidden from
  *  it (decorative), so what it shows is said here instead, in the same eight
- *  plain sentences the phone says, plus "Jarvis isn't connected" and the
+ *  plain sentences the phone says, plus "Atlas isn't connected" and the
  *  focus session's (face-words.js). A polite live region: it speaks when the
  *  face changes, and does not interrupt. */
 const status = document.getElementById("face-status");

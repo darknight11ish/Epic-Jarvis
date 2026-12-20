@@ -106,7 +106,7 @@ IN PLAIN WORDS, WHAT HAPPENS
 THE RULES ADDED BY THE RULES REVIEW (2026-09-28, before anything shipped):
   * NO LIVE WITHOUT A REAL VOICE CHECK: owner mode, a trained voice print for
     that microphone and the voice-ID model installed (voice_ready) - else
-    "Jarvis Live didn't start: it needs your voice trained first - " and
+    "Atlas Live didn't start: it needs your voice trained first - " and
     where that app trains it (needs_voice_words).
   * A CRISIS TURN (note_crisis, from jarvis_agent.note_crisis_turn) turns the
     quiet timeout and the "minutes left" warning off for the rest of the
@@ -615,7 +615,7 @@ def live_limits() -> dict:
             "tool_limit": live_tool_limit()}
 #: The route both apps use.
 ROUTE = "/api/voice/live"
-TITLE = "Jarvis Live"
+TITLE = "Atlas Live"
 
 #: Slice G's frozen contract (2026-10-21, docs/DESIGN-PHONE-LIVE-STREAM.md):
 #: the persistent-stream URL is reserved here as a switched-off 501 stub. The
@@ -624,9 +624,9 @@ TITLE = "Jarvis Live"
 #: NO AUDIO IS READ on this route: it never opens the microphone, never stores
 #: a byte and never reaches the speech pipeline.
 STREAM_ROUTE = "/api/live/stream"
-STREAM_OFF_REASON = ("Jarvis can't stream Live audio yet - the persistent "
+STREAM_OFF_REASON = ("Atlas can't stream Live audio yet - the persistent "
                      "stream is switched off on this PC.")
-STREAM_NOT_BUILT_REASON = ("Jarvis can't stream Live audio yet - the persistent "
+STREAM_NOT_BUILT_REASON = ("Atlas can't stream Live audio yet - the persistent "
                            "stream is not built.")
 
 #: The speech hand-off seam (Slice G, G2). The transport (`jarvis_live_stream`)
@@ -761,7 +761,7 @@ HINT_WORDS = {
 #: Why the microphone is closed: the owner muted, or a call (the apps see it:
 #: the phone's call state, another program using the PC's microphone).
 MUTE_WORDS = {
-    "owner": "Mic off - Jarvis can't hear you. Use Mic on to carry on",
+    "owner": "Mic off - Atlas can't hear you. Use Mic on to carry on",
     "call": "Paused: you're on a call - Live carries on after it, or use Listen anyway",
     "mic_in_use": ("Paused: another program is using the microphone - Live carries on when "
                    "it lets go, or use Listen anyway"),
@@ -778,7 +778,7 @@ END_WORDS = {
     "locked": "Windows locked.",
     "slept": "The PC went to sleep.",
     "app_lock": "App lock came on.",
-    "standby": "Jarvis went on standby.",
+    "standby": "Atlas went on standby.",
     # The phone's "End Live when: Only when the phone's screen locks" (the
     # owner's decision of 2026-09-28, the Jarvis Live extras): the phone
     # reports it when its own screen lock comes on.
@@ -789,11 +789,11 @@ END_WORDS = {
     # APP_STOP_WORDS below, and the shared fixture pins both (they are the
     # same sentences). Owner's rule: the end screen must never blame him for
     # something he did not do.
-    "fgs_refused": ("Android ended it: it would not let Jarvis Live use the microphone "
+    "fgs_refused": ("Android ended it: it would not let Atlas Live use the microphone "
                     "in the background."),
-    "mic_permission": ("Jarvis needs the microphone for Jarvis Live. Allow it, then start "
+    "mic_permission": ("Atlas needs the microphone for Atlas Live. Allow it, then start "
                        "Live again."),
-    "mic_stopped": "The microphone stopped. Start Jarvis Live again from the Live screen.",
+    "mic_stopped": "The microphone stopped. Start Atlas Live again from the Live screen.",
     # The fallback for an end nobody explained (an unknown wire reason, or one
     # missing). NEVER "owner": that was the lie - an end nobody supplied used
     # to reach the PC as "owner" and both apps then said "You ended it."
@@ -812,11 +812,11 @@ APP_END_REASONS = ("owner", "app_lock", "locked", "screen_lock",
 #: (tools/gen_live_cases.py writes it; the phone's JVM test reads it), so the
 #: two apps and the PC cannot drift apart.
 APP_STOP_WORDS = {
-    "fgs_refused": ("Android did not let Jarvis Live use the microphone in the background. "
-                    "Open Jarvis, then start Live from the Live screen."),
-    "mic_permission": ("Jarvis needs the microphone for Jarvis Live. Allow it, then start "
+    "fgs_refused": ("Android did not let Atlas Live use the microphone in the background. "
+                    "Open Atlas, then start Live from the Live screen."),
+    "mic_permission": ("Atlas needs the microphone for Atlas Live. Allow it, then start "
                        "Live again."),
-    "mic_stopped": "The microphone stopped. Start Jarvis Live again from the Live screen.",
+    "mic_stopped": "The microphone stopped. Start Atlas Live again from the Live screen.",
 }
 
 
@@ -840,7 +840,7 @@ END_SAID = {
     "quiet": SAY_QUIET,
     "time": "Live ended - the time was up.",
     "app_lock": "Live ended - App lock came on.",
-    "standby": "Live ended - Jarvis is on standby.",
+    "standby": "Live ended - Atlas is on standby.",
     "other_device": "Live moved to your other device.",
 }
 #: What both apps SHOW while a session that just started is not ready to hear
@@ -866,12 +866,12 @@ SEEN = {
     # Live is a button on the same card, so the sentence teaches only the
     # spoken phrase that ends Live by voice.
     "end_hint": "To end, say \"Okay Atlas, that's all for now\".",
-    "call_unknown": "Jarvis can't tell when you're on a call - use Mic off",
+    "call_unknown": "Atlas can't tell when you're on a call - use Mic off",
     "move": "Live is on your {device} - move it here?",
-    "elsewhere": "Jarvis Live is on your {device}",
-    "not_for_me": "(not for Jarvis)",
+    "elsewhere": "Atlas Live is on your {device}",
+    "not_for_me": "(not for Atlas)",
     "trouble": "Heard you, but the words couldn't be made out - say it again",
-    "busy_mic": "Jarvis Live is already listening - just talk",
+    "busy_mic": "Atlas Live is already listening - just talk",
     # Incognito is on (the owner, 2026-09-29): an incognito chat is never in
     # History, so a Live session started in one is not kept either. Shown by
     # both apps while Incognito is on; the PC only supplies the words.
@@ -890,11 +890,11 @@ def device_words(device) -> str:
 #: Why Live will not start: no real voice check (broad mode, no voice print
 #: for this microphone, or no voice-ID model). Each app's own place to train
 #: it is added (needs_voice_words); both apps also offer a button there.
-NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first."
+NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first."
 NEEDS_VOICE_WHERE = {"desktop": "Settings, then Voice", "phone": "Settings, then Train my voice"}
 #: Why a `live` clip was refused before anything looked at it.
-NOT_ON = "Jarvis Live is not on for this device"
-NOT_ON_OTHER = "Jarvis Live is on your {device}"
+NOT_ON = "Atlas Live is not on for this device"
+NOT_ON_OTHER = "Atlas Live is on your {device}"
 
 # --------------------------------------------------------------------------
 #   When App lock ends a session on the PC (the owner's decision of
@@ -1326,16 +1326,16 @@ VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
 #: more checking than the rule asks, never less - and these words say so
 #: instead of claiming it.
 VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
-                    "Starting Jarvis Live on an unlocked phone does not ask, and the mic "
+                    "Starting Atlas Live on an unlocked phone does not ask, and the mic "
                     "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
                     "checked for now - a later PC update stops that.")
 VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
 VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
-                        "when Jarvis Live starts on a locked phone. Starting Live on an unlocked "
+                        "when Atlas Live starts on a locked phone. Starting Live on an unlocked "
                         "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
                         "checked for now.")
 VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
-                         "Jarvis Live starts, locked or not. The mic button never checks.")
+                         "Atlas Live starts, locked or not. The mic button never checks.")
 
 
 def _locked_flag(value) -> Optional[bool]:
@@ -1586,6 +1586,84 @@ def voice_check_status() -> dict:
     return {"on": on, "waiting": waiting,
             "words": VOICE_CHECK_ON_WORDS if on else VOICE_CHECK_OFF_WORDS,
             "default": VOICE_CHECK_DEFAULT}
+
+
+# --------------------------------------------------------------------------
+#   Where "open Spotify" opens when the owner is in Live on the phone
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S PICK (2026-12-13, Atlas Live tool review, question 5, answer
+# "5a but preferences for number 5 built with the ability to be changeable"):
+# when he says "open Spotify" in Live on his phone, the app opens ON THE PHONE,
+# where he is talking - and that is a setting he can change back to the PC.
+# Before this, the sentence was answered "I have asked this PC to open
+# Spotify", so a Live turn on the phone opened a program on a PC across the
+# room. Opening on the phone goes through the existing `control_phone` tool,
+# whose ask-tier card is unchanged (device control always needs a tap: the
+# owner's pick 3A of the same day). Nothing here opens anything.
+OPEN_APPS_FILE = "open-apps.json"
+OPEN_APPS_SETTING = "live_phone_open_apps_on"
+OPEN_APPS_PHONE = "phone"
+OPEN_APPS_PC = "pc"
+OPEN_APPS_CHOICES = (OPEN_APPS_PHONE, OPEN_APPS_PC)
+#: The owner's pick is the default; a missing or broken file reads as it.
+OPEN_APPS_DEFAULT = OPEN_APPS_PHONE
+OPEN_APPS_WORDS = {
+    OPEN_APPS_PHONE: ("In Live on your phone, \"open\" an app opens it on the phone, "
+                      "after you tap the card."),
+    OPEN_APPS_PC: "In Live on your phone, \"open\" an app opens it on the PC.",
+}
+
+
+def _open_apps_path() -> Path:
+    return _config_dir() / "live" / OPEN_APPS_FILE
+
+
+def open_apps_on() -> str:
+    """"phone" or "pc": where an app opens from a Live turn on the phone.
+    ONE READER OF ONE FILE (`<config>/live/open-apps.json`); anything it
+    cannot read reads as the owner's default, the phone."""
+    try:
+        doc = json.loads(_open_apps_path().read_text(encoding="utf-8"))
+    except Exception:
+        return OPEN_APPS_DEFAULT
+    value = doc.get(OPEN_APPS_SETTING) if isinstance(doc, dict) else None
+    return value if value in OPEN_APPS_CHOICES else OPEN_APPS_DEFAULT
+
+
+def set_open_apps_on(value) -> dict:
+    """The ONLY writer. Either direction applies at once and asks no card:
+    neither choice opens anything by itself, and opening on the phone still
+    raises the `control_phone` card every time."""
+    value = str(value or "").strip().lower()
+    if value not in OPEN_APPS_CHOICES:
+        return {"ok": False, "error": "say phone or PC"}
+    before = open_apps_on()
+    if value == before and _open_apps_path().exists():
+        return {"ok": True, "changed": False, "on": value,
+                "message": OPEN_APPS_WORDS[value]}
+    path = _open_apps_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps({OPEN_APPS_SETTING: value}, indent=1,
+                                  sort_keys=True) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except Exception as exc:
+        return {"ok": False,
+                "error": f"could not save where apps open ({type(exc).__name__})"}
+    _audit("voice.live", {"did": "open_apps_on", "on": value})
+    return {"ok": True, "changed": value != before, "on": value,
+            "message": OPEN_APPS_WORDS[value]}
+
+
+def opens_on_phone(*, live: bool, phone: bool) -> bool:
+    """Does "open <app>" on this turn belong on the phone? Only a Live turn
+    from the phone, and only while the setting says the phone. A typed turn,
+    a desktop turn and the "pc" choice keep the old behaviour exactly."""
+    if not (live and phone):
+        return False
+    return open_apps_on() == OPEN_APPS_PHONE
 
 
 class Live:
@@ -1850,7 +1928,7 @@ class Live:
             return {"ok": False, "error": "say how many more minutes, like 20"}
         with self._lock:
             if not self._on():
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             now = self.clock()
             # Never more than MAX_MINUTES from now, whatever is asked - but
             # never sooner than a crisis turn's extra time either.
@@ -1874,7 +1952,7 @@ class Live:
         n = max(HOLD_MIN_S, min(HOLD_MAX_S, n))
         with self._lock:
             if not self._on():
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             now = self.clock()
             self.hold_until = now + n
             self.active_at = now
@@ -1913,7 +1991,7 @@ class Live:
         why = why if why in MUTE_WHYS else "owner"
         with self._lock:
             if not self._on() or (dev and dev != self.device):
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             before = (self.muted, self.muted_why)
             if muted:
                 if not (self.muted and self.muted_why == "owner"):
@@ -1944,7 +2022,7 @@ class Live:
             and _CID.fullmatch(conversation_id) else ""
         with self._lock:
             if not self._on() or (dev and dev != self.device):
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             if self.pause not in CARD_PAUSES and not self.muted:
                 self.active_at = max(self.active_at, self.clock())
             if cid and not self.conversation_id:
@@ -2574,7 +2652,7 @@ class Live:
             return None
         _audit("voice.live", {"did": "end", "why": "stop_all"})
         self._emit()
-        return "Jarvis Live ended."
+        return "Atlas Live ended."
 
 
 # --------------------------------------------------------------------------
@@ -2930,7 +3008,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     goes straight to the original."""
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(post0, "_jarvis_live", False):
-        return "  live       Jarvis Live (already on)"
+        return "  live       Atlas Live (already on)"
 
     def _allowed(self) -> bool:
         try:
@@ -3011,7 +3089,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_live = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
-    return "  live       Jarvis Live: talk back and forth (camera off until the second card passes)"
+    return "  live       Atlas Live: talk back and forth (camera off until the second card passes)"
 
 
 def _reset_for_tests(**kw) -> "Live":
