@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-hud-cloud-kinds"
+description = "Enables the hud_cloud_kinds command without any pre-configured scope."
+commands.allow = ["hud_cloud_kinds"]
+
+[[permission]]
+identifier = "deny-hud-cloud-kinds"
+description = "Denies the hud_cloud_kinds command without any pre-configured scope."
+commands.deny = ["hud_cloud_kinds"]

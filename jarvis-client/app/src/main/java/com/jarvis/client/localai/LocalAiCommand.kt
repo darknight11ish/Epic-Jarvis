@@ -151,6 +151,7 @@ object PhoneLocalCommands {
         LocalAiCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
             com.jarvis.client.offline.PhoneToolsCommand.command(text) != null ||
+            com.jarvis.client.cloud.CloudBackupCommand.command(text) != null ||
             (text != null && com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(text) != null) ||
             // A timer, alarm, reminder or note: the phone does it itself while
             // the link is down (com.jarvis.client.offline.PhoneTools).

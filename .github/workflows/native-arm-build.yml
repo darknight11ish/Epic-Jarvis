@@ -1,0 +1,125 @@
+# The phone engine's second native library, tuned for newer Arm cores
+# (libjarvis_llama_armv82.so: armv8.2-a+dotprod+fp16+i8mm). Option 1b of the
+# owner's on-phone model picks of 2026-12-18; he chose to build it here, on
+# GitHub's computers, on 2026-12-19, because the Android NDK cannot be fetched
+# from the cloud workspace that writes the code.
+#
+# Lean on purpose (the test queue is shared): ONE job, run only when the native
+# folder or this file changes, or by hand. It builds and checks the library and
+# uploads it as an artifact. It does not commit anything: a person or a pull
+# request puts the checked file into app/src/main/jniLibs/arm64-v8a/, the same
+# way the generic library got there, and the app picks it at run time only on a
+# phone whose every core has the instructions (localai/NativeVariant.kt).
+#
+# The source is the same vendored llama.cpp the generic library was built from
+# on 2026-11-13: PrivateLM at the pinned commit, every file checked against
+# licenses/llama.cpp-tree.sha256, whose own hash is PROVENANCE.json's tree hash.
+name: Phone engine tuned build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "jarvis-client/native/**"
+      - ".github/workflows/native-arm-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-arm-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tuned:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PRIVATELM_COMMIT: 8a5f3b0c0ca8c2108b76ac9619fe5faf6a6a098e
+      NDK_VERSION: 27.2.12479018   # r27c, the NDK the generic library was built with
+      NATIVE: jarvis-client/native
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fetch the pinned PrivateLM source (llama.cpp folder only)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/plm"
+          cd "$RUNNER_TEMP/plm"
+          git init -q
+          git remote add origin https://github.com/orailnoor/cross-platform-llm-client
+          git config core.sparseCheckout true
+          echo "local_plugins/llama_flutter_android/android/src/main/cpp/llama.cpp/" > .git/info/sparse-checkout
+          git fetch -q --depth 1 origin "$PRIVATELM_COMMIT"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$PRIVATELM_COMMIT"
+
+      - name: Copy it in, every file checked against the manifest
+        run: python3 -I "$NATIVE/vendor_from_manifest.py" "$RUNNER_TEMP/plm/local_plugins/llama_flutter_android/android/src/main/cpp/llama.cpp"
+
+      - name: Install the pinned NDK
+        run: |
+          set -euo pipefail
+          # `yes` ends with a broken pipe once sdkmanager stops reading, which
+          # pipefail would count as a failure; so its status is ignored and the
+          # NDK folder itself is checked instead.
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > "$RUNNER_TEMP/sdkmanager.log" || { tail -20 "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          test -f "$ANDROID_HOME/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+          echo "NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build libjarvis_llama_armv82.so
+        run: |
+          set -euo pipefail
+          cmake -S "$NATIVE" -B "$RUNNER_TEMP/build" -G "Unix Makefiles" \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-33 -DANDROID_STL=c++_static \
+            -DCMAKE_BUILD_TYPE=Release -DJARVIS_TUNED=ON
+          cmake --build "$RUNNER_TEMP/build" --target jarvis_llama -j "$(nproc)"
+
+      - name: Strip and check it
+        run: |
+          set -euo pipefail
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p out
+          cp "$RUNNER_TEMP/build/lib/libjarvis_llama_armv82.so" out/
+          "$BIN/llvm-strip" --strip-unneeded out/libjarvis_llama_armv82.so
+          # Every LOAD segment 16 KB aligned (Android 15+), as tools/check_apk_16kb.py asks.
+          aligns=$("$BIN/llvm-readelf" -lW out/libjarvis_llama_armv82.so | awk '$1=="LOAD"{print $NF}')
+          echo "$aligns"
+          test -n "$aligns"
+          for a in $aligns; do test "$a" = "0x4000"; done
+          # The same 8 JNI entry points as the generic library.
+          n=$("$BIN/llvm-nm" -D --defined-only out/libjarvis_llama_armv82.so | grep -c " T Java_com_jarvis_client_localai_LlamaNative_")
+          echo "JNI symbols: $n"
+          test "$n" = "8"
+          # Proof the tuned instructions are really in it: dot product and int8 matrix multiply.
+          "$BIN/llvm-objdump" -d --mattr=+dotprod,+i8mm,+fullfp16 out/libjarvis_llama_armv82.so > "$RUNNER_TEMP/dis.txt"
+          sdot=$(grep -cwE "sdot|udot" "$RUNNER_TEMP/dis.txt" || true)
+          smmla=$(grep -cwE "smmla|ummla" "$RUNNER_TEMP/dis.txt" || true)
+          echo "sdot/udot: $sdot  smmla/ummla: $smmla"
+          test "$sdot" -gt 0
+          test "$smmla" -gt 0
+          {
+            echo "jarvis_llama tuned native build"
+            echo "built_at_utc      : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "abi               : arm64-v8a"
+            echo "platform          : android-33"
+            echo "arch              : armv8.2-a+dotprod+fp16+i8mm"
+            echo "ndk_revision      : $NDK_VERSION"
+            echo "source            : PrivateLM $PRIVATELM_COMMIT, tree 9ecc1ed57a9e235f4e7a5c94840ab32a6ec7b7badb2bed390d34ab2dd8d40b51"
+            echo "workflow_run      : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "commit            : $GITHUB_SHA"
+            echo "size_bytes        : $(stat -c %s out/libjarvis_llama_armv82.so)"
+            echo "sha256            : $(sha256sum out/libjarvis_llama_armv82.so | cut -d' ' -f1)"
+            echo "jni_symbols       : $n"
+            echo "sdot_udot         : $sdot"
+            echo "smmla_ummla       : $smmla"
+          } > out/BUILD-INFO-arm64-v8a-armv82.txt
+          cat out/BUILD-INFO-arm64-v8a-armv82.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libjarvis_llama_armv82
+          path: out/
+          retention-days: 30
+          if-no-files-found: error

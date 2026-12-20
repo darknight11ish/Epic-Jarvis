@@ -5099,6 +5099,123 @@ def without_shared_in_plain(hits: list, manner: Optional[str]) -> list:
             != "shared"]
 
 
+# --------------------------------------------------------------------------
+#   One total cap on what a turn recalls (Mark, 2026-12-13)
+# --------------------------------------------------------------------------
+#
+# Each part had its own limit - the About card's core 800 characters, the
+# pinned list 1,200, one recalled fact 500 (jarvis_auto_learn) - but nothing
+# held them together, so a question that matched many long facts and many
+# card lines could fill a small model's window with memory. This is the one
+# number over all of them: the owner's own row in jarvis_limits ("Most
+# remembered text in one question", [memory] recall_total_chars), changed in
+# Settings -> Limits on either app or by saying it in chat or Atlas Live.
+#
+# Who gets the room, in order: the About card's core lines, then the pinned
+# facts (both always, whole - they are the owner's own explicit choices and
+# each already has its own small cap), then the searched facts in the order
+# the search ranked them, then the About card's other lines. Nothing is ever
+# cut mid-fact: a fact that does not fit is left out and the next, shorter
+# one may still fit. Only what goes INTO the prompt changes; the saved facts,
+# the card and what both apps show are untouched.
+#
+# THE HAND-OVER TO THE ABOUT CARD. The facts are chosen first and the card's
+# lines after, in the same request, on the same thread (jarvis_hud's chat
+# turn). So with_profile() notes how much it used in a thread-local ledger
+# and jarvis_about_card.message() reads what is left with recall_room(). The
+# note is read once, and only within RECALL_LEDGER_SECONDS of being written,
+# so a turn that never chose facts (or another request) cannot inherit it.
+
+#: The default, used when the owner's row or file cannot be read. About
+#: 1,500 to 2,000 tokens - above an ordinary turn (ten short facts and a short
+#: card are well under it) and about half of the worst case before this.
+RECALL_TOTAL_DEFAULT = 6000
+
+#: The limits row that holds the owner's number.
+RECALL_TOTAL_KEY = "memory_total_chars"
+
+#: What one fact line costs besides its words: "- ", the date and spacing.
+_RECALL_LINE_EXTRA = 16
+
+#: How long the note for the About card stays good.
+RECALL_LEDGER_SECONDS = 60.0
+
+_RECALL_LEDGER = threading.local()
+
+
+def recall_total_chars() -> int:
+    """The owner's total cap on recalled text, in characters."""
+    try:
+        import jarvis_limits as JL
+        row = JL.find(RECALL_TOTAL_KEY)
+        if row is not None:
+            return max(1, int(JL.value_of(row)))
+    except Exception:
+        pass
+    return RECALL_TOTAL_DEFAULT
+
+
+def _fact_cost(fact) -> int:
+    """What one recalled fact costs in the prompt: its words as recall_line
+    would put them (at most jarvis_auto_learn's per-fact cap) plus the line's
+    own few characters."""
+    text = str((fact or {}).get("text") or "")
+    try:
+        import jarvis_auto_learn as _al
+        most = int(getattr(_al, "RECALL_FACT_MAX_CHARS", 0) or 0)
+    except Exception:
+        most = 0
+    n = min(len(text), most) if most > 0 else len(text)
+    return n + _RECALL_LINE_EXTRA
+
+
+def _about_core_chars() -> int:
+    """How much the About card's core lines will take, or 0 when the card is
+    off, empty or cannot be read."""
+    try:
+        import jarvis_about_card as _about
+        return int(_about.core_chars())
+    except Exception:
+        return 0
+
+
+def _note_recall_used(used: int) -> None:
+    _RECALL_LEDGER.used = int(used)
+    _RECALL_LEDGER.at = time.monotonic()
+
+
+def recall_room() -> Optional[int]:
+    """What is left of the total for the About card's other lines on THIS
+    turn, or None when no facts were chosen on this thread just now. Reading
+    it clears it."""
+    used = getattr(_RECALL_LEDGER, "used", None)
+    at = getattr(_RECALL_LEDGER, "at", None)
+    _RECALL_LEDGER.used = None
+    _RECALL_LEDGER.at = None
+    if used is None or at is None or time.monotonic() - at > RECALL_LEDGER_SECONDS:
+        return None
+    return max(0, recall_total_chars() - int(used))
+
+
+def within_total(pinned: list, searched: list, total: Optional[int] = None,
+                 reserved: int = 0) -> tuple:
+    """(pinned, the searched facts that fit, characters used).
+
+    `pinned` are kept whole; `reserved` is room already promised (the About
+    card's core). The searched facts are kept in their own order while they
+    fit what is left; one that does not fit is skipped, never cut."""
+    total = recall_total_chars() if total is None else int(total)
+    used = max(0, int(reserved)) + sum(_fact_cost(p) for p in pinned)
+    kept = []
+    for h in searched:
+        cost = _fact_cost(h)
+        if used + cost > total:
+            continue
+        kept.append(h)
+        used += cost
+    return pinned, kept, used
+
+
 #: with_profile()'s "no manner passed" marker. The chat path in jarvis_hud.py
 #: calls with_profile(store, hits, MEMORY_K) with no manner at all, so until
 #: 2026-12-12 a Plain-manner chat turn was handed "Between us" facts that
@@ -5136,7 +5253,11 @@ def with_profile(st, hits, k: int, manner=_MANNER_UNSET) -> list:
     chat path passes none; an explicit None filters nothing. A fact
     the owner PINNED stays regardless of manner, the same as it always has
     (pinning is its own, separate, explicit choice); only the SEARCHED
-    facts are filtered."""
+    facts are filtered.
+
+    2026-12-13: the searched facts are then held to the owner's one total
+    cap (within_total), after the About card's core and the pinned facts,
+    and how much was used is noted for the card (recall_room)."""
     if k <= 0:
         return []
     if manner is _MANNER_UNSET:
@@ -5148,12 +5269,15 @@ def with_profile(st, hits, k: int, manner=_MANNER_UNSET) -> list:
         except TypeError:
             pins = st.profile()          # a stand-in store from before topics
     except Exception:
-        return hits
-    if not pins:
-        return hits
+        pins = []
+    pins = list(pins or [])
     ids = {p["id"] for p in pins}
-    return ([dict(p, pinned=True, current=True) for p in pins]
-            + [h for h in hits if h.get("id") not in ids])
+    pinned = [dict(p, pinned=True, current=True) for p in pins]
+    rest = [h for h in (hits or []) if h.get("id") not in ids]
+    # One total cap over the whole turn (see within_total, above).
+    pinned, rest, used = within_total(pinned, rest, reserved=_about_core_chars())
+    _note_recall_used(used)
+    return pinned + rest
 
 
 # --------------------------------------------------------------------------

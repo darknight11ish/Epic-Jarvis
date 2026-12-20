@@ -482,7 +482,7 @@ export function idleExpired(lastAtMs, nowMs, hasConversation, thresholdMs = IDLE
     && nowMs - lastAtMs >= limit;
 }
 
-const SIDE_TALK_SHOWN = "(not for Jarvis)";
+const SIDE_TALK_SHOWN = "(not for Atlas)";
 
 function sideTalk(answer) {
   const a = String(answer || "").trim().toLowerCase().replace(/\.+$/, "").trim();
