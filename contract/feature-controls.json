@@ -527,7 +527,12 @@
       "control": {
         "type": "section_switch",
         "setting_keys": [
-          "humor"
+          "humor",
+          "match_style",
+          "read_moment",
+          "pick_up",
+          "learn_corrections",
+          "follow_through"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -576,7 +581,12 @@
         "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [
-        "humor"
+        "humor",
+        "match_style",
+        "read_moment",
+        "pick_up",
+        "learn_corrections",
+        "follow_through"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -10386,6 +10396,100 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "match_style",
+      "names": [
+        "matching my style",
+        "match my style",
+        "matching my writing style",
+        "style matching",
+        "mirroring my style",
+        "the match my style switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-match-style",
+      "turn_on": "turn on matching my style",
+      "turn_off": "turn off matching my style",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "read_moment",
+      "names": [
+        "reading the moment",
+        "read the moment",
+        "time of day tone",
+        "adjusting to the time of day",
+        "the read the moment switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-read-moment",
+      "turn_on": "turn on reading the moment",
+      "turn_off": "turn off reading the moment",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "pick_up",
+      "names": [
+        "picking up where we left off",
+        "pick up where we left off",
+        "picking up where I left off",
+        "pick up where I left off",
+        "the offer to pick up my last chat",
+        "offering my last chat"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-pick-up",
+      "turn_on": "turn on picking up where we left off",
+      "turn_off": "turn off picking up where we left off",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "learn_corrections",
+      "names": [
+        "adjusting my wording when I correct it",
+        "adjust my wording when I correct it",
+        "adjusting my wording",
+        "adjust my wording",
+        "the adjust my wording switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-learn-corrections",
+      "turn_on": "turn on adjusting my wording when I correct it",
+      "turn_off": "turn off adjusting my wording",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "follow_through",
+      "names": [
+        "asking how things went",
+        "ask how things went",
+        "follow-through",
+        "follow through",
+        "the follow-through switch",
+        "asking how it went",
+        "ask how it went"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-follow-through",
+      "turn_on": "turn on asking how things went",
+      "turn_off": "turn off asking how things went",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -11251,6 +11355,56 @@
     {
       "id": "mn-humor",
       "label": "Occasional light humour in answers",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-match-style",
+      "label": "Match my style",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-read-moment",
+      "label": "Read the moment",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-pick-up",
+      "label": "Offer to pick up where we left off",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-learn-corrections",
+      "label": "Adjust my wording when I correct it",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-follow-through",
+      "label": "Ask how things went",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,

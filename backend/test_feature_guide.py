@@ -2182,7 +2182,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 19,
+    # 18 on 2026-12-12: the Manner row LEFT, because "Match my style" joined
+    # its card beside humour, so the row now names two switches.
+    check("there are single-switch Switchable rows to check", len(single) == 18,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2218,8 +2220,15 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
               FG.change_words(FG.row_by_id(fid)))
     # ...and the switch sentence itself is unchanged apart from the card half.
     check("the turn-on/off half of the sentence is untouched",
+          # Since 2026-12-12 the Manner card holds three switches (humour,
+          # "Match my style" and "Read the moment"), so it names them all and
+          # changes nothing unasked.
           FG.change_words(FG.row_by_id("manner")) == (
-              'To turn it on or off, say "turn on humour" or "turn off humour".'),
+              'It has more than one switch: "humour", "matching my style", '
+              '"reading the moment", "picking up where we left off", '
+              '"adjusting my wording when I correct it", "asking how things went". Say '
+              '"turn on <one of those>" for the one you mean; nothing changes '
+              'until you name one.'),
           FG.change_words(FG.row_by_id("manner")))
 
 

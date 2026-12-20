@@ -96,9 +96,7 @@ SETTINGS_HTML = REPO / "jarvis-desktop" / "src" / "settings.html"
 #: - the phone's own hands-free row is the Android lane's separate change.
 # 35 since 2026-12-03: "Hide Atlas from screen capture", one more bare toggle.
 # 36 since 2026-12-04: "Floating progress box", one more bare toggle.
-# 38 since 2026-12-14: "Keep the progress box on screen when nothing is
-# running" and "Show the model servers' windows", two more bare toggles.
-EXPECTED_ROWS = 38
+EXPECTED_ROWS = 43  # 43 with the two 2026-12-14 bare toggles; 41 with "Ask how things went" (mn-follow-through); 40 with "Adjust my wording when I correct it" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
 
 #: The rows that are not settings switches, with the reason. These are in
 #: SETTINGS_ROWS (so the page and the table still agree) but carry
@@ -179,9 +177,9 @@ def t_the_count_is_what_it_is():
     # 2026-11-04: hands-free mode's `hf-enabled` is one more BARE toggle
     # (`<label class="toggle">` with no id), so 26 bare + 8 with id.
     # 2026-12-14: two more bare rows (the progress box's "keep on screen" and
-    # the model servers' windows), so 30 bare + 8 with id.
-    check("30 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
-          bare == 30 and len(page) - bare == 8,
+    # the model servers' windows), so 35 bare + 8 with id.
+    check("35 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
+          bare == 35 and len(page) - bare == 8,
           f"bare={bare}, with-id={len(page) - bare} - this is the trap that "
           f"produced the wrong '19'")
     check(f"all {EXPECTED_ROWS} desktop rows are described",
@@ -233,8 +231,15 @@ def t_setting_links_are_real():
            if r.setting and r.setting not in keys]
     check("every row's `setting` names a real BoolSetting", not bad, "; ".join(bad))
     linked = sorted(r.dom_id for r in R.DESKTOP_ROWS if r.setting)
-    check("twenty-two desktop rows are the same switch as a spoken setting",
-          len(linked) == 22, f"{linked} - if this grew, the row was given a setter")
+    # TWENTY-FOUR SINCE 2026-12-12 (later that day): `mn-read-moment` joined
+    # with `read_moment` ("turn off reading the moment").
+    # TWENTY-THREE SINCE 2026-12-12: `mn-match-style` joined with its spoken
+    # setting, `match_style` ("turn off matching my style").
+    # TWENTY-FIVE the same day: `mn-pick-up` with `pick_up`.
+    # TWENTY-SIX the same day: `mn-learn-corrections` with `learn_corrections`.
+    # TWENTY-SEVEN the same day: `mn-follow-through` with `follow_through`.
+    check("twenty-seven desktop rows are the same switch as a spoken setting",
+          len(linked) == 27, f"{linked} - if this grew, the row was given a setter")
     # TWENTY-TWO SINCE 2026-11-04: `hf-enabled` (hands-free mode) joined the
     # linked rows with its own spoken setting, `handsfree`, so the switch can be
     # flipped by talking as well as by tapping.
@@ -316,10 +321,14 @@ def t_fallback_rows_are_the_known_eleven():
     words in the table are a FALLBACK. The list is a claim about the desktop
     JavaScript, so it is pinned here and explained."""
     want = ["sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
-            "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
+            "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
             "ws-enabled", "ws-ask", "hf-enabled"]
     got = sorted(r.dom_id for r in R.DESKTOP_ROWS if r.fallback)
-    check("eleven rows are marked as PC-worded, and they are the right eleven",
+    # TWELVE since 2026-12-12: mn-match-style's detail is the PC's own words.
+    # THIRTEEN the same day: mn-read-moment's too. FOURTEEN with mn-pick-up.
+    # FIFTEEN with mn-learn-corrections.
+    # SIXTEEN with mn-follow-through.
+    check("sixteen rows are marked as PC-worded, and they are the right sixteen",
           got == sorted(want), f"{got}\nexpected {sorted(want)}")
     check("spd-accept is NOT one of them (its words are a local constant)",
           not R.setting_row("spd-accept").fallback)
@@ -419,8 +428,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its fifty-four spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15)",
-          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its fifty-nine spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; match_style, read_moment, pick_up, learn_corrections and follow_through 2026-12-12; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15)",
+          len(R.BOOL_SETTINGS) == 59, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

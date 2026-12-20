@@ -9818,6 +9818,172 @@ most six, ten minutes, gone on restart, never written anywhere.
 `backend/test_personality_creator.py` holds the phrases, the refusal, the caps,
 the save path and the failure wording.
 
+### 27.8 Personal touches: "Match my style" (added 2026-12-12)
+
+The owner's "All of the above" (2026-12-12) to a set of more personal ideas.
+The first is **Match my style**: short messages get short answers and casual
+ones get casual replies, with ONE switch that turns it off. Each personal touch
+is one boolean in `manner.json`, listed in `jarvis_manner.TOUCHES`; the table
+is the one list both apps, chat and Atlas Live read.
+
+- **Routes**: `GET /api/manner` carries `"touches": [{"id", "title", "detail",
+  "on", "default"}]`, and the `manner` event carries `"touches": {id: bool}`.
+  `POST /api/manner` takes `{"match_style": true|false}`: at once, no approval
+  card either way, 400 for a value that is not a boolean, and it never resets
+  another key (the same read-merge-write as humour).
+- **The note**: `jarvis_agent.with_style_match_note`, built from the newest
+  typed message only by `jarvis_manner.style_match_note`. A short message (six
+  words or fewer, one line) asks for a short reply "unless the question needs
+  steps or detail"; a casual one (chat shorthand, an emoji, or all lower case
+  with no full stop) asks for a relaxed reply "within your personality". A long
+  or formal message adds nothing (0 tokens): matching never makes an answer
+  longer. It is never stored in history.
+- **Where it is NOT added**: a conversation's first question (its request is
+  pinned byte for byte, the same rule as the layout note), a spoken turn (a
+  transcript's missing capitals are the recogniser's, not the owner's style),
+  and a crisis turn.
+- **Changing it**: Settings -> How Atlas talks on the desktop
+  (`#mn-match-style`, `set_manner`'s new `switches` field, bounded to the
+  known touch names in `plain_errors.rs`) and on the phone (`MannerPlate.kt`
+  draws the PC's own `touches` list, so a later touch needs no app change);
+  by chat or by voice in Live: "turn off matching my style" / "turn on match
+  my style" (`BoolSetting("match_style")`, `CHANGE_BY_ASKING`).
+- **Not measured**: whether the 8B model on the PC really shortens or relaxes
+  its reply. `backend/test_match_style.py` proves the note, the switch, the
+  placing and both doors; the model's behaviour is a field test.
+
+### 27.9 Personal touches: "Read the moment" (added 2026-12-12)
+
+The second personal touch, from the same "All of the above": gentler and
+shorter late at night, quicker in the morning, and extra short when the owner
+talks. One boolean in `manner.json` (`read_moment`, on by default), in the same
+`jarvis_manner.TOUCHES` table, so both apps draw it with no new app code.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"read_moment": true|false}`, at once, no approval card either way.
+- **The note**: `jarvis_agent.with_moment_note`, from
+  `jarvis_manner.moment_note(hour, spoken)` and the **PC's local clock**.
+  22:00 to 04:59 asks for a gentle, calm, short reply; 05:00 to 09:59 asks for
+  a quick one; a spoken or Live turn adds "keep it extra short, a sentence or
+  two, unless the owner asked for more". Daytime and typed adds nothing (0
+  tokens). Wording only, never stored in history.
+- **Where it is NOT added**: a conversation's first question (pinned byte for
+  byte) and a crisis turn.
+- **Changing it**: Settings -> How Atlas talks on both apps (`#mn-read-moment`
+  on the desktop, the PC's `touches` list on the phone); by chat or by voice in
+  Live: "turn off reading the moment" / "turn on read the moment"
+  (`BoolSetting("read_moment")`, `CHANGE_BY_ASKING`).
+- **Not measured**: whether the 8B model on the PC really softens or shortens
+  its reply. `backend/test_read_moment.py` proves the note at fixed hours, the
+  switch, the placing and both doors; the model's behaviour is a field test.
+
+### 27.10 Personal touches: "Offer to pick up where we left off" (added 2026-12-12)
+
+The third personal touch, from the same "All of the above": when the owner
+starts a new chat, ONE line offers to reopen the last chat. Nothing else
+changes. One boolean in `manner.json` (`pick_up`, on by default), in the same
+`jarvis_manner.TOUCHES` table.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"pick_up": true|false}`, at once, no approval card either way. No new
+  route: the apps read `GET /api/manner` for the switch and the existing
+  `GET /api/history` list for the chat. The desktop's chat window
+  (`hud-history.js`) reads `/api/manner` through the HUD's fixed read list,
+  which gained that one path (`hud_proxy.rs` `HUD_GET_PATHS`, now 17).
+- **Which chat**: only the newest row of the list that is not the chat
+  already open. It is offered only if it is not archived, is a kind "Continue
+  this chat" may carry on (`chat` or `live`), and was updated in the last
+  week; otherwise nothing is offered - an older chat is never offered in its
+  place. Desktop `pickUpRow`, phone `net/PickUp.kt`: the same rules.
+- **What a tap does**: "Pick up" is the same as History's "Continue this
+  chat" (the desktop's `openChat`, the phone's `JarvisRuntime.continueChat`).
+  "Not now" hides the line for that chat. The line goes away as soon as the
+  chat has anything in it. Nothing is sent to the model, so it costs 0 tokens.
+- **Changing it**: Settings -> How Atlas talks on both apps (`#mn-pick-up` on
+  the desktop, the PC's `touches` list on the phone); by chat or by voice in
+  Live: "turn off picking up where we left off" / "turn on pick up where we
+  left off" (`BoolSetting("pick_up")`, `CHANGE_BY_ASKING`).
+- **Not measured**: a real tap on the owner's PC and phone.
+  `backend/test_pick_up.py` proves the switch and both doors;
+  `jarvis-desktop/tests/hud-history.mjs` and the phone's `PickUpTest` prove
+  which chat is offered.
+
+### 27.11 Personal touches: "Adjust my wording when I correct it" (added 2026-12-12)
+
+The fourth personal touch, from the same "All of the above", with the owner's
+own limits: "wording only, tells you once, with Undo". One boolean in
+`manner.json` (`learn_corrections`, on by default), in the same
+`jarvis_manner.TOUCHES` table.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"learn_corrections": true|false}`, at once, no approval card either way.
+- **What counts as a correction** (`jarvis_manner.correction_of`, pure): a
+  short whole message in the owner's own words that IS a correction of the
+  answer just given - "too long", "that's too formal", "too casual", "more
+  detail", "no more jokes". A question that only contains those words ("is
+  this paragraph too long?") is not one. Each moves ONE of section 27.7's
+  dials ONE step (brevity, formality, or humour to none), and a dial already
+  at its end is left alone.
+- **The turn** (`jarvis_agent.learn_from_correction`): the dial is saved
+  before the model is asked, so the manner note already carries it; a one-turn
+  note asks the model to give the same answer again that way; and ONE line is
+  added as the last line of that answer: "I'll keep my answers shorter from now
+  on. Say "undo" to put it back." It is never repeated on later turns. Never on
+  a conversation's first question, a crisis turn, a private chat or a
+  temporary chat (a temporary chat makes no memory). Nothing about the message
+  itself is stored.
+- **Undo**: the change writes a receipt (`jarvis_receipts`, tool
+  `personality`) and points the chat's own "undo" at it, so "undo" in the same
+  chat puts the dials back exactly as they were. The dials are also in
+  Settings on the desktop (section 27.7).
+- **Changing it**: Settings -> How Atlas talks on both apps
+  (`#mn-learn-corrections` on the desktop, the PC's `touches` list on the
+  phone); by chat or by voice in Live: "turn off adjusting my wording"
+  / "turn on adjust my wording" (`BoolSetting("learn_corrections")`).
+- **Not measured**: whether the 8B model on the PC really gives the shorter
+  (or plainer) answer when asked. `backend/test_learn_corrections.py` proves
+  which words count, the one-step move, the switch, the line said once, undo
+  and both doors.
+
+### 27.12 Personal touches: "Ask how things went" (added 2026-12-12)
+
+The fifth personal touch, from the same "All of the above": "you mention
+'interview Thursday', and on Friday it asks how it went", with the
+coordinator's limits from the same day - gentle, an easy off switch, and
+never a sensitive topic raised unprompted. One boolean in `manner.json`
+(`follow_through`, on by default), in the same `jarvis_manner.TOUCHES` table.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"follow_through": true|false}`, at once, no approval card either way.
+  Turning it off also forgets everything that was waiting to be asked.
+- **What is noted** (`jarvis_manner.follow_up_of`, pure): one plain upcoming
+  event in the owner's own words, with a day - "my interview is Thursday",
+  "I have an exam tomorrow", "Thursday's presentation". The events are a short
+  fixed list (`FOLLOW_EVENTS`: interview, exam, test, presentation, demo,
+  pitch, recital, audition, speech, game, match, race, tournament, launch,
+  trip, concert). Never a question, a verb ("I'll test it tomorrow"), an event
+  that is not the owner's ("the interview is Thursday"), or a message that
+  touches health, money, legal or private matters - those note nothing.
+- **Where it is kept**: `follow_through.json` beside `manner.json`, at most
+  five items of `{what, due}`. It is not memory, is never sent anywhere, and
+  is not shown in the memory list; an item goes once it is asked, or unasked a
+  week after its day.
+- **The turn** (`jarvis_agent.note_follow_through`, `follow_through_line`):
+  the event is noted from the owner's own typed or spoken words before the
+  model is asked; after the day, ONE line - "By the way, how did your
+  interview go?" - is added as the last line of Atlas's next answer, and only
+  once. At most one extra line per answer, so never on the turn that said what
+  it learned from a correction (section 27.11). Never in a private or
+  temporary chat, never on a crisis turn, and never on a turn the owner did not
+  type or say (a scheduled or relayed turn). Nothing of it reaches the model.
+- **Changing it**: Settings -> How Atlas talks on both apps
+  (`#mn-follow-through` on the desktop, the PC's `touches` list on the phone);
+  by chat or by voice in Live: "turn off asking how things went" / "turn on
+  follow-through" (`BoolSetting("follow_through")`).
+- **Not measured**: how often a real week's messages match, and how the line
+  feels. `backend/test_follow_through.py` proves what is noted and what is
+  not, the asking once, the switch, the turn rules and both doors.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own
