@@ -24674,11 +24674,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-seven of them (`jarvis_limits.LIMITS` holds these
-twenty-seven written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-eight of them (`jarvis_limits.LIMITS` holds these
+twenty-eight written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-five rows long. Only the twenty-seven are listed here; the eight are built from
+thirty-six rows long. Only the twenty-eight are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24690,6 +24690,7 @@ no-second-copy reason as the numbers below):
 | `tools_full_list_fallback` | whether a question that matches no tool hint is sent every allowed tool instead of the short list (`[tools].full_list_fallback`, off by default; chat and Atlas Live: "turn on the full tool list") | neither direction asks - the gate reads the allowed list either way, so showing more tools lets nothing new through | both |
 | `web_book_after_search` | whether a browser plan that ends in the click that sends a form may follow a web search or a web page in the same request (`[web_tasks].book_after_search`, off by default; `jarvis_web_tasks.py`; chat and Atlas Live: "turn on forms after a web search"). Only after public web reads (never a mail, a file or a note), only on a site the owner's words or this request's search results named, and the Submit card still asks and says how the site was found | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_site_logins` | whether a browser plan may type a login the owner saved for that exact website (`[web_tasks].site_logins`, off by default; `jarvis_web_tasks.py` part 2; chat and Atlas Live: "turn on website logins"). The model writes `<secret>site_username</secret>` / `<secret>site_password</secret>`; the value comes from Credential Manager (`Jarvis/site-login/<site>/username|password`) at the moment of typing, only when the page is on that site (with or without `www.`, never a subdomain), after one `use_site_login` card per site; a missing login raises the PC's connect card (kind `site_login`) and the plan waits for it. "what website logins have you saved", "forget my login for <site>" (at once), "save a login for <site>" (the PC's card) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `web_auto_tools` | whether a request that needs a switched-off tool gets it (`[web_tasks].auto_tools`, off by default; `jarvis_web_tasks.py` part 3; chat and Atlas Live: "turn on automatic tools"). Read from the owner's own typed or spoken words only (`TASK_TOOLS`): a low-risk tool (`LOW_RISK_TOOLS`) is on for that request only and nothing is written; a tool that touches privacy (`PRIVATE_TOOLS`) raises the Tools page's own `enable_reading_tool` card with a line naming the request, at most two per message - a yes keeps it on (`jarvis_asks_first.set_tools_enabled`), a no is remembered for that chat | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `live_hold_words` | whether saying "hold on" pauses Live's quiet timer (`[live].hold_words`, off by default) | neither direction asks - Live is already running | both |
 | `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
 | `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |

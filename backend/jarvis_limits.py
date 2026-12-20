@@ -780,6 +780,20 @@ LIMITS: tuple = (
                "you saved\" to see them.",
           card_more="Atlas could then type a login you saved, on that website only. It "
                     "asks you once more before it first uses each one."),
+    # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
+    # 2026-12-20): a low-risk tool the owner's own words need is on for that
+    # request only; a tool that touches privacy asks the Tools page's own card.
+    # Turning it ON is a loosening and asks one card; OFF is at once.
+    Limit("web_auto_tools", "web_tasks", "auto_tools",
+          "Turn on the tools a request needs", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On, a request that needs a switched-off tool gets it: "
+               "searching or reading the web and other low-risk tools turn on for that "
+               "request only, and anything that touches your privacy (websites with your "
+               "sign-ins, mail, calendar, files, home, phone, messages, money) asks you "
+               "first. A yes keeps that tool on.",
+          card_more="Atlas could then turn on low-risk tools for one request by itself. "
+                    "Tools that touch your privacy still ask you first."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",

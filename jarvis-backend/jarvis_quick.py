@@ -21030,6 +21030,8 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-20: logins for named websites ([web_tasks] site_logins). Same
     # shape: ON asks its one card, OFF is at once; read back from the line.
     "website_logins",
+    # 2026-12-20: tools that turn on by themselves ([web_tasks] auto_tools).
+    "auto_tools",
     # 2026-12-13: the checks between briefings. A Limits row through
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.

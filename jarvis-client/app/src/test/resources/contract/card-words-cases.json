@@ -671,6 +671,10 @@
       "title": "Atlas wants to let the old shared key work from other devices again"
     },
     {
+      "action": "use_site_login",
+      "title": "Atlas wants to type the login you saved for a website"
+    },
+    {
       "action": "user_profile_manage",
       "title": "Atlas wants to change your profile"
     },
@@ -2668,6 +2672,18 @@
         "full": "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant. nothing has happened yet.",
         "body": "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "use_site_login",
+      "notice": {
+        "title": "Atlas wants to type the login you saved for a website",
+        "summary": "Atlas wants to type your saved login, only on that website.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

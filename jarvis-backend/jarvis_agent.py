@@ -22075,6 +22075,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         _surf.note_turn(None if (private or _looks_temporary(request)) else _seen_id)
     except Exception:
         pass
+    # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
+    # 2026-12-20; [web_tasks] auto_tools, off by default): from the owner's OWN
+    # newest words only, a low-risk tool is on for this request only, and a tool
+    # that touches privacy asks the Tools page's own card first (a yes keeps it
+    # on). Off: exactly as before.
+    if enabled_tools is not None and not private and not watch.crisis:
+        enabled_tools = _auto_tools_for_task(watch, enabled_tools, checker, announce)
     # A request for a tool that is switched off: tell the model BEFORE it
     # writes, so the answer opens with the switch, not with a refusal.
     if enabled_tools is not None and not private and not watch.crisis:
@@ -24539,6 +24546,61 @@ NO_URL_INSTALL_LINE = (
     "(A skill pack or plugin is added from a file or folder on this PC - ask me in "
     "chat to install it from a folder or a .zip, and the scan and its one card happen "
     "there - never downloaded from a link, so nothing was fetched from that address.)")
+
+
+def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
+    """This turn's tool set after "turn on tools for the task"
+    (jarvis_web_tasks.py part 3). Never raises: anything odd leaves the set as
+    it was. Only the owner's own typed or spoken words count (`newest_own_words`
+    is empty for a pasted or app-added message)."""
+    try:
+        import jarvis_web_tasks as WT
+        if not WT.auto_tools_on():
+            return enabled_tools
+        words = getattr(watch, "newest_own_words", "") or ""
+        if not words:
+            return enabled_tools
+        now = set(offered_tools(enabled_tools))
+        low, ask = WT.plan_auto_tools(words, now, set(TOOLS))
+    except Exception:                                        # noqa: BLE001
+        return enabled_tools
+    out = set(enabled_tools)
+    said = []
+    if low:
+        out.update(low)
+        said.append(WT.low_risk_line([_settings_tool_label(t, t) for t in low]))
+    cid = getattr(watch, "conversation_id", None)
+    for tool in ask:
+        if WT.declined(cid, tool):
+            continue
+        try:
+            import jarvis_asks_first as AF
+            card = WT.auto_card_intro(tool, words) + "\n\n" + AF.tool_enable_card(tool)
+            detail = {"text": card, "what": f"offer {AF.tool_label(tool).lower()} to the AI model",
+                      "setting": tool, "to": True, "leaves_this_pc": False,
+                      "asked_for_task": True}
+            verdict = checker(AF.ENABLE_TOOL_ACTION, detail, card)
+            _count_card(watch)(verdict)
+        except Exception:                                    # noqa: BLE001
+            continue
+        if _a_person_said_yes(verdict):
+            try:
+                AF.set_tools_enabled(tool, True)
+                out.add(tool)
+                said.append(f"Turned on after your yes, and kept on: "
+                            f"{_settings_tool_label(tool, tool)}.")
+            except Exception:                                # noqa: BLE001
+                said.append(f"You said yes, but {_settings_tool_label(tool, tool)} could not "
+                            "be switched on in the settings file.")
+        else:
+            WT.note_declined(cid, tool)
+    if announce is not None:
+        for line in said:
+            try:
+                announce(line)
+            except Exception:                                # noqa: BLE001
+                pass
+    return out
 
 
 def _off_tool_hint(owner_words: str, enabled=None) -> str:

@@ -11166,6 +11166,25 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "auto_tools",
+      "names": [
+        "turning on tools for a request",
+        "automatic tools",
+        "auto tools",
+        "tools turning on by themselves",
+        "turning on the tools a request needs",
+        "tools on demand"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on automatic tools",
+      "turn_off": "turn off automatic tools",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "gap_watch",
       "names": [
         "the checks between briefings",

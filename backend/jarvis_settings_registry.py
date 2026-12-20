@@ -1342,6 +1342,22 @@ def set_website_logins(on: bool, *, peer=None, local=None) -> Outcome:
                                   "They stay saved until you ask me to forget them."))
 
 
+def set_auto_tools(on: bool, *, peer=None, local=None) -> Outcome:
+    """Tools that turn on by themselves for the task (jarvis_web_tasks.py part
+    3, 2026-12-20): `[web_tasks] auto_tools`, through jarvis_limits.change. ON
+    is a loosening and raises its one card there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switch for turning on the tools a request needs")
+    code, out = LIM.change({"key": "web_auto_tools", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A request that needs a low-risk tool now gets it "
+                                  "for that request, and a tool that touches your privacy "
+                                  "asks you first." if on else
+                                  "Done. Atlas no longer turns on tools by itself."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3178,6 +3194,12 @@ BOOL_SETTINGS: tuple = (
                ("website logins", "web site logins", "logins for websites",
                 "site logins", "saved website logins", "website sign-ins"),
                None, set_website_logins),
+    # Tools that turn on by themselves for the task (2026-12-20).
+    BoolSetting("auto_tools",
+               ("turning on tools for a request", "automatic tools", "auto tools",
+                "tools turning on by themselves", "turning on the tools a request needs",
+                "tools on demand"),
+               None, set_auto_tools),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

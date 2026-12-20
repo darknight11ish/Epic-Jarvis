@@ -389,6 +389,9 @@ TITLES = {
     # file written - pictures into one PDF, or one picture into another format.
     "convert_images": "make a PDF from pictures, or change a picture's format",
     # --- helpers and anything else a tool asks for
+    # A saved website login, the first time it is used on its site
+    # (jarvis_web_tasks.py part 2, 2026-12-20). ONE card per site, ever.
+    "use_site_login": "type the login you saved for a website",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -684,6 +687,7 @@ SUMMARY = {
     # jarvis_history_purge.py (2026-11-04): the same act for a whole range.
     "history_purge": "delete old chats by date",
     # --- helpers and anything else a tool asks for
+    "use_site_login": "type your saved login, only on that website",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",

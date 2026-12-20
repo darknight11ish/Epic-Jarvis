@@ -535,6 +535,85 @@ check("the result never holds it", USER not in json.dumps(res), json.dumps(res)[
 
 TS._STORE_FACTORY = None
 
+# == Part 3: tools that turn on by themselves for the task =======================
+
+import jarvis_asks_first as AF  # noqa: E402
+
+HAIRCUT = "please book a haircut at the evergreen beauty school in everett wa for next wednesday"
+check("a booking request needs the browser, and a search to find the place",
+      WT.tools_for_task(HAIRCUT) == ["browser_control", "web_search"],
+      repr(WT.tools_for_task(HAIRCUT)))
+low, ask = WT.plan_auto_tools("read this page https://example.com/a", set(), {"read_web_page"})
+check("reading a page is low risk", low == ["read_web_page"] and ask == [])
+low, ask = WT.plan_auto_tools(HAIRCUT, {"web_search"}, set(AG.TOOLS))
+check("the browser touches privacy, so it is asked about, and a tool already on is left",
+      low == [] and ask == ["browser_control"], repr((low, ask)))
+check("a tool that is not a real tool here is never turned on",
+      WT.plan_auto_tools(HAIRCUT, set(), {"web_search"}) == (["web_search"], []))
+check("every private tool is a real tool", set(WT.PRIVATE_TOOLS) <= set(AG.TOOLS),
+      sorted(set(WT.PRIVATE_TOOLS) - set(AG.TOOLS)))
+check("every low-risk tool is a real tool", set(WT.LOW_RISK_TOOLS) <= set(AG.TOOLS),
+      sorted(set(WT.LOW_RISK_TOOLS) - set(AG.TOOLS)))
+check("no tool is both low risk and private", not (set(WT.LOW_RISK_TOOLS) & set(WT.PRIVATE_TOOLS)))
+check("at most two privacy cards a message",
+      len(WT.plan_auto_tools("book it, check my inbox, my calendar, send an email",
+                             set(), set(AG.TOOLS))[1]) <= WT.MAX_ASKS_PER_MESSAGE)
+
+
+def tools_line():
+    data = tomllib.loads((TMP / "jarvis-framework.toml").read_text(encoding="utf-8"))
+    return set((data.get("tools") or {}).get("enabled") or [])
+
+
+auto_row = L.find(WT.AUTO_TOOLS_LIMIT)
+check("the auto tools Limits row: off by default, both apps, ON asks",
+      auto_row is not None and (auto_row.section, auto_row.name) == ("web_tasks", "auto_tools")
+      and auto_row.default is False and auto_row.app == "both" and auto_row.loosening == "up")
+check("the shipped toml sets auto_tools = false",
+      (tomllib.loads(SHIPPED.read_text(encoding="utf-8")).get("web_tasks") or {})
+      .get("auto_tools") is False)
+
+base = set(AG.offered_tools(AG.enabled_tools_for_turn()))
+L.set_limit(WT.AUTO_TOOLS_LIMIT, False)
+cards.clear()
+got = AG._auto_tools_for_task(watch(HAIRCUT), base, gate_says(True))
+check("switch off: the tool set is unchanged and nobody is asked", got == base and not cards)
+
+L.set_limit(WT.AUTO_TOOLS_LIMIT, True)
+said = []
+got = AG._auto_tools_for_task(watch("read this page https://example.com/a"), base,
+                              gate_says(True), announce=said.append)
+check("a low-risk tool is on for this request, with no card",
+      "read_web_page" in got and not cards and "read_web_page" not in tools_line())
+check("...and the owner is told it is for this request only",
+      said and "this request only" in said[0], repr(said))
+
+cards.clear()
+w = watch(HAIRCUT)
+w.conversation_id = "c-auto-1"
+got = AG._auto_tools_for_task(w, base, gate_says(False))
+check("a private tool raises the Tools page's own card, naming the request",
+      cards and cards[0][0] == AF.ENABLE_TOOL_ACTION and "evergreen beauty school"
+      in cards[0][1]["text"] and "work a website" in cards[0][1]["text"], repr(cards)[:300])
+check("a no leaves it off, in this turn and in the settings file",
+      "browser_control" not in got and "browser_control" not in tools_line())
+cards.clear()
+AG._auto_tools_for_task(w, base, gate_says(True))
+check("the no is remembered for the rest of the chat", not cards)
+
+cards.clear()
+w = watch(HAIRCUT)
+w.conversation_id = "c-auto-2"
+got = AG._auto_tools_for_task(w, base, gate_says(True))
+check("a yes turns it on for this turn", "browser_control" in got and len(cards) == 1)
+check("...and keeps it on in the settings file", "browser_control" in tools_line())
+AF.set_tools_enabled("browser_control", False)
+
+cards.clear()
+got = AG._auto_tools_for_task(watch(HAIRCUT, provenance="pasted"), base, gate_says(True))
+check("a pasted message turns nothing on and asks nothing", got == base and not cards)
+L.set_limit(WT.AUTO_TOOLS_LIMIT, False)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 if FAILED:

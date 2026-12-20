@@ -619,3 +619,154 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
         return words if words else "The login card could not be shown. Nothing was changed."
     return (f"A card for your {dom} login is waiting on your PC. Type it there: it never "
             "goes through the chat, and Atlas asks you once before it first uses it.")
+
+
+# ============================================================================
+#   Part 3: tools that turn on by themselves for the task (`[web_tasks] auto_tools`)
+# ============================================================================
+#
+# Before: a request that needed a tool that was switched off got the sentence
+# "it is switched off, Settings, Tools turns it on", and the owner had to go and
+# do that, then ask again.
+#
+# After, with the switch on, the owner's OWN newest words (typed or said - never
+# pasted text, a page or a mail) are matched against `TASK_TOOLS`:
+#
+#   * a LOW-RISK tool the task needs (`LOW_RISK_TOOLS`: searching or reading the
+#     public web, the calculator, Atlas's own feature list...) is turned on for
+#     THIS request only. Nothing is written; the next request starts as before.
+#     Each of these still raises its own card where it always did (a web page
+#     read asks per address).
+#   * a tool that touches privacy (`PRIVATE_TOOLS`: working a website with your
+#     sign-ins, your mail, calendar, files, home, phone, messages, money) is
+#     never turned on silently: Atlas shows the Tools page's own card for that
+#     tool (enable_reading_tool, Windows Hello or the phone's fingerprint) with
+#     one line on top saying which request needs it. A yes is remembered - the
+#     tool stays on, exactly as if the owner had switched it on in Settings,
+#     Tools - and a no is remembered for the rest of that chat.
+#
+# At most MAX_ASKS_PER_MESSAGE such cards per message. Nothing here approves a
+# USE of any tool: each use is still decided by "Ask me first".
+
+AUTO_TOOLS_KEY = "auto_tools"
+AUTO_TOOLS_LIMIT = "web_auto_tools"
+MAX_ASKS_PER_MESSAGE = 2
+
+LOW_RISK_TOOLS = frozenset({
+    "web_search", "read_web_page", "read_web_pages", "calculator", "feature_guide",
+    "coming_up", "github_search", "quiz_me",
+})
+
+#: Tools that touch privacy, with the plain words the card's first line uses.
+PRIVATE_TOOLS = {
+    "browser_control": "work a website for you in a browser, including signing in",
+    "email_check": "read your email",
+    "draft_email": "save an email draft for you",
+    "send_email": "send an email for you",
+    "calendar_read": "read your calendar",
+    "my_files": "search and read your files",
+    "file_read": "read one of your files",
+    "home_read": "read your home devices",
+    "home_control": "switch your home devices",
+    "control_phone": "work an app on your phone",
+    "control_computer": "click and type in a program on this PC",
+    "send_text_message": "text one of your contacts",
+    "send_message": "write a message in Slack or a phone app",
+    "my_spending": "read your bank spending",
+}
+
+#: What a task's words say it needs. Whole words, plain patterns; the first
+#: tool of each row is the one the task cannot do without.
+TASK_TOOLS = (
+    (_re.compile(r"\b(?:book|booking|reserve|reservation|make an appointment|"
+                 r"schedule (?:a|an|my) (?:haircut|appointment|visit|table)|sign me up|"
+                 r"register (?:me )?for|fill (?:in|out) (?:the|a|this) form|check in online)\b",
+                 _re.I),
+     ("browser_control", "web_search")),
+    (_re.compile(r"\b(?:on|at) (?:the )?(?:website|site|web page)\b|\blog ?in to\b|"
+                 r"\bsign ?in to\b", _re.I),
+     ("browser_control",)),
+    (_re.compile(r"\b(?:read|open|summari[sz]e|what does) (?:this|that|the) "
+                 r"(?:page|link|article|web ?page)\b|https?://\S+", _re.I),
+     ("read_web_page",)),
+    (_re.compile(r"\b(?:search|look up|google|find out|latest|news about)\b", _re.I),
+     ("web_search",)),
+    (_re.compile(r"\b(?:my|the) (?:inbox|e-?mails?|mail)\b|\bany (?:new )?e-?mails?\b", _re.I),
+     ("email_check",)),
+    (_re.compile(r"\b(?:send|reply to)\b[^.?!]{0,60}\be-?mail\b", _re.I),
+     ("send_email",)),
+    (_re.compile(r"\b(?:my calendar|am i free|what'?s on (?:my|the) (?:calendar|schedule)|"
+                 r"my schedule)\b", _re.I),
+     ("calendar_read",)),
+    (_re.compile(r"\b(?:the|my) (?:lights?|thermostat|heating|plugs?)\b", _re.I),
+     ("home_read",)),
+    (_re.compile(r"\bhow much\b[^.?!]{0,40}\b(?:is|are|cost|costs)\b|\bcalculate\b", _re.I),
+     ("calculator",)),
+)
+
+
+def auto_tools_on(cfg: Optional[dict] = None) -> bool:
+    """Is "turn on tools for the task" switched on?"""
+    return _switch(AUTO_TOOLS_KEY, cfg)
+
+
+def tools_for_task(words) -> list:
+    """The tools the owner's words say the task needs, in order, once each."""
+    text = str(words or "")
+    out: list = []
+    for rx, tools in TASK_TOOLS:
+        if rx.search(text):
+            for t in tools:
+                if t not in out:
+                    out.append(t)
+    return out
+
+
+def plan_auto_tools(words, enabled, known) -> tuple:
+    """(low-risk tools to turn on for this request, private tools to ask about).
+    Only real tools (`known`) that are not on already (`enabled`). A tool in
+    neither list - anything that changes the PC or the outside world in a way
+    not listed above - is never turned on here."""
+    on, there = set(enabled or ()), set(known or ())
+    low, ask = [], []
+    for t in tools_for_task(words):
+        if t in on or t not in there:
+            continue
+        if t in LOW_RISK_TOOLS:
+            low.append(t)
+        elif t in PRIVATE_TOOLS:
+            ask.append(t)
+    return low, ask[:MAX_ASKS_PER_MESSAGE]
+
+
+def auto_card_intro(tool: str, words: str) -> str:
+    """The line on top of the Tools page's own card, built from the owner's
+    own words and this table - never a model's."""
+    what = PRIVATE_TOOLS.get(tool, "use this tool")
+    quoted = " ".join(str(words or "").split())[:160]
+    return (f"Your request \"{quoted}\" needs Atlas to {what}, and that is switched off. "
+            "Turn it on? A yes keeps it on, as if you switched it on in Settings, Tools.")
+
+
+_DECLINED: dict = {}
+_DECLINED_LOCK = _threading.Lock()
+
+
+def declined(conversation_id, tool: str) -> bool:
+    with _DECLINED_LOCK:
+        return tool in _DECLINED.get(str(conversation_id or ""), set())
+
+
+def note_declined(conversation_id, tool: str) -> None:
+    cid = str(conversation_id or "")
+    if not cid:
+        return
+    with _DECLINED_LOCK:
+        if len(_DECLINED) > 200:
+            _DECLINED.clear()
+        _DECLINED.setdefault(cid, set()).add(tool)
+
+
+def low_risk_line(labels) -> str:
+    names = ", ".join(labels)
+    return f"Turned on for this request only: {names}."

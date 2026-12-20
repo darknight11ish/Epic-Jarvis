@@ -791,6 +791,7 @@ STATE_READERS = {
     # "Search, then book" (2026-12-20), read through its limits row.
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
     "website_logins": lambda: _read_notify("web_site_logins"),
+    "auto_tools": lambda: _read_notify("web_auto_tools"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,

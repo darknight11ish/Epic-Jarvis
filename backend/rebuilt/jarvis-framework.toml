@@ -2907,9 +2907,15 @@ enabled = "off"
 # website (say "save a login for example.com", then type it on the card on
 # your PC). It is kept in Windows Credential Manager, never shown to the model,
 # and Atlas asks once before it first uses each one. Turning it on asks one card.
+#
+# auto_tools: a request that needs a switched-off tool gets it. Low-risk ones
+# (searching and reading the web, the calculator...) turn on for that request
+# only; anything that touches your privacy asks first, and a yes keeps that
+# tool on. Turning it on asks one card.
 [web_tasks]
 book_after_search = false
 site_logins = false
+auto_tools = false
 
 # ------------------------------------------------------------------------
 # DEEP RESEARCH (jarvis_deep_research.py, 2026-12-12)
