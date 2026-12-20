@@ -1,0 +1,41 @@
+Moonshine Tiny by Useful Sensors, https://github.com/usefulsensors/moonshine
+(the model card: https://huggingface.co/UsefulSensors/moonshine), English only.
+
+The two model files are not in the app. The phone downloads them, unmodified,
+when the owner taps Download on the Local AI screen, from Useful Sensors' own
+Hugging Face repository moonshine-ai/moonshine (formerly UsefulSensors/moonshine),
+folder onnx/merged/tiny/quantized/ at commit
+2501abfb39e0e1475dfbf4b0e8404cf6115013f0, and keeps each only if it matches:
+
+  encoder_model.onnx         7,937,661 bytes
+    SHA-256 c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a
+  decoder_model_merged.onnx  20,243,286 bytes
+    SHA-256 eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367
+
+tokens.txt is not a file of theirs: it is the list of token pieces from the
+tokenizer.json in Useful Sensors' useful-moonshine-onnx package on PyPI
+(useful_moonshine_onnx-20251121, moonshine_onnx/assets/tokenizer.json,
+SHA-256 B68B995A58B3373DB6C4F46864A9DB50CD1333D086150FFA2C1096581EDE9C10),
+one piece per line in id order, written by tools/gen_moonshine_tokens.py.
+
+MIT License
+
+Copyright (c) 2024 Useful Sensors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

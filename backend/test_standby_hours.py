@@ -545,7 +545,7 @@ def t_set_mode_refuses_while_a_turn_runs():
                           jarvis_gate=types.SimpleNamespace(pending=lambda: []))
     try:
         code, out = S.set_mode("standby", by="desktop", wait_s=1.0)
-        eq("a tap on Standby while Jarvis is speaking: 409", code, 409)
+        eq("a tap on Standby while Atlas is speaking: 409", code, 409)
         check("the words say why, and that nothing was unloaded",
               "speaking" in str(out.get("error") or ""), out)
         check("no model was unloaded", not out.get("unloaded"), out)

@@ -206,12 +206,12 @@ class ModelDownloadSettings(private val store: LocalAiFlagStore) {
 object ModelDownloadWords {
     const val TITLE = "Get a model from a link"
     const val HELP =
-        "Paste a link to one .gguf model file (for example, on Hugging Face open the file's " +
+        "Paste a link to one .gguf or .litertlm model file (for example, on Hugging Face open the file's " +
             "page and copy the link of its download button). Atlas first checks the size and " +
             "whether it fits this phone, and downloads nothing until you tap Download. The " +
             "site sees only a request for that file: nothing about you, your PC or your chats " +
             "is sent."
-    const val LINK_HINT = "Link to a .gguf file"
+    const val LINK_HINT = "Link to a .gguf or .litertlm file"
     const val SHA_HINT = "SHA-256 fingerprint (optional)"
     const val SHA_HELP =
         "If the site shows the file's SHA-256, paste it and Atlas keeps the file only if it matches."
@@ -221,14 +221,14 @@ object ModelDownloadWords {
     const val WIFI_LABEL = "Download only on Wi-Fi"
     const val WIFI_DETAIL = "Off: it may use mobile data, which can cost money."
 
-    const val LINK_EMPTY = "Paste a link to a .gguf model file first."
+    const val LINK_EMPTY = "Paste a link to a .gguf or .litertlm model file first."
     const val LINK_BAD = "That doesn't look like a web link. Paste the whole link, starting with https://."
     const val LINK_NOT_HTTPS = "Only https:// links are used, so the file can't be swapped on the way."
     const val LINK_HAS_LOGIN = "That link has a user name or password in it. Atlas won't use it."
     const val LINK_PRIVATE =
         "That link points at this phone, your home network or your private mesh network. " +
             "Atlas only downloads models from public websites."
-    const val LINK_NOT_GGUF = "That link is not to a .gguf file. Copy the link of the model file itself."
+    const val LINK_NOT_GGUF = "That link is not to a .gguf or .litertlm file. Copy the link of the model file itself."
     const val SHA_BAD = "That fingerprint is not a SHA-256 (64 letters and numbers). Leave it empty or paste it again."
     const val NO_WIFI = "This phone is not on Wi-Fi, so nothing was downloaded. Turn off \"Download only on Wi-Fi\" to use mobile data."
     const val NO_NETWORK = "This phone has no internet connection right now, so nothing was downloaded."
