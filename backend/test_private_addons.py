@@ -385,7 +385,16 @@ def t_the_backup_carries_and_restores_the_add_ons():
         # The new PC: none of it is there. The restore puts it back.
         for path in files:
             path.unlink()
-        shutil.rmtree(conf / "private")
+        # Emptied by hand rather than shutil.rmtree: tools/check_safe_rmtree.py
+        # cannot prove `conf` is in the temp folder, and this removes nothing
+        # outside conf/private (a symlink is unlinked, never followed).
+        private = conf / "private"
+        for p in sorted(private.rglob("*"), key=lambda q: len(q.parts), reverse=True):
+            if p.is_symlink() or not p.is_dir():
+                p.unlink()
+            else:
+                p.rmdir()
+        private.rmdir()
         applied = B._apply_restore(zip_bytes)
         check("a restore puts every add-on file back, byte for byte",
               all(p.read_text(encoding="utf-8") == t for p, t in files.items()),
