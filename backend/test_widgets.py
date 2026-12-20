@@ -858,8 +858,29 @@ def t_the_apps_cases_are_up_to_date():
     check("the apps' widget cases are up to date", r.returncode == 0, r.stdout + r.stderr)
 
 
+def t_it_says_what_it_cannot_do():
+    """Never a made-up button or an empty box (field test, 2026-12-20)."""
+    def widget(*blocks):
+        return {"name": "x", "layout": "stack", "blocks": list(blocks)}
+
+    stop = {"type": "button", "action": "stop_everything"}
+    count = {"type": "number", "source": "approvals_count"}
+    obj, missing = W.honest(widget(stop), "a button that approves all waiting cards")
+    check("a button nobody asked for is dropped", obj["blocks"] == [] and missing)
+    obj, missing = W.honest(widget(stop), "a stop button")
+    check("an asked-for button is kept", obj["blocks"] == [stop] and missing == [])
+    _, missing = W.honest(widget(count), "approval count and an approve button")
+    check("a button left out is said", missing == [W.NO_SUCH_BUTTON])
+    obj, missing = W.honest(dict(widget(count), missing=["weather"]), "approvals and weather")
+    check("what the model could not do is taken out and kept",
+          "missing" not in obj and missing == ["weather"])
+    check("a heading alone shows nothing",
+          not W.shows_something(widget({"type": "title", "text": "Weather"})))
+
+
 if __name__ == "__main__":
     for fn in (t_the_apps_cases_are_up_to_date, t_on_the_menu_is_kept, t_off_the_menu_is_refused, t_the_buttons_are_the_tile_actions,
+               t_it_says_what_it_cannot_do,
                t_text_is_cleaned, t_raw_json_is_strict, t_the_arrangement_is_a_closed_list,
                t_the_look_is_a_closed_list,
                t_drafts_from_own_words_only,
