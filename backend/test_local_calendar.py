@@ -569,6 +569,12 @@ def t_the_owners_own_phrase_turns_it_off():
     instead of assuming either lane.
     """
     old = begin()
+    import jarvis_settings_registry as R
+    saved_gate = R.CHAT_CARD_GATE
+    # A chat change shows the owner a card first and applies only on Apply
+    # (the 2026-12-15 settings-change-cards decision). No app is here to show
+    # it, so the test answers the card "Apply", as test_quick_wins does.
+    R.CHAT_CARD_GATE = lambda action, detail, prompt: None
     try:
         import jarvis_quick as Q
         check("'jarvis_calendar' is in jarvis_quick's CHANGE_BY_ASKING list",
@@ -592,6 +598,7 @@ def t_the_owners_own_phrase_turns_it_off():
         check("a phrase about Google's calendar does not flip this switch",
               Q.match("turn off google calendar") is None and C.is_on() is True)
     finally:
+        R.CHAT_CARD_GATE = saved_gate
         end(old)
 
 

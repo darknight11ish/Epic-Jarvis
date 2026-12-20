@@ -38,6 +38,22 @@ object PhoneFallbackWords {
             "never claim you did it. A timer, alarm, reminder or note can still be done on this " +
             "phone if the owner asks plainly, for example \"set a timer for 10 minutes\" or " +
             "\"take a note: buy milk\" - say so. Nothing you say leaves this phone."
+
+    /**
+     * [SYSTEM] with the owner's pinned facts added, when the phone keeps a copy
+     * of them ([ConnectedHelpSettings.keyFacts], 2026-12-19). Without facts it
+     * is [SYSTEM] word for word; with them, "no memory of the owner" is no
+     * longer said, because the model now holds those few facts.
+     */
+    fun system(facts: List<String>): String =
+        if (facts.isEmpty()) {
+            SYSTEM
+        } else {
+            SYSTEM.replace(NO_MEMORY, ONLY_PINNED) + KeyFacts.block(facts)
+        }
+
+    internal const val NO_MEMORY = "You have no memory of the owner, no files,"
+    internal const val ONLY_PINNED = "You know only the few facts listed below about the owner, and have no files,"
 }
 
 object PhoneFallbackPolicy {
@@ -95,7 +111,15 @@ class PhoneFallback(
     private var ticker: Job? = null
 
     /** The labelled answer, or null when nothing could answer (the failure notice then stays). */
-    suspend fun answer(question: String): String? = lock.withLock {
+    suspend fun answer(question: String, system: String = PhoneFallbackWords.SYSTEM): String? =
+        answerPlain(question, system)?.let { PhoneFallbackPolicy.label(it) }
+
+    /**
+     * The phone model's own words, unlabelled, or null when nothing could
+     * answer. [answer] labels them for the PC-unreachable case; a quick answer
+     * while the PC is slow labels them its own way ([ConnectedHelpWords.quickLabel]).
+     */
+    suspend fun answerPlain(question: String, system: String): String? = lock.withLock {
         val c = controller ?: newController().also { controller = it }
         val ready = c.state.value
         if (!ready.switchOn) {
@@ -116,12 +140,12 @@ class PhoneFallback(
             }
         }
         val before = c.state.value.lines.size
-        c.send(question, PhoneFallbackWords.SYSTEM)
+        c.send(question, system)
         val lines = c.state.value.lines
         val last = lines.lastOrNull()
         startTicker()
         if (lines.size > before && last != null && last.from == ChatLine.From.PHONE && last.text.isNotBlank()) {
-            PhoneFallbackPolicy.label(last.text)
+            last.text
         } else {
             null
         }
