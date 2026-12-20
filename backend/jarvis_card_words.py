@@ -392,6 +392,9 @@ TITLES = {
     # A saved website login, the first time it is used on its site
     # (jarvis_web_tasks.py part 2, 2026-12-20). ONE card per site, ever.
     "use_site_login": "type the login you saved for a website",
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    # 2026-12-20). ONE card per payment, showing the total.
+    "browser_pay_saved_card": "pay on a website with the card it saved",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -688,6 +691,7 @@ SUMMARY = {
     "history_purge": "delete old chats by date",
     # --- helpers and anything else a tool asks for
     "use_site_login": "type your saved login, only on that website",
+    "browser_pay_saved_card": "pay with the website's saved card",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",

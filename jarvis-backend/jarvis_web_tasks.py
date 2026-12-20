@@ -930,3 +930,83 @@ def handle_live_get(query: str = "") -> tuple:
     from urllib.parse import parse_qs
     want = (parse_qs(str(query or "")).get("picture") or [""])[0] in ("1", "true", "yes")
     return 200, live_status(picture=want)
+
+
+# ============================================================================
+#   Part 5: paying with a card the website already saved
+#   (`[web_tasks] pay_saved_card`, the owner's pick of 2026-12-20: "3B")
+# ============================================================================
+#
+# Boss chose: at a payment page, Atlas shows the total on a card and, only after
+# his yes, pays with a card the website already has saved. Atlas never sees or
+# types a card number (jarvis_browser_control refuses typing into any card box,
+# switch or no switch).
+#
+# How a payment is told apart: the plan's final click is named like a payment
+# (`is_payment_click`: Pay, Place order, Buy now, Complete purchase...). Then:
+#
+#   * switch OFF (the default): Atlas fills in everything else, stops before the
+#     click and hands the page back - the filled form stays open in the browser
+#     for the owner to pay. Nothing is paid.
+#   * switch ON: the final card becomes the PAY card (PAY_ACTION, "ask" only,
+#     never "always allow", never loosened from an app). It names the website,
+#     the total as the page shows it (`find_total`, read from the page on the
+#     browser's own thread), the card the page shows ("Visa ending 1234") when
+#     it shows one, the picture and every word typed. No total found: no card
+#     is raised and nothing is paid.
+
+PAY_KEY = "pay_saved_card"
+PAY_LIMIT = "web_pay_saved_card"
+PAY_ACTION = "browser_pay_saved_card"
+
+_PAY_CLICK = _re.compile(
+    r"\b(?:pay(?: now)?|place (?:my |your |the )?order|buy(?: it)? now|purchase|"
+    r"complete (?:purchase|order|payment|checkout|booking and pay)|"
+    r"confirm (?:and pay|purchase|payment|order)|submit (?:order|payment)|"
+    r"checkout|check out|pay \$?[\d.,]+)\b", _re.I)
+_TOTAL = _re.compile(
+    r"(?:order total|grand total|total due|amount due|total to pay|you pay|total)"
+    r"[^\d$£€¥\n]{0,30}((?:[$£€¥]|USD|CAD|EUR|GBP)\s?\d{1,3}(?:[,.]\d{3})*(?:[.,]\d{2})?"
+    r"|\d{1,3}(?:[,.]\d{3})*[.,]\d{2}\s?(?:USD|CAD|EUR|GBP|[$£€]))", _re.I)
+_SAVED_CARD = _re.compile(
+    r"\b(visa|mastercard|master card|amex|american express|discover|card)\b[^\n]{0,20}?"
+    r"(?:ending(?: in)?|\*{2,}|x{2,}|•+)\s*(\d{4})\b", _re.I)
+
+PAY_HAND_BACK = (
+    "this last click pays, and paying is switched off for Atlas - the page is filled in and "
+    "left open in the browser for you to pay yourself. Nothing was paid. To let Atlas pay "
+    "with a card the website already saved, after a card showing the total, turn on \"Pay "
+    "with a card the website saved\" in Settings, Limits, or say \"turn on paying with a "
+    "saved card\".")
+PAY_NO_TOTAL = (
+    "this last click pays, but Atlas could not find the total on the page, so it did not ask "
+    "you and did not pay. The page is left open in the browser for you.")
+
+
+def pay_on(cfg: Optional[dict] = None) -> bool:
+    return _switch(PAY_KEY, cfg)
+
+
+def is_payment_click(name) -> bool:
+    return bool(_PAY_CLICK.search(str(name or "")))
+
+
+def find_total(text) -> str:
+    """The total as the page writes it ("$42.00"), or "". The LAST total on the
+    page wins, because a summary's subtotal comes before its total."""
+    hits = _TOTAL.findall(str(text or "")[:50000])
+    return " ".join(hits[-1].split())[:40] if hits else ""
+
+
+def saved_card_words(text) -> str:
+    """"Visa ending 1234" when the page shows a saved card that way, else ""."""
+    m = _SAVED_CARD.search(str(text or "")[:50000])
+    if not m:
+        return ""
+    brand = m.group(1).strip().title()
+    return f"{brand} ending {m.group(2)}"
+
+
+def payment_info(page_text: str) -> dict:
+    """What the PAY card needs from the page: {"total", "card"}."""
+    return {"total": find_total(page_text), "card": saved_card_words(page_text)}

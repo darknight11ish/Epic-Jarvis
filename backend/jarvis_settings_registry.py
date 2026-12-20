@@ -1387,6 +1387,23 @@ def set_background_web(on: bool, *, peer=None, local=None) -> Outcome:
                                   "Done. The browser Atlas works in will open normally."))
 
 
+def set_pay_saved_card(on: bool, *, peer=None, local=None) -> Outcome:
+    """Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    2026-12-20): `[web_tasks] pay_saved_card`, through jarvis_limits.change.
+    ON asks its one card there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switch for paying with a saved card")
+    code, out = LIM.change({"key": "web_pay_saved_card", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. At a payment page Atlas will show you the total on a "
+                                  "card, and pay with the website's saved card only after "
+                                  "your yes." if on else
+                                  "Done. At a payment page Atlas will stop and leave the page "
+                                  "for you."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3240,6 +3257,12 @@ BOOL_SETTINGS: tuple = (
                 "background mode", "the background mode", "running website jobs in the background",
                 "the minimized browser"),
                None, set_background_web),
+    # Paying with a card the website saved (2026-12-20).
+    BoolSetting("pay_saved_card",
+               ("paying with a saved card", "pay with a saved card",
+                "paying with the website's saved card", "paying on websites",
+                "website payments", "saved card payments"),
+               None, set_pay_saved_card),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

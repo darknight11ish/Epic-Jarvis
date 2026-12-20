@@ -794,6 +794,7 @@ STATE_READERS = {
     "auto_tools": lambda: _read_notify("web_auto_tools"),
     "live_view": lambda: _read_notify("web_live_view"),
     "background_web_jobs": lambda: _read_notify("web_background"),
+    "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,

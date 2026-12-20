@@ -1399,6 +1399,9 @@ HARD_LIMITS = frozenset({
     # card per site, ever; a looser line would type a login nobody was asked
     # about, so it must stay "ask" and is never loosened from an app.
     "use_site_login",
+    # The PAY card (jarvis_web_tasks.py part 5, 2026-12-20): one card per
+    # payment, never a standing yes.
+    "browser_pay_saved_card",
     "chat_tags_suggest_on", "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
@@ -1460,7 +1463,8 @@ MUST_ASK = frozenset({
     "change_approval_policy",
     "restore_backup", "check_tool_updates", "desktop_update", "run_plan",
     "phone_notifications_read",
-    "browser_form_submit", "use_site_login", "topic_loosen", "referee_tick", "chat_tags_suggest_on",
+    "browser_form_submit", "use_site_login", "browser_pay_saved_card", "topic_loosen",
+    "referee_tick", "chat_tags_suggest_on",
     "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
@@ -1665,6 +1669,7 @@ GROUPS = (
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
                       "tool_update_undo",
                       "control_browser", "browser_form_submit", "use_site_login",
+                      "browser_pay_saved_card",
                       "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",

@@ -803,6 +803,39 @@ def _hosts_of_browser_result(result) -> set:
     return hosts
 
 
+def _pay_review(plan_obj, review):
+    """`review`, wrapped for a final click named like a payment; unchanged for
+    any other plan. Never pays by itself: it only decides what the ONE card
+    shows, or refuses before any card (switch off, no total on the page)."""
+    if review is None:
+        return review
+    try:
+        import jarvis_web_tasks as WT
+        import jarvis_browser_control as B
+    except ImportError:
+        return review
+    steps = getattr(plan_obj, "steps", None) or []
+    fin = next((st for st in steps if getattr(st, "final", False)), None)
+    if fin is None or not WT.is_payment_click(getattr(fin, "name", "")):
+        return review
+    session = getattr(fin, "session", "")
+
+    def paying(info, _review=review):
+        if not WT.pay_on():
+            return {"approved": False, "reason": WT.PAY_HAND_BACK}
+        try:
+            page = B._sessions.get(session)
+            text = page.inner_text("body", timeout=5000) if page is not None else ""
+        except Exception:                                    # noqa: BLE001
+            text = ""
+        pay = WT.payment_info(text)
+        if not pay["total"]:
+            return {"approved": False, "reason": WT.PAY_NO_TOTAL}
+        return _review(dict(info, payment=pay))
+
+    return paying
+
+
 def _phone_progress(plan_obj, announce, review):
     """(announce, review, done(result)) wrapped for the two ways the owner can
     follow a browser plan without reading the chat:
@@ -983,6 +1016,11 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
                     told_review = review
                     review = (lambda info, _b=told_review, _f=found_by:
                               _b(dict(info, after_search=True, found_by=_f)))
+                # A last click that PAYS (jarvis_web_tasks.py part 5, the
+                # owner's pick of 2026-12-20): switched off, the page is handed
+                # back unpaid; on, the card becomes the PAY card with the total
+                # read from the page here, on the browser's own thread.
+                review = _pay_review(plan_obj, review)
                 if getattr(plan_obj, "engine", "visible") == "visible":
                     snapshot, fingerprint = FR.capture, FR.fingerprint
         except Exception:

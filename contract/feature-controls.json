@@ -11223,6 +11223,25 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "pay_saved_card",
+      "names": [
+        "paying with a saved card",
+        "pay with a saved card",
+        "paying with the website's saved card",
+        "paying on websites",
+        "website payments",
+        "saved card payments"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on paying with a saved card",
+      "turn_off": "turn off paying with a saved card",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "gap_watch",
       "names": [
         "the checks between briefings",

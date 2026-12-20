@@ -24675,11 +24675,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Thirty of them (`jarvis_limits.LIMITS` holds these
-thirty written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Thirty-one of them (`jarvis_limits.LIMITS` holds these
+thirty-one written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-eight rows long. Only the thirty are listed here; the eight are built from
+thirty-nine rows long. Only the thirty-one are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24694,6 +24694,7 @@ no-second-copy reason as the numbers below):
 | `web_auto_tools` | whether a request that needs a switched-off tool gets it (`[web_tasks].auto_tools`, off by default; `jarvis_web_tasks.py` part 3; chat and Atlas Live: "turn on automatic tools"). Read from the owner's own typed or spoken words only (`TASK_TOOLS`): a low-risk tool (`LOW_RISK_TOOLS`) is on for that request only and nothing is written; a tool that touches privacy (`PRIVATE_TOOLS`) raises the Tools page's own `enable_reading_tool` card with a line naming the request, at most two per message - a yes keeps it on (`jarvis_asks_first.set_tools_enabled`), a no is remembered for that chat | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_live_view` | whether, while a browser plan runs in the visible browser, both apps may show a picture of that tab taken after every step (`[web_tasks].live_view`, off by default; `jarvis_web_tasks.py` part 4; chat and Atlas Live: "turn on the live view"). The picture is taken on the browser's own thread, held in memory for the owner's two apps only (`GET /api/browser/live?picture=1`), never given to a model or saved, and dropped when the plan ends; without it the route still answers the one-line status | turning it ON asks one card (`raise_a_limit`), because a page can show the owner's own details; OFF is at once | both |
 | `web_background` | whether the visible browser starts minimized, so a website job does not take over the PC's screen (`[web_tasks].background`, off by default; chat and Atlas Live: "turn on background mode"). Applies the next time the browser starts; the window can be opened from the taskbar at any time | neither direction asks - it only makes Atlas show less | both |
+| `web_pay_saved_card` | whether Atlas may click a browser plan's final click when it PAYS (`jarvis_web_tasks.is_payment_click`: Pay, Buy now, Complete purchase...), with a card the website already saved (`[web_tasks].pay_saved_card`, off by default; part 5; chat and Atlas Live: "turn on paying with a saved card"). Off, the page is filled in and handed back unpaid. On, the ONE final card is the PAY card (`browser_pay_saved_card`, "ask" only, never loosened): the total and the saved card as the page shows them, read by code from the page, a picture and every word typed; no total found, no card and nothing paid. Atlas never types into a card box, switch or no switch (`jarvis_browser_control._CARD_FIELD_NAME`, `autocomplete="cc-..."`) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `live_hold_words` | whether saying "hold on" pauses Live's quiet timer (`[live].hold_words`, off by default) | neither direction asks - Live is already running | both |
 | `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
 | `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |

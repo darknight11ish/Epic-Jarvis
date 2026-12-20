@@ -87,7 +87,7 @@ organizer, and the features that use a second graphics card.
 
 **Jobs on a website, start to finish** (added 2026-12-20). Atlas can find a
 booking page and fill it in, like "book a haircut at the Evergreen Beauty
-School in Everett for next Wednesday". Five switches make that work, all in
+School in Everett for next Wednesday". Six switches make that work, all in
 **Settings → Limits** on both apps, all off to start, and each can also be
 changed by asking:
 
@@ -109,6 +109,10 @@ changed by asking:
   **Watch** to see a picture of the page after every step, or ignore it.
 - **Run website jobs in the background** ("turn on background mode"): the
   browser starts minimized so it does not take over your screen.
+- **Pay with a card the website saved** ("turn on paying with a saved
+  card"): off, Atlas stops at a payment page and leaves it open for you. On,
+  it shows you a card with the total and pays only after your yes, with a
+  card the website already has. Atlas never sees or types a card number.
 
 Before the form is sent, you always get the **Submit card**: a picture of the
 page and every word Atlas typed. It sends only on your yes and can never be
@@ -349,8 +353,9 @@ names were kept so your data and updates do not move.)*
 
 These are being built now and **do not work yet**:
 
-- **Paying for things for you.** Booking works (see "Jobs on a website" in
-  section 2); anything that charges money waits on how payments should work.
+- **Paying with a card Atlas types in.** Atlas pays only with a card a
+  website already saved (see "Jobs on a website" in section 2), never by
+  typing a card number.
 - **Sending texts and messages for you.** Waiting on a test on a real phone.
 - **More settings by asking:** each app's look settings, overnight memory
   tidying and call recording.

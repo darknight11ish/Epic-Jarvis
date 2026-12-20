@@ -815,6 +815,19 @@ LIMITS: tuple = (
           note="Off by default. On, the browser Atlas works in starts minimized, so a job "
                "does not take over your PC's screen. Watch it in the live view, or open "
                "the window from the taskbar. Applies the next time the browser starts."),
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5, the
+    # owner's pick of 2026-12-20): at a payment page, the PAY card shows the
+    # total and Atlas clicks Pay only after a yes. Off, the page is handed back
+    # unpaid. ON is a loosening and asks one card; OFF is at once.
+    Limit("web_pay_saved_card", "web_tasks", "pay_saved_card",
+          "Pay with a card the website saved", "bool", False,
+          loosening="up", app="both",
+          note="Off by default: at a payment page Atlas stops and leaves the page open "
+               "for you to pay. On, Atlas shows you a card with the total and pays only "
+               "after your yes, with a card the website already saved. Atlas never sees "
+               "or types a card number.",
+          card_more="Atlas could then pay on a website, with a card that site saved, "
+                    "after a card showing you the total each time."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",

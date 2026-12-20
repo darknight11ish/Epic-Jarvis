@@ -805,6 +805,13 @@ browser_form_submit = "ask"
 # a looser line would type a login nobody was asked about.
 use_site_login = "ask"
 
+# --- Paying with a card the website saved (2026-12-20) ----------------------
+# jarvis_web_tasks.py: the PAY card - the site, the total read from the page,
+# the saved card the page shows, a picture and every word typed. One card per
+# payment; never "always allow". Must stay "ask": anything else and nothing is
+# paid at all.
+browser_pay_saved_card = "ask"
+
 # --- The wiki builder (Brain window or phone: "Add to wiki") -------------
 # Adding one document from <your vault>/Jarvis Wiki/Sources writes pages in
 # that Jarvis Wiki folder, on this PC, using the model on the second card -
@@ -2925,12 +2932,18 @@ enabled = "off"
 #
 # background: the browser Atlas works in starts minimized, so a job does not
 # take over your screen. Applies the next time the browser starts.
+#
+# pay_saved_card: off, Atlas stops at a payment page and leaves it for you. On,
+# it shows you a card with the total and pays only after your yes, with a card
+# the website already saved. It never sees or types a card number. Turning it
+# on asks one card.
 [web_tasks]
 book_after_search = false
 site_logins = false
 auto_tools = false
 live_view = false
 background = false
+pay_saved_card = false
 
 # ------------------------------------------------------------------------
 # DEEP RESEARCH (jarvis_deep_research.py, 2026-12-12)

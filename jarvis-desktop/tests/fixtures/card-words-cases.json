@@ -59,6 +59,10 @@
       "title": "Atlas wants to send a form you were shown on a website"
     },
     {
+      "action": "browser_pay_saved_card",
+      "title": "Atlas wants to pay on a website with the card it saved"
+    },
+    {
       "action": "calendar_read",
       "title": "Atlas wants to read your calendar"
     },
@@ -835,6 +839,18 @@
         "summary": "Atlas wants to send a form you were shown.",
         "full": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
         "body": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "browser_pay_saved_card",
+      "notice": {
+        "title": "Atlas wants to pay on a website with the card it saved",
+        "summary": "Atlas wants to pay with the website's saved card.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false

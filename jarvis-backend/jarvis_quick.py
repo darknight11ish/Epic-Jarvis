@@ -21035,6 +21035,8 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-20: watching a website job (ON asks its card) and running it in
     # the background (at once both ways).
     "live_view", "background_web_jobs",
+    # 2026-12-20: paying with a card the website saved (ON asks its card).
+    "pay_saved_card",
     # 2026-12-13: the checks between briefings. A Limits row through
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.

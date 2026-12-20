@@ -762,6 +762,101 @@ check("turning background on asks nothing (it only shows less)",
       L.find(WT.BACKGROUND_LIMIT).loosening == "none")
 L.set_limit(WT.BACKGROUND_LIMIT, False)
 
+# == Part 6: paying with a card the website saved ================================
+
+check("the PAY action is the same name in both modules", FR.PAY_ACTION == WT.PAY_ACTION)
+pay_row = L.find(WT.PAY_LIMIT)
+check("the pay Limits row: off by default, both apps, ON asks",
+      pay_row is not None and (pay_row.section, pay_row.name) == ("web_tasks", "pay_saved_card")
+      and pay_row.default is False and pay_row.app == "both" and pay_row.loosening == "up")
+check("the PAY card stays 'ask' in the shipped file",
+      tier_table.get(WT.PAY_ACTION) == "ask" or
+      ((tomllib.loads(SHIPPED.read_text(encoding="utf-8")).get("autonomy") or {})
+       .get("tiers") or {}).get(WT.PAY_ACTION) == "ask")
+for name in ("Pay now", "Place order", "Buy now", "Complete purchase", "Confirm and pay",
+             "Pay $42.00"):
+    check(f"'{name}' is a payment click", WT.is_payment_click(name))
+for name in ("Book appointment", "Next", "Submit", "Confirm booking"):
+    check(f"'{name}' is not a payment click", not WT.is_payment_click(name))
+PAGE = "Haircut  $25.00\nTax $2.00\nOrder total: $27.00\nPaying with Visa ending in 4242"
+check("the total is the page's last total", WT.find_total(PAGE) == "$27.00", WT.find_total(PAGE))
+check("the saved card is read as the page shows it",
+      WT.saved_card_words(PAGE) == "Visa ending 4242", WT.saved_card_words(PAGE))
+check("no total on the page: none is made up", WT.find_total("Pay now") == "")
+
+PAY_REQS = [{"role": "textbox", "name": "Name", "action": "type", "value": "Boss", "why": "name"},
+            {"role": "button", "name": "Pay now", "action": "click", "why": "pay",
+             "leaves_machine": True, "final": True}]
+
+
+class PayPage(FakePage):
+    def __init__(self, text=PAGE):
+        super().__init__()
+        self.text = text
+
+    def inner_text(self, selector, timeout=0):
+        return self.text
+
+
+class PayForm(Form):
+    def read(self, session):
+        return {"url": self.url, "title": "Checkout", "events": [], "elements": [
+            {"role": "textbox", "name": "Name", "text": "Name", "enabled": True},
+            {"role": "button", "name": "Pay now", "text": "Pay now", "enabled": True}]}
+
+
+def pay_run(page_text, *, on):
+    L.set_limit(WT.PAY_LIMIT, on)
+    asked, verdicts = [], []
+    p = B.plan("book a haircut", "s", [dict(r) for r in PAY_REQS], read=PayForm().read)
+    assert p.steps, vars(p)
+    B._sessions["s"] = PayPage(page_text)
+
+    def run(plan, **kw):
+        verdicts.append(kw["review"]({"site": "evergreenbeauty.example", "steps": [],
+                                      "final": {"role": "button", "name": "Pay now"}}))
+        return {"ok": True}
+
+    B.run = run
+    try:
+        AG._run_browser_control({}, p, checker=lambda a, d, pr: asked.append((a, d)) or Yes(),
+                                watch=watch(), out=None)
+    finally:
+        B.run = real_run
+        B._sessions.pop("s", None)
+    return asked, verdicts[0] if verdicts else {}
+
+
+asked, verdict = pay_run(PAGE, on=False)
+check("switch off: the page is handed back unpaid, and nobody is asked",
+      verdict.get("approved") is False and verdict.get("reason") == WT.PAY_HAND_BACK
+      and not asked, repr(verdict))
+asked, verdict = pay_run(PAGE, on=True)
+check("switch on: ONE card, under the PAY action", len(asked) == 1 and asked[0][0] == WT.PAY_ACTION,
+      repr([a for a, _ in asked]))
+text = asked[0][1]["text"] if asked else ""
+check("the PAY card names the total and the saved card from the page",
+      "PAY $27.00" in text and "Visa ending 4242" in text and "never saw" in text, text[:400])
+check("...and only a yes pays", verdict.get("approved") is True)
+asked, verdict = pay_run("Pay now", on=True)
+check("no total on the page: nothing is paid and nobody is asked",
+      verdict.get("approved") is False and verdict.get("reason") == WT.PAY_NO_TOTAL and not asked)
+L.set_limit(WT.PAY_LIMIT, False)
+
+# Atlas never types into a card box, switch or no switch
+card_page = {"url": SITE, "title": "Checkout", "events": [], "elements": [
+    {"role": "textbox", "name": "Card number", "text": "Card number", "enabled": True},
+    {"role": "textbox", "name": "Email", "text": "Email", "enabled": True, "card": True}]}
+p = B.plan("pay", "s", [{"role": "textbox", "name": "Card number", "action": "type",
+                         "value": "4242424242424242", "why": "x"},
+                        {"role": "textbox", "name": "Email", "action": "type",
+                         "value": "4242424242424242", "why": "x"}], read=lambda s: card_page)
+check("typing into a card box is refused, by its name or its autocomplete mark",
+      not p.steps and len(p.unmatched) == 2
+      and all("card" in u["reason"] for u in p.unmatched), repr(p.unmatched))
+check("...and the refusal never repeats the number",
+      "4242424242424242" not in json.dumps(p.unmatched))
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 if FAILED:
