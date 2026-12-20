@@ -44,6 +44,8 @@ const BOX_W: f64 = 320.0;
 const BOX_H: f64 = 148.0;
 const BUSY_EVERY: Duration = Duration::from_secs(2);
 const IDLE_EVERY: Duration = Duration::from_secs(4);
+/// How many finished tasks the bar's Tasks panel is sent (2026-12-15).
+const RECENT_SHOWN: usize = 20;
 
 fn prefs_path(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
@@ -127,6 +129,15 @@ fn items(task: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+/// The Recent list from the PC's answer, newest first, at most
+/// [`RECENT_SHOWN`] entries; empty from an older PC that sends none.
+fn history(task: &Value) -> Vec<Value> {
+    task.get("history")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().take(RECENT_SHOWN).cloned().collect())
+        .unwrap_or_default()
+}
+
 /// The one `now` item that says a focus preset is loading (or waiting on its
 /// card), or null. The command bar draws it as a line; the floating box draws
 /// the whole list. Same item, same words: nothing is rewritten here.
@@ -163,7 +174,7 @@ pub fn set_progress_box_always(app: AppHandle, always: bool) -> Result<bool, Str
     Ok(always)
 }
 
-async fn read_now(app: &AppHandle) -> Option<Vec<Value>> {
+async fn read_task(app: &AppHandle) -> Option<Value> {
     let base = commands::jarvis_base(app);
     let response = commands::jarvis_client(Some(Duration::from_secs(5)))
         .ok()?
@@ -175,7 +186,7 @@ async fn read_now(app: &AppHandle) -> Option<Vec<Value>> {
     if !response.status().is_success() {
         return None;
     }
-    Some(items(&response.json::<Value>().await.ok()?))
+    response.json::<Value>().await.ok()
 }
 
 fn hide(app: &AppHandle) {
@@ -227,8 +238,16 @@ pub fn spawn(app: AppHandle) {
             // Always read: the command bar's preset line needs the list even
             // when the floating box is switched off. The box's own switch only
             // decides whether the box is drawn.
-            let all = read_now(&app).await.unwrap_or_default();
+            let task = read_task(&app).await.unwrap_or(Value::Null);
+            let all = items(&task);
             crate::emit_quickbar(&app, crate::events::PRESET_LOADING, preset_item(&all));
+            // The bar's Tasks panel (2026-12-15): what runs, with its time
+            // left, and what finished lately. Same read, no second request.
+            crate::emit_quickbar(
+                &app,
+                crate::events::TASK_PROGRESS,
+                serde_json::json!({"now": all, "history": history(&task)}),
+            );
             let wait = match decide(&all, is_on(&app), is_always(&app)) {
                 None => {
                     hide(&app);
@@ -317,6 +336,16 @@ mod tests {
             emit < show,
             "the list must reach the page before the box shows"
         );
+    }
+
+    #[test]
+    fn the_recent_list_is_capped_and_missing_means_empty() {
+        assert!(history(&json!({})).is_empty());
+        assert!(history(&json!({"history": "not a list"})).is_empty());
+        let many: Vec<Value> = (0..30).map(|i| json!({"id": i})).collect();
+        let got = history(&json!({ "history": many }));
+        assert_eq!(got.len(), RECENT_SHOWN);
+        assert_eq!(got[0]["id"], 0);
     }
 
     #[test]
