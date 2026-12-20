@@ -111,23 +111,38 @@ object AnimalOptions {
             default = true, built = true,
         ),
         Switch(
+            "sleepy", "Doze in quiet hours",
+            "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals fall " +
+                "asleep and the other faces dim to standby. It wakes the moment you talk to it or something " +
+                "needs you. Quiet hours are set under Notifications.",
+            default = true, built = true,
+        ),
+        Switch(
             "seasonal", "Seasonal touches",
             "Small touches for the time of year, from the date on your device. Off by default.",
             default = false, built = true,
         ),
     )
 
-    val DEFAULTS: Map<String, Boolean> = SWITCHES.associate { it.id to it.default }
+    /**
+     * Read-only, worked out by the PC (`jarvis_animal.dozing`): true while
+     * "Doze in quiet hours" is on and the PC's own quiet hours are on now.
+     * Never a switch, so [body] can never send it.
+     */
+    const val DOZING = "dozing"
 
-    /** The shared values, every switch present. */
+    val DEFAULTS: Map<String, Boolean> = SWITCHES.associate { it.id to it.default } + (DOZING to false)
+
+    /** The shared values, every switch present, plus [DOZING]. */
     data class Shared(val values: Map<String, Boolean> = DEFAULTS) {
         val still: Boolean get() = values["still"] == true
+        val dozing: Boolean get() = values[DOZING] == true
         fun on(id: String): Boolean = values[id] ?: DEFAULTS[id] ?: false
     }
 
     /** Only a real true/false is read; anything else is that switch's default. */
     fun normalise(o: JsonObject?): Shared =
-        Shared(SWITCHES.associate { s -> s.id to (o?.flag(s.id) ?: s.default) })
+        Shared(SWITCHES.associate { s -> s.id to (o?.flag(s.id) ?: s.default) } + (DOZING to (o?.flag(DOZING) == true)))
 
     data class View(
         val title: String,
@@ -162,7 +177,8 @@ object AnimalOptions {
             )
         }
         val shared = Shared(
-            DEFAULTS + switches.associate { s -> s.id to (values.flag(s.id) ?: s.default) },
+            DEFAULTS + switches.associate { s -> s.id to (values.flag(s.id) ?: s.default) } +
+                (DOZING to (values.flag(DOZING) == true)),
         )
         return View(
             title = body.text("title") ?: TITLE,
@@ -304,6 +320,91 @@ object AnimalOptions {
         if (header.isNullOrBlank()) return null
         val o = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }.getOrNull()
             ?: return null
-        return o.text("face_tuning")?.takeIf { it in DEVICE_CHANGES }
+        return o.text("face_tuning")?.takeIf { it in DEVICE_CHANGES || it in LOOK_CHANGES }
+    }
+
+    // ---- Per device: the face's size and speed, by asking (owner, 2026-12-12) --
+    //
+    // "Make the face smaller", "slow the face down": the same `face_tuning`
+    // route, applied by this phone to its own Appearance size and its "All
+    // speeds" with the PC's rule (jarvis_animal.step_look), held to it by the
+    // fixture. The speed never goes above 1x.
+
+    /** The `face_tuning` values for size and speed. */
+    val LOOK_CHANGES: List<String> = listOf("bigger", "smaller", "slower", "faster", "speed:normal")
+
+    /** The speeds both apps offer, slowest first, with their words. */
+    val LOOK_SPEEDS: List<Pair<Float, String>> =
+        listOf(0.25f to "0.25\u00d7", 0.5f to "0.5\u00d7", 0.75f to "0.75\u00d7", 1f to "1\u00d7")
+
+    /** This phone's sizes on the ladder, smallest first (FaceSize; Full screen and Hidden are off it). */
+    val PHONE_SIZES: List<Pair<String, String>> =
+        listOf("medium" to "Medium", "large" to "Large", "extra_large" to "Extra large")
+    const val PHONE_SIZE_DEFAULT = "extra_large"
+
+    data class LookStep(val size: String, val speed: Float, val changed: Boolean, val line: String)
+
+    private fun snapSpeed(v: Float): Float =
+        if (!v.isFinite()) 1f else LOOK_SPEEDS.map { it.first }.minByOrNull { kotlin.math.abs(it - v) } ?: 1f
+
+    /**
+     * The size and speed change [change] makes; a size not on [sizes] counts
+     * as [fallback]. The line uses "{device}".
+     */
+    fun stepLook(
+        size: String,
+        speed: Float,
+        change: String,
+        sizes: List<Pair<String, String>> = PHONE_SIZES,
+        fallback: String = PHONE_SIZE_DEFAULT,
+    ): LookStep {
+        val order = sizes.map { it.first }
+        val s = if (size in order) size else fallback
+        val sp = snapSpeed(speed)
+        fun done(ns: String, nsp: Float, line: String) = LookStep(ns, nsp, ns != s || nsp != sp, line)
+        fun words(id: String) = sizes.firstOrNull { it.first == id }?.second ?: id
+        val speeds = LOOK_SPEEDS.map { it.first }
+        return when (change) {
+            "bigger", "smaller" -> {
+                val i = order.indexOf(s) + if (change == "bigger") 1 else -1
+                when {
+                    i < 0 -> done(s, sp, "The face is already as small as it goes on {device}.")
+                    i >= order.size -> done(s, sp, "The face is already as big as it goes on {device}.")
+                    else -> done(order[i], sp, "Face size on {device}: ${words(order[i])}.")
+                }
+            }
+            "slower", "faster" -> {
+                val j = speeds.indexOf(sp) + if (change == "faster") 1 else -1
+                when {
+                    j < 0 -> done(s, sp, "The face already moves as slowly as it goes on {device}.")
+                    j >= speeds.size -> done(
+                        s, sp, "The face already moves at its normal speed on {device}; it never goes faster.",
+                    )
+                    else -> done(s, speeds[j], "Face speed on {device}: ${LOOK_SPEEDS[j].second}.")
+                }
+            }
+            "speed:normal" ->
+                if (sp == 1f) done(s, sp, "The face already moves at its normal speed on {device}.")
+                else done(s, 1f, "Face speed on {device}: 1\u00d7, normal.")
+            else -> done(s, sp, "")
+        }
+    }
+
+    /**
+     * Where this phone's own size sits on [PHONE_SIZES] before a step: Hidden
+     * asked to grow shows the smallest size, and Full screen (the voice-only
+     * size, above the ladder) asked to shrink comes down to Extra large and
+     * asked to grow stays. Null: step the size as it is.
+     */
+    fun offLadder(size: String, change: String): LookStep? = when {
+        size == "hidden" && change == "bigger" ->
+            LookStep("medium", 1f, true, "Face size on {device}: Medium.")
+        size == "hidden" && change == "smaller" ->
+            LookStep("hidden", 1f, false, "The face is already hidden on {device}.")
+        size == "full_screen" && change == "smaller" ->
+            LookStep("extra_large", 1f, true, "Face size on {device}: Extra large.")
+        size == "full_screen" && change == "bigger" ->
+            LookStep("full_screen", 1f, false, "The face is already as big as it goes on {device}.")
+        else -> null
     }
 }

@@ -271,7 +271,7 @@ import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
-import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
+import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
@@ -344,6 +344,7 @@ import {
 // and writes the sentence; this draws it, with the one press that tells an
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
+import { buttonsFromLine, buttonsFromBody, drawButtons, sideBySide } from "./answer-buttons.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -845,6 +846,9 @@ const state = {
   /** The kind a "yes for this session" would cover, or null (2026-12-19). */
   cloudSessionKind: null,
   choices: [],
+  /** Buttons for the question this answer ends on (`: jarvis-buttons`,
+   *  answer-buttons.js), or null. */
+  answerButtons: null,
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
   previousAnswer: null,
@@ -1980,6 +1984,7 @@ function goToSettingsPlace(place) {
  */
 function applyFaceTuningFromRoute(route) {
   const change = route && typeof route.face_tuning === "string" ? route.face_tuning : "";
+  if (change && LOOK_CHANGES.includes(change)) return applyFaceLook(change);
   if (!change || !DEVICE_CHANGES.includes(change)) return "";
   const step = stepTuning(loadFaceTuning(), change);
   if (step.changed) saveFaceTuning(step.tuning);
@@ -2002,6 +2007,29 @@ function applyAppSettingFromRoute(route) {
   applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
+}
+
+/**
+ * "Make the face smaller", "slow the face down" (owner, 2026-12-12): the
+ * HUD's own size, kept under `jarvis.face.size` (hud-presets.js - the HUD
+ * follows the key's storage event), and this computer's "All speeds"
+ * (face-tuning.js), stepped by the PC's rule (animal-shared.js stepLook).
+ */
+function applyFaceLook(change) {
+  const tuning = loadFaceTuning();
+  let size = "medium";
+  try {
+    const stored = localStorage.getItem("jarvis.face.size");
+    if (["small", "medium", "large"].includes(stored)) size = stored;
+  } catch { /* no storage: Medium, the HUD's own default */ }
+  const step = stepLook({ size, speed: tuning.speed }, change);
+  if (step.look.size !== size) {
+    try { localStorage.setItem("jarvis.face.size", step.look.size); } catch { /* the look still answers */ }
+  }
+  if (step.look.speed !== tuning.speed) saveFaceTuning({ ...tuning, speed: step.look.speed });
+  const line = step.line.replace("{device}", "this computer");
+  if (line) announce(line);
+  return line;
 }
 
 /**
@@ -3965,6 +3993,10 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-buttons {json}`: buttons for the question the answer ends on,
+    // drawn once the answer is done (answer-buttons.js).
+    const buttons = buttonsFromLine(line);
+    if (buttons) state.answerButtons = buttons;
     // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
     const undoId = idFromLine(line);
     if (undoId && undoChangeView) undoChangeView.offer([undoId]);
@@ -3997,6 +4029,8 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  const bodyButtons = buttonsFromBody(chunk);
+  if (bodyButtons) state.answerButtons = bodyButtons;
   // ...and the changes it made, for the Undo button.
   const bodyUndo = idsFromBody(chunk);
   if (bodyUndo.length && undoChangeView) undoChangeView.offer(bodyUndo);
@@ -4647,6 +4681,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.cloudOfferHeld = false;
   paintCloudOffer();
   state.choices = [];
+  state.answerButtons = null;
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
@@ -4908,6 +4943,30 @@ function paintChoices() {
   if (!box) return;
   clearTimeout(choiceTimer);
   const list = state.phase === "done" ? state.choices || [] : [];
+  // No "which one?" question from the PC: the answer's own buttons, if it
+  // asked for any. A tap types words and sends them; it approves nothing.
+  if (!list.length && state.phase === "done" && state.answerButtons) {
+    const drawn = drawButtons(box, state.answerButtons, (words) => {
+      state.answerButtons = null;
+      paintChoices();
+      send(String(words), "typed");
+    }, document, () => {
+      // "Something else": nothing is sent; the cursor goes to the box.
+      state.answerButtons = null;
+      paintChoices();
+      if (dom.prompt) dom.prompt.focus();
+    });
+    box.hidden = drawn === 0;
+    box.classList.toggle("answer-buttons-row", sideBySide(state.answerButtons));
+    if (drawn) {
+      choiceTimer = setTimeout(() => {
+        state.answerButtons = null;
+        paintChoices();
+      }, CHOICE_TTL_MS);
+    }
+    return;
+  }
+  box.classList.remove("answer-buttons-row");
   box.replaceChildren(
     ...list.map((c) => {
       const b = document.createElement("button");

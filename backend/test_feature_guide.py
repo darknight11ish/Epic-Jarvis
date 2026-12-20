@@ -2182,6 +2182,10 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
+    # 18 on 2026-12-12: the Manner row LEFT, because "Match my style" joined
+    # its card beside humour, so the row now names two switches.
+    # 19 on 2026-12-13: Show me where to click's row joined (its switch is the
+    # registry row `show_where_enabled`; at once both ways, the PC's card).
     check("there are single-switch Switchable rows to check", len(single) == 19,
           len(single))
     R = FG._registry()
@@ -2218,8 +2222,15 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
               FG.change_words(FG.row_by_id(fid)))
     # ...and the switch sentence itself is unchanged apart from the card half.
     check("the turn-on/off half of the sentence is untouched",
+          # Since 2026-12-12 the Manner card holds three switches (humour,
+          # "Match my style" and "Read the moment"), so it names them all and
+          # changes nothing unasked.
           FG.change_words(FG.row_by_id("manner")) == (
-              'To turn it on or off, say "turn on humour" or "turn off humour".'),
+              'It has more than one switch: "humour", "matching my style", '
+              '"reading the moment", "picking up where we left off", '
+              '"adjusting my wording when I correct it", "asking how things went". Say '
+              '"turn on <one of those>" for the one you mean; nothing changes '
+              'until you name one.'),
           FG.change_words(FG.row_by_id("manner")))
 
 
@@ -2692,7 +2703,8 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
     # the phone), the chat history row and the memory cap joined, so
     # twenty-one -> twenty-four. Measured, not chosen.
-    check("twenty-four named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13)", len(real) == 24, len(real))
+    # 2026-12-15: the eight answer-button choices joined, twenty-four -> thirty-two.
+    check("thirty-two named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13; eight answer-button rows, 2026-12-15)", len(real) == 32, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

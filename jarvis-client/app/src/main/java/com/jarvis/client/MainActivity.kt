@@ -2172,6 +2172,21 @@ class MainActivity : FragmentActivity() {
         // audit 2026-09-28), and its one quiet line. Memory only.
         val thread by chat.thread.collectAsState()
         val chatNote by chat.chatNote.collectAsState()
+        // "Pick up where we left off" (2026-12-12): the last chat, offered in
+        // one line while Home's chat is still empty. Read again whenever the
+        // chat becomes empty, the link comes back or the touch is switched;
+        // "Not now" remembers that one chat so it is not offered again.
+        var pickUp by remember { mutableStateOf<com.jarvis.client.net.PickUp.Offer?>(null) }
+        var pickUpSkipped by rememberSaveable { mutableStateOf<String?>(null) }
+        val chatEmpty = lastQuestion == null && conversation.isEmpty()
+        val pickUpMannerTick by JarvisRuntime.mannerTick.collectAsState()
+        LaunchedEffect(chatEmpty, link, pickUpSkipped, pickUpMannerTick) {
+            pickUp = if (chatEmpty && link == LinkState.CONNECTED) {
+                runCatching { JarvisRuntime.pickUpOffer(pickUpSkipped) }.getOrNull()
+            } else {
+                null
+            }
+        }
         // The prompt coach's switch, as the PC last had it - the words of the
         // chat bar's "Coach this" button and of its two send buttons
         // ([com.jarvis.client.net.PromptCoach]). Null is "not read yet", which
@@ -2225,6 +2240,7 @@ class MainActivity : FragmentActivity() {
         val cloudOffer by chat.cloudOffer.collectAsState()
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
+        val answerButtons by chat.answerButtons.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
         // minutes run down on the runtime's clock, and an Undo whose ten
@@ -2454,6 +2470,24 @@ class MainActivity : FragmentActivity() {
         val faceTuningTarget by chat.faceTuningChange.collectAsState()
         LaunchedEffect(faceTuningTarget) {
             val change = faceTuningTarget ?: return@LaunchedEffect
+            // "Make the face smaller", "slow the face down" (owner,
+            // 2026-12-12): this phone's Appearance size and its "All speeds".
+            if (change in com.jarvis.client.net.AnimalOptions.LOOK_CHANGES) {
+                val tuning = appearance.faceTuning.value
+                val size = appearance.faceSize.value.id
+                val look = com.jarvis.client.net.AnimalOptions.offLadder(size, change)
+                    ?.copy(speed = tuning.speed)
+                    ?: com.jarvis.client.net.AnimalOptions.stepLook(size, tuning.speed, change)
+                if (look.size != size) {
+                    appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(look.size))
+                }
+                if (look.speed != tuning.speed) appearance.setFaceTuning(tuning.copy(speed = look.speed))
+                if (!look.changed && look.line.isNotBlank()) {
+                    JarvisRuntime.setNotice(look.line.replace("{device}", "this phone"))
+                }
+                chat.consumeFaceTuningChange()
+                return@LaunchedEffect
+            }
             val step = com.jarvis.client.net.AnimalOptions.step(appearance.faceTuning.value, change)
             if (step.changed) {
                 appearance.setFaceTuning(step.tuning)
@@ -4723,6 +4757,7 @@ class MainActivity : FragmentActivity() {
                                 thread, lastQuestion, streaming, answered = answeredNow,
                             ),
                             chatNote = chatNote,
+                            pickUp = pickUp,
                             readOutside = readOutsideChat,
                             idleNextLine = if (idleQuiet && !streaming) {
                                 if (temporaryChat || gameChat) {
@@ -4798,6 +4833,7 @@ class MainActivity : FragmentActivity() {
                             cloudOffer = cloudOffer,
                             cloudCard = cloudCard,
                             choices = answerChoices,
+                            answerButtons = answerButtons,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -5068,6 +5104,19 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onEarlierChats = { nav.go(Screen.HISTORY) },
                                 onDismissChatNote = { chat.dismissChatNote() },
+                                // "Pick up": the same route as History's
+                                // "Continue this chat"; a reason not to is
+                                // said in the notice line.
+                                onPickUp = { id ->
+                                    pickUp = null
+                                    scope.launch {
+                                        JarvisRuntime.continueChat(id)?.let { JarvisRuntime.setNotice(it) }
+                                    }
+                                },
+                                onDismissPickUp = {
+                                    pickUpSkipped = pickUp?.id
+                                    pickUp = null
+                                },
                                 // A temporary chat: no card and no hold - it only
                                 // makes Jarvis stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
@@ -5420,6 +5469,8 @@ class MainActivity : FragmentActivity() {
                                 onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },
+                                onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
+                                onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.

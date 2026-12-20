@@ -184,6 +184,7 @@
             <a href="#manner">How Jarvis talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
+            <a href="#show-where">Show me where to click</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
@@ -1403,6 +1404,16 @@
           <p class="note" id="ts-detail">How Atlas teaches when you say "teach me": how big each piece is, how many hints you get before it tells you the answer, and how deep it goes, and how much it covers (Quick, Normal or Deep) for quizzes, lessons and study notes. Marking is just as strict at every setting.</p>
           <div id="ts-groups"></div>
           <p class="status" id="ts-status" role="status"></p>
+          <!-- Answer buttons (2026-12-15; answer-buttons-settings.js,
+               src-tauri/src/answer_buttons_settings.rs get_answer_buttons/
+               set_answer_buttons; backend jarvis_answer_buttons.py, GET/POST
+               /api/answer-buttons). The buttons under an answer that asks you
+               to choose. Cardless; a button only types your answer. The
+               labels are the PC's own. -->
+          <h3 class="subhead" id="ab-title">Answer buttons</h3>
+          <p class="note" id="ab-detail">Buttons under an answer when Atlas asks you to choose, so you can tap instead of typing. A tap only sends your answer, it never approves anything. You can also change these by telling Atlas, for example "always give me 3 options" or "turn off answer buttons".</p>
+          <div id="ab-groups"></div>
+          <p class="status" id="ab-status" role="status"></p>
           <p class="note" id="mn-spoken"></p>
           <!-- Humour (the owner's decision, 2026-09-27): a second, independent
                switch on this same screen - off to start. Same route, no card
@@ -1414,6 +1425,58 @@
             <span>
               Occasional light humour in answers
               <span class="toggle-detail" id="mn-humor-detail"></span>
+            </span>
+          </label>
+          <!-- "Match my style" (the owner's "All of the above", 2026-12-12): a
+               personal touch, on to start. Same route, no card either way;
+               wording only (jarvis_manner.py's TOUCHES). The detail line is
+               the PC's own words from GET /api/manner. -->
+          <label class="toggle">
+            <input id="mn-match-style" type="checkbox" data-live="true" />
+            <span>
+              Match my style
+              <span class="toggle-detail" id="mn-match-style-detail"></span>
+            </span>
+          </label>
+          <!-- "Read the moment" (2026-12-12): a personal touch, on to start -
+               calmer late at night, quicker in the morning, shorter by voice.
+               Wording only; the detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-read-moment" type="checkbox" data-live="true" />
+            <span>
+              Read the moment
+              <span class="toggle-detail" id="mn-read-moment-detail"></span>
+            </span>
+          </label>
+          <!-- "Offer to pick up where we left off" (2026-12-12): a personal
+               touch, on to start - a new chat offers the last one in one line.
+               The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-pick-up" type="checkbox" data-live="true" />
+            <span>
+              Offer to pick up where we left off
+              <span class="toggle-detail" id="mn-pick-up-detail"></span>
+            </span>
+          </label>
+          <!-- "Adjust my wording when I correct it" (2026-12-12): a personal touch, on to
+               start - "too long" or "too formal" moves a wording dial one step
+               and says so once. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-learn-corrections" type="checkbox" data-live="true" />
+            <span>
+              Adjust my wording when I correct it
+              <span class="toggle-detail" id="mn-learn-corrections-detail"></span>
+            </span>
+          </label>
+          <!-- "Ask how things went" (2026-12-12): a personal touch, on to start -
+               after something the owner mentioned ("my interview is Thursday")
+               Atlas asks once how it went. Never health, money or private
+               matters. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-follow-through" type="checkbox" data-live="true" />
+            <span>
+              Ask how things went
+              <span class="toggle-detail" id="mn-follow-through-detail"></span>
             </span>
           </label>
           <!-- Personality presets (2026-10-23, Personality Presets SLICE 2a):
@@ -1699,6 +1762,26 @@
           <div id="coach-groups" hidden></div>
           <div class="row">
             <span class="status" id="coach-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Show me where to click ────────────────────────────────────────
+           (2026-12-13; show-where-settings.js, src-tauri/src/show_where.rs
+           get_show_where / set_show_where; backend jarvis_show_where.py,
+           GET/POST /api/show-where). The switch only: finding a button is
+           asked in chat or Atlas Live, and Atlas draws a frame round it in the
+           program the owner was just using. It never clicks. The switch moves
+           AT ONCE with no card and is never held on a stale link. It is drawn
+           by the JS from the PC's own answer. -->
+      <section class="card" id="show-where" aria-label="Show me where to click settings">
+        <h2>Show me where to click</h2>
+        <p class="note">Say "show me where to click to save" or "highlight the print button" in chat or Atlas Live, and Atlas outlines that button in the program you were just using so you can press it yourself. It never clicks for you, and it skips the same windows Look at this does. "Hide the outline" takes it away.</p>
+        <p class="state" id="sw-state" role="status">Asking Atlas…</p>
+        <div id="sw-body" hidden>
+          <div id="sw-switch"></div>
+          <div class="row">
+            <span class="status" id="sw-status" role="status"></span>
           </div>
         </div>
       </section>
@@ -4585,6 +4668,7 @@
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
+    <script type="module" src="answer-buttons-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
     <script type="module" src="quotes-settings.js"></script>
     <script type="module" src="trash-settings.js"></script>
@@ -4594,6 +4678,7 @@
     <script type="module" src="idle-new-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
+    <script type="module" src="show-where-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>

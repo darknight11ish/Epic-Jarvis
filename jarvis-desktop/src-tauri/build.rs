@@ -641,6 +641,11 @@ fn main() {
             // only.
             "get_prompt_coach",
             "set_prompt_coach",
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch (a read) and the switch - at
+            // once, no card, never held on a stale link. Settings window only.
+            "get_show_where",
+            "set_show_where",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After
@@ -678,6 +683,13 @@ fn main() {
             // it paces a lesson and never changes how strictly it is marked.
             "get_tutor_settings",
             "set_tutor_settings",
+            // The answer-button choices (2026-12-14; jarvis_answer_buttons.py,
+            // GET/POST /api/answer-buttons): on/off, how many options, detail,
+            // Atlas's pick, how often, "Something else", which questions and
+            // the arrangement. ONE cardless read and ONE cardless write for
+            // Settings; a button only ever types words, so nothing is approved.
+            "get_answer_buttons",
+            "set_answer_buttons",
             // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock):
             // ONE read and ONE request for Settings. The request only asks; the PC
             // raises an approval card and nothing locks without a person's yes.

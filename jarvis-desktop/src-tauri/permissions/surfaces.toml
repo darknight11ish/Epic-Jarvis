@@ -861,6 +861,11 @@ permissions = [
   # commands.
   "allow-get-prompt-coach",
   "allow-set-prompt-coach",
+  # "Show me where to click" (2026-12-13; backend jarvis_show_where.py): the
+  # switch, read and changed. No card either way and never held on a stale link:
+  # it only reads one window when the owner asks, and it never clicks.
+  "allow-get-show-where",
+  "allow-set-show-where",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.
@@ -997,6 +1002,11 @@ permissions = [
   # marking is as strict at every setting. Settings window only.
   "allow-get-tutor-settings",
   "allow-set-tutor-settings",
+  # "Answer buttons" (2026-12-14): the eight answer-button choices on
+  # GET/POST /api/answer-buttons. Cardless; wording and drawing only.
+  # Settings window only.
+  "allow-get-answer-buttons",
+  "allow-set-answer-buttons",
   # "Lock private files" (2026-12-11): the Settings line on GET/POST /api/lock.
   # The request only asks; the PC raises one approval card per change.
   # Settings window only.

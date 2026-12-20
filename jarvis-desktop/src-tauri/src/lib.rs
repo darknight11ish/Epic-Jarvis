@@ -39,6 +39,9 @@ pub mod smart_memory;
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
 pub mod tutor_settings;
+// The answer-button choices (2026-12-14; jarvis_answer_buttons.py, GET/POST
+// /api/answer-buttons). Settings window only; cardless both ways.
+pub mod answer_buttons_settings;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
@@ -129,6 +132,9 @@ pub mod prompt_coach;
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
+// "Show me where to click" (2026-12-13): the outline round one control, drawn
+// from the PC's `show_where` event, and the Settings switch (show_where.rs).
+pub mod show_where;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
 pub mod model_windows;
@@ -1639,6 +1645,11 @@ pub fn run() {
             // loosens no rule. Settings window only.
             prompt_coach::get_prompt_coach,
             prompt_coach::set_prompt_coach,
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch, read and changed - at once,
+            // no card and never held on a stale link. Settings window only.
+            show_where::get_show_where,
+            show_where::set_show_where,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.
@@ -1656,6 +1667,8 @@ pub fn run() {
             smart_memory::set_smart_memory,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
+            answer_buttons_settings::get_answer_buttons,
+            answer_buttons_settings::set_answer_buttons,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
             quotes_settings::get_quotes,

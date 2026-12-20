@@ -828,15 +828,15 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 54: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 60: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15",
-          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, and the five personal touches (match_style, read_moment, pick_up, learn_corrections, follow_through) on 2026-12-12, and show me where to click on 2026-12-16",
+          len(R.BOOL_SETTINGS) == 60, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1529,6 +1529,16 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-15: the eight answer-button choices. Keyed by the
+            # REGISTRY key; the stand-in keeps the module's own defaults.
+            "answer_buttons_show": "on",
+            "answer_buttons_count": "auto",
+            "answer_buttons_detail": "auto",
+            "answer_buttons_pick": "auto",
+            "answer_buttons_often": "auto",
+            "answer_buttons_other": "on",
+            "answer_buttons_kinds": "all",
+            "answer_buttons_layout": "auto",
             # 2026-12-13: how many earlier questions Atlas re-reads, a
             # `jarvis_limits` row; the stand-in keeps the row's own number.
             "chat_history_exchanges": 30,
@@ -1595,6 +1605,16 @@ class _Owners:
             raise ValueError('The Anti-Slop mode is "during" or "after".')
         self.state["antislop_mode"] = mode
         return {"ok": True, "said": f"Anti-Slop mode: {mode}."}
+
+    def _answer_buttons(self, body):
+        """`jarvis_answer_buttons.handle_set`'s own contract: (ok, said)."""
+        import jarvis_answer_buttons as _real_jab
+        (key, value), = body.items()
+        self.calls.append(("answer_buttons_" + key, value))
+        if value not in _real_jab.CHOICES.get(key, ()):
+            return False, "That isn't one of the choices."
+        self.state["answer_buttons_" + key] = value
+        return True, "Done."
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1754,6 +1774,18 @@ class _Owners:
         asty.current = lambda: self.state["answer_style"]
         asty.handle_set = self._answer_style
         out["jarvis_answer_style"] = asty
+
+        # The answer buttons' eight choices (2026-12-15): the module's own
+        # value lists and labels, stored here so the round trip is measured.
+        import jarvis_answer_buttons as _real_jab
+        jab = types.ModuleType("jarvis_answer_buttons")
+        jab.CHOICES = _real_jab.CHOICES
+        jab.LABELS = _real_jab.LABELS
+        jab._ALIASES = _real_jab._ALIASES
+        jab.current = lambda: {k: self.state["answer_buttons_" + k]
+                               for k in _real_jab.CHOICES}
+        jab.handle_set = self._answer_buttons
+        out["jarvis_answer_buttons"] = jab
 
         oc = types.ModuleType("jarvis_owner_check")
         oc.MODE_SMALL, oc.MODE_RISKY, oc.MODE_EVERY = "small", "risky", "every"

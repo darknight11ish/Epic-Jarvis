@@ -570,6 +570,12 @@ data class HomeState(
      */
     val chatNote: String? = null,
     /**
+     * "Pick up where we left off" (a personal touch, 2026-12-12): the last
+     * chat, offered in ONE line while this chat is still empty, or null. Only
+     * a tap reopens it ([com.jarvis.client.net.PickUp]).
+     */
+    val pickUp: com.jarvis.client.net.PickUp.Offer? = null,
+    /**
      * This conversation read outside text (a chat carried on that did, or one
      * that read a page or an email since): a line under the reply says so for
      * as long as the conversation lasts, not only until the next question
@@ -612,6 +618,8 @@ data class HomeState(
     val cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     /** "Which one?" buttons under the answer ([com.jarvis.client.net.AnswerChoices]). */
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
+    /** Buttons for the question the answer ends on ([com.jarvis.client.net.AnswerButtons]). */
+    val answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -1143,6 +1151,10 @@ data class HomeActions(
     /** A tap on one of [HomeState.choices], and their five minutes running out. */
     val onPickChoice: (String) -> Unit = {},
     val onChoicesExpired: () -> Unit = {},
+    /** A tap on one of [HomeState.answerButtons] (the words it sends), and
+     *  their five minutes running out. A tap approves nothing. */
+    val onAnswerButton: (String) -> Unit = {},
+    val onAnswerButtonsExpired: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /**
@@ -1161,6 +1173,10 @@ data class HomeActions(
     val onEarlierChats: () -> Unit = {},
     /** The line about the chat itself, dismissed. */
     val onDismissChatNote: () -> Unit = {},
+    /** "Pick up": reopen the offered chat here, the same as History's "Continue this chat". */
+    val onPickUp: (String) -> Unit = {},
+    /** "Not now": hide the offer for that chat. */
+    val onDismissPickUp: () -> Unit = {},
     /**
      * File the owner's own words in Logseq ("logseq"), Joplin ("joplin") or
      * Obsidian ("obsidian") through the desktop -
@@ -2178,6 +2194,9 @@ private fun ConversationList(
                 choices = state.choices,
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
+                answerButtons = state.answerButtons,
+                onAnswerButton = actions.onAnswerButton,
+                onAnswerButtonsExpired = actions.onAnswerButtonsExpired,
                 onTryCloud = actions.onTryCloud,
                 onTryCloudSession = actions.onTryCloudSession,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
@@ -4290,6 +4309,10 @@ private fun Reply(
     choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     onPickChoice: (String) -> Unit = {},
     onChoicesExpired: () -> Unit = {},
+    // Buttons inside answers ([com.jarvis.client.net.AnswerButtons]).
+    answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
+    onAnswerButton: (String) -> Unit = {},
+    onAnswerButtonsExpired: () -> Unit = {},
     // "A cloud model could give this one a second look."
     // (jarvis_router.choose(), gate "offer" - docs/JARVIS-API.md, "`offer`
     // in `X-Jarvis-Route`"): the lane [com.jarvis.client.net.CloudOffer]
@@ -4476,6 +4499,16 @@ private fun Reply(
                     for (choice in choices) {
                         Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
                     }
+                }
+                // Buttons inside the answer: a tap types words and sends
+                // them, exactly as typing would; it never approves anything.
+                if (choices.isEmpty() && answerButtons != null && !crisis) {
+                    androidx.compose.runtime.LaunchedEffect(answerButtons) {
+                        kotlinx.coroutines.delay(com.jarvis.client.net.AnswerButtons.TTL_MS)
+                        onAnswerButtonsExpired()
+                    }
+                    Gap(6)
+                    AnswerButtonsRow(answerButtons, onAnswerButton, onOther = onAnswerButtonsExpired)
                 }
                 // 2026-12-11, "local self-check first": an offer that only LOOKED
                 // earned is shown when the local answer FAILED its quick check
@@ -5632,6 +5665,39 @@ private fun AnswerMenuLine(line: String, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * "Pick up where we left off" (2026-12-12): one line and two quiet taps.
+ * "Pick up" reopens the last chat; "Not now" hides the line for that chat.
+ * Nothing happens unless one is tapped.
+ */
+@Composable
+private fun PickUpLine(offer: com.jarvis.client.net.PickUp.Offer, actions: HomeActions) {
+    val chrome = LocalChrome.current
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            offer.words,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+            modifier = Modifier.weight(1f).liveStatus(),
+        )
+        Quiet(
+            com.jarvis.client.net.PickUp.OPEN,
+            color = chrome.textMid,
+            modifier = Modifier.semantics { contentDescription = "Pick up your last chat" },
+            onClick = { actions.onPickUp(offer.id) },
+        )
+        Quiet(
+            com.jarvis.client.net.PickUp.NOT_NOW,
+            color = chrome.textLo,
+            modifier = Modifier.semantics { contentDescription = "Not now: hide the offer to pick up your last chat" },
+            onClick = actions.onDismissPickUp,
+        )
+    }
+}
+
 @Composable
 private fun Composer(
     state: HomeState,
@@ -5930,6 +5996,7 @@ private fun Composer(
             color = chrome.textLo,
             modifier = Modifier.padding(bottom = 6.dp),
         )
+        state.pickUp?.let { offer -> PickUpLine(offer, actions) }
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than
@@ -7188,6 +7255,62 @@ private fun MoreRow(
                 color = LocalChrome.current.textMid,
                 modifier = Modifier.padding(start = 16.dp, top = 2.dp),
             )
+        }
+    }
+}
+
+/**
+ * Buttons inside answers ([com.jarvis.client.net.AnswerButtons], 2026-12-12):
+ * the same three kinds the desktop draws - one button per option, Do it /
+ * Not now, or a slider with Send. Every one only sends words.
+ */
+@Composable
+private fun AnswerButtonsRow(
+    buttons: com.jarvis.client.net.AnswerButtons.Buttons,
+    onWords: (String) -> Unit,
+    onOther: () -> Unit = {},
+) {
+    when (buttons) {
+        is com.jarvis.client.net.AnswerButtons.Buttons.Choices -> {
+            // The owner's choices (2026-12-15): a star on Atlas's pick, a
+            // "Something else" that sends nothing (the row goes, so they type
+            // their own answer), and side by side or stacked.
+            val drawOptions: @Composable () -> Unit = {
+                buttons.options.forEachIndexed { i, option ->
+                    val shown = if (i == buttons.pick) com.jarvis.client.net.AnswerButtons.PICK_MARK + option else option
+                    Quiet(shown, onClick = { onWords(option) })
+                }
+                buttons.other?.let { Quiet(it, onClick = onOther) }
+            }
+            if (buttons.layout == "row") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { drawOptions() }
+            } else {
+                drawOptions()
+            }
+        }
+        is com.jarvis.client.net.AnswerButtons.Buttons.Confirm -> {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Quiet(buttons.yes, onClick = { onWords(buttons.sendYes) })
+                Quiet(buttons.no, onClick = { onWords(buttons.sendNo) })
+            }
+        }
+        is com.jarvis.client.net.AnswerButtons.Buttons.Number -> {
+            var position by androidx.compose.runtime.remember(buttons) {
+                androidx.compose.runtime.mutableFloatStateOf(buttons.value.toFloat())
+            }
+            val picked = com.jarvis.client.net.AnswerButtons.snap(buttons, position)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Slider(
+                    value = position,
+                    onValueChange = { position = it },
+                    valueRange = buttons.min.toFloat()..buttons.max.toFloat(),
+                    steps = buttons.stops,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = "Pick a number from ${buttons.min} to ${buttons.max}" },
+                )
+                Quiet("Send $picked", onClick = { onWords(picked.toString()) })
+            }
         }
     }
 }

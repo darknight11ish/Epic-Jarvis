@@ -867,6 +867,22 @@
       "not_a_control": true
     },
     {
+      "id": "show-where",
+      "title": "Show me where to click",
+      "group": "Screen and pictures",
+      "surface": "desktop",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on show me where to click",
+      "example_ok": true,
+      "where": "desktop Settings: show me where to click; phone: by asking only (PC screen)",
+      "where_desktop": "show me where to click",
+      "where_phone": "by asking only (PC screen)",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "picture-mode",
       "title": "Picture mode",
       "group": "Screen and pictures",

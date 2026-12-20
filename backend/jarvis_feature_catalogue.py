@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 187 rows from features/features.json.
+The owner's feature list, as data: 188 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 73d3f20c4c8d9688922a6c0e8ed5cddd1d91aff7323219180e54c35361d748dd); the apps' Features pages read their own
+`features/features.json` (sha256 4471f28c4fabfbc86d7356b8a380db260b87c42a42b92a45556bac3c13a9ebcb); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "73d3f20c4c8d9688922a6c0e8ed5cddd1d91aff7323219180e54c35361d748dd"
+SOURCE_SHA256 = "4471f28c4fabfbc86d7356b8a380db260b87c42a42b92a45556bac3c13a9ebcb"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -638,6 +638,19 @@ FEATURES = (
         "surface": "both",
         "aliases": ["watches my screen with me and comments on it"],
         "covers": ["screens-and-pictures"],
+    },
+    {
+        "id": "show-where",
+        "group": "Screen and pictures",
+        "title": "Show me where to click",
+        "what": "Say \"show me where to click to save\" or \"highlight the print button\", and Jarvis draws an outline round that button in the program you were just using, so you can press it yourself. It never clicks for you.",
+        "where": "Type or say it in chat or Atlas Live on the PC. \"Hide the outline\" takes it away; it also goes by itself after a few seconds. Settings, Show me where to click, to switch it off.",
+        "asks": "No card: it only reads one window when you ask, and it never clicks. The switch goes on or off at once.",
+        "limit": "PC only, and asked from the PC: the outline is drawn on the PC's own screen. It follows the same rules as Look at this - it does not look at password boxes, private browser windows, Never look at programs or sites, password managers or terminals. A program that does not tell Windows the names of its buttons cannot be pointed at, and a button inside a closed menu cannot be seen until the menu is open.",
+        "surface": "desktop",
+        "surface_reason": "The outline is drawn on the PC's own screen round a button in a PC program, so it is asked from the PC; the phone can still turn the switch on or off by asking (the row's own limit).",
+        "aliases": ["show me where", "highlight the button", "where do i click"],
+        "covers": ["settings.show-where", "screens-and-pictures"],
     },
     {
         "id": "picture-mode",

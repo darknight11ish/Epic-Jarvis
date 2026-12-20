@@ -976,6 +976,13 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         // row, the bar's strip) follows it (look.rs). Fanned out below too.
         "screen_watch" => crate::look::on_event(app, &event.data),
 
+        // "Show me where to click" (backend jarvis_show_where.py, 2026-12-13):
+        // `{"state": "show", "x", "y", "w", "h", "seconds"}` or `{"state":
+        // "clear"}` - screen pixels and a count, never a word. A frame that
+        // clicks go through is drawn there and goes by itself (show_where.rs).
+        // Nothing is pressed. Fanned out below too.
+        "show_where" => crate::show_where::on_event(app, &event.data),
+
         // A captcha or sign-in page is waiting for the owner (backend jarvis_handoff.py).
         // Shows a toast telling the owner which site needs them ("{site} needs you"),
         // or generic words under App lock.
