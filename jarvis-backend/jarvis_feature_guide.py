@@ -4764,3 +4764,7 @@ OWN_CONTROLS.update({
     "phone-floating": ((), ("app_setting",), {}),
 })
 EXTRA_ADJUST = {**EXTRA_ADJUST, "interrupt": tuple(EXTRA_ADJUST.get("interrupt", ())) + ("voice",)}
+# Their old "no typed path" excuses would now be false (test_feature_guide pins
+# that no excuse covers a controllable feature).
+for _fid in ("phone-pip", "interrupt", "appearance", "phone-floating"):
+    NO_COMMAND_REASON.pop(_fid, None)
