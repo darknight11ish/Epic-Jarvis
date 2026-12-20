@@ -83,6 +83,34 @@ object DeviceTiers {
          * file-size check is possible, and the answer says so rather than
          * pretending to know.
          */
+        /**
+         * The answer for a `.litertlm` file (Google's engine, 2026-12-19),
+         * which carries no header this app reads: judged by its size plus the
+         * same [GgufInfo.OVERHEAD_BASE_BYTES] allowance, on purpose on the high
+         * side (Google measured Gemma 4 E2B's 2.58 GB file at 1.7 GB of memory
+         * on a phone's processor, because it reads the weights from the file).
+         */
+        fun verdictForLiteRt(fileBytes: Long): ModelVerdict {
+            val estimate = fileBytes.coerceAtLeast(0L) + GgufInfo.OVERHEAD_BASE_BYTES
+            val context = minOf(contextTokens, LITERT_CONTEXT_TOKENS)
+            return if (fileBytes > 0L && estimate <= budgetBytes) {
+                ModelVerdict.Fits(
+                    contextTokens = context,
+                    estimatedBytes = estimate,
+                    shortened = false,
+                    words = "Fits on this phone: about ${bytesText(estimate)} of memory at most, " +
+                        "on Google's engine, at ${tokensText(context)} tokens of context.",
+                )
+            } else {
+                ModelVerdict.TooBig(
+                    estimatedBytes = estimate,
+                    budgetBytes = budgetBytes,
+                    words = "Too big for this phone: Google's engine may need about ${bytesText(estimate)}, " +
+                        "and this phone can give about ${bytesText(budgetBytes)}.",
+                )
+            }
+        }
+
         fun verdict(info: GgufInfo?): ModelVerdict {
             if (info == null) {
                 return ModelVerdict.Unknown(
@@ -158,6 +186,9 @@ object DeviceTiers {
             override val fits: Boolean get() = false
         }
     }
+
+    /** The context a `.litertlm` model is opened with at most. */
+    const val LITERT_CONTEXT_TOKENS: Int = 4_096
 
     /** One GiB, the unit Android's `totalMem` is read in here. */
     const val GIB: Long = 1024L * 1024 * 1024

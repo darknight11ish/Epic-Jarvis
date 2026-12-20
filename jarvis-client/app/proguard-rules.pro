@@ -211,3 +211,9 @@
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }
+
+# Google's LiteRT-LM (localai/LiteRtEngine.kt, 2026-12-19): its JNI layer calls
+# back into its Kotlin classes by name (callbacks, messages, configs), so the
+# whole package keeps its names.
+-keep class com.google.ai.edge.litertlm.** { *; }
+

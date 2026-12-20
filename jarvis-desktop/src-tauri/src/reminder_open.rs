@@ -126,7 +126,7 @@ pub(crate) fn path_problem(path: &str) -> String {
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
     if !OPENABLE_EXTENSIONS.contains(&extension.as_str()) {
-        return "Jarvis can open pictures, PDFs, text and Office files. It will not start a \
+        return "Atlas can open pictures, PDFs, text and Office files. It will not start a \
                 program from a file."
             .to_string();
     }

@@ -1373,7 +1373,7 @@ def _on_fire(job_id: str) -> None:
 
 try:
     import jarvis_schedule as _S
-    _S.register_kind(KIND, "focus session", "Jarvis: your focus session is over.",
+    _S.register_kind(KIND, "focus session", "Atlas: your focus session is over.",
                      has_text=False, on_fire=_on_fire, owner_listed=False, notify=False)
 except Exception:  # pragma: no cover - the scheduler ships beside it
     _S = None

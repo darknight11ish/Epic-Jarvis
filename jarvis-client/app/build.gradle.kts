@@ -468,6 +468,16 @@ dependencies {
     // Its AAR ships no R8 rules; proguard-rules.pro keeps ai.onnxruntime.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 
+    // Google's LiteRT-LM (Apache-2.0), for `.litertlm` models such as Gemma
+    // 4 E2B on the Local AI screen (localai/LiteRtEngine.kt; the owner's
+    // pick of 2026-12-18, option 3). PINNED to 0.20.1, the newest release
+    // published on Maven (Google tagged v0.20.2 on GitHub but published only up
+    // to 0.20.1; CI could not find 0.20.2, 2026-12-19). The Kotlin API is the
+    // same in both tags: v0.20.1..v0.20.2 changes only C and Metal files. Before any bump, unzip the AAR and
+    // check its AndroidManifest adds no permission, provider or telemetry,
+    // the same rule as ONNX Runtime above.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+
     // Scanning the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
     // ui/screens/QrScanScreen.kt). CameraX (Apache-2.0) shows the camera
     // and hands over frames; it does not need Google Play Services. 1.4.2,
@@ -485,6 +495,18 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
+
+    // ONNX Runtime for a desktop JVM, TEST ONLY, the same 1.22.0 as the phone's
+    // (2026-12-14). MoonshineSpeechTest runs the phone's port of Moonshine's
+    // decoding loop (offline/speech/MoonshineSpeech.kt) for real, on stand-in
+    // models and, when MOONSHINE_DIR names its files, on the real model (the app
+    // downloads those on a tap since 2026-12-19), instead of trusting it until a phone is
+    // in hand. The Android AAR above carries the same ai.onnxruntime classes
+    // but only Android's native library; this jar adds the desktop one. Checked
+    // with both on one classpath (the AAR's classes.jar first) before pushing.
+    // Never in the APK: test dependencies are not packaged. About 139 MB, one
+    // download per cold Gradle cache.
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.22.0")
 
     // The REAL org.json, for the JVM tests. `testOptions.unitTests
     // isReturnDefaultValues = true` (below) makes every method in android.jar's

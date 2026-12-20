@@ -372,7 +372,7 @@ object ChatLog {
                 text = (o["text"] as? JsonPrimitive)?.contentOrNull.orEmpty().let { t ->
                     // Jarvis Live's side-talk marker in a chat kept before side
                     // remarks stopped being kept at all (the owner's answer of
-                    // 2026-09-28): "(not for Jarvis)", never the raw marker.
+                    // 2026-09-28): "(not for Atlas)", never the raw marker.
                     if (role == "assistant" && com.jarvis.client.voice.LiveRules.isSideTalk(t)) {
                         com.jarvis.client.voice.LiveRules.SEEN.getValue("not_for_me")
                     } else {

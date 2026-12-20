@@ -123,7 +123,9 @@ await check("the page, Rust, build list and permissions agree", () => {
   }
   const html = read("src/brain.html");
   for (const id of ["day-counters", "dc-list", "dc-new-form", "dc-status"]) assert.ok(html.includes(`id="${id}"`), id);
-  assert.ok(html.includes('src="day-counters.js"'));
+  // Loaded by brain.js, not a script tag of its own: galaxy-panel.mjs keeps brain.html to one script src.
+  assert.ok(!html.includes('src="day-counters.js"'), "brain.html gained a script src");
+  assert.ok(read("src/brain.js").includes('import "./day-counters.js";'), "brain.js imports day-counters.js");
   assert.doesNotMatch(read("src/day-counters.js"), /localStorage/);
 });
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

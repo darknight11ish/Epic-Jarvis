@@ -51,6 +51,12 @@ REBUILT = HERE / "rebuilt"
 SCRATCH = Path(tempfile.mkdtemp(prefix="jarvis-hud-strikes-"))
 os.environ["OPENJARVIS_CONFIG_DIR"] = str(SCRATCH)
 os.environ["JARVIS_CONFIG_DIR"] = str(SCRATCH)
+# A two-strike coding turn is the "debugging" kind (jarvis_cloud_kinds,
+# 2026-12-19), and code reaches the cloud only through its code route's
+# service - OpenRouter by default, never DeepSeek. This suite is not about the
+# route, so its scratch PC has OpenRouter chosen; test_cloud_kinds.py proves
+# the route refusal itself.
+(SCRATCH / "cloud-choice.json").write_text('{"provider": "openrouter_api"}', encoding="utf-8")
 os.environ["JARVIS_SUITE_RUNNING"] = "1"
 os.environ["JARVIS_NTFY_TOPIC"] = ""
 os.environ["JARVIS_NTFY_SERVER"] = ""
