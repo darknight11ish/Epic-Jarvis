@@ -474,8 +474,10 @@ def settings() -> list:
 #: ten voice-check choices and talk-to-type joined on 2026-12-02, which took
 #: the old cap of 60 to a `more` of 2), but the cap is ENFORCED rather than
 #: assumed: a registry that grows must not grow the model's context with it.
-#: `more` says what was left out.
-DIGEST_MAX = 80
+#: `more` says what was left out. 2026-12-20: the five web task switches
+#: (jarvis_web_tasks.py) took the measured total to 83, a `more` of 3 at the
+#: old cap of 80, so the cap is 90.
+DIGEST_MAX = 90
 
 
 def live_settings_digest() -> dict:

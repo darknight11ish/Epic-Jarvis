@@ -799,6 +799,12 @@ obscura_enable = "ask"
 # anything else and the form is not sent at all (jarvis_form_review.py).
 browser_form_submit = "ask"
 
+# --- A saved website login, the first time it is used (2026-12-20) ---------
+# jarvis_web_tasks.py: Atlas types a login you saved only on that website, and
+# asks with this card once per website before the first time. Must stay "ask":
+# a looser line would type a login nobody was asked about.
+use_site_login = "ask"
+
 # --- The wiki builder (Brain window or phone: "Add to wiki") -------------
 # Adding one document from <your vault>/Jarvis Wiki/Sources writes pages in
 # that Jarvis Wiki folder, on this PC, using the model on the second card -
