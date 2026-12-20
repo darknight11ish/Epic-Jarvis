@@ -120,7 +120,7 @@ class StopHead private constructor(
  * (`StopWordTest`).
  */
 object BargeIn {
-    /** What the listener does with one 80 ms step while Jarvis is speaking. */
+    /** What the listener does with one 80 ms step while Atlas is speaking. */
     enum class Action { NONE, STOP_SPEAKING, WAKE }
 
     /**

@@ -70,4 +70,20 @@ class CloudOfferTest {
             org.junit.Assert.assertFalse(line, "at your service" in line.lowercase())
         }
     }
+
+    @Test
+    fun `a session yes is offered only when the PC says so, for two kinds`() {
+        val ok = """{"gate":"offer","offer":"jarvis-escalate","kind":"question","session_ok":true}"""
+        org.junit.Assert.assertEquals("question", CloudOffer.sessionKindFromHeader(ok))
+        org.junit.Assert.assertEquals(
+            "second_try",
+            CloudOffer.sessionKindFromHeader(ok.replace("question", "second_try")),
+        )
+        assertNull(CloudOffer.sessionKindFromHeader(ok.replace("question", "code_review")))
+        assertNull(CloudOffer.sessionKindFromHeader(ok.replace("\"session_ok\":true", "\"session_ok\":false")))
+        assertNull(CloudOffer.sessionKindFromHeader(ok.replace("\"gate\":\"offer\"", "\"gate\":\"escalate\"")))
+        assertNull(CloudOffer.sessionKindFromHeader("""{"gate":"offer","offer":"jarvis-escalate"}"""))
+        assertNull(CloudOffer.sessionKindFromHeader(null))
+        org.junit.Assert.assertFalse("!" in CloudOffer.SESSION_BUTTON)
+    }
 }

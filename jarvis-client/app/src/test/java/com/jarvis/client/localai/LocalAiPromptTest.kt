@@ -2,6 +2,7 @@ package com.jarvis.client.localai
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -179,5 +180,41 @@ class LocalAiPromptTest {
         val fitted = LocalAiPrompt.fit("qwen.gguf", chat(2, 20), "hi", contextTokens = 400, replyTokens = 10_000)
         assertTrue(fitted.prompt.length <= 200 * LocalAiPrompt.CHARS_PER_TOKEN)
         assertTrue(fitted.prompt.contains("user\nhi<|im_end|>"))
+    }
+
+    // 2026-12-19: the template comes from the model's own header first.
+
+    @Test
+    fun theHeadersOwnTemplateBeatsTheFileName() {
+        val gemmaText = "{% for m in messages %}<start_of_turn>{{ m.role }}{% endfor %}"
+        assertEquals(LocalAiPrompt.Template.GEMMA, LocalAiPrompt.templateFor("renamed-model.gguf", gemmaText))
+        val chatMl = "{{'<|im_start|>' + message['role'] }}"
+        assertEquals(LocalAiPrompt.Template.CHATML, LocalAiPrompt.templateFor("gemma-but-not-really.gguf", chatMl))
+        val llama = "<|start_header_id|>{{ role }}<|end_header_id|>"
+        assertEquals(LocalAiPrompt.Template.LLAMA3, LocalAiPrompt.templateFor("model.gguf", llama))
+    }
+
+    @Test
+    fun aHeaderWithNoKnownMarkerFallsBackToTheFileName() {
+        assertNull(LocalAiPrompt.fromHeader("{{ messages }}"))
+        assertNull(LocalAiPrompt.fromHeader(null))
+        assertEquals(LocalAiPrompt.Template.GEMMA, LocalAiPrompt.templateFor("gemma-2b.gguf", "{{ messages }}"))
+        assertEquals(LocalAiPrompt.Template.CHATML, LocalAiPrompt.templateFor("lfm2.5-2.6b.gguf", null))
+    }
+
+    @Test
+    fun theRecommendedLfmModelIsAskedInChatMl() {
+        // LFM2.5's own template is ChatML; its file name names no template at all.
+        val lfm = "{{- bos_token -}}{%- for message in messages -%}{{- '<|im_start|>' + message['role'] + '\\n' -}}"
+        val prompt = LocalAiPrompt.build("LFM2.5-2.6B-Q4_K_M.gguf", emptyList(), "hi", chatTemplate = lfm)
+        assertTrue(prompt.endsWith("<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n"))
+    }
+
+    @Test
+    fun fittingUsesTheSameTemplateAsBuilding() {
+        val gemmaText = "<start_of_turn>"
+        val fitted = LocalAiPrompt.fit("plain.gguf", emptyList(), "hi", contextTokens = 2048, replyTokens = 64, chatTemplate = gemmaText)
+        assertEquals(LocalAiPrompt.build("plain.gguf", emptyList(), "hi", chatTemplate = gemmaText), fitted.prompt)
+        assertTrue(fitted.prompt.contains("<start_of_turn>user"))
     }
 }
