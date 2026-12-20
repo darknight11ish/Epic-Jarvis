@@ -4387,13 +4387,9 @@ LOCKDOWN_ACTIONS = frozenset({
 _LOCKDOWN_PREFIXES = ("mcp__",)
 
 LOCKDOWN_LABEL = "Lockdown"
-LOCKDOWN_DETAIL = ("One tap makes every way out of this PC ask you first, or stop: web search "
-                   "and research, sending or saving email, reading your calendar, email and "
-                   "Home Assistant, your smart home, news feeds and \"tell me when\" watches, "
-                   "plug-in programs, cloud AI models, chatbot conversations, the online "
-                   "weather behind the animal and checking for tool updates. Turning "
-                   "it on is instant, from either app. Turning it off is on the PC only, with "
-                   "an approval card and Windows Hello.")
+LOCKDOWN_DETAIL = ("One tap stops anything leaving your PC without asking: web, email, calendar, "
+                   "smart home, news, cloud AI and the rest. Turning it off needs an approval "
+                   "card and Windows Hello on the PC.")
 LOCKDOWN_ON_SAYS = ("Lockdown is on: everything that would leave this PC asks you first, and "
                     "anything that runs by itself (\"tell me when\", news, the briefing's "
                     "calendar and email, chatbot conversations, the online weather) has "

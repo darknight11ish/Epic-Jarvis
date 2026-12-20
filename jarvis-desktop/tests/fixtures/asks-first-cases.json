@@ -2118,7 +2118,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -5345,7 +5345,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -8568,7 +8568,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -11804,7 +11804,7 @@
    },
    "lockdown": {
     "can_turn_off": true,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": true,
@@ -15040,7 +15040,7 @@
    },
    "lockdown": {
     "can_turn_off": true,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": true,
@@ -18271,7 +18271,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -21497,7 +21497,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -24728,7 +24728,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -27970,7 +27970,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -31202,7 +31202,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -34442,7 +34442,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": true,
@@ -37673,7 +37673,7 @@
    },
    "lockdown": {
     "can_turn_off": false,
-    "detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+    "detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
     "label": "Lockdown",
     "last": null,
     "on": false,
@@ -38943,7 +38943,7 @@
   "lights_label": "Lights, plugs and fans without a card",
   "lights_waiting": "Waiting for your yes on the approval card, on your PC or phone.",
   "lockdown_action": "lockdown",
-  "lockdown_detail": "One tap makes every way out of this PC ask you first, or stop: web search and research, sending or saving email, reading your calendar, email and Home Assistant, your smart home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot conversations, the online weather behind the animal and checking for tool updates. Turning it on is instant, from either app. Turning it off is on the PC only, with an approval card and Windows Hello.",
+  "lockdown_detail": "One tap stops anything leaving your PC without asking: web, email, calendar, smart home, news, cloud AI and the rest. Turning it off needs an approval card and Windows Hello on the PC.",
   "lockdown_label": "Lockdown",
   "lockdown_off_label": "Turn off Lockdown",
   "lockdown_off_says": "Lockdown is off: everything asks first as your settings say.",

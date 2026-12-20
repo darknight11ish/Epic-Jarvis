@@ -451,16 +451,11 @@ class FocusPresetsTest {
                 && measured.note!!.contains("16.19-20.22"))
         assertFalse("the cost line no longer says PENDING",
             uncensored.cost.startsWith("PENDING:"))
-        // The PC's own honest words travel with the row: the aligned 26B is the
-        // better measured row, and the other local candidate is described, not
-        // chosen because it has not been benchmarked.
-        assertTrue("the aligned 26B comparison is in the row",
-            uncensored.worse.contains("22/24") && uncensored.worse.contains("52.3"))
-        assertTrue("the unmeasured alternative is described",
-            uncensored.worse.contains("muse-glimmer-uncensored:30b"))
-        assertTrue("the heavier cost and the lost 49,152-token headroom are said",
-            uncensored.worse.contains("2.1 GiB")
-                && uncensored.worse.contains("0.226"))
+        // The PC's own honest words travel with the row: short and plain since
+        // 2026-12-20, the measured numbers stay in the note and `measured`.
+        assertTrue("what it cannot do is said",
+            uncensored.worse.contains("Cannot see pictures"))
+        assertTrue("the load time is said", uncensored.cost.contains("a minute"))
         // The words are still the PC's, and the row is rendered normally.
         assertNull(FocusPresets.blocker(view, uncensored, stale = false, linkUp = true))
         assertNotNull(FocusPresets.applyRoute(uncensored))

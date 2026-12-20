@@ -58,7 +58,8 @@ object JarvisWidgets {
     const val PHONE_HINT =
         "Try \"my next 3 reminders and a 10-minute timer button\". Then pick a slot " +
         "below and tap \"Put it on my home screen\". If that does nothing, touch and " +
-        "hold the home screen, choose Widgets, then Atlas."
+        "hold the home screen, choose Widgets, then Atlas, then " +
+        "\"Atlas widget 1\" to \"6\"."
     const val EMPTY = "No widgets yet."
     const val MISSING = "Your PC's Atlas cannot make widgets yet - run apply-patches.ps1 on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
