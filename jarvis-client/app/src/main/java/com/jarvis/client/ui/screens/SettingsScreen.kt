@@ -704,6 +704,10 @@ fun SettingsScreen(
                     // it in this same card, so the phone does too - no row of its own.
                     TeachingSection(canAct = canAct)
                     Gap(16)
+                    // "Answer buttons" (2026-12-15, jarvis_answer_buttons.py): beside
+                    // Teaching, as on the desktop.
+                    AnswerButtonsSection(canAct = canAct)
+                    Gap(16)
                     ThinkingSection(canAct = canAct)
                     // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
                     AbilityTipsPlate()

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-answer-buttons"
+description = "Enables the get_answer_buttons command without any pre-configured scope."
+commands.allow = ["get_answer_buttons"]
+
+[[permission]]
+identifier = "deny-get-answer-buttons"
+description = "Denies the get_answer_buttons command without any pre-configured scope."
+commands.deny = ["get_answer_buttons"]

@@ -417,6 +417,16 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
     from urllib.parse import urlsplit
 
+    # The answer-button choices (jarvis_answer_buttons.py, 2026-12-14) ride on
+    # this same drop-in: GET/POST /api/answer-buttons, same token and origin
+    # checks, so they need no patch and no plug-in folder of their own.
+    def _buttons_route(route: str):
+        try:
+            import jarvis_answer_buttons as JAB
+        except Exception:                         # noqa: BLE001 - an older backend
+            return None
+        return JAB if route == JAB.STATE_PATH else None
+
     def _allowed(self) -> bool:
         try:
             if not origin_ok(self):
@@ -433,12 +443,13 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_GET(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route != STATE_PATH:
+        owner = _buttons_route(route)
+        if route != STATE_PATH and owner is None:
             return get0(self)
         if not _allowed(self):
             return None
         try:
-            code, out = handle_get(route, parts.query)
+            code, out = (owner.handle_get if owner else handle_get)(route, parts.query)
         except Exception as exc:                  # noqa: BLE001 - never a traceback page
             code, out = 503, {"ok": False, "error": type(exc).__name__}
         return self._send(code, out)
@@ -446,7 +457,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route != STATE_PATH:
+        owner = _buttons_route(route)
+        if route != STATE_PATH and owner is None:
             return post0(self)
         if not _allowed(self):
             return None
@@ -455,7 +467,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         except Exception:
             body = None
         try:
-            code, out = handle_post(route, body)
+            code, out = (owner.handle_post if owner else handle_post)(route, body)
         except Exception as exc:                  # noqa: BLE001 - never a traceback page
             code, out = 503, {"ok": False, "error": type(exc).__name__}
         return self._send(code, out)
@@ -464,4 +476,5 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_answer_style = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
-    return "answer-style   the typed answer layout (GET/POST /api/answer-style)"
+    return ("answer-style   the typed answer layout (GET/POST /api/answer-style) and the "
+            "answer-button choices (GET/POST /api/answer-buttons)")

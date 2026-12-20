@@ -7860,6 +7860,34 @@ object JarvisRuntime {
         }
     }
 
+    /** `GET /api/answer-buttons`: the answer button choices ([com.jarvis.client.net.AnswerButtonsSettings]). */
+    suspend fun answerButtonsSettings(): ApiResult<JsonObject> = api.answerButtonsSettings()
+
+    /**
+     * ONE answer button choice. No approval card (a button only types an answer), but held on a
+     * stale link like every change sent to the PC ([actionBlocker], rule 4).
+     * @return the sentence to show under the choices.
+     */
+    suspend fun setAnswerButtonsSetting(
+        view: com.jarvis.client.net.AnswerButtonsSettings.View,
+        key: String,
+        value: String,
+    ): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.AnswerButtonsSettings.body(view, key, value)
+            ?: return "That is not one of the choices."
+        return when (val r = api.setAnswerButtonsSettings(body)) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused -> "Not changed. " + o.why
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done ->
+                    o.said ?: com.jarvis.client.net.AnswerButtonsSettings.DONE
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting ->
+                    o.said ?: com.jarvis.client.net.AnswerButtonsSettings.DONE
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
     /**
      * The choice. "Keep offering it" is held on a stale link (rule 4) and
      * raises an approval card on the PC; "Stop early" is NEVER held - it only
