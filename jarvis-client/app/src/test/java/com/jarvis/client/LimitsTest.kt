@@ -122,6 +122,32 @@ class LimitsTest {
     }
 
     @Test
+    fun `a choice the PC names shows its name, and anything else its number`() {
+        val named = JarvisJson.parseToJsonElement(
+            """
+            {"ok":true,"available":true,"limits":[
+              {"key":"live_speed","title":"Live speed","kind":"int","value":2,
+               "words":"Balanced","choices":[1,2,3],"labels":["Fastest","Balanced","Best answers"],
+               "low":0,"high":3,"unit":"","note":"","loosen_up":false,"pc_only":false},
+              {"key":"bad_names","title":"Odd","kind":"int","value":1,"words":"1",
+               "choices":[1,2],"labels":["Only one"],"low":1,"high":2,"unit":"steps",
+               "note":"","loosen_up":false,"pc_only":false}
+            ]}
+            """.trimIndent(),
+        ) as JsonObject
+        val speed = Limits.offered(named).first { it.key == "live_speed" }
+        assertEquals(listOf("Fastest", "Balanced", "Best answers"), speed.labels)
+        assertEquals("Fastest", Limits.choiceName(speed, 1))
+        assertEquals("Live speed: Balanced, in use", Limits.choiceWords(speed, 2))
+        // A list of names that does not match the choices is not trusted.
+        val odd = Limits.offered(named).first { it.key == "bad_names" }
+        assertTrue(odd.labels.isEmpty())
+        assertEquals("2 steps", Limits.choiceName(odd, 2))
+        // A PC that sends no names: the chips read as they always did.
+        assertEquals("168 hours", Limits.choiceName(row("undo_window"), 168))
+    }
+
+    @Test
     fun `a row's own value and range are read as the PC sent them`() {
         val undo = row("undo_window")
         assertEquals("int", undo.kind)

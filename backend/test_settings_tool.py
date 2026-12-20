@@ -1547,6 +1547,12 @@ class _Owners:
             "model_pick_pin": 0,
             "model_pick_idle": 10,
             "model_pick_move_up": 2,
+
+            # 2026-12-14: two rows of the limits table with named choices
+            # (Live speed, and Quick/Balanced/Patient). Their stand-in is a
+            # jarvis_limits that keeps the number each one stores.
+            "live_speed": 2,
+            "live_finish_wait": 1500,
         }
         self.calls = []
         self._saved = {}
@@ -1806,15 +1812,29 @@ class _Owners:
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
 
-        # The chat-history row (2026-12-13): read through `find` + `value_of`
-        # and written through `change`, the three functions the registry's
-        # row and its setter call. It accepts the row's own choices only.
-        jl = types.ModuleType("jarvis_limits")
-        jl.find = lambda key: (types.SimpleNamespace(key=key)
-                               if key in self._LIMIT_ROWS else None)
-        jl.value_of = lambda row: self.state[row.key]
-        jl.change = self._history_limit
-        out["jarvis_limits"] = jl
+        # The limits rows (2026-12-13/14): chat history and the memory cap
+        # (`_LIMIT_ROWS`), and Live speed with how quickly Live answers - read
+        # through `find` + `value_of` and written through `change`, the three
+        # functions the registry's rows and setters call. Only one
+        # `jarvis_limits` stand-in can be installed, so it answers all four.
+        lim = types.ModuleType("jarvis_limits")
+        lim_rows = {
+            "live_speed": types.SimpleNamespace(key="live_speed", choices=(1, 2, 3),
+                                                labels=("Fastest", "Balanced", "Best answers")),
+            "live_finish_wait": types.SimpleNamespace(key="live_finish_wait",
+                                                      choices=(900, 1500, 2500),
+                                                      labels=("Quick", "Balanced", "Patient")),
+        }
+        lim.find = lambda key: (lim_rows.get(key) or
+                                (types.SimpleNamespace(key=key) if key in self._LIMIT_ROWS else None))
+        lim.value_of = lambda row: self.state.get(row.key)
+
+        def _change(body, *, peer=None, local=None):
+            if (body or {}).get("key") in self._LIMIT_ROWS:
+                return self._history_limit(body, peer=peer, local=local)
+            return self._limit_change(body, peer=peer, local=local)
+        lim.change = _change
+        out["jarvis_limits"] = lim
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}
@@ -1864,6 +1884,14 @@ class _Owners:
         lim.LIMITS = real_lim.LIMITS
         out["jarvis_limits"] = lim
         return out
+
+    def _limit_change(self, body, *, peer=None, local=None):
+        key, value = body.get("key"), body.get("value")
+        if key not in ("live_speed", "live_finish_wait") or not isinstance(value, int):
+            return 400, {"ok": False, "error": "not a value this row takes"}
+        self.state[key] = value
+        self.calls.append((key, value))
+        return 200, {"ok": True, "said": f"{key} is now {value}."}
 
     def install(self):
         mods = self.modules()

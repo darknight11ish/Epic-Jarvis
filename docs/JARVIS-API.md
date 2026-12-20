@@ -1469,7 +1469,7 @@ things on the PC make that safe:
 | Endpoint | Method | Body / params | Desktop | Android | Notes |
 |---|---|---|---|---|---|
 | `/api/voice/status` | GET | — | **no** | `JarvisApi.kt:553` | Phone calls it before showing a mic button; failure returns refusing defaults. |
-| `/api/voice/utterance` | POST | **WAV bytes**, `?source=push_to_talk\|wake_word&mic=phone\|desktop`; since 2026-09-24 also `source=barge_in` and `&waited_ms=` (section 17; both apps since 2026-09-25) | `voice.rs:335` | `JarvisApi.kt:574` | The one route whose body is not JSON. `mic` (2026-09-24, `voice-mic.patch`) picks that microphone's voice print. `source=barge_in` answers "stop or not" and is never transcribed (`voice-flow.patch`). Since 2026-11-02 `source=push_to_talk&mic=phone` - the phone's talk button - is the one clip that skips the owner check; every other combination still runs it (section 5, "The phone's mic press is not voice-checked"). |
+| `/api/voice/utterance` | POST | **WAV bytes**, `?source=push_to_talk\|wake_word&mic=phone\|desktop`; since 2026-09-24 also `source=barge_in` and `&waited_ms=` (section 17; both apps since 2026-09-25) | `voice.rs:335` | `JarvisApi.kt:574` | The one route whose body is not JSON. `mic` (2026-09-24, `voice-mic.patch`) picks that microphone's voice print. `source=barge_in` answers "stop or not" and is never transcribed (`voice-flow.patch`). Since 2026-11-02 `source=push_to_talk&mic=phone` - the phone's talk button - is the one clip that skips the owner check; every other combination still runs it (section 5, "The phone's mic press is not voice-checked"). Since 2026-12-14 `source=live_draft` (phone, "Start working early"): a DRAFT of the Live clip sent while the phone waits to be sure the owner finished. It is refused exactly where a `source=live` clip would be (Live off, session not verified) and when `[live] early_start` is off; otherwise the PC only starts speech-to-text on it and answers `{"ok": false, "reason": "draft_kept"}` with no words. No model, tool, history note or Live phrase runs on a draft. The words are used only when the NEXT `source=live` clip from the same `mic` is byte-for-byte the same WAV within 10 s, and only after that clip passes its own checks; otherwise they are thrown away. A PC's Live status says whether it takes drafts (`limits.early_start`, a boolean); a phone never sends one to a PC that does not say `true`. |
 | `/api/voice/moment` | GET | - → WAV bytes | `voice_flow.rs` `get_voice_moment` | `JarvisApi.voiceMoment` | The "One moment." clip in the voice in use now (section 17, `voice-flow.patch`). 503 with `why` when there is none. |
 | `/api/voice/say` | POST | `{"text": …}` → WAV bytes | `voice.rs:716` | `JarvisApi.kt:601` | **503 is a legitimate answer.** |
 | `/api/voice/wake` | POST | `{"enabled": bool}` | `voice.rs` `ensure_wake_ready` | `JarvisApi.setWakeWord` | ON raises an approval card; OFF is immediate. |
@@ -24712,13 +24712,7 @@ the owner's own words for it. Thirty of them (`jarvis_limits.LIMITS` holds these
 thirty written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-three rows long. Only the twenty-five are listed here; the eight are built from
-
-the owner's own words for it. Twenty-nine of them (`jarvis_limits.LIMITS` holds these
-twenty-nine written by hand, and `_notify_rows()` appends **eight more** notification
-rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
-`notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-seven rows long. Only the twenty-nine are listed here; the eight are built from
+thirty-eight rows long. Only the thirty are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24734,6 +24728,11 @@ no-second-copy reason as the numbers below):
 | `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`; both apps say it when a Live answer comes back empty or fails, the desktop since 2026-12-12) | neither direction asks | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
+| `voice_graphics_card_auto` | Auto for the graphics-card voice (`[voice].tts_auto`, off by default, 2026-12-14): when on, the voice uses the card only if `tools/measure_tts_gpu.py --save` found on this PC that the card was really used and faster, and the `+cuda` speech library is installed | turning it ON (the same card as the On row) | both |
+| `live_speed` | one choice that sets three Live rows at once: Fastest, Balanced (default) or Best answers, sent with `labels`; it reads Custom (0) once one of its rows is changed alone. Not a key in the file: it is read from `live_finish_wait`, `live_early_start` and `live_smaller_model` | neither direction asks | both |
+| `live_finish_wait` | the same `[live].max_pause_ms` as `live_finish_pause_ms`, offered as three named choices: Quick 900, Balanced 1500, Patient 2500 ms | neither direction asks | both |
+| `live_early_start` | whether the phone sends a `source=live_draft` draft while Live waits after an unfinished-sounding pause, so the PC can start speech-to-text early (`[live].early_start`, ON by default, 2026-12-14) | neither direction asks | both |
+| `live_smaller_model` | whether Live uses its own smaller model (`[live].own_model`, off by default) instead of the chat's big model | neither direction asks | both |
 | `gap_watch` | whether Atlas checks a few times a day for dated to-dos still open after their time and puts one quiet line in the daily list (`[initiative].gap_watch`, on by default; no sound, no pop-up, at most 3 a day, each said once) | neither direction asks - it reads only this PC's own to-do list | both |
 | `model_pick_mode` | how Atlas picks between the 9B (Everyday) and the 26B (General): 0 never ask or switch, 1 always ask ("This looks like a job for the 26B. Switch?" before every multi-step task), 2 suggest only (the same question at most once in 10 minutes; the default), 3 pick by itself (up for a multi-step task, back after the return time; never on a Live, crisis or picture turn) (`[model_pick].mode`; the switch itself is the ordinary `switch_model` card; section 123.5) | choosing 3, pick by itself (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads); every other choice is at once | both |
 | `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
@@ -24798,6 +24797,8 @@ and the fixed set the owner picks from; `unit` is what one step means. `note` is
 row's second line in plain words - and on this page **it is the row that knows which
 direction asks**, because `loosen_up` can only describe an UP loosening, so a row
 whose loosening goes down says `false` there and says so in its own `note` instead.
+
+`labels` is ADDITIVE too (2026-12-14): a name for each of `choices`, in the same order (`live_speed`: `["Fastest", "Balanced", "Best answers"]`; `live_finish_wait`: `["Quick", "Balanced", "Patient"]`), and an empty list on every other row. Both apps show the name on the chip; a list that does not match `choices` one for one is ignored and the chip shows the number and unit, as an older PC's rows always did.
 
 `step` is ADDITIVE (2026-11-01, the same way `quiet_on` was): how far one tap of
 the two apps' -/+ control moves a number. It is `1` on every row that does not say

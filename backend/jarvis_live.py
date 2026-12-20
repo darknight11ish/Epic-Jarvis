@@ -612,7 +612,12 @@ def live_limits() -> dict:
             "trust_spot_s": TRUST_SPOT_S,
             "context_tokens": _live_int("context_tokens", 16384, 4096, 65536),
             "max_pause_ms": _live_int("max_pause_ms", 1500, 500, 4000),
-            "tool_limit": live_tool_limit()}
+            "tool_limit": live_tool_limit(),
+            # ADDITIVE (2026-12-14): may the app send a "draft" of the clip
+            # while it waits to be sure the owner has finished? An app that
+            # does not know the field never sends one; a PC that does not send
+            # it is never sent one.
+            "early_start": early_start_on()}
 #: The route both apps use.
 ROUTE = "/api/voice/live"
 TITLE = "Atlas Live"
@@ -661,6 +666,29 @@ def go_first_on() -> bool:
     if value is True:
         return True
     return isinstance(value, str) and value.strip().lower() in ("1", "true", "yes", "on")
+
+
+#: "Start working early" (the owner's pick 3B of 2026-12-14, ON by default).
+#: While Live waits to be sure the owner has finished a sentence that SOUNDS
+#: unfinished (Smart Turn said "not yet", so the app keeps listening up to
+#: `max_pause_ms`), the app sends the clip so far as a DRAFT. The PC turns the
+#: draft into words beside nothing else and keeps them for a few seconds
+#: (`jarvis_speech._Draft`). If the owner says nothing more, the app sends that
+#: SAME clip as the real turn and the words are already made; if the owner
+#: carries on, the longer clip is a different clip and the draft's words are
+#: thrown away unread. A draft never answers, never runs the voice check's
+#: session steps, a Live phrase, a tool or the model, and never speaks.
+EARLY_START_SETTING = "early_start"
+
+
+def early_start_on() -> bool:
+    """`[live] early_start` - ON unless it says off (the owner chose ON by
+    default, 2026-12-14). Anything that is not plainly off reads as on."""
+    value = _live_cfg(EARLY_START_SETTING, True)
+    if value is False:
+        return False
+    return not (isinstance(value, str)
+                and value.strip().lower() in ("0", "false", "no", "off"))
 
 
 def background_waits(engine=None) -> bool:

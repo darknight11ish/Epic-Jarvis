@@ -22,7 +22,7 @@
  */
 
 import { onQueue } from "./jarvis-link.js";
-import { normaliseLimits, stepped, validTime, valueFor, rowWords, problemWords } from "./limits.js";
+import { normaliseLimits, choiceLabel, stepped, validTime, valueFor, rowWords, problemWords } from "./limits.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -145,7 +145,7 @@ function paint(reading, keep) {
     } else if (limit.choices.length) {
       for (const choice of [...limit.choices].sort((a, b) => a - b)) {
         const chosen = choice === limit.value;
-        const label = `${choice}${limit.unit ? " " + limit.unit : ""}`;
+        const label = choiceLabel(limit, choice);
         const b = button(label, `${limit.title}: ${label}`, !chosen, () => send(limit, choice));
         if (chosen) {
           b.disabled = true;

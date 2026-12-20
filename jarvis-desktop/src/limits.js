@@ -54,6 +54,14 @@ export function normaliseLimits(body) {
             : Number(r.value),
         words: String(r.words || ""),
         choices: Array.isArray(r.choices) ? r.choices.map(Number) : [],
+        // A name for each choice, in the same order ("Fastest", "Balanced",
+        // "Best answers"; additive since 2026-12-14). A list that does not
+        // match the choices one for one is dropped, so the chips fall back to
+        // the number and unit as before.
+        labels: Array.isArray(r.labels) && Array.isArray(r.choices)
+          && r.labels.length === r.choices.length
+          && r.labels.every((l) => typeof l === "string" && l.trim() !== "")
+          ? r.labels.map(String) : [],
         low: Number(r.low ?? 0),
         high: Number(r.high ?? 0),
         // How far one tap of the -/+ moves this row. The PC sends `step`
@@ -99,6 +107,16 @@ export function validTime(text) {
  * whole number unless it says otherwise) inside low..high, never past either
  * end.
  */
+/**
+ * What one choice chip shows: the PC's name for it when it sent one, otherwise
+ * the number and its unit ("900 milliseconds").
+ */
+export function choiceLabel(limit, choice) {
+  const at = limit.choices.indexOf(choice);
+  if (at >= 0 && at < (limit.labels || []).length) return limit.labels[at];
+  return `${choice}${limit.unit ? " " + limit.unit : ""}`;
+}
+
 export function stepped(limit, direction) {
   // A bool has no steps, and neither has a clock time: an hour is chosen on a
   // clock, not nudged into 22:01.
