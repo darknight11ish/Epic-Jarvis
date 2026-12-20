@@ -2434,6 +2434,13 @@ body[data-hud-edit="on"] .hud-card[data-hud-edit-selected="true"]{
  * was, so Edit HUD cannot regress. */
 #rail-right{overflow-y:auto; min-height:0;}
 #rail-right .hud-region-right{flex:0 0 auto; min-height:0;}
+/* The same squeeze in the left rail's drawer (2026-12-20): with the 12px
+   text the drawer's cards passed its 820px, its card region shrank, and Focus
+   presets spilled out under the Galaxy options button, which then took the
+   Cloud button's clicks (hud-presets.mjs). The region scrolls inside itself
+   instead of spilling, so the buttons below it keep their place. Only the
+   open drawer: a docked left rail is unchanged. */
+.rail.left.open .hud-region-left{overflow-y:auto;}
 body[data-hud-edit="on"] .hud-region{gap:7px; padding:4px; border:1px dashed var(--line); border-radius:4px;}
 .hud-card{
   grid-column:span var(--hud-span, 12); grid-row:span var(--hud-rows, 1);
@@ -2973,6 +2980,19 @@ html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;ins
     padding:2px 7px; border:1px solid var(--line); border-radius:4px; background:transparent;
     color:var(--text); cursor:pointer;}
   .hud-home-card .hud-home-open:hover{border-color:var(--line-hot);}
+  /* A short window (under 560px tall, the owner's pick of 2026-12-20): the
+     home cards, the stage bar's buttons and the banner step a little below
+     the desktop's 12px floor, so the conversation keeps its room
+     (hud-short-window.mjs, 853 by 480). Every other window keeps 12px. */
+  @media (max-height: 560px){
+    .hud-home-cards h2{font-size:10px;}
+    .hud-home-card h3,
+    .hud-home-card p,
+    .hud-home-card .hud-home-open{font-size:11px;}
+    .stage-bar .chip,
+    .stage-bar .ghost,
+    #banner{font-size:11px;}
+  }
 
 /* ---- CALENDAR (2026-10-29, the owner's desktop HUD calendar) --------- *
  *  ONE rail card (#rail-calendar, directly above #rail-reminders) and ONE
