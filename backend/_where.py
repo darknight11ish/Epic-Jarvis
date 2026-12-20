@@ -429,6 +429,10 @@ SHIPPED = (
     # Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by
     # plugins/ready/checkin-list - no patch. Off by default; one "ask" card to turn it on, off at once.
     "jarvis_checkin_list.py",
+
+    # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
+    # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
+    "jarvis_promise.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",
@@ -885,6 +889,10 @@ SHIPPED = (
     # the one-shot hear() check -> the PC's own /api/chat over loopback ->
     # say() -> 16 kHz PCM frames out (whole-WAV hand-off for now).
     "jarvis_live_turn.py",
+    # Live errands (2026-12-19): a job asked for in Live keeps running after
+    # the owner stops talking; no patch - jarvis_live.install answers its four
+    # `do` values on POST /api/voice/live.
+    "jarvis_live_errands.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",

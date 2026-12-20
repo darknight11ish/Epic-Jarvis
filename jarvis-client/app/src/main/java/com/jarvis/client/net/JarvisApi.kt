@@ -1302,6 +1302,16 @@ class JarvisApi(
     suspend fun briefing(): ApiResult<JsonObject> = probe(Briefing.PATH)
 
     /**
+     * Reminder offers for a promise in chat ([PromiseOffer], 2026-12-13).
+     * `POST /api/promise` with `{"text"}` asks about one typed line (a read
+     * on the PC), with `{"answer"}` is the owner's tap, with `{"on"}` is the
+     * switch; `GET` reads the switch.
+     */
+    suspend fun promise(body: String): ApiResult<JsonObject> = postObject(PromiseOffer.PATH, body)
+
+    suspend fun promiseStatus(): ApiResult<JsonObject> = probe(PromiseOffer.PATH)
+
+    /**
      * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has
      * left for THIS phone ([ChatLayout.parseCommands]). A read; a PC without
      * the route answers a failure, which the caller ignores.

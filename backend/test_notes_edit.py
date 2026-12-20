@@ -266,10 +266,11 @@ def t_the_module_is_shipped_twinned_and_catalogued():
     # 2026-12-13: trash (Atlas's trash bin) is the 67th (29 + 38).
     # 2026-12-16: smart-memory is the 68th (29 + 39).
     # 2026-12-15: trackers is the 69th (29 + 40).
-    # 2026-12-12: coaching is the 70th ready folder (29 + 41).
-    # 2026-12-12: checkin-list is the 71st ready folder (29 + 42).
+    # 2026-12-13: promise-offer is the 70th (29 + 41).
+    # 2026-12-12: coaching is the 71st ready folder (29 + 42), merged 2026-12-20.
+    # 2026-12-12: checkin-list is the 72nd ready folder (29 + 43), merged 2026-12-20.
     check("the registry is not stale (the folder count rose, and more ready modules)",
-          registry.get("folder_count") == 42 and registry.get("ready_count") == 71,
+          registry.get("folder_count") == 43 and registry.get("ready_count") == 72,
           {registry.get("folder_count"), registry.get("ready_count")})
     docs = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs have the section", "## 170. The Obsidian notes editor" in docs)

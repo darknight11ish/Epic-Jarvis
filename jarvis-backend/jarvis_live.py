@@ -2778,6 +2778,10 @@ class Live:
         out["end_on"] = end_on if end_on in (END_ON_APP_LOCK, END_ON_WINDOWS_LOCK) \
             else END_ON_APP_LOCK
         out["camera"] = camera_status()
+        # Live errands (2026-12-19, jarvis_live_errands.py): counts, ids and
+        # states only - never a question or an answer. Read outside the lock,
+        # and never raising, so Live's own status cannot fail on it.
+        out["errands"] = _errand_summary()
         return out
 
     def stop_everything(self) -> Optional[str]:
@@ -3139,6 +3143,53 @@ def handle_post(body) -> tuple:
                           "or voice_check"}
 
 
+# --------------------------------------------------------------------------
+#   Live errands (2026-12-19): the owner's pick 4 of "build all 5"
+# --------------------------------------------------------------------------
+#
+# A job asked for in Live keeps running after the owner stops talking. The
+# whole of it is jarvis_live_errands.py; this file only carries its counts in
+# the status and hands it the four `do` values below, from the route, with the
+# request's own token and port - an errand asks the PC's own /api/chat, and the
+# PC holds no token of its own to ask with.
+
+ERRAND_DOS = ("errand", "errand_answer", "errand_heard", "errand_stop")
+
+
+def _errand_summary() -> dict:
+    try:
+        import jarvis_live_errands
+        return jarvis_live_errands.summary()
+    except Exception:
+        return {"working": 0, "waiting": 0, "ready": 0, "items": [], "max": 0}
+
+
+def _live_on(device) -> bool:
+    """Is Live on, on `device`? (An errand starts only from a session there.)"""
+    try:
+        s = ENGINE.status()
+    except Exception:
+        return False
+    return s.get("on") is True and s.get("device") == _norm_device(device)
+
+
+def _errand_post(handler, body: dict) -> tuple:
+    try:
+        import jarvis_live_errands
+    except Exception:
+        return 501, {"ok": False, "available": False,
+                     "error": "Live errands are not installed on this PC."}
+    try:
+        token = str(handler.headers.get("X-Jarvis-Token") or "")
+    except Exception:
+        token = ""
+    try:
+        port = int(handler.server.server_address[1])
+    except Exception:
+        port = 0
+    return jarvis_live_errands.handle(body, token=token, port=port, live_on=_live_on)
+
+
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """Wrap `handler_cls.do_GET` and `do_POST` so /api/voice/live is answered
     here, after the server's own origin and token checks. Every other request
@@ -3216,6 +3267,13 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             body = json.loads(read_body(self) or b"{}")
         except Exception as exc:
             return self._send(400, {"ok": False, "error": type(exc).__name__})
+        if isinstance(body, dict) and str(body.get("do") or "").strip().lower() in ERRAND_DOS:
+            # Live errands: after the same origin and token checks.
+            try:
+                code, out = _errand_post(self, body)
+            except Exception as exc:
+                code, out = 503, {"available": False, "error": type(exc).__name__}
+            return self._send(code, out)
         try:
             code, out = handle_post(body)
         except Exception as exc:

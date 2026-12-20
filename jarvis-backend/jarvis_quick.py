@@ -5025,6 +5025,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # own words - so it can never deny a feature the owner's own list has, and
     # never invent one it has not. No row above the measured threshold -> None,
     # and the model answers exactly as before.
+    # "what tools do you need to <task>?" (2026-12-12): the tools a task needs,
+    # whether each is on and what to switch on. LATE, so a dedicated answer
+    # ("what do you need to build an android app?") keeps its sentence, and just
+    # before the catalogue, which used to answer it with an unrelated row. See
+    # `_task_needs_intent`.
+    got = _task_needs_intent(text)
+    if got is not None:
+        return got
     got = _cap_question(text)
     if got is not None:
         return got
@@ -5971,6 +5979,13 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
     got = PA.advise(task, conversation=conversation, now=now, respect_spacing=False)
     if not got.get("offered"):
         return Result(PA.nothing_to_say(str(got.get("why") or "")), "preset_advice")
+    return _offer_preset_choice(conversation, got, now, got["line"] + "\n" + got["why"])
+
+
+def _offer_preset_choice(conversation, got: dict, now: float, question: str) -> Result:
+    """Say one advisor offer with its three numbered choices, remembered for
+    this conversation: Switch (the ordinary preset change, its own approval
+    card), Not now, Don't suggest this again."""
     target, reason = got["target"], got["reason"]
     options = [
         (got["choices"][0]["label"], got["choices"][0]["description"],
@@ -5982,9 +5997,25 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
          Intent("preset_advice_answer", {"act": "never", "target": target,
                                           "reason": reason})),
     ]
-    res = _ask_choice(conversation, got["line"] + "\n" + got["why"], options, now,
-                      intent="preset_advice")
-    return res
+    return _ask_choice(conversation, question, options, now, intent="preset_advice")
+
+
+def preset_offer_line(conversation, got: dict, now: Optional[float] = None) -> str:
+    """The words an UNPROMPTED advisor offer adds to the end of a model answer
+    (2026-12-12, fix 6 of the tool-chat queue): the offer's one line and its
+    numbered choices, which the next message can answer with a number exactly
+    as it answers the "should I switch?" door. Without a usable conversation
+    there is nothing to remember the choices under, so the line names the
+    sentence to type instead. Nothing is switched here."""
+    now = time.time() if now is None else now
+    if not got or not got.get("offered"):
+        return ""
+    line = str(got.get("line") or "")
+    if not conversation or not _CONVERSATION.fullmatch(str(conversation)):
+        title = str(got.get("title") or "")
+        return (line + ' Say "use the %s preset" to switch (it asks for its approval card '
+                'first), or "stop suggesting presets".' % title)
+    return _offer_preset_choice(conversation, got, now, line).reply
 
 
 def _run_preset_advice_setting(intent: Intent) -> Result:
@@ -11037,8 +11068,8 @@ _SET_HANDOFF_MODE = re.compile(
 
 #: Whether the captcha's own window comes to the front.
 _SET_HANDOFF_FRONT = re.compile(
-    r"bring\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+to\s+(?:the\s+)?front"
-    r"|leave\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+"
+    r"bring\s+(?:the\s+)?(?:captcha|hand[\s-]?off)(?:\s+window)?\s+to\s+(?:the\s+)?front"
+    r"|leave\s+(?:the\s+)?(?:captcha|hand[\s-]?off)(?:\s+window)?\s+"
     r"(?:where\s+it\s+is|in\s+place)"
     r"|set\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+to\s+"
     r"(?P<value>bring\s+(?:it\s+)?to\s+(?:the\s+)?front|"
@@ -11677,6 +11708,19 @@ _TOOL_OFF = re.compile(
     r"(?:don'?t\s+let|do\s+not\s+let|stop\s+letting)\s+the\s+ai\s+model\s+"
     r"(?:read|access|use|check)\s+(.+)")
 
+#: "Stop offering the calendar tool to the model" / "start offering my email
+#: to the AI model" / "offer web search to the model" / "don't offer notes to
+#: the model" (2026-12-12, tool chat 5). The contract's own example sentence
+#: for the reading-tools row never resolved: the two shapes above only knew
+#: "let the ai model read X". The same closed world: the tail must be a WHOLE
+#: alias in jarvis_settings_registry.tool_targets() (a trailing "tool" or
+#: "tools" is dropped first), so "stop offering coffee to the model" falls
+#: through. The card rule is the switch's own: ON is the PC only, one card
+#: plus Windows Hello; OFF is instant.
+_TOOL_OFFER = re.compile(
+    r"(?P<verb>stop\s+offering|start\s+offering|offer|(?:don'?t|do\s+not)\s+offer)\s+"
+    r"(?P<name>.+?)\s+to\s+(?:the\s+|my\s+|your\s+)?(?:ai\s+|local\s+)?model")
+
 #: "Turn on the browser control tool", "switch the calculator tool off",
 #: "disable the browser control tool" (2026-11-07, live-parity LP-2). The
 #: owner's measured sentence for a switch Settings has drawn all along went to
@@ -11771,8 +11815,23 @@ def _card_mode_intent(s: str) -> Optional[Intent]:
         return None
     mode = R.find_card_mode(s)
     if mode is None:
-        return None
+        # "Make the approval cards shorter" / "make my approval cards longer"
+        # (2026-12-12, tool chat 5): the contract's own example sentence for
+        # this setting. Only with the word "approval", because "make the
+        # cards shorter" alone could be the layout's card size. The values
+        # are the module's own constants, never typed twice.
+        m = _CARD_SHORTER.fullmatch(s)
+        if m is None:
+            return None
+        import jarvis_card_summary as CS
+        mode = (CS.START_SHORT if m.group(1) in ("shorter", "less detailed", "smaller")
+                else CS.ALWAYS_FULL)
     return Intent("settings_card_mode", {"mode": mode})
+
+
+_CARD_SHORTER = re.compile(
+    r"(?:make|keep)\s+(?:the\s+|my\s+)?approval\s+cards?\s+"
+    r"(shorter|less\s+detailed|smaller|longer|more\s+detailed|fuller)")
 
 
 def _settings_only(s: str) -> Optional[Intent]:
@@ -12259,6 +12318,13 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
         tool = R.find_tool_target(m.group(1))
         if tool is not None:
             return Intent("settings_tool", {"tool": tool, "on": bool(_TOOL_ON.fullmatch(s))})
+    m = _TOOL_OFFER.fullmatch(s)
+    if m:
+        name = re.sub(r"\s+tools?$", "", m.group("name").strip())
+        tool = R.find_tool_target(name)
+        if tool is not None:
+            on = m.group("verb").split()[0] in ("start", "offer")
+            return Intent("settings_tool", {"tool": tool, "on": on})
     # "Turn on the browser control tool" (2026-11-07, live-parity LP-2): the
     # owner's own sentence for a switch Settings has always drawn, and one the
     # two shapes above never knew. The regex demands the word "tool" and the
@@ -13805,6 +13871,163 @@ def _cap_action_request(raw) -> bool:
     return bool(_CAP_WORK_VERB.search(text))
 
 
+# --- "what tools do you need to <task>?" (2026-12-12, the owner's ask) --------
+# The owner wanted to ask what a particular task needs - "what tools do you need
+# to check my calendar and email Sam?" - and get the tools, whether each is on,
+# and what to switch on. Before this, that sentence fell to the catalogue's
+# two-part path and was answered with an unrelated feature row. The answer runs
+# NOTHING: it names the tools the live tool picker would reach for, from the
+# same hint table and the same ranking the agent uses, and reads the real
+# switch state. When no tool fits it says so instead of inventing one.
+
+_TASK_NEEDS_Q = re.compile(
+    r"(?:(?:hey|ok|okay)\s+)?(?:atlas|jarvis)?[,:]?\s*"
+    r"(?:"
+    r"(?:so\s+)?what\s+(?:tools?|apps?|things?|features?|stuff)\s+(?:do|would|will|did)\s+you\s+"
+    r"(?:need|use|want)\s+(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|which\s+(?:tools?|apps?|features?)\s+(?:do|would|will)\s+you\s+(?:need|use)\s+"
+    r"(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|what\s+(?:do|would)\s+you\s+need\s+(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|what\s+would\s+it\s+take\s+(?:for\s+you\s+)?to\s+"
+    r"|what(?:'s|\s+is)\s+needed\s+(?:for\s+you\s+)?(?:to|for)\s+"
+    r")(?P<task>.+?)[\s?.!]*$")
+
+#: "what do you need to know / from me / to do that" are not task questions.
+_TASK_NEEDS_NOT = re.compile(
+    r"(?:know|be\b|work\b|do\s+(?:that|this|it)\b|help\b|get\s+started|start\b"
+    r"|answer\b|reply\b|understand|run\s+(?:well|properly|better)|from\s+me)")
+
+#: A clause that opens with one of these verbs names its tool outright. The
+#: hint table alone ranks "remind me to call the bank" as a spending question
+#: (the word "bank"), so the opening verb decides first, then the ranking.
+_TASK_LEAD = (
+    (re.compile(r"(?:remind\s+me|set\s+(?:a\s+|up\s+a\s+)?reminder)\b"), "set_reminder"),
+    (re.compile(r"(?:set|start)\s+(?:a\s+)?timer\b"), "set_timer"),
+    (re.compile(r"(?:e-?mail|send\s+(?:an?\s+)?e-?mail\s+to|send\s+\w+\s+an?\s+e-?mail)\b"
+                r"(?!\s+(?:check|inbox)\b)"), "send_email"),
+    (re.compile(r"(?:text|message|send\s+(?:a\s+)?(?:text|sms)\b)"), "send_text_message"),
+    (re.compile(r"(?:look\s+up|search\s+(?:the\s+web|online|for)|google)\b"), "web_search"),
+    (re.compile(r"(?:(?:turn|switch)\s+(?:on|off)\s+(?:the\s+)?|dim\s+(?:the\s+)?)"
+                r"(?:lights?|lamps?|heating|heater|fan|tv|plug)\b"), "home_control"),
+    (re.compile(r"(?:add|put)\s+.{1,40}\s+(?:to|on)\s+(?:my\s+|the\s+)?"
+                r"(?:shopping\s+|grocery\s+|to-?do\s+)?list\b"), "todo_add"),
+)
+
+_TASK_SPLIT = re.compile(r"\s*(?:,\s*(?:and\s+)?then\b|,\s*and\b|\band\s+then\b|\bthen\b|\band\b|,)\s*")
+
+
+def _task_clause_tools(clause: str, allowed: list, A, R) -> list:
+    """The one or two tools a single clause of a task needs, best first."""
+    clause = clause.strip(" .?!")
+    if not clause:
+        return []
+    for rx, name in _TASK_LEAD:
+        if rx.match(clause) and name in allowed:
+            return [name]
+    try:
+        ranked = R.rerank_by_question(clause, allowed, limit=None)
+    except Exception:
+        ranked = {"tools": [], "scores": {}}
+    scores = ranked.get("scores") or {}
+    cand = {}
+    for name in list(ranked.get("tools") or ())[:4]:
+        cand[name] = float(scores.get(name, 0.0))
+    hints = getattr(A, "_TOOL_HINTS_RX", {}) or {}
+    low = clause.lower()
+    for name in allowed:
+        hits = sum(1 for rx in hints.get(name, ()) if rx.search(low))
+        # A hint hit counts only for a tool the ranking also let through, so a
+        # gated outside service ("check" -> GitHub) is not pulled in by one word.
+        if hits and name in scores:
+            cand[name] = cand.get(name, float(scores.get(name, 0.0))) + 2.0 * hits
+    if not cand:
+        return []
+    order = sorted(cand.items(), key=lambda kv: (-kv[1], allowed.index(kv[0])))
+    top = order[0][1]
+    return [name for name, score in order[:2] if score >= 0.9 * top]
+
+
+def tools_for_task(task: str, *, limit: int = 5) -> list:
+    """The tool names a task would need, best first, in the task's own order.
+
+    Pure: runs no tool and reads no switch. [] when nothing fits."""
+    try:
+        import jarvis_agent as A
+        import jarvis_tool_router as R
+    except Exception:
+        return []
+    allowed = list(getattr(A, "TOOLS", {}) or {})
+    out = []
+    for clause in _TASK_SPLIT.split(str(task or "").lower()):
+        for name in _task_clause_tools(clause, allowed, A, R):
+            if name not in out:
+                out.append(name)
+    return out[:max(1, int(limit))]
+
+
+def _task_needs_intent(raw) -> Optional[Intent]:
+    """`task_needs` for "what tools do you need to <task>?", else None."""
+    text = " ".join(str(raw or "").replace("’", "'").split())
+    if not text or len(text) > 240:
+        return None
+    m = _TASK_NEEDS_Q.fullmatch(text.lower())
+    if not m:
+        return None
+    task = m.group("task").strip()
+    if not task or _TASK_NEEDS_NOT.match(task):
+        return None
+    start = m.start("task")
+    original = text[start:start + len(task)]
+    return Intent("task_needs", {"task": original})
+
+
+def _owner_view(task: str) -> str:
+    """"check my calendar" -> "check your calendar", for saying it back."""
+    swap = {"my": "your", "me": "you", "mine": "yours", "i": "you",
+            "myself": "yourself", "i'm": "you're"}
+    return re.sub(r"\b(my|me|mine|i|myself|i'm)\b",
+                  lambda mm: swap[mm.group(1).lower()], task, flags=re.I)
+
+
+def _run_task_needs(f: dict) -> Result:
+    task = str(f.get("task") or "").strip()
+    names = tools_for_task(task)
+    said = _owner_view(task).rstrip(" ?.!")
+    lead = "For" if re.match(r"\w+ing\b", said) else "To"
+    if not names:
+        return Result(
+            "None of my tools matches \"%s\". If it's something I can do in "
+            "words, like explaining, planning or rewriting, I'd just do it in "
+            "chat. If it needs an app or a service I don't have, I can't do it "
+            "yet. Ask \"what tools do you have?\" to see the full list." % said,
+            "task_needs")
+    try:
+        import jarvis_tool_profiles as P
+    except Exception:
+        P = None
+    enabled = _enabled_tools_turn()
+    lines = ["%s %s, I'd use:" % (lead, said)]
+    for name in names:
+        item = P.profile(name) if P is not None else None
+        title = str((item or {}).get("title") or name)
+        tier = str((item or {}).get("tier") or "")
+        hint = str((item or {}).get("enable_hint") or "").strip()
+        if enabled:
+            if name in enabled:
+                state = "on now."
+            else:
+                state = "off right now." + (" " + hint if hint else "")
+        else:
+            state = {"always-available": "on by default.",
+                     "switchable": "off until you switch it on." + (" " + hint if hint else ""),
+                     "off-by-default": "off until you turn on its own switch." + (" " + hint if hint else ""),
+                     }.get(tier, "I couldn't read whether it's on.")
+        lines.append("- %s: %s" % (title, state))
+    lines.append("Asking this didn't run anything. Ask me to do it when you're ready, "
+                 "and anything that changes something still asks you first.")
+    return Result("\n".join(lines), "task_needs")
+
+
 def _cap_question(raw) -> Optional[Intent]:
     """A capability question answered from the catalogue, or None (2026-11-06).
 
@@ -14882,6 +15105,7 @@ PLUGIN_CATALOGUE = (
     ('product-check', 'check one Amazon product page for sponsored-review and incentive patterns: ONE card before the page is opened, read-only in your own signed-in browser, with no trust score and no per-review verdict.'),
     ('progress', "the activity heatmap and the owner's balance chart (the owner's decision of 2026-09-30, docs/BUILD-QUEUE-2026-09-30.md item 7; docs/GOALS-PROGRESS-..."),
     ('projects', 'Projects, steps 1 and 2.'),
+    ('promise-offer', 'offer a reminder when the owner promises something on a day in chat ("I\'ll send Sam the file Friday"): POST /api/promise reads that one typed line by plain code and proposes; only the owner\'s tap sets the reminder. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns it off.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
     ('quotes', 'quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.'),
@@ -16854,6 +17078,11 @@ def _price_radar_flight_question(raw, now: float = 0.0) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
     if not re.search(r"\b(?:search|find|check|look\s+up|show)\b.*\b(?:flights?|airfare|tickets?)\b", text) \
             and not re.search(r"\bflights?\s+(?:from|to)\b", text):
+        return None
+    # "what would you need to look up flights to Rome?" asks what the task
+    # needs, not for a search (2026-12-12): it was read as a trip to "look up
+    # flights to rome". `_task_needs_intent` answers it.
+    if _TASK_NEEDS_Q.fullmatch(text):
         return None
     parts = _price_flight_parts(text, now)
     if parts is None:
@@ -46679,6 +46908,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # the module or the answer has gone, which hands the turn to the model
         # exactly as before this path existed.
         return _run_tool_profile(f)
+    if n == "task_needs":
+        # "what tools do you need to <task>?" (2026-12-12): names the tools the
+        # live picker would reach for and their switch state. Runs no tool.
+        return _run_task_needs(f)
     if n == "capability_answer":
         # A question about its own features, answered from the owner's feature
         # catalogue (2026-11-06) - the row's own what/where/asks words. No
@@ -48348,6 +48581,9 @@ READ_ONLY_INTENTS = frozenset({
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
+    # "What tools do you need to <task>?" (2026-12-12): names tools and reads
+    # their switch state, runs none and writes nothing.
+    "task_needs",
     # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
     # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
     # repository's own listing and this PC's measured cards, and "benchmark X"

@@ -2643,6 +2643,13 @@ class Heard:
     #: (2026-12-10; "" while `[live] say_failures` is off, the default).
     #: Never anything heard. An older app ignores it.
     live_fail_say: str = ""
+    #: Live errands (2026-12-19, jarvis_live_errands.py): the owner's words
+    #: asked for an ERRAND in so many words ("in the background, ..."), and
+    #: `text` is the job with that phrase taken off. The app starts it (POST
+    #: /api/voice/live {"do": "errand"}), says the PC's fixed line and LISTENS
+    #: AGAIN, rather than answering it as a turn. Additive: an older app
+    #: answers `text` as an ordinary Live question, as it always did.
+    live_errand: bool = False
     #: Talk-to-type, polished only (2026-12-02): the words were tidied by the
     #: model (False: the plainly cleaned words, because there was no usable
     #: model answer). `rewrite`: these words REPLACE the last `replaces_chars`
@@ -2982,6 +2989,15 @@ def _wake_alone_starts() -> bool:
         return bool(jarvis_live.wake_alone_starts())
     except Exception:
         return False
+
+def _live_errand(text: str) -> Optional[str]:
+    """The job, when a Live sentence asks for an errand in so many words
+    (jarvis_live_errands.match - plain code, no model); else None."""
+    try:
+        import jarvis_live_errands
+        return jarvis_live_errands.match(text)
+    except Exception:
+        return None
 
 
 def _live_start(mic: str) -> Optional[dict]:
@@ -4268,6 +4284,13 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         except Exception:
             pass
         timed(text)
+        errand = _live_errand(text)
+        if errand:
+            # "In the background, ..." (Live errands, 2026-12-19): the job,
+            # without the phrase, for the app to start and keep listening.
+            return Heard(True, text=errand, engine=engine, live_errand=True,
+                         question_private=_question_private(errand), **common,
+                         **_live_fields(mic))
         return Heard(True, text=text, engine=engine,
                      question_private=_question_private(text), **common, **_live_fields(mic))
 
