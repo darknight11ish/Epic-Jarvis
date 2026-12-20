@@ -469,6 +469,46 @@ def t_the_snapshot_path_puts_it_back_when_the_callable_is_gone():
           R.undo(huge)["ok"] is False and R.get(huge)["undone"] is False)
 
 
+def t_an_undo_that_refuses_keeps_the_receipt_and_says_why():
+    """An undo that checks first and changes nothing (2026-12-13).
+
+    Before this, a restore that quietly stopped (its copies gone) still came
+    back ok and the receipt was used up. Now the undo raises UndoRefused with a
+    sentence: the answer is not ok, the receipt stays unused, and the sentence
+    is what the owner reads - on both the in-process and the snapshot path."""
+    R._reset_for_tests()
+    said = "The copies saved for undoing this rename are gone, so nothing was put back."
+
+    def refuse():
+        raise R.UndoRefused(said)
+
+    rid = R.record("notes.test_refuse", "renamed a note", before={"a": 1}, undo=refuse)
+    out = R.undo(rid)
+    check("a refusing undo is not ok", out["ok"] is False, str(out))
+    check("... its own sentence is the error, word for word", out.get("error") == said, str(out))
+    check("... it is marked as a refusal", out.get("refused") is True, str(out))
+    check("... and the receipt is NOT marked used", R.get(rid)["undone"] is False)
+
+    R._RESTORERS["notes.test_refuse2"] = lambda before: refuse()
+    try:
+        rid2 = R.record("notes.test_refuse2", "renamed a note", before={"a": 1})
+        R._reset_for_tests()
+        R._RESTORERS["notes.test_refuse2"] = lambda before: refuse()
+        out2 = R.undo(rid2)
+        check("the snapshot path refuses the same way",
+              out2["ok"] is False and out2.get("error") == said
+              and R.get(rid2)["undone"] is False, str(out2))
+
+        class Approved:
+            allowed, tier, outcome, reason = True, "ask", "approved", ""
+        R._decide(R.get(rid2), gate=lambda *a, **k: Approved())
+        last = R.status()["last"]
+        check("the Undo card's outcome shows that sentence, not a generic failure",
+              last and last["outcome"] == "failed" and last["message"] == said, str(last))
+    finally:
+        R._RESTORERS.pop("notes.test_refuse2", None)
+
+
 # --------------------------------------------------------------------------
 #   The card: one, at tier ask, and nothing without a person's yes
 # --------------------------------------------------------------------------
@@ -913,6 +953,60 @@ def t_purge_many_scrubs_many_words_in_one_pass():
     check("the longest phrase wins: the whole phrase is replaced once, never half "
           "by the shorter word inside it",
           (row[2] or "") == R.FORGOTTEN, row[2])
+    _clear_receipts()
+
+
+def t_an_answer_names_only_the_receipts_its_own_thread_made():
+    """The Undo button under an answer (2026-12-13): watch_begin/watch_end tie a
+    receipt to the thread that recorded it, offers() keeps only those that can
+    still be put back, and GET /api/receipts?ids= reads just those."""
+    import threading
+    _clear_receipts()
+    R._reset_for_tests()
+    before = R.record("note_write", "before the answer", undo=lambda: None)
+    bag = R.watch_begin()
+    mine = R.record("note_write", "made by this answer", undo=lambda: None)
+    other = {}
+    t = threading.Thread(target=lambda: other.setdefault(
+        "rid", R.record("note_write", "made on another thread", undo=lambda: None)))
+    t.start()
+    t.join()
+    stuck = R.record("note_write", "no way back", before={"x": 1})
+    made = R.watch_end(bag)
+    after = R.record("note_write", "after the answer", undo=lambda: None)
+    check("the bag holds what THIS thread recorded while it was open, in order",
+          made == [mine, stuck], made)
+    check("... never a receipt from before, after, or another thread",
+          before not in made and after not in made and other.get("rid") not in made,
+          (made, other))
+    check("a closed bag takes nothing more", R.watch_end(bag) == made)
+    check("offers() keeps only what can still be undone (no restorer, no callable: out)",
+          R.offers(made) == [mine], R.offers(made))
+    check("... drops rubbish, repeats and unknown ids, never raising",
+          R.offers([mine, mine, "../x", "rc" + "0" * 10, None]) == [mine])
+    many = [R.record("note_write", f"n{i}", undo=lambda: None) for i in range(R.MAX_OFFERS + 2)]
+    check("... and offers at most MAX_OFFERS", len(R.offers(many)) == R.MAX_OFFERS)
+    inner_outer = R.watch_begin()
+    inner = R.watch_begin()
+    both = R.record("note_write", "nested", undo=lambda: None)
+    check("nested bags both see a receipt", R.watch_end(inner) == [both]
+          and R.watch_end(inner_outer) == [both])
+    check("watch_end never raises on rubbish", R.watch_end(None) == [] and R.watch_end([]) == [])
+    code, body = R.handle_get("/api/receipts", f"ids={mine},{stuck},nope!,rc{'0' * 10}")
+    ids = [r["receipt_id"] for r in body.get("receipts", [])]
+    check("GET ?ids= answers only the receipts named that exist", code == 200 and ids == [mine, stuck],
+          f"{code} {ids}")
+    check("... each with its own undoable flag",
+          [r["undoable"] for r in body["receipts"]] == [True, False], body["receipts"])
+    check("... and the last card's outcome for the button to read", "last" in body and "waiting" in body)
+    code, body = R.handle_get("/api/receipts", f"ids={mine}&app_locked=1")
+    check("... and App lock still withholds every row", body.get("withheld") is True
+          and body.get("receipts") == [], body)
+    code, body = R.handle_get("/api/receipts", "ids=")
+    check("an empty ids= reads nothing rather than the whole list",
+          code == 200 and body.get("receipts") == [], body)
+    R.undo(mine)
+    check("a receipt already undone is no longer offered", R.offers([mine]) == [])
     _clear_receipts()
 
 

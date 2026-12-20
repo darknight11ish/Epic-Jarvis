@@ -45,7 +45,10 @@ look:
     time, with `-Apply` (no window: the task's PowerShell runs inside
     `conhost.exe --headless`) or `-Show` when the desktop's "Show the model
     servers' windows" switch is on, and the desktop's switch runs it at once.
-    Still never the installer, the patch stack or CI;
+    Since 2026-12-16 ("why does Atlas keep opening two powershell windows
+    every time I restart my PC?") the desktop also runs it once at every start
+    with the saved choice, because the update reaches it only after its file
+    half is proved. Still never the installer, the patch stack or CI;
   * the output it hides still goes somewhere: `start-lane.ps1` writes
     `%LOCALAPPDATA%\\JarvisOllama\\logs\\main.log` and `coding.log`, and the
     script says so. A hidden window must not make a failure undiagnosable.
@@ -75,6 +78,7 @@ MAIN_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "main.rs"
 LANES = REPO / "backend" / "jarvis_model_lanes.py"
 UPDATE = REPO / "tools" / "update_backend.py"
 MODEL_WINDOWS_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "model_windows.rs"
+LIB_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "lib.rs"
 BACKEND_UPDATE_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "backend_update.rs"
 
 PASSED, FAILED, SKIPPED = [], [], []
@@ -209,6 +213,15 @@ def main() -> int:
           "crate::model_windows::ENV" in text(BACKEND_UPDATE_RS)
           and 'pub const ENV: &str = "JARVIS_MODEL_WINDOWS";' in rs
           and 'MODEL_WINDOWS_ENV = "JARVIS_MODEL_WINDOWS"' in update_src)
+    lib_rs = text(LIB_RS)
+    check("the desktop also brings the tasks to the saved choice once at every start "
+          "(2026-12-16: an update that stopped before step 2b never ran it)",
+          "model_windows::spawn_startup_apply(&handle);" in lib_rs
+          and "pub fn spawn_startup_apply" in rs
+          and "let shown = is_shown(&handle);" in rs)
+    check("... from the app's own carried copy when no program folder has one",
+          'include_str!("../../../scripts/hide-lane-window.ps1")' in rs
+          and "fn carried_script" in rs)
     check("hidden is the default on both sides",
           ".unwrap_or(false)" in rs
           and 'return "shown" if value == "shown" else "hidden"' in update_src)

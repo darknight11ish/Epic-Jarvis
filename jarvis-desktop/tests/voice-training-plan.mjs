@@ -181,7 +181,7 @@ check("the left-out recordings map onto the new material, are topped up to 3, an
   const last = S.trained_outliers.gate.training.last;
   assert.deepEqual(last.outliers, [{ clip: 2, round: 2 }, { clip: 5, round: 2 }]);
   assert.equal(VT.outlierLine(last),
-    "Jarvis left out 2 recordings because they did not sound like the rest: round 2, recording 2 and round 2, recording 5. Record them again so it knows your voice in those conditions too.");
+    "Atlas left out 2 recordings because they did not sound like the rest: round 2, recording 2 and round 2, recording 5. Record them again so it knows your voice in those conditions too.");
   const plan = VT.outlierPlan(S.trained_outliers, last.outliers);
   assert.equal(plan.add, true);
   assert.equal(plan.again, true);

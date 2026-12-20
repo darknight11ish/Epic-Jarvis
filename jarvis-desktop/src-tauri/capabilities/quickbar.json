@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/windows-schema.json",
   "identifier": "quickbar",
-  "description": "The Alt+Space spotlight. Streams chat, renders approval gates, shows the daily brief, records the microphone on push-to-talk and plays back a spoken reply, and owns its own window geometry. It also holds its own clipboard history: an opt-in, RAM-only ring of what the owner copied AFTER turning that switch on (off at every launch, wiped on lock, nothing on disk), read only by this window for its transform drawer. When asked by chat or Live, it can change this computer's theme and whether the floating face and progress box show (`bar-appearance`, appearance only, no card). It cannot reach the connection settings or backend supervision.",
+  "description": "The Alt+Space spotlight. Streams chat, renders approval gates, shows the daily brief, records the microphone on push-to-talk and plays back a spoken reply, and owns its own window geometry. It also holds its own clipboard history: an opt-in, RAM-only ring of what the owner copied AFTER turning that switch on (off at every launch, wiped on lock, nothing on disk), read only by this window for its transform drawer. When asked by chat or Live, it can change this computer's theme and whether the floating face and progress box show (`bar-appearance`, appearance only, no card). It cannot reach the connection settings or backend supervision. `cloud-session-yes` (2026-12-19, the OWNER PICKED \"a card with once, this session, or deny\"): ONE command, `cloud_session_yes` - the owner's \"yes for this session\" on the bar's cloud card, `POST /api/cloud/session-yes` with ONE conversation id and ONE of two kinds (hard questions, second tries). The PC keeps it 120 minutes for that conversation and kind, and every privacy gate still runs on every turn. Held on a stale link.",
   "windows": [
     "quickbar"
   ],
@@ -23,6 +23,7 @@
     "chat-sources",
     "photo-reminder",
     "inbox-tidy",
+    "undo-change",
     "spending-table",
     "form-review",
     "attention-surface",
@@ -34,6 +35,7 @@
     "clipboard-time-machine",
     "focus-presets",
     "read-aloud-read",
-    "bar-appearance"
+    "bar-appearance",
+    "cloud-session-yes"
   ]
 }

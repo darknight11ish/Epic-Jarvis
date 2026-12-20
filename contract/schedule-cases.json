@@ -617,6 +617,26 @@
         "fired": []
       }
     },
+    "ai_job": {
+      "listed": true,
+      "tag": "AI job",
+      "snoozable": false,
+      "kind_module": "jarvis_ai_jobs",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
+    },
     "review": {
       "listed": true,
       "tag": "card review",
@@ -677,6 +697,20 @@
       "tag": "tag suggestion look",
       "snoozable": false,
       "kind_module": "jarvis_tag_suggest",
+      "states": {}
+    },
+    "trash_sweep": {
+      "listed": false,
+      "tag": "trash check",
+      "snoozable": false,
+      "kind_module": "jarvis_trash",
+      "states": {}
+    },
+    "trash_notice": {
+      "listed": false,
+      "tag": "trash heads-up",
+      "snoozable": false,
+      "kind_module": "jarvis_trash",
       "states": {}
     }
   },

@@ -299,6 +299,12 @@ data class HomeState(
      */
     val phoneFallbackReady: Boolean = false,
     /**
+     * "Hear me on this phone while my PC is off" is not Off (2026-12-14,
+     * `offline/speech`): the talk button stays usable with the link down, and
+     * the clip is heard on this phone, never sent.
+     */
+    val phoneHearsAway: Boolean = false,
+    /**
      * "Tailscale (or Meshnet) is off on this phone", or null - shown under
      * a link that is down ([com.jarvis.client.LinkWords.vpnOffLine]).
      */
@@ -308,7 +314,7 @@ data class HomeState(
     val faceState: FaceState,
     /**
      * Jarvis cannot be reached (`JarvisRuntime.faceOffline`): the face shows
-     * STANDBY with its hollow ring, and says "Jarvis isn't connected".
+     * STANDBY with its hollow ring, and says "Atlas isn't connected".
      */
     val faceOffline: Boolean = false,
     /** The idle face is a focus session's Quiet (`JarvisRuntime.faceFocusQuiet`): TalkBack says so. */
@@ -345,6 +351,15 @@ data class HomeState(
     val laneAutoFailure: String? = null,
     /** Messages typed while Atlas was answering, waiting their turn. */
     val followUps: com.jarvis.client.net.FollowUpQueue.State = com.jarvis.client.net.FollowUpQueue.State(),
+    /** Typed messages kept on this phone for the PC while it was off (offline/PcWait.kt). */
+    val pcWait: com.jarvis.client.offline.PcWaitList.State = com.jarvis.client.offline.PcWaitList.State(),
+    /**
+     * "Keep my messages while my PC is off" is on, so Send stays usable with
+     * the link down ([com.jarvis.client.offline.PcWaitRules.sendsWithoutLink]):
+     * the message really goes to the PC first and is kept only when it surely
+     * did not arrive.
+     */
+    val pcWaitKeepOn: Boolean = false,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -513,7 +528,8 @@ data class HomeState(
     val chatId: String? = null,
     /**
      * The keys ([com.jarvis.client.data.ChatPins.key]) of every message
-     * already pinned on this phone. Read by the per-message menu so the row
+     * already pinned on this phone, and the PC's keys of its pins
+     * ([com.jarvis.client.net.MessagePins.matchKeys], since 2026-12-15). Read by the per-message menu so the row
      * says "Unpin message" for a pinned answer and "Pin message" for one that
      * is not. Ids only - the pinned words themselves are the Pinned messages
      * screen's to read, not Home's.
@@ -761,6 +777,13 @@ data class HomeState(
      */
     val answerTableId: String? = null,
     /**
+     * The changes the answer on screen made that may be undone - receipt ids
+     * from the route key `undo`, the `: jarvis-undo` stream lines or a filed
+     * note's follow (docs/JARVIS-API.md section 132). Ids only: whether each
+     * can still be undone is read by [UndoAnswerBlock].
+     */
+    val answerUndoIds: List<String> = emptyList(),
+    /**
      * Security's "Hide memory lists and chat history" is hiding the memory
      * lists now - the facts under "Used 2 memories" are one of them, and so
      * is "Where this came from" (the same gate, not a second one).
@@ -913,6 +936,11 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
+    /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
+    val onSendNowQueued: (Long) -> Unit = {},
+    /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
+    val onSendKept: (Long) -> Unit = {},
+    val onRemoveKept: (Long) -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -1081,11 +1109,12 @@ data class HomeActions(
      * kept, in which case the pin still keeps the words but cannot offer to
      * re-open the chat.
      *
-     * Nothing is sent to the PC: the list is this phone's own
-     * ([com.jarvis.client.data.PinnedChatStore]).
+     * Since 2026-12-15 the pin is kept on the PC with its chat when the PC
+     * can keep it (docs/JARVIS-API.md section 18.8), else on this phone
+     * ([com.jarvis.client.data.PinnedChatStore]), and the notice says which.
      */
     val onPinMessage: (chatId: String, chatLabel: String, text: String) -> Unit = { _, _, _ -> },
-    /** Unpin the message with this [com.jarvis.client.data.ChatPins.key]. Immediate, local. */
+    /** Unpin the message pinned under this key - on the PC, or on this phone. */
     val onUnpinMessage: (key: String) -> Unit = {},
     // NOTE (2026-10-30): there is no "open pins" action here any more. The
     // pinned-messages list moved into History's header (the owner's choice:
@@ -1097,6 +1126,13 @@ data class HomeActions(
      * new turn, one tap, never a standing choice.
      */
     val onTryCloud: () -> Unit = {},
+    /**
+     * "Send it, and yes for this session" (2026-12-19): the same question, and
+     * the owner's yes kept by the PC for this kind in this conversation
+     * ([com.jarvis.client.net.ChatSession.tryCloudForSession]). The kind comes
+     * from the route, never from the screen.
+     */
+    val onTryCloudSession: (String) -> Unit = {},
     /** A tap on one of [HomeState.choices], and their five minutes running out. */
     val onPickChoice: (String) -> Unit = {},
     val onChoicesExpired: () -> Unit = {},
@@ -1237,6 +1273,15 @@ data class HomeActions(
     /** The spending table under an answer ([com.jarvis.client.JarvisRuntime.spendingTable]). A read. */
     val onLoadSpendingTable: suspend (String?) -> com.jarvis.client.net.Spending.Read =
         { com.jarvis.client.net.Spending.Read.Gone(com.jarvis.client.net.Spending.TABLE_GONE) },
+    /** Reads the answer's changes ([com.jarvis.client.JarvisRuntime.undoChangeRead]). A read. */
+    val onReadUndo: suspend (List<String>) -> com.jarvis.client.net.UndoChange.Read =
+        { com.jarvis.client.net.UndoChange.Read(available = false) },
+    /**
+     * Undo one change ([com.jarvis.client.JarvisRuntime.undoChangeUndo]): the
+     * PC raises its approval card; this answers nothing on it.
+     */
+    val onUndoChange: suspend (String) -> com.jarvis.client.net.UndoChange.Press =
+        { com.jarvis.client.net.UndoChange.Press(false, com.jarvis.client.net.UndoChange.w("missing"), false) },
     /** Show a hidden memory list, after the phone's lock says it is the owner. */
     val onShowPrivate: () -> Unit = {},
     /** "Try again" under a failed question: ask the same question again. */
@@ -2119,6 +2164,7 @@ private fun ConversationList(
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
                 onTryCloud = actions.onTryCloud,
+                onTryCloudSession = actions.onTryCloudSession,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
                 used = UsedAnswer(
                     ids = state.usedIds,
@@ -2149,6 +2195,14 @@ private fun ConversationList(
                     tableId = state.answerTableId,
                     hidden = state.memoryHidden,
                     load = actions.onLoadSpendingTable,
+                ),
+                // Undo for each change this answer made that can still be
+                // undone; the PC's approval card decides.
+                undoChange = UndoAnswer(
+                    ids = state.answerUndoIds,
+                    hidden = state.memoryHidden,
+                    read = actions.onReadUndo,
+                    undo = actions.onUndoChange,
                 ),
             )
         }
@@ -3398,7 +3452,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenModelChoices)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis model" }
+                .semantics { contentDescription = "Atlas model" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -4209,6 +4263,9 @@ private fun Reply(
     // The spending table under this answer (docs/JARVIS-API.md section 100):
     // drawn as sent, memory only, never copied, shared or read aloud.
     spending: SpendingAnswer? = null,
+    // The Undo button for the changes this answer made (docs/JARVIS-API.md
+    // section 132). Null for a caller that offers none.
+    undoChange: UndoAnswer? = null,
     // The crisis help line (jarvis_wellbeing.py, 2026-09-27): draws this
     // answer as a calm, plain panel instead of an ordinary bubble. Wording,
     // the word check and never learning from it all happen on the PC;
@@ -4226,6 +4283,7 @@ private fun Reply(
     cloudOffer: String? = null,
     cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     onTryCloud: () -> Unit = {},
+    onTryCloudSession: (String) -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
@@ -4373,6 +4431,7 @@ private fun Reply(
                 // The spending table, right under the checked sentence. It is
                 // not part of `text`, so Copy and Share below never carry it.
                 if (spending != null) SpendingAnswerBlock(spending)
+                if (undoChange != null) UndoAnswerBlock(undoChange)
                 if (note != null) {
                     Gap(6)
                     Text(
@@ -4455,6 +4514,15 @@ private fun Reply(
                             Quiet(com.jarvis.client.net.CloudCheck.SEND, onClick = onTryCloud)
                             Spacer(Modifier.width(4.dp))
                             Quiet(com.jarvis.client.net.CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
+                        }
+                        // "Yes for this session": only when the PC said this
+                        // offer may take it (`session_ok`, 2026-12-19).
+                        val sessionKind = cloudCard?.sessionKind
+                        if (sessionKind != null) {
+                            Quiet(
+                                com.jarvis.client.net.CloudOffer.SESSION_BUTTON,
+                                onClick = { onTryCloudSession(sessionKind) },
+                            )
                         }
                     }
                 }
@@ -4863,10 +4931,24 @@ internal data class PinMenu(
     fun keyFor(text: String): String =
         com.jarvis.client.data.ChatPins.key(chatId.orEmpty(), text)
 
+    /** The PC's key for these words (docs/JARVIS-API.md section 18.8, `match`). */
+    fun pcKeyFor(text: String): String =
+        com.jarvis.client.net.MessagePins.matchKeyFor(chatId.orEmpty(), text)
+
+    /**
+     * The key these words are pinned under - the PC's first (since 2026-12-15
+     * the PC keeps pins), then this phone's own - or "" when they are not.
+     */
+    fun pinnedKey(text: String): String {
+        if (com.jarvis.client.data.ChatPins.normalise(text).isEmpty()) return ""
+        val pc = pcKeyFor(text)
+        if (pinnedKeys.contains(pc)) return pc
+        val here = keyFor(text)
+        return if (pinnedKeys.contains(here)) here else ""
+    }
+
     /** True when these words are already pinned, so the menu's row says "Unpin message". */
-    fun isPinned(text: String): Boolean =
-        com.jarvis.client.data.ChatPins.normalise(text).isNotEmpty() &&
-            pinnedKeys.contains(keyFor(text))
+    fun isPinned(text: String): Boolean = pinnedKey(text).isNotEmpty()
 }
 
 /**
@@ -5116,11 +5198,12 @@ private fun MessageMenu(
             Gap(4)
 
             // The pin. Its key is worked out once, here, so the row that says
-            // "Unpin message" and the action that unpins cannot disagree.
+            // "Unpin message" and the action that unpins cannot disagree. It is
+            // the key the message is pinned under (the PC's or this phone's),
+            // or "" when it is not pinned.
             val pinMenu = pins
-            val pinKey = pinMenu?.keyFor(text).orEmpty()
-            val pinned = pinMenu != null && pinMenu.allowed && pinKey.isNotEmpty() &&
-                pinMenu.pinnedKeys.contains(pinKey)
+            val pinKey = pinMenu?.pinnedKey(text).orEmpty()
+            val pinned = pinMenu != null && pinMenu.allowed && pinKey.isNotEmpty()
             when {
                 pinMenu == null -> Unit
                 !pinMenu.allowed -> Text(
@@ -5567,6 +5650,7 @@ private fun Composer(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
@@ -5682,11 +5766,22 @@ private fun Composer(
         onEdit = actions.onEditQueued,
         onRemove = actions.onRemoveQueued,
         onSendNext = actions.onSendNextQueued,
+        onSendNow = actions.onSendNowQueued,
+    )
+    com.jarvis.client.ui.parts.KeptForPcList(
+        state = state.pcWait,
+        canSend = state.link == LinkState.CONNECTED && !state.stale && !busy,
+        isStale = { com.jarvis.client.offline.PcWaitList.isStale(it, System.currentTimeMillis()) },
+        onSend = actions.onSendKept,
+        onRemove = actions.onRemoveKept,
     )
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
     }
+    // The free cloud asks first, every question (cloud/PhoneCloud.kt).
+    val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
+    cloudAsk?.let { CloudAskCard(it) }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -5921,7 +6016,7 @@ private fun Composer(
                 // 2026-11-13, "Stop speaking when I press the mic"). Without
                 // it the greyed button made the press impossible, which was
                 // half of what the owner was reporting.
-                enabled = state.link == LinkState.CONNECTED && !handsfreeNow.listening &&
+                enabled = (state.link == LinkState.CONNECTED || state.phoneHearsAway) && !handsfreeNow.listening &&
                     (!state.streaming || state.micPressStopsSpeech()),
                 capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
                 micLevel = micLevel,
@@ -5996,6 +6091,7 @@ private fun Composer(
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressStopsSpeech(),
+            hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Text(
                 why,
@@ -6088,6 +6184,7 @@ private fun VoiceBar(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy &&
         !state.streaming
@@ -6214,7 +6311,7 @@ private fun VoiceBar(
                     if (state.voiceOffered) {
                         VoiceButton(
                             enabled = state.voiceOffered &&
-                                state.link == LinkState.CONNECTED &&
+                                (state.link == LinkState.CONNECTED || state.phoneHearsAway) &&
                                 (!state.streaming || state.micPressStopsSpeech()),
                             capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
                             micLevel = micLevel,
@@ -6263,6 +6360,7 @@ private fun VoiceBar(
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressStopsSpeech(),
+            hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Gap(6)
             Text(
@@ -6599,6 +6697,36 @@ private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) 
             Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
             Spacer(Modifier.width(12.dp))
             Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * The free cloud's card ([com.jarvis.client.cloud.PhoneCloudAndroid.ask]):
+ * the question, which service would see it, and three answers. Nothing is
+ * sent until "Send once" or "Yes for this session" is tapped.
+ */
+@Composable
+private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    val w = com.jarvis.client.cloud.CloudWords
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(w.ask(ask.question, ask.route), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        Row {
+            Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })
+            Spacer(Modifier.width(8.dp))
+            Quiet(w.SESSION, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = true) })
+            Spacer(Modifier.width(8.dp))
+            Quiet(w.NO, color = chrome.textMid, onClick = { com.jarvis.client.JarvisRuntime.declineCloudAsk() })
         }
     }
     Spacer(Modifier.height(8.dp))

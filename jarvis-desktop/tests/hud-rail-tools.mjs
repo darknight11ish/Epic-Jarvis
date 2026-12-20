@@ -329,7 +329,7 @@ check("a local preset switches at once; Coding, Medical and Cloud still raise th
 
 check("a personality switch is immediate, shows the PC's own words, and asks for no card", () => {
   assert.match(PRESETS,
-    /Switching is immediate: it changes how Jarvis talks and asks for no card\./,
+    /Switching is immediate: it changes how Atlas talks and asks for no card\./,
     "the section does not say the no-card rule in words");
   assert.match(PRESETS, /await switchPersonalityOnPc\(win, id\);/,
     "a personality click does not go through the switch road");

@@ -63,7 +63,7 @@ const STALE: &str =
 pub(crate) const STILL_HIDDEN: &str = "Your memory lists and chat history are hidden. Press \
      Show and confirm it is you with Windows Hello, then read the list before you forget it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The PC's own sentences for the two ways a second yes is not one, word for
@@ -120,7 +120,7 @@ fn kinds_query(kinds: Option<&[String]>) -> Result<String, String> {
         }
     }
     if out.is_empty() || kinds.iter().any(|x| x != "facts" && x != "chats") {
-        return Err("Choose what Jarvis learned, chats, or both.".to_string());
+        return Err("Choose what Atlas learned, chats, or both.".to_string());
     }
     Ok(out.join(","))
 }
