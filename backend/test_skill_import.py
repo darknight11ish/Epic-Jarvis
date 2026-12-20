@@ -49,6 +49,7 @@ import os
 import shutil
 import socket
 import sys
+import tempfile
 import traceback
 import urllib.parse
 import zipfile
@@ -58,11 +59,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(HERE))
 
-SCRATCH = REPO / ".dsh-scratch" / "TEST-SKILL-IMPORT"
-try:
-    shutil.rmtree(SCRATCH)
-except OSError:
-    pass
+SCRATCH = Path(tempfile.mkdtemp(prefix="jarvis-skill-import-"))
 CONFIG = SCRATCH / "config"
 SKILLS = CONFIG / "skills"
 OFF = CONFIG / "skills-off"
@@ -236,8 +233,12 @@ def deps(routes, *, allowed=True, tier="ask"):
 
 
 def reset():
+    shutil.rmtree(SKILLS, ignore_errors=True)
+    shutil.rmtree(OFF, ignore_errors=True)
+    shutil.rmtree(INCOMING, ignore_errors=True)
+    shutil.rmtree(PACKS, ignore_errors=True)
+    shutil.rmtree(IMPORTS, ignore_errors=True)
     for folder in (SKILLS, OFF, INCOMING, PACKS, IMPORTS):
-        shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True, exist_ok=True)
 
 
