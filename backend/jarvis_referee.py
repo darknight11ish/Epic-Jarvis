@@ -528,7 +528,7 @@ def _on_fire(job_id: str) -> None:
 
 try:
     import jarvis_schedule as _S
-    _S.register_kind(KIND, "referee look", "Jarvis: a goal step may be done.", has_text=False,
+    _S.register_kind(KIND, "referee look", "Atlas: a goal step may be done.", has_text=False,
                      on_fire=_on_fire, owner_listed=False, notify=False, silent=True,
                      single=True, repeatable=True, plain_repeat=True)
     _S.after_start(lambda: ensure_job())

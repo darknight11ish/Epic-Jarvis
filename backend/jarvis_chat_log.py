@@ -856,6 +856,86 @@ def _archive_fail(code: str) -> dict:
 _ARCHIVE_ID_MAX = 128
 
 
+# ------------------------------------------------------- pinned messages
+#
+# "Pinned messages" (the owner, 2026-12-15: "Can atlas pin messages within a
+# conversation? And have a list of pinned messages I can view that puts all of
+# the pinned messages from a variety of conversations?"; JARVIS-API section
+# 18.8). NOT the same thing as a pinned CHAT above: that is one flag on a whole
+# conversation; this is one message inside one, and the list gathers them from
+# every chat.
+#
+# WHERE: a `message_pins` table in this same encrypted history file, keyed by
+# (conversation id, turn number). The PC holds it - not either app - so a pin
+# made on the phone is the same pin on the PC and the other way round.
+#
+# WHAT IS KEPT: the reference (chat id + turn number), who said it (role), when
+# it was pinned, and a SHORT copy of the words (MESSAGE_PIN_WORDS characters,
+# sealed exactly as a turn is, AAD "<id>|pin:<idx>") so the list can be drawn
+# without opening every chat. The chat's title is read at list time, never
+# copied, so a renamed chat shows its new name.
+#
+# WHEN A CHAT GOES, ITS PINS GO WITH IT (`_drop`, the one place every delete
+# path ends: Delete, keep_days, Forget a time frame). Chosen over a "chat
+# deleted" row because the pin's words are a copy of that chat's words, and a
+# deleted chat must not leave its words behind in a list.
+#
+# NO APPROVAL CARD: a pin is the owner's own bookmark, undone in one tap, and
+# changes nothing Atlas reads, learns or does - the same class of change as
+# pinning a whole chat (`/api/history/pin`) or a section break (`/mark`).
+MESSAGE_PIN_MAX = 200        # pins in the whole list; past it, pinning refuses
+MESSAGE_PIN_WORDS = 300      # characters of a message the list keeps
+#: How much of a message's words an app sends to find it ("pin this answer on
+#: screen", where the app knows the words but not the PC's turn number). Both
+#: sides compare only this many characters of the words with whitespace
+#: squeezed, so a long answer is found without sending all of it.
+MESSAGE_PIN_MATCH = 2000
+MESSAGE_PINS_PATH = "/api/history/message-pins"
+MESSAGE_PIN_PATH = "/api/history/message-pin"
+_MESSAGE_PIN_ROLES = ("user", "assistant", "support", "chatbot")
+_MESSAGE_PIN_MESSAGES = {
+    "bad_request": ('A message pin needs one chat id, "pinned" set to true or false, '
+                    'and the message: its number ("idx") or its words ("text").'),
+    "not_found": "That chat is gone - it may have been deleted.",
+    "not_kept": ("That message is not kept in your PC's History, so it cannot be "
+                 "pinned. A cloud answer, a temporary chat, or a message sent while "
+                 "chat history was off is not kept."),
+    "full": f"You can pin up to {MESSAGE_PIN_MAX} messages. Unpin one to make room.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+    "unavailable": "The chat history could not be opened, so nothing was pinned.",
+}
+
+
+def _message_pin_fail(code: str, message: str = "") -> dict:
+    """{"ok": false, "error", "message"} for POST /api/history/message-pin."""
+    return {"ok": False, "error": code, "message": message or _MESSAGE_PIN_MESSAGES[code]}
+
+
+def _pin_words(text: str) -> str:
+    """Whitespace squeezed to single spaces, ends trimmed: the form a pin's
+    words are kept, shown and matched in. The phone's ChatPins.normalise and
+    the desktop's pinWords do the same, so the three agree on "same words"."""
+    return " ".join(str(text or "").split())
+
+
+def _pin_snippet(text: str) -> str:
+    """The short copy the list keeps: MESSAGE_PIN_WORDS characters, "…" when cut."""
+    words = _pin_words(text)
+    if len(words) <= MESSAGE_PIN_WORDS:
+        return words
+    return words[:MESSAGE_PIN_WORDS].rstrip() + "\u2026"
+
+
+def _pin_match(text: str) -> str:
+    """A short fingerprint of a message's words, so an app can tell "this
+    answer on my screen is pinned" without the PC sending the whole message:
+    16 hex characters of SHA-256 over the first MESSAGE_PIN_MATCH characters
+    of the words with their spaces squeezed - the same words `_find_turn`
+    compares. Not a secret and not a key: it names one message to the app
+    that already shows it."""
+    return hashlib.sha256(_pin_words(text)[:MESSAGE_PIN_MATCH].encode("utf-8")).hexdigest()[:16]
+
+
 def _private_view() -> dict:
     """App lock / "Hide memory lists and chat history", as `jarvis_private_view`
     has it for this process (Q1 ruling, 2026-10-20).
@@ -1357,6 +1437,13 @@ class ChatLog:
         # sealed (AAD id|"marks"). One row per chat that has any.
         c.execute("CREATE TABLE IF NOT EXISTS marks ("
                   " conversation_id TEXT PRIMARY KEY, v BLOB)")
+        # Pinned messages (2026-12-15, section 18.8): one row per pinned
+        # message, the words sealed (AAD id|"pin:<idx>"). Created on an old
+        # file too - IF NOT EXISTS - so no migration step is needed.
+        c.execute("CREATE TABLE IF NOT EXISTS message_pins ("
+                  " conversation_id TEXT NOT NULL, idx INTEGER NOT NULL,"
+                  " role TEXT, pinned_at REAL, v BLOB,"
+                  " PRIMARY KEY (conversation_id, idx))")
         c.execute("CREATE INDEX IF NOT EXISTS conversations_updated"
                   " ON conversations (updated)")
         self._migrate(c)
@@ -1502,6 +1589,9 @@ class ChatLog:
         for cid in ids:
             c.execute("DELETE FROM turns WHERE conversation_id=?", (cid,))
             c.execute("DELETE FROM marks WHERE conversation_id=?", (cid,))
+            # A deleted chat's pinned messages go with it (section 18.8): the
+            # pin keeps a copy of the chat's words, so it must not outlive it.
+            c.execute("DELETE FROM message_pins WHERE conversation_id=?", (cid,))
             c.execute("DELETE FROM conversations WHERE id=?", (cid,))
             c.execute("DELETE FROM meta WHERE k=?", (self._hush_key(cid),))
             c.execute("DELETE FROM meta WHERE k=?", (self._money_key(cid),))
@@ -2001,7 +2091,11 @@ class ChatLog:
             # and per day rather than lost or scattered one per request.
             cid = "untagged-" + device + "-" + time.strftime("%Y%m%d", time.localtime(at))
         turn = turn if isinstance(turn, dict) else None
-        read_outside = bool(turn and turn.get("tools_ran"))
+        # `tools_read` (2026-12-19) names only the tools that read outside
+        # text; a turn summary without it (the fixed-command path, an older
+        # backend) still counts every tool that ran, as before.
+        read_outside = bool(turn and (turn.get("tools_read") if "tools_read" in turn
+                                      else turn.get("tools_ran")))
         answer = turn.get("answer") if turn else None
         answer_kept = bool(turn and turn.get("finish_reason") and not turn.get("client_gone")
                            and isinstance(answer, str) and answer.strip())
@@ -2414,7 +2508,10 @@ class ChatLog:
                              else "" if kind in CONTINUABLE else FORK_WHY_KIND),
                 # "New section here" (section 106): the marked turn numbers,
                 # whether the apps may offer the button, and why not in words.
-                "marks": marks, "markable": markable, "mark_why": mark_why}
+                "marks": marks, "markable": markable, "mark_why": mark_why,
+                # Pinned messages (section 18.8): the turn numbers pinned in
+                # this chat, so both apps draw "Pinned" beside each one.
+                "pinned_turns": self._pinned_turns(cid)}
 
     def search(self, query, limit=SEARCH_DEFAULT, kind=None) -> dict:
         """Search what was said in the kept conversations (GET
@@ -3495,6 +3592,13 @@ class ChatLog:
                     if c.execute("SELECT 1 FROM meta WHERE k=?",
                                  (self._money_key(cid),)).fetchone() is not None:
                         held[cid]["money"] = True
+                    # Pinned messages ride along, still sealed, so the
+                    # 10-minute Undo of "Forget a time frame" puts them back.
+                    pins = c.execute("SELECT idx, role, pinned_at, v FROM message_pins"
+                                     " WHERE conversation_id=?", (cid,)).fetchall()
+                    if pins:
+                        held[cid]["message_pins"] = [
+                            (int(p[0]), p[1], p[2], bytes(p[3])) for p in pins]
                     self._drop(c, [cid])
         if held:
             self._deleted()
@@ -3591,6 +3695,7 @@ class ChatLog:
             if isinstance(h.get("marks"), (bytes, bytearray)):
                 c.execute("INSERT OR REPLACE INTO marks (conversation_id, v) VALUES (?, ?)",
                           (cid, bytes(h["marks"])))
+            self._put_back_pins(c, cid, h)
             return
         aead = self._cipher()
         newer = c.execute(f"SELECT {self._TURN_COLS} FROM turns WHERE conversation_id=?"
@@ -3626,6 +3731,32 @@ class ChatLog:
             self._marks_write(c, aead, cid, held_marks + now_marks)
         except Exception:
             pass        # a section break that will not open never blocks Undo
+        # Pinned messages: a pin made since on a newer message follows it to its
+        # new number (its words are re-sealed for that number); the held pins
+        # come back at their old numbers, which the held messages kept.
+        # All read first and all deleted before any is written back: a moved
+        # number can equal another pin's old number, and writing one by one
+        # would overwrite that pin before it had moved.
+        try:
+            now_pins = c.execute("SELECT idx, role, pinned_at, v FROM message_pins"
+                                 " WHERE conversation_id=?", (cid,)).fetchall()
+            c.execute("DELETE FROM message_pins WHERE conversation_id=?", (cid,))
+            for idx, role, at, blob in now_pins:
+                if int(idx) not in moved:
+                    continue
+                new_idx = moved[int(idx)]
+                try:
+                    words = self._open(aead, blob, self._aad(cid, f"pin:{idx}"))
+                except Exception:
+                    continue    # a pin that will not open never blocks Undo
+                c.execute("INSERT OR REPLACE INTO message_pins"
+                          " (conversation_id, idx, role, pinned_at, v)"
+                          " VALUES (?, ?, ?, ?, ?)",
+                          (cid, new_idx, role, at,
+                           self._seal(aead, words, self._aad(cid, f"pin:{new_idx}"))))
+        except Exception:
+            pass        # a pin that will not open never blocks Undo
+        self._put_back_pins(c, cid, h)
         # The old title and first moment; the newer last moment stays.
         c.execute("UPDATE conversations SET title=?, started=? WHERE id=?",
                   (conv[CONV_COLS.index("title")], conv[CONV_COLS.index("started")], cid))
@@ -3635,6 +3766,182 @@ class ChatLog:
         if held_tag is not None:
             c.execute("UPDATE conversations SET tag_id=? WHERE id=? AND tag_id IS NULL",
                       (held_tag, cid))
+
+    @staticmethod
+    def _put_back_pins(c, cid: str, h: dict) -> None:
+        """The pinned messages take_out() held, back as they were (still
+        sealed for their own numbers). A pin already there is left alone."""
+        for row in h.get("message_pins") or ():
+            try:
+                idx, role, at, blob = row
+                c.execute("INSERT OR IGNORE INTO message_pins"
+                          " (conversation_id, idx, role, pinned_at, v)"
+                          " VALUES (?, ?, ?, ?, ?)", (cid, int(idx), role, at, bytes(blob)))
+            except Exception:
+                continue
+
+    # -- pinned messages (section 18.8, 2026-12-15) -------------------------
+    def _find_turn(self, c, aead, cid: str, text: str, role) -> Optional[tuple]:
+        """(idx, role, plain words) of the NEWEST kept turn in `cid` whose words
+        match `text` (whitespace squeezed, first MESSAGE_PIN_MATCH characters
+        compared), or None. `role`, when given, must match too. This is how an
+        app pins the answer on its screen without knowing the PC's turn
+        number; it reads only this one chat."""
+        want = _pin_words(text)[:MESSAGE_PIN_MATCH]
+        if not want:
+            return None
+        rows = c.execute("SELECT idx, role, text FROM turns WHERE conversation_id=?"
+                         " ORDER BY idx DESC", (cid,)).fetchall()
+        for idx, r, blob in rows:
+            if role is not None and r != role:
+                continue
+            try:
+                plain = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+            except Exception:
+                continue
+            if _pin_words(plain)[:MESSAGE_PIN_MATCH] == want:
+                return int(idx), r, plain
+        return None
+
+    def set_message_pin(self, cid, pinned, *, idx=None, text=None, role=None) -> tuple:
+        """POST /api/history/message-pin: pin ONE message of one kept chat, or
+        take the pin off. (http code, answer). The message is named by its turn
+        number `idx` (History knows it) or by its words `text` (the chat on
+        screen knows only those). Pinning twice is pinning once, and keeps the
+        first moment. Works while recording is switched off - it marks a chat
+        already kept - but needs the key, because the words are sealed."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or not isinstance(pinned, bool):
+            return 400, _message_pin_fail("bad_request")
+        by_idx = idx is not None
+        if by_idx:
+            if not _is_int(idx) or idx < 0 or idx > _INT64_MAX or text is not None:
+                return 400, _message_pin_fail("bad_request")
+        elif not (isinstance(text, str) and _pin_words(text)):
+            return 400, _message_pin_fail("bad_request")
+        if role is not None and role not in _MESSAGE_PIN_ROLES:
+            return 400, _message_pin_fail("bad_request")
+        aead, why = self._tag_cipher()
+        if aead is None:
+            return 503, _message_pin_fail(
+                "unavailable", _off_message(why, "Nothing was pinned."))
+        if not self.db_path.exists():
+            return 404, _message_pin_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone() is None:
+                return 404, _message_pin_fail("not_found")
+            if by_idx:
+                got = c.execute("SELECT idx, role, text FROM turns"
+                                " WHERE conversation_id=? AND idx=?", (cid, idx)).fetchone()
+                found = None
+                if got is not None and (role is None or got[1] == role):
+                    try:
+                        found = (int(got[0]), got[1], self._open(
+                            aead, got[2], self._aad(cid, got[0])).decode("utf-8"))
+                    except Exception:
+                        found = None
+            else:
+                found = self._find_turn(c, aead, cid, text, role)
+            if found is None:
+                # Unpinning a message that is no longer there is still a
+                # success when no pin is left for it: nothing to take off.
+                if not pinned and by_idx:
+                    with c:
+                        c.execute("DELETE FROM message_pins WHERE conversation_id=?"
+                                  " AND idx=?", (cid, idx))
+                    return 200, {"ok": True, "id": cid, "idx": int(idx), "pinned": False,
+                                 "pinned_at": None, "count": self._pin_count(c)}
+                return 404, _message_pin_fail("not_kept")
+            at_idx, at_role, plain = found
+            have = c.execute("SELECT pinned_at FROM message_pins WHERE conversation_id=?"
+                             " AND idx=?", (cid, at_idx)).fetchone()
+            if pinned:
+                if have is not None:
+                    at = have[0]
+                else:
+                    # The cap REFUSES rather than dropping the oldest pin: a
+                    # list that quietly forgets what the owner kept is worse
+                    # than one that says why it cannot take another.
+                    if self._pin_count(c) >= MESSAGE_PIN_MAX:
+                        return 409, _message_pin_fail("full")
+                    at = int(self._clock())
+                    with c:
+                        c.execute("INSERT INTO message_pins"
+                                  " (conversation_id, idx, role, pinned_at, v)"
+                                  " VALUES (?, ?, ?, ?, ?)",
+                                  (cid, at_idx, at_role, at, self._seal(
+                                      aead, _pin_snippet(plain).encode("utf-8"),
+                                      self._aad(cid, f"pin:{at_idx}"))))
+            else:
+                at = None
+                with c:
+                    c.execute("DELETE FROM message_pins WHERE conversation_id=? AND idx=?",
+                              (cid, at_idx))
+            count = self._pin_count(c)
+        return 200, {"ok": True, "id": cid, "idx": at_idx, "role": at_role,
+                     "pinned": pinned, "pinned_at": int(at) if at else None,
+                     "count": count}
+
+    @staticmethod
+    def _pin_count(c) -> int:
+        return int(c.execute("SELECT COUNT(*) FROM message_pins").fetchone()[0])
+
+    def _pinned_turns(self, cid: str) -> list:
+        """The turn numbers of `cid` that are pinned, for the conversation read."""
+        try:
+            with closing(self._connect()) as c:
+                return sorted(int(r[0]) for r in c.execute(
+                    "SELECT idx FROM message_pins WHERE conversation_id=?", (cid,)))
+        except Exception:
+            return []
+
+    def message_pins(self) -> dict:
+        """GET /api/history/message-pins: every pinned message, newest pin
+        first, at most MESSAGE_PIN_MAX. Each row: the chat id and title, the
+        turn number, who said it, the short copy of the words, when the
+        message was said and when it was pinned. A pin whose chat has gone
+        (it cannot normally happen - `_drop` removes them together) is
+        removed here rather than shown."""
+        base = {"ok": True, "pins": [], "count": 0, "cap": MESSAGE_PIN_MAX,
+                "why_not": ""}
+        if not self.db_path.exists():
+            return base
+        aead, why = self._tag_cipher()
+        if aead is None:
+            return dict(base, ok=False, why_not=why)
+        out = []
+        with self._lock, closing(self._connect()) as c:
+            rows = c.execute(
+                "SELECT p.conversation_id, p.idx, p.role, p.pinned_at, p.v,"
+                " cv.title, t.at, cv.conversation_id IS NULL, t.text"
+                " FROM message_pins p"
+                " LEFT JOIN (SELECT id AS conversation_id, title FROM conversations) cv"
+                "   ON cv.conversation_id = p.conversation_id"
+                " LEFT JOIN turns t ON t.conversation_id = p.conversation_id AND t.idx = p.idx"
+                " ORDER BY p.pinned_at DESC, p.conversation_id, p.idx DESC"
+                " LIMIT ?", (MESSAGE_PIN_MAX,)).fetchall()
+            orphans = [(r[0], r[1]) for r in rows if r[7]]
+            if orphans:
+                with c:
+                    c.executemany("DELETE FROM message_pins WHERE conversation_id=?"
+                                  " AND idx=?", orphans)
+            for cid, idx, role, at, blob, title_blob, said_at, orphan, turn_blob in rows:
+                if orphan:
+                    continue
+                try:
+                    words = self._open(aead, blob, self._aad(cid, f"pin:{idx}")).decode("utf-8")
+                except Exception:
+                    words = "(this message could not be opened)"
+                # The fingerprint is taken from the whole kept message, not the
+                # short copy, so it matches what the app has on screen.
+                try:
+                    match = _pin_match(self._open(aead, turn_blob, self._aad(cid, idx)).decode("utf-8"))
+                except Exception:
+                    match = ""
+                out.append({"id": cid, "idx": int(idx), "role": role or "",
+                            "text": words, "title": self._title(aead, cid, title_blob),
+                            "at": int(said_at or 0), "pinned_at": int(at or 0),
+                            "match": match})
+        return dict(base, pins=out, count=len(out))
 
 
 # ------------------------------------------------------ the module's own log
@@ -4110,6 +4417,15 @@ def handle_get(path: str, query: str = "") -> tuple:
         except (TypeError, ValueError):
             limit = SEARCH_DEFAULT
         return 200, log.search(q.get("q", ""), limit=limit, kind=q.get("kind") or None)
+    if path == MESSAGE_PINS_PATH:
+        # Pinned messages (section 18.8): every pin, newest first. While the
+        # private lists are hidden NO row leaves - a pin carries the owner's
+        # words and a chat's title - and the count stays, like History's list.
+        out = log.message_pins()
+        if _private_view()["locked"]:
+            out = dict(out, hidden=True, hidden_count=len(out.get("pins") or []), pins=[],
+                       count=0)
+        return 200, out
     if path == "/api/history/conversation":
         cid = q.get("id", "")
         if not _CID.fullmatch(cid or ""):
@@ -4182,6 +4498,25 @@ def handle_post(route: str, body) -> tuple:
         code, out = _log().set_archived(body["id"], body["archived"])
         if code == 200:
             _audit("history.archive", {"archived": out["archived"]})
+        return code, out
+    if route == MESSAGE_PIN_PATH:
+        # Pinned messages (section 18.8): one message, one reversible
+        # bookmark, no card. 423 for EVERY body while the lists are hidden,
+        # before anything is looked up - the same no-oracle rule as /pin. The
+        # audit line says which way it went and nothing else.
+        if _private_view()["locked"]:
+            return 423, _message_pin_fail("locked")
+        if not isinstance(body, dict) or not {"id", "pinned"} <= set(body) \
+                or not set(body) <= {"id", "pinned", "idx", "text", "role"} \
+                or ("idx" in body) == ("text" in body):
+            return 400, _message_pin_fail("bad_request")
+        text = body.get("text")
+        if isinstance(text, str) and len(text) > 4 * MESSAGE_PIN_MATCH:
+            return 400, _message_pin_fail("bad_request")
+        code, out = _log().set_message_pin(body["id"], body["pinned"], idx=body.get("idx"),
+                                           text=text, role=body.get("role"))
+        if code == 200:
+            _audit("history.message_pin", {"pinned": out["pinned"]})
         return code, out
     if route == "/api/history/tags/suggest":
         # Overnight suggested tags (section 104): on = ONE card, off = at once.

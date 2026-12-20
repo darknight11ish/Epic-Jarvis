@@ -1264,6 +1264,54 @@ def t_real_models():
     S.reload_engines()
 
 
+
+def t_a_phone_wake_just_under_the_bar_is_taken():
+    """Field test 2026-12-18, finding 3: "Your phone heard Hey Atlas, but your
+    PC didn't hear it in the recording". The phone already passed the full bar
+    on the room's sound; the PC's second look at the trimmed clip may score a
+    little lower. A phone clip at 80% of the bar or more is taken, and the
+    owner check and the transcript check still decide."""
+    with Env():
+        turn_on()
+        samples, _ = S._read_wav(tone(220.0))
+        V.enroll([samples] * 3, embedder=V.EcapaEmbedder(), path=V.PROFILE_PATH)
+
+        def heard(score, mic, verified=False):
+            sp = W.Spot(True, heard=False, score=score, threshold=0.5, verified=verified)
+            with mock.patch.object(W, "phrase", return_value="hey_atlas"), \
+                    mock.patch.object(W, "spot", return_value=sp), \
+                    mock.patch.object(S, "_stt_engine", return_value=object()), \
+                    mock.patch.object(S, "_transcribe", return_value="Hey Atlas, what time is it?"):
+                return S.hear(tone(220.0), source="wake_word", mic=mic).as_dict()
+
+        d = heard(0.45, "phone")
+        check("a phone clip the PC scored 0.45 against 0.5 is taken",
+              d["wake_heard"] and d["text"] == "what time is it?", d)
+        d = heard(0.35, "phone")
+        check("... but not one well under it", not d["wake_heard"] and d["text"] == "", d)
+        d = heard(0.45, "desktop")
+        check("... and never for the PC's own microphone", not d["wake_heard"], d)
+        d = heard(0.45, "")
+        check("... or a clip that names no device", not d["wake_heard"], d)
+        d = heard(0.45, "phone", verified=True)
+        check("... and the owner's wake verifier still decides alone", not d["wake_heard"], d)
+        check("the share is 80% of the bar", S.PHONE_WAKE_RECHECK_SHARE == 0.8)
+
+
+def t_quick_spellings_of_atlas():
+    """Finding 3 too: speech-to-text writes a quick "Atlas" as "Atlus",
+    "Atlis" or "Adlas". Still only in the wake's own place."""
+    with mock.patch.object(W, "phrase", return_value="hey_atlas"):
+        for said in ("Hey Atlus, what time is it?", "Hey Atlis, what time is it?",
+                     "Okay Adlas, what time is it?"):
+            check(f"split_wake({said!r}) is a wake", W.split_wake(said) == (True, "what time is it?"),
+                  W.split_wake(said))
+        check("a sentence that merely mentions Atlus is not",
+              W.split_wake("I read a book by an author called Atlus last year.") == (False, ""))
+    with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+        check("a hey_jarvis PC still takes none of them",
+              W.split_wake("Hey Atlus, what time is it?") == (False, ""))
+
 if __name__ == "__main__":
     for fn in (t_streaming_does_not_depend_on_chunk_size, t_the_transcript_check,
                t_two_phrases_one_front_end,
@@ -1277,7 +1325,8 @@ if __name__ == "__main__":
                t_no_spotter_is_said_not_crashed, t_push_to_talk_is_unchanged,
                t_the_switch_is_one_card, t_the_spotter_module_writes_and_logs_nothing,
                t_48k_is_filtered_not_folded, t_the_verifier,
-               t_enrolment_builds_and_replaces_the_verifier, t_real_models):
+               t_enrolment_builds_and_replaces_the_verifier, t_real_models,
+               t_a_phone_wake_just_under_the_bar_is_taken, t_quick_spellings_of_atlas):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
