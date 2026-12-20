@@ -39,6 +39,9 @@ class SignedApprovalTest {
 
     private val emailText = "To: sam@example.com\nSubject: Lunch\n\nSee you at noon."
 
+    // The title the frozen vectors below were made from.
+    private val sendTitle = "Jarvis wants to send an email"  // atlas-rename: keep (frozen hash vectors)
+
     // ── The words hash ────────────────────────────────────────────────────
 
     @Test
@@ -82,7 +85,7 @@ class SignedApprovalTest {
     fun `a card read from the PC's list hashes to the vector`() {
         val item = read(
             """{"id": "a1", "action": "send_email",
-                "notice": {"title": "Jarvis wants to send an email"},  // atlas-rename: keep (frozen hash vectors)
+                "notice": {"title": ${JsonPrimitive(sendTitle)}},
                 "detail": {"text": ${JsonPrimitive(emailText)}, "to": "sam@example.com"}}""",
         )
         assertEquals(emailText, item.signText)
