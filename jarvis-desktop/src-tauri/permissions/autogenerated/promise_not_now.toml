@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-promise-not-now"
+description = "Enables the promise_not_now command without any pre-configured scope."
+commands.allow = ["promise_not_now"]
+
+[[permission]]
+identifier = "deny-promise-not-now"
+description = "Denies the promise_not_now command without any pre-configured scope."
+commands.deny = ["promise_not_now"]
