@@ -7455,8 +7455,7 @@ TOOLS: dict = {
                 "within": {"type": "string", "description": "its section or row, if "
                     "two match"},
                 "value": {"type": "string", "description": "navigate: URL. type/select: "
-                    "text (saved secret: <secret>name</secret>; a site's saved login: "
-                    "<secret>site_username</secret>, <secret>site_password</secret>). "
+                    "text (saved secret: <secret>name</secret>, e.g. site_password). "
                     "read_new: highest index "
                     "seen. read_page: offset (\"0\")"},
                 "why": {"type": "string"},
