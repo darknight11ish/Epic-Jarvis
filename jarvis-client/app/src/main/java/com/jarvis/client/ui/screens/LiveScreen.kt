@@ -303,7 +303,7 @@ fun LiveScreen(
         cardShown = cardHolds,
         endedAgo = remember(status, nowMs) { JarvisRuntime.liveEndedAgo() },
     )
-    val detail = sign.detail.ifEmpty {
+    val signDetail = sign.detail.ifEmpty {
         when {
             sign.stop.isEmpty() -> ""
             flashing && flash.trouble -> LiveRules.SEEN.getValue("trouble")
@@ -311,6 +311,15 @@ fun LiveScreen(
             else -> ""
         }
     }
+    // Live errands (2026-12-19, LiveErrands): "Listening", "Listening -
+    // working on 1 errand", "Waiting for you", and once Live has ended "Atlas
+    // is still working on ..." - only where the sign itself says nothing.
+    val work = com.jarvis.client.voice.LiveErrands.work(
+        status,
+        thinking = flashing && flash.thinking,
+        cardShown = cardHolds,
+    )
+    val detail = signDetail.ifEmpty { work.words }
     // What the owner should know while Live is on (see the notes plate below).
     // Worked out here so the classic and the full-screen layouts show the
     // same lines.
@@ -445,7 +454,7 @@ fun LiveScreen(
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
-                    if (on && detail.isEmpty()) {
+                    if (on && signDetail.isEmpty()) {
                         Gap(4)
                         Text(
                             LiveRules.SEEN.getValue("end_hint"),
@@ -464,6 +473,16 @@ fun LiveScreen(
                         )
                     }
                     Gap(12)
+                    if (work.stop) {
+                        // Stops every errand still working on the PC. Never
+                        // held: stopping is the safe direction.
+                        Secondary(
+                            com.jarvis.client.voice.LiveErrands.STOP,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { act { JarvisRuntime.liveErrandStop() } },
+                        )
+                        Gap(8)
+                    }
                     if (sign.move || move.isNotEmpty()) {
                         // Live is on the PC: say so, and one tap moves it here -
                         // the same chat carries on here: the PC's status names
