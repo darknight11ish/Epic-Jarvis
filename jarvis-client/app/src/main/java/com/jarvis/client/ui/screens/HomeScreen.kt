@@ -735,6 +735,12 @@ data class HomeState(
      */
     val projectOffer: String? = null,
     /**
+     * The question of a reminder Atlas OFFERS for a promise the owner just
+     * typed ([com.jarvis.client.net.PromiseOffer]), or null. Two buttons;
+     * nothing is set up until the owner taps "Remind me".
+     */
+    val promiseOffer: String? = null,
+    /**
      * The owner asked Jarvis to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
@@ -1239,6 +1245,10 @@ data class HomeActions(
     val onAcceptProjectOffer: () -> Unit = {},
     /** "Not now" on a project offer: not offered again in this conversation. */
     val onDeclineProjectOffer: () -> Unit = {},
+    /** "Remind me" on a promise offer: ONE reminder, held on a stale link. */
+    val onAcceptPromiseOffer: () -> Unit = {},
+    /** "Not now" on a promise offer: quiet for 1, 7, then 30 days. */
+    val onDeclinePromiseOffer: () -> Unit = {},
     /**
      * Turn "Think about this one" on or off for the NEXT question
      * ([com.jarvis.client.JarvisRuntime.setThinkOnce]). Memory only: no
@@ -5803,6 +5813,10 @@ private fun Composer(
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
     }
+    // Atlas offers a reminder when the owner promised something (net/PromiseOffer.kt).
+    state.promiseOffer?.let {
+        PromiseOfferCard(it, actions.onAcceptPromiseOffer, actions.onDeclinePromiseOffer)
+    }
     // The free cloud asks first, every question (cloud/PhoneCloud.kt).
     val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
     cloudAsk?.let { CloudAskCard(it) }
@@ -6721,6 +6735,32 @@ private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) 
             Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
             Spacer(Modifier.width(12.dp))
             Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * "Want a reminder at 9am on Friday to send Sam the file?" - an OFFER with two
+ * buttons ([com.jarvis.client.net.PromiseOffer]). Nothing is set up until the
+ * owner taps "Remind me"; "Not now" quiets every such offer for a while.
+ */
+@Composable
+private fun PromiseOfferCard(question: String, onYes: () -> Unit, onNo: () -> Unit) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(question, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Row {
+            Quiet(com.jarvis.client.net.PromiseOffer.YES, onClick = onYes)
+            Spacer(Modifier.width(12.dp))
+            Quiet(com.jarvis.client.net.PromiseOffer.NO, color = chrome.textMid, onClick = onNo)
         }
     }
     Spacer(Modifier.height(8.dp))
