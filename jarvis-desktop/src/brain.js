@@ -442,6 +442,7 @@ import {
   READING as PHOTO_READING,
   shrinkPicture,
 } from "./photo-reminder.js";
+import { PROMISE_SWITCH, PROMISE_SWITCH_HINT, switchLine as promiseSwitchLine } from "./promise-offer.js";
 import { HISTORY_IMPORT, mountHistoryImport } from "./history-import.js";
 import {
   HISTORY_BUTTON,
@@ -984,6 +985,10 @@ const dom = {
   comingUp: $("coming-up"),
   photoFile: $("photo-file"),
   photoChoose: $("photo-choose"),
+  promiseOn: $("promise-on"),
+  promiseLabel: $("promise-label"),
+  promiseHint: $("promise-hint"),
+  promiseState: $("promise-state"),
   photoNote: $("photo-note"),
   photoProposal: $("photo-proposal"),
   historyImportWords: $("history-import-words"),
@@ -11624,6 +11629,41 @@ async function findDateInFile(file) {
     onDone: () => loadComingUp(),
     onClose: () => { photoView = null; },
   });
+}
+
+/* Reminder offers for promises (promise-offer.js; JARVIS-API.md section
+   243): the switch, read from the PC when Coming up opens. Turning it either
+   way is immediate and raises no card - it only decides whether the Jarvis
+   bar asks "Want a reminder ...?" after a typed promise. */
+async function loadPromiseSwitch() {
+  if (!dom.promiseOn || !IS_TAURI) return;
+  try {
+    const st = await invoke("promise_status");
+    dom.promiseOn.checked = st.on === true;
+    dom.promiseOn.disabled = typeof st.why === "string" && st.why !== "";
+    dom.promiseState.textContent = promiseSwitchLine(st);
+  } catch (error) {
+    dom.promiseOn.disabled = true;
+    dom.promiseState.textContent = errorText(error);
+  }
+}
+
+if (dom.promiseOn) {
+  if (dom.promiseLabel) dom.promiseLabel.textContent = PROMISE_SWITCH;
+  if (dom.promiseHint) dom.promiseHint.textContent = PROMISE_SWITCH_HINT;
+  dom.promiseOn.addEventListener("change", async () => {
+    const on = dom.promiseOn.checked;
+    dom.promiseOn.disabled = true;
+    try {
+      const out = await invoke("set_promise_offers", { on });
+      if (out && out.said) toast(out.said, "ok");
+    } catch (error) {
+      dom.promiseOn.checked = !on;
+      toast(errorText(error), "error");
+    }
+    await loadPromiseSwitch();
+  });
+  void loadPromiseSwitch();
 }
 
 if (dom.photoNote) dom.photoNote.textContent = PHOTO_NOTE;

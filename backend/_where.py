@@ -426,6 +426,9 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
+    # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
+    "jarvis_promise.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",

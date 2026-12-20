@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-promise-status"
+description = "Enables the promise_status command without any pre-configured scope."
+commands.allow = ["promise_status"]
+
+[[permission]]
+identifier = "deny-promise-status"
+description = "Denies the promise_status command without any pre-configured scope."
+commands.deny = ["promise_status"]

@@ -44696,6 +44696,20 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+
+## Reminder offers for a promise in chat (2026-12-13)
+
+The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready plug-in (`plugins/ready/promise-offer/`); no patch. When the owner types a line that promises something on a day ("I'll send Sam the file on Friday"), Atlas asks once, under the answer: "Want a reminder at 9am on Friday to send Sam the file?" with **Remind me** and **Not now**. Nothing is set up until the owner taps Remind me.
+
+- **`POST /api/promise`** `{"text": "<one typed line>"}` reads the line with plain code (no model call). **200** `{"ok": true, "offer": {"title", "at", "date": "YYYY-MM-DD", "time": "HH:MM", "when_words", "default_time", "question", "yes", "no"}}`, or `"offer": null` with `"why"`: `off` (the switch), `quiet` (after a Not now) or `damaged` (the state file cannot be read). No offer for a question, a command, a negation ("I won't"), a repeat ("every day"), a time that has passed, less than 30 minutes ahead, more than 60 days ahead, or a title under two words. "In N days" lands at 9am that day.
+- **`POST /api/promise`** `{"answer": "yes"|"no"}` is the tap. `yes` resets the quiet. `no` makes every promise offer quiet for 1, then 7, then 30 days, and answers `said` with until when.
+- **`POST /api/promise`** `{"on": true|false}` is the switch, "Offer a reminder when I promise something in chat", on by default. Immediate both ways and no approval card, because it only decides whether Atlas asks. Turning it on clears the quiet.
+- **`GET /api/promise`** `{"ok", "on", "quiet_until", "quiet_words"?, "switch", "why"?}`.
+- **The reminder itself** is ONE `POST /api/schedule/add` (section 22's neighbours, the same body as "Photo to reminder"), held on a stale link like it.
+- **Never asked about:** a pasted line, a voice turn, a picture or file caption, shared text, and any line in an Incognito or temporary chat. The apps only send a line the owner typed.
+- **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> Work -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
+- **Tests:** `backend/test_promise.py`, `jarvis-desktop/tests/promise-offer.mjs`, `PromiseOfferTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
+
 ## Add, move and cancel calendar events by chat (2026-12-12)
 
 No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
