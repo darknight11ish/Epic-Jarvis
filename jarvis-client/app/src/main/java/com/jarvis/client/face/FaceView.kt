@@ -137,7 +137,7 @@ fun FaceView(
      * (`JarvisRuntime.faceOffline`, whose rules are [FaceLink]'s). The caller
      * passes [state] as STANDBY then; this adds the one thing that tells the
      * two apart - a thin hollow ring just outside the face, still and
-     * unflashing, on every face - and TalkBack says "Jarvis isn't connected".
+     * unflashing, on every face - and TalkBack says "Atlas isn't connected".
      */
     offline: Boolean = false,
     /**
@@ -1688,7 +1688,9 @@ class FaceHost {
         tableAngle += (dt * rate * faceSpeed * motionK).toDouble()
 
         // Colour: resolve the target, then crossfade from what is on screen.
-        val target = resolve(bindings.of(state), t, drive, governor, strobeBudget, seed)
+        // Painted in the palette this phone uses (PaletteScheme): the binding
+        // keeps the classic colours as its identity, the face shows the scheme's.
+        val target = resolve(painted(bindings.of(state)), t, drive, governor, strobeBudget, seed)
         colEase = min(1f, colEase + dt / Spec.COLOR_EASE_S)
         val delayed = if (state == FaceState.APPROVAL) {
             // The ring is seen to arrive before the colour follows: the knock
@@ -1751,6 +1753,26 @@ class FaceHost {
             face.busyAt(state, motionT.toFloat())
         }
         return AnimalPace.restFps(state, pace.target, pace.headroom, moment || happening)
+    }
+
+    /**
+     * The binding as painted under [PaletteSchemes.active], kept from frame to
+     * frame: the same binding and scheme give the same object, so a face that
+     * holds one state does not rebuild it sixty times a second.
+     */
+    private var paintedIn: Binding? = null
+    private var paintedScheme: PaletteScheme? = null
+    private var paintedOut: Binding? = null
+
+    private fun painted(bind: Binding): Binding {
+        val scheme = PaletteSchemes.active
+        val cached = paintedOut
+        if (cached != null && bind == paintedIn && scheme == paintedScheme) return cached
+        return scheme.paint(bind).also {
+            paintedIn = bind
+            paintedScheme = scheme
+            paintedOut = it
+        }
     }
 
     fun snapshot(): FaceFrame {

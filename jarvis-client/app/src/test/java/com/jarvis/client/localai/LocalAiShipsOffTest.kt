@@ -187,7 +187,10 @@ class LocalAiShipsOffTest {
         val engine = source("LlamaEngine.kt")
         val loads = Regex(Regex.escape("System.loadLibrary(")).findAll(engine).count()
         assertEquals("exactly one load, inside create's injected loader", 1, loads)
-        assertTrue(engine.contains("private val loadLibrary: () -> Unit = { System.loadLibrary(LIBRARY) }"))
+        assertTrue(engine.contains("private val loadLibrary: () -> Unit = { NativeVariant.load { name -> System.loadLibrary(name) } }"))
+        // The tuned build is picked only from the CPU's own features, and its
+        // name is the generic one's plus a suffix (NativeVariantTest).
+        assertFalse(source("NativeVariant.kt").contains("System.loadLibrary("))
     }
 
     @Test
@@ -233,11 +236,25 @@ class LocalAiShipsOffTest {
     }
 
     @Test
-    fun noDownloadIsOfferedAnywhere() {
+    fun theOnlyFetchIsFromALinkTheOwnerPastesOrARecommendedOneTheyPick() {
+        // Until 2026-12-14 this test said "no download is offered anywhere".
+        // The owner's plan for the phone working with the PC off asked for an
+        // in-app model download from a source he picks, with a size and fit
+        // check, so this test now holds the narrower rule: nothing here
+        // fetches a model by itself, and the only fetch lives in the separate
+        // modeldl package (ModelDownloadTest holds what it may send).
+        // Since 2026-12-19 the owner's own pick ("a recommended model with
+        // one-tap download") adds two fixed suggestions, fetched the same way
+        // and only on a tap (RecommendedModelsTest holds them).
         val words = source("LocalAiWords.kt")
-        assertFalse("the screen must not offer a download button", words.contains("Download"))
-        assertTrue(words.contains("Jarvis never downloads a model"))
-        assertFalse(source("LocalAiScreen.kt").contains("Download"))
+        assertFalse("the engine's own words offer no download button", words.contains("Download"))
+        assertTrue(
+            LocalAiWords.BRING_YOUR_OWN.contains(
+                "Atlas never fetches a model by itself: only a recommended model you pick or a link " +
+                    "you paste, and only when you tap.",
+            ),
+        )
+        assertFalse(source("LocalAiScreen.kt").contains("ModelDownloadAndroid"))
         assertFalse(source("LocalAiController.kt").contains("Download"))
     }
 

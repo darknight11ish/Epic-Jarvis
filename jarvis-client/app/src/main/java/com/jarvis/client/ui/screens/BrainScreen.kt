@@ -328,6 +328,12 @@ fun BrainScreen(
      * in - a screen this app does not have cannot be promised by a button.
      */
     onOpenCalendar: (() -> Unit)? = null,
+    /**
+     * "Benchmark choices" under Measured results (2026-12-16, the owner: "Add
+     * to the PR now"): the box's one chat sentence goes in the chat box and
+     * Home opens. Nothing is sent. Null (the default) hides the box.
+     */
+    onBenchInChat: ((String) -> Unit)? = null,
 ) {
     val chrome = LocalChrome.current
     // Which menus this phone has hidden or folded (docs/MENU-VISIBILITY-DESIGN.md). A link that
@@ -991,9 +997,10 @@ fun BrainScreen(
                                         // what is known and points where a held message would
                                         // be, rather than naming a cause (docs/JARVIS-API.md,
                                         // the /api/status row).
-                                        "Atlas reports something held back. If it is a message " +
-                                            "waiting in its send window, the undo shelf under Jobs and approvals lists " +
-                                            "it and Stop sending is there.",
+                                        // The undo shelf this used to point to was retired on
+                                        // 2026-12-13 (nothing ever filled it), so it names no place.
+                                        "Atlas reports something held back, such as a message " +
+                                            "still waiting in its send window.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = chrome.warnInk,
                                     )
@@ -1210,6 +1217,20 @@ fun BrainScreen(
                         )
                     }
                 }
+                // "Trackers" (2026-12-15, TrackersPlate.kt): the numbers chat
+                // already keeps ("log 40 dollars of gas"), with buttons on them -
+                // the desktop's Brain -> Work card of the same name. No menu id
+                // on either app yet, so it is always drawn, like the chatbot
+                // money plate; it draws the PC's own sentence when the route is
+                // not on the PC.
+                plate("trackers", drawn = { true }) {
+                    TrackersSection(
+                        canAct = canAct,
+                        privateHidden = privateHidden,
+                        showPrivateBusy = showPrivateBusy,
+                        onShowPrivate = onShowPrivate,
+                    )
+                }
                 // "Workout coach" (2026-12-12, WorkoutPlate.kt; docs/JARVIS-API.md
                 // section 243): the owner's own training style and the coach's settings.
                 if (menus.shows("brain.work.workout")) plate("workout", drawn = { true }) {
@@ -1337,6 +1358,17 @@ fun BrainScreen(
                             onShowPrivate = onShowPrivate,
                         )
                     }
+                }
+
+                // "File history" (the owner's ruling of 2026-12-12; JARVIS-API
+                // section 140; FileHistoryPlate.kt): the copies Atlas took of a
+                // file before changing it, the difference, and "Put this version
+                // back" behind the usual approval card - the desktop's Brain ->
+                // Projects -> File history drawer. Not guarded, because the
+                // desktop draws it with no menu id either. Its name has no
+                // "-hidden", so it is not drawn while the private lists are.
+                plate("file-history", drawn = { true }) {
+                    FileHistorySection(canAct = canAct, hidden = privateHidden)
                 }
 
                 // "Goals" (the owner's "build it now", 2026-09-27): a plan the
@@ -1467,8 +1499,17 @@ fun BrainScreen(
                 }
                 if (menus.shows("brain.model.measured")) plate("model-measured", drawn = { true }) {
                     MenuFrame(menus, "brain.model.measured") {
-                        ModelMeasuredSection()
+                        ModelMeasuredSection(onBenchInChat = onBenchInChat)
                     }
+                }
+
+                // "Preset suggestions" (2026-12-12; JARVIS-API section 160): the
+                // model advisor's preset changes from models already measured on
+                // the PC, the owner's opinion on them, and a benchmark of an
+                // installed model. No menu id: the desktop's model advisor has
+                // none either. Nothing is applied here (PresetAdvicePlate.kt).
+                plate("preset-advice", drawn = { true }) {
+                    PresetAdviceSection(canAct = canAct)
                 }
 
                 // backend/hardware.patch (docs/HARDWARE-PROFILES.md 4.6, "Phone"):
@@ -1538,6 +1579,9 @@ fun BrainScreen(
                 if (menus.shows("settings.big-model")) plate("big-model", drawn = { true }) {
                     MenuFrame(menus, "settings.big-model") {
                         BigModelSection(canAct = canAct, onOpenApprovals = onOpenApprovals)
+                        // The 30B coder's own switch (2026-12-12; JARVIS-API
+                        // section 126), where the desktop keeps it too.
+                        BigCoderSection(canAct = canAct)
                     }
                 }
                 // The questions and answers are the owner's own words: hidden with
@@ -1569,6 +1613,8 @@ fun BrainScreen(
                 }
                 // Lock private files (2026-12-11): reads GET /api/lock, asks POST /api/lock.
                 plate("lock-files", drawn = { true }) { LockFilesPlate() }
+                // Atlas's trash bin (2026-12-13): reads GET /api/trash, changes POST /api/trash.
+                plate("trash", drawn = { true }) { TrashPlate() }
                 // Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list.
                 plate("checkin-list", drawn = { true }) { CheckinListPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {

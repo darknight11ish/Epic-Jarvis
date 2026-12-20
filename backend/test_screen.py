@@ -748,7 +748,7 @@ def t_the_sign_and_the_shared_table():
                   | set(SC.END_WORDS.values()))
     sign = SC.sign(table["statuses"]["watching"])
     check("the sign says the title, the minutes and Stop",
-          sign["title"] == "Jarvis is watching" and sign["detail"] == "24 min left"
+          sign["title"] == "Atlas is watching" and sign["detail"] == "24 min left"
           and sign["stop"] == "Stop watching" and sign["more"] == "")
     check("... 20 more minutes only near the end",
           SC.sign(table["statuses"]["watching_short"])["more"] == "20 more minutes")

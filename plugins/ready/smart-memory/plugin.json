@@ -1,0 +1,7 @@
+{
+  "name": "smart-memory",
+  "summary": "the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself.",
+  "module": "jarvis_smart_memory",
+  "install": "handler",
+  "stack_order": 198
+}

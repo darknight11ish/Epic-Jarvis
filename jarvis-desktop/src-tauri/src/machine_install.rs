@@ -1,55 +1,60 @@
-//! Keeping every desktop update on the per-user installer, so Windows never
-//! asks for administrator approval to update Atlas.
+//! Keeping every desktop update on the per-user installer, so updating Atlas
+//! never asks Windows for anything: no administrator box, and never an
+//! uninstall question.
 //!
-//! ## What asked for approval, and why
+//! ## What asked, and why
 //!
-//! The NSIS installer has installed Atlas for the current user only
-//! (`bundle.windows.nsis.installMode: "currentUser"` in `tauri.conf.json`)
-//! for a long time, and that installer needs no administrator rights. The box
-//! came from the OTHER installer the release also publishes, the `.msi`:
+//! The NSIS installer installs Atlas for the current user only
+//! (`bundle.windows.nsis.installMode: "currentUser"` in `tauri.conf.json`),
+//! and that installer needs no administrator rights. Two things still made an
+//! update ask:
 //!
 //! * `tauri-plugin-updater` picks the download by the kind of installer the
 //!   running copy came from: it looks for `windows-x86_64-<kind>` in
 //!   `latest.json` first. A copy that came from the `.msi` - including one
 //!   unpacked from it by hand, which is how the owner's PC was recovered on
-//!   2026-11-26 (DEF-108) - is an MSI copy, so every update ran the `.msi`.
-//!   Tauri's `.msi` installs for ALL users, under Program Files, and Windows
-//!   asks for administrator approval for that every time.
+//!   2026-11-26 (DEF-108) - is an MSI copy, so every update ran the `.msi`,
+//!   which installs for ALL users under Program Files and needs administrator
+//!   approval every time. [`updater_target`] fixed that on 2026-12-14 (#2152):
+//!   the updater always asks for the per-user installer (`windows-x86_64-nsis`).
+//!   Since 2026-12-19 `latest.json` no longer lists the `.msi` at all, so a copy
+//!   too old to have this code gets the per-user installer as well.
 //! * Tauri's NSIS installer, before it installs, looks for an all-users `.msi`
 //!   install of the same app (`HKLM\...\Uninstall`, same `DisplayName` and
-//!   `Publisher`, an `msiexec` uninstall line) and ALWAYS uninstalls it first
-//!   (`FindWixInstall` in the bundler's `installer.nsi`, CLI 2.12.4). That is
-//!   one administrator box when a real all-users copy is there - the one-time
-//!   move - but an entry whose product Windows Installer no longer knows (the
-//!   two DEF-108 measured on the owner's PC, 0.2.294 and 0.2.297) cannot be
-//!   uninstalled at all, and the installer stops on it every time.
+//!   `Publisher`, an `msiexec` uninstall line) and ALWAYS runs that entry's
+//!   uninstall line first (`FindWixInstall` and `PageLeaveReinstall` in the
+//!   bundler's `installer.nsi`). That line is `MsiExec.exe /X{code}` with no
+//!   switches, so in the middle of an update Windows shows "Are you sure you
+//!   want to uninstall this product?" - which the field test of 2026-12-18 met
+//!   updating 0.2.927 to 0.2.944, with two old entries (0.2.871 and 0.2.294)
+//!   still listed afterwards. An entry Windows Installer no longer knows
+//!   (DEF-108's 0.2.294 and 0.2.297) cannot be uninstalled at all, and an
+//!   administrator could not even delete its registry key on that PC.
 //!
-//! ## What this module does
+//! ## What is done about it
 //!
-//! 1. [`updater_target`] makes the desktop updater download the per-user NSIS
-//!    installer (`windows-x86_64-nsis`) whatever kind of copy is running, so
-//!    the `.msi` is never chosen again.
-//! 2. Before that, it reads the all-users entries. A real all-users copy is
-//!    left for the NSIS installer to remove (Windows asks once, the last time).
-//!    Dead entries are cleared first in ONE elevated step - the only thing in
-//!    Atlas that asks for administrator rights, and only while such an entry
-//!    exists: it deletes those exact registry keys and nothing else.
-//! 3. If the dead entries cannot be cleared (the box was declined, or the
-//!    delete failed), the update falls back to the installer it would have used
-//!    before this change, so it still works - with the box - and the log says
-//!    why. Nothing is ever left half-moved.
-//!
-//! The quiet startup install ([`crate::update::quiet_install_decision`]) never
-//! starts a step that would show a Windows box: [`needs_windows_box`] says so
-//! and the quiet path leaves that update for the owner's own press.
+//! 1. [`updater_target`] keeps the updater on the per-user installer.
+//! 2. The installer is built from our own copy of Tauri's template,
+//!    `installer/installer.nsi`, which differs from Tauri's in one marked block:
+//!    when the installer runs as an UPDATE (the updater always passes
+//!    `/UPDATE`), it leaves an old all-users copy alone instead of uninstalling
+//!    it. The update installs in place for this user, asks nothing, and still
+//!    makes the shortcuts point at this copy. A test below holds that copy to
+//!    Tauri's file and to the CLI version in `package-lock.json`.
+//! 3. Nothing in Atlas removes an old all-users copy any more. Before
+//!    2026-12-19 Atlas tried to clear dead entries in one elevated step during
+//!    the update; that was a Windows box in the middle of an update too, and on
+//!    the owner's PC it could not work (DEF-108), so it is gone. Removing an old
+//!    copy is the owner's own choice, in Windows' Installed apps; the log names
+//!    any that are left so it can be found.
 //!
 //! ## What in Atlas needs administrator rights
 //!
-//! Checked 2026-12-14 across `src-tauri/src` and `scripts/*.ps1`: nothing at
-//! run time. Start-with-Windows writes `HKEY_CURRENT_USER` (`autostart.rs`),
-//! the backend lives in the owner's own folders, and no service, driver,
-//! firewall rule or machine-wide setting is created. The clearing step above is
-//! the one exception, and it only runs during the one-time move.
+//! Nothing (checked 2026-12-14 across `src-tauri/src` and `scripts/*.ps1`, and
+//! the one elevated step this module used to have was removed 2026-12-19).
+//! Start-with-Windows writes `HKEY_CURRENT_USER` (`autostart.rs`), the backend
+//! lives in the owner's own folders, and no service, driver, firewall rule or
+//! machine-wide setting is created.
 
 /// `productName` in `tauri.conf.json`: what the installers write as
 /// `DisplayName`, and what Tauri's NSIS installer matches on.
@@ -69,11 +74,6 @@ pub const UNINSTALL_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Unin
 pub const UNINSTALL_KEY_32: &str =
     r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
 
-/// The sentence the Install control carries while the one-time move is still
-/// ahead, so the last box is announced before the press, not after it.
-pub const MOVE_NOTICE: &str = "This update also moves Atlas to your own user \
-     folder, so Windows asks for approval one last time. Later updates will not ask.";
-
 /// One all-users install entry of this app.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Record {
@@ -86,22 +86,10 @@ pub struct Record {
     pub installed: bool,
 }
 
-/// What the next update must do first.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Route {
-    /// Nothing in the way: the per-user installer can run now. Any real
-    /// all-users copy is removed by that installer (one Windows box).
-    PerUser,
-    /// These dead entries must be cleared first, or the per-user installer
-    /// stops on them.
-    ClearFirst(Vec<String>),
-}
-
 /// The product code a registry key name holds, upper-cased, or `None`.
 ///
-/// Strict on purpose: the code is later written into a command that runs with
-/// administrator rights, so only the exact GUID shape - braces, 32 hex digits,
-/// four hyphens - is ever accepted.
+/// Strict on purpose: only the exact GUID shape - braces, 32 hex digits, four
+/// hyphens - is ever accepted as one of this app's entries.
 pub fn product_code(key_name: &str) -> Option<String> {
     let inner = key_name.strip_prefix('{')?.strip_suffix('}')?;
     let groups: Vec<&str> = inner.split('-').collect();
@@ -129,57 +117,35 @@ pub fn is_ours(display_name: &str, publisher: &str, uninstall: &str) -> bool {
             .starts_with("msiexec")
 }
 
-/// What the next update must do first, from the entries found.
-pub fn route(records: &[Record]) -> Route {
-    let mut dead: Vec<String> = records
-        .iter()
-        .filter(|r| !r.installed)
-        .map(|r| r.code.clone())
-        .collect();
-    dead.sort();
-    dead.dedup();
-    if dead.is_empty() {
-        Route::PerUser
-    } else {
-        Route::ClearFirst(dead)
-    }
-}
-
-/// True when the next update would show a Windows box: a real all-users copy
-/// to remove, or dead entries to clear. The quiet startup install refuses then.
-pub fn needs_windows_box(records: &[Record]) -> bool {
-    !records.is_empty()
-}
-
-/// The PowerShell the clearing step runs, elevated: it removes exactly these
-/// keys, in both views of the list, and nothing else. Every code is checked
-/// again here, so a malformed one can never reach the command.
-pub fn clear_script(codes: &[String]) -> Option<String> {
-    if codes.is_empty() {
+/// The log line for old all-users entries the update leaves alone, or `None`
+/// when there are none. Pure, so the wording is a test.
+pub fn left_alone_line(records: &[Record]) -> Option<String> {
+    if records.is_empty() {
         return None;
     }
-    let mut paths = Vec::new();
-    for code in codes {
-        let code = product_code(code)?;
-        for root in [UNINSTALL_KEY, UNINSTALL_KEY_32] {
-            paths.push(format!("'Registry::HKEY_LOCAL_MACHINE\\{root}\\{code}'"));
-        }
-    }
-    Some(format!(
-        "$ErrorActionPreference='Stop'; foreach ($k in @({})) {{ if (Test-Path -LiteralPath $k) {{ Remove-Item -LiteralPath $k -Recurse -Force }} }}",
-        paths.join(",")
-    ))
-}
-
-/// `-EncodedCommand` wants the script as base64 of its UTF-16LE bytes, which
-/// keeps every quote and brace out of the command line entirely.
-pub fn encode_for_powershell(script: &str) -> String {
-    use base64::Engine;
-    let bytes: Vec<u8> = script
-        .encode_utf16()
-        .flat_map(|u| u.to_le_bytes())
+    let names: Vec<String> = records
+        .iter()
+        .map(|r| {
+            let version = if r.version.trim().is_empty() {
+                "unknown version".to_string()
+            } else {
+                r.version.trim().to_string()
+            };
+            let state = if r.installed {
+                "still installed"
+            } else {
+                "a leftover record Windows no longer knows"
+            };
+            format!("{version} {} ({state})", r.code)
+        })
         .collect();
-    base64::engine::general_purpose::STANDARD.encode(bytes)
+    Some(format!(
+        "[jarvis] update: {} old all-users install(s) of Atlas listed in Windows: {}. \
+         The update leaves them alone and asks nothing; remove them from Windows' \
+         Installed apps if you want them gone",
+        records.len(),
+        names.join(", ")
+    ))
 }
 
 /// The all-users entries of this app on this PC (none off Windows).
@@ -194,44 +160,20 @@ pub fn read_records() -> Vec<Record> {
     }
 }
 
-/// The `latest.json` key the desktop updater should use, after clearing dead
-/// entries if there are any. `None` means "let the updater choose as it always
-/// did" - off Windows, and on Windows when the dead entries could not be
-/// cleared (the update then still works, with the box, and the log says why).
+/// The `latest.json` key the desktop updater should use: always the per-user
+/// installer on Windows, `None` (the updater's own choice) elsewhere.
+///
+/// There is no fallback to the `.msi` any more: the `.msi` installs for all
+/// users and asks for administrator approval, and it is the only way an
+/// all-users copy - the thing the installer used to offer to uninstall - can
+/// come back.
 pub fn updater_target() -> Option<&'static str> {
     #[cfg(windows)]
     {
-        match route(&read_records()) {
-            Route::PerUser => Some(NSIS_TARGET),
-            Route::ClearFirst(dead) => {
-                crate::logfile::log(&format!(
-                    "[jarvis] update: {} old all-users install record(s) of Atlas that \
-                     Windows no longer knows ({}); clearing them once so updates can \
-                     stay per-user",
-                    dead.len(),
-                    dead.join(", ")
-                ));
-                let cleared = imp::clear_dead(&dead);
-                match (&cleared, route(&read_records())) {
-                    (Ok(()), Route::PerUser) => {
-                        crate::logfile::log("[jarvis] update: old records cleared");
-                        Some(NSIS_TARGET)
-                    }
-                    (outcome, _) => {
-                        let why = match outcome {
-                            Err(e) => e.clone(),
-                            Ok(()) => "the records were still there afterwards".to_string(),
-                        };
-                        crate::logfile::log(&format!(
-                            "[jarvis] update: could not clear the old records ({why}); \
-                             this update uses the installer it used before, so Windows \
-                             may ask again"
-                        ));
-                        None
-                    }
-                }
-            }
+        if let Some(line) = left_alone_line(&read_records()) {
+            crate::logfile::log(&line);
         }
+        Some(NSIS_TARGET)
     }
     #[cfg(not(windows))]
     {
@@ -241,10 +183,10 @@ pub fn updater_target() -> Option<&'static str> {
 
 #[cfg(windows)]
 mod imp {
-    use super::{clear_script, encode_for_powershell, is_ours, product_code, Record};
+    use super::{is_ours, product_code, Record};
     use super::{UNINSTALL_KEY, UNINSTALL_KEY_32};
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
-    use windows_sys::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, WAIT_OBJECT_0};
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::System::ApplicationInstallationAndServicing::{
         MsiQueryProductStateW, INSTALLSTATE_DEFAULT,
     };
@@ -252,11 +194,6 @@ mod imp {
         RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE,
         KEY_READ, KEY_WOW64_64KEY, REG_EXPAND_SZ, REG_SZ,
     };
-    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
-    use windows_sys::Win32::UI::Shell::{
-        ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
-    };
-    use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
     fn wide(s: &str) -> Vec<u16> {
         std::ffi::OsStr::new(s)
@@ -395,67 +332,57 @@ mod imp {
         }
         found
     }
-
-    /// Runs the clearing script with administrator rights: ONE Windows box.
-    /// Waits up to two minutes for it to finish.
-    pub fn clear_dead(codes: &[String]) -> Result<(), String> {
-        let script = clear_script(codes).ok_or("no valid record to clear")?;
-        let system_root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
-        let exe = format!(r"{system_root}\System32\WindowsPowerShell\v1.0\powershell.exe");
-        let params = format!(
-            "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {}",
-            encode_for_powershell(&script)
-        );
-        let verb = wide("runas");
-        let file = wide(&exe);
-        let params = wide(&params);
-        let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
-        info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
-        info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
-        info.lpVerb = verb.as_ptr();
-        info.lpFile = file.as_ptr();
-        info.lpParameters = params.as_ptr();
-        info.nShow = SW_HIDE;
-        let ok = unsafe { ShellExecuteExW(&mut info) };
-        if ok == 0 {
-            let err = std::io::Error::last_os_error();
-            // 1223 is ERROR_CANCELLED: the owner said No on the Windows box.
-            if err.raw_os_error() == Some(1223) {
-                return Err("the Windows approval was declined".to_string());
-            }
-            return Err(format!("the clearing step could not start ({err})"));
-        }
-        if info.hProcess.is_null() {
-            return Err("the clearing step started but cannot be watched".to_string());
-        }
-        let waited = unsafe { WaitForSingleObject(info.hProcess, 120_000) };
-        let mut code = 1u32;
-        unsafe { GetExitCodeProcess(info.hProcess, &mut code) };
-        unsafe { CloseHandle(info.hProcess) };
-        if waited != WAIT_OBJECT_0 {
-            return Err("the clearing step did not finish within two minutes".to_string());
-        }
-        if code != 0 {
-            return Err(format!("the clearing step ended with code {code}"));
-        }
-        Ok(())
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn rec(code: &str, installed: bool) -> Record {
-        Record {
-            code: code.to_string(),
-            version: String::new(),
-            installed,
+    const A: &str = "{615C10B1-1444-4656-8F83-4B3BD56EEA75}";
+
+    /// Our copy of Tauri's NSIS template (`tauri.conf.json` points here).
+    const TEMPLATE: &str = include_str!("../installer/installer.nsi");
+
+    /// The CLI the template was copied for, and the bundler it pins.
+    const COPIED_FOR_CLI: &str = "2.12.4";
+
+    /// FNV-1a (64-bit) of Tauri's own `installer.nsi` in tauri-bundler 2.10.4,
+    /// 34,027 bytes. Our copy with its ATLAS blocks taken out must hash to this.
+    const UPSTREAM_FNV1A: u64 = 0xd90c_8f09_40f7_9d90;
+
+    fn fnv1a(bytes: &[u8]) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for b in bytes {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
+        h
     }
 
-    const A: &str = "{615C10B1-1444-4656-8F83-4B3BD56EEA75}";
-    const B: &str = "{CBADDEE5-4D73-449A-8979-8127FC9CDCB2}";
+    /// The template with every `; ATLAS ... BEGIN` to `; ATLAS ... END` block
+    /// taken out, which must be Tauri's file exactly.
+    fn without_atlas_blocks(text: &str) -> String {
+        let mut out = Vec::new();
+        let mut inside = false;
+        for line in text.split('\n') {
+            let t = line.trim();
+            if t.starts_with("; ATLAS") && t.ends_with("BEGIN") {
+                assert!(!inside, "an ATLAS block opened inside another");
+                inside = true;
+                continue;
+            }
+            if t.starts_with("; ATLAS") && t.ends_with("END") {
+                assert!(inside, "an ATLAS block closed that never opened");
+                inside = false;
+                continue;
+            }
+            if !inside {
+                out.push(line);
+            }
+        }
+        assert!(!inside, "an ATLAS block never closed");
+        out.join("\n")
+    }
 
     #[test]
     fn only_an_exact_guid_is_a_product_code() {
@@ -479,7 +406,7 @@ mod tests {
         assert!(is_ours("jarvis desktop", "DARKNIGHT11ISH", msi));
         assert!(!is_ours("Atlas", "darknight11ish", msi));
         assert!(!is_ours("Jarvis Desktop", "someone else", msi));
-        // The per-user NSIS entry is not an MSI and is never touched.
+        // The per-user NSIS entry is not an MSI.
         assert!(!is_ours(
             "Jarvis Desktop",
             "darknight11ish",
@@ -488,45 +415,39 @@ mod tests {
     }
 
     #[test]
-    fn dead_entries_are_cleared_first_and_a_real_copy_is_left_to_the_installer() {
-        assert_eq!(route(&[]), Route::PerUser);
-        assert_eq!(route(&[rec(A, true)]), Route::PerUser);
-        assert_eq!(
-            route(&[rec(B, false), rec(A, false), rec(A, false)]),
-            Route::ClearFirst(vec![A.to_string(), B.to_string()])
+    fn old_copies_are_named_in_the_log_and_never_removed() {
+        assert_eq!(left_alone_line(&[]), None);
+        let line = left_alone_line(&[
+            Record {
+                code: A.to_string(),
+                version: "0.2.294".to_string(),
+                installed: false,
+            },
+            Record {
+                code: "{CBADDEE5-4D73-449A-8979-8127FC9CDCB2}".to_string(),
+                version: String::new(),
+                installed: true,
+            },
+        ])
+        .expect("a line");
+        assert!(line.contains("2 old all-users"), "{line}");
+        assert!(
+            line.contains(&format!("0.2.294 {A} (a leftover record")),
+            "{line}"
         );
-        assert_eq!(
-            route(&[rec(A, true), rec(B, false)]),
-            Route::ClearFirst(vec![B.to_string()])
+        assert!(line.contains("unknown version"), "{line}");
+        assert!(
+            line.contains("leaves them alone and asks nothing"),
+            "{line}"
         );
     }
 
     #[test]
-    fn the_quiet_install_never_starts_a_windows_box() {
-        assert!(!needs_windows_box(&[]));
-        assert!(needs_windows_box(&[rec(A, true)]));
-        assert!(needs_windows_box(&[rec(B, false)]));
-    }
-
-    #[test]
-    fn the_clearing_script_names_only_those_keys() {
-        assert_eq!(clear_script(&[]), None);
-        assert_eq!(clear_script(&["not a code".to_string()]), None);
-        let script = clear_script(&[A.to_string()]).expect("a script");
-        assert!(script.contains(&format!(
-            "'Registry::HKEY_LOCAL_MACHINE\\{UNINSTALL_KEY}\\{A}'"
-        )));
-        assert!(script.contains(&format!(
-            "'Registry::HKEY_LOCAL_MACHINE\\{UNINSTALL_KEY_32}\\{A}'"
-        )));
-        assert_eq!(script.matches("Registry::").count(), 2);
-        assert!(!script.contains(B));
-    }
-
-    #[test]
-    fn the_encoded_command_is_utf16le_base64() {
-        // "a" is 0x61 0x00 in UTF-16LE, which is "YQA=" in base64.
-        assert_eq!(encode_for_powershell("a"), "YQA=");
+    fn updates_always_use_the_per_user_installer() {
+        #[cfg(windows)]
+        assert_eq!(updater_target(), Some(NSIS_TARGET));
+        #[cfg(not(windows))]
+        assert_eq!(updater_target(), None);
     }
 
     #[test]
@@ -535,9 +456,63 @@ mod tests {
             serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json");
         assert_eq!(conf["productName"], PRODUCT_NAME);
         assert_eq!(conf["bundle"]["publisher"], PUBLISHER);
+        let nsis = &conf["bundle"]["windows"]["nsis"];
         assert_eq!(
-            conf["bundle"]["windows"]["nsis"]["installMode"], "currentUser",
+            nsis["installMode"], "currentUser",
             "the per-user installer is the whole point of this module"
         );
+        assert_eq!(
+            nsis["template"], "installer/installer.nsi",
+            "without our template the installer asks to uninstall an old copy mid-update"
+        );
+    }
+
+    #[test]
+    fn the_template_is_tauris_own_plus_the_one_marked_change() {
+        assert_eq!(
+            fnv1a(without_atlas_blocks(TEMPLATE).as_bytes()),
+            UPSTREAM_FNV1A,
+            "installer/installer.nsi differs from Tauri's template outside the ATLAS blocks"
+        );
+        assert_eq!(TEMPLATE.matches("; ATLAS CHANGE BEGIN").count(), 1);
+    }
+
+    #[test]
+    fn the_template_was_copied_for_the_cli_this_build_uses() {
+        let lock: serde_json::Value =
+            serde_json::from_str(include_str!("../../package-lock.json")).expect("package-lock");
+        let cli = lock["packages"]["node_modules/@tauri-apps/cli"]["version"]
+            .as_str()
+            .expect("the CLI version in package-lock.json");
+        assert_eq!(
+            cli, COPIED_FOR_CLI,
+            "the Tauri CLI moved: copy installer.nsi again from the bundler it pins, \
+             put the ATLAS CHANGE block back, and update COPIED_FOR_CLI and UPSTREAM_FNV1A"
+        );
+        assert!(TEMPLATE.contains(&format!("@tauri-apps/cli {COPIED_FOR_CLI} pins")));
+    }
+
+    #[test]
+    fn an_update_never_runs_the_old_copys_uninstall() {
+        // Inside PageLeaveReinstall, the WiX (old all-users copy) branch must
+        // send an update to reinst_done before it can reach reinst_uninstall.
+        let leave = TEMPLATE
+            .split("Function PageLeaveReinstall")
+            .nth(1)
+            .and_then(|rest| rest.split("FunctionEnd").next())
+            .expect("PageLeaveReinstall");
+        let wix = leave
+            .split("${If} $WixMode = 1")
+            .nth(1)
+            .expect("the WiX branch");
+        let update_skip = wix
+            .find("${If} $UpdateMode = 1\n      Goto reinst_done")
+            .expect("an update skips the old copy's uninstall");
+        let uninstall = wix
+            .find("Goto reinst_uninstall")
+            .expect("a fresh install still offers it");
+        assert!(update_skip < uninstall);
+        // The updater really does pass /UPDATE, which is what sets $UpdateMode.
+        assert!(TEMPLATE.contains("${GetOptions} $CMDLINE \"/UPDATE\" $UpdateMode"));
     }
 }

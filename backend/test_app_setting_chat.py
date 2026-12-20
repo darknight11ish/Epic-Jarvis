@@ -49,6 +49,16 @@ for said, key, value in (
     ("turn on the progress box", "progress_box", True),
     ("turn off the app lock", "app_lock", False),
     ("set picture in picture to the conversation", "pip", "thread"),
+    # The small floating icon and its size, on both apps (2026-12-16).
+    ("turn on the small floating icon", "floating_icon", True),
+    ("turn off the floating icon", "floating_icon", False),
+    ("make the floating face bigger", "floating_size", "bigger"),
+    ("make the floating icon a bit smaller", "floating_size", "smaller"),
+    ("make the floating icon small", "floating_size", "small"),
+    ("set the floating icon size to extra large", "floating_size", "huge"),
+    ("resize the floating face to medium", "floating_size", "medium"),
+    ("make the floating atlas bigger", "floating_size", "bigger"),
+    ("turn on the floating bubble", "floating_bubble", True),
 ):
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",
@@ -56,7 +66,9 @@ for said, key, value in (
           and intent.f == {"key": key, "value": value})
 for said, other in (("turn on the kitchen light", "app_setting"),
                     ("turn off web search", "app_setting"),
-                    ("hide the finance menu", "app_setting")):
+                    ("hide the finance menu", "app_setting"),
+                    ("make the face bigger", "app_setting"),
+                    ("make the text bigger", "app_setting")):
     intent = Q.match(said)
     check(f"{said!r} is not an app setting", intent is None or intent.name != other)
 
@@ -80,6 +92,22 @@ check("the phone is told the floating face is the PC's, with nothing to apply",
       res is not None and res.app_setting is None and "PC app" in res.reply)
 _, res = run("turn on picture in picture", "hud")
 check("the PC is told picture in picture is the phone's, with nothing to apply",
+      res is not None and res.app_setting is None and "phone app" in res.reply)
+
+_, res = run("make the floating face bigger", "hud")
+check("a size on the PC names the floating face and how to change it back",
+      res is not None and res.app_setting == {"key": "floating_size", "value": "bigger"}
+      and "floating face" in res.reply and "smaller" in res.reply)
+_, res = run("make the floating icon small", "phone")
+check("a size on the phone names the small floating icon",
+      res is not None and res.app_setting == {"key": "floating_size", "value": "small"}
+      and "small floating icon" in res.reply)
+_, res = run("turn on the small floating icon", "phone")
+check("turning the icon on says Android asks once to draw over other apps",
+      res is not None and res.app_setting == {"key": "floating_icon", "value": "on"}
+      and "draw over other apps" in res.reply)
+_, res = run("turn on the small floating icon", "hud")
+check("the PC is told the small icon is the phone's, with nothing to apply",
       res is not None and res.app_setting is None and "phone app" in res.reply)
 
 

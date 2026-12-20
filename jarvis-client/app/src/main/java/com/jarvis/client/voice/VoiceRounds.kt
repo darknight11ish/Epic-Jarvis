@@ -270,10 +270,16 @@ object VoiceRounds {
     fun resume(view: VoiceStrict.View, mic: String): Pair<Plan, Int>? {
         val s = view.session ?: return null
         if (!view.rounds || s.add || s.mic != mic) return null
-        val held = s.rounds.map { it.round }.toSet()
+        val phrases = phrases(view)
+        // Only a WHOLE round counts as held (field test 2026-12-18, finding
+        // 10): the last round's final part failed over a weak link, the PC
+        // held 9 of its 12 clips, and this used to call round 4 done - so it
+        // found no next round and offered only "Delete them". A part-held
+        // round is recorded again from its start, which replaces the part
+        // the PC holds (its first request carries no `append`).
+        val held = s.rounds.filter { it.clips >= phrases.size }.map { it.round }.toSet()
         val count = roundCount(view)
         val next = (1..count).firstOrNull { it !in held } ?: return null
-        val phrases = phrases(view)
         return Plan(Kind.EXTENDED, (1..count).map { Round(it, phrases.indices.toList()) }, phrases) to (next - 1)
     }
 

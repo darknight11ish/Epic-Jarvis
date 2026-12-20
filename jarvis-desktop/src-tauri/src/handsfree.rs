@@ -39,7 +39,7 @@ pub(crate) const HANDSFREE_MISSING: &str =
 
 /// A 2xx whose body this app cannot read. Never drawn as "off": a state that
 /// cannot be read is not the same as a mode that is switched off.
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

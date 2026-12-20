@@ -29,7 +29,7 @@ pub(crate) const CONVERSATION_FACTS_MISSING: &str =
     "This PC's Jarvis cannot list the facts a chat taught yet - run apply-patches.ps1 on the \
      PC to update it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The query for one conversation, or why not: the shape JARVIS-API.md

@@ -77,7 +77,7 @@ export const HELP = Object.freeze({
     "Make a key at console.mistral.ai → API keys. Each answer costs a little on your Mistral account.",
   xai: "Make a key at console.x.ai. Each answer costs a little on your xAI account.",
   openrouter:
-    "Make a key at openrouter.ai → Keys. OpenRouter passes each message on to the company that runs the model you chose, under that company's terms too - and it reports the real cost of each answer, which Jarvis counts instead of estimating.",
+    "Make a key at openrouter.ai → Keys. OpenRouter passes each message on to the company that runs the model you chose, under that company's terms too - and it reports the real cost of each answer, which Atlas counts instead of estimating.",
   groq: "Make a key at console.groq.com → API keys. Groq has a free tier, so this one may cost nothing.",
 });
 

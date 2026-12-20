@@ -38,7 +38,7 @@ const MAX_IMAGE_CHARS: usize = 4 * 1024 * 1024 - 1024;
 pub(crate) const PHOTO_MISSING: &str =
     "Your PC's Jarvis cannot read dates in pictures yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 fn parsed(body: &str) -> Option<serde_json::Value> {

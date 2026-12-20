@@ -36,7 +36,7 @@ object TemporaryChat {
     /** The mode's name, and the one line on the empty chat - both apps. */
     const val LABEL = "Incognito"
     const val LINE =
-        "Incognito: Jarvis won't use or learn from your memory, and this chat isn't kept."
+        "Incognito: Atlas won't use or learn from your memory, and this chat isn't kept."
 
     /** The toggle, when off, and what ends it. */
     const val START = "Incognito"

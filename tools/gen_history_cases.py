@@ -44,8 +44,8 @@ PHONE = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources" / "contra
 
 #: The re-send limits both apps already use for a live chat
 #: (chat-history.js / ChatHistory.kt): "Continue this chat" loads no more.
-MAX_EXCHANGES = 10
-MAX_CHARS = 18000
+MAX_EXCHANGES = 60
+MAX_CHARS = 180000
 
 #: A new conversation after this long with nothing said (the owner's
 #: decision, 2026-09-28). The old one stays in History; Continue brings it back.
@@ -139,7 +139,7 @@ WORDS = {
     "thread_many": "Earlier in this chat · {n} questions",
     "idle_new": "It's been a while, so this is a new conversation. The last one is in History.",
     "idle_new_temporary": "It's been a while, so this is a new conversation.",
-    "thread_reads_from": "Jarvis reads from here down. What is above stays on screen only.",
+    "thread_reads_from": "Atlas can re-read from here down. What is above stays on screen only.",
     "delete_stays": ("Facts Jarvis learned stay. Copies in older backups stay until they age "
                      "out."),
     "delete_stays_ticked": ("Facts you did not tick stay. Copies in older backups stay until "

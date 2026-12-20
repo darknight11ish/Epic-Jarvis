@@ -374,12 +374,12 @@ def t_no_live_without_a_real_voice_check():
     check("no voice print / broad mode: Live does not start, in plain words, with where "
           "this phone trains the voice",
           out["ok"] is False and out["error"] == L.needs_voice_words("phone")
-          and out["error"] == ("Jarvis Live didn't start: it needs your voice trained first "
+          and out["error"] == ("Atlas Live didn't start: it needs your voice trained first "
                                "- Settings, then Train my voice.")
           and out["needs"] == "voice" and not w.engine.status()["on"]
           and w.warmed == 0, out)
     check("...and on the PC, where the PC trains it",
-          w.engine.start("desktop")["error"] == ("Jarvis Live didn't start: it needs your "
+          w.engine.start("desktop")["error"] == ("Atlas Live didn't start: it needs your "
                                                   "voice trained first - Settings, then Voice."))
     out = w.engine.start("phone", by="voice")
     check("...by voice either", out["ok"] is False)
@@ -415,7 +415,7 @@ def t_one_session_at_a_time():
     acc = e.accepts("desktop")
     check("...and the desktop's clips are refused with where Live is",
           not acc["ok"] and acc["state"] == "off"
-          and acc["words"] == "Jarvis Live is on your phone", acc)
+          and acc["words"] == "Atlas Live is on your phone", acc)
     check("on_elsewhere names the phone for the desktop, nothing for the phone",
           e.on_elsewhere("desktop") == "phone" and e.on_elsewhere("phone") == "")
     check("the move is in the audit log with no words",
@@ -578,8 +578,8 @@ def t_standby_quiet_and_focus():
     w.engine.tick()
     check("Standby that begins DURING Live ends it, 'Jarvis went on standby'",
           w.engine.status()["ended"] == "standby"
-          and w.engine.status()["ended_words"] == "Jarvis went on standby."
-          and w.engine.status()["ended_say"] == "Live ended - Jarvis is on standby.")
+          and w.engine.status()["ended_words"] == "Atlas went on standby."
+          and w.engine.status()["ended_say"] == "Live ended - Atlas is on standby.")
     w = World(mode="quiet")
     w.engine.start("phone")
     w.engine.tick()
@@ -596,7 +596,7 @@ def t_mute_and_calls():
     check("Mute: on, muted, the sign says 'Mic off' and how to carry on, clips refused "
           "unlooked-at",
           out["ok"] and st["on"] and st["muted"]
-          and st["muted_words"] == "Mic off - Jarvis can't hear you. Use Mic on to carry on"
+          and st["muted_words"] == "Mic off - Atlas can't hear you. Use Mic on to carry on"
           and e.accepts("phone")["ok"] is False and e.accepts("phone")["check"] is False, st)
     w.clock.t += 600
     e.tick()
@@ -1081,7 +1081,7 @@ def t_stop_everything():
         w.engine.start("phone")
         out = SA.stop_all("this PC", task_control=None)
         check("Stop everything ENDS Live", w.engine.status()["ended"] == "stop_all"
-              and "Jarvis Live ended." in out["message"], out)
+              and "Atlas Live ended." in out["message"], out)
         w.engine.start("phone")
         w.card(age=1)
         w.engine.tick()
@@ -1996,7 +1996,7 @@ def t_the_route():
 
     msg = L.install(H, origin_ok=lambda s: True, token_ok=lambda s: s.token,
                     read_body=lambda s: s.body)
-    check("installed, and the banner says the camera is off", "Jarvis Live" in msg
+    check("installed, and the banner says the camera is off", "Atlas Live" in msg
           and "camera off" in msg, msg)
     check("installing twice is harmless", "already on" in L.install(
         H, origin_ok=lambda s: True, token_ok=lambda s: True, read_body=lambda s: b""))
@@ -2275,7 +2275,12 @@ def t_the_module_keeps_to_itself():
     # save function is cut out of the source before the search, and the file it
     # writes is then read back to prove it holds one boolean and nothing else.
     writes_nothing_else = re.sub(r"def _save_voice_check[\s\S]*?\n\n\ndef ", "", code)
-    check("it writes no file except its own one setting (no audio, no words, no numbers)",
+    # 2026-12-13: Live gained a second one-word setting, where "open <app>"
+    # opens from Live on the phone (the owner's pick: on the phone, changeable).
+    # Its writer is cut out the same way, and its file is read back below to
+    # prove it holds the one choice word and nothing else.
+    writes_nothing_else = re.sub(r"def set_open_apps_on[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
+    check("it writes no file except its own settings (no audio, no words, no numbers)",
           not re.search(r"write_text|write_bytes|(?<!url)open\(", writes_nothing_else))
     setting_tmp = Path(tempfile.mkdtemp(prefix="jarvis-live-setting-"))
     real_config = L._config_dir
@@ -2287,6 +2292,10 @@ def t_the_module_keeps_to_itself():
               saved.get("ok") is True and held == {L.VOICE_CHECK_SETTING: False}, held)
         check("...which is what the rule reads back",
               L.voice_check_setting() is False)
+        moved = L.set_open_apps_on("pc")
+        opened = json.loads(L._open_apps_path().read_text(encoding="utf-8"))
+        check("...and the open-apps file holds nothing but the one choice word",
+              moved.get("ok") is True and opened == {L.OPEN_APPS_SETTING: "pc"}, opened)
     finally:
         L._config_dir = real_config
         shutil.rmtree(setting_tmp, ignore_errors=True)

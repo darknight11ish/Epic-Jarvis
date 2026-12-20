@@ -146,7 +146,7 @@ CATALOGUE = (
                      "recording or a copy from the real you, and it says so.",
              "where": "Settings → Voice → Your voice",
              "point": {"desktop": None, "phone": None}},
-            {"title": "Jarvis Live",
+            {"title": "Atlas Live",
              "body": "A back-and-forth conversation with no wake word between "
                      "turns, which you can interrupt. It pauses during a phone "
                      "or video call, and nothing is approved by voice in it "
@@ -284,7 +284,7 @@ CATALOGUE = (
                      "and the not-connected ring, so you can tell at a glance "
                      "which of the three you are looking at.",
              "where": "The HUD, or the phone's Home screen"},
-            {"title": "\"Jarvis isn't connected\"",
+            {"title": "\"Atlas isn't connected\"",
              "body": "This means the PC's Jarvis is not answering. Usually the "
                      "app is closed, the PC is asleep, or the model is still "
                      "loading. The tray icon says the same thing, and the "
@@ -339,8 +339,9 @@ CATALOGUE = (
              "where": "Brain → What asks first"},
             {"title": "Where the work lives",
              "body": "The Work page holds focus sessions, timers, reminders and "
-                     "alarms, Today's cards, goals, background jobs, the undo "
-                     "shelf, and what Jarvis did lately. Projects has its own "
+                     "alarms, Today's cards, goals, background jobs and what "
+                     "Jarvis did lately. A change Jarvis made is put back from "
+                     "the Undo button under the answer that made it. Projects has its own "
                      "page beside it.",
              "where": "Brain → Work"},
             {"title": "The settings window is separate",
@@ -550,7 +551,7 @@ CATALOGUE = (
              "where": "Settings → Shortcuts → Look at this"},
             {"title": "\"Watch with me\" is a session",
              "body": "\"Watch with me\" is a live session you start and stop. "
-                     "While it runs, a visible \"Jarvis is watching\" sign sits "
+                     "While it runs, a visible \"Atlas is watching\" sign sits "
                      "in the Jarvis bar the whole time, and the sign goes away "
                      "when you stop.",
              "where": "The Jarvis bar, and Settings → Look at this and Watch with me"},
@@ -1882,9 +1883,9 @@ CATALOGUE = (
         "why": "Keep one receipt per real change, with an Undo for that change.",
         "minutes": 2,
         "steps": (
-            {"title": "A real change", "body": "An action that changed something writes one receipt; the action card carries its Undo button.", "where": "The action card"},
-            {"title": "The separate Undo shelf", "body": "The Brain's Undo shelf is a different feature; a receipt itself has no screen of its own, only its routes.", "where": "Brain -> Undo shelf"},
-            {"title": "What it will not do", "body": "A read makes no receipt, and Undo only lasts as long as its own window.", "where": "The action card"},
+            {"title": "A real change", "body": "An action that changed something writes one receipt, and the answer that made the change shows an Undo button for it.", "where": "Under the answer"},
+            {"title": "Undo asks first", "body": "Pressing Undo raises one approval card. Nothing is put back until you say yes there, and the button goes once the card is answered.", "where": "The approval card"},
+            {"title": "What it will not do", "body": "A read makes no receipt, and Undo only lasts as long as its own window.", "where": "Under the answer"},
         ),
     },
     {
@@ -1983,7 +1984,7 @@ FAQ = (
      "a": "The backup is useless, and nobody can open it - including Jarvis. "
           "That is what the code is for.",
      "where": "Brain → Backup"},
-    {"q": "It says \"Jarvis isn't connected\".",
+    {"q": "It says \"Atlas isn't connected\".",
      "a": "The PC's backend is not answering: usually the app is closed, the PC "
           "is asleep, or the phone is not on the same private network as the PC. "
           "The tray icon says the same thing. If the PC is fine and only the model "
