@@ -19738,6 +19738,31 @@ _JOBS_LOWER = re.compile(
     r"(\d{1,3})\s+(?:as\s+|to\s+)?(normal|low|later|last|whenever)\b.*"
     r"|(?:lower|slow\s+down|deprioritise|deprioritize|don'?t\s+rush)\s+"
     r"(?:the\s+)?" + _JOB_AT + r"(\d{1,3})\b.*")
+# "cancel job 2" / "stop job 2" (2026-12-15, the owner: "re prioritize, pause,
+# or cancel certain tasks"). Same numbered list as the priority sentences, and
+# the same rule: the owner's own sentence, a position from that list, and the
+# answer echoes the label it stopped. Stopping only ever does less.
+_JOBS_CANCEL = re.compile(
+    r"(?:cancel|stop|kill|drop|remove)\s+(?:the\s+)?" + _JOB_AT + r"(\d{1,3})\b.*")
+# "pause the task", "stop the task", "continue the task" (2026-12-15): the
+# chat twin of the progress box's Pause, Stop and Resume buttons. Only a
+# sentence that says "task" (or "plan") is claimed - a bare "stop" or "pause"
+# belongs to timers, music and focus. Resume only ASKS, through a card, as the
+# button does.
+_TASK_CONTROL = re.compile(
+    r"(pause|stop|cancel|end|abort|resume|continue|unpause|carry\s+on\s+with)\s+"
+    r"(?:the\s+|that\s+|this\s+|my\s+|your\s+)?(?:current\s+|running\s+|paused\s+)?"
+    r"(?:task|plan)(?:\s+(?:you(?:'re|\s+are)\s+(?:doing|running|on)|for\s+now))?\s*[.!?]?$")
+# "what's in your work queue", "task status" (2026-12-15): what runs now AND
+# what waits, in one answer, so the owner never has to ask twice.
+_WORK_QUEUE = re.compile(
+    r"what(?:'s|\s+is)\s+(?:in\s+)?(?:your|my|the)\s+(?:work\s+|task\s+|job\s+)?queue\s*\??$"
+    r"|(?:show|give)\s+(?:me\s+)?(?:your|my|the)\s+(?:work\s+|task\s+|job\s+)?queue\s*\??$"
+    r"|(?:work|task|job)\s+queue(?:\s+status)?\s*\??$"
+    r"|(?:task|tasks)\s+status\s*\??$"
+    r"|what(?:'s|\s+is)\s+the\s+status\s+of\s+(?:your|my|the|all)\s+(?:the\s+)?"
+    r"(?:tasks|jobs|work)(?:\s+and\s+(?:the\s+)?(?:work\s+)?queue)?\s*\??$"
+    r"|(?:status|state)\s+of\s+(?:your|my|the)\s+(?:tasks|jobs|work\s+queue)\s*\??$")
 _ASKS_FIRST = re.compile(
     r"(?:what(?:'s| is)?\s+)?what\s+asks\s+first\b.*"
     r"|(?:explain|tell\s+me\s+about|describe)\s+what\s+asks\s+first\b.*")
@@ -20118,6 +20143,17 @@ def _honest_early(_text: str, s: str) -> Optional[Intent]:
         return Intent("jobs_priority",
                       {"position": number,
                        "value": 0 if level == "normal" else -1})
+    m = _JOBS_CANCEL.fullmatch(s)
+    if m:
+        return Intent("jobs_cancel", {"position": int(m.group(1))})
+    m = _TASK_CONTROL.fullmatch(s)
+    if m:
+        verb = m.group(1).split()[0]
+        what = ("pause" if verb == "pause" else
+                "resume" if verb in ("resume", "continue", "unpause", "carry") else "stop")
+        return Intent("task_control", {"what": what})
+    if _WORK_QUEUE.fullmatch(s):
+        return Intent("work_queue")
     # The Settings answers whose words the feature grammar leaked or lost.
     # Only the bare page question: "tell me about what asks first" and the
     # other explain shapes belong to the feature list, which has the row.
@@ -20435,6 +20471,116 @@ def _run_jobs_priority(f: dict) -> Result:
         f"Job {position}, {label!r}, is now {_priority_word(value)}. It will be "
         "picked at the next background check, which can be up to 30 minutes "
         "away.", "jobs_priority")
+
+
+def _run_jobs_cancel(f: dict) -> Result:
+    """Stop ONE background job, from the owner's own "cancel job 2" (2026-12-15).
+
+    Cardless for the same reason Stop is everywhere: it only makes work end
+    sooner and grants nothing. The number is the position in the list "what
+    jobs do I have" gives, and the answer echoes the label it stopped, because
+    the list can shift between the read and the write.
+    """
+    try:
+        position = int(f.get("position") or 0)
+    except (TypeError, ValueError):
+        position = 0
+    try:
+        import jarvis_jobs as J
+        rows = J.queue_order(200, due_only=False)
+    except Exception:
+        return Result("This PC could not read its background job list, so "
+                      "nothing was stopped.", "jobs_cancel")
+    if position < 1 or position > len(rows):
+        return Result(f"There is no job {position} in the list right now, so "
+                      "nothing was stopped. Ask \"what jobs do I have\" and use "
+                      "that number.", "jobs_cancel")
+    row = rows[position - 1]
+    label = str(row.get("label") or row.get("handler") or "that job")
+    try:
+        done = J.cancel(str(row.get("id") or ""), by="chat")
+    except Exception:
+        done = False
+    if not done:
+        return Result(f"Job {position}, {label!r}, had already ended, so there "
+                      "was nothing to stop.", "jobs_cancel")
+    if str(row.get("state") or "") == "running":
+        return Result(f"Stopping job {position}, {label!r}. It ends at its next "
+                      "check-in; what it already did stays done.", "jobs_cancel")
+    return Result(f"Cancelled job {position}, {label!r}. It will not run.",
+                  "jobs_cancel")
+
+
+def _run_task_control(what: str) -> Result:
+    """Pause, stop or resume the running task from chat (2026-12-15).
+
+    The same calls the progress box's buttons make (POST /api/task/pause,
+    /stop, /resume), so chat and the buttons can never disagree. Pause and
+    stop only make work end sooner; resume only ASKS, with an approval card,
+    exactly as the Resume button does.
+    """
+    route = {"pause": "/api/task/pause", "stop": "/api/task/stop",
+             "resume": "/api/task/resume"}.get(what)
+    if route is None:
+        return Result("I can pause, stop or continue a task.", "task_control")
+    try:
+        import jarvis_task_control as TC
+        code, body = TC.handle_post(route, {}, by="chat")
+    except Exception:
+        return Result("I could not reach the task controls on this PC, so "
+                      "nothing was changed.", "task_control")
+    body = body if isinstance(body, dict) else {}
+    if code == 200:
+        return Result(str(body.get("message") or "Done."), "task_control")
+    why = str(body.get("error") or "")
+    if what == "pause" and "already paused" in why:
+        return Result("The task is already paused. Say \"continue the task\" "
+                      "when you want it to go on.", "task_control")
+    if why.startswith("nothing is running") or why == "nothing is running or paused":
+        return Result("No task with several steps is running right now, so "
+                      "there was nothing to " + what + ".", "task_control")
+    if why.startswith("nothing is paused"):
+        return Result("No task is paused, so there is nothing to continue.",
+                      "task_control")
+    return Result(f"That did not work: {why or 'the PC said no'}. Nothing was changed.",
+                  "task_control")
+
+
+def _run_work_queue() -> Result:
+    """What runs now and what waits, in one answer (2026-12-15).
+
+    Read-only, and answered without the model, so asking it while a task runs
+    never slows or stops that task. The waiting part is the job queue's own
+    order (`queue_order`), numbered the way "make job 2 urgent" and "cancel
+    job 2" read it.
+    """
+    parts = [_run_working_now().reply]
+    try:
+        import jarvis_jobs as J
+        rows = [r for r in J.queue_order(200, due_only=False)
+                if str(r.get("state")) != "running"]
+        every = J.queue_order(200, due_only=False)
+    except Exception:
+        rows = every = None
+    if rows is None:
+        parts.append("I could not read the job queue.")
+    elif not rows:
+        parts.append("Nothing is waiting in the queue.")
+    else:
+        state_words = {"queued": "waiting to start",
+                       "waiting_approval": "waiting for your approval"}
+        lines = []
+        for row in rows[:6]:
+            position = every.index(row) + 1
+            label = str(row.get("label") or row.get("handler") or "a job")
+            state = state_words.get(str(row.get("state")), str(row.get("state")))
+            lines.append(f"{position}. {label} ({state}, "
+                         f"{_priority_word(row.get('priority'))})")
+        more = "" if len(rows) <= 6 else f"\n...and {len(rows) - 6} more"
+        parts.append("Waiting, in the order they run:\n" + "\n".join(lines) + more
+                     + "\nSay \"make job 2 urgent\" or \"cancel job 2\" to change one, "
+                       "or \"pause the task\" for the running one.")
+    return Result("\n\n".join(parts), "work_queue")
 
 
 def _general_off_items() -> list:
@@ -33710,6 +33856,55 @@ _K_NOW = re.compile(
     r"|(?:is\s+)?(?:anything|something)\s+(?:running|happening)(?:\s+right\s+now)?\s*\??$")
 
 
+#: "recent tasks", "what tasks did you do today" (2026-12-15): the Recent list
+#: the progress box shows. "what did you do recently" is NOT claimed - that is
+#: self_code_recent's (what changed in Atlas's own code).
+_K_RECENT_TASKS = re.compile(
+    r"(?:show\s+(?:me\s+)?)?(?:your\s+|the\s+|my\s+)?recent\s+tasks\s*\??$"
+    r"|what\s+tasks\s+(?:did|have)\s+you\s+(?:do|done|run|finish|finished|completed?)"
+    r"(?:\s+(?:recently|lately|today))?\s*\??$"
+    r"|what\s+did\s+you\s+just\s+(?:do|finish)\s*\??$")
+
+#: How the Recent list says each ending.
+_OUTCOME_WORDS = {"done": "finished", "failed": "did not finish",
+                  "stopped": "stopped", "paused": "paused", "ended": "ended"}
+
+
+def _span_words(seconds) -> str:
+    """"45 s", "3 min", "1 h 5 min" - the span words the progress box uses."""
+    try:
+        n = max(0, int(seconds))
+    except (TypeError, ValueError):
+        return ""
+    if n < 60:
+        return f"{n} s"
+    if n < 3600:
+        return f"{n // 60} min"
+    h, m = divmod(n // 60, 60)
+    return f"{h} h {m} min" if m else f"{h} h"
+
+
+def _run_recent_tasks() -> Result:
+    try:
+        import jarvis_task_control as TC
+        items = TC.history(5)
+    except Exception:
+        return Result("I cannot read the recent tasks on this PC.", "recent_tasks")
+    if not items:
+        return Result("No tasks have finished lately.",
+                      "recent_tasks")
+    lines = []
+    for h in items:
+        said = f"{h['title']}: {_OUTCOME_WORDS.get(h.get('outcome'), 'ended')}"
+        if h.get("of"):
+            said += f" after step {h.get('step') or 0} of {h['of']}"
+        took = _span_words(h.get("seconds"))
+        if took:
+            said += f", took {took}"
+        lines.append("- " + said)
+    return Result("Recent tasks, newest first:\n" + "\n".join(lines), "recent_tasks")
+
+
 def _run_working_now() -> Result:
     try:
         import jarvis_task_control as TC
@@ -33726,7 +33921,11 @@ def _run_working_now() -> Result:
         if i.get("step") is not None:
             said += f", step {i['step']} of {i['of']}"
         if i.get("percent") is not None:
-            said += (f", about {i['percent']}% (estimated from last time)"
+            # A plan task's guess is worked from its own finished steps
+            # (jarvis_task_control._estimate, 2026-12-15); say which.
+            source = ("estimated from the steps so far" if i.get("basis") == "steps"
+                      else "estimated from last time")
+            said += (f", about {i['percent']}% ({source})"
                      if i.get("estimated") else f", {i['percent']}% done")
         if i.get("seconds_left"):
             said += f", about {i['seconds_left']} s left"
@@ -34242,6 +34441,8 @@ def _model_chat(s: str) -> Optional[Intent]:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
     if _K_NOW.fullmatch(s):
         return Intent("working_now")
+    if _K_RECENT_TASKS.fullmatch(s):
+        return Intent("recent_tasks")
     got_preset = _preset_intent(s)
     if got_preset:
         return got_preset
@@ -45587,6 +45788,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_privacy_broker_age()
     if n == "honest_state":
         return _run_honest_state(f)
+    if n == "jobs_cancel":
+        return _run_jobs_cancel(f)
+    if n == "task_control":
+        return _run_task_control(str(f.get("what") or ""))
+    if n == "work_queue":
+        return _run_work_queue()
     if n == "jobs_priority":
         # Moving ONE background job in the queue (2026-11-16). Cardless by
         # design: it reorders work that was already allowed and grants nothing,
@@ -46476,6 +46683,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ollama_running()
     if n == "working_now":
         return _run_working_now()
+    if n == "recent_tasks":
+        return _run_recent_tasks()
     if n == "presets_list":
         return _run_presets_list()
     if n == "focus_presets":
