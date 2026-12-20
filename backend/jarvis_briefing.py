@@ -170,7 +170,7 @@ NOUN = "morning briefing"
 TITLE = "Morning briefing"
 
 #: All a lock screen, a Windows toast or a phone notification ever shows.
-LOCK_SCREEN = "Jarvis: your morning briefing is ready."
+LOCK_SCREEN = "Atlas: your morning briefing is ready."
 
 #: The last line of a briefing when NEITHER the weather NOR news is in it
 #: (both apps show this line from an older PC that sends no `outside_line`
@@ -1471,6 +1471,23 @@ def _habit_offers_section(now: float) -> Optional[dict]:
                     [_clean(x) for x in (sec.get("items") or [])])
 
 
+def _learned_week_section(now: float) -> Optional[dict]:
+    """"Learned this week" (jarvis_learned_week.py, 2026-12-14): once a week, on
+    the day the owner chose, what Atlas learned about him in the last seven
+    days, with the sentence that keeps or forgets each. None on every other
+    day, when it is switched off, when nothing is new, or when the module is
+    absent - so the briefing is exactly as before."""
+    try:
+        import jarvis_learned_week as LW
+        sec = LW.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("learned_week", LW.TITLE, "ok", _clean(sec.get("summary") or "", 400),
+                    [_clean(x) for x in (sec.get("items") or [])])
+
+
 def _approvals_section(deps: Deps) -> dict:
     n = deps.pending_count()
     if n is None:
@@ -1621,6 +1638,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     offers = _habit_offers_section(now)
     if offers is not None:
         sections.append(offers)
+    learned = _learned_week_section(now)
+    if learned is not None:
+        sections.append(learned)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])

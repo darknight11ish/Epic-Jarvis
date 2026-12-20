@@ -886,7 +886,7 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
 
         // A morning briefing is put together (backend/briefing.patch):
         // `{"id", "kind": "briefing", "state": "ready"}`. The toast says
-        // only "Jarvis: your morning briefing is ready." - never a line of
+        // only "Atlas: your morning briefing is ready." - never a line of
         // it (brain/briefing.rs toast_ready). Fanned out below too; the
         // Brain reads the briefing again on it.
         "schedule" if event.data["state"].as_str() == Some("ready") => {

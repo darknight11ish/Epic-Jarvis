@@ -41,7 +41,7 @@ use crate::commands;
 pub(crate) const CHATBOT_MISSING: &str =
     "Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The longest goal the PC takes (`jarvis_chatbot.MAX_GOAL_CHARS`).
@@ -170,7 +170,7 @@ pub(crate) fn start_body(
     }
     let goal = goal.trim();
     if goal.is_empty() {
-        return Err("Say what Jarvis should find out.".to_string());
+        return Err("Say what Atlas should find out.".to_string());
     }
     if goal.chars().count() > MAX_GOAL_CHARS {
         return Err(format!(

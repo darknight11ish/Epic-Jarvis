@@ -500,6 +500,13 @@ def _read_product_check():
     return M.enabled() is True
 
 
+def _read_pr_worker():
+    """The pull request worker's one switch (2026-12-15, jarvis_pr_worker.py),
+    read from the module itself: `[pr_worker] enabled`, failing to OFF."""
+    import jarvis_pr_worker as M
+    return M.enabled() is True
+
+
 def _read_vault_organizer():
     """The vault organizer's one switch (2026-12-11). Read from the module itself:
     `enabled()` is OFF unless someone said so, so a damaged file can never teach
@@ -750,6 +757,7 @@ STATE_READERS = {
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
+    "pr_worker": _read_pr_worker,
     "vault_organizer": _read_vault_organizer,
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
@@ -781,7 +789,11 @@ STATE_READERS = {
     # Wave B, "Personalize Jarvis" (2026-11-03): the reminder that the quiz is
     # still unfinished. Read through the same limits row the card writes.
     "pc_setup_notification": lambda: _read_notify("notif_setup"),
+    # The checks between briefings (2026-12-13): a Limits row, read the same way.
+    "gap_watch": lambda: _read_notify("gap_watch"),
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
+    # The shorter tool list's switch (2026-12-13), read through its limits row.
+    "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
@@ -3244,6 +3256,7 @@ NO_COMMAND_REASON = {
     # that switch gets its own row and this reason is deleted (a stale entry
     # FAILS the suite).
     "habit-checkins": ('not-a-setting', 'A habit tick is an action, not a stored setting: there is nothing to switch on or off, and the one job it sets up is stopped from its own Stop control rather than a preference. Its Brain card only ticks, undoes and stops.', 'none-needed'),
+    "trackers": ('not-a-setting', 'A tracker entry is a number you log, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only starts, logs, renames and deletes trackers.', 'none-needed'),
     "mood-log": ('not-a-setting', 'A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only logs and clears a number.', 'none-needed'),
     # Workout coach (2026-12-12, step 1 of 7): the owner's own training style
     # and the coach's settings, saved from a Brain card or a chat sentence.
@@ -4043,6 +4056,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # The checks between briefings (2026-12-13): they read this PC's own to-do
+    # list and add quiet lines to the daily list - no card either way.
+    "gap_watch",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

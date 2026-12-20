@@ -260,7 +260,7 @@ await check("watchQuickly reads again a few times, then stops", async () => {
 await check("a tidy's card is email-shaped: verbatim, approved only in the Jarvis bar", async () => {
   assert.equal(isEmailCard({ action: "tidy_inbox" }), true);
   assert.equal(emailDetail({ action: "tidy_inbox" }), TIDY_DETAIL);
-  assert.match(TIDY_DETAIL, /Jarvis bar/);
+  assert.match(TIDY_DETAIL, /Atlas bar/);
   const rs = read("src-tauri/src/email_sending.rs");
   assert.match(rs, /TIDY_INBOX_ACTION: &str = "tidy_inbox"/);
   assert.match(rs, /action == Some\(TIDY_INBOX_ACTION\)/);

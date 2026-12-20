@@ -125,7 +125,7 @@ import jarvis_schedule as S
 KIND = "today"
 NOUN = "Today card"
 #: Never shown - a Today card rings no doorbell - but every kind has one.
-LOCK_SCREEN = "Jarvis: a card is on your Today page."
+LOCK_SCREEN = "Atlas: a card is on your Today page."
 
 #: A card is a few words, not a letter.
 MAX_TEXT = 80

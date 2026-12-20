@@ -44,7 +44,7 @@ export const HISTORY_IMPORT = {
     "chosen, and JSON as its format. In DeepSeek, Settings, Data, Export data. " +
     "Save the .zip on this PC, then choose it here. " +
     "Nothing is uploaded.",
-  missing: "Your PC's Jarvis cannot bring in old chats yet - run apply-patches.ps1 on the PC.",
+  missing: "Your PC's Atlas cannot bring in old chats yet - run apply-patches.ps1 on the PC.",
   unreadable: "Your PC answered, but not in a way this app can read.",
   notHere: "Old chats are brought in on the PC only: the export file is on the PC " +
     "(Brain, Memory).",

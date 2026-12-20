@@ -617,13 +617,27 @@ def t_prepare_copies_into_the_scratch_folder_and_pushes_nothing():
         with _Token():
             again = GH.run(r, fetch=fake2, approved=True, git=_prepare_git(),
                            log=FakeLog())
-        check("a re-prepare is refused rather than duplicating the folder",
-              again.get("ok") is False and "already exists" in
-              again.get("error", "").lower(), again)
+        # 2026-12-15 (#2154): a re-prepare of the SAME, unmoved pull request
+        # carries on in the folder the first prepare made, instead of being
+        # refused (the owner's Dec 14 chat: a new message lost the folder and
+        # the fix stopped). It never copies again or duplicates the marker.
+        check("a re-prepare of the same, unmoved pull request carries on in its folder",
+              again.get("ok") is True and "still ready" in
+              again.get("text", "").lower(), again)
         check("... and the marker file is still exactly one",
               len([p for p in Path(target).rglob(GH.MARKER_NAME)]) == 1)
-        check("... and the refused re-prepare pushed nothing", fake2.writes() == [],
+        check("... and the re-prepare pushed nothing", fake2.writes() == [],
               fake2.methods())
+        # A pull request that MOVED since is still refused: the old folder is
+        # not this commit's copy.
+        doc["head_sha"] = "0" * 40
+        Path(marker).write_text(json.dumps(doc), encoding="utf-8")
+        with _Token():
+            moved = GH.run(r, fetch=_prepare_fake(), approved=True,
+                           git=_prepare_git(), log=FakeLog())
+        check("a re-prepare after the pull request moved is still refused",
+              moved.get("ok") is False and "already exists" in
+              moved.get("error", "").lower(), moved)
     finally:
         restore()
 
@@ -1639,9 +1653,9 @@ def t_the_token_never_rides_a_git_argument():
                       if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
                       and n.func.id == "_git_auth_env"]
         check("... and ONE environment helper is used by every authenticating "
-              "git step (both clones, the prepare stage's pull-request fetch, "
-              "and both pushes)",
-              len(auth_calls) == 5, len(auth_calls))
+               "git step (both clones; the prepare and conflict pull-request "
+               "fetches; the conflict base fetch; and both pushes)",
+               len(auth_calls) == 8, len(auth_calls))
     finally:
         restore()
 
