@@ -2912,10 +2912,19 @@ enabled = "off"
 # (searching and reading the web, the calculator...) turn on for that request
 # only; anything that touches your privacy asks first, and a yes keeps that
 # tool on. Turning it on asks one card.
+#
+# live_view: while Atlas works on a website, both apps can show a picture of
+# that browser tab after every step, for your own phone and PC only, never
+# saved and gone when the job ends. Turning it on asks one card.
+#
+# background: the browser Atlas works in starts minimized, so a job does not
+# take over your screen. Applies the next time the browser starts.
 [web_tasks]
 book_after_search = false
 site_logins = false
 auto_tools = false
+live_view = false
+background = false
 
 # ------------------------------------------------------------------------
 # DEEP RESEARCH (jarvis_deep_research.py, 2026-12-12)

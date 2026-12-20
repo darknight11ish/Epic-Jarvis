@@ -59,6 +59,9 @@ from urllib.parse import parse_qs, urlsplit
 #: The gate action of the second card. Tier "ask" only.
 ACTION = "browser_form_submit"
 PICTURE_ROUTE = "/api/form-review/picture"
+#: The live view of a website job (jarvis_web_tasks.LIVE_ROUTE, kept equal by
+#: test_web_tasks.py; this module imports nothing from it at load).
+LIVE_ROUTE = "/api/browser/live"
 
 MAX_SIDE = 1600
 JPEG_QUALITY = 70
@@ -475,7 +478,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
 
     def do_GET(self):
         parsed = urlsplit(str(getattr(self, "path", "") or ""))
-        if parsed.path.rstrip("/") != PICTURE_ROUTE:
+        route = parsed.path.rstrip("/")
+        # The live view of a website job (jarvis_web_tasks.py part 4,
+        # 2026-12-20) is answered here too, with the same two checks, so it
+        # needs no patch of its own.
+        if route not in (PICTURE_ROUTE, LIVE_ROUTE):
             return get0(self)
         try:
             if not origin_ok(self):
@@ -485,7 +492,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         except Exception:
             return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
         try:
-            code, out = handle_get(parsed.query)
+            if route == LIVE_ROUTE:
+                import jarvis_web_tasks as WT
+                code, out = WT.handle_live_get(parsed.query)
+            else:
+                code, out = handle_get(parsed.query)
         except Exception:
             code, out = 404, {"ok": False}
         return self._send(code, out)

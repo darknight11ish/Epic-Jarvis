@@ -762,6 +762,17 @@
        "windows_hello": false
       },
       {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
+       "windows_hello": false
+      },
+      {
        "action": "obscura_enable",
        "confirmations": 1,
        "fixed": false,
@@ -3989,6 +4000,17 @@
        "windows_hello": false
       },
       {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
+       "windows_hello": false
+      },
+      {
        "action": "obscura_enable",
        "confirmations": 1,
        "fixed": false,
@@ -7209,6 +7231,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a form you were shown on a website",
+       "windows_hello": false
+      },
+      {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
        "windows_hello": false
       },
       {
@@ -10443,6 +10476,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a form you were shown on a website",
+       "windows_hello": false
+      },
+      {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
        "windows_hello": false
       },
       {
@@ -13682,6 +13726,17 @@
        "windows_hello": false
       },
       {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
+       "windows_hello": false
+      },
+      {
        "action": "obscura_enable",
        "confirmations": 1,
        "fixed": false,
@@ -16915,6 +16970,17 @@
        "windows_hello": false
       },
       {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
+       "windows_hello": false
+      },
+      {
        "action": "obscura_enable",
        "confirmations": 1,
        "fixed": false,
@@ -20138,6 +20204,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a form you were shown on a website",
+       "windows_hello": false
+      },
+      {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
        "windows_hello": false
       },
       {
@@ -23369,6 +23446,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a form you were shown on a website",
+       "windows_hello": false
+      },
+      {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
        "windows_hello": false
       },
       {
@@ -26614,6 +26702,17 @@
        "windows_hello": false
       },
       {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
+       "windows_hello": false
+      },
+      {
        "action": "obscura_enable",
        "confirmations": 1,
        "fixed": false,
@@ -29843,6 +29942,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a form you were shown on a website",
+       "windows_hello": false
+      },
+      {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
        "windows_hello": false
       },
       {
@@ -33084,6 +33194,17 @@
        "windows_hello": false
       },
       {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
+       "windows_hello": false
+      },
+      {
        "action": "obscura_enable",
        "confirmations": 1,
        "fixed": false,
@@ -36314,6 +36435,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a form you were shown on a website",
+       "windows_hello": false
+      },
+      {
+       "action": "use_site_login",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "use_site_login",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Type the login you saved for a website",
        "windows_hello": false
       },
       {

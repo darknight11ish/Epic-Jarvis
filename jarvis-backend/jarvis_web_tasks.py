@@ -770,3 +770,163 @@ def note_declined(conversation_id, tool: str) -> None:
 def low_risk_line(labels) -> str:
     names = ", ".join(labels)
     return f"Turned on for this request only: {names}."
+
+
+# ============================================================================
+#   Part 4: watching a website job, and running it in the background
+#   (`[web_tasks] live_view`, `[web_tasks] background`)
+# ============================================================================
+#
+# LIVE VIEW. While a browser plan runs in the visible browser, the agent hands
+# this module ONE picture of that tab after every step (`take_frame`, called on
+# the agent's own thread - Playwright's sync API may only be used there). The
+# newest picture is held in memory, for the owner's own two apps only, served
+# by GET /api/browser/live (installed beside the Submit card's picture route,
+# jarvis_form_review.install - no new patch) behind the server's origin and
+# token checks. It is never given to a model, never written to disk, and
+# dropped the moment the plan ends. Off by default; turning it on asks one card,
+# because a page can show the owner's own details.
+#
+# The apps poll it only while their "Watch" view is open; with the view closed
+# they read only the one-line status ("working on <site>, step 2 of 5"), which
+# carries no picture. Ignoring it changes nothing about the job.
+#
+# BACKGROUND. With `[web_tasks] background` on, the visible browser starts
+# minimized, so a job does not take over the PC's screen; the owner can watch it
+# in the live view or open the window from the taskbar. Off by default. Only
+# makes Atlas show less, so it asks nothing. It applies the next time the
+# browser starts.
+
+LIVE_VIEW_KEY = "live_view"
+LIVE_VIEW_LIMIT = "web_live_view"
+BACKGROUND_KEY = "background"
+BACKGROUND_LIMIT = "web_background"
+LIVE_ROUTE = "/api/browser/live"
+
+#: How long a picture may be old before the status says it is stale (a step
+#: can wait on a card for minutes; the page does not change meanwhile).
+FRAME_JPEG_QUALITY = 55
+LIVE_OFF = ("Watching a website job is switched off. Turn on \"Let me watch website jobs\" "
+            "in Settings, Limits, or say \"turn on the live view\".")
+LIVE_HEADLESS = "This job runs in a browser with no window, so there is no picture to show."
+LIVE_IDLE = "Atlas is not working on a website right now."
+
+_LIVE_LOCK = _threading.Lock()
+_LIVE: dict = {"running": False, "site": "", "step": 0, "total": 0, "engine": "",
+               "started": 0.0, "frame": None, "frame_at": 0.0, "waiting": False}
+
+
+def live_view_on(cfg: Optional[dict] = None) -> bool:
+    return _switch(LIVE_VIEW_KEY, cfg)
+
+
+def background_on(cfg: Optional[dict] = None) -> bool:
+    return _switch(BACKGROUND_KEY, cfg)
+
+
+def launch_args() -> list:
+    """Extra Chromium start-up flags for the visible browser."""
+    return ["--start-minimized"] if background_on() else []
+
+
+def note_running(site: str, total: int, engine: str) -> None:
+    with _LIVE_LOCK:
+        _LIVE.update(running=True, site=_bare(_host(site)) if site else "", step=0,
+                     total=int(total or 0), engine=str(engine or ""), started=_time.time(),
+                     frame=None, frame_at=0.0, waiting=False)
+
+
+def note_step(index: int) -> None:
+    with _LIVE_LOCK:
+        if _LIVE["running"]:
+            _LIVE["step"] = int(index)
+            _LIVE["waiting"] = False
+
+
+def note_waiting(on: bool = True) -> None:
+    with _LIVE_LOCK:
+        if _LIVE["running"]:
+            _LIVE["waiting"] = bool(on)
+
+
+def note_done() -> None:
+    """The plan ended: the picture is dropped at once."""
+    with _LIVE_LOCK:
+        _LIVE.update(running=False, frame=None, frame_at=0.0, waiting=False, step=0,
+                     total=0, site="", engine="")
+
+
+def take_frame(page) -> bool:
+    """ONE picture of `page` (the visible tab), held as the newest frame. Call
+    on the thread that runs the browser. Does nothing while the switch is off
+    or no plan is running. Never raises."""
+    if page is None or not live_view_on():
+        return False
+    with _LIVE_LOCK:
+        if not _LIVE["running"]:
+            return False
+    try:
+        data = page.screenshot(type="jpeg", quality=FRAME_JPEG_QUALITY, full_page=False,
+                               scale="css", timeout=5000)
+        try:
+            import jarvis_form_review as FR
+            pic = FR.fit(data)
+        except Exception:
+            return False
+        host = ""
+        try:
+            host = _bare(_host(page.url))
+        except Exception:
+            pass
+    except Exception:
+        return False
+    with _LIVE_LOCK:
+        if not _LIVE["running"]:
+            return False
+        _LIVE["frame"] = pic
+        _LIVE["frame_at"] = _time.time()
+        if host:
+            _LIVE["site"] = host
+    return True
+
+
+def live_status(*, picture: bool = False) -> dict:
+    """What both apps read. Without `picture`, never a picture: one line."""
+    on = live_view_on()
+    with _LIVE_LOCK:
+        snap = dict(_LIVE)
+    out = {"ok": True, "live_view": on, "background": background_on(),
+           "running": bool(snap["running"]), "site": snap["site"] or "",
+           "step": snap["step"], "total": snap["total"], "waiting": bool(snap["waiting"]),
+           "headless": snap["engine"] == "headless"}
+    if not snap["running"]:
+        out["words"] = LIVE_IDLE
+        return out
+    where = f"Atlas is working on {snap['site']}" if snap["site"] else "Atlas is working on a website"
+    if snap["waiting"]:
+        where += ", and is waiting for your yes on a card"
+    elif snap["total"]:
+        where += f", step {max(1, snap['step'])} of {snap['total']}"
+    out["words"] = where + "."
+    if not picture:
+        return out
+    if not on:
+        out["picture_words"] = LIVE_OFF
+    elif out["headless"]:
+        out["picture_words"] = LIVE_HEADLESS
+    elif not snap["frame"]:
+        out["picture_words"] = "The first picture comes after the first step."
+    else:
+        import base64
+        pic = snap["frame"]
+        out.update(jpeg=base64.b64encode(pic["jpeg"]).decode("ascii"),
+                   width=pic.get("width", 0), height=pic.get("height", 0),
+                   age_s=round(max(0.0, _time.time() - snap["frame_at"]), 1))
+    return out
+
+
+def handle_live_get(query: str = "") -> tuple:
+    """GET /api/browser/live[?picture=1]."""
+    from urllib.parse import parse_qs
+    want = (parse_qs(str(query or "")).get("picture") or [""])[0] in ("1", "true", "yes")
+    return 200, live_status(picture=want)

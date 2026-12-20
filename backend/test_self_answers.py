@@ -996,8 +996,8 @@ def the_two_settings_numbers_reconcile():
     # 2026-12-16: the checks between briefings joined, 82 -> 83.
     # 2026-12-15: the pull request worker's switch joined, 83 -> 84.
     # 2026-12-19: the one total cap on remembered text joined, 84 -> 85.
-    # 2026-12-20: the three web task switches joined, 85 -> 88.
-    check("the registry's own row count is 88", registry_rows == 88,
+    # 2026-12-20: the five web task switches joined, 85 -> 90.
+    check("the registry's own row count is 90", registry_rows == 90,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

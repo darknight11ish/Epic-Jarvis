@@ -794,6 +794,27 @@ LIMITS: tuple = (
                "first. A yes keeps that tool on.",
           card_more="Atlas could then turn on low-risk tools for one request by itself. "
                     "Tools that touch your privacy still ask you first."),
+    # Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20): a picture
+    # of the visible browser tab after every step, for the owner's own two apps,
+    # held in memory only. ON asks one card - a page can show the owner's own
+    # details - and OFF is at once.
+    Limit("web_live_view", "web_tasks", "live_view",
+          "Let me watch website jobs", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On, while Atlas works on a website, both apps can show a "
+               "picture of that browser tab after every step - open it to watch, or ignore "
+               "it. The picture goes only to your own phone and PC, is never shown to the "
+               "model or saved, and is gone when the job ends.",
+          card_more="Your phone and PC could then show pictures of the website Atlas is "
+                    "working on, which may show your own details."),
+    # Website jobs in the background (2026-12-20): the visible browser starts
+    # minimized. Only makes Atlas show less, so it asks nothing either way.
+    Limit("web_background", "web_tasks", "background",
+          "Run website jobs in the background", "bool", False,
+          app="both",
+          note="Off by default. On, the browser Atlas works in starts minimized, so a job "
+               "does not take over your PC's screen. Watch it in the live view, or open "
+               "the window from the taskbar. Applies the next time the browser starts."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",

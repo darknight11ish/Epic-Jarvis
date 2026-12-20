@@ -278,11 +278,11 @@ def t_setting_links_are_real():
     # typed switch is real, but neither app draws a Settings control for it yet
     # (the contract records that gap with owner setup-ui), so it is eighteen.
     orphans = sorted(keys - {r.setting for r in R.DESKTOP_ROWS if r.setting})
-    check("...and the BoolSettings with no desktop row are the known thirty-five (the three web task switches - forms_after_search, website_logins, auto_tools - joined 2026-12-20: each one's control is its generated Limits row on both apps; the full tool list switch and gap_watch joined 2026-12-13: full_tool_list's control is the Limits screen's row, gap_watch's is the generated Limits row; the pull request worker joined 2026-12-15, typed switch real, no Settings control yet; the five smart memory switches joined 2026-12-13: their desktop control is the Smart memory block's own card, not a generated toggle row; the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
-          orphans == ["antislop", "auto_tools", "big_coder", "big_model",
+    check("...and the BoolSettings with no desktop row are the known thirty-seven (the five web task switches - forms_after_search, website_logins, auto_tools, live_view, background_web_jobs - joined 2026-12-20: each one's control is its generated Limits row on both apps; the full tool list switch and gap_watch joined 2026-12-13: full_tool_list's control is the Limits screen's row, gap_watch's is the generated Limits row; the pull request worker joined 2026-12-15, typed switch real, no Settings control yet; the five smart memory switches joined 2026-12-13: their desktop control is the Smart memory block's own card, not a generated toggle row; the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
+          orphans == ["antislop", "auto_tools", "background_web_jobs", "big_coder", "big_model",
                       "big_model_deep_questions", "big_model_wiki", "chat_history",
                       "fade_unused", "forms_after_search", "full_tool_list", "gap_watch",
-                      "jarvis_calendar", "lights_without_card",
+                      "jarvis_calendar", "lights_without_card", "live_view",
                       "media_index",
                       "merge_repeats", "phone_notifications", "pr_worker", "price_radar",
                       "product_check", "quiet_recall", "second_card_combined",
@@ -420,8 +420,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its fifty-seven spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15; forms_after_search, website_logins and auto_tools 2026-12-20)",
-          len(R.BOOL_SETTINGS) == 57, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its fifty-nine spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15; forms_after_search, website_logins, auto_tools, live_view and background_web_jobs 2026-12-20)",
+          len(R.BOOL_SETTINGS) == 59, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

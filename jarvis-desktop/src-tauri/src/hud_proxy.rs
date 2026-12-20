@@ -67,7 +67,7 @@ use crate::ChatState;
 /// Recording progress and dismissing are NOT here: they go through the
 /// `hud_setup_dismiss` and `setup_questionnaire` commands, so this window never
 /// posts. `/api/setup/plan` and `/api/setup/apply` stay refused.
-pub const HUD_GET_PATHS: [&str; 16] = [
+pub const HUD_GET_PATHS: [&str; 17] = [
     "/api/status",
     // "Chat about a project" (2026-12-11): the project list the page's picker
     // reads, the same read the Brain's Projects tab makes. Read-only.
@@ -116,10 +116,19 @@ pub const HUD_GET_PATHS: [&str; 16] = [
     // of the owner's own progress, and the same one both apps make; the writes
     // are the two commands above, never this window's own POSTs.
     "/api/setup",
+    // Watching a website job (2026-12-20, jarvis_web_tasks.py part 4): the
+    // one-line status ("Atlas is working on example.com, step 2 of 5") and,
+    // only while the owner has the Watch view open, `?picture=1` - one
+    // picture of that browser tab, held on the PC for the owner's own apps
+    // and never saved. Read-only; the query is checked in `allowed_get`.
+    "/api/browser/live",
 ];
 
 /// The retrieval trace: `/api/retrieve?q=<the question>`, and nothing else.
 const RETRIEVE_PATH: &str = "/api/retrieve";
+
+/// Watching a website job (2026-12-20): its one query is `picture=1`.
+const BROWSER_LIVE_PATH: &str = "/api/browser/live";
 
 /// The calendar's read, whose one query (`?days=N`) is checked in
 /// [`allowed_get`]. Named once so the list, the check and the tests agree.
@@ -236,6 +245,14 @@ pub fn allowed_get(path: &str) -> Option<String> {
                 Some(q) if q == MEMORY_PENDING_QUERY || q == MEMORY_PENDING_RETIRE_QUERY => {
                     Some(format!("{MEMORY_PENDING_PATH}?{q}"))
                 }
+                Some(_) => None,
+            };
+        }
+        // The live view's one query (2026-12-20): `picture=1`, nothing else.
+        if route == BROWSER_LIVE_PATH {
+            return match query {
+                None => Some(BROWSER_LIVE_PATH.to_string()),
+                Some("picture=1") => Some(format!("{BROWSER_LIVE_PATH}?picture=1")),
                 Some(_) => None,
             };
         }
@@ -628,6 +645,14 @@ mod tests {
         // The rail's nine presets, added 2026-10-21 - and only as a plain
         // GET: the apply is `apply_focus_preset`, never a read.
         assert_eq!(allowed_get("/api/presets").as_deref(), Some("/api/presets"));
+        // Watching a website job (2026-12-20): bare, or with its ONE query.
+        let live = format!("{BROWSER_LIVE_PATH}?picture=1");
+        assert_eq!(allowed_get(&live).as_deref(), Some(live.as_str()));
+        assert_eq!(allowed_get(&format!("{BROWSER_LIVE_PATH}?picture=0")), None);
+        assert_eq!(
+            allowed_get(&format!("{BROWSER_LIVE_PATH}?picture=1&x=2")),
+            None
+        );
         // The Current Models panel's list read, added 2026-10-26: a plain GET
         // on the exact path, and nothing around it.
         assert_eq!(allowed_get("/api/models").as_deref(), Some("/api/models"));

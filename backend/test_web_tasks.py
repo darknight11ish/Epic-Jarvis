@@ -643,8 +643,124 @@ finally:
 check("a two-step plan sends '1 of 2 steps done', 'waiting for you' and 'finished'",
       sent == [("step", 1, 2), ("waiting", None, None), ("finished", None, None)], repr(sent))
 check("the owner's own announce line still runs for every step", told == ["step", "step"])
-check("a one-step plan sends nothing",
-      AG._phone_progress(type("P", (), {"steps": [1]})(), None, None)[0] is None)
+sent.clear()
+PP.notify = lambda kind, done=None, total=None: sent.append((kind, done, total))
+try:
+    one = B.plan("book a visit", "s", [dict(REQS[1])], read=Form().read)
+    told_one, _r, done_one = AG._phone_progress(one, None, None)
+    told_one("step")
+    done_one({"ok": True})
+finally:
+    PP.notify = real_notify
+check("a one-step plan sends nothing to the phone", sent == [], repr(sent))
+
+# == Part 5: the live view, and the background mode ===============================
+
+import base64  # noqa: E402
+
+for key, limit, loosen in (("live_view", WT.LIVE_VIEW_LIMIT, "up"),
+                           ("background", WT.BACKGROUND_LIMIT, "none")):
+    row = L.find(limit)
+    check(f"the {key} Limits row: off by default, both apps, loosening {loosen}",
+          row is not None and (row.section, row.name) == ("web_tasks", key)
+          and row.default is False and row.app == "both" and row.loosening == loosen)
+check("the two routes agree", FR.LIVE_ROUTE == WT.LIVE_ROUTE)
+
+class FakePage:
+    url = "https://www.evergreenbeauty.example/book"
+
+    def __init__(self):
+        self.shots = 0
+
+    def screenshot(self, **kw):
+        self.shots += 1
+        assert kw.get("full_page") is False and kw.get("type") == "jpeg"
+        return TINY_JPEG
+
+
+# a real, tiny JPEG (1x1), so FR.fit can read its size
+TINY_JPEG = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8Q"
+    "EBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=")
+fake_page = FakePage()
+live_seen = []
+
+
+def live_run(plan, **kw):
+    for _ in plan.steps:
+        kw["announce"]("step")
+        live_seen.append(WT.live_status(picture=True))
+    return {"ok": True}
+
+
+L.set_limit(WT.LIVE_VIEW_LIMIT, True)
+B._sessions["s"] = fake_page
+B.run = live_run
+try:
+    AG._run_browser_control({}, plan_for(), checker=lambda *a: Yes(), watch=watch(), out=None)
+finally:
+    B.run = real_run
+    B._sessions.pop("s", None)
+first = live_seen[0] if live_seen else {}
+check("while the plan runs, the status names the site and the step",
+      first.get("running") is True and first.get("site") == "evergreenbeauty.example"
+      and "step 1 of 2" in first.get("words", ""), repr({k: v for k, v in first.items() if k != "jpeg"}))
+check("a picture of the tab is taken before each step, viewport only",
+      fake_page.shots == 2 and first.get("jpeg"), fake_page.shots)
+after = WT.live_status(picture=True)
+check("when the plan ends, the picture is gone at once",
+      after["running"] is False and "jpeg" not in after and after["words"] == WT.LIVE_IDLE)
+check("the plain status never carries a picture",
+      "jpeg" not in WT.live_status(picture=False))
+
+L.set_limit(WT.LIVE_VIEW_LIMIT, False)
+fake_page.shots = 0
+live_seen.clear()
+B._sessions["s"] = fake_page
+B.run = live_run
+try:
+    AG._run_browser_control({}, plan_for(), checker=lambda *a: Yes(), watch=watch(), out=None)
+finally:
+    B.run = real_run
+    B._sessions.pop("s", None)
+check("switch off: no picture is taken, and the status says how to turn it on",
+      fake_page.shots == 0 and live_seen and "jpeg" not in live_seen[0]
+      and live_seen[0].get("picture_words") == WT.LIVE_OFF)
+check("...but the one-line status still says what Atlas is doing",
+      live_seen and live_seen[0]["running"] is True)
+
+# the route, behind the server's own checks
+class Handler:
+    def do_GET(self):
+        self.sent = ("old", None)
+
+    def _send(self, code, body):
+        self.sent = (code, body)
+
+
+FR.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: getattr(h, "tok", False))
+h = Handler()
+h.path = "/api/browser/live?picture=1"
+h.tok = False
+h.do_GET()
+check("the live route refuses a request without the token", h.sent[0] == 401)
+h.tok = True
+h.do_GET()
+check("with the token it answers the status", h.sent[0] == 200 and h.sent[1]["ok"] is True
+      and "running" in h.sent[1], repr(h.sent))
+h.path = "/api/something-else"
+h.do_GET()
+check("any other address goes to the server as before", h.sent == ("old", None))
+
+# the background mode
+L.set_limit(WT.BACKGROUND_LIMIT, False)
+check("background off: no extra start-up flag", "args" not in B._launch_options())
+L.set_limit(WT.BACKGROUND_LIMIT, True)
+check("background on: the browser starts minimized",
+      "--start-minimized" in (B._launch_options().get("args") or []))
+check("turning background on asks nothing (it only shows less)",
+      L.find(WT.BACKGROUND_LIMIT).loosening == "none")
+L.set_limit(WT.BACKGROUND_LIMIT, False)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

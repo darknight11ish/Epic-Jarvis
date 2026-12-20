@@ -1358,6 +1358,35 @@ def set_auto_tools(on: bool, *, peer=None, local=None) -> Outcome:
                                   "Done. Atlas no longer turns on tools by itself."))
 
 
+def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
+    """Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20):
+    `[web_tasks] live_view`, through jarvis_limits.change. ON asks its one card
+    there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the live view switch")
+    code, out = LIM.change({"key": "web_live_view", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. While Atlas works on a website, both apps can show "
+                                  "a picture of it after every step." if on else
+                                  "Done. Website jobs are no longer shown as pictures."))
+
+
+def set_background_web(on: bool, *, peer=None, local=None) -> Outcome:
+    """Website jobs in the background (2026-12-20): `[web_tasks] background`.
+    At once either way: it only changes whether the browser starts minimized."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the background switch for website jobs")
+    code, out = LIM.change({"key": "web_background", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. The browser Atlas works in will start minimized "
+                                  "from the next time it starts." if on else
+                                  "Done. The browser Atlas works in will open normally."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3200,6 +3229,17 @@ BOOL_SETTINGS: tuple = (
                 "tools turning on by themselves", "turning on the tools a request needs",
                 "tools on demand"),
                None, set_auto_tools),
+    # Watching a website job, and running it in the background (2026-12-20).
+    BoolSetting("live_view",
+               ("the live view", "live view", "watching website jobs",
+                "the website live view", "watching atlas on a website",
+                "the browser live view"),
+               None, set_live_view),
+    BoolSetting("background_web_jobs",
+               ("website jobs in the background", "background website jobs",
+                "background mode", "the background mode", "running website jobs in the background",
+                "the minimized browser"),
+               None, set_background_web),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

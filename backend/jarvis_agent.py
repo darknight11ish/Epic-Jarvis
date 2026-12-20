@@ -804,36 +804,75 @@ def _hosts_of_browser_result(result) -> set:
 
 
 def _phone_progress(plan_obj, announce, review):
-    """(announce, review, done(result)) wrapped to send the phone's fixed-word
-    progress lines. Nothing changes when the plan has one step or
-    `[progress_push]` is off (jarvis_phone_updates.notify checks it, and never
-    waits or raises)."""
+    """(announce, review, done(result)) wrapped for the two ways the owner can
+    follow a browser plan without reading the chat:
+
+    * the phone's fixed-word progress lines (jarvis_phone_updates.py,
+      `[progress_push]`, off by default) for a plan of two or more steps -
+      never a site, a step's words or anything typed;
+    * the live view (jarvis_web_tasks.py part 4, `[web_tasks] live_view`, off
+      by default): ONE picture of the visible tab before each step and before
+      the Submit card, taken HERE on the browser's own thread, held in memory
+      for the owner's two apps only and dropped when the plan ends.
+
+    `done(result)` must always be called; it ends the live view's record."""
     total = len(getattr(plan_obj, "steps", None) or [])
-    if total < 2:
-        return announce, review, (lambda _result: None)
     try:
         import jarvis_phone_updates as PP
     except ImportError:
-        return announce, review, (lambda _result: None)
+        PP = None
+    try:
+        import jarvis_web_tasks as WT
+    except ImportError:
+        WT = None
+    steps = getattr(plan_obj, "steps", None) or []
+    session = getattr(steps[0], "session", "") if steps else ""
+    engine = getattr(plan_obj, "engine", "visible")
+    site = ""
+    try:
+        import jarvis_browser_control as B
+        hosts = B._plan_hosts(plan_obj)
+        site = hosts[0] if hosts else ""
+    except Exception:                                        # noqa: BLE001
+        B = None
+    if WT is not None:
+        WT.note_running(site, total, engine)
+
+    def frame():
+        if WT is None or B is None or engine != "visible":
+            return
+        try:
+            WT.take_frame(B._sessions.get(session))
+        except Exception:                                    # noqa: BLE001
+            pass
+
     seen = [0]
 
     def told(text):
         seen[0] += 1
-        if seen[0] > 1:
+        if PP is not None and total >= 2 and seen[0] > 1:
             PP.notify("step", seen[0] - 1, total)
+        if WT is not None:
+            frame()
+            WT.note_step(seen[0])
         if announce is not None:
             announce(text)
 
     wrapped = review
     if review is not None:
         def wrapped(info, _review=review):
-            PP.notify("waiting")
+            if PP is not None and total >= 2:
+                PP.notify("waiting")
+            if WT is not None:
+                frame()
+                WT.note_waiting(True)
             return _review(info)
 
     def done(result):
-        if not isinstance(result, dict):
-            return
-        PP.notify("finished" if result.get("ok") else "problem")
+        if WT is not None:
+            WT.note_done()
+        if PP is not None and total >= 2 and isinstance(result, dict):
+            PP.notify("finished" if result.get("ok") else "problem")
 
     return told, wrapped, done
 
@@ -961,10 +1000,13 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
     # for you" when the Submit card goes up, "finished" or "stopped with a
     # problem" - never a site, a step's words or anything typed.
     announce, review, phone_done = _phone_progress(plan_obj, announce, review)
-    result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
-                   approved=True, review=review, snapshot=snapshot,
-                   fingerprint=fingerprint, secrets=secrets_hook)
-    phone_done(result)
+    result = None
+    try:
+        result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
+                       approved=True, review=review, snapshot=snapshot,
+                       fingerprint=fingerprint, secrets=secrets_hook)
+    finally:
+        phone_done(result)
     if login_notes and isinstance(result, dict) and result.get("ok") is False:
         result = dict(result, login_note=" ".join(login_notes))
     if watch is not None and isinstance(result, dict):

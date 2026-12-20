@@ -1323,6 +1323,22 @@ _HEADLESS = False
 # Chromium build that is not the one Playwright expects). Empty by default.
 _LAUNCH_OPTIONS: dict = {}
 
+
+def _launch_options() -> dict:
+    """`_LAUNCH_OPTIONS`, plus the background mode's start-minimized flag when
+    `[web_tasks] background` is on (jarvis_web_tasks.py part 4, 2026-12-20).
+    The window is still a real, visible window - only minimized - so the owner
+    can open it from the taskbar at any time."""
+    opts = dict(_LAUNCH_OPTIONS)
+    try:
+        import jarvis_web_tasks as WT
+        extra = WT.launch_args()
+    except Exception:
+        extra = []
+    if extra and not _HEADLESS:
+        opts["args"] = list(opts.get("args") or []) + extra
+    return opts
+
 # What the page did, per session, since the last read: dialogs, pop-ups,
 # downloads, crashes, navigations. Filled by listeners (_wire_page), emptied
 # by every read/observe. Bounded, so a page that fires thousands of events
@@ -1494,7 +1510,7 @@ def _page_for(session: str, *, create: bool):
     if _browser is None:
         from playwright.sync_api import sync_playwright  # type: ignore
         _playwright = sync_playwright().start()
-        _browser = _playwright.chromium.launch(headless=_HEADLESS, **_LAUNCH_OPTIONS)
+        _browser = _playwright.chromium.launch(headless=_HEADLESS, **_launch_options())
     # One browser context per session: its own cookies, and downloads
     # refused at the browser level, not only by our listener.
     context = _browser.new_context(accept_downloads=False)
