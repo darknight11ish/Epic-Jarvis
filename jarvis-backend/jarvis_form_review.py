@@ -73,6 +73,11 @@ CARD_LIMIT = 3900
 
 NO_WINDOW = "No picture - this browser has no window."
 NOT_SENT = "Nothing was sent."
+#: The card's line when a public web read came first (jarvis_web_tasks.py keeps
+#: the same words as CARD_AFTER_SEARCH; this module imports nothing from it).
+AFTER_SEARCH_LINE = ("Before this, Atlas read web search results in this request. Those "
+                     "are other people's words, so check that every word typed below is "
+                     "yours.")
 
 _ID_OK = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
@@ -329,6 +334,14 @@ def card_text(info: dict, *, has_picture: bool) -> str:
     lines = [f"Jarvis wants to submit a form on {site}. It goes only if you approve, and "
              "nothing was sent yet.", "",
              f"Site: {site}", "", "What Jarvis did on the page, in order:"]
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): set only by the
+    # agent's own record of THIS turn, never by the model or the page.
+    if info.get("after_search"):
+        told = [AFTER_SEARCH_LINE]
+        found = str(info.get("found_by") or "").strip()
+        if found:
+            told.append(found[:300])
+        lines[4:4] = told + [""]
     earlier = info.get("earlier") or []
     if earlier:
         lines[-1:] = ["Earlier pages of this same form, already filled in on this site:"]

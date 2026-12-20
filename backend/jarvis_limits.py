@@ -751,6 +751,35 @@ LIMITS: tuple = (
           note="Off by default: a question that matches no tool gets a short list, "
                "which answers faster. On sends every allowed tool, which is slower "
                "but finds an unusual tool more often."),
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a browser plan that
+    # ends in the click that sends a form may follow a web search or a web page
+    # in the same request - never a mail, a file or a note - and only on a site
+    # the owner or the search named. The form still waits on its own Submit
+    # card. Turning it ON is a loosening and asks one card; OFF is at once.
+    Limit("web_book_after_search", "web_tasks", "book_after_search",
+          "Fill in a form after a web search", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On lets one request like \"find the school and book "
+               "me in\" search the web and then fill in the form. Only after a web "
+               "search or a web page, never after a mail, a file or a note, and only "
+               "on a site you or the search named. The form still waits for your yes "
+               "on its own card.",
+          card_more="Atlas could then fill in a form on a website it found with a web "
+                    "search. The form itself still waits for your yes."),
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20): a
+    # browser plan may type a login the owner saved for that exact website, from
+    # this PC's keyring, after a first-use card per site. Turning it ON is a
+    # loosening and asks one card; OFF is at once and stops every saved login.
+    Limit("web_site_logins", "web_tasks", "site_logins",
+          "Logins for websites", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On lets Atlas sign in to a website you saved a login "
+               "for, typing it only on that website. The login is typed on your PC, "
+               "kept in Windows Credential Manager and never shown to the model. Atlas "
+               "asks once before it first uses each one. Say \"what website logins have "
+               "you saved\" to see them.",
+          card_more="Atlas could then type a login you saved, on that website only. It "
+                    "asks you once more before it first uses each one."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",

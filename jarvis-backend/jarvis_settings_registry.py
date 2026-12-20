@@ -1306,6 +1306,42 @@ def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
                                   "short list again."))
 
 
+def set_forms_after_search(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Search, then book" (jarvis_web_tasks.py, 2026-12-20): `[web_tasks]
+    book_after_search`, through jarvis_limits.change - the same route the Limits
+    row on both apps calls. ON is a loosening and raises its one card there;
+    OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the forms after a web search switch")
+    code, out = LIM.change({"key": "web_book_after_search", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas may now fill in a form after a web search "
+                                  "in the same request. The form still waits for your yes."
+                                  if on else
+                                  "Done. Atlas no longer fills in a form after a web "
+                                  "search."))
+
+
+def set_website_logins(on: bool, *, peer=None, local=None) -> Outcome:
+    """Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20):
+    `[web_tasks] site_logins`, through jarvis_limits.change. ON is a loosening
+    and raises its one card there; OFF is at once and keeps the saved logins,
+    unused, until they are forgotten."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the website logins switch")
+    code, out = LIM.change({"key": "web_site_logins", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas may now use a login you saved for a "
+                                  "website, on that website only, and asks once before "
+                                  "it first uses each one." if on else
+                                  "Done. Atlas will not use any saved website login. "
+                                  "They stay saved until you ask me to forget them."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3130,6 +3166,18 @@ BOOL_SETTINGS: tuple = (
                ("the full tool list", "full tool list", "every tool",
                 "all the tools", "the whole tool list", "full tool list fallback"),
                None, set_full_tool_list),
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
+    # both apps. ON asks one card (a loosening), OFF is at once.
+    BoolSetting("forms_after_search",
+               ("forms after a web search", "filling in forms after a web search",
+                "fill in a form after a web search", "booking after a web search",
+                "search then book", "search and book"),
+               None, set_forms_after_search),
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20).
+    BoolSetting("website_logins",
+               ("website logins", "web site logins", "logins for websites",
+                "site logins", "saved website logins", "website sign-ins"),
+               None, set_website_logins),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

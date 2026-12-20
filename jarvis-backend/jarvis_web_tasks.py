@@ -1,0 +1,621 @@
+"""jarvis_web_tasks.py - doing a job on a website from start to finish
+(2026-12-20, the owner's request: "please book a haircut at the evergreen
+beauty school in everett wa for next wednesday", asked once, on the General
+preset, should be able to work).
+
+This module holds the RULES for that kind of job, each behind its own switch
+in `[web_tasks]` of jarvis-framework.toml. Each switch is a Limits row
+(jarvis_limits.LIMITS), so both apps draw it in Settings, Limits, and chat and
+Atlas Live change it by asking. Every switch is OFF on a fresh install.
+
+Part 1, "search, then book" (`[web_tasks] book_after_search`).
+
+Before: a browser plan that ends in the click that sends a form was refused
+outright when ANY other tool had read outside text in the same turn
+(jarvis_agent.FORM_REVIEW_OUTSIDE). A web search counts, so "find the school
+and book me in" could never work in one request. The rule exists for a real
+reason: the words the form sends could be someone else's (a page or a mail
+telling the model what to type), and a private read (a mail, a file, a note)
+could end up typed into a stranger's website.
+
+After, with the switch on, the final click may follow a read ONLY when every
+condition below holds. Any one missing keeps the old refusal:
+
+  1. The newest message is the owner's own, typed or said - not pasted, not
+     shared, not added by the app - and no EARLIER turn of the conversation
+     read outside text. (Unchanged from before.)
+  2. Every other tool that read in this turn is a PUBLIC web read
+     (`PUBLIC_WEB_READS`): a web search or a web page. A mail, a file, a note,
+     the calendar, memory - anything private - still refuses, so nothing
+     private can be typed into the form.
+  3. The form's website is one whose address came from the owner's own words
+     or from this turn's web search results (`site_origin`). A site that only
+     a web page mentioned is refused: a page cannot send Atlas somewhere new.
+  4. The final Submit card (jarvis_form_review.py, "ask" only, never "always
+     allow") still shows the site, every word typed and a picture of the page.
+     It now ALSO says how Atlas found the site and that it read web search
+     results first, so the owner checks every word with that in mind.
+
+So the safeguard is not removed, it is moved: from "never after any read" to
+"only after public reads, only on a site the owner or the search named, and
+only with a card that says so". Paying is not part of this: a form that
+charges money is still left to the owner (docs/USER-GUIDE.md, "Booking and
+buying").
+
+Nothing here imports jarvis_agent: the agent calls these pure functions, and
+tests call them directly.
+"""
+from __future__ import annotations
+
+from typing import Callable, Iterable, Optional
+from urllib.parse import urlparse
+
+#: The table in jarvis-framework.toml that holds every switch of this module.
+SECTION = "web_tasks"
+
+#: Part 1's switch: `[web_tasks] book_after_search`. Off by default.
+BOOK_AFTER_SEARCH_KEY = "book_after_search"
+BOOK_AFTER_SEARCH_LIMIT = "web_book_after_search"
+
+#: Tools whose reads are of the PUBLIC web and nothing of the owner's: a search
+#: engine's results and pages the owner (or the search) named. A form may follow
+#: them when the switch is on. Every other reading tool keeps the old refusal.
+PUBLIC_WEB_READS = frozenset({"web_search", "read_web_page", "read_web_pages"})
+
+#: The browser itself: its own reads of the form's site are already allowed
+#: (the owner's rule of 2026-09-30) and are checked for "same site" elsewhere.
+BROWSER_TOOL = "browser_control"
+
+# -- words -------------------------------------------------------------------
+
+#: The plan was refused because the switch is off, though every read was public.
+REFUSED_SWITCH_OFF = (
+    "refused: this plan ends in a click that sends a form, and Atlas searched the "
+    "web earlier in this request. Nothing was opened and nobody was asked. To let "
+    "Atlas search and then fill in a form in one request, turn on \"Fill in a form "
+    "after a web search\" in Settings, Limits, or say \"turn on forms after a web "
+    "search\". The form would still wait for your yes on its own card.")
+
+#: The plan was refused because the site's address came from nowhere the owner
+#: can vouch for.
+REFUSED_SITE_UNKNOWN = (
+    "refused: the form is on {site}, and that address did not come from your own "
+    "words or from this request's web search results, so it may have come from a "
+    "page Atlas read. Nothing was sent and nobody was asked. Ask again and name the "
+    "website, or ask Atlas to search for it first.")
+
+#: The first line of the Submit card when a public read came before it.
+CARD_AFTER_SEARCH = (
+    "Before this, Atlas read web search results in this request. Those are other "
+    "people's words, so check that every word typed below is yours.")
+
+FOUND_TYPED = "How Atlas found this site: you named it yourself."
+FOUND_SEARCH = "How Atlas found this site: a web search result{title}."
+
+
+# -- the switch ----------------------------------------------------------------
+
+def _framework() -> dict:
+    try:
+        import jarvis_framework as fw
+        return dict(fw.load_framework() or {})
+    except Exception:
+        return {}
+
+
+def _switch(key: str, cfg: Optional[dict] = None) -> bool:
+    """A `[web_tasks]` switch: True only for a real true. A missing file, a
+    missing key or anything odd reads as OFF - the safe direction."""
+    table = (cfg if cfg is not None else _framework()).get(SECTION)
+    if not isinstance(table, dict):
+        return False
+    raw = table.get(key, False)
+    return raw is True or str(raw).strip().lower() in ("true", "1", "on", "yes")
+
+
+def book_after_search_on(cfg: Optional[dict] = None) -> bool:
+    """Is "fill in a form after a web search" switched on?"""
+    return _switch(BOOK_AFTER_SEARCH_KEY, cfg)
+
+
+# -- what was read ---------------------------------------------------------------
+
+def other_reads(read: Iterable[str]) -> list:
+    """The reading tools of this turn other than the browser itself."""
+    return [n for n in (read or ()) if n != BROWSER_TOOL]
+
+
+def public_reads_only(read: Iterable[str]) -> bool:
+    """True when there was at least one other read and EVERY one of them is a
+    public web read. False for no reads at all (nothing to allow) and for any
+    private read."""
+    others = other_reads(read)
+    return bool(others) and all(n in PUBLIC_WEB_READS for n in others)
+
+
+# -- where the site came from ----------------------------------------------------
+
+def _host(value) -> str:
+    try:
+        text = str(value or "").strip()
+        if "://" not in text:
+            text = "https://" + text
+        return (urlparse(text).hostname or "").lower().strip(".")
+    except Exception:
+        return ""
+
+
+def _bare(host: str) -> str:
+    return host[4:] if host.startswith("www.") else host
+
+
+def same_site(form_host: str, named_host: str) -> bool:
+    """True when the form's host IS the named host, ignoring a leading "www.",
+    or is a part of it ("book.school.edu" under "school.edu"). The other way
+    round is NOT the same site: "school.edu" is not vouched for by a search
+    result on "pages.school.edu.example.com"."""
+    a, b = _bare(form_host), _bare(named_host)
+    if not a or not b:
+        return False
+    return a == b or a.endswith("." + b)
+
+
+def _hosts_in_words(words: str) -> list:
+    """Host names the owner wrote: any word with a dot and a letter after it."""
+    out = []
+    for raw in (words or "").replace(",", " ").split():
+        token = raw.strip("()[]<>\"'.!?;:")
+        if "." not in token or not any(c.isalpha() for c in token.rsplit(".", 1)[-1]):
+            continue
+        h = _host(token)
+        if h and "." in h:
+            out.append(h)
+    return out
+
+
+def site_origin(form_hosts: Iterable[str], *, owner_words: str = "",
+                sources: Iterable[dict] = ()) -> tuple:
+    """(ok, line) for the hosts a form plan works on.
+
+    `owner_words` is the newest message's own words (typed or said by the owner
+    only - jarvis_agent's `newest_own_words`), `sources` this turn's
+    "where this came from" rows (jarvis_sources.py; a web search's results are
+    rows of kind "web" with a "url"). Every host must be vouched for by one of
+    the two; the line names how, for the card. Built only from those two inputs,
+    never from a model's words or a page's."""
+    hosts = [h for h in (_host(x) for x in (form_hosts or ())) if h]
+    if not hosts:
+        return False, ""
+    typed = _hosts_in_words(owner_words)
+    web = [(s.get("url"), s.get("title")) for s in (sources or ())
+           if isinstance(s, dict) and s.get("kind") == "web" and s.get("url")]
+    lines = []
+    for h in hosts:
+        if any(same_site(h, t) for t in typed):
+            lines.append(FOUND_TYPED)
+            continue
+        hit = next(((u, t) for u, t in web if same_site(h, _host(u))), None)
+        if hit is None:
+            return False, h
+        title = str(hit[1] or "").strip()
+        lines.append(FOUND_SEARCH.format(title=(f', "{title[:80]}"' if title else "")))
+    return True, lines[0] if len(set(lines)) == 1 else " ".join(dict.fromkeys(lines))
+
+
+def refused_site_unknown(host: str) -> str:
+    return REFUSED_SITE_UNKNOWN.format(site=host or "a website")
+
+
+# ============================================================================
+#   Part 2: logins for named websites (`[web_tasks] site_logins`)
+# ============================================================================
+#
+# The owner can give Atlas a login for a SPECIFIC website only. What that means:
+#
+#   * The username and password go into Windows Credential Manager (the desktop
+#     keyring on Linux), one entry each, through jarvis_token_store - the same
+#     store and the same no-plain-text rule as every other key (CLAUDE.md rule
+#     3). They are typed by the owner on the PC's own card (the connect-account
+#     card, kind "site_login"), never in the chat.
+#   * The model never sees either value. It writes `<secret>site_username</secret>`
+#     and `<secret>site_password</secret>` in a browser plan, and the browser
+#     puts the real value in at the moment it types, only when the page it is ON
+#     at that moment is that exact website (`login_for_host`: the host, with or
+#     without "www.", and nothing else - not a subdomain, not a look-alike).
+#     jarvis_browser_control already keeps the value out of every result, log
+#     and card (`_redact`, "saved secret ... typed and shown as dots").
+#   * The FIRST time each saved login is used, a card asks (USE_ACTION); a yes
+#     is remembered for that site only. Removing the login forgets the yes.
+#   * When a page needs a login that is not saved, the same card that saves one
+#     appears on the PC (`ask_for_login`), and the plan waits for it instead of
+#     stopping; a "Cancel" or no answer stops it with nothing typed.
+#   * The owner sees the list and removes one by asking, in chat or Atlas Live
+#     ("what website logins have you saved", "forget my login for example.com").
+#     Removing is at once: it only lets Atlas do less.
+#
+# The one plain-text file is `site-logins.json` in the settings folder: which
+# sites have a login and whether their first use was approved. NEVER a username
+# or a password.
+
+SITE_LOGINS_KEY = "site_logins"
+SITE_LOGINS_LIMIT = "web_site_logins"
+
+#: The two names a browser plan may use for a saved site login.
+LOGIN_USER = "site_username"
+LOGIN_PASS = "site_password"
+LOGIN_NAMES = (LOGIN_USER, LOGIN_PASS)
+_FIELD_OF = {LOGIN_USER: "username", LOGIN_PASS: "password"}
+
+#: The gate action of the first-use card. Not in the gate's table on purpose:
+#: an unknown action asks (unknown-risk-approvable.patch), which is what this
+#: card must always do.
+USE_ACTION = "use_site_login"
+
+INDEX_NAME = "site-logins.json"
+TARGET_PREFIX = "Jarvis/site-login/"
+MAX_SITES = 50
+
+#: How long a plan waits for the owner to type a missing login on the PC's card.
+SIGNIN_WAIT_S = 300.0
+
+import json as _json
+import os as _os
+import re as _re
+import threading as _threading
+import time as _time
+from pathlib import Path as _Path
+
+_INDEX_LOCK = _threading.RLock()
+_DOMAIN_OK = _re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+def site_logins_on(cfg: Optional[dict] = None) -> bool:
+    """Is "logins for named websites" switched on?"""
+    return _switch(SITE_LOGINS_KEY, cfg)
+
+
+def normal_domain(text) -> str:
+    """The site a login belongs to: the host name, lower case, without a
+    leading "www.". "" for anything that is not a plain public host name (an
+    address with a password in it, an IP address, a single word)."""
+    raw = str(text or "").strip()
+    if not raw or "@" in raw.split("/", 3)[2 if "://" in raw else 0]:
+        return ""
+    host = _bare(_host(raw))
+    return host if _DOMAIN_OK.match(host) else ""
+
+
+def target(domain: str, field: str) -> str:
+    """The Credential Manager entry for one half of one site's login."""
+    return f"{TARGET_PREFIX}{domain}/{field}"
+
+
+def _config_dir() -> _Path:
+    for name in ("OPENJARVIS_CONFIG_DIR", "JARVIS_CONFIG_DIR"):
+        raw = _os.environ.get(name)
+        if raw:
+            return _Path(raw)
+    try:
+        import jarvis_framework
+        return _Path(jarvis_framework.CONFIG_DIR)
+    except Exception:
+        return _Path.home() / ".openjarvis"
+
+
+def _index_path() -> _Path:
+    return _config_dir() / INDEX_NAME
+
+
+def _load_index() -> dict:
+    try:
+        doc = _json.loads(_index_path().read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    sites = doc.get("sites") if isinstance(doc, dict) else None
+    out = {}
+    for dom, row in (sites or {}).items():
+        d = normal_domain(dom)
+        if d and isinstance(row, dict):
+            out[d] = {"added": float(row.get("added") or 0),
+                      "first_use_ok": row.get("first_use_ok") is True}
+    return out
+
+
+def _save_index(sites: dict) -> None:
+    path = _index_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(_json.dumps({"sites": sites}, indent=1, sort_keys=True),
+                   encoding="utf-8")
+    _os.replace(tmp, path)
+
+
+def saved_sites() -> list:
+    """The websites with a saved login, sorted, with whether their first use was
+    approved. Names only: no username, no password, no store read."""
+    with _INDEX_LOCK:
+        sites = _load_index()
+    return [{"site": d, "first_use_ok": r["first_use_ok"], "added": r["added"]}
+            for d, r in sorted(sites.items())]
+
+
+def has_login(domain: str) -> bool:
+    d = normal_domain(domain)
+    with _INDEX_LOCK:
+        return bool(d) and d in _load_index()
+
+
+def login_for_host(host: str) -> str:
+    """The saved site this page is EXACTLY on, or "". "www." is ignored; a
+    subdomain is a different site."""
+    d = normal_domain(host)
+    return d if d and has_login(d) else ""
+
+
+def _store(target_name: str, store_factory=None):
+    import jarvis_token_store as TS
+    if store_factory is not None:
+        return store_factory(target_name)
+    return TS.default_store(target_name)
+
+
+def store_login(domain: str, username: str, password: str, *, store_factory=None) -> dict:
+    """Save one site's login: both halves into the store, then the site's name
+    into the index. Raises ValueError (plain words) when the site or a value is
+    not usable, and the store's own error when it refuses - nothing is then
+    kept anywhere. Returns {"site", "saved_to"} - names, never a value."""
+    d = normal_domain(domain)
+    if not d:
+        raise ValueError("That is not a website address Atlas can keep a login for.")
+    if not str(username or "").strip() or not str(password or "").strip():
+        raise ValueError("Both the username and the password are needed; nothing was saved.")
+    with _INDEX_LOCK:
+        sites = _load_index()
+        if d not in sites and len(sites) >= MAX_SITES:
+            raise ValueError(f"Atlas keeps logins for at most {MAX_SITES} websites; "
+                             "forget one first. Nothing was saved.")
+    import jarvis_token_store as TS
+    saved = []
+    for field, value in (("username", username), ("password", password)):
+        name = target(d, field)
+        st = _store(name, store_factory)
+        TS.store_secret(name, str(value), store=st)
+        saved.append(name)
+    with _INDEX_LOCK:
+        sites = _load_index()
+        sites[d] = {"added": _time.time(), "first_use_ok": False}
+        _save_index(sites)
+    return {"site": d, "saved_to": saved}
+
+
+def forget_login(domain: str, *, store_factory=None) -> bool:
+    """Delete one site's login from the store and the index, and with it the
+    first-use yes. True when there was one. Removing only lets Atlas do less,
+    so it never asks."""
+    d = normal_domain(domain)
+    if not d:
+        return False
+    had = False
+    for field in ("username", "password"):
+        try:
+            st = _store(target(d, field), store_factory)
+            if not isinstance(st, Exception) and st.delete():
+                had = True
+        except Exception:
+            pass
+    with _INDEX_LOCK:
+        sites = _load_index()
+        if d in sites:
+            had = True
+            sites.pop(d)
+            _save_index(sites)
+    return had
+
+
+def _mark_first_use(domain: str) -> None:
+    with _INDEX_LOCK:
+        sites = _load_index()
+        if domain in sites:
+            sites[domain]["first_use_ok"] = True
+            _save_index(sites)
+
+
+def _read_value(domain: str, field: str, store_factory=None) -> str:
+    import jarvis_token_store as TS
+    name = target(domain, field)
+    st = _store(name, store_factory)
+    if isinstance(st, Exception):
+        return ""
+    return TS.resolve_secret("", name, environ={}, store=st)
+
+
+def _said_yes(verdict) -> bool:
+    if getattr(verdict, "allowed", False) is not True:
+        return False
+    outcome = getattr(verdict, "outcome", None)
+    if outcome is not None:
+        return outcome == "approved"
+    return getattr(verdict, "tier", None) == "ask"
+
+
+def first_use_prompt(domain: str) -> str:
+    return (f"Use your saved login for {domain}? Atlas types it only on {domain} itself, "
+            "and never sees the password. You are asked this once for this website.")
+
+
+def make_secrets(checker: Optional[Callable] = None, *,
+                 ask_for_login: Optional[Callable[[str], bool]] = None,
+                 store_factory=None, notes: Optional[list] = None) -> Callable:
+    """The `secrets(name, host)` hook for jarvis_browser_control.run().
+
+    Answers only LOGIN_NAMES, only while the switch is on, only for the exact
+    site the page is on now. A missing login asks the owner on the PC's card
+    (`ask_for_login(domain) -> saved?`). The first use of each saved login
+    asks `checker(USE_ACTION, detail, prompt)` once. Any refusal returns None,
+    which stops the run with nothing typed; `notes` collects the plain reason
+    for the owner (never a value)."""
+    said = notes if notes is not None else []
+    approved_now: set = set()
+
+    def note(words: str):
+        if words not in said:
+            said.append(words)
+
+    def secrets(name: str, host: str):
+        field = _FIELD_OF.get(name)
+        if field is None:
+            return None
+        if not site_logins_on():
+            note("Logins for websites are switched off, so nothing was typed. Turn on "
+                 "\"Logins for websites\" in Settings, Limits, or say \"turn on website "
+                 "logins\".")
+            return None
+        domain = normal_domain(host)
+        if not domain:
+            return None
+        if not has_login(domain):
+            got = False
+            if ask_for_login is not None:
+                try:
+                    got = bool(ask_for_login(domain))
+                except Exception:
+                    got = False
+            if not got or not has_login(domain):
+                note(f"There is no saved login for {domain}, so nothing was typed. Say "
+                     f"\"save a login for {domain}\" and type it on the card on your PC.")
+                return None
+            approved_now.add(domain)        # typed on the PC's card just now: that IS the yes
+            _mark_first_use(domain)
+        with _INDEX_LOCK:
+            row = _load_index().get(domain) or {}
+        if not row.get("first_use_ok") and domain not in approved_now:
+            if checker is None:
+                note(f"Atlas could not ask you about your saved login for {domain}, so "
+                     "nothing was typed.")
+                return None
+            try:
+                verdict = checker(USE_ACTION,
+                                  {"text": first_use_prompt(domain), "site": domain,
+                                   "leaves_this_pc": True},
+                                  f"use your saved login for {domain}")
+            except Exception:
+                verdict = None
+            if not _said_yes(verdict):
+                note(f"You did not say yes to using your saved login for {domain}, so "
+                     "nothing was typed.")
+                return None
+            approved_now.add(domain)
+            _mark_first_use(domain)
+        value = _read_value(domain, field, store_factory)
+        if not value:
+            note(f"Your saved login for {domain} could not be read from this PC's "
+                 "keyring, so nothing was typed.")
+            return None
+        return value
+
+    return secrets
+
+
+def wait_for_login(domain: str, *, raise_card: Callable[[str], str],
+                   still_waiting: Callable[[str], bool],
+                   timeout: float = SIGNIN_WAIT_S, poll: float = 1.0,
+                   sleep=_time.sleep, clock=_time.monotonic) -> bool:
+    """Raise the PC's "save a login" card for `domain` and wait until it is
+    saved (True), or the card is gone - cancelled, expired - or the wait runs
+    out (False). `raise_card(domain) -> card_id`, `still_waiting(card_id)`."""
+    try:
+        card_id = raise_card(domain)
+    except Exception:
+        return False
+    end = clock() + max(0.0, float(timeout))
+    while clock() < end:
+        if has_login(domain):
+            return True
+        if not still_waiting(card_id):
+            return has_login(domain)
+        sleep(poll)
+    return has_login(domain)
+
+
+# -- chat words for the list ----------------------------------------------------
+
+def list_words() -> str:
+    sites = saved_sites()
+    state = "on" if site_logins_on() else "off"
+    if not sites:
+        return (f"No website logins are saved. Logins for websites are switched {state}. "
+                "To add one, say \"save a login for\" and the website, then type it on the "
+                "card on your PC.")
+    names = ", ".join(s["site"] for s in sites)
+    waiting = [s["site"] for s in sites if not s["first_use_ok"]]
+    tail = (" Atlas will ask you before it uses " + ", ".join(waiting) + " the first time."
+            if waiting else "")
+    return (f"Saved website logins ({len(sites)}): {names}. Logins for websites are switched "
+            f"{state}.{tail} Say \"forget my login for\" and the website to remove one.")
+
+
+# -- the sentences: list, forget, save (chat and Atlas Live) ------------------
+
+_SITE_WORDS = r"(?:website |web site |site |web )?"
+_LIST_RX = _re.compile(
+    r"^(?:what|which) " + _SITE_WORDS + r"logins (?:have you|do you have|did you) "
+    r"(?:got )?saved\??$|^(?:list|show)(?: me)? (?:my |the )?(?:saved )?" + _SITE_WORDS +
+    r"logins\??$|^(?:what|which) " + _SITE_WORDS + r"logins do you (?:know|keep|have)\??$")
+_FORGET_RX = _re.compile(
+    r"^(?:forget|remove|delete|drop) (?:my |the )?(?:saved )?(?:login|sign[- ]?in|password) "
+    r"(?:for|on|to) (?P<site>\S+?)[.!]?$")
+_SAVE_RX = _re.compile(
+    r"^(?:save|add|keep|remember|store) (?:a |my |the )?(?:login|sign[- ]?in) "
+    r"(?:for|on|to) (?P<site>\S+?)[.!]?$")
+
+
+def parse_login_words(text) -> Optional[tuple]:
+    """("list", "") / ("forget", site) / ("save", site), or None. Whole
+    sentences only; anything else is not ours."""
+    t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
+    t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
+    t = _re.sub(r"^(?:please |can you |could you )", "", t).rstrip("?. ")
+    if _LIST_RX.match(t) or _LIST_RX.match(t + "?"):
+        return ("list", "")
+    m = _FORGET_RX.match(t)
+    if m:
+        return ("forget", m.group("site"))
+    m = _SAVE_RX.match(t)
+    if m:
+        return ("save", m.group("site"))
+    return None
+
+
+def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Optional[str]:
+    """The plain answer to one of the three sentences, or None (not ours)."""
+    got = parse_login_words(text)
+    if got is None:
+        return None
+    kind, site = got
+    if kind == "list":
+        return list_words()
+    dom = normal_domain(site)
+    if not dom:
+        return (f"\"{site[:80]}\" is not a website address Atlas can keep a login for. "
+                "Say it like example.com. Nothing was changed.")
+    if kind == "forget":
+        if forget_login(dom):
+            return (f"Done. Your login for {dom} is deleted from this PC, and Atlas will "
+                    "ask again before it uses a new one.")
+        return f"There is no saved login for {dom}, so nothing was changed."
+    if not site_logins_on():
+        return ("Logins for websites are switched off. Turn them on in Settings, Limits, or "
+                "say \"turn on website logins\", then ask again. Nothing was changed.")
+    if raise_card is None:
+        try:
+            import jarvis_connect_account as CA
+            raise_card = CA.raise_site_login_card
+        except Exception:
+            return "This PC cannot show the login card yet. Nothing was changed."
+    try:
+        raise_card(dom, "You asked to save a login for this website.")
+    except Exception as exc:
+        words = str(exc).strip()
+        return words if words else "The login card could not be shown. Nothing was changed."
+    return (f"A card for your {dom} login is waiting on your PC. Type it there: it never "
+            "goes through the chat, and Atlas asks you once before it first uses it.")

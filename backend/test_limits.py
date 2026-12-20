@@ -378,7 +378,12 @@ def t_every_entry_says_which_direction_loosens():
 
     `voice_on_graphics_card` joined them on 2026-12-12: turning the voice ON a
     graphics card takes some of that card's memory, which the chat model may
-    want, so ON asks one card and OFF is immediate."""
+    want, so ON asks one card and OFF is immediate.
+
+    `web_book_after_search` and `web_site_logins` joined them on 2026-12-20
+    (jarvis_web_tasks.py): each lets Atlas do more on a website - fill in a
+    form after a web search, type a saved login - so ON asks one card and OFF
+    is immediate."""
     directions = {limit.key: limit.loosening for limit in L.LIMITS}
     check("every entry names a direction this module understands",
           bool(directions) and set(directions.values()) <= {"up", "down", "none"},
@@ -390,7 +395,8 @@ def t_every_entry_says_which_direction_loosens():
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
           == ["approval_wait", "memory_people", "trusted_actions",
-              "undo_window", "voice_on_graphics_card"], directions)
+              "undo_window", "voice_on_graphics_card", "web_book_after_search",
+              "web_site_logins"], directions)
     check("the voice check's bar is the one that goes down",
           directions.get("voice_bar") == "down", directions)
     shown = {r["key"]: r["loosen_up"] for r in L.view()["limits"]}

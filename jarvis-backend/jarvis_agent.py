@@ -803,6 +803,50 @@ def _hosts_of_browser_result(result) -> set:
     return hosts
 
 
+def _site_login_hook(plan_obj, checker, watch, out):
+    """(secrets hook or None, the list its plain reasons go into). None when the
+    plan types no saved site login - the browser then gets no secrets, as before."""
+    notes: list = []
+    try:
+        import jarvis_browser_control as B
+        import jarvis_web_tasks as WT
+    except ImportError:
+        return None, notes
+    wanted = set()
+    for st in getattr(plan_obj, "steps", []) or []:
+        if getattr(st, "action", "") == "type":
+            wanted.update(B._secret_names(getattr(st, "value", None)))
+    if not wanted & set(WT.LOGIN_NAMES):
+        return None, notes
+
+    def ask(action, detail, prompt):
+        if out is not None:
+            out.set_status("approval")
+        verdict = checker(action, detail, prompt)
+        if out is not None:
+            out.card_answered(verdict)
+            out.set_status("thinking")
+        if watch is not None:
+            _count_card(watch)(verdict)
+        return verdict
+
+    def ask_for_login(domain: str) -> bool:
+        import jarvis_connect_account as CA
+        if out is not None:
+            out.set_status("approval")
+        try:
+            return WT.wait_for_login(
+                domain, raise_card=lambda d: CA.raise_site_login_card(
+                    d, "This website asked for a login while Atlas was working on it.")["card_id"],
+                still_waiting=CA.card_waiting)
+        finally:
+            if out is not None:
+                out.set_status("thinking")
+
+    return WT.make_secrets(ask if checker is not None else None,
+                           ask_for_login=ask_for_login, notes=notes), notes
+
+
 def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None,
                          checker=None, watch=None, out=None) -> dict:
     if plan_obj is None:
@@ -817,6 +861,25 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
         earlier = getattr(watch, "browser_hosts", None) or set()
         if earlier and not earlier <= set(B._plan_hosts(plan_obj)):
             return {"ok": False, "submitted": False, "error": FORM_REVIEW_OTHER_SITE}
+        # After a public web read (jarvis_web_tasks.py): the form's site must
+        # be one the owner's own words or this turn's search results named,
+        # and the Submit card says which, and that a search came first.
+        found_by = ""
+        if getattr(watch, "form_after_search", False):
+            try:
+                import jarvis_web_tasks as WT
+                ok, found_by = WT.site_origin(
+                    B._plan_hosts(plan_obj),
+                    owner_words=getattr(watch, "newest_own_words", "") or "",
+                    sources=getattr(watch, "sources", None) or [])
+            except Exception:
+                ok, found_by = False, ""
+            if not ok:
+                try:
+                    why = WT.refused_site_unknown(found_by)
+                except Exception:
+                    why = FORM_REVIEW_OUTSIDE
+                return {"ok": False, "submitted": False, "error": why}
         # A plan that ends in the click that sends a form: the SECOND card
         # (browser_form_submit) is raised from inside the run, after the fields
         # are filled and before that click (jarvis_form_review.py). Anything
@@ -842,13 +905,26 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
                     base_review = review
                     review = (lambda info, _b=base_review, _e=earlier:
                               _b(dict(info, earlier=FR.earlier_for_site(_e, info.get("site")))))
+                if found_by:
+                    told_review = review
+                    review = (lambda info, _b=told_review, _f=found_by:
+                              _b(dict(info, after_search=True, found_by=_f)))
                 if getattr(plan_obj, "engine", "visible") == "visible":
                     snapshot, fingerprint = FR.capture, FR.fingerprint
         except Exception:
             review = snapshot = fingerprint = None
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20): a plan
+    # that types <secret>site_username</secret> or <secret>site_password</secret>
+    # gets the value from this PC's keyring at the moment it types, only on that
+    # exact site, after a first-use card; a login that is not saved raises the
+    # PC's "save a login" card and the plan waits for it. Any other plan: no
+    # secrets at all, exactly as before.
+    secrets_hook, login_notes = _site_login_hook(plan_obj, checker, watch, out)
     result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
                    approved=True, review=review, snapshot=snapshot,
-                   fingerprint=fingerprint)
+                   fingerprint=fingerprint, secrets=secrets_hook)
+    if login_notes and isinstance(result, dict) and result.get("ok") is False:
+        result = dict(result, login_note=" ".join(login_notes))
     if watch is not None and isinstance(result, dict):
         # Remember what this call did, for the Submit card of a later page.
         try:
@@ -907,8 +983,23 @@ def _form_review_refusal(args: dict, watch: "_TurnWatch") -> str:
     # one turn. Any OTHER tool's read still blocks it, and so does a read of a
     # different website (FORM_REVIEW_OTHER_SITE, checked once the plan is made).
     other_reads = any(n != "browser_control" for n in watch.read)
-    if watch.tainted or other_reads or watch.provenance or watch.app_context:
+    if watch.tainted or watch.provenance or watch.app_context:
         return FORM_REVIEW_OUTSIDE
+    if other_reads:
+        # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): with its
+        # switch on, a form may follow PUBLIC web reads only - a search or a
+        # web page, never a mail, a file or a note - and only on a site the
+        # owner or the search named (checked once the plan is made, in
+        # _run_browser_control). Off, or any private read: refused as before.
+        try:
+            import jarvis_web_tasks as WT
+        except ImportError:
+            return FORM_REVIEW_OUTSIDE
+        if not WT.public_reads_only(watch.read):
+            return FORM_REVIEW_OUTSIDE
+        if not WT.book_after_search_on():
+            return WT.REFUSED_SWITCH_OFF
+        watch.form_after_search = True
     lane = getattr(watch, "lane", None)
     if not isinstance(lane, dict) or local_model_refusal(lane.get("url"), lane.get("model")):
         return FORM_REVIEW_NOT_LOCAL
@@ -7280,7 +7371,9 @@ TOOLS: dict = {
                 "within": {"type": "string", "description": "its section or row, if "
                     "two match"},
                 "value": {"type": "string", "description": "navigate: URL. type/select: "
-                    "text (saved secret: <secret>name</secret>). read_new: highest index "
+                    "text (saved secret: <secret>name</secret>; a site's saved login: "
+                    "<secret>site_username</secret>, <secret>site_password</secret>). "
+                    "read_new: highest index "
                     "seen. read_page: offset (\"0\")"},
                 "why": {"type": "string"},
                 "irreversible": {"type": "boolean"},
@@ -14213,6 +14306,9 @@ class _TurnWatch:
         # words typed, things chosen, clicks - listed on the Submit card so the
         # owner sees every page's words in one place (jarvis_form_review.py).
         self.form_steps: list = []
+        # A form plan allowed after PUBLIC web reads only (jarvis_web_tasks.py):
+        # its site must then come from the owner's words or the search results.
+        self.form_after_search = False
         self.file_parts = 0          # document parts read this turn (FILES_PARTS_PER_TURN)
         # A spending table (jarvis_spending.py): the block the apps draw, taken
         # out of my_spending's result before the model read anything, and the

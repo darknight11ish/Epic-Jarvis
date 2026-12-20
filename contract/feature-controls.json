@@ -11128,6 +11128,44 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "forms_after_search",
+      "names": [
+        "forms after a web search",
+        "filling in forms after a web search",
+        "fill in a form after a web search",
+        "booking after a web search",
+        "search then book",
+        "search and book"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on forms after a web search",
+      "turn_off": "turn off forms after a web search",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "website_logins",
+      "names": [
+        "website logins",
+        "web site logins",
+        "logins for websites",
+        "site logins",
+        "saved website logins",
+        "website sign-ins"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on website logins",
+      "turn_off": "turn off website logins",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "gap_watch",
       "names": [
         "the checks between briefings",

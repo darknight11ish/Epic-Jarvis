@@ -3901,6 +3901,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "what website logins have you saved", "forget my login for x.com",
+    # "save a login for x.com" (2026-12-20, jarvis_web_tasks.py). Whole
+    # sentences only. No value ever passes through here: saving raises the PC's
+    # own card, and forgetting only lets Atlas do less, so it is at once.
+    got = _site_logins(s)
+    if got is not None:
+        return got
+
     # --- "start study mode", "what would travel mode change?", "undo that mode"
     # (2026-12-08, modes). Same place and for the same reason as the layout
     # sentences: its undo must not be read as "cancel that" for a reminder.
@@ -21015,6 +21023,13 @@ CHANGE_BY_ASKING = frozenset({
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
     # the same line back, so the receipt is a read and not a claim.
     "full_tool_list",
+    # 2026-12-20: "search, then book" ([web_tasks] book_after_search). A limits
+    # row with loosening "up": ON asks its one card, OFF is at once; its reader
+    # reads the same line back.
+    "forms_after_search",
+    # 2026-12-20: logins for named websites ([web_tasks] site_logins). Same
+    # shape: ON asks its one card, OFF is at once; read back from the line.
+    "website_logins",
     # 2026-12-13: the checks between briefings. A Limits row through
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
@@ -22046,6 +22061,28 @@ def _ui_layout(s: str) -> Optional[Intent]:
     except Exception:                       # noqa: BLE001 - absent or broken: not ours
         return None
     return None
+
+
+def _site_logins(s: str) -> Optional[Intent]:
+    """A sentence about the owner's saved website logins (jarvis_web_tasks.py):
+    list them, forget one, or raise the PC's card to save one."""
+    try:
+        import jarvis_web_tasks as WT
+        if WT.parse_login_words(s) is not None:
+            return Intent("site_logins", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_site_logins(intent: Intent) -> Result:
+    try:
+        import jarvis_web_tasks as WT
+        said = WT.handle_login_words(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not reach your website logins just now. Nothing was "
+                          "changed.", intent.name)
 
 
 def _run_ui_layout(intent: Intent) -> Result:
@@ -41337,6 +41374,10 @@ def _forget_fact(s: str) -> Optional[Intent]:
     m = _FORGET_FACT.fullmatch(t) or _FORGET_FACT_THE.fullmatch(t)
     if not m:
         return None
+    # "forget my login for example.com" is a saved WEBSITE login
+    # (jarvis_web_tasks.py, 2026-12-20), never a saved fact.
+    if _site_logins(t) is not None:
+        return None
     # "forget my github token" is the connected account's own Remove card
     # (_self_accounts, 2026-12-10), never a saved fact.
     if _ACCOUNT_REMOVE_ASK.fullmatch(t):
@@ -46247,6 +46288,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_token_report(intent, conversation, now)
     if n == "ui_layout":
         return _run_ui_layout(intent)
+    if n == "site_logins":
+        return _run_site_logins(intent)
     if n == "modes":
         return _run_modes(intent)
     if n == "standing_rules":

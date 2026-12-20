@@ -2120,7 +2120,8 @@ def plan(goal: str, session: str, requests: list, *,
             unmatched.append({**r, "value": "(withheld)",
                               "reason": "a password field only takes a <secret>name</secret> "
                                         "placeholder, so the real value never passes through "
-                                        "the model or this card"})
+                                        "the model or this card (a website's saved login: "
+                                        "<secret>site_password</secret>)"})
             continue
         if action == "type" and secret_names:
             heavy = True
