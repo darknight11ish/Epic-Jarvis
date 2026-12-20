@@ -1617,7 +1617,7 @@ def t_outside_the_catalogue_falls_through():
 
 
 # --------------------------------------------------------------------------
-#   6. every one of the 187 rows answers from itself
+#   6. every one of the 188 rows answers from itself
 # --------------------------------------------------------------------------
 # 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
 # one picture into another format); 185 since 2026-12-12, the workout coach;
