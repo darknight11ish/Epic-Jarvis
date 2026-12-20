@@ -2902,12 +2902,29 @@ def _strip_meta_instruction(text) -> Optional[str]:
 # word), and a wider "stop <anything>" grammar would swallow them. Only the
 # words a person actually says when they mean "stop everything" are claimed.
 _STOP_EVERYTHING = re.compile(
-    r"(?:please\s+|jarvis\s+)?(?:"
+    r"(?:please\s+|(?:hey\s+)?(?:jarvis|atlas)[\s,]+)?(?:"
     r"stop|stop\s+it|stop\s+that|stop\s+now|stop\s+everything|"
     r"stop\s+all(?:\s+of\s+it)?|be\s+quiet|quiet\s+down|shut\s+up|"
     r"enough|that'?s\s+enough|enough\s+of\s+that|"
     r"stop\s+talking|stop\s+speaking"
     r")\s*[.!]*")
+
+
+#: What a Live "stop" answers. Short on purpose: the voice has already been
+#: cut, and the next thing the owner says is a new request.
+LIVE_HUSH_SAID = "Okay, I've stopped."
+
+#: The words that still mean Stop everything when said inside Live - the full
+#: phrase, never the bare "stop" that a person says to a talking voice.
+_LIVE_STOP_ALL_WORDS = re.compile(r"\b(?:everything|all)\b", re.I)
+
+
+def _live_hush(intent, text) -> bool:
+    """True when a Live turn's words are a plain "stop"/"be quiet" (the
+    `_STOP_EVERYTHING` grammar) without "everything" or "all" in them."""
+    if intent is None or getattr(intent, "name", "") != "stop_all":
+        return False
+    return not _LIVE_STOP_ALL_WORDS.search(str(text or ""))
 
 
 def _run_stop_everything() -> Result:
@@ -48618,6 +48635,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
         return Result(CHOICE_CANCELLED_SAID, "note_which_cancelled")
     if intent is None:
         intent = match(text, now, conversation, said=newest_jarvis_words(messages))
+    if live and _live_hush(intent, text):
+        # "Stop" said in Live quiets Atlas's voice and nothing else (the
+        # 2026-12-13 Live retest: a spoken "stop" ended Live AND stopped the
+        # owner's other running work). The app already cut the speech when the
+        # owner talked over it, so this answers in two words, keeps Live open
+        # and touches no task. "Stop everything" said in full still is.
+        return Result(LIVE_HUSH_SAID, "live_hush")
     if intent is None:
         # GOOGLE CALENDAR: READS AND EVENT CHANGES, AND ONLY THOSE (2026-10-28).
         # Asked HERE - after the fast path has declined - so one sentence has
