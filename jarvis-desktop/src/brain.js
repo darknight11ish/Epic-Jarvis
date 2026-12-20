@@ -531,6 +531,10 @@ import {
   whenLine,
   whenWords,
 } from "./history-view.js";
+import {
+  PIN_DONE, PIN_ERROR_FALLBACK, PINS_EMPTY, PINS_HIDDEN, PINS_LEAD, PINS_OPEN, UNPIN, UNPIN_DONE,
+  pinCountWords, pinErrorWords, pinWho, readPinList,
+} from "./message-pins.js";
 // The row words the HUD's History sidebar also says, in ONE place (Gemini
 // ruling, 2026-10-27): the two windows edit the same chats through the same
 // routes, so they read the same table. Archiving joined it on 2026-10-29
@@ -6127,6 +6131,8 @@ async function loadHistory({ background = false } = {}) {
   paintHistory();
   // The waiting-suggestions count follows the same re-read (no push).
   if (chats.suggest.loaded) refreshSuggest();
+  // Pinned messages follow it too, so a pin made on the phone shows here.
+  loadMessagePins();
 }
 
 async function loadOlderHistory() {
@@ -6510,7 +6516,8 @@ function paintFound() {
   f.total = matches.length;
   if (f.current >= matches.length) f.current = 0;
   renderTranscript(box, chats.open,
-    { el, onCopy: copyOldAnswer, fork: forkHelpers(chats.open), mark: markHelpers(chats.open) },
+    { el, onCopy: copyOldAnswer, fork: forkHelpers(chats.open), mark: markHelpers(chats.open),
+      pin: pinHelpers(chats.open) },
     { matches, current: f.current, needle: f.needle.trim() });
   const count = $("history-find-count");
   if (count) count.textContent = f.needle.trim() ? findCountWords(f.current, matches.length) : "";
@@ -6717,6 +6724,163 @@ async function markSection(id, idx, on) {
   }
   chats.marking = null;
   paintHistory();
+}
+
+/* ==========================================================================
+   Pinned messages (JARVIS-API.md section 18.8; the owner's ask of
+   2026-12-15). Pin / Unpin on each kept message of an opened chat, and one
+   list of every pin, from every chat, above Conversations. The pins are kept
+   on the PC with their chat (so the phone shows the same list, and deleting
+   a chat takes its pins with it). No card: a pin is the owner's own bookmark
+   on a chat already kept - nothing is sent, learned or acted on.
+   ========================================================================== */
+
+const pinsL = {
+  /** readPinList() of the last read, or null before the first. */
+  view: null,
+  error: "",
+  loading: false,
+  /** One pin or unpin in flight: `{ id, idx }`. */
+  busy: null,
+};
+
+async function loadMessagePins() {
+  if (pinsL.loading || !IS_TAURI) return;
+  pinsL.loading = true;
+  try {
+    pinsL.view = readPinList(await invoke("brain_message_pins"));
+    pinsL.error = "";
+  } catch (error) {
+    pinsL.error = errorText(error);
+  } finally {
+    pinsL.loading = false;
+  }
+  paintMessagePins();
+}
+
+/** What renderTranscript needs for the Pin buttons of the opened chat. */
+function pinHelpers(conv) {
+  if (!conv || !conv.id || (chats.view && chats.view.hidden)) return null;
+  const busy = pinsL.busy && pinsL.busy.id === conv.id ? pinsL.busy : null;
+  return {
+    pinned: conv.pinnedTurns || [],
+    busy: busy || (pinsL.busy ? { idx: -1 } : null),
+    decorate: (b) => { liveButtons.add(b); syncLiveButton(b); },
+    onPin: (idx, on) => pinMessage(conv.id, idx, on),
+  };
+}
+
+/** Pins (or unpins) one kept message by its number, then reads the list. */
+async function pinMessage(id, idx, on) {
+  if (pinsL.busy || !IS_TAURI) return;
+  pinsL.busy = { id, idx };
+  chats.focus = { keys: [`${on ? "unpin" : "pin"}:${id}:${idx}`, `${on ? "pin" : "unpin"}:${id}:${idx}`], at: Date.now() };
+  paintHistory();
+  try {
+    const out = await invoke("brain_message_pin", { id, pinned: on, idx, text: null, role: null });
+    if (out && out.ok === true) {
+      const open = chats.open && chats.open.id === id ? chats.open : null;
+      if (open) {
+        const rest = (open.pinnedTurns || []).filter((n) => n !== idx);
+        open.pinnedTurns = out.pinned ? [...rest, idx].sort((a, b) => a - b) : rest;
+      }
+      toast(out.pinned ? PIN_DONE : UNPIN_DONE, "ok");
+    } else {
+      toast(pinErrorWords(out), "bad");
+    }
+  } catch (error) {
+    toast(errorText(error) || PIN_ERROR_FALLBACK, "bad");
+  }
+  pinsL.busy = null;
+  paintHistory();
+  loadMessagePins();
+}
+
+/** "Open chat" on a pin: the chat opens below its row and the pinned message
+ *  is scrolled to. A chat older than the loaded pages gets its row put in
+ *  above the list, the way a just-forked chat does. */
+async function openPinnedMessage(pin) {
+  if (chats.view && chats.view.hidden) return;
+  // Whatever narrowed the list goes, as after a fork, so the chat is in view.
+  const clearing = !!(chats.kind || chats.tag || chats.search.query || chats.archived);
+  clearHistoryNarrowing();
+  if (clearing) chats.rows = [];
+  if (!chats.rows.some((c) => c.id === pin.id)) {
+    chats.forked = {
+      id: pin.id,
+      row: { id: pin.id, title: pin.title, started: null, updated: pin.at, turns: null, device: "",
+        hasVoice: false, tainted: false, kind: "chat", project: null, tagId: null },
+    };
+  }
+  if (!(chats.openId === pin.id && chats.open)) await toggleConversation(pin.id);
+  else paintHistory();
+  const conv = chats.openId === pin.id ? chats.open : null;
+  if (conv && chats.forked && chats.forked.id === pin.id) {
+    // The real facts, now the chat is read.
+    Object.assign(chats.forked.row, { title: conv.title, started: conv.started, updated: conv.updated,
+      turns: conv.turns.length, tainted: conv.tainted, kind: conv.kind });
+    paintHistory();
+  }
+  if (clearing) {
+    chats.at = 0;
+    await loadHistory();
+  }
+  const turn = $("history-transcript-turns")?.querySelector(`.history-turn[data-idx="${pin.idx}"]`);
+  if (turn) {
+    turn.classList.add("pin-target");
+    turn.scrollIntoView({ block: "center" });
+    setTimeout(() => turn.classList.remove("pin-target"), 2400);
+  } else if (conv) {
+    $("history-transcript-turns")?.scrollIntoView({ block: "start" });
+  }
+}
+
+function paintMessagePins() {
+  const box = $("message-pins");
+  if (!box) return;
+  box.replaceChildren();
+  if (!IS_TAURI) {
+    box.append(el("p", "note", PINS_LEAD));
+    return;
+  }
+  const v = pinsL.view;
+  if (!v) {
+    box.append(el("p", "hint", pinsL.error || "Reading..."));
+    return;
+  }
+  if (!v.available) {
+    box.append(el("p", "hint", v.why || PIN_ERROR_FALLBACK));
+    return;
+  }
+  if (v.hidden) {
+    box.append(el("p", "hint", PINS_HIDDEN));
+    return;
+  }
+  box.append(el("p", "note", PINS_LEAD));
+  if (pinsL.error) box.append(el("p", "hint", pinsL.error));
+  if (!v.pins.length) {
+    box.append(el("p", "empty", PINS_EMPTY));
+    return;
+  }
+  box.append(el("p", "hint", pinCountWords(v.count, v.cap)));
+  const list = el("div", "rows message-pins-rows");
+  for (const p of v.pins) {
+    const named = p.title || NO_TITLE;
+    const open = button(PINS_OPEN, () => openPinnedMessage(p));
+    open.setAttribute("aria-label", `Open ${named} at this message`);
+    const unpin = button(UNPIN, () => pinMessage(p.id, p.idx, false), { live: true });
+    unpin.setAttribute("aria-label", `Unpin this message from ${named}`);
+    const item = row({
+      tag: pinWho(p.role),
+      title: "",
+      meta: [`${named}${whenLine(p.at) ? ` · ${whenLine(p.at)}` : ""}`],
+      actions: [open, unpin],
+    });
+    // The pinned words themselves, kept as text.
+    item.querySelector(".row-title").replaceWith(el("span", "row-title message-pin-text", p.text));
+    list.append(item);
+  }
+  box.append(list);
 }
 
 /** Back to every chat: no kind, no tag chip, no search words and no Archived
@@ -7962,6 +8126,7 @@ function paintHistory() {
     paintHistoryTagBar();
     paintHistorySettings();
     paintHistoryList();
+    paintMessagePins();
   } finally {
     chats.batch = false;
   }

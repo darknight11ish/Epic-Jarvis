@@ -106,7 +106,7 @@ fun LocalAiScreen(
         // The phone's automatic fallback may hold a model; free it first.
         com.jarvis.client.JarvisRuntime.releasePhoneFallback()
         LocalAiController(
-            engineFactory = { LlamaEngine() },
+            engineFactory = { PhoneEngine(llama = LlamaEngine(), litert = LiteRtEngine(context.cacheDir.path)) },
             store = ModelStoreAndroid.forApp(context),
             tier = DeviceTiersAndroid.read(context),
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),
@@ -329,9 +329,19 @@ fun LocalAiScreen(
                                         speech.setEngine(
                                             if (on) choice else com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY,
                                         )
+                                        // Turning Atlas's speech model on is the owner's tap to get
+                                        // its files when they are not here yet (2026-12-19).
+                                        if (on && choice == com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL &&
+                                            !com.jarvis.client.modeldl.SpeechModelDownload.here(context)
+                                        ) {
+                                            com.jarvis.client.modeldl.SpeechModelDownload.download(context)
+                                        }
                                     },
                                 )
                             }
+                        }
+                        if (engine == com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL) {
+                            com.jarvis.client.modeldl.SpeechModelPart()
                         }
                     }
                 }
@@ -381,6 +391,10 @@ fun LocalAiScreen(
                     }
                 }
             }
+
+            // The free cloud when the PC is off (cloud/PhoneCloud.kt): off
+            // until the owner turns it on, and every question asks first.
+            item(key = "cloud-backup") { com.jarvis.client.cloud.PhoneCloudPlate() }
 
             val notice = state.notice
             if (notice != null) {
@@ -454,6 +468,16 @@ fun LocalAiScreen(
                             color = chrome.textMid,
                         )
                     }
+                }
+
+                item(key = "recommended-models") {
+                    // Two fixed suggestions with one Download tap each
+                    // (2026-12-19): the same check, fingerprint and store as
+                    // a pasted link, so the backup can be set up in one tap.
+                    com.jarvis.client.modeldl.RecommendedModelsPlate(
+                        enabled = !state.busy && !state.generating,
+                        refresh = state.models.size.toLong(),
+                    )
                 }
 
                 item(key = "model-from-link") {
