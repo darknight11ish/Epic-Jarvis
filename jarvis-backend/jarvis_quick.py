@@ -21082,6 +21082,12 @@ CHANGE_BY_ASKING = frozenset({
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
     "gap_watch",
+    # 2026-12-13: a plain "Hey Atlas" starts Atlas Live. The owner asked for it
+    # to be changeable "in settings and through chat". A Limits row through
+    # jarvis_limits.change, cardless both ways: it only changes which words
+    # start Live, never the owner check that must pass first. Its reader
+    # (`_read_live_wake_alone`) answers a real True/False.
+    "live_wake_alone_starts",
 })
 
 
