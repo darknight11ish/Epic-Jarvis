@@ -170,7 +170,7 @@ def table_rows(block: str, what: str, first_cell_starts=None) -> list:
 WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
          "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
          "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three",
-         "twenty-four", "twenty-five")
+         "twenty-four", "twenty-five", "twenty-six", "twenty-seven")
 
 
 def word(n: int) -> str:
