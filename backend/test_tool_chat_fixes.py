@@ -525,6 +525,8 @@ def _spy5(name):
 
 
 saved5 = (R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS)
+saved5_gate = R5.CHAT_CARD_GATE
+R5.CHAT_CARD_GATE = lambda action, detail, prompt: None   # this block checks wiring, not the card
 R5.set_reading_tool = _spy5("set_reading_tool")
 R5.set_card_mode = _spy5("set_card_mode")
 R5.CHOICE_SETTINGS = tuple(
@@ -551,6 +553,7 @@ try:
               (got, calls5, out and out.reply))
 finally:
     R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS = saved5
+    R5.CHAT_CARD_GATE = saved5_gate
 
 # Near misses keep their own paths: no alias, no word "approval", a device.
 for text in ("stop offering coffee to the model", "make the cards shorter",
