@@ -450,6 +450,10 @@ SHIPPED = (
     # SearXNG price mentions + the dual-persona steering probe. No route yet;
     # jarvis_price_radar.py installs it (lazily, switch on) as its F2 sources.
     "jarvis_price_sources.py",
+    # "Track the price of X" (2026-12-15): one product, several shops, a price
+    # history in price-radar.db and one alert per drop - a "tell me when" of
+    # its own source, imported by jarvis_tellme.py; one card per watch - no patch
+    "jarvis_price_watch.py",
     "jarvis_voices.py", "jarvis_f5_worker.py",
     # the VoiceStudio sidecar CLIENT: HTTP to 127.0.0.1:11439 only, stdlib
     # plus this repository's proxy-free opener. No AGPL code, no route, no
@@ -556,6 +560,8 @@ SHIPPED = (
     "jarvis_self_check.py",
     # The cloud answer check and "what leaves" preview (2026-12-11): pure functions, no socket, no file.
     "jarvis_cloud_check.py",
+    # A cloud setting for each kind of help, and "yes for this session" (2026-12-19).
+    "jarvis_cloud_kinds.py",
     "jarvis_job_check.py",
     "jarvis_repo_rating.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
@@ -974,6 +980,7 @@ SHIPPED = (
     # one plain GET and the words a reader would see, handed back as outside
     # text; no new dependency.
     "jarvis_readpage.py",
+    "jarvis_shared_chat.py",  # shared AI chats: a Gemini, ChatGPT or Claude share link read once, so Atlas carries on from it (2026-12-15)
     # "Read these few pages" (2026-12-02): the model's read_web_pages tool - up
     # to three addresses a search found behind ONE card, the same guarded fetch.
     "jarvis_readpages.py",
@@ -2163,12 +2170,14 @@ SHIPPED = (
     "jarvis_workout.py",    # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
     "jarvis_standing_rules.py",  # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     "jarvis_big_ask.py",    # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
+    "jarvis_first_use.py",  # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
     "jarvis_habit_offers.py",  # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     "jarvis_learned_week.py",  # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     "jarvis_homework.py",
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
+    "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
     "jarvis_bench.py"
 )
 

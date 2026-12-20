@@ -130,7 +130,7 @@ RATINGS = ("again", "hard", "good", "easy")
 
 KIND = "review"
 NOUN = "card review"
-LOCK_SCREEN = "Jarvis: cards are ready."
+LOCK_SCREEN = "Atlas: cards are ready."
 JOB_RULE = {"every": "day", "at": "04:00"}
 
 KEY_LABEL = "Answer key written by the model"

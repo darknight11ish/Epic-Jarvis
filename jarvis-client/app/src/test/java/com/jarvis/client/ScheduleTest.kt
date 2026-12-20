@@ -305,7 +305,7 @@ class ScheduleTest {
           "repeats":true,"repeat":"every 5 minutes","when":"12:05 today","urgent":true,
           "note":"Until Sunday 25 October at 12:00, or the first time it happens. Urgent: rings until you look.",
           "alert":"An email from Alex arrived.","alert_at":1790334600.0,
-          "lock_screen":"Jarvis: something you asked to be told about happened."}""",
+          "lock_screen":"Atlas: something you asked to be told about happened."}""",
     )
 
     @Test
