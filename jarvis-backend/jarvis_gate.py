@@ -4577,4 +4577,3 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "screen_history_on": ("yes", "local", "turns on screen history: once a minute this PC keeps the words of the window in front, never a picture, encrypted on this PC for the days the card names, skipping password boxes, private windows, Protected from Atlas and your Never look at list; nothing is sent anywhere or read by a model, and you can pause it, turn it off or delete it at any time"),
 })
-

@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+import os
 import subprocess
 import sys
 from typing import Callable, Optional
@@ -42,12 +43,24 @@ SETUP_STEPS = (
     "must be on the same home Wi-Fi as the PC.")
 
 
+def _child_env() -> dict:
+    """A narrow environment for getmac - never the whole parent, so the pairing
+    token is not handed to a child program (the same shape as jarvis_wifi's)."""
+    try:
+        import jarvis_child_env  # type: ignore
+        return jarvis_child_env.inherited(names=("PATH",))
+    except Exception:                                         # noqa: BLE001
+        return {name: os.environ[name] for name in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP")
+                if os.environ.get(name)}
+
+
 def _run_getmac() -> str:
     """Windows' own list of network cards, as CSV. '' anywhere else or on failure."""
     if not sys.platform.startswith("win"):
         return ""
     try:
         out = subprocess.run(["getmac", "/fo", "csv", "/nh", "/v"], capture_output=True, timeout=8,
+                             env=_child_env(),
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else ""
     except Exception:                                         # noqa: BLE001

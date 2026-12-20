@@ -432,7 +432,7 @@
     },
     {
       "action": "payments_enable",
-      "title": "Atlas wants to turn on a way of paying, or raise the purchase cap"
+      "title": "Atlas wants to allow a way to pay, or raise the cap"
     },
     {
       "action": "phone_notifications_read",
@@ -1971,8 +1971,8 @@
     {
       "action": "payments_enable",
       "notice": {
-        "title": "Atlas wants to turn on a way of paying, or raise the purchase cap",
-        "summary": "not classified, so treated as the worst case.",
+        "title": "Atlas wants to allow a way to pay, or raise the cap",
+        "summary": "Atlas wants to allow a way to pay, or raise the cap.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

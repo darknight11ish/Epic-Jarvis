@@ -172,7 +172,7 @@ TITLES = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
-    "payments_enable": "turn on a way of paying, or raise the purchase cap",
+    "payments_enable": "allow a way to pay, or raise the cap",
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
     # jarvis_readpages.py (2026-12-02): ONE card for up to three pages a search
@@ -545,7 +545,7 @@ SUMMARY = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
-    "payments_enable": "turn on a way of paying, or raise the purchase cap",
+    "payments_enable": "allow a way to pay, or raise the cap",
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
     "read_web_pages": "read up to three web pages",
