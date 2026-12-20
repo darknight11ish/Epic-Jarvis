@@ -1,6 +1,6 @@
 # history-purge
 
-clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and c
+clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and ca
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run

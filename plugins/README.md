@@ -53,7 +53,7 @@ the catalogue cannot account for is refused, never silently left out.
 | 150 | `setup` | the setup questionnaire: a guided path through settings that already exist. | `setup.patch` |
 | 152 | `secret-handoff` | the host half of the owner-secret hand-off. | `secret-handoff.patch` |
 | 154 | `model-recommendations` | suggest a better local model, measure it, and suggest which preset should use it. Nothing here downloads, switches or applies. | `model-recommendations.patch` |
-| 167 | `history-purge` | clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and c | `history-purge.patch` |
+| 167 | `history-purge` | clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and ca | `history-purge.patch` |
 
 ## Drop-in modules with no patch of their own
 

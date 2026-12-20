@@ -1472,7 +1472,7 @@
       "order": 167,
       "module": "jarvis_history_purge",
       "install": "handler",
-      "summary": "clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and c",
+      "summary": "clear old chats (and the facts they taught) for a date range, after a card, TWO separate yeses and a Windows Hello / fingerprint ticket. This is the one route pair in Atlas that deletes in bulk and ca",
       "why": "adds one startup call to jarvis_history_purge.install(); nothing else"
     },
     {

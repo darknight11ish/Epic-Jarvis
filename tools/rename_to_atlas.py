@@ -197,6 +197,11 @@ REGEN = (
     ["tools/gen_projects_cases.py"],
     ["tools/gen_approval_sign_cases.py"],
     ["tools/gen_settings_cases.py"],
+    ["tools/gen_feature_directory.py"],
+    ["tools/gen_plugin_catalogue.py"],
+    # THIRD-PARTY-NOTICES.txt is a record this tool leaves alone, but its
+    # opening paragraphs are written by this generator from its own words.
+    ["tools/gen_notices.py"],
     ["backend/test_approval_contract.py", "--write"],
 )
 
