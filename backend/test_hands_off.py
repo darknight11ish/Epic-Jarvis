@@ -17,6 +17,7 @@ module is ASCII and its twin matches.
 """
 from __future__ import annotations
 
+import ast
 import os
 import sys
 import tempfile
@@ -38,7 +39,7 @@ import jarvis_ui_control as U  # noqa: E402
 PASSED, FAILED = [], []
 
 
-def check(name):
+def case(name):
     def wrap(fn):
         try:
             fn()
@@ -63,13 +64,22 @@ class Clock:
         self.t += s
 
 
+def _tree(name):
+    return ast.parse((HERE / name).read_text(encoding="utf-8"))
+
+
+def _called(call):
+    f = call.func
+    return f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+
+
 def reset():
     p = H.file_path()
     if p.exists():
         p.unlink()
 
 
-@check("OFF by default, and 'ask' is the default after a takeover")
+@case("OFF by default, and 'ask' is the default after a takeover")
 def _():
     reset()
     assert H.enabled() is False
@@ -83,7 +93,7 @@ def _():
     reset()
 
 
-@check("the switch and the choice are saved, and an unknown choice is refused")
+@case("the switch and the choice are saved, and an unknown choice is refused")
 def _():
     reset()
     out = H.set_enabled(True)
@@ -101,7 +111,7 @@ def _():
     reset()
 
 
-@check("Atlas's own clicks and keys never count")
+@case("Atlas's own clicks and keys never count")
 def _():
     w = H.Watch()
     w.feed_mouse(injected=True, moved=False)
@@ -114,7 +124,7 @@ def _():
     assert w.checkpoint() is None
 
 
-@check("a bumped mouse is not a takeover, a real move is")
+@case("a bumped mouse is not a takeover, a real move is")
 def _():
     w = H.Watch()
     w.feed_mouse(injected=False, moved=True, x=100, y=100)   # first sample only
@@ -124,7 +134,7 @@ def _():
     assert w.touched
 
 
-@check("during Atlas's own step a pointer MOVE is ignored, a real click is not")
+@case("during Atlas's own step a pointer MOVE is ignored, a real click is not")
 def _():
     w = H.Watch()
     w.acting(True)
@@ -139,14 +149,14 @@ def _():
     assert w2.touched
 
 
-@check("a key release alone is not a takeover")
+@case("a key release alone is not a takeover")
 def _():
     w = H.Watch()
     w.feed_key(injected=False, vk=0x41, down=False)
     assert not w.touched
 
 
-@check("'ask': a takeover pauses before the next step, with the owner's reason")
+@case("'ask': a takeover pauses before the next step, with the owner's reason")
 def _():
     w = H.Watch(mode="ask")
     assert w.checkpoint() is None
@@ -156,7 +166,7 @@ def _():
     assert out["reason"] == H.TOOK_OVER_ASK_WORDS and out["hands_off"] == "took_over"
 
 
-@check("'resume': waits for stillness, says so once, then carries on")
+@case("'resume': waits for stillness, says so once, then carries on")
 def _():
     c = Clock()
     told = []
@@ -170,7 +180,7 @@ def _():
     assert w.checkpoint() is None
 
 
-@check("'resume': input during the wait restarts the wait")
+@case("'resume': input during the wait restarts the wait")
 def _():
     c = Clock()
     w = H.Watch(mode="resume", clock=c)
@@ -188,7 +198,7 @@ def _():
     assert c.t - 100.0 >= 2.0 + H.RESUME_AFTER_S - 1e-6
 
 
-@check("'resume': gives up and pauses after the longest wait")
+@case("'resume': gives up and pauses after the longest wait")
 def _():
     c = Clock()
     w = H.Watch(mode="resume", clock=c, max_wait_s=5.0)
@@ -203,7 +213,7 @@ def _():
     assert H.explain({"ok": False}, w)["reason"] == H.TOOK_OVER_WAITED_WORDS
 
 
-@check("Esc twice ends the job; one Esc, or two far apart, only pauses")
+@case("Esc twice ends the job; one Esc, or two far apart, only pauses")
 def _():
     c = Clock()
     w = H.Watch(clock=c)
@@ -220,7 +230,7 @@ def _():
     assert H.explain({"ok": False}, w2)["reason"] == H.HARD_STOP_WORDS
 
 
-@check("Esc twice during a 'resume' wait ends the job at once")
+@case("Esc twice during a 'resume' wait ends the job at once")
 def _():
     c = Clock()
     w = H.Watch(mode="resume", clock=c)
@@ -234,7 +244,7 @@ def _():
     assert w.checkpoint() == "stop"
 
 
-@check("the job's own Stop and pause come first")
+@case("the job's own Stop and pause come first")
 def _():
     w = H.Watch()
     w.feed_key(injected=False, vk=0x41)
@@ -243,7 +253,7 @@ def _():
     assert w.why == "", "the owner's reason is not claimed for the job's own signal"
 
 
-@check("a finished run and an untouched run keep their own result")
+@case("a finished run and an untouched run keep their own result")
 def _():
     w = H.Watch()
     done = {"ok": True, "done": [], "not_run": []}
@@ -263,7 +273,7 @@ TREE = [{"name": f"Button {i}", "automation_id": f"b{i}", "enabled": True,
          "control_type": "ButtonControl"} for i in range(1, 4)]
 
 
-@check("through the real run(): a takeover after step 1 stops before step 2")
+@case("through the real run(): a takeover after step 1 stops before step 2")
 def _():
     acted = []
     session = H.Session(mode="ask", hooks=lambda w: None)
@@ -284,7 +294,7 @@ def _():
     assert "hands_off_note" in result, "no hooks: the result says it ran without listening"
 
 
-@check("through the real run(): Esc twice stops the job")
+@case("through the real run(): Esc twice stops the job")
 def _():
     acted = []
     session = H.Session(mode="resume", hooks=lambda w: object())
@@ -302,7 +312,7 @@ def _():
     assert "hands_off_note" not in result
 
 
-@check("through the real run(): Atlas's own clicks never pause it")
+@case("through the real run(): Atlas's own clicks never pause it")
 def _():
     acted = []
     session = H.Session(mode="ask", hooks=lambda w: object())
@@ -318,7 +328,7 @@ def _():
     assert result["ok"] is True and len(acted) == 3
 
 
-@check("with the switch off there is no session, so the job runs as before")
+@case("with the switch off there is no session, so the job runs as before")
 def _():
     reset()
     assert H.session_for_run(lambda: None) is None
@@ -330,7 +340,7 @@ def _():
     reset()
 
 
-@check("the hooks are made only for a running job, and taken out at close")
+@case("the hooks are made only for a running job, and taken out at close")
 def _():
     events = []
 
@@ -343,22 +353,33 @@ def _():
     s.close()
     s.close()
     assert events == ["start", "stop"], "taken out once"
-    src = (HERE / "jarvis_hands_off.py").read_text(encoding="utf-8")
-    assert src.count("SetWindowsHookExW(c.") == 2
-    assert "_default_hooks(watch" in src and "factory(self.watch)" in src
+    calls = [n for n in ast.walk(_tree("jarvis_hands_off.py"))
+             if isinstance(n, ast.Call) and _called(n) == "SetWindowsHookExW"]
+    assert len(calls) == 2, "one mouse hook and one keyboard hook"
+    # With no hooks given, a session asks for the real ones, with its own watch.
+    seen, real = [], H._default_hooks
+    H._default_hooks = lambda watch: seen.append(watch) or None
+    try:
+        s = H.Session()
+        assert seen == [s.watch] and not s.listening
+    finally:
+        H._default_hooks = real
 
 
-@check("the agent's control_computer wraps the run only through session_for_run")
+@case("the agent's control_computer wraps the run only through session_for_run")
 def _():
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    i = src.index("def _run_control_computer(")
-    body = src[i:src.index("\ndef ", i + 10)]
-    assert "H.session_for_run(checkpoint, announce=announce)" in body
-    assert "hands.close()" in body and "finally:" in body
-    assert "checkpoint=checkpoint," in body, "the plain run is kept for the switch off"
+    fn = next(n for n in ast.walk(_tree("jarvis_agent.py"))
+              if isinstance(n, ast.FunctionDef) and n.name == "_run_control_computer")
+    calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
+    assert any(_called(n) == "session_for_run" for n in calls)
+    assert any(_called(n) == "close" for t in ast.walk(fn) if isinstance(t, ast.Try)
+               for part in t.finalbody for n in ast.walk(part) if isinstance(n, ast.Call))
+    assert any(k.arg == "checkpoint" and isinstance(k.value, ast.Name)
+               and k.value.id == "checkpoint" for n in calls for k in n.keywords), \
+        "the plain run is kept for the switch off"
 
 
-@check("the route reads and changes, and refuses a bad body")
+@case("the route reads and changes, and refuses a bad body")
 def _():
     reset()
     code, out = H.handle("GET")
@@ -371,7 +392,7 @@ def _():
     reset()
 
 
-@check("the registry rows change the switch and the choice, at once, no card")
+@case("the registry rows change the switch and the choice, at once, no card")
 def _():
     import jarvis_settings_registry as R
     reset()
@@ -389,7 +410,7 @@ def _():
     reset()
 
 
-@check("nothing is written but the switch file")
+@case("nothing is written but the switch file")
 def _():
     reset()
     before = sorted(p.name for p in H.file_path().parent.glob("*")) \
@@ -402,11 +423,16 @@ def _():
     after = sorted(p.name for p in H.file_path().parent.glob("*")) \
         if H.file_path().parent.exists() else []
     assert before == after
-    src = (HERE / "jarvis_hands_off.py").read_text(encoding="utf-8")
-    assert "audit" not in src and "logging" not in src
+    used = set()
+    for node in ast.walk(_tree("jarvis_hands_off.py")):
+        if isinstance(node, ast.Name):
+            used.add(node.id)
+        elif isinstance(node, ast.alias):
+            used.add(node.name)
+    assert not used & {"audit", "logging", "jarvis_audit"}
 
 
-@check("the module is ASCII and its twin matches")
+@case("the module is ASCII and its twin matches")
 def _():
     src = (HERE / "jarvis_hands_off.py").read_bytes()
     src.decode("ascii")
