@@ -11,6 +11,10 @@ package com.jarvis.client.localai
  * library, and what lets the app start with the engine switched off without
  * touching a `.so` that may not even be in the build yet.
  *
+ * Which build loads - the generic `jarvis_llama` or `jarvis_llama_armv82`,
+ * tuned for newer Arm cores - is [NativeVariant]'s choice, made from
+ * /proc/cpuinfo so a phone without those instructions never runs them.
+ *
  * [loadLibrary] is injectable so a JVM test can prove that timing: construct
  * an engine, assert the loader has not run, call [create], and assert it ran
  * once - without needing the real library to exist.
@@ -28,7 +32,7 @@ package com.jarvis.client.localai
  * deliberately absent here.
  */
 class LlamaEngine(
-    private val loadLibrary: () -> Unit = { System.loadLibrary(LIBRARY) },
+    private val loadLibrary: () -> Unit = { NativeVariant.load { name -> System.loadLibrary(name) } },
 ) : LocalEngine {
 
     private var handle: Long = 0L
@@ -50,7 +54,9 @@ class LlamaEngine(
                 EngineResult.Failed(NO_ENGINE_WORDS)
             } else {
                 handle = made
-                version = runCatching { LlamaNative.nativeVersion() }.getOrDefault("").orEmpty()
+                val native = runCatching { LlamaNative.nativeVersion() }.getOrDefault("").orEmpty()
+                // Which build ran, so the speed test tells a tuned run from a standard one.
+                version = listOf(native, NativeVariant.line()).filter { it.isNotBlank() }.joinToString(", ")
                 EngineResult.Ok
             }
         } catch (missing: UnsatisfiedLinkError) {

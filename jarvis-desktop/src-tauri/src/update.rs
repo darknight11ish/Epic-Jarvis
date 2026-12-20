@@ -316,7 +316,6 @@ pub fn quiet_install_decision(
     app_lock_on: bool,
     backend_blocked: Option<&str>,
     last_tried: Option<&str>,
-    needs_windows_box: bool,
 ) -> Result<(), &'static str> {
     if !enabled {
         return Err("the setting is off");
@@ -336,14 +335,8 @@ pub fn quiet_install_decision(
     if last_tried == Some(version) {
         return Err("this version was already tried quietly once");
     }
-    // The one-time move to the per-user install shows a Windows box
-    // (`machine_install.rs`). A box nobody pressed for must not appear at
-    // startup, so that one update waits for the owner's own press.
-    if needs_windows_box {
-        return Err(
-            "this update moves Atlas to your user folder, so Windows asks once; press Install",
-        );
-    }
+    // No Windows box to wait for: since 2026-12-19 an update asks Windows
+    // nothing, even with an old all-users copy listed (`machine_install.rs`).
     Ok(())
 }
 
@@ -535,10 +528,7 @@ pub async fn look(app: &AppHandle) -> Status {
             status.date = update.date.map(|d| d.to_string());
             // The Install control is about to exist on the card, so the
             // sentence it must carry before the press exists with it.
-            status.install_notice = install_notice_for(
-                status.available.as_deref(),
-                crate::machine_install::needs_windows_box(&crate::machine_install::read_records()),
-            );
+            status.install_notice = install_notice_for(status.available.as_deref());
         }
         Ok(None) => {}
         Err(err) => {
@@ -556,17 +546,8 @@ pub async fn look(app: &AppHandle) -> Status {
 /// Pure, so the rule is a test: the sentence is offered exactly when there is a
 /// version to install - and never for a build that cannot verify a download,
 /// because that build shows no Install button at all.
-fn install_notice_for(available: Option<&str>, moving: bool) -> Option<String> {
-    available.map(|_| {
-        if moving {
-            format!(
-                "{INSTALL_CLOSES_AND_RESTARTS} {}",
-                crate::machine_install::MOVE_NOTICE
-            )
-        } else {
-            INSTALL_CLOSES_AND_RESTARTS.to_string()
-        }
-    })
+fn install_notice_for(available: Option<&str>) -> Option<String> {
+    available.map(|_| INSTALL_CLOSES_AND_RESTARTS.to_string())
 }
 
 /// Turns the transport's wording into something worth reading.
@@ -1115,10 +1096,9 @@ async fn verify_desktop_package(app: &AppHandle, record: &Path) -> Result<Verifi
         .updater_builder()
         .on_before_exit(move || before_installer_runs(&hook_app, &hook_record));
     // Always the per-user installer on Windows, whatever kind of copy is
-    // running, so updating never asks for administrator approval
-    // (`machine_install.rs` says why the `.msi` did). `None` keeps the
-    // updater's own choice: off Windows, or when old records could not be
-    // cleared - that update still works, as it did before.
+    // running, so updating never asks for administrator approval and never
+    // asks to uninstall anything (`machine_install.rs` says why both did).
+    // `None` keeps the updater's own choice, off Windows only.
     if let Some(target) = crate::machine_install::updater_target() {
         builder = builder.target(target);
     }
@@ -3082,7 +3062,6 @@ pub fn spawn_startup_check(app: &AppHandle) {
             crate::lock::current(&handle).app_lock,
             backend_half_blocked(&handle).as_deref(),
             tried.as_deref(),
-            crate::machine_install::needs_windows_box(&crate::machine_install::read_records()),
         );
         if decision.is_ok() {
             if let (Some(version), Ok(store)) = (
@@ -3126,25 +3105,14 @@ mod tests {
     #[test]
     fn the_quiet_install_needs_every_condition() {
         use super::quiet_install_decision as d;
-        assert!(d(true, true, Some("0.3.0"), false, None, None, false).is_ok());
-        assert!(d(false, true, Some("0.3.0"), false, None, None, false).is_err());
-        assert!(d(true, false, Some("0.3.0"), false, None, None, false).is_err());
-        assert!(d(true, true, None, false, None, None, false).is_err());
-        assert!(d(true, true, Some("0.3.0"), true, None, None, false).is_err());
-        assert!(d(
-            true,
-            true,
-            Some("0.3.0"),
-            false,
-            Some("no folder"),
-            None,
-            false
-        )
-        .is_err());
-        assert!(d(true, true, Some("0.3.0"), false, None, Some("0.3.0"), false).is_err());
-        assert!(d(true, true, Some("0.3.1"), false, None, Some("0.3.0"), false).is_ok());
-        // The one-time move shows a Windows box: never at startup, unasked.
-        assert!(d(true, true, Some("0.3.1"), false, None, None, true).is_err());
+        assert!(d(true, true, Some("0.3.0"), false, None, None).is_ok());
+        assert!(d(false, true, Some("0.3.0"), false, None, None).is_err());
+        assert!(d(true, false, Some("0.3.0"), false, None, None).is_err());
+        assert!(d(true, true, None, false, None, None).is_err());
+        assert!(d(true, true, Some("0.3.0"), true, None, None).is_err());
+        assert!(d(true, true, Some("0.3.0"), false, Some("no folder"), None).is_err());
+        assert!(d(true, true, Some("0.3.0"), false, None, Some("0.3.0")).is_err());
+        assert!(d(true, true, Some("0.3.1"), false, None, Some("0.3.0")).is_ok());
     }
 
     // ---- the four-state truth (Task-50, Wave 12) ---------------------------
@@ -4834,8 +4802,8 @@ mod tests {
     #[test]
     fn the_install_controls_say_the_app_closes_before_they_are_pressed() {
         // No Install control, no sentence.
-        assert_eq!(install_notice_for(None, false), None);
-        let notice = install_notice_for(Some("0.2.500"), false).expect("a notice");
+        assert_eq!(install_notice_for(None), None);
+        let notice = install_notice_for(Some("0.2.500")).expect("a notice");
         assert_eq!(notice, INSTALL_CLOSES_AND_RESTARTS);
         for expected in ["closes", "starts again", "Save anything"] {
             assert!(
@@ -4847,7 +4815,7 @@ mod tests {
         // paint it before the press without this module changing a page.
         let status = Status {
             available: Some("0.2.500".to_string()),
-            install_notice: install_notice_for(Some("0.2.500"), false),
+            install_notice: install_notice_for(Some("0.2.500")),
             ..Status::default()
         };
         let json = serde_json::to_value(&status).expect("Status serialises");

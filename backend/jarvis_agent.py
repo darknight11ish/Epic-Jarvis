@@ -23410,6 +23410,26 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # so the owner is never kept waiting for a warning about it, and
         # through `announce` because a backend without an activity line must
         # still answer - this is a note, never a failure.
+        # First-use questions (jarvis_first_use.py, the owner's choice of
+        # 2026-12-19): the first time an important tool ran, the answer ends
+        # with ONE short quiz question about how he wants it. Never in a private
+        # or temporary chat or a crisis turn; the module itself waits while
+        # outside text may be steering the turn. A failure costs the question,
+        # never the answer.
+        if not private and not watch.crisis and not _looks_temporary(request):
+            try:
+                import jarvis_first_use as _first_use
+                _fu_line = _first_use.after_turn(
+                    [str(s.get("tool")) for s in steps
+                     if isinstance(s, dict) and s.get("ran") and s.get("ok")],
+                    spoken=bool(watch.spoken),
+                    conversation=conv_id if isinstance(conv_id, str) else None)
+                if _fu_line:
+                    tell_owner(_fu_line)
+            except ClientGone:
+                raise
+            except Exception:                              # noqa: BLE001
+                pass
         dropped = dropped_prompt_note(sent_use["tokens"], sent_use["read"])
         if dropped and announce is not None:
             try:
@@ -23538,6 +23558,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if screen_read:
         ran = [SCREEN_TOOL] + ran
     final_answer = "".join(answer)
+    # A one-sentence answer ("93.") ends in a full stop with no space after it,
+    # so the first sentence was never marked and that step dropped out of the
+    # spoken-turn timings (2026-12-19, the field test's unexplained delay): the
+    # end of the answer is the end of its first sentence.
+    if voice.get("mark") is not None and voice["word"] and not voice["sentence"]:
+        try:
+            voice["sentence"] = True
+            voice["mark"].first_sentence()
+        except Exception:
+            pass
     # Not after a spending read: money stays out of every later prompt.
     if _seen_ok and not watch.spending_asked and not watch.crisis:
         try:

@@ -804,7 +804,7 @@ def _desktop_action(route: str, body: dict):
                        "unsend once it is gone")}
 
     if route == "/api/voice/wake":
-        # Turning the phone's wake word on widens where Jarvis is listening
+        # Turning the phone's wake word on widens where Atlas is listening
         # from one room to wherever the owner's phone is. jarvis_speech gates
         # it as change_own_config; approval means approved, not already live -
         # the value lives in the framework TOML, which no route may write.

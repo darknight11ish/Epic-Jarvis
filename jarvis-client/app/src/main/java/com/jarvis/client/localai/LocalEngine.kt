@@ -135,9 +135,36 @@ interface LocalEngine {
     /** The last generation's numbers, or null when none has run. */
     fun stats(): EngineStats?
 
+    /**
+     * True for an engine that formats the chat itself from its model file
+     * (LiteRT-LM, 2026-12-19): the controller then hands it the instructions,
+     * the earlier turns and the new message through [generateChat] instead of
+     * one prompt string built by [LocalAiPrompt]. False (llama.cpp) keeps the
+     * old path exactly.
+     */
+    val formatsChatItself: Boolean get() = false
+
+    /**
+     * One reply from the pieces of the chat, for an engine whose
+     * [formatsChatItself] is true. The default refuses, so an engine that
+     * formats nothing itself can never be reached this way by mistake.
+     */
+    fun generateChat(
+        system: String,
+        history: List<LocalAiPrompt.Turn>,
+        message: String,
+        maxTokens: Int,
+        temperature: Float,
+        onToken: (String) -> Unit,
+        stopped: () -> Boolean,
+    ): GenerationResult = GenerationResult.NotReady(NO_CHAT_WORDS)
+
     /** Frees the model, keeping the handle. */
     fun unload()
 
     /** Frees the model and the handle; the engine cannot be used afterwards. */
     fun destroy()
 }
+
+/** What [LocalEngine.generateChat]'s default says: this engine takes one prompt, not a chat. */
+internal const val NO_CHAT_WORDS = "This engine takes one prompt, not a chat."
