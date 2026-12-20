@@ -8,15 +8,21 @@
  * named here and checks it against `signature` with the public key built
  * into the app. A download whose signature does not match is refused.
  *
- * Three platform keys point at the installers, because Tauri 2 looks for
- * `windows-x86_64-<installer>` first (the kind the app was installed with)
- * and falls back to `windows-x86_64`. The fallback is the NSIS installer:
- * tauri.conf.json installs per-user with NSIS, which needs no admin prompt.
+ * Two platform keys point at the per-user NSIS installer, because Tauri 2
+ * looks for `windows-x86_64-<installer>` first (the kind the app was installed
+ * with) and falls back to `windows-x86_64`. tauri.conf.json installs per-user
+ * with NSIS, which needs no admin prompt.
+ *
+ * The `.msi` is deliberately NOT listed (2026-12-19), even when `--msi` is
+ * passed: it installs for all users, asks for administrator approval, and an
+ * all-users copy is what the installer used to offer to uninstall in the
+ * middle of an update. With no `windows-x86_64-msi` key, even a copy that came
+ * from the `.msi` and is too old to ask for NSIS falls back to the per-user
+ * installer (jarvis-desktop/src-tauri/src/machine_install.rs says the rest).
  *
  *   node scripts/updater-manifest.mjs --version 0.1.42 --commit 0c15f81 \
  *     --base-url https://github.com/<owner>/<repo>/releases/download/desktop-latest \
  *     --nsis dist/jarvis-desktop_0.1.42_x64-setup.exe \
- *     --msi dist/jarvis-desktop_0.1.42_x64_en-US.msi \
  *     --notes "..." --out dist/latest.json
  *
  * `commit` is the source `HEAD` the build came from. The release notes already
@@ -49,7 +55,7 @@ export function commitField(commit) {
 }
 
 /** The manifest itself, from values already read. Pure, so it can be tested. */
-export function buildManifest({ version, notes = "", pubDate, baseUrl, nsis, msi, commit }) {
+export function buildManifest({ version, notes = "", pubDate, baseUrl, nsis, commit }) {
   if (!SEMVER.test(String(version || ""))) {
     throw new Error(`version must look like 1.2.3, got ${JSON.stringify(version)}`);
   }
@@ -71,7 +77,6 @@ export function buildManifest({ version, notes = "", pubDate, baseUrl, nsis, msi
     "windows-x86_64": entry(nsis),
     "windows-x86_64-nsis": entry(nsis),
   };
-  if (msi && msi.name && msi.signature) platforms["windows-x86_64-msi"] = entry(msi);
   const date = pubDate instanceof Date ? pubDate : new Date(pubDate || Date.now());
   const manifest = {
     version: String(version),
@@ -112,7 +117,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     notes: a.notes || "",
     baseUrl: a["base-url"],
     nsis: installer(a.nsis),
-    msi: installer(a.msi),
     commit: a.commit,
   });
   const text = `${JSON.stringify(manifest, null, 2)}\n`;

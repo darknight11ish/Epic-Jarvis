@@ -255,7 +255,11 @@ fun resolveRaw(bind: Binding, t: Float, amp: Float, seed: Int = 0): Swatch {
             // Note it ignores a bound colour entirely, as the reference does:
             // the family is the binding for this pattern, and a single colour
             // has no ramp to walk.
-            val ramp = Palette.steps(q.family ?: "ember").ifEmpty { Palette.steps("ember") }
+            // The family's ramp in the palette the faces paint with (the OKLCH
+            // redo by default; PaletteScheme). Bound colours arrive already
+            // painted; a family is named, so its ramp is painted here.
+            val scheme = PaletteSchemes.active
+            val ramp = scheme.steps(q.family ?: "ember").ifEmpty { scheme.steps("ember") }
             // Clamped here rather than merely defaulted: this is the one
             // parameter that can put the face inside the photosensitive band,
             // so the limit applies to whatever arrives — spec, hand-written
