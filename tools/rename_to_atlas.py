@@ -137,6 +137,13 @@ RECORD_FILES = {
     "backend/test_approval_sign.py",
     "jarvis-desktop/tests/fixtures/approval-sign-cases.json",
     "jarvis-client/app/src/test/resources/contract/approval-sign-cases.json",
+    # Written by tools/gen_voice_status_cases.py, gen_voice_training_cases.py
+    # and gen_phone_voice_cases.py, partly from the wake-word modules, whose
+    # sentences change with the wake model in their own change. Rebuilt from
+    # a fresh run, never by this tool.
+    "jarvis-desktop/tests/fixtures/voice-status-cases.json",
+    "jarvis-desktop/tests/fixtures/voice-training-cases.json",
+    "jarvis-client/app/src/test/resources/contract/phone-voice-cases.json",
 }
 RECORD_PREFIXES = (
     "changelog.d/",
