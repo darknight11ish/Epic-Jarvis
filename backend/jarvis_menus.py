@@ -347,6 +347,11 @@ MENUS: tuple = (
     _m("settings.prompt-coach", "Prompt coach",
        "Checks a prompt before you send it.",
        names=("prompt coach menu", "show the prompt coach")),
+    # "Show me where to click" (2026-12-13, jarvis_show_where.py): the switch
+    # for outlining a button in another program. The PC's card only.
+    _m("settings.show-where", "Show me where to click",
+       "Outlines a button in another program so you can press it yourself.",
+       (DESKTOP,), names=("show me where to click menu", "show the show me where to click settings")),
     _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",

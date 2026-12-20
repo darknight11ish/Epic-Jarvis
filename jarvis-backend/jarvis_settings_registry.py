@@ -404,6 +404,10 @@ SECTIONS: tuple = (
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
+    # Show me where to click (2026-12-13, jarvis_show_where.py): the outline is
+    # drawn on the PC's own screen, so its card is the PC's alone.
+    Section("show-where", ("show me where to click settings", "the show me where to click page"),
+            app="desktop"),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the
@@ -3100,6 +3104,25 @@ def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
 
 
+# --- show me where to click (jarvis_show_where.py, 2026-12-13) --------------
+
+def set_show_where_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Show me where to click". At once in BOTH directions, no card: it only
+    ever reads one window when the owner asks, never clicks, and OFF only stops
+    that read. `jarvis_show_where.set_enabled`, the same call the PC's Settings
+    card makes."""
+    try:
+        import jarvis_show_where as SW
+    except Exception:
+        return _missing("show me where to click")
+    try:
+        out = SW.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The Show me where to click setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 # --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
 
 def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3539,6 +3562,11 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # Show me where to click (2026-12-13): ON by default, at once both ways.
+    BoolSetting("show_where_enabled",
+               ("show me where to click", "show where to click", "outlining buttons",
+                "pointing at buttons"),
+               "show-where", set_show_where_enabled),
     # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
     # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
     BoolSetting("pr_worker",

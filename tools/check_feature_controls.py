@@ -786,8 +786,12 @@ def main(argv=None):
     # 2026-12-15 (trackers): "Trackers" joined as ONE Command-Only row - a
     # number the owner logs from chat or a Brain card, with no switch.
     # 105 + 1 -> 106 Command-Only, 186 + 1 -> 187 features. Measured, not chosen.
+    # 2026-12-16 (show me where to click): its row joined as Switchable/
+    # Adjustable - one switch on the PC's Show me where to click card, changed
+    # by asking; PC only because the outline is drawn on the PC's own screen.
+    # 49 + 1 -> 50 Switchable; 188 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 50, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 106, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

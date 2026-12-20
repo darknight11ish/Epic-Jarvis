@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "088a9eee22c0724f1c76e4f464eeaac48976690443749f0a64798f0c6404258e",
-  "feature_count": 187,
+  "source_sha256": "e63cbada27424a83f6c5a370f64cee45bfe76ff13bd14963869b38b8bc71664e",
+  "feature_count": 188,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -863,6 +863,22 @@
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "show-where",
+      "title": "Show me where to click",
+      "group": "Screen and pictures",
+      "surface": "desktop",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on show me where to click",
+      "example_ok": true,
+      "where": "desktop Settings: show me where to click; phone: by asking only (PC screen)",
+      "where_desktop": "show me where to click",
+      "where_phone": "by asking only (PC screen)",
       "note": "",
       "not_a_control": true
     },

@@ -641,6 +641,11 @@ fn main() {
             // only.
             "get_prompt_coach",
             "set_prompt_coach",
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch (a read) and the switch - at
+            // once, no card, never held on a stale link. Settings window only.
+            "get_show_where",
+            "set_show_where",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After

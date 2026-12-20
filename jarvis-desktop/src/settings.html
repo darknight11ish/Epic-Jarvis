@@ -172,6 +172,7 @@
             <a href="#manner">How Jarvis talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
+            <a href="#show-where">Show me where to click</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
@@ -1737,6 +1738,26 @@
           <div id="coach-groups" hidden></div>
           <div class="row">
             <span class="status" id="coach-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Show me where to click ────────────────────────────────────────
+           (2026-12-13; show-where-settings.js, src-tauri/src/show_where.rs
+           get_show_where / set_show_where; backend jarvis_show_where.py,
+           GET/POST /api/show-where). The switch only: finding a button is
+           asked in chat or Atlas Live, and Atlas draws a frame round it in the
+           program the owner was just using. It never clicks. The switch moves
+           AT ONCE with no card and is never held on a stale link. It is drawn
+           by the JS from the PC's own answer. -->
+      <section class="card" id="show-where" aria-label="Show me where to click settings">
+        <h2>Show me where to click</h2>
+        <p class="note">Say "show me where to click to save" or "highlight the print button" in chat or Atlas Live, and Atlas outlines that button in the program you were just using so you can press it yourself. It never clicks for you, and it skips the same windows Look at this does. "Hide the outline" takes it away.</p>
+        <p class="state" id="sw-state" role="status">Asking Atlas…</p>
+        <div id="sw-body" hidden>
+          <div id="sw-switch"></div>
+          <div class="row">
+            <span class="status" id="sw-status" role="status"></span>
           </div>
         </div>
       </section>
@@ -4632,6 +4653,7 @@
     <script type="module" src="idle-new-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
+    <script type="module" src="show-where-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>

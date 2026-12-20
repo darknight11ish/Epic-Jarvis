@@ -2184,7 +2184,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # registry row `vault_organizer`; ONE card, no Settings card yet).
     # 18 on 2026-12-12: the Manner row LEFT, because "Match my style" joined
     # its card beside humour, so the row now names two switches.
-    check("there are single-switch Switchable rows to check", len(single) == 18,
+    # 19 on 2026-12-13: Show me where to click's row joined (its switch is the
+    # registry row `show_where_enabled`; at once both ways, the PC's card).
+    check("there are single-switch Switchable rows to check", len(single) == 19,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
