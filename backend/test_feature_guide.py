@@ -2684,9 +2684,10 @@ def t_a_named_choice_answers_state_and_how_to():
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
-    # the phone) and the chat history row joined, so twenty-one -> twenty-three. Measured, not chosen.
-    # 2026-12-12: the Hey Atlas wake sensitivity joined, twenty-three -> twenty-four.
-    check("twenty-four named-choice settings to answer (where Live opens apps, chat history, wake_sensitivity)", len(real) == 24, len(real))
+    # the phone), the chat history row and the memory cap joined, so
+    # twenty-one -> twenty-four. Measured, not chosen.
+    # 2026-12-12: the Hey Atlas wake sensitivity joined, twenty-four -> twenty-five.
+    check("twenty-five named-choice settings to answer (where Live opens apps, chat history, the memory cap, wake_sensitivity)", len(real) == 25, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

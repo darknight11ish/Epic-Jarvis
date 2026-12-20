@@ -4006,7 +4006,7 @@ html[data-hud-shell="split-stage"] .dock-label{
     </div>
 
     <!-- The PC is answering and its own model is not. Standing, before any
-         question, and its own state: this is NOT "Jarvis isn't connected" -
+         question, and its own state: this is NOT "Atlas isn't connected" -
          the PC is fine, only answers are. The sentence is filled in by
          lane-warning.js, from `/api/status`'s own `ollama` field on every
          beat, so it clears itself when the lane comes back. The BUTTON beside
@@ -7966,7 +7966,9 @@ function followWaitingNote(route, bubble, message, pollMs = 2000, giveUpMs = 200
 /** Called once per FINISHED answer, with that answer's own route. */
 function offerSpeakButton(bubble, text, route){
   if(!bubble) return;
-  ANSWER_SAID.set(bubble, { text: text || "", route: route || {} });
+  // The chat it was said in, too: "Pin message" in the answer's menu names
+  // that chat even after New chat has moved this window on.
+  ANSWER_SAID.set(bubble, { text: text || "", route: route || {}, conversationId: S.conversationId });
   paintSpeakButton(bubble);
 }
 
@@ -7982,6 +7984,16 @@ function offerSpeakButton(bubble, text, route){
  *  owner picked this one answer, one tap, and the speaker icons already work
  *  that way - the switch stops AUTOMATIC speech, never the owner's own tap.
  */
+/** "Pin message" in an answer's menu (hud_bootstrap.js; JARVIS-API.md
+ *  section 18.8): the chat this answer was said in and its own words, as the
+ *  PC kept them - not the drawn text, whose markdown is gone. Null for an
+ *  answer this page did not finish. */
+window.__jarvisAnswerPinTarget = function(bubble){
+  const said = bubble ? ANSWER_SAID.get(bubble) : null;
+  if(!said || !String(said.text || "").trim() || !said.conversationId) return null;
+  return { id: String(said.conversationId), text: String(said.text) };
+};
+
 window.__jarvisReadAnswer = function(bubble){
   const said = bubble ? ANSWER_SAID.get(bubble) : null;
   if(!said || !String(said.text || "").trim()){
@@ -8233,6 +8245,33 @@ function offerCloud(node, route, question){
     send();
     $("input").value = draft;
   }));
+  // "Yes for this session" (2026-12-19, the owner's pick "a card with once,
+  // this session, or deny"): only when the PC says this offer may take it
+  // (`session_ok`, hard questions and second tries). The PC keeps the yes for
+  // 120 minutes for this conversation and kind; every privacy gate still runs
+  // on every turn. If the PC cannot keep it, this one question is still sent,
+  // and the owner is told the yes was not kept.
+  if(route.session_ok === true && (route.kind === "question" || route.kind === "second_try")){
+    cardRow.appendChild(mk("Send it, and yes for this session", async () => {
+      let kept = false;
+      try{
+        kept = Boolean(await cloudSessionYes(route.kind));
+      }catch(err){ kept = false; }
+      box.remove();
+      const draft = $("input").value;
+      $("input").value = question;
+      S.inputTag = "typed";
+      S.cloudYesOnce = true;
+      send();
+      $("input").value = draft;
+      if(!kept){
+        const note = document.createElement("p");
+        note.className = "answer-cloud-note";
+        note.textContent = "This question was sent, but the PC did not keep the yes for the session.";
+        bubble.appendChild(note);
+      }
+    }));
+  }
   cardRow.appendChild(mk("Cancel", () => { card.hidden = true; row.hidden = false; }));
   card.append(ask, words, never, cardRow);
   row.appendChild(mk("Try the cloud model", () => { row.hidden = true; card.hidden = false; }));
@@ -8242,6 +8281,26 @@ function offerCloud(node, route, question){
   box.append(label, row, card, micro);
   bubble.appendChild(box);
   $("log").scrollTop = $("log").scrollHeight;
+}
+/** The owner's "yes for this session" for one kind in this conversation
+ *  (`POST /api/cloud/session-yes`, 2026-12-19). In the shell the HUD's own
+ *  narrow `cloud_session_yes` command; served by the PC, the route itself.
+ *  True only when the PC kept it. */
+async function cloudSessionYes(kind){
+  const tauri = window.__TAURI__;
+  if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+    // Spelled `__TAURI__.core.invoke(` for tools/check_invoke_grants.py.
+    const v = await window.__TAURI__.core.invoke("cloud_session_yes", { conversationId: S.conversationId, kind });
+    return Boolean(v && v.ok);
+  }
+  const r = await jfetch("/api/cloud/session-yes", {
+    method: "POST",
+    headers: {"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+    body: JSON.stringify({conversation_id: S.conversationId, kind}),
+  });
+  if(!r.ok) return false;
+  const v = await r.json().catch(() => null);
+  return Boolean(v && v.ok);
 }
 /** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03).
  *  A tap sends the number, exactly as typing it would, and leaves a half
@@ -10068,7 +10127,7 @@ boot();
  *  nothing asked again. `apprPoll` (the page's own 30 s beat) now carries a
  *  second read of one field.
  *
- *  It is its own state, not "Jarvis isn't connected". "Jarvis isn't
+ *  It is its own state, not "Atlas isn't connected". "Jarvis isn't
  *  connected" is this window unable to reach the PC at all; this is the PC
  *  answering perfectly and its own model server being down. The two are
  *  written differently on purpose (`lane-warning.js`).
@@ -11369,10 +11428,31 @@ async function initPoll(){
             + `<div class="btns"><button class="no">Not now</button></div>`);
           if(el) el.querySelector(".no").onclick = () => el.remove();
         } else if(it.level){                       // a heartbeat finding
-          const el = initCard(
-            `<div class="hdr"><span class="who">${apprEscape(it.message)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
-            + `<div class="btns"><button class="no">Dismiss</button></div>`, it.level === "alert" ? "alert" : "");
-          if(el) el.querySelector(".no").onclick = () => el.remove();
+          // ONE card per check (field test 2026-12-18, finding 12): the pull
+          // request worker files a note on most 30-second heartbeats, and a
+          // new card for each buried the home screen's tiles and buttons. A
+          // newer finding from the same check replaces the card's words and
+          // counts the updates; an alert is never folded into a note's card.
+          const cls = it.level === "alert" ? "alert" : "";
+          const key = String(it.check || "") + "|" + cls;
+          const box = document.getElementById("initiative");
+          const same = box && it.check
+            ? [...box.querySelectorAll(".init[data-check]")].find(c => c.dataset.check === key) : null;
+          if(same){
+            const n = (Number(same.dataset.updates) || 1) + 1;
+            same.dataset.updates = String(n);
+            same.querySelector(".who").textContent = String(it.message || "");
+            same.querySelector(".kind").textContent = `${String(it.check || "")} · ${n} updates`;
+          } else {
+            const el = initCard(
+              `<div class="hdr"><span class="who">${apprEscape(it.message)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
+              + `<div class="btns"><button class="no">Dismiss</button></div>`, cls);
+            if(el){
+              el.dataset.check = key;
+              el.dataset.updates = "1";
+              el.querySelector(".no").onclick = () => el.remove();
+            }
+          }
         } else if(it.summary){                     // a trigger event
           const el = initCard(
             `<div class="hdr"><span class="who">${apprEscape(it.summary)}</span><span class="kind">${apprEscape(it.kind)}</span></div>`

@@ -1358,6 +1358,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -2237,6 +2244,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -3084,6 +3098,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -4187,6 +4208,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -5247,6 +5275,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -6315,6 +6350,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -7355,6 +7397,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -8423,6 +8472,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -9483,6 +9539,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -10551,6 +10614,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -11611,6 +11681,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -12679,6 +12756,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -13554,6 +13638,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -14462,6 +14553,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -15295,6 +15393,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -16156,6 +16261,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -17224,6 +17336,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -18284,6 +18403,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -19352,6 +19478,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -20356,6 +20489,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -21272,6 +21412,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -22135,6 +22282,13 @@
               "worst_ms": null
             },
             {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
               "label": "making the first sentence's sound",
               "median_ms": null,
               "step": "say_ms",
@@ -22978,6 +23132,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -23864,6 +24025,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -24755,6 +24923,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -25826,6 +26001,13 @@
               "label": "the rest of the first sentence",
               "median_ms": null,
               "step": "first_sentence_ms",
+              "turns": 0,
+              "worst_ms": null
+            },
+            {
+              "label": "the app asking for the first sentence's sound",
+              "median_ms": null,
+              "step": "to_say_ms",
               "turns": 0,
               "worst_ms": null
             },
@@ -29980,14 +30162,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "Jarvis is speaking in its built-in voice",
+          "state_why": "Atlas is speaking in its built-in voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "Jarvis is speaking in its built-in voice"
+            "why": "Atlas is speaking in its built-in voice"
           },
           "kokoro": {
             "available": true,

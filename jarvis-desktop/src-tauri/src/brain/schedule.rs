@@ -1342,14 +1342,13 @@ pub(crate) fn wants_toast(data: &serde_json::Value) -> bool {
 /// "Tell me when" - what a locked screen, and a toast while App lock or the
 /// hidden lists are on, ever says about one (jarvis_tellme.LOCK_SCREEN; the
 /// phone's `Schedule.TELLME_LOCK_SCREEN`).
-pub(crate) const TELLME_LOCK_SCREEN: &str =
-    "Jarvis: something you asked to be told about happened.";
+pub(crate) const TELLME_LOCK_SCREEN: &str = "Atlas: something you asked to be told about happened.";
 
 /// A "tell me when" that cannot look (2026-09-28) - what a toast says about
 /// it while App lock or the hidden lists are on (jarvis_tellme's
 /// BROKEN_LOCK_SCREEN; the phone's `Schedule.TELLME_BROKEN_LOCK_SCREEN`).
 pub(crate) const TELLME_BROKEN_LOCK_SCREEN: &str =
-    "Jarvis: a \"tell me when\" cannot look right now.";
+    "Atlas: a \"tell me when\" cannot look right now.";
 
 /// (title, body) for a "tell me when" that cannot look: the job's `broken`
 /// sentence (made on the PC from the owner's own words and fixed words
@@ -1399,10 +1398,10 @@ pub(crate) fn lock_screen_words(kind: &str) -> &'static str {
         "alarm" => "Atlas: alarm.",
         "reminder" => "Atlas: a reminder is due.",
         "todo" => "Atlas: a to-do item is due.",
-        "briefing" => "Jarvis: your morning briefing is ready.",
+        "briefing" => "Atlas: your morning briefing is ready.",
         "tellme" => TELLME_LOCK_SCREEN,
-        "quote" => "Jarvis: a quote is ready.",
-        _ => "Jarvis: something is due.",
+        "quote" => "Atlas: a quote is ready.",
+        _ => "Atlas: something is due.",
     }
 }
 

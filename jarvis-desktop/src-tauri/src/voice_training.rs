@@ -237,7 +237,7 @@ pub fn start_voice_sample(
     // so they cannot deadlock.
     if talk.busy() {
         return Err(
-            "The Jarvis bar's talk button is using the microphone. Let go of it first.".to_string(),
+            "The Atlas bar's talk button is using the microphone. Let go of it first.".to_string(),
         );
     }
     if state.recording() {
@@ -1340,7 +1340,7 @@ const TRY_MAX_BYTES: usize = 4_000_000;
 /// nothing on the PC, so it is not held on a stale link. A refusal is the
 /// PC's own sentence, as for every other voice answer. Refused while the
 /// talk button records ([`TRY_BUSY`]): the sound would go into the question.
-/// Settings also refuses while Jarvis is speaking, from the events it hears
+/// Settings also refuses while Atlas is speaking, from the events it hears
 /// (voice-panel.js `jarvisBusy`).
 #[tauri::command]
 pub async fn try_voice_animal(

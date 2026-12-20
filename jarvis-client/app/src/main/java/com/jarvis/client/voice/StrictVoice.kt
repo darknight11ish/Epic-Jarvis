@@ -210,7 +210,7 @@ object StrictVoice {
         ),
     )
 
-    /** The review of 2026-09-28: say what the setting is, not just "Jarvis Live". */
+    /** The review of 2026-09-28: say what the setting is, not just "Atlas Live". */
     const val HANDS_FREE_LIVE_TITLE = "How far Atlas Live is trusted"
 
     /** Under the Live choices while "Same as the talk button" is chosen. The desktop's `LIVE_ONLY_WHEN_STRICT_NOTE`. */

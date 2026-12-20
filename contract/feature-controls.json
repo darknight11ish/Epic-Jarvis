@@ -15357,6 +15357,37 @@
       "handler": "jarvis_settings_registry.set_history_exchanges",
       "status": "enforced",
       "proof": "backend/test_history_exchanges.py (the choice setting 'earlier questions' writes the same jarvis_limits row both apps' Settings -> Limits screens draw, and only that one line moves) and backend/test_settings_tool.py (change, undo, read back)"
+    },
+    {
+      "key": "memory_total_chars",
+      "names": [
+        "remembered text",
+        "the remembered text",
+        "most remembered text",
+        "the most remembered text",
+        "most remembered text in one question",
+        "the most remembered text in one question",
+        "how much memory atlas uses",
+        "how much memory jarvis uses"
+      ],
+      "section": "limits",
+      "options": {
+        "2000": 2000,
+        "two thousand": 2000,
+        "4000": 4000,
+        "four thousand": 4000,
+        "6000": 6000,
+        "six thousand": 6000,
+        "8000": 8000,
+        "eight thousand": 8000,
+        "12000": 12000,
+        "twelve thousand": 12000
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_recall_total",
+      "status": "enforced",
+      "proof": "backend/test_recall_total.py (the choice setting 'remembered text' writes the same jarvis_limits row both apps' Settings -> Limits screens draw, and the cap holds the About card, pinned and found facts together) and backend/test_settings_tool.py (change, undo, read back)"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
