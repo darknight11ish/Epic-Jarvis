@@ -106,10 +106,10 @@ def _code(block: str) -> str:
 #   1. the counts
 # --------------------------------------------------------------------------
 def t_the_core_has_its_counts():
-    check("the catalogue still has 187 rows, so the owner-worded group is one per"
-          " row", len(CAP.C.FEATURES) == 187, str(len(CAP.C.FEATURES)))
-    check("the core carries 187 owner-worded cases",
-          len(CAP.CORE_OWNER_WORDED) == 187,
+    check("the catalogue still has 188 rows, so the owner-worded group is one per"
+          " row", len(CAP.C.FEATURES) == 188, str(len(CAP.C.FEATURES)))
+    check("the core carries 188 owner-worded cases",
+          len(CAP.CORE_OWNER_WORDED) == 188,
           str(len(CAP.CORE_OWNER_WORDED)))
     check("... 53 regression-sensitive cases (the capability fix's changed"
           " answers)", len(CAP.CORE_REGRESSION) == 53,
@@ -119,10 +119,11 @@ def t_the_core_has_its_counts():
           len(CAP.CORE_KNOWN_LOST) == 0, str(len(CAP.CORE_KNOWN_LOST)))
     total = (len(CAP.CORE_OWNER_WORDED) + len(CAP.CORE_REGRESSION)
              + len(CAP.CORE_KNOWN_LOST))
-    check("the routed total is 240 cases (~230: the review's estimate; 237 + 1"
+    check("the routed total is 241 cases (~230: the review's estimate; 237 + 1"
           " for the workout coach row, 2026-12-12, + 1 for the smart-memory"
-          " row, 2026-12-13, + 1 for trackers, 2026-12-15)",
-          total == 240, str(total))
+          " row, 2026-12-13, + 1 for trackers, 2026-12-15, + 1 for hands off,"
+          " 2026-12-19)",
+          total == 241, str(total))
     check("no question appears twice across the pinned lists",
           len({q for q, _ in CAP.CORE_OWNER_WORDED}
               | {q for q, _ in CAP.CORE_REGRESSION}
@@ -143,9 +144,11 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # id words add 65.
     # 5,585 -> 5,605 (2026-12-19): the phone notifications row's two digest
     # aliases. Measured.
-    check("the full sweep really is the 5,605 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5605,
-          "not 5605")
+    # 5,605 -> 5,650 (2026-12-19): the hands off row's 3 aliases, title and id
+    # words add 45. Measured.
+    check("the full sweep really is the 5,650 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5650,
+          "not 5650")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

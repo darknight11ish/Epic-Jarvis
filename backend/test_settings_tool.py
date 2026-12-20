@@ -835,7 +835,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, and model-pick's switch-every-time on 2026-12-14",
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, the plain Hey Atlas starts Live switch on 2026-12-13, model-pick's switch-every-time on 2026-12-14, and hands off on 2026-12-19",
           len(R.BOOL_SETTINGS) == 55, str(len(R.BOOL_SETTINGS)))
 
 
@@ -1553,6 +1553,10 @@ class _Owners:
             # jarvis_limits that keeps the number each one stores.
             "live_speed": 2,
             "live_finish_wait": 1500,
+
+            # 2026-12-19: what happens after the owner takes over a job Atlas
+            # is doing in another program (jarvis_hands_off's own two words).
+            "hands_off_after": "ask",
         }
         self.calls = []
         self._saved = {}
@@ -1700,6 +1704,13 @@ class _Owners:
         self.state["live_phone_open_apps"] = value
         return {"ok": True, "changed": changed, "on": value, "message": "Done."}
 
+    def _hands_off_after(self, choice):
+        self.calls.append(("hands_off_after", choice))
+        if choice not in ("ask", "resume"):
+            raise ValueError('Say "ask me first" or "carry on by itself".')
+        self.state["hands_off_after"] = choice
+        return {"ok": True, "enabled": False, "after": choice, "said": f"After: {choice}."}
+
     def _todo_get(self):
         owner = self
 
@@ -1807,6 +1818,13 @@ class _Owners:
         ww = types.ModuleType("jarvis_wakeword")
         ww.sensitivity = lambda: self.state["wake_sensitivity"]
         out["jarvis_wakeword"] = ww
+
+        # Hands off (2026-12-19): read through `after()` and written through
+        # `set_after()`, the two functions the registry's row and setter call.
+        ho = types.ModuleType("jarvis_hands_off")
+        ho.after = lambda: self.state["hands_off_after"]
+        ho.set_after = self._hands_off_after
+        out["jarvis_hands_off"] = ho
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage

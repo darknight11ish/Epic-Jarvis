@@ -44091,6 +44091,19 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## Hands off, you take over (2026-12-19)
+
+While Atlas clicks and types in another program for the owner (`control_computer`, `jarvis_ui_control.run`), the owner's own mouse or key stops it before its next step, and Esc twice ends the job. In `backend/jarvis_hands_off.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. Stored in `hands_off.json` in the settings folder. **Off by default.**
+
+- **How it listens:** `jarvis_agent._run_control_computer` asks `jarvis_hands_off.session_for_run()`; with the switch off it answers `None` and the run is exactly as before. With it on, two low-level hooks (`WH_MOUSE_LL`, `WH_KEYBOARD_LL`) are put in on their own thread for that one run and taken out in a `finally`. Every event Windows marks as injected (`LLMHF_INJECTED`, `LLKHF_INJECTED`, and the lower-integrity flags) is ignored - that is Atlas's own clicks and keys. A mouse that drifts fewer than 6 pixels is ignored, and while Atlas's own step runs a plain pointer move is ignored (a real click or key still counts).
+- **What it does:** the run's existing before-each-step `checkpoint` answers `pause` after a takeover (the default, "ask": the run ends paused and "continue" is a new approved run, as for any pause), or, with "resume", waits until the mouse and keys have been still for 3 seconds and carries on (re-reading the window before the step, as every step does), giving up and pausing after 2 minutes. Esc twice within 0.8 seconds answers `stop`. The job's own Stop or pause (Stop everything) is read first. A step already running finishes; the owner's Esc also reaches the program in front.
+- **The result** carries the owner's reason in `reason` ("Paused: you used the mouse or keyboard...", "Stopped: you pressed Esc twice...") and `hands_off` (`took_over`, `waited_too_long` or `hard_stop`). If the hooks could not be put in, `hands_off_note` says the job ran without them.
+- **Nothing is kept:** the hooks ask "was it a person?" and "was it Esc?" and keep one time. No key, text or position is stored, logged, sent or put in an event.
+- **`GET /api/hands-off`** -> `{"ok": true, "enabled": bool, "after": "ask"|"resume", "resume_after_s": 3.0, "double_esc_s": 0.8}`. **`POST /api/hands-off`** `{"enabled": bool}` and/or `{"after": "ask"|"resume"}` -> the same plus `said`; 400 otherwise. At once, **no card**.
+- **Chat and Atlas Live:** "turn on hands off" / "turn off hands off" (`hands_off_enabled`); "set after I take over to carry on by itself" / "ask me first" (`hands_off_after`).
+- **Settings:** the PC's Hands off, you take over card. No phone row: the phone changes it by asking.
+- **Tests:** `backend/test_hands_off.py`, `jarvis-desktop/tests/hands-off.mjs`, two Rust unit tests in `hands_off.rs`. **Not field-tested on the real PC.**
+
 ## Quote notifications (added 2026-12-12)
 
 The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.

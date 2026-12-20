@@ -347,6 +347,11 @@ MENUS: tuple = (
     _m("settings.prompt-coach", "Prompt coach",
        "Checks a prompt before you send it.",
        names=("prompt coach menu", "show the prompt coach")),
+    # "Hands off, you take over" (2026-12-19, jarvis_hands_off.py): your own
+    # mouse or key pauses a job Atlas is doing. The PC's card only.
+    _m("settings.hands-off", "Hands off, you take over",
+       "Your own mouse or key pauses a job Atlas is doing in another program.",
+       (DESKTOP,), names=("hands off menu", "show the hands off settings")),
     _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",

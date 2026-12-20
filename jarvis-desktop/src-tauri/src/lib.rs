@@ -83,6 +83,9 @@ pub mod focus_presets;
 pub mod folders;
 pub mod frame_feed;
 pub mod handoff;
+// "Hands off, you take over" (2026-12-19): the Settings card's two commands;
+// the listening itself is the PC backend's (hands_off.rs).
+pub mod hands_off;
 // Hands-free mode (2026-11-04, JARVIS-API section 191): the one switch on its
 // Settings card. ON is one approval card answered in the app, OFF is immediate.
 pub mod handsfree;
@@ -1634,6 +1637,11 @@ pub fn run() {
             // loosens no rule. Settings window only.
             prompt_coach::get_prompt_coach,
             prompt_coach::set_prompt_coach,
+            // Settings' "Hands off, you take over" (2026-12-19; backend
+            // jarvis_hands_off.py): the switch and what happens after a
+            // takeover - at once, no card, never held on a stale link.
+            hands_off::get_hands_off,
+            hands_off::set_hands_off,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.

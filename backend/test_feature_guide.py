@@ -2182,7 +2182,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 19,
+    # 20 on 2026-12-19: Hands off, you take over joined (its switch is the
+    # registry row `hands_off_enabled`; at once both ways, the PC's card).
+    check("there are single-switch Switchable rows to check", len(single) == 20,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}

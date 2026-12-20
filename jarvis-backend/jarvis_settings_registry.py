@@ -404,6 +404,11 @@ SECTIONS: tuple = (
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
+    # Hands off, you take over (2026-12-19, jarvis_hands_off.py): it listens to
+    # the PC's own mouse and keyboard, so its card is the PC's alone.
+    Section("hands-off", ("hands off settings", "the hands off page",
+                          "you take over settings"),
+            app="desktop"),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the
@@ -3071,6 +3076,42 @@ def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
 
 
+# --- hands off, you take over (jarvis_hands_off.py, 2026-12-19) -------------
+
+def set_hands_off_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Hands off". At once in BOTH directions, no card: ON only adds a way for
+    the owner to stop a job Atlas is doing in another program, and OFF puts the
+    jobs back as they were (Stop everything still stops them).
+    `jarvis_hands_off.set_enabled`, the same call the PC's Settings card makes."""
+    try:
+        import jarvis_hands_off as HO
+    except Exception:
+        return _missing("hands off")
+    try:
+        out = HO.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The Hands off setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
+def set_hands_off_after(value: str, *, peer=None, local=None) -> Outcome:
+    """What happens after the owner takes over: "ask" (wait for continue) or
+    "resume" (carry on once the mouse and keys are still). At once, no card:
+    either way Atlas only continues the job the owner already approved, and
+    every step re-reads the window first."""
+    try:
+        import jarvis_hands_off as HO
+    except Exception:
+        return _missing("hands off")
+    try:
+        out = HO.set_after(str(value))
+    except Exception as exc:
+        return Outcome(False, "The Hands off choice could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 # --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
 
 def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3514,6 +3555,11 @@ BOOL_SETTINGS: tuple = (
                 "the late to-do check", "late to-do checks",
                 "check for things running late", "the gap watch"),
                None, set_gap_watch),
+    # Hands off, you take over (2026-12-19): OFF by default, at once both ways.
+    BoolSetting("hands_off_enabled",
+               ("hands off", "hands off you take over", "you take over",
+                "take over with the mouse", "pause when i touch the mouse"),
+               "hands-off", set_hands_off_enabled),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -5669,6 +5715,19 @@ CHOICE_SETTINGS: tuple = (
         "new one (10, 20, 30, 40 or 60; the oldest still drop out when they do "
         "not fit the model)",
     ),
+    # Hands off (2026-12-19): what happens after the owner takes over.
+    ChoiceSetting(
+        "hands_off_after",
+        ("what happens after i take over", "after i take over",
+         "hands off after a takeover", "after a takeover"),
+        "hands-off", {"ask me first": "ask", "ask first": "ask", "ask": "ask",
+                      "wait for me": "ask",
+                      "carry on by itself": "resume", "carry on": "resume",
+                      "resume": "resume", "carry on when i stop": "resume"},
+        set_hands_off_after,
+        "what Atlas does after you take over a job in another program (ask you "
+        "first, or carry on by itself once you stop)",
+    ),
     # 2026-12-13: the one total cap on what a turn recalls - the About card,
     # pinned facts and found facts together. A jarvis_limits row, like the
     # chat history above.
@@ -6302,6 +6361,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
         if key == "live_phone_open_apps":
             import jarvis_live as L
             return _option_words(setting, L.open_apps_on())
+        if key == "hands_off_after":
+            import jarvis_hands_off as HO
+            return _option_words(setting, HO.after())
         if key == "handoff_front":
             import jarvis_handoff_front as HF
             mode = str((HF.view() or {}).get("mode") or "")
