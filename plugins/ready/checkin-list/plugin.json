@@ -3,5 +3,5 @@
   "summary": "check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once).",
   "module": "jarvis_checkin_list",
   "install": "handler",
-  "stack_order": 194
+  "stack_order": 202
 }
