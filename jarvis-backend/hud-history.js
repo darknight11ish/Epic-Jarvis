@@ -492,7 +492,7 @@ import {
     var out = [
       "# " + title,
       "",
-      "_Exported from Jarvis History on this PC. " +
+      "_Exported from Atlas History on this PC. " +
         (turns.length === 0 ? "This chat has no messages."
           : turns.length + (turns.length === 1 ? " message." : " messages.")) + "_",
     ];
@@ -1338,7 +1338,7 @@ import {
     function exportChat(row) {
       var tauri = root.__TAURI__;
       if (!(tauri && tauri.core && typeof tauri.core.invoke === "function")) {
-        announce("Saving a chat to a file needs the Jarvis desktop app. Copy works here.");
+        announce("Saving a chat to a file needs the Atlas desktop app. Copy works here.");
         return;
       }
       announce("Reading that chat…");

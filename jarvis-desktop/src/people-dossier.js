@@ -21,7 +21,7 @@ export const MISSING_LINE =
 
 /** The PC answered, but not in a shape this page can read. */
 export const UNREADABLE_LINE =
-  "Jarvis answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.";
+  "Atlas answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.";
 
 /** Nothing has been opened yet: the card stays hidden. */
 export const NOTHING_LINE = "";

@@ -43,18 +43,18 @@ export const TITLE = "Sending email";
 
 /** Settings' explanation, the same words as the phone's. */
 export const NOTE =
-  "Jarvis can send an email from your own account, but only after you have read all of it " +
+  "Atlas can send an email from your own account, but only after you have read all of it " +
   "on an approval card and said yes - one card per email, and there is no \"always allow\". " +
   "It uses the same account as reading email, set up on the PC.";
 
 /** What a PC without jarvis_email_send.py says (Rust SENDING_MISSING). */
-export const MISSING = "Your PC's Jarvis cannot send email yet - run apply-patches.ps1 on the PC.";
+export const MISSING = "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC.";
 
 /** The widget's line for an email card, and its Approve button. */
-export const EMAIL_DETAIL = "An email - open the Jarvis bar to read all of it before approving.";
+export const EMAIL_DETAIL = "An email - open the Atlas bar to read all of it before approving.";
 export const EMAIL_APPROVE = "Read it in the Jarvis bar";
 /** The widget's line for an inbox tidy's card (the same button). */
-export const TIDY_DETAIL = "Emails to tidy - open the Jarvis bar to read every one before approving.";
+export const TIDY_DETAIL = "Emails to tidy - open the Atlas bar to read every one before approving.";
 
 /** Whether a card is an email - sent, or a draft - or a tidy of the inbox
  * (all show the whole text word for word and must never be Markdown-rendered

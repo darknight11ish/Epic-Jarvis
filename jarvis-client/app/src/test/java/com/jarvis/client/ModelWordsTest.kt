@@ -99,7 +99,7 @@ class ModelWordsTest {
     // ------------------------------------------------------------ the words --
 
     /**
-     * Calm and plain, and not "Jarvis isn't connected": the PC IS answering
+     * Calm and plain, and not "Atlas isn't connected": the PC IS answering
      * here, and saying otherwise would send the owner to fix the wrong thing.
      */
     @Test

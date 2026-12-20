@@ -347,6 +347,15 @@ ALLOWED = {
     "backend/jarvis_youtube.py":
         "builds and checks YouTube watch addresses; it opens no socket (the page"
         " itself is read by jarvis_readpage)",
+    # SHARED AI CHATS (2026-12-19, #2166): the share-link hosts are a table
+    # of (host, path) -> the service's name, used only to word the answer.
+    # The one fetch is jarvis_readpage's own guarded GET for the one address.
+    "backend/jarvis_shared_chat.py":
+        "names share-link hosts to word the answer; it opens no socket itself"
+        " (the page is read by jarvis_readpage's guarded GET)",
+    "backend/test_shared_chat.py":
+        "a suite; its share addresses are fixture strings and every fetch is a"
+        " replaced seam, so no socket is opened",
 
     # ------------------------------------------------------------------
     # Suites. A suite is not a sender Jarvis runs; the host is fixture

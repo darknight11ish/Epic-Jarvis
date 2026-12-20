@@ -56,7 +56,7 @@ pub(crate) const HIDDEN_WORDS: &str =
 pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the file guardian yet. \
      Run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The restore request waits for a PERSON: the PC raises the existing

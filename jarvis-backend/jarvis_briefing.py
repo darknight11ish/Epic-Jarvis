@@ -170,7 +170,7 @@ NOUN = "morning briefing"
 TITLE = "Morning briefing"
 
 #: All a lock screen, a Windows toast or a phone notification ever shows.
-LOCK_SCREEN = "Jarvis: your morning briefing is ready."
+LOCK_SCREEN = "Atlas: your morning briefing is ready."
 
 #: The last line of a briefing when NEITHER the weather NOR news is in it
 #: (both apps show this line from an older PC that sends no `outside_line`

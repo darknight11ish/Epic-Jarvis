@@ -174,6 +174,13 @@ internal fun PcNotifySection(canAct: Boolean) {
                             onPickTime = { picking = r.key },
                         )
                     }
+                    // Phone quiet hours (PhoneQuiet): the same window holds on
+                    // this phone, said here so nobody looks for a second one.
+                    Text(
+                        com.jarvis.client.net.PhoneQuiet.FOLLOWS_LINE,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
+                    )
                 }
             }
 

@@ -855,7 +855,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (args && args.private !== true && args.temporary === true &&
                 window.__temporaryOk !== true) {
-              throw new Error("Incognito isn't available on this PC's version of Jarvis, " +
+              throw new Error("Incognito isn't available on this PC's version of Atlas, " +
                 "so nothing was sent. Run apply-patches.ps1 on the PC to update it.");
             }
             const reply = (window.__chatReplies || []).shift();
@@ -2439,7 +2439,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_retirement_defaults":
           case "brain_retirement_run": {
             const rt = window.__retirement;
-            if (!rt) throw new Error("Your PC's Jarvis cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
+            if (!rt) throw new Error("Your PC's Atlas cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
             rt.calls.push({ cmd, ...(cmd === "brain_retirement_run" ? { values: args.values } : {}) });
             if (cmd === "brain_retirement_run" && state.stale) throw new Error("the event stream is stale");
             if ((window.__security.hidden && !window.__security.revealed) || window.__appLock) {
@@ -2948,7 +2948,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             // the Jarvis bar (the owner, 2026-09-28).
             if (window.__appLock && !["stop_everything", "brief_me"].includes(args.action)) {
               window.__barOpened = (window.__barOpened || 0) + 1;
-              return "App lock is on, so this opens the Jarvis bar instead. Unlock it, then ask Jarvis there.";
+              return "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";
             }
             if (state.stale && !["stop_everything", "brief_me"].includes(args.action)) {
               throw new Error("the event stream is stale");
@@ -3485,6 +3485,34 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (h.transcripts[args.id]) h.transcripts[args.id].marks = h.marks[args.id];
             return { ok: true, id: args.id, idx: args.idx, on: args.on, marks: h.marks[args.id] };
           }
+          // Pinned messages (JARVIS-API section 18.8): `h.pins` is the PC's
+          // list, `[{id, idx, role, text, title, at, pinned_at}]`; unset reads
+          // as none. A pin by number takes the words from the transcript.
+          case "brain_message_pins": {
+            const h = window.__history;
+            const sec = window.__security;
+            const pins = h.pins || [];
+            if (sec.hidden && !sec.revealed) return { ok: true, hidden: true, hidden_count: pins.length, pins: [], count: 0, cap: 200 };
+            return { ok: true, pins: JSON.parse(JSON.stringify(pins)), count: pins.length, cap: 200, why_not: "" };
+          }
+          case "brain_message_pin": {
+            const h = window.__history;
+            (h.pinCalls = h.pinCalls || []).push({ ...args });
+            const sec = window.__security;
+            if (sec.hidden && !sec.revealed) throw new Error("Your chat history is hidden. Press Show on the Brain's History tab and confirm it is you with Windows Hello first.");
+            h.pins = h.pins || [];
+            const t = h.transcripts[args.id];
+            const turn = t && t.turns.find((x) => x.idx === args.idx);
+            if (!turn) return { ok: false, error: "not_found", message: "That message is not in this chat any more." };
+            h.pins = h.pins.filter((p) => !(p.id === args.id && p.idx === args.idx));
+            if (args.pinned) {
+              if (h.pins.length >= 200) return { ok: false, error: "full", message: "You can pin up to 200 messages. Unpin one to make room." };
+              h.pins.unshift({ id: args.id, idx: args.idx, role: turn.role, text: String(turn.text).slice(0, 300),
+                title: t.title || "", at: turn.at ?? null, pinned_at: Date.now() / 1000 });
+            }
+            t.pinned_turns = h.pins.filter((p) => p.id === args.id).map((p) => p.idx).sort((a, b) => a - b);
+            return { ok: true, id: args.id, idx: args.idx, pinned: !!args.pinned, count: h.pins.length };
+          }
           // "Suggest tags overnight" (JARVIS-API section 104.1): the read
           // (enabled null) and the write (exactly {enabled}). `h.suggest` is
           // the PC's state ({enabled, paused, waiting, last_day}); unset is a
@@ -3585,7 +3613,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (h.searchFails) throw new Error(h.searchFails);
             if (h.searchMissing) {
-              return { available: false, why: "This PC's Jarvis can only search titles. To search " +
+              return { available: false, why: "This PC's Atlas can only search titles. To search " +
                 "what was said, update it by running apply-patches.ps1 on the PC." };
             }
             const words = String(args.query).trim().split(/\s+/).filter((w) => w.length >= 2);
@@ -3702,7 +3730,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "spending_categories_reset":
           case "spending_suggest": {
             const sp = window.__spending;
-            if (!sp) throw new Error("Your PC's Jarvis cannot add up spending yet - run apply-patches.ps1 on the PC.");
+            if (!sp) throw new Error("Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC.");
             sp.calls.push({ cmd, args: JSON.parse(JSON.stringify(args || {})) });
             if (sp.fails && sp.fails[cmd]) throw new Error(sp.fails[cmd]);
             const writes = cmd !== "chat_table" && cmd !== "get_spending" && cmd !== "spending_profile_read";

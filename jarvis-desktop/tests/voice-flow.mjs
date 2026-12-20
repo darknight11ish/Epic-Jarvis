@@ -153,7 +153,7 @@ await check("the \"One moment\" switch: on unless saved off, and its words", asy
   assert.equal(F.saveMoment(false, real), true);
   assert.equal(F.loadMoment(real), false);
   assert.equal(F.MOMENT_NAME, "Say \"One moment\" if I'm kept waiting");
-  assert.match(F.describeMoment(true), /^On: when Jarvis has to look something up/);
+  assert.match(F.describeMoment(true), /^On: when Atlas has to look something up/);
   assert.match(F.describeMoment(false), /^Off:/);
 });
 
