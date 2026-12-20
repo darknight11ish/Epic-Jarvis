@@ -2919,12 +2919,29 @@ def _strip_meta_instruction(text) -> Optional[str]:
 # word), and a wider "stop <anything>" grammar would swallow them. Only the
 # words a person actually says when they mean "stop everything" are claimed.
 _STOP_EVERYTHING = re.compile(
-    r"(?:please\s+|jarvis\s+)?(?:"
+    r"(?:please\s+|(?:hey\s+)?(?:jarvis|atlas)[\s,]+)?(?:"
     r"stop|stop\s+it|stop\s+that|stop\s+now|stop\s+everything|"
     r"stop\s+all(?:\s+of\s+it)?|be\s+quiet|quiet\s+down|shut\s+up|"
     r"enough|that'?s\s+enough|enough\s+of\s+that|"
     r"stop\s+talking|stop\s+speaking"
     r")\s*[.!]*")
+
+
+#: What a Live "stop" answers. Short on purpose: the voice has already been
+#: cut, and the next thing the owner says is a new request.
+LIVE_HUSH_SAID = "Okay, I've stopped."
+
+#: The words that still mean Stop everything when said inside Live - the full
+#: phrase, never the bare "stop" that a person says to a talking voice.
+_LIVE_STOP_ALL_WORDS = re.compile(r"\b(?:everything|all)\b", re.I)
+
+
+def _live_hush(intent, text) -> bool:
+    """True when a Live turn's words are a plain "stop"/"be quiet" (the
+    `_STOP_EVERYTHING` grammar) without "everything" or "all" in them."""
+    if intent is None or getattr(intent, "name", "") != "stop_all":
+        return False
+    return not _LIVE_STOP_ALL_WORDS.search(str(text or ""))
 
 
 def _run_stop_everything() -> Result:
@@ -3270,6 +3287,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     got = _playbook_prompt(s)
+    if got is not None:
+        return got
+
+    # --- "where do my private add-ons go" (jarvis_private_addons.py, 2026-12-15)
+    # The owner's own skills and plug-ins that are backed up and never go on
+    # GitHub: the folder's path and what is in it. Read-only.
+    got = _private_addons_prompt(s)
     if got is not None:
         return got
 
@@ -18458,6 +18482,26 @@ def _run_playbook(f: dict) -> Result:
                  '"forget playbook note N".')
     # The notes quote the owner's own corrections, so it is a private reply.
     return Result("\n".join(lines), "playbook", private=True)
+
+
+def _private_addons_prompt(s: str) -> Optional[Intent]:
+    """jarvis_private_addons.parse; with the module missing it still answers,
+    so the question is never handed to the model to guess at."""
+    try:
+        import jarvis_private_addons as PA
+    except Exception:                       # noqa: BLE001 - not on this PC
+        return None
+    return Intent("private_addons", {}) if PA.parse(s) else None
+
+
+def _run_private_addons(f: dict) -> Result:
+    """READ-ONLY: the private add-ons folder's path, counts and names."""
+    try:
+        import jarvis_private_addons as PA
+        # The names are the owner's own private things: a private reply.
+        return Result(PA.chat_reply(), "private_addons", private=True)
+    except Exception:                       # noqa: BLE001
+        return Result("Private add-ons are not set up on this PC yet.", "private_addons")
 
 
 def _run_playbook_change(f: dict) -> Result:
@@ -46277,6 +46321,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_playbook(f)
     if n == "playbook_change":
         return _run_playbook_change(f)
+    if n == "private_addons":
+        return _run_private_addons(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -48083,6 +48129,9 @@ READ_ONLY_INTENTS = frozenset({
     # "how's the price of X" / "list my price watches" read the price history
     # and the list; "price_watch" (set up, add, stop) writes, so it is absent.
     "price_watch_read",
+
+    # Where the private add-ons go, and what is in them (2026-12-15): a read.
+    "private_addons",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
@@ -49433,6 +49482,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
         return Result(CHOICE_CANCELLED_SAID, "note_which_cancelled")
     if intent is None:
         intent = match(text, now, conversation, said=newest_jarvis_words(messages))
+    if live and _live_hush(intent, text):
+        # "Stop" said in Live quiets Atlas's voice and nothing else (the
+        # 2026-12-13 Live retest: a spoken "stop" ended Live AND stopped the
+        # owner's other running work). The app already cut the speech when the
+        # owner talked over it, so this answers in two words, keeps Live open
+        # and touches no task. "Stop everything" said in full still is.
+        return Result(LIVE_HUSH_SAID, "live_hush")
     if intent is None:
         # GOOGLE CALENDAR: READS AND EVENT CHANGES, AND ONLY THOSE (2026-10-28).
         # Asked HERE - after the fast path has declined - so one sentence has

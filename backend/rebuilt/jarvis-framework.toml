@@ -1113,6 +1113,12 @@ lock_private_file        = "ask"
 # applies. Never loosened: a cloud send cannot be taken back.
 cloud_review             = "ask"
 
+# Importing ONE skill from an outside skill market (jarvis_skill_import.py,
+# 2026-12-19): ClawHub or the official Hermes skills. ONE card before this PC
+# downloads it to check it; nothing is installed or turned on by that card.
+# The module refuses any other tier. "never" switches imports off.
+skill_market_fetch       = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

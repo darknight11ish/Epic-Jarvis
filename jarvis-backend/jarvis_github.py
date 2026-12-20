@@ -3488,12 +3488,16 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     #    lines when it finds any.
     add(out, "git diff --check", ["git", "diff", "--check", base],
         "whitespace errors and conflict markers in the fix", 60.0)
-    # 2. Every changed Python file must compile.
+    # 2. Every changed Python file must compile. In memory, never with
+    #    `py_compile`: that writes `__pycache__/*.pyc` into the copy even under
+    #    `-B`, and `test_base_matches_repo` below then fails on the bytecode.
     py_files = [p for p in changed if p.endswith(".py")
                 and os.path.isfile(os.path.join(worktree, *p.split("/")))]
     if py_files:
         add(out, "py_compile (" + str(len(py_files)) + " file(s))",
-            [sys.executable, "-B", "-m", "py_compile", *py_files],
+            [sys.executable, "-B", "-c",
+             "import sys; [compile(open(p, 'rb').read(), p, 'exec', dont_inherit=True) for p in sys.argv[1:]]",
+             *py_files],
             "the changed Python files compile", 60.0)
     json_files = [p for p in changed if p.endswith(".json")
                   and os.path.isfile(os.path.join(worktree, *p.split("/")))]
