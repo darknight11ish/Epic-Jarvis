@@ -204,15 +204,15 @@ await check("a PC left on hey_jarvis reads \"Hey Jarvis\" everywhere, not Atlas"
   const page = await open({ status: oldPc });
   const s = await section(page);
   await page.close();
-  assert.equal(s.wakeTitle, "Wake phrase: Hey Atlas.");
-  assert.match(s.all, /Your PC takes "Hey Atlas"\./);
-  assert.match(s.buttons.join(" "), /Turn on "Hey Atlas"/);
+  assert.equal(s.wakeTitle, "Wake phrase: Hey Jarvis.");  // atlas-rename: keep (a PC still on hey_jarvis)
+  assert.match(s.all, /Your PC takes "Hey Jarvis"\./);  // atlas-rename: keep (a PC still on hey_jarvis)
+  assert.match(s.buttons.join(" "), /Turn on "Hey Jarvis"/);  // atlas-rename: keep (a PC still on hey_jarvis)
   assert.doesNotMatch(s.all, /Hey Atlas/,
     "a PC that reports hey_jarvis must not be told to say \"Hey Atlas\"");
   // The words, without a page.
-  assert.match(W.wakeInfo(oldPc, WHERE).text, /^On\. Your PC takes "Hey Atlas"\./);
-  assert.match(W.verifierLine(oldPc).text, /"Hey Atlas" check/);
-  assert.match(W.wakeConfirmLine(oldPc).text, /Second "Hey Atlas" check/);
+  assert.match(W.wakeInfo(oldPc, WHERE).text, /^On\. Your PC takes "Hey Jarvis"\./);  // atlas-rename: keep (a PC still on hey_jarvis)
+  assert.match(W.verifierLine(oldPc).text, /"Hey Jarvis" check/);  // atlas-rename: keep (a PC still on hey_jarvis)
+  assert.match(W.wakeConfirmLine(oldPc).text, /Second "Hey Jarvis" check/);  // atlas-rename: keep (a PC still on hey_jarvis)
 });
 
 await check("the section shows the real status, and offers training on this PC", async () => {
