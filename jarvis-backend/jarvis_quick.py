@@ -11236,8 +11236,8 @@ _BROWSER_MODE_USE = re.compile(
 #: real list, never guessed at.
 _FACE_USE = re.compile(r"(?:use|wear|try|go\s+with)\s+(?:the\s+|a\s+)?(.+?)\s+face")
 #: The trailing "face" is REQUIRED, and it is not decoration: without it
-#: "make the face bigger" (the per-device face-size control, whose typed path
-#: is honestly recorded as not-yet-resolvable) would match here and be
+#: "make the face bigger" (the per-device face-size control, resolved by
+#: _animal's _LOOK_SIZE since 2026-12-12) would match here and be
 #: answered as an unknown face instead of reaching its own row. Measured:
 #: tools/check_feature_controls.py caught exactly that.
 _FACE_MAKE = re.compile(
@@ -21995,6 +21995,10 @@ def _feature_guide_body(s: str, raw: str, said_guide: bool) -> Optional[Intent]:
 _BEAST = (r"(?:the\s+|my\s+)?(?:animal|animals|animal\s+face|red\s+panda|panda|owl|sea\s+otter"
           r"|otter|monkey|robot)")
 _BEASTS = _BEAST + r"(?:'s|s')?"
+#: The face itself may be named too, for the per-device look ("make the face
+#: sharper", "make the face smaller") - the robot and the other faces have
+#: sharpness, size and speed as much as the animals do.
+_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|atlas'?s?\s+)?face)"
 
 _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
@@ -22041,9 +22045,9 @@ _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90",
               "ninety": "90", "120": "120", "a hundred and twenty": "120",
               "one hundred and twenty": "120", "max": "max", "maximum": "max"}
 _DEV_MAKE = re.compile(
-    r"make\s+" + _BEAST + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
+    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
-    r"|make\s+" + _BEAST + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
+    r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
 #: "Sharpness" alone is the face's own word; "quality", "resolution" and
 #: "frame rate" are everyday words for video, games and screens, so they
 #: count only when an animal, robot or face is named ("lower the frame rate"
@@ -22059,6 +22063,21 @@ _DEV_AUTO = re.compile(
     r"|let\s+" + _BEAST + r"\s+(?:pick|choose|adjust)\s+(?:its\s+own\s+)?(?:sharpness(?:\s+and\s+"
     r"frame\s?rate)?|quality|settings)(?:\s+(?:itself|automatically))?"
     r"|(?:set|put)\s+(?:the\s+)?(?:" + _BEASTS + r"\s+)?(?:sharpness|quality)\s+(?:back\s+)?to\s+auto(?:matic)?")
+
+#: The face's size and speed (owner, 2026-12-12: "make the face smaller",
+#: "slow it down"). Per device, like sharpness: jarvis_animal.LOOK_CHANGES.
+#: Only when the face, an animal or the robot is named - "make it bigger" or
+#: "slow down" alone could mean anything, so those go to the model.
+_LOOK_SIZE = re.compile(
+    r"make\s+" + _FACE_NAMED + r"\s+(bigger|larger|smaller|less\s+big|tinier)"
+    r"|(shrink|enlarge)\s+" + _FACE_NAMED +
+    r"|(?:turn|set|change)\s+(?:the\s+|my\s+)?face(?:'s)?\s+size\s+(up|down)")
+_LOOK_SPEED = re.compile(
+    r"make\s+" + _FACE_NAMED + r"\s+(?:move\s+)?(slower|faster|calmer|quicker)"
+    r"|(slow)\s+(?:down\s+)?" + _FACE_NAMED + r"(?:\s+down)?"
+    r"|(speed)\s+(?:up\s+)?" + _FACE_NAMED + r"(?:\s+up)?"
+    r"|(?:set|put|change)\s+(?:the\s+|my\s+)?face(?:'s)?\s+speed\s+(?:back\s+)?to\s+(normal|1x|one)"
+    r"|(?:let\s+)?" + _FACE_NAMED + r"\s+move\s+at\s+(?:its\s+)?(normal)\s+speed(?:\s+again)?")
 
 #: An animal request nothing else understood - asked back, never guessed.
 #: Only "the animal" itself (not a named animal: "set a timer for the
@@ -22152,6 +22171,18 @@ def _animal(s: str) -> Optional[Intent]:
             if v is not None:
                 return Intent("animal_device", {"change": f"sharpness:{v}"})
         return Intent("animal_ask", {"about": "device"})
+    # Per device: the face's size and speed (jarvis_animal.LOOK_CHANGES).
+    m = _LOOK_SIZE.fullmatch(s)
+    if m:
+        w = next(g for g in m.groups() if g)
+        big = w in ("bigger", "larger", "enlarge", "up")
+        return Intent("animal_device", {"change": "bigger" if big else "smaller"})
+    m = _LOOK_SPEED.fullmatch(s)
+    if m:
+        w = next(g for g in m.groups() if g)
+        change = ("speed:normal" if w in ("normal", "1x", "one")
+                  else "faster" if w in ("faster", "quicker", "speed") else "slower")
+        return Intent("animal_device", {"change": change})
     # On and off, by name: the shared switches, the sun and moon, the weather.
     m = _ONOFF.fullmatch(s)
     if m:

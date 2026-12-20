@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -62,7 +63,8 @@ class AnimalOptionsTest {
         assertEquals(
             mapOf(
                 "still" to false, "nods" to true, "focus_buddy" to true, "acks" to true,
-                "petting" to true, "cute_moments" to true, "seasonal" to false,
+                "petting" to true, "cute_moments" to true, "sleepy" to true, "seasonal" to false,
+                "dozing" to false,
             ),
             AnimalOptions.DEFAULTS,
         )
@@ -74,10 +76,21 @@ class AnimalOptionsTest {
     fun theRealAnswerIsRead() {
         val v = readView(AnimalOptions.parse(view))
         assertEquals(AnimalOptions.DEFAULTS, v.shared.values)
-        assertEquals(7, v.switches.size)
+        assertEquals(8, v.switches.size)
         assertFalse(v.shared.still)
         assertNull("an older PC", AnimalOptions.parse(JsonObject(mapOf("available" to JsonPrimitive(false)))))
         assertNull("not an answer", AnimalOptions.parse(JsonObject(mapOf("title" to JsonPrimitive("x")))))
+    }
+
+    @Test
+    fun dozingIsReadButNeverSent() {
+        // The PC works dozing out from its own quiet hours; the phone only reads it.
+        val on = AnimalOptions.normalise(JsonObject(mapOf(AnimalOptions.DOZING to JsonPrimitive(true))))
+        assertTrue(on.dozing)
+        assertFalse(AnimalOptions.normalise(JsonObject(mapOf(AnimalOptions.DOZING to JsonPrimitive("yes")))).dozing)
+        assertFalse(AnimalOptions.normalise(null).dozing)
+        assertNull("dozing is not a switch", AnimalOptions.body(AnimalOptions.DOZING, true))
+        assertTrue(AnimalOptions.body("sleepy", false) != null)
     }
 
     private fun readView(v: AnimalOptions.View?): AnimalOptions.View {
@@ -120,6 +133,44 @@ class AnimalOptionsTest {
     }
 
     @Test
+    fun theSizeAndSpeedStepsAreThePcsForEachLadder() {
+        val changes = doc.getValue("look_changes").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(changes, AnimalOptions.LOOK_CHANGES)
+        val speeds = doc.getValue("speeds").jsonArray.map { it.jsonArray }
+        assertEquals(speeds.map { it[0].jsonPrimitive.float }, AnimalOptions.LOOK_SPEEDS.map { it.first })
+        assertEquals(speeds.map { it[1].jsonPrimitive.content }, AnimalOptions.LOOK_SPEEDS.map { it.second })
+        val sizes = doc.getValue("sizes").jsonObject
+        fun ladder(app: String) = sizes.getValue(app).jsonObject.getValue("ladder").jsonArray
+            .map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content }
+        fun fallback(app: String) = sizes.getValue(app).jsonObject.s("default")
+        assertEquals(ladder("phone"), AnimalOptions.PHONE_SIZES)
+        assertEquals(fallback("phone"), AnimalOptions.PHONE_SIZE_DEFAULT)
+        // Every size on the ladder is a real FaceSize this phone offers.
+        for ((id, words) in AnimalOptions.PHONE_SIZES) {
+            assertEquals(id, com.jarvis.client.data.FaceSize.byId(id).id)
+            assertEquals(words, com.jarvis.client.data.FaceSize.byId(id).label)
+        }
+        for (c in doc.getValue("look_steps").jsonArray.map { it.jsonObject }) {
+            val app = c.s("app")
+            val from = c.getValue("from").jsonObject
+            val change = c.s("change")
+            val got = AnimalOptions.stepLook(
+                from.s("size"), from.getValue("speed").jsonPrimitive.float, change, ladder(app), fallback(app),
+            )
+            val want = c.getValue("look").jsonObject
+            val what = "$app $from + $change"
+            assertEquals(what, want.s("size"), got.size)
+            assertEquals(what, want.getValue("speed").jsonPrimitive.float, got.speed)
+            assertEquals(what, c.getValue("changed").jsonPrimitive.boolean, got.changed)
+            assertEquals(what, c.s("line"), got.line)
+        }
+        assertEquals("medium", AnimalOptions.offLadder("hidden", "bigger")?.size)
+        assertEquals("extra_large", AnimalOptions.offLadder("full_screen", "smaller")?.size)
+        assertNull(AnimalOptions.offLadder("large", "bigger"))
+        assertEquals("smaller", AnimalOptions.fromRoute("""{"face_tuning":"smaller"}"""))
+    }
+
+    @Test
     fun onlyAListedChangeIsReadOffTheRoute() {
         assertEquals("sharper", AnimalOptions.fromRoute("""{"quick":"animal_device","face_tuning":"sharper"}"""))
         assertEquals("frame_rate:60", AnimalOptions.fromRoute("""{"face_tuning":"frame_rate:60"}"""))
@@ -128,9 +179,10 @@ class AnimalOptionsTest {
         assertNull(AnimalOptions.fromRoute("""{"lane":"x"}"""))
         assertNull(AnimalOptions.fromRoute(null))
         assertNull(AnimalOptions.fromRoute("not json"))
-        // Every answer the PC can give for one is on the list.
+        // Every answer the PC can give for one is on one of the two lists
+        // (the face's size and speed joined device_said on 2026-12-12).
         for (k in doc.getValue("device_said").jsonObject.keys) {
-            assertTrue(k, k in AnimalOptions.DEVICE_CHANGES)
+            assertTrue(k, k in AnimalOptions.DEVICE_CHANGES || k in AnimalOptions.LOOK_CHANGES)
         }
     }
 

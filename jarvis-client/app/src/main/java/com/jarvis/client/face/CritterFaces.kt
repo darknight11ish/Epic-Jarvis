@@ -226,15 +226,39 @@ abstract class CritterFace(
      * off ([DimRule.sleep]) - for what is drawn BEHIND it (the sun, moon and
      * weather, `drawSkyBehind`), which darkens and brightens with it.
      */
-    fun dimFor(f: FaceFrame): Float = DimRule.sleep(f.awakeDim, overlayOf(pose(f), f.yaw, f.pitch)[0])
+    fun dimFor(f: FaceFrame): Float = DimRule.sleep(f.awakeDim, posed(f).overlay[0])
+
+    /**
+     * One frame's pose and Zs anchor, worked out once (owner's pick of
+     * 2026-12-12, "a smoothness fix for the animal faces on the phone").
+     * With the sun and moon and a seasonal touch showing, the sky, the
+     * season and the animal itself each asked for the same frame's pose -
+     * three full poses and four overlays a frame, every one the same
+     * numbers. A [FaceFrame] is immutable and the pose is a pure function of
+     * it, so the same frame object always has the same answer; a new frame
+     * is a new object, so nothing stale is ever reused. One holder swapped
+     * whole, so a second thread drawing (a widget snapshot) never sees a
+     * pose paired with another frame's overlay. Treat both arrays as read
+     * only - copy before changing one (as [drawZs] does).
+     */
+    private class Posed(val frame: FaceFrame, val pose: FloatArray, val overlay: FloatArray)
+
+    @Volatile private var lastPosed: Posed? = null
+
+    private fun posed(f: FaceFrame): Posed {
+        lastPosed?.let { if (it.frame === f) return it }
+        val p = pose(f)
+        return Posed(f, p, overlayOf(p, f.yaw, f.pitch)).also { lastPosed = it }
+    }
 
     fun drawDimmed(
         scope: DrawScope, cx: Float, cy: Float, r: Float,
         hot: Color, cool: Color, f: FaceFrame, ground: Color?,
     ) = with(scope) {
-        val p = pose(f)
+        val posed = posed(f)
+        val p = posed.pose
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
-        paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, overlayOf(p, f.yaw, f.pitch)[0]), ground)
+        paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
         for ((name, v) in uniformsOf(p, f.mouth)) {
             when (v.size) {
                 1 -> shader.setFloatUniform(name, v[0])
@@ -327,7 +351,8 @@ abstract class CritterFace(
      */
     private fun drawZs(scope: DrawScope, cx: Float, cy: Float, r: Float, f: FaceFrame, p: FloatArray) {
         if (f.zsW <= 0f || f.still) return
-        val ov = overlayOf(p, f.yaw, f.pitch)
+        // The frame's own overlay when [p] is its pose, copied: it is changed below.
+        val ov = lastPosed?.takeIf { it.pose === p }?.overlay?.copyOf() ?: overlayOf(p, f.yaw, f.pitch)
         ov[0] *= f.zsW
         if (ov[0] <= 0.002f) return
         val zs = CritterPose.zs(f.t, ov, f.calmW)

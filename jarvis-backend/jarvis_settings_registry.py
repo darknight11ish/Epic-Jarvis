@@ -7258,12 +7258,13 @@ _OTHER_REACHABLE: tuple = (
     ("the sun and moon behind the face", "the animal faces", 1, "jarvis_sky"),
     ("the weather behind the face, and where it comes from", "the animal faces",
      1, "jarvis_sky"),
-    # jarvis_animal.DEVICE_CHANGES - each device changes only itself. Two
-    # settings, not fourteen: DEVICE_CHANGES lists the verbs and values the
-    # grammar accepts ("sharper", "sharpness:high", "frame_rate:60"), and
-    # sharpness and frame rate are the two things being set.
-    ("how sharp and how smooth the animal is drawn, per device",
-     "the animal faces", 2, "jarvis_animal"),
+    # jarvis_animal.DEVICE_CHANGES and LOOK_CHANGES - each device changes only
+    # itself. Four settings, not nineteen: those tuples list the verbs and
+    # values the grammar accepts ("sharper", "frame_rate:60", "smaller",
+    # "slower"), and sharpness, frame rate, size and speed are the four
+    # things being set (size and speed by asking: owner, 2026-12-12).
+    ("how sharp, how smooth, how big and how fast the face is drawn, per device",
+     "the animal faces", 4, "jarvis_animal"),
     # jarvis_card_summary.py, reached from jarvis_quick.py
     ("how much of an approval card is shown", "approval cards", 1,
      "jarvis_card_summary"),
