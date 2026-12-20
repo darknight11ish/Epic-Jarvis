@@ -712,7 +712,7 @@ function armGrace() {
 }
 
 /**
- * Whether the faces should say "Jarvis isn't connected": the link is down or
+ * Whether the faces should say "Atlas isn't connected": the link is down or
  * stale and has been for OFFLINE_GRACE_MS. For a link object other than the
  * current one (a test's, say) there is no history, so down means offline.
  */

@@ -19783,8 +19783,27 @@ connection re-checks the address it actually connects to, so a name whose DNS
 answer changes between the check and the connect cannot get through) with
 `_PageRedirect` following a redirect only where the same check allows it. The
 body is read to at most 2 MB, the whole request is bounded by 15 seconds, and
-what comes back is the words a reader would see, in a 1,500-character window
-with a trailer naming the offset to carry on from.
+what comes back is the words a reader would see, in a 4,000-character window
+(1,500 before 2026-12-15; `read_web_pages` keeps 1,500 per page) with a
+trailer naming the offset to carry on from.
+
+**The article, not the clutter** (2026-12-15; the owner: "can atlas
+efficiently read the content of a webpage outloud? And by that I mean skipping
+ads, fillers, or other non related article info?"). Still the standard library
+only. Boxes the page's own markup marks as not the article are dropped like a
+`nav` is: hidden ones (`hidden`, `aria-hidden="true"`, `display:none`), page
+furniture by `role` (navigation, banner, dialog and the like), the site's own
+`<header>` outside the article (an article's own header, its headline and
+byline, stays), and boxes whose class or id names an ad, a share bar, related
+or recommended stories, a newsletter or sign-up, comments or a cookie banner -
+matched on whole words of the class (`ad-slot`, `share_bar`), never on letters
+inside a word. Then a line that is only a filler ("Advertisement", "Share this
+article", "Read more") and a short line that is mostly links ("Politics |
+Business | Tech", "Read more: <a link>") are dropped. Open elements are kept on
+a stack, so a box with a missing end tag closes with its parent and never hides
+the rest of the page. The tool's `whole_page` (the owner asking for
+"everything on the page") turns these rules off, and the card says which it
+will do. Tests: `test_readpage.py`'s 5b section.
 
 Everything that comes back is **outside text**: `read_web_page` is not in
 `jarvis_agent._NOT_READING`, so the turn is marked as having read outside text,

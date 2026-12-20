@@ -645,6 +645,16 @@ class Decision:
     #: card. OMITTED from `as_dict()` when False, so an ordinary turn's route
     #: detail is byte for byte what it was.
     show_words: bool = False
+    #: The kind of cloud help this turn would be (2026-12-19,
+    #: `jarvis_cloud_kinds.kind_of`): "question", "second_try", "code_review",
+    #: "debugging", "planning", "research" or "writing". Set only once the turn
+    #: has passed every privacy gate and the complexity gate, so it is empty on
+    #: every turn that could never leave. OMITTED from `as_dict()` when empty.
+    kind: str = ""
+    #: True when this turn's cloud OFFER may also be answered "yes for this
+    #: session" (the owner's pick 2A): the kind is at level "offer" and is one
+    #: of `jarvis_cloud_kinds.SESSION_KINDS`. OMITTED when False.
+    session_ok: bool = False
 
     def as_dict(self) -> dict:
         detail = asdict(self)
@@ -652,6 +662,10 @@ class Decision:
             detail.pop("degraded_from", None)
         if not detail.get("show_words"):
             detail.pop("show_words", None)
+        if not detail.get("kind"):
+            detail.pop("kind", None)
+        if not detail.get("session_ok"):
+            detail.pop("session_ok", None)
         return detail
 
 
@@ -1404,10 +1418,15 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
       4. not complex enough          -> local, UNLESS the owner asked for the
                                         cloud in the message, or the 2-strike
                                         fallback below applies to a coding turn
+     4b. the kind's own setting      -> local with no offer when the kind
+         (jarvis_cloud_kinds,            is set to "never"; a kind at "ask_me"
+          2026-12-19)                    ignores the two standing switches
       5. budget spent                -> local
       6. the owner has not said yes  -> local, with the cloud lane OFFERED
-         (a yes is the per-question click, the Presets standing switch, full
-          GitHub mode for a GitHub-shaped turn, or the phrase in the message)
+         (a yes is the per-question click, the owner's "yes for this
+          session" for this kind in this conversation, the Presets standing
+          switch, full GitHub mode for a GitHub-shaped turn, or the phrase in
+          the message)
       otherwise                      -> the first cloud lane
 
     STAGE 1 AND THE 2-STRIKE PAIRING (2026-11-19, external review ruling 6.1).
@@ -1673,6 +1692,23 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     if c < threshold and not fallback and not asked and not answer_failed:
         return local_decision("complexity", f"complexity {c} is under the threshold")
 
+    # GATE 4b - THE KIND'S OWN SETTING (2026-12-19, the owner's picks 1A and
+    # 2A). Each kind of cloud help - a hard question, a second try, a code
+    # review, debugging, planning, research, long writing - has its own level
+    # in `cloud-kinds.json` (`jarvis_cloud_kinds`). It runs HERE, below every
+    # privacy gate and the complexity gate, so it can only keep a turn local
+    # or take the standing switches away from a kind; it can never lift a gate
+    # above. "never" answers here with no offer, even when the owner asked in
+    # the message. A missing module (an older install) reads exactly as before
+    # this gate existed; a module that fails reads as "ask_me".
+    kind_rule = _kind_rule(query, conversation=conversation,
+                           coding=_coding_for_kind(query, local_model, coding),
+                           answer_failed=bool(answer_failed), fallback=fallback)
+    if kind_rule.get("refuse_gate"):
+        d = local_decision(kind_rule["refuse_gate"], kind_rule["refuse_why"])
+        d.kind = str(kind_rule.get("kind") or "")
+        return d
+
     b = budget or Budget.load()
     if not b.allows_cloud():
         which = "daily" if b.day_exceeded() else "per-minute"
@@ -1703,23 +1739,35 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # so the decision says so (`auto`), and a cloud answer with nothing usable
     # in it is never dressed up as one (jarvis_chatbot_api.CloudAnswer).
     clicked = owner_said_yes is True
+    # THE SESSION YES (2026-12-19, pick 2A): the owner answered an earlier
+    # offer of THIS kind in THIS conversation with "yes for this session", and
+    # it has not ended. It is his own yes, recorded, so it reads like the
+    # click: not automatic, and the words he typed are the words that go.
+    session = False if clicked else bool(kind_rule.get("session"))
+    # A kind at "ask_me" goes only on the owner's own ask - the click, the
+    # session yes cannot apply to it, or the phrase in the message - so the
+    # two standing switches are not consulted for it.
+    own_ask_only = kind_rule.get("level") == "ask_me"
     # A click for THIS question is already the owner's yes, and calling a turn
     # he chose "automatic" would change how a blank cloud answer is shown for
     # it. So the standing switch is consulted only when he did not click.
-    standing = False if clicked else standing_escalation()
+    standing = False if (clicked or session or own_ask_only) else standing_escalation()
     # THE SECOND STANDING YES (2026-11-25, full GitHub mode). Consulted only
     # when the first switch did not already say yes (one yes is enough), only
     # when the owner did not click (see above), and only for a GitHub-shaped
     # message: the mode's card says "a hard GitHub question may go to the
     # cloud", so a tax question must keep the ordinary offer. `github_shaped_
     # turn` is checked FIRST so the file is not even read on a non-GitHub turn.
-    github_standing = False if (clicked or standing) else (
+    github_standing = False if (clicked or session or standing or own_ask_only) else (
         github_shaped_turn(query) and github_mode_escalation())
-    if not (clicked or standing or github_standing or asked):
+    kind = str(kind_rule.get("kind") or "")
+    if not (clicked or session or standing or github_standing or asked):
         d = local_decision(
             "offer", f"{lead}: {lane} could answer this, but the cloud is used "
                      f"only when you say yes for this question")
         d.offer = lane
+        d.kind = kind
+        d.session_ok = bool(kind_rule.get("session_ok"))
         return d
     auto = bool(asked or standing or github_standing)
     # THE WORDS ARE SHOWN FIRST (2026-12-11 ruling: always, even with the
@@ -1739,11 +1787,22 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
                      f"shown to you before anything is sent")
         d.offer = lane
         d.show_words = True
+        d.kind = kind
+        d.session_ok = bool(kind_rule.get("session_ok"))
         return d
+    if session:
+        try:
+            if fw is not None:
+                fw.audit_log("router.session_yes", {"kind": kind})
+        except Exception:
+            pass
     if asked:
         why = f"{lead}, budget available, and you asked for the cloud in this message"
     elif clicked:
         why = f"{lead}, budget available, and you said yes for this question"
+    elif session:
+        why = (f"{lead}, budget available, and you said yes for this kind of "
+               f"question for this session")
     elif github_standing:
         why = (f"{lead}, budget available, and GitHub mode is on for this PC, so a "
                f"GitHub question may go to the cloud without asking")
@@ -1751,7 +1810,34 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         why = (f"{lead}, budget available, and cloud escalation is on for this PC "
                f"in the Presets menu")
     return Decision(lane, why, "escalate", c,
-                    inject_memory=False, tainted=conversation_tainted, auto=auto)
+                    inject_memory=False, tainted=conversation_tainted, auto=auto,
+                    kind=kind)
+
+
+def _coding_for_kind(query: str, local_model: str, coding) -> bool:
+    """`is_coding_turn`, never raising, for the kind rule only."""
+    try:
+        return bool(is_coding_turn(query, local_model=local_model, coding=coding))
+    except Exception:
+        return False
+
+
+def _kind_rule(query: str, **kw) -> dict:
+    """`jarvis_cloud_kinds.rule()`, with the two failure readings gate 4b names.
+
+    No module (an install from before 2026-12-19): {} - nothing refuses and
+    the standing switches apply, exactly as before. A module that raises:
+    level "ask_me" - the tighter reading, which still lets the owner's own ask
+    through."""
+    try:
+        import jarvis_cloud_kinds as _ck
+    except Exception:
+        return {}
+    try:
+        out = _ck.rule(query, **kw)
+        return out if isinstance(out, dict) else {"level": "ask_me"}
+    except Exception:
+        return {"level": "ask_me"}
 
 
 def degrade(lane: str, lanes: Optional[list] = None,

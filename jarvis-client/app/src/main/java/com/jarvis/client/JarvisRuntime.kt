@@ -661,6 +661,21 @@ object JarvisRuntime {
     }
 
     /**
+     * "Turn on quick stop" / "turn off quick stop" / the state question
+     * ([com.jarvis.client.voice.QuickStop], 2026-12-15): this phone's own
+     * switch, answered here like [wakeAwayCommand] so a model answer can never
+     * toggle it.
+     */
+    fun quickStopCommand(change: com.jarvis.client.voice.QuickStop.Change): String {
+        val q = com.jarvis.client.voice.QuickStop
+        return when (change) {
+            com.jarvis.client.voice.QuickStop.Change.ASK -> q.stateLine(settings.quickStop.value)
+            com.jarvis.client.voice.QuickStop.Change.ON -> { settings.setQuickStop(true); q.SAID_ON }
+            com.jarvis.client.voice.QuickStop.Change.OFF -> { settings.setQuickStop(false); q.SAID_OFF }
+        }
+    }
+
+    /**
      * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
      * on?", typed in chat or said in Atlas Live
      * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
@@ -701,14 +716,28 @@ object JarvisRuntime {
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
+        com.jarvis.client.voice.QuickStop.command(text)?.let { return quickStopCommand(it) }
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
         if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
         return null
+    }
+
+    /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
+    fun cloudBackupCommand(change: com.jarvis.client.cloud.CloudBackupCommand.Change): String {
+        val w = com.jarvis.client.cloud.CloudWords
+        val app = appContext ?: return w.stateLine(false)
+        val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
+        return when (change) {
+            com.jarvis.client.cloud.CloudBackupCommand.Change.ASK -> w.stateLine(cloud.settings(app).enabled)
+            com.jarvis.client.cloud.CloudBackupCommand.Change.ON -> { cloud.setEnabled(app, true); w.SAID_ON }
+            com.jarvis.client.cloud.CloudBackupCommand.Change.OFF -> { cloud.setEnabled(app, false); w.SAID_OFF }
+        }
     }
 
     /** "turn on/off phone tools" / "are phone tools on?" ([com.jarvis.client.offline.PhoneToolsCommand]). */
@@ -868,11 +897,10 @@ object JarvisRuntime {
             return when (engine) {
                 com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.ANDROID_OFFLINE ->
                     com.jarvis.client.offline.speech.AndroidOfflineSpeech.words(app, wav)
-                // Atlas's own speech model is the next step; until it is on the
-                // phone, the owner is told how to use Android's instead.
-                else -> com.jarvis.client.offline.speech.PhoneHeard.No(
-                    com.jarvis.client.offline.speech.PhoneSpeechWords.NO_MODEL,
-                )
+                // Atlas's own speech model (Moonshine Tiny), from the files the
+                // owner downloaded on the Local AI screen; without them it says
+                // how to get them.
+                else -> com.jarvis.client.offline.speech.MoonshinePhone.words(app, wav)
             }
         }
 
@@ -1621,6 +1649,8 @@ object JarvisRuntime {
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
             // "Listen while my PC is off" (2026-12-13): this phone's own switch.
             onWakeAwayCommand = { change -> wakeAwayCommand(change) },
+            // Quick phrase "Stop" for a ringing alarm (2026-12-15): this phone's own switch.
+            onQuickStopCommand = { change -> quickStopCommand(change) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
@@ -2159,6 +2189,17 @@ object JarvisRuntime {
     fun can(name: String): Boolean = _version.value?.can(name) ?: false
 
     fun clearNotice() { _notice.value = null }
+
+    /**
+     * Takes the notice down only if it still reads [text] (and its plain-words
+     * problem with it), so a stale chat failure goes once a later question
+     * starts while any newer notice stays (field test 2026-12-18, finding 15).
+     */
+    fun clearNoticeIf(text: String) {
+        if (_notice.value != text) return
+        _notice.value = null
+        if (_problem.value?.text == text) _problem.value = null
+    }
 
     /** For failures the UI has no other place to put. */
     fun setNotice(text: String) { _notice.value = text }
@@ -2923,6 +2964,10 @@ object JarvisRuntime {
         // off on the PC stops this phone's service at the next reconnect rather
         // than at the next time the Settings row is opened.
         runCatching { refreshHandsfree() }
+        // Atlas Live's session too (field test 2026-12-18, finding 9): a
+        // "live" event sent while the link was down is lost, so the phone kept
+        // an old "off" and offered Start while the PC had Live on.
+        runCatching { liveRead() }
     }
 
     /** Reads whether the PC is watching its screen. A PC without the route changes nothing. */
@@ -10822,7 +10867,30 @@ object JarvisRuntime {
                     }
                 }
             }
-            is ApiResult.Failed -> liveFailed(r.error).also { liveNotice(it) }
+            is ApiResult.Failed -> {
+                // Field test 2026-12-18, finding 9: over a weak link the
+                // start's ANSWER was lost, but the PC had started the session
+                // for this phone. The phone said "Could not reach your PC" and
+                // offered Start again while the PC said Live was on. Read the
+                // PC's Live status (a few tries while the link comes back); if
+                // the session is on here, carry on with it instead.
+                var on = false
+                for (attempt in 0 until LIVE_START_CATCH_UP_TRIES) {
+                    if (attempt > 0) kotlinx.coroutines.delay(LIVE_START_CATCH_UP_GAP_MS)
+                    val read = api.liveStatus()
+                    if (read is ApiResult.Ok) {
+                        takeLiveStatus(read.value)
+                        on = liveOnHere()
+                        break
+                    }
+                }
+                if (on && beginLiveHere() && awaitLiveListening()) {
+                    clearLiveMove()
+                    null
+                } else {
+                    liveFailed(r.error).also { liveNotice(it) }
+                }
+            }
         }
     }
 
@@ -11093,7 +11161,7 @@ object JarvisRuntime {
         if (_liveFlash.value.thinking) _liveFlash.value = LiveFlash()
     }
 
-    /** A Live answer that was side talk: "(not for Jarvis)" on the sign for a moment. */
+    /** A Live answer that was side talk: "(not for Atlas)" on the sign for a moment. */
     fun liveSideTalk() {
         _liveFlash.value = LiveFlash(sideTalk = true, until = SystemClock.elapsedRealtime() + LIVE_FLASH_MS)
     }
@@ -11185,7 +11253,7 @@ object JarvisRuntime {
                 }
             }
             com.jarvis.client.voice.LiveRules.Action.REFUSED -> {
-                val why = heard.reason.ifBlank { "Jarvis Live could not start." }
+                val why = heard.reason.ifBlank { "Atlas Live could not start." }
                 liveNotice(why)
                 // Said aloud, in the PC's fixed words (the review's #7).
                 scope.launch { voice.sayLine(why) }
@@ -11312,7 +11380,12 @@ object JarvisRuntime {
         phoneFallbackHolder ?: com.jarvis.client.localai.PhoneFallback(
             newController = {
                 com.jarvis.client.localai.LocalAiController(
-                    engineFactory = { com.jarvis.client.localai.LlamaEngine() },
+                    engineFactory = {
+                        com.jarvis.client.localai.PhoneEngine(
+                            llama = com.jarvis.client.localai.LlamaEngine(),
+                            litert = com.jarvis.client.localai.LiteRtEngine(app.cacheDir.path),
+                        )
+                    },
                     store = com.jarvis.client.localai.ModelStoreAndroid.forApp(app),
                     tier = com.jarvis.client.localai.DeviceTiersAndroid.read(app),
                     settings = com.jarvis.client.localai.LocalAiSettings(
@@ -11339,6 +11412,101 @@ object JarvisRuntime {
         setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
         return runCatching { phoneFallback(app).answer(question) }.getOrNull()
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
+    }
+
+    /** The free cloud service a card would name for [question], or null when none may be offered. */
+    private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): com.jarvis.client.cloud.CloudRoute? {
+        val app = appContext ?: return null
+        val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
+        val route = cloud.firstUsable(app)
+        val ok = com.jarvis.client.cloud.PhoneCloudPolicy.offer(
+            on = cloud.settings(app).enabled,
+            pcUnreachable = com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind),
+            hasPicture = hasPicture,
+            hasFile = hasFile,
+            question = question,
+            anyUsable = route != null,
+        )
+        return route.takeIf { ok }
+    }
+
+    /**
+     * With "Yes for this session" still holding, asks the free cloud now;
+     * otherwise puts the card up and a line in the chat that its answer will
+     * replace. Never sends without one of the owner's taps.
+     */
+    private suspend fun cloudOfferOrAnswer(
+        question: String,
+        route: com.jarvis.client.cloud.CloudRoute,
+        kept: String?,
+    ): String {
+        val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
+        if (cloud.sessionGranted) {
+            val line = cloudAnswerLine(question, kept)
+            chat.showPhoneAnswer(question, line)
+            return line
+        }
+        val waiting = com.jarvis.client.cloud.CloudWords.WAITING_CARD
+        val shown = kept?.let { "$waiting\n\n$it" } ?: waiting
+        chat.showPhoneAnswer(question, shown)
+        cloud.showCard(question, route, shown, kept)
+        return shown
+    }
+
+    /** One approved question to the free cloud, as the line the chat shows. */
+    private suspend fun cloudAnswerLine(question: String, kept: String?): String {
+        val app = appContext ?: return com.jarvis.client.cloud.CloudWords.ALL_FAILED
+        setNotice(com.jarvis.client.cloud.CloudWords.WORKING)
+        val result = runCatching { com.jarvis.client.cloud.PhoneCloudAndroid.answer(app, question) }.getOrNull()
+        if (_notice.value == com.jarvis.client.cloud.CloudWords.WORKING) _notice.value = null
+        val line = when (result) {
+            is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered ->
+                "${com.jarvis.client.cloud.CloudWords.answered(result.route)}\n\n${result.text}"
+            is com.jarvis.client.cloud.PhoneCloudBackup.Result.NoAnswer -> result.line
+            null -> com.jarvis.client.cloud.CloudWords.ALL_FAILED
+        }
+        return kept?.let { "$line\n\n$it" } ?: line
+    }
+
+    /**
+     * The owner tapped "Send once" or "Yes for this session" on the free
+     * cloud card ([com.jarvis.client.cloud.PhoneCloudAndroid.ask]).
+     */
+    fun acceptCloudAsk(forSession: Boolean) {
+        val answer = if (forSession) com.jarvis.client.cloud.CloudGrant.Answer.SESSION
+        else com.jarvis.client.cloud.CloudGrant.Answer.ONCE
+        val held = com.jarvis.client.cloud.PhoneCloudAndroid.answerCard(answer) ?: return
+        scope.launch {
+            val line = cloudAnswerLine(held.question, held.kept)
+            chat.settleAnswer(held.question, held.shown, line)
+        }
+    }
+
+    /**
+     * The owner tapped "No": nothing is sent. When the cloud was offered
+     * first, the phone's own model answers instead, if it can.
+     */
+    fun declineCloudAsk() {
+        val held = com.jarvis.client.cloud.PhoneCloudAndroid.answerCard(com.jarvis.client.cloud.CloudGrant.Answer.NO)
+            ?: return
+        scope.launch {
+            // The PC was unreachable when the card went up; the chat's problem
+            // line is gone by now, so the phone's switch is asked directly.
+            val app = appContext
+            val phoneOn = app != null && com.jarvis.client.localai.LocalAiSettings(
+                com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+            ).enabled
+            // Only when the cloud was offered FIRST: otherwise the phone's
+            // model already had its turn before the card went up.
+            val phone = if (phoneOn && app != null && com.jarvis.client.cloud.PhoneCloudAndroid.settings(app).cloudFirst) {
+                runCatching { phoneFallback(app).answer(held.question) }.getOrNull()?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+            val base = phone ?: com.jarvis.client.cloud.CloudWords.DECLINED
+            val line = held.kept?.let { "$base\n\n$it" } ?: base
+            chat.settleAnswer(held.question, held.shown, line)
+        }
     }
 
     /** Frees the fallback's model; called as the Local AI screen opens, so two are never loaded. */
@@ -11553,11 +11721,21 @@ object JarvisRuntime {
             // it. The phone's own model may still give a quick answer now; the
             // PC answers the kept message properly when it is back.
             val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
+            // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
+            // not-private question with the backup on and a key saved, and
+            // sent only after the owner's tap (or their "Yes for this
+            // session"). First or after the phone's own model, as they chose.
+            val cloudOffer = cloudMayOffer(message, picture != null, attachment != null)
+            val cloudFirst = cloudOffer != null && appContext?.let {
+                com.jarvis.client.cloud.PhoneCloudAndroid.settings(it).cloudFirst
+            } == true
+            if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
             phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
                 val shown = kept?.let { "$labelled\n\n$it" } ?: labelled
                 chat.showPhoneAnswer(message, shown)
                 return shown
             }
+            if (cloudOffer != null) return cloudOfferOrAnswer(message, cloudOffer, kept)
             kept?.let { line ->
                 chat.showPhoneAnswer(message, line)
                 return line
@@ -11893,6 +12071,11 @@ object JarvisRuntime {
                 if (!down && wasDown && here) {
                     // Back: listening again (the service may have stopped).
                     appContext?.let { com.jarvis.client.service.LiveService.start(it) }
+                    // The PC's quiet clock kept running through the drop, so
+                    // after a 20-30 s gap Live could end "because it's quiet"
+                    // with the owner never heard (field test 2026-12-18,
+                    // finding 1). The drop was not quiet: start it again.
+                    runCatching { api.liveWrite(com.jarvis.client.voice.LiveRules.ACTIVE_BODY) }
                     voice.sayLine(com.jarvis.client.voice.LiveRules.LINK_BACK_SAID)
                 }
                 wasDown = down
@@ -12005,6 +12188,9 @@ object JarvisRuntime {
     private const val LIVE_CALL_ASK_MS = 3000L
     private const val LIVE_FLASH_MS = 6000L
     private const val LIVE_NOTICE_MS = 30_000L
+    /** Status reads after a Live start whose answer was lost (finding 9, 2026-12-18). */
+    private const val LIVE_START_CATCH_UP_TRIES = 3
+    private const val LIVE_START_CATCH_UP_GAP_MS = 2_000L
     private const val LIVE_MOVE_MS = 30_000L
     private const val LIVE_STOP_RETRIES = 12
     private const val LIVE_STOP_RETRY_MS = 5000L
@@ -13726,6 +13912,63 @@ object JarvisRuntime {
                 false,
                 if (r.error == ApiError.NotFound) words.ERROR_FALLBACK else "The section break was not saved. " + describe(r.error),
             )
+        }
+    }
+
+    /**
+     * Pinned messages (docs/JARVIS-API.md section 18.8): the PC's one list of
+     * pins from every chat. A read, never held on a stale link. A PC without
+     * the route (404, or 501 from an older brain door) reads as
+     * [com.jarvis.client.net.MessagePins.NOT_AVAILABLE]; null is "could not
+     * read it this time".
+     */
+    suspend fun messagePins(): com.jarvis.client.net.MessagePins.Listing? =
+        when (val r = api.messagePins()) {
+            is ApiResult.Ok -> com.jarvis.client.net.MessagePins.listing(r.value)
+            is ApiResult.Failed -> when (val e = r.error) {
+                ApiError.NotFound -> com.jarvis.client.net.MessagePins.NOT_AVAILABLE
+                is ApiError.Server -> if (e.code == 501) com.jarvis.client.net.MessagePins.NOT_AVAILABLE else null
+                else -> null
+            }
+        }
+
+    /**
+     * Pin or unpin ONE message on the PC (section 18.8): by its turn number
+     * [idx] when History knows it, else by its words [text] (always an Atlas
+     * answer - the one Home's menu is on). No card: the owner's own bookmark
+     * on a chat already kept. Held on a stale link like every History write.
+     * A PC without the route comes back with code "old_pc", so the caller can
+     * keep the pin on this phone instead.
+     */
+    suspend fun pinMessage(
+        chatId: String,
+        pinned: Boolean,
+        idx: Int? = null,
+        text: String? = null,
+    ): com.jarvis.client.net.MessagePins.Result {
+        val words = com.jarvis.client.net.MessagePins
+        actionBlocker()?.let { return com.jarvis.client.net.MessagePins.Result(false, it) }
+        if (privateListsHidden) return com.jarvis.client.net.MessagePins.Result(false, words.HIDDEN)
+        val bad = com.jarvis.client.net.MessagePins.Result(false, words.errorSentence("bad_request", null), code = "bad_request")
+        if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) return bad
+        val body = when {
+            idx != null -> if (idx < 0) return bad else words.byNumber(chatId, idx, pinned)
+            text != null && words.words(text).isNotEmpty() -> words.byWords(chatId, text, pinned)
+            else -> return bad
+        }
+        return when (val r = api.messagePinPost(body)) {
+            is ApiResult.Ok ->
+                if (r.value.first == 501) {
+                    com.jarvis.client.net.MessagePins.Result(false, words.OLD_PC, code = "old_pc")
+                } else {
+                    words.result(r.value.second, pinned)
+                }
+            is ApiResult.Failed ->
+                if (r.error == ApiError.NotFound) {
+                    com.jarvis.client.net.MessagePins.Result(false, words.OLD_PC, code = "old_pc")
+                } else {
+                    com.jarvis.client.net.MessagePins.Result(false, "That message was not pinned. " + describe(r.error))
+                }
         }
     }
 
