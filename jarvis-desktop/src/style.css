@@ -483,14 +483,14 @@ html[data-state="approval"] .reactor::after {
   gap: 6px;
   height: 26px;
   padding: 0 10px;
-  /* The HUD's .chip (jarvis_hud.html:300-304): 2-3 px plate, mono 10 px,
-     uppercase, .08em tracking. No 999 px pill (owner, 2026-10-27). */
+  /* The HUD's .chip (jarvis_hud.html:300-304): 2-3 px plate, mono, now 12 px
+     (the desktop's smallest text, 2026-12-13), uppercase, .08em tracking. No 999 px pill (owner, 2026-10-27). */
   border-radius: 3px;
   border: 1px solid var(--accent-dim);
   background: var(--accent-faint);
   color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3686,7 +3686,7 @@ thead .st-cell {
   color: var(--text);
   font: inherit;
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -4032,12 +4032,12 @@ thead .st-cell {
   border-color: var(--border-accent);
 }
 
-/* The HUD's label type (`.hud-label`, jarvis_hud.html:153-156): mono, 10 px,
+/* The HUD's label type (`.hud-label`): mono, 12 px since 2026-12-13,
    uppercase, tracked. `textContent` is unchanged, so the words a test reads
    are still Voice / Hey Jarvis / Live / Watch / Incognito. */
 .chip-label {
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
