@@ -1,1 +1,0 @@
-- **The phone can switch on the two new trust choices:** "Reading a website you named" and "Save app notes automatically" are now buttons on the phone too. Tapping one raises one approval card, which you approve with your fingerprint or PIN.
