@@ -12340,6 +12340,15 @@ One `.jbak` file: a zip archive, encrypted, holding -
   their key, so a `study.db` is never carried without it (and a backup
   never makes a key for decks nobody has). A restore writes the file and
   the key back together and the running store reopens with them.
+- **The owner's add-ons** (added 2026-12-15), under `addons/`: the private
+  add-ons folder (`<settings>\private`, the owner's own skills, plug-ins and
+  files that never go on GitHub), the installed skills (`skills\`, with
+  their index and trust records), the turned-off skills (`skills-off\`)
+  and the drop-in plug-in folders (`jarvis_plugins\`). Links are never
+  followed and bytecode is left out; each folder is bounded at 4,000 files
+  and 64 MiB, and anything cut is named in the manifest's `excluded_addons`
+  and in the sentence the apps show. A restore puts each back in its own
+  folder; a name that would leave it refuses the whole archive.
 - **The backend's own program files** (added 2026-10-05): every `*.py` file
   directly in the folder `jarvis_backup.py` is running from - the live
   backend folder, the one holding `jarvis_hud.py` - kept as
@@ -35690,7 +35699,7 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 
 | Route | What it does | Card |
 |---|---|---|
-| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, and whether `%USERPROFILE%\.hermes\skills` exists | none |
+| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, whether `%USERPROFILE%\.hermes\skills` exists, and (2026-12-15) `private`: the owner's private skills folder (`<settings>\private\skills`), each skill folder in it by name with `installed` - names only, nothing scanned or installed by the read | none |
 | `GET /api/skills/menu?name=<skill>` | ONE skill, plus its own `SKILL.md` text so the owner can read and edit it | none |
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
