@@ -2611,6 +2611,13 @@ permissions = [
 # optional fields are the whole surface, and `hud_act_body` refuses anything
 # else (including a field the chosen action does not use).
 #
+# Since 2026-12-12 it also carries rename (`POST /api/conversations/rename`,
+# section 18.9: ONE chat's title), merge (`POST /api/conversations/merge`,
+# section 18.10: this chat and ONE other become one new chat, both originals
+# ARCHIVED, never deleted) and undo merge (`POST /api/conversations/unmerge`:
+# the originals come back and the copy goes). `hud_act_request` refuses a
+# merge of a chat with itself and any field the chosen action does not use.
+#
 # `hud_history_export` is the panel's Copy/Export half's ONE file write: the
 # page already read the chat through that same `/api/history/conversation`
 # read, so this command makes NO network request and adds no route. It takes
@@ -2628,7 +2635,7 @@ permissions = [
 # tap), refused while the lists are hidden, held on a stale link.
 [[set]]
 identifier = "hud-history"
-description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Pin or unpin ONE answer on screen, by its words (no card). Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
+description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, rename ONE chat, merge ONE chat with one other (both archived, with Undo merge), or delete ONE chat. Pin or unpin ONE answer on screen, by its words (no card). Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
 permissions = [
   "allow-hud-history-act",
   "allow-hud-history-export",

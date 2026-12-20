@@ -2183,7 +2183,7 @@ path ever appears in it (`routes.rs:67-101`).
 | `/api/feedback/counts` | GET | **no** | **no** (not built - see the `turn_id` note in §4) | `feedback.patch`. Token + origin. `{"facts": {"<fact id>": {"helpful", "harmful"}}, "skill_notes": {same shape}, "answers_marked": {"right", "wrong"}, "retire_cards_raised", "threshold": {"min_wrong": 5, "ratio": 3}, "note"}`. Match a fact id to its words with `/api/memory/facts`, and show `note` with the counts: a fact in a wrong answer did not necessarily cause it. `503` if `jarvis_feedback.py` is missing. |
 | `/api/feedback/mark?turn_id=<id>` | GET | **no** | **no** - not needed: the phone keeps the mark for the one answer on screen in memory, and that answer is gone when the app is | `feedback.patch`. The current mark on one answer: `200 {"turn_id", "mark"}` (`"right"`, `"wrong"` or `"none"`), `404` if the id is unknown on this machine. |
 | `/api/skills/suggestions` | GET | **no** | **no** | `skill-suggest.patch`. Read-only, same guard as `/api/skills`. `{available, enabled, recording, tier, why_off, min_repeats, window_days, every_hours, in_flight, next_offer_after, ledger_error, note, chains: [{chain, turns, last_seen, status}], offers: [newest first, up to 50]}`; `status` is `eligible`, `counting`, `asked_before`, `declined`, `saved` or `covered`. `{"available": false, "reason"}` if the module is missing. **No approve or save button on this screen** - an offer is decided only on its approval card (§3, action `modify_own_code`). |
-| `/api/history?limit=&before=&archived=` | GET | `brain/history.rs` `brain_history_list` (Brain, History) | `JarvisApi.history` (Brain, Chat history) | `chat-history.patch`, `jarvis_chat_log.py`, 2026-09-24 - **§18**. Token + origin. The switch's state (`enabled`, `recording`, `why_not`, `waiting`, `keep_days`, `encrypted`) and `conversations`, newest first: `[{id, title, started, updated, turns, device, has_voice, tainted, archived}]`. `limit` 1-100 (default 30); `before=<updated>` pages to older ones. `archived=1` (or `true`) lists ONLY the archived chats; absent or `0` is the ordinary list - only the chats NOT archived (added 2026-10-30, §18.3). `503 {"available": false, "error", "reason"}` if `jarvis_chat_log.py` is missing. |
+| `/api/history?limit=&before=&archived=` | GET | `brain/history.rs` `brain_history_list` (Brain, History) | `JarvisApi.history` (Brain, Chat history) | `chat-history.patch`, `jarvis_chat_log.py`, 2026-09-24 - **§18**. Token + origin. The switch's state (`enabled`, `recording`, `why_not`, `waiting`, `keep_days`, `encrypted`) and `conversations`, newest first: `[{id, title, started, updated, turns, device, has_voice, tainted, archived, merged}]` (`merged`: made by a merge, §18.10). `limit` 1-100 (default 30); `before=<updated>` pages to older ones. `archived=1` (or `true`) lists ONLY the archived chats; absent or `0` is the ordinary list - only the chats NOT archived (added 2026-10-30, §18.3). `503 {"available": false, "error", "reason"}` if `jarvis_chat_log.py` is missing. |
 | `/api/memory/learning` | GET | `brain_memory_learning_status` (`brain/auto_learn.rs`) | `JarvisApi.autoLearnSettings` | `auto-learn.patch`, `jarvis_auto_learn.py`, 2026-09-24 - **§19**. Token + origin. The learning switches in one read: `{"enabled", "auto", "auto_sensitive", "auto_waiting", "sensitive_waiting", "auto_last", "sensitive_last", ...}` (`enabled` is background learning's own switch). Before this, only the POST existed. `503 {"available": false, "error", "reason"}` if `jarvis_auto_learn.py` is missing. |
 | `/api/memory/auto?limit=&before=` | GET | `brain_memory_auto_list` (hidden with the other memory lists under Windows Hello) | `JarvisApi.autoFacts` (hidden under "Hide memory lists and chat history") | `auto-learn.patch` - **§19**. "Saved automatically": `{"facts": [{id, text, saved_at, provenance, device}], "auto", "auto_sensitive"}`, current facts only, newest first; `limit` 1-100 (default 30); `before=<saved_at>` pages to older ones (floored to whole seconds; a page never splits a second). |
 | `/api/memory/profile` | GET | `brain_memory_profile` (`brain/profile.rs`; hidden with the other memory lists under Windows Hello) | `JarvisApi.memoryProfile` / `JarvisRuntime.memoryProfile` (hidden under "Hide memory lists and chat history") | **"Always keep in mind"** (the owner's decision, 2026-09-24; `memory-profile.patch`, `rebuilt/jarvis_memory.py`). Token + origin. The facts the owner pinned, which every local chat question reads word for word (§4): `{"facts": [{"id", "text", "added"}], "chars", "limit"}`, oldest pin first. `chars` is how many characters the listed facts' words use; `limit` is 1,200 (`PROFILE_LIMIT`). Only facts still current are listed: a pinned fact that is forgotten, corrected, runs out or is erased leaves the list by itself. Both apps show "N of 1,200 characters used". `501` from a PC whose `jarvis_memory.py` is older (both apps then say the list is not there yet), `503` memory not running. |
@@ -5475,8 +5475,8 @@ words on the PC for the screen only; one letter, or an older PC, filters
 the LOADED list by title, and says so ("No loaded conversations match that
 search. "Load older" may bring in more to search.").
 
-**Not built** (proposals, for the owner): rename, branching,
-edit-and-resend, and any wider chat-word search.
+**Not built** (proposals, for the owner): branching, edit-and-resend, and
+any wider chat-word search. (Rename was built on 2026-12-12 - section 18.9.)
 
 ### 18.7 After the second chat audit (2026-09-28)
 
@@ -5586,8 +5586,8 @@ archiving, branching, editing and resending, wider chat-word search; larger
 re-send limits for two cards (the line above the thread tells the truth
 about today's limits).
 
----
-
+(Later: pinning and archiving were built in October 2026, and renaming on
+2026-12-12 - section 18.9.)
 
 ### 18.8 Pinned messages (added 2026-12-15)
 
@@ -5681,6 +5681,167 @@ when none).
   them.
 - Not offered: pinning by voice or chat command ("pin that"); the list is
   not searchable or sortable.
+
+### 18.9 Renaming a chat (added 2026-12-12)
+
+The owner, 2026-12-12: "dozens upon dozens of conversations, and some are
+very short". A chat's title used to be its first words, sealed once and
+never changeable, so a list of chats read like a list of opening lines.
+Now the owner can give any kept chat a name of their own.
+
+| Route | Method | Body | Answer |
+| --- | --- | --- | --- |
+| `/api/conversations/rename` | POST | exactly `{"id": "<conversation id>", "title": "<new name>"}` | 200 `{"ok": true, "id", "title", "was", "changed"}` |
+
+- **Where it lives.** `jarvis_chat_log.rename_post` does the work and
+  `jarvis_self_portrait` answers the route (its `RENAME_PATH`), the same
+  door as `/api/conversations/clear` - so no patch carries it.
+- **What changes.** Only the title. It is sealed with the chat's key exactly
+  like the first one (the new words are never written in plain text). No
+  message changes, `updated` does not move (the list is not reshuffled), and
+  the pin, the tag and the archive mark stay as they were. `was` is the old
+  title, so both apps say it and the owner can put it back; renaming to the
+  same name answers `changed: false`.
+- **The title.** Spaces are folded and trimmed, and quote marks around the
+  whole title come off. It must be 1 to 80 characters (the PC's
+  `TITLE_CHARS`) on one line, with no control characters.
+- **No card.** A new name is the owner's own tidying, like a pin. Nothing
+  leaves the PC.
+- **Refusals**, each `{"ok": false, "error", "message"}` with a plain
+  sentence: `bad_request` (400, a body that is not exactly the two fields),
+  `bad_title` (400), `reserved` (400, the title "A difficult moment" is kept
+  for chats that held a crisis turn), `not_found` (404), `crisis` (409, a
+  chat titled "A difficult moment" keeps that title so none of its words are
+  shown in the list), `unavailable` (503, the history could not be opened)
+  and `locked` (423, while App lock or "Hide memory lists and chat history"
+  is on - the SAME answer for a chat that exists and one that never did, so
+  the refusal says nothing about which chats are kept).
+- **Desktop:** the HUD's History sidebar, a row's `...` menu -> **Rename**:
+  a one-line box filled with the title, Save or Cancel (Enter saves). It is
+  the `rename` action of the existing `hud_history_act` command
+  (`src-tauri/src/brain/history.rs`, `hud_act_request` and `rename_body`),
+  held on a stale link and refused while the private lists are hidden, like
+  the other History writes there.
+- **Phone:** History, a row's menu -> **Rename** opens the same one-line box
+  (`HistoryScreen.kt` `RenameChatCard`, `JarvisRuntime.renameHistory`,
+  `net/ChatLog.kt` `RENAME_PATH`), with the same two guards.
+- **By chat, both apps:** "rename this chat to Boiler quotes", "call this
+  chat Trip to Lisbon", "change the title of this chat to Car repair"
+  (`jarvis_quick` intent `chat_rename`). It renames the chat it was said in,
+  keeps the owner's capital letters, and answers with the old name. Asked
+  early, before the note-rename grammar, so "this chat" is never read as the
+  name of a note.
+- **Proved by** `backend/test_chat_rename.py`, the Rust tests
+  `a_rename_sends_one_id_and_one_trimmed_title` and
+  `the_rename_answer_is_read_plainly`, `jarvis-desktop/tests/hud-history.mjs`
+  and the phone's `HistoryRenameTest`.
+
+### 18.10 Merging chats, and undoing a merge (added 2026-12-12)
+
+The owner, 2026-12-12: "consolidate or merge them ... so they don't pile up
+but don't get erased accidently or important details lost". Two to 20 kept
+chats become ONE new chat; the originals are archived, never deleted, and
+**Undo merge** puts everything back.
+
+| Route | Method | Body | Answer |
+| --- | --- | --- | --- |
+| `/api/conversations/merge` | POST | `{"ids": ["<id>", "<id>", ...]}`, optionally with `"title"` | 200 `{"ok": true, "id", "title", "turns", "merged", "archived"}` |
+| `/api/conversations/unmerge` | POST | exactly `{"id": "<merged chat id>"}` | 200 `{"ok": true, "id", "restored"}` |
+
+- **Where it lives.** `jarvis_chat_log.merge_post` / `unmerge_post`, answered
+  by `jarvis_self_portrait` (`MERGE_PATH`, `UNMERGE_PATH`) - no patch.
+- **What a merge makes.** A new chat (`merge-...` id) holding a copy of every
+  message, oldest chat first and each chat's messages in their own order,
+  with a section break where each later chat starts. Every message is
+  re-sealed under the new id, so no word is written in plain text. Its title
+  is the owner's `title` (the same 1 to 80 character rule as a rename), or
+  `Merged: ` and the oldest chat's title. It keeps a tag only if every
+  original shared it, starts unpinned, and is a Live session only if every
+  original was one. A "this stays private" or money mark on any original
+  carries over.
+- **The originals.** Archived (not deleted), each with every word intact. A
+  merge remembers which were already archived. The list marks a chat a merge
+  made with `merged: true`.
+- **Undo merge.** Brings each original back exactly as it was before the
+  merge (one that was already archived stays archived) and removes the copy.
+  It is refused with `changed` (409) once the merged chat has new messages,
+  because undoing then would lose them - the originals stay under Archived
+  either way.
+- **No card.** Merging is the owner's own tidying, nothing is lost and it can
+  be undone. Nothing leaves the PC.
+- **Refusals**, each `{"ok": false, "error", "message"}`: `bad_request` (400:
+  fewer than two, a repeat, more than 20, or other fields), `bad_title`
+  (400), `not_found` (404), `not_mergeable` (409: a support record, a chat
+  with another AI, a comparison, or a chat kept as "A difficult moment"),
+  `not_merged` (409, Undo on a chat no merge made), `changed` (409),
+  `unavailable` (503) and `locked` (423, the same answer for any id while
+  App lock or "Hide memory lists and chat history" is on). A refusal writes
+  nothing.
+- **Desktop:** History sidebar, a row's `...` menu -> **Merge with...** lists
+  the most recent other chats; picking one asks once and merges. A chat a
+  merge made has **Undo merge** in the same menu. Both are actions of the
+  existing `hud_history_act` command.
+- **Phone:** History, a row's menu -> **Merge with...** (pick a chat, then
+  confirm) and **Undo merge**, with the same guards as the other History
+  writes.
+- **By chat, both apps:** "merge this chat with my last chat", "combine this
+  conversation with the previous one" (merges with the most recent other
+  chat), and "undo this merge" (`jarvis_quick` intents `chat_merge` and
+  `chat_unmerge`).
+- **Proved by** `backend/test_chat_merge.py`, the Rust tests in
+  `brain/history.rs`, `jarvis-desktop/tests/hud-history.mjs` and the phone's
+  `HistoryMergeTest`.
+
+### 18.11 The undo window for deleting a chat (added 2026-12-13)
+
+The owner's pick, 2026-12-13: the undo window for deleting a chat is a
+setting - **10 minutes, 1 hour or off, starting at 10 minutes**. Deleting a
+chat still goes through its ONE approval card (section 18.3); what changes is
+what happens after the yes. With a window, the chat leaves the list at once
+and waits in **Recently deleted** for that long, sealed exactly as it was, and
+can be brought back. When the window is up it is deleted for good.
+
+| Route | Method | Body | Answer |
+| --- | --- | --- | --- |
+| `/api/history/settings` | POST | exactly `{"undo_minutes": 0\|10\|60}` | 200, the history status with `undo_minutes` and a plain `message` |
+| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first |
+| `/api/conversations/restore` | POST | exactly `{"id": "<conversation id>"}` | 200 `{"ok": true, "id", "title"}` |
+
+- **Where it lives.** `jarvis_chat_log` (the bin, `hold_delete`, `restore`,
+  `purge_bin`, `undo_minutes`), answered by `jarvis_self_portrait`
+  (`DELETED_PATH`, `RESTORE_PATH`) and by `request_settings` - no patch.
+- **`undo_minutes`** is in `GET /api/history`'s status. `0` is off: a delete
+  is final at once, the old behaviour. Changing it is instant and has **no
+  card**, because it never sends a chat anywhere; but making it shorter, or
+  off, deletes for good the chats already waiting longer than the new window,
+  so both apps ask "are you sure?" first and hold it on a stale link.
+- **The delete card's words follow the window**: "It is removed from this
+  PC." and how long it can be brought back, or "this cannot be undone" when
+  the window is off.
+- **Restore** brings the chat back exactly as it was (its pin, tag, archive
+  mark and every message). No card: it only undoes a delete. Refusals, each
+  `{"ok": false, "error", "message"}`: `bad_request` (400), `not_found` (404:
+  its window is up, or it was never deleted), `clash` (409) and `locked`
+  (423, the same for any id while App lock or "Hide memory lists and chat
+  history" is on). The facts Atlas learned from a chat were never forgotten
+  by deleting it, so restoring changes nothing in memory.
+- **Desktop:** Settings -> "Undo window for deleting a chat" (a choice list);
+  the HUD History sidebar's **Recently deleted** with **Restore**.
+- **Phone:** History settings -> "Undo window for deleting a chat" (three
+  choices); History -> **Recently deleted** (Show), each chat with the time
+  it has left and **Restore**. Both are hidden while the private lists are
+  hidden, and the phone shows neither for a PC that does not send
+  `undo_minutes`.
+- **By chat, both apps:** "bring back the chat I deleted", "undo that
+  delete", "set the undo window to an hour", "turn off the delete undo
+  window" (`jarvis_quick` intents `chat_restore` and `chat_undo_window`).
+- **Proved by** `backend/test_chat_undo_delete.py`,
+  `jarvis-desktop/tests/hud-history.mjs`,
+  `jarvis-desktop/tests/chat-history-settings.mjs` and the phone's
+  `HistoryUndoDeleteTest`.
+
+---
+
 
 ## 19. Automatic learning (added 2026-09-24)
 

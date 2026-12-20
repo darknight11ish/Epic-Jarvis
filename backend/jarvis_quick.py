@@ -1932,6 +1932,209 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
     return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
                   f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
 
+# --------------------------------------------------------------------------
+#   "rename this chat to Boiler quotes" (2026-12-12)
+# --------------------------------------------------------------------------
+# The owner's chats pile up under titles that are only their first words. This
+# renames THE CHAT THE SENTENCE WAS SAID IN, through the same function History's
+# Rename button calls (jarvis_chat_log.rename_post: App lock, the crisis title
+# and the key are all checked there). No card: a new name is the owner's own
+# tidying, like a pin, and the answer says the old name so it can be put back.
+_CHAT = r"(?:this|the|our|my|current|the current)\s+(?:chat|conversation|thread)"
+_RENAME_RE = (
+    re.compile(r"(?:please\s+)?(?:can\s+you\s+)?(?:rename|retitle|re-?name)\s+"
+               + _CHAT + r"(?:\s+(?:to|as|into))?\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:can\s+you\s+)?(?:call|name|title)\s+" + _CHAT
+               + r"(?:\s+(?:to|as))?\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:change|set)\s+(?:the\s+)?(?:title|name)\s+of\s+"
+               + _CHAT + r"\s+to\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:change|set)\s+" + _CHAT + r"(?:'s)?\s+(?:title|name)"
+               r"\s+to\s+(?P<title>.+?)(?:\s+please)?"),
+)
+
+
+# "merge this chat with my last chat" / "undo this merge" (2026-12-12): the
+# chat this was said in, and the most recent OTHER chat in the list, become one
+# new chat through the same function History's Merge calls. Nothing is deleted:
+# the two originals go to Archived, and "undo this merge" brings them back.
+_MERGE_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:merge|combine|join)\s+" + _CHAT
+    + r"\s+(?:with|and|into)\s+(?:my|the)\s+(?:last|previous|other|earlier)\s+"
+      r"(?:one|chat|conversation|thread)(?:\s+please)?")
+_UNMERGE_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:undo|reverse|take\s+back)\s+(?:this|the|that)\s+"
+    r"merge(?:\s+please)?|(?:please\s+)?(?:unmerge|split)\s+" + _CHAT + r"(?:\s+(?:back|up))?"
+    r"(?:\s+please)?")
+
+
+def _chat_merge(s: str) -> Optional[Intent]:
+    t = s.rstrip(" .!?")
+    if _MERGE_RE.fullmatch(t):
+        return Intent("chat_merge", {})
+    if _UNMERGE_RE.fullmatch(t):
+        return Intent("chat_unmerge", {})
+    return None
+
+
+def _run_chat_merge(intent: Intent, conversation=None) -> Result:
+    n = intent.name
+    if not conversation:
+        return Result("I can't tell which chat this is, so nothing was changed. You can "
+                      "merge chats from History.", n)
+    other = None
+    try:
+        import jarvis_chat_log as CL
+        if n == "chat_unmerge":
+            code, out = CL.unmerge_post({"id": str(conversation)})
+        else:
+            listed = CL._log().list(limit=8)
+            other = next((r for r in listed.get("conversations", [])
+                          if r.get("id") != conversation
+                          and r.get("kind") in ("chat", "live")
+                          and r.get("title") != CL.CRISIS_TITLE), None)
+            if other is None:
+                return Result("There is no other chat in your list to merge this one with.", n)
+            code, out = CL.merge_post({"ids": [str(conversation), str(other["id"])]})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be done ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    out = out if isinstance(out, dict) else {}
+    if code == 200 and n == "chat_unmerge":
+        k = len(out.get("restored") or [])
+        return Result(f"Undone. The {k} original chat{'s are' if k != 1 else ' is'} back in "
+                      "your list, and the merged copy is gone.", n)
+    if code == 200:
+        return Result(f'Merged this chat with "{other.get("title")}" into one new chat, '
+                      f'"{out.get("title")}". Both originals are under Archived. Open the '
+                      'new chat and say "undo this merge" to take it back.', n)
+    if code == 404 and n == "chat_merge":
+        return Result("Nothing in this chat is kept yet, so it can't be merged. Once it is "
+                      "in History you can merge it.", n)
+    msg = str(out.get("message") or "That could not be done.")
+    return Result(msg + ("" if msg.rstrip(".").endswith(("merged", "undone", "changed"))
+                         else " Nothing was changed."), n)
+
+
+# "bring back the chat I deleted" / "set the undo window to an hour"
+# (2026-12-13): a deleted chat waits in Recently deleted for the undo window
+# (10 minutes, an hour, or off) before it is gone for good. These two read only
+# sentences that name a DELETED CHAT or the undo window, so a backup restore
+# ("restore my backup", Settings-only) and a note's own undo keep their lanes.
+_RESTORE_CHAT_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:undo|reverse|take\s+back)\s+(?:that|the|my|this)\s+(?:last\s+)?(?:chat\s+)?"
+    r"(?:delete|deletion)"
+    r"|(?:restore|bring\s+back|recover|get\s+back|undelete)\s+(?:the|my|that)\s+"
+    r"(?:last\s+|latest\s+)?(?:deleted\s+(?:chat|conversation|thread)"
+    r"|(?:chat|conversation|thread)\s+(?:that\s+)?i\s+(?:just\s+)?deleted)"
+    r"|undelete\s+(?:that|the|my\s+last)\s+(?:chat|conversation|thread))"
+    r"(?:\s+please)?")
+_UNDO_SPAN = (r"(?P<span>10\s+minutes|ten\s+minutes|an\s+hour|one\s+hour|1\s+hour|60\s+minutes"
+              r"|off|nothing|zero)")
+_UNDO_WINDOW_RE = (
+    re.compile(r"(?:please\s+)?(?:set|change|make)\s+(?:the\s+|my\s+)?(?:delete\s+|chat\s+)?"
+               r"undo\s+(?:window|time)(?:\s+for\s+(?:deleting\s+)?chats)?\s+(?:to\s+)?"
+               + _UNDO_SPAN + r"(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?turn\s+(?P<onoff>on|off)\s+(?:the\s+|my\s+)?(?:delete\s+|chat\s+)?"
+               r"undo\s+(?:window|time)(?:\s+for\s+(?:deleting\s+)?chats)?(?:\s+please)?"),
+)
+
+
+def _chat_restore(s: str) -> Optional[Intent]:
+    t = s.rstrip(" .!?")
+    if _RESTORE_CHAT_RE.fullmatch(t):
+        return Intent("chat_restore", {})
+    for rx in _UNDO_WINDOW_RE:
+        m = rx.fullmatch(t)
+        if not m:
+            continue
+        if m.groupdict().get("onoff"):
+            minutes = 10 if m.group("onoff") == "on" else 0
+        else:
+            span = m.group("span")
+            minutes = (0 if span in ("off", "nothing", "zero")
+                       else 60 if ("hour" in span or "60" in span) else 10)
+        return Intent("chat_undo_window", {"minutes": minutes})
+    return None
+
+
+def _run_chat_restore(intent: Intent) -> Result:
+    n = intent.name
+    try:
+        import jarvis_chat_log as CL
+        if n == "chat_undo_window":
+            code, out = CL.request_settings({"undo_minutes": intent.f["minutes"]})
+            out = out if isinstance(out, dict) else {}
+            if code == 200:
+                return Result(CL.undo_setting_words(intent.f["minutes"]), n)
+            return Result(str(out.get("message") or out.get("error")
+                              or "That could not be changed.") + " Nothing was changed.", n)
+        code, out = CL.deleted_get()
+        out = out if isinstance(out, dict) else {}
+        if code != 200:
+            return Result(str(out.get("message") or "Recently deleted could not be read."), n)
+        rows = out.get("conversations") or []
+        if not rows:
+            if int(out.get("undo_minutes") or 0) <= 0:
+                return Result("The undo window for deleting a chat is off, so a deleted chat "
+                              "is gone at once and can't be brought back.", n)
+            return Result("Recently deleted is empty, so there is no chat to bring back. A "
+                          "deleted chat waits there only for the undo window.", n)
+        code, got = CL.restore_post({"id": str(rows[0]["id"])})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be done ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    got = got if isinstance(got, dict) else {}
+    if code == 200:
+        return Result(f'Brought back "{got.get("title") or rows[0].get("title")}". It is '
+                      "in your chat list again, as it was.", n)
+    return Result(str(got.get("message") or "That chat could not be brought back."), n)
+
+
+# Words that finish "call this chat ..." without being a name for it.
+_NOT_A_TITLE = frozenset(("it", "that", "something", "something else", "later", "soon",
+                          "now", "back", "again", "tomorrow", "off", "done", "quits"))
+
+
+def _chat_rename(s: str, text) -> Optional[Intent]:
+    """`s` is the normalised sentence; the title keeps the owner's capitals."""
+    for rx in _RENAME_RE:
+        m = rx.fullmatch(s.rstrip(" .!?"))
+        if not m:
+            continue
+        piece = m.group("title").strip(" ,.;:!?")
+        if not piece or piece in _NOT_A_TITLE:
+            return None
+        return Intent("chat_rename", {"title": _restore(text, piece)})
+    return None
+
+
+def _run_chat_rename(intent: Intent, conversation=None) -> Result:
+    n = intent.name
+    title = str(intent.f.get("title") or "")
+    if not conversation:
+        return Result("I can't tell which chat this is, so nothing was renamed. You can "
+                      "rename any chat from History.", n)
+    try:
+        import jarvis_chat_log as CL
+        code, out = CL.rename_post({"id": str(conversation), "title": title})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"The chat could not be renamed ({type(exc).__name__}). Nothing "
+                      "was changed.", n)
+    out = out if isinstance(out, dict) else {}
+    if code == 200:
+        new, was = str(out.get("title") or title), str(out.get("was") or "")
+        if not out.get("changed"):
+            return Result(f'This chat is already called "{new}".', n)
+        back = f' It was "{was}".' if was else ""
+        return Result(f'Renamed this chat to "{new}".{back}', n)
+    if code == 404:
+        return Result("Nothing in this chat is kept yet, so there is nothing to rename. "
+                      "Once it is in History you can rename it.", n)
+    msg = str(out.get("message") or "The chat could not be renamed.")
+    return Result(msg + ("" if msg.endswith("renamed.") else " Nothing was changed."), n)
+
+
 def _mood_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit phrases: through the scheduler, never by name.
     try:
@@ -3310,6 +3513,21 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # exact Atlas feature name ("show me where the talk button is") is left for
     # the feature guide, which answers it with the row's own place.
     got = _show_where_phrase(s)
+    if got is not None:
+        return got
+    # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
+    # said in gets the owner's own title, through History's own rename. No
+    # card. Asked this early because the note-rename grammar would otherwise
+    # read "this chat" as the name of a NOTE ("rename this chat to X" was
+    # answered as a note that does not exist). Only sentences that name THIS
+    # chat match, so a note, a file or a reminder keeps its own lane.
+    got = _chat_rename(s, text)
+    if got is not None:
+        return got
+    got = _chat_merge(s)
+    if got is not None:
+        return got
+    got = _chat_restore(s)
     if got is not None:
         return got
 
@@ -46620,6 +46838,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_calendar_move(intent, sched, now, conversation=conversation)
     if n == "calendar_cancel":
         return _run_calendar_cancel(intent, sched, now, conversation=conversation)
+    if n == "chat_rename":
+        return _run_chat_rename(intent, conversation=conversation)
+    if n in ("chat_merge", "chat_unmerge"):
+        return _run_chat_merge(intent, conversation=conversation)
+    if n in ("chat_restore", "chat_undo_window"):
+        return _run_chat_restore(intent)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "tracker_phrase":
