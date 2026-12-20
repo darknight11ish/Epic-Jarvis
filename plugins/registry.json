@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 41,
-  "ready_count": 70,
+  "folder_count": 42,
+  "ready_count": 71,
   "folders": [
     {
       "name": "skill-hub",
@@ -328,6 +328,14 @@
       "install": "handler",
       "stack_order": 198,
       "summary": "the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "promise-offer",
+      "module": "jarvis_promise",
+      "install": "handler",
+      "stack_order": 199,
+      "summary": "Offer a reminder when the owner promises something on a day in chat (\"I'll send Sam the file Friday\"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. \"Not now\" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off.",
       "why": "born as a folder: it replaces no patch"
     },
     {
