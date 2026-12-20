@@ -39,8 +39,12 @@ use tauri::AppHandle;
 
 use crate::look;
 
-/// The verbs `history_settings` takes.
-pub(crate) const ACTIONS: &[&str; 4] = &["read", "on", "off", "keep"];
+/// The verbs `history_settings` takes. `undo` (2026-12-13) sets how long a
+/// deleted chat waits in Recently deleted: `undo_minutes` 0 (off), 10 or 60.
+pub(crate) const ACTIONS: &[&str; 5] = &["read", "on", "off", "keep", "undo"];
+
+/// The undo window choices the route accepts, in minutes (JARVIS-API 18.11).
+pub(crate) const UNDO_MINUTES: [u32; 3] = [0, 10, 60];
 
 /// The retention choices the route accepts, in days; 0 means "keep until I
 /// delete them". Kept here as the one list this command will send.
@@ -71,7 +75,11 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const KEEP_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// The body of one verb - ONE field, exactly as the route documents.
-pub(crate) fn body(action: &str, keep_days: Option<u32>) -> Result<serde_json::Value, String> {
+pub(crate) fn body(
+    action: &str,
+    keep_days: Option<u32>,
+    undo_minutes: Option<u32>,
+) -> Result<serde_json::Value, String> {
     if !ACTIONS.contains(&action) {
         return Err(format!("The chat history setting cannot {action:?}"));
     }
@@ -85,13 +93,22 @@ pub(crate) fn body(action: &str, keep_days: Option<u32>) -> Result<serde_json::V
             )),
             None => Err("choosing how long chats are kept needs the number of days".to_string()),
         },
+        "undo" => match undo_minutes {
+            Some(m) if UNDO_MINUTES.contains(&m) => Ok(serde_json::json!({ "undo_minutes": m })),
+            Some(m) => Err(format!(
+                "{m} is not one of the undo window choices (off, 10 minutes or an hour)"
+            )),
+            None => Err("choosing the undo window needs the number of minutes".to_string()),
+        },
         _ => Ok(serde_json::json!({})),
     }
 }
 
-/// Is this change held because the link is stale?
+/// Is this change held because the link is stale? A shorter undo window (or
+/// off) deletes for good the chats already waiting, so it is held like a
+/// retention change.
 pub(crate) fn held(action: &str, stale: bool) -> bool {
-    stale && (action == "on" || action == "keep")
+    stale && (action == "on" || action == "keep" || action == "undo")
 }
 
 /// The status fields and nothing else from `GET /api/history`'s answer.
@@ -116,12 +133,20 @@ pub(crate) fn status_only(v: &serde_json::Value) -> Result<serde_json::Value, St
         .and_then(|s| s.as_str())
         .unwrap_or("")
         .to_string();
-    Ok(serde_json::json!({
+    let mut out = serde_json::json!({
         "enabled": enabled,
         "keep_days": keep_days,
         "recording": recording,
         "why_not": why_not,
-    }))
+    });
+    // The undo window, only when the PC says it (an older PC has none and
+    // deletes at once - the page then offers no choice it cannot keep).
+    if let Some(m) = v.get("undo_minutes").and_then(|n| n.as_u64()) {
+        if UNDO_MINUTES.contains(&(m as u32)) {
+            out["undo_minutes"] = serde_json::json!(m);
+        }
+    }
+    Ok(out)
 }
 
 /// What a switch/retention answer means for the page: the PC's own words plus
@@ -141,7 +166,7 @@ pub(crate) fn answer(v: &serde_json::Value) -> serde_json::Value {
             out.insert(key.into(), serde_json::json!(b));
         }
     }
-    for key in ["keep_days", "deleted"] {
+    for key in ["keep_days", "deleted", "undo_minutes"] {
         if let Some(n) = v.get(key).and_then(|n| n.as_u64()) {
             out.insert(key.into(), serde_json::json!(n));
         }
@@ -158,8 +183,9 @@ pub async fn history_settings(
     app: AppHandle,
     action: String,
     keep_days: Option<u32>,
+    undo_minutes: Option<u32>,
 ) -> Result<serde_json::Value, String> {
-    let body = body(&action, keep_days)?;
+    let body = body(&action, keep_days, undo_minutes)?;
     if held(&action, look::stale(&app)) {
         return Err(STALE_HELD.to_string());
     }
@@ -200,13 +226,19 @@ mod tests {
 
     #[test]
     fn each_change_sends_exactly_one_field() {
-        assert_eq!(body("read", None).unwrap(), json!({}));
-        assert_eq!(body("on", None).unwrap(), json!({ "enabled": true }));
-        assert_eq!(body("off", None).unwrap(), json!({ "enabled": false }));
-        assert_eq!(body("keep", Some(30)).unwrap(), json!({ "keep_days": 30 }));
+        assert_eq!(body("read", None, None).unwrap(), json!({}));
+        assert_eq!(body("on", None, None).unwrap(), json!({ "enabled": true }));
+        assert_eq!(
+            body("off", None, None).unwrap(),
+            json!({ "enabled": false })
+        );
+        assert_eq!(
+            body("keep", Some(30), None).unwrap(),
+            json!({ "keep_days": 30 })
+        );
         for days in KEEP_DAYS {
             assert_eq!(
-                body("keep", Some(days)).unwrap(),
+                body("keep", Some(days), None).unwrap(),
                 json!({ "keep_days": days })
             );
         }
@@ -215,17 +247,39 @@ mod tests {
     #[test]
     fn only_the_four_retention_choices_and_no_mixing() {
         for bad in [1u32, 7, 29, 31, 364, 366, 1000] {
-            assert!(body("keep", Some(bad)).is_err(), "{bad} was accepted");
+            assert!(body("keep", Some(bad), None).is_err(), "{bad} was accepted");
         }
         assert!(
-            body("keep", None).is_err(),
+            body("keep", None, None).is_err(),
             "a keep_days change with no number"
         );
         // One field per request: the retention body never carries `enabled`.
-        let keep = body("keep", Some(90)).unwrap();
+        let keep = body("keep", Some(90), None).unwrap();
         assert!(keep.get("enabled").is_none());
-        let on = body("on", None).unwrap();
+        let on = body("on", None, None).unwrap();
         assert!(on.get("keep_days").is_none());
+    }
+
+    #[test]
+    fn the_undo_window_is_off_ten_minutes_or_an_hour_and_one_field() {
+        for m in UNDO_MINUTES {
+            assert_eq!(
+                body("undo", None, Some(m)).unwrap(),
+                json!({ "undo_minutes": m })
+            );
+        }
+        for bad in [1u32, 5, 30, 600] {
+            assert!(body("undo", None, Some(bad)).is_err(), "{bad} was accepted");
+        }
+        assert!(body("undo", None, None).is_err());
+        assert!(held("undo", true), "a shorter window deletes waiting chats");
+        let read = status_only(&json!({"enabled": true, "undo_minutes": 60})).unwrap();
+        assert_eq!(read["undo_minutes"], json!(60));
+        let old = status_only(&json!({"enabled": true})).unwrap();
+        assert!(
+            old.get("undo_minutes").is_none(),
+            "an older PC says nothing"
+        );
     }
 
     #[test]
@@ -290,8 +344,8 @@ mod tests {
     #[test]
     fn no_delete_or_conversation_verb_exists_here() {
         for verb in ["delete", "delete-all", "clear", "open", "search", ""] {
-            assert!(body(verb, None).is_err(), "{verb} was accepted");
+            assert!(body(verb, None, None).is_err(), "{verb} was accepted");
         }
-        assert_eq!(ACTIONS.len(), 4);
+        assert_eq!(ACTIONS.len(), 5);
     }
 }

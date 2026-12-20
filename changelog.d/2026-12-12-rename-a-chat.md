@@ -1,0 +1,1 @@
+- **You can rename a chat.** A chat used to be named by its first words forever. Now History's menu has Rename on the desktop and on the phone, and you can also say "rename this chat to Boiler quotes". Only the name changes, nothing in the chat does, and Atlas tells you the old name so you can put it back. A chat that held a difficult moment keeps its title.

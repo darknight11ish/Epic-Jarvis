@@ -402,7 +402,7 @@ check("the archive labels are the shared table's, and the Delete question did no
   assert.equal(H.labelFor("archive", false, false), "Archive");
   assert.equal(H.labelFor("archive", false, true), "Unarchive");
   assert.deepEqual([...H.ROW_ACTIONS],
-    ["open", "pin", "move", "export", "copy", "archive", "delete"]);
+    ["open", "pin", "rename", "merge", "move", "export", "copy", "archive", "delete"]);
   // Delete's confirmation is exactly what it was (the brief: keep it).
   assert.equal(H.DELETE_QUESTION, "Delete this conversation?");
   assert.ok(H.DELETE_REMOVES.includes("cannot be undone"));
@@ -423,6 +423,74 @@ check("the archive labels are the shared table's, and the Delete question did no
   assert.match(read(SRC, "brain.js"),
     /import \{[^}]*ARCHIVED_NOT_CONTINUED[^}]*\} from "\.\/history-actions\.js"/,
     "the Brain no longer imports the shared archived words");
+});
+
+check("a rename sends one id and one cleaned title, and nothing else", () => {
+  assert.equal(H.ACTION_LABELS.rename, "Rename");
+  assert.equal(H.TITLE_MAX, 80);
+  assert.deepEqual(H.actArgs("rename", "conv-aaaa", "  Boiler   quotes "),
+    { action: "rename", id: "conv-aaaa", title: "Boiler quotes" });
+  assert.deepEqual(H.actBody("rename", "conv-aaaa", "Boiler quotes"),
+    { id: "conv-aaaa", title: "Boiler quotes" });
+  for (const bad of ["", "   ", "two\nlines", "x".repeat(81), null, 7, true]) {
+    assert.equal(H.actArgs("rename", "conv-aaaa", bad), null, JSON.stringify(bad));
+  }
+  assert.ok(H.actArgs("rename", "conv-aaaa", "x".repeat(80)));
+  // The box and the browser path are wired in the module itself.
+  assert.match(MODULE, /function askRename\(row, anchor\)/);
+  assert.match(MODULE, /rename: "\/api\/conversations\/rename"/);
+  assert.match(MODULE, /renameDone\(result\.title, result\.was\)/);
+  // The done sentence says the old name, so it can be put back.
+  assert.match(ACTIONS, /It was "\$\{old\}"/);
+});
+
+check("a merge sends this chat and ONE other; an undo sends one id", () => {
+  assert.equal(H.ACTION_LABELS.merge, "Merge with…");
+  assert.equal(H.ACTION_LABELS.unmerge, "Undo merge");
+  assert.deepEqual(H.actArgs("merge", "conv-aaaa", "conv-bbbb"),
+    { action: "merge", id: "conv-aaaa", other: "conv-bbbb" });
+  assert.deepEqual(H.actBody("merge", "conv-aaaa", "conv-bbbb"),
+    { ids: ["conv-aaaa", "conv-bbbb"] });
+  for (const bad of ["", "conv-aaaa", null, 7, ["conv-bbbb"]]) {
+    assert.equal(H.actArgs("merge", "conv-aaaa", bad), null, JSON.stringify(bad));
+  }
+  assert.deepEqual(H.actArgs("unmerge", "merge-1", null), { action: "unmerge", id: "merge-1" });
+  assert.deepEqual(H.actBody("unmerge", "merge-1", null), { id: "merge-1" });
+  assert.equal(H.actArgs("unmerge", "merge-1", "conv-bbbb"), null);
+  // Only the owner's own chats and Live sessions, and never the crisis title.
+  assert.match(ACTIONS, /kind === "chat" \|\| kind === "live"/);
+  assert.match(ACTIONS, /"A difficult moment"/);
+  // The question says nothing is lost; the box and both routes are wired.
+  assert.match(ACTIONS, /archived, not deleted, and Undo merge puts them back/);
+  assert.match(MODULE, /function askMerge\(row, anchor\)/);
+  assert.match(MODULE, /function confirmMerge\(row, other, anchor\)/);
+  assert.match(MODULE, /merge: "\/api\/conversations\/merge"/);
+  assert.match(MODULE, /unmerge: "\/api\/conversations\/unmerge"/);
+  assert.match(MODULE, /merged: c\.merged === true/);
+});
+
+check("Recently deleted: the undo window's words, a restore sends one id", () => {
+  assert.equal(H.ACTION_LABELS.restore, "Restore");
+  assert.equal(H.RECENTLY_DELETED, "Recently deleted");
+  assert.deepEqual(H.actArgs("restore", "conv-aaaa", null), { action: "restore", id: "conv-aaaa" });
+  assert.deepEqual(H.actBody("restore", "conv-aaaa", null), { id: "conv-aaaa" });
+  assert.equal(H.actArgs("restore", "conv-aaaa", "x"), null);
+  // The delete confirm follows the window; off is the old sentence word for word.
+  assert.equal(H.deleteRemoves(0), H.DELETE_REMOVES);
+  assert.match(H.deleteRemoves(10), /For 10 minutes you can bring it back from Recently deleted/);
+  assert.match(H.deleteRemoves(60), /For an hour you can bring it back/);
+  assert.equal(H.timeLeft(30), "less than a minute left");
+  assert.equal(H.timeLeft(60), "1 minute left");
+  assert.equal(H.timeLeft(541), "10 minutes left");
+  assert.equal(H.undoMinutes(undefined), 10);
+  assert.equal(H.undoMinutes(0), 0);
+  assert.match(H.deletedEmpty(0), /undo window is off/);
+  assert.match(H.restoreDone("Boiler"), /Restored "Boiler"/);
+  // The chip, its read and its route are wired.
+  assert.match(MODULE, /chipDeleted\.id = "hh-filter-deleted"/);
+  assert.match(MODULE, /readJson\("\/api\/conversations\/deleted"\)/);
+  assert.match(MODULE, /restore: "\/api\/conversations\/restore"/);
+  assert.match(MODULE, /act\("restore", r\.id, null\)/);
 });
 
 check("the delete words are ONE copy, the one both windows read", () => {
@@ -452,7 +520,7 @@ check("the delete words are ONE copy, the one both windows read", () => {
   assert.ok(H.DELETE_QUESTION.includes("Delete this conversation?"));
   assert.ok(H.DELETE_REMOVES.includes("cannot be undone"));
   // The HUD's box shows the Brain's three sentences, in the Brain's order.
-  const at = MODULE.indexOf("DELETE_QUESTION + \" \" + DELETE_REMOVES");
+  const at = MODULE.indexOf("DELETE_QUESTION + \" \" +\n          deleteRemoves(");
   assert.notEqual(at, -1, "the HUD's confirm no longer says the Brain's words");
   assert.ok(MODULE.indexOf("DELETE_KEEPS_FACTS", at) > at);
 });
