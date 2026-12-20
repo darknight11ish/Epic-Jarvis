@@ -270,6 +270,7 @@ internal object BrainSections {
                 Plate("focus", guard = "brain.work.focus"),
                 Plate("chatbot", guard = "brain.work.chatbot"),
                 Plate("support", guard = "brain.work.support"),
+                Plate("task-progress", guard = "brain.work.jobs", note = "left out while the PC lists nothing now and nothing recent"),
                 Plate("jobs", guard = "brain.work.jobs", note = "always drawn; the plate draws its own start form and empty line"),
                 Plate("tasks", guard = "brain.work.jobs"),
                 Plate("watch", note = "always drawn; the watch list draws its own empty line"),
