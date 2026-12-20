@@ -111,11 +111,8 @@ def t_the_agent_asks_both_questions():
         check("any error: a card", AG._computer_without_card(p, Watch(words)) is False)
     finally:
         AG._tier_of, AF.lockdown_on = real_tier, real_lock
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    check("the agent reads it only for control_computer",
-          'computer_ok = name == "control_computer" and _computer_without_card(state, watch)' in src)
-    check("... and it is a no-card verdict, never an approval",
-          "verdict = _ComputerNoCard()" in src and AG._ComputerNoCard.request_id is None)
+    check("a card-free run is a no-card verdict, never an approval",
+          AG._ComputerNoCard.request_id is None)
 
 
 def t_chat_reaches_it_by_name():

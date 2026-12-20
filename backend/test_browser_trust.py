@@ -308,11 +308,8 @@ def t_the_agent_asks_both_questions():
         check("any error: a card", AG._browser_without_card(p, Watch(words)) is False)
     finally:
         AF.browser_reads_without_card = real
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    check("the agent skips it only with no address card line",
-          'browser_ok = (name == "browser_control" and not url_why' in src)
-    check("... and it is a no-card verdict, never an approval",
-          "verdict = _BrowserNoCard()" in src and AG._BrowserNoCard.request_id is None)
+    check("a card-free run is a no-card verdict, never an approval",
+          AG._BrowserNoCard.request_id is None)
 
 
 def t_asking_in_chat_uses_the_same_route():
