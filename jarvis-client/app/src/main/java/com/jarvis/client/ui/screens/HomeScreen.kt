@@ -736,6 +736,12 @@ data class HomeState(
      */
     val projectOffer: String? = null,
     /**
+     * The question of a reminder Atlas OFFERS for a promise the owner just
+     * typed ([com.jarvis.client.net.PromiseOffer]), or null. Two buttons;
+     * nothing is set up until the owner taps "Remind me".
+     */
+    val promiseOffer: String? = null,
+    /**
      * The owner asked Jarvis to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
@@ -1240,6 +1246,10 @@ data class HomeActions(
     val onAcceptProjectOffer: () -> Unit = {},
     /** "Not now" on a project offer: not offered again in this conversation. */
     val onDeclineProjectOffer: () -> Unit = {},
+    /** "Remind me" on a promise offer: ONE reminder, held on a stale link. */
+    val onAcceptPromiseOffer: () -> Unit = {},
+    /** "Not now" on a promise offer: quiet for 1, 7, then 30 days. */
+    val onDeclinePromiseOffer: () -> Unit = {},
     /**
      * Turn "Think about this one" on or off for the NEXT question
      * ([com.jarvis.client.JarvisRuntime.setThinkOnce]). Memory only: no
@@ -1870,6 +1880,10 @@ fun HomeScreen(
             // is, and every other Home card is one tap behind "Cards".
             if (!chatOnly) {
                 PresetLoadingLine()
+                // The task the PC is working through, with its step and time
+                // left (TaskProgressPlate.kt; the same 4-second read as the
+                // preset line, so no new request). Drawn only while one runs.
+                TaskProgressHomeLine()
                 HomeBar(
                     layout = hudLayout,
                     menus = hudMenus,
@@ -5663,6 +5677,23 @@ private fun Composer(
     // a new message waits in line instead of going out beside it.
     val busy = state.streaming || state.followUps.running
     val canQueue = busy && canSend
+    // While a plan task runs, the button sends the words now, as a side
+    // question, instead of putting them in line - and says so. The same
+    // decision MainActivity makes when it is pressed
+    // (SideQuestions.shouldAskOnTheSide), read from the same two flows.
+    val taskProgressNow by com.jarvis.client.JarvisRuntime.taskProgress.collectAsState()
+    val sideItems by com.jarvis.client.JarvisRuntime.sideQuestions.items.collectAsState()
+    val queueLabel = if (
+        com.jarvis.client.net.SideQuestions.shouldAskOnTheSide(
+            streaming = state.streaming,
+            taskRunning = taskProgressNow.taskRunning,
+            sideInFlight = sideItems.any { it.phase == com.jarvis.client.net.SideQuestions.Phase.ASKING },
+        )
+    ) {
+        com.jarvis.client.net.SideQuestions.BUTTON
+    } else {
+        "Queue"
+    }
     // THE one send path. The Send button, the keyboard's Send key and the
     // prompt coach's "Send mine" all come through here, so the words below
     // cannot be sent to the PC by one of them and not the others.
@@ -5769,6 +5800,9 @@ private fun Composer(
         onSendNext = actions.onSendNextQueued,
         onSendNow = actions.onSendNowQueued,
     )
+    // Questions asked on the side while a task runs (net/SideQuestions.kt):
+    // each with its answer, marked "Side question", never part of the chat.
+    com.jarvis.client.ui.parts.SideQuestionList()
     com.jarvis.client.ui.parts.KeptForPcList(
         state = state.pcWait,
         canSend = state.link == LinkState.CONNECTED && !state.stale && !busy,
@@ -5779,6 +5813,10 @@ private fun Composer(
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
+    }
+    // Atlas offers a reminder when the owner promised something (net/PromiseOffer.kt).
+    state.promiseOffer?.let {
+        PromiseOfferCard(it, actions.onAcceptPromiseOffer, actions.onDeclinePromiseOffer)
     }
     // The free cloud asks first, every question (cloud/PhoneCloud.kt).
     val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
@@ -5975,7 +6013,7 @@ private fun Composer(
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Queue", style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+                Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
             }
             Spacer(Modifier.width(8.dp))
         }
@@ -6698,6 +6736,32 @@ private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) 
             Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
             Spacer(Modifier.width(12.dp))
             Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * "Want a reminder at 9am on Friday to send Sam the file?" - an OFFER with two
+ * buttons ([com.jarvis.client.net.PromiseOffer]). Nothing is set up until the
+ * owner taps "Remind me"; "Not now" quiets every such offer for a while.
+ */
+@Composable
+private fun PromiseOfferCard(question: String, onYes: () -> Unit, onNo: () -> Unit) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(question, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Row {
+            Quiet(com.jarvis.client.net.PromiseOffer.YES, onClick = onYes)
+            Spacer(Modifier.width(12.dp))
+            Quiet(com.jarvis.client.net.PromiseOffer.NO, color = chrome.textMid, onClick = onNo)
         }
     }
     Spacer(Modifier.height(8.dp))

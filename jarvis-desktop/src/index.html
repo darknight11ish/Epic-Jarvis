@@ -601,6 +601,9 @@
             <button id="jarvis-live-resume" class="text-button" type="button" hidden>Resume Live</button>
             <button id="jarvis-live-more" class="text-button" type="button" hidden>20 more minutes</button>
             <button id="jarvis-live-stop-talking" class="text-button" type="button" hidden>Stop talking</button>
+            <!-- Live errands (2026-12-19): stops the errands still working on
+                 the PC. Shown while the strip says one is working or waiting. -->
+            <button id="jarvis-live-stop-errand" class="text-button" type="button" hidden>Stop errand</button>
             <button id="jarvis-live-mute" class="text-button" type="button" hidden>Mic off</button>
             <button id="jarvis-live-end" class="text-button" type="button" hidden>End Live</button>
           </div>
@@ -648,6 +651,15 @@
           <span class="temporary-line" id="project-offer-line"></span>
           <button type="button" class="project-menu-item" id="project-offer-yes">Chat inside it</button>
           <button type="button" class="project-menu-item" id="project-offer-no">Not now</button>
+        </div>
+
+        <!-- Atlas offers a reminder when you promise something on a day
+             (promise-offer.js). An offer only: nothing is set up until you
+             tap Remind me. -->
+        <div class="temporary-strip" id="promise-offer" role="status" hidden>
+          <span class="temporary-line" id="promise-offer-line"></span>
+          <button type="button" class="project-menu-item" id="promise-offer-yes">Remind me</button>
+          <button type="button" class="project-menu-item" id="promise-offer-no">Not now</button>
         </div>
 
         <!-- The marker for a project chat (chat-project.js). -->
@@ -1078,6 +1090,18 @@
                  in Settings), a chat carried on from History, a
                  chat deleted elsewhere (main.js showChatNote). -->
             <p class="chat-note" id="chat-note" hidden></p>
+            <!-- What Atlas is working on, its time left, what it finished
+                 lately with "See more", and side questions asked while a task
+                 runs (task-progress.js, fed by the PC's own /api/task list
+                 through progress_box.rs). Hidden while there is nothing to
+                 show. -->
+            <section class="task-panel" id="task-panel" aria-label="Atlas's tasks" hidden>
+              <h3 class="task-head" id="task-now-head" hidden>Working on now</h3>
+              <ul class="task-list" id="task-now"></ul>
+              <div id="side-questions"></div>
+              <h3 class="task-head" id="task-recent-head" hidden>Recent tasks</h3>
+              <ul class="task-list" id="task-recent"></ul>
+            </section>
             <!-- After that wait: the chat that just ended, back
                  (main.js showCarryOn). Only for a chat that was kept. Never
                  under a "Never" wait, which ends a chat only when the owner

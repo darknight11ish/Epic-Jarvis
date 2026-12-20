@@ -1250,6 +1250,21 @@ def _cal_said(ev: dict, now: float) -> str:
     return words
 
 
+def _cal_clash_words(out: dict, now: float) -> str:
+    """" Heads up: it overlaps Team sync, today at 15:00 to 16:00." from the
+    calendar's own clash list on an add or move answer; "" when none. The
+    event is still saved - the owner may well mean both."""
+    items = [c for c in (out.get("clashes") or []) if isinstance(c, dict)]
+    if not items:
+        return ""
+    named = [_cal_said(dict(c, all_day=False), now) for c in items]
+    more = int(out.get("clashes_more") or 0)
+    if more:
+        named.append(f"{more} more")
+    joined = named[0] if len(named) == 1 else f"{'; '.join(named[:-1])} and {named[-1]}"
+    return f" Heads up: it overlaps {joined}."
+
+
 def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     f = intent.f
@@ -1307,6 +1322,7 @@ def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional
     if remind:
         import jarvis_schedule as S
         words += f" I'll remind you {S.length_words(int(remind) * 60)} before."
+    words += _cal_clash_words(out, now)
     return Result(words, n)
 
 
@@ -1473,6 +1489,7 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
     words = f"Moved on your Atlas calendar: {_cal_said(out.get('event') or ev, now)}."
     if str(ev.get("recurrence") or "none") != "none":
         words += " The whole series moved with it."
+    words += _cal_clash_words(out, now)
     return Result(words, n)
 
 
@@ -4079,6 +4096,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # that a standing rule".
         if (got.name == "manner_from_now_on" and got.f.get("manner") is None
                 and not got.f.get("brevity")):
+            # A preference that is really a SETTING (2026-12-16, the owner's
+            # "tell Atlas my preference ... and it remembers"): "from now on,
+            # set the undo window to a week" changes that setting, with its
+            # card, instead of becoming a rule the model cannot carry out.
+            pref = _preference_as_setting(s)
+            if pref is not None:
+                return pref
             words = _standing_rule_words(text)
             if words:
                 return Intent("standing_rules", {"words": text, "add": words})
@@ -4654,6 +4678,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # own words - so it can never deny a feature the owner's own list has, and
     # never invent one it has not. No row above the measured threshold -> None,
     # and the model answers exactly as before.
+    # "what tools do you need to <task>?" (2026-12-12): the tools a task needs,
+    # whether each is on and what to switch on. LATE, so a dedicated answer
+    # ("what do you need to build an android app?") keeps its sentence, and just
+    # before the catalogue, which used to answer it with an unrelated row. See
+    # `_task_needs_intent`.
+    got = _task_needs_intent(text)
+    if got is not None:
+        return got
     got = _cap_question(text)
     if got is not None:
         return got
@@ -5519,6 +5551,13 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
     got = PA.advise(task, conversation=conversation, now=now, respect_spacing=False)
     if not got.get("offered"):
         return Result(PA.nothing_to_say(str(got.get("why") or "")), "preset_advice")
+    return _offer_preset_choice(conversation, got, now, got["line"] + "\n" + got["why"])
+
+
+def _offer_preset_choice(conversation, got: dict, now: float, question: str) -> Result:
+    """Say one advisor offer with its three numbered choices, remembered for
+    this conversation: Switch (the ordinary preset change, its own approval
+    card), Not now, Don't suggest this again."""
     target, reason = got["target"], got["reason"]
     options = [
         (got["choices"][0]["label"], got["choices"][0]["description"],
@@ -5530,9 +5569,25 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
          Intent("preset_advice_answer", {"act": "never", "target": target,
                                           "reason": reason})),
     ]
-    res = _ask_choice(conversation, got["line"] + "\n" + got["why"], options, now,
-                      intent="preset_advice")
-    return res
+    return _ask_choice(conversation, question, options, now, intent="preset_advice")
+
+
+def preset_offer_line(conversation, got: dict, now: Optional[float] = None) -> str:
+    """The words an UNPROMPTED advisor offer adds to the end of a model answer
+    (2026-12-12, fix 6 of the tool-chat queue): the offer's one line and its
+    numbered choices, which the next message can answer with a number exactly
+    as it answers the "should I switch?" door. Without a usable conversation
+    there is nothing to remember the choices under, so the line names the
+    sentence to type instead. Nothing is switched here."""
+    now = time.time() if now is None else now
+    if not got or not got.get("offered"):
+        return ""
+    line = str(got.get("line") or "")
+    if not conversation or not _CONVERSATION.fullmatch(str(conversation)):
+        title = str(got.get("title") or "")
+        return (line + ' Say "use the %s preset" to switch (it asks for its approval card '
+                'first), or "stop suggesting presets".' % title)
+    return _offer_preset_choice(conversation, got, now, line).reply
 
 
 def _run_preset_advice_setting(intent: Intent) -> Result:
@@ -10364,6 +10419,120 @@ def _settings_follow_up(s, said):
         return Intent("settings_tool", {"tool": key, "on": want})
     return Intent("settings_not_by_asking", {"dom_id": key, "mixed": False})
 
+#: The value half of a follow-up (2026-12-15, the owner's "if I say 'I'd like to
+#: change the limit on this rule' can it give me a card with that change?"):
+#: "make that 48 hours", "set it to 5", "change that to 30 minutes", "change the
+#: limit on this to 5", "put it at 11 pm". Answered ONLY when the previous answer
+#: named exactly one number or choice setting (`_named_value_setting_in`), and
+#: only when the value is one that setting's own sentence takes, so "make it
+#: shorter" about an essay still reaches the model.
+_FOLLOW_UP_VALUE = re.compile(
+    r"(?:i'?d\s+like\s+to\s+|can\s+you\s+|please\s+)?"
+    r"(?:set|change|make|put|move|switch)\s+"
+    r"(?:the\s+(?:limit|number|value|setting|time)\s+(?:on|of|for)\s+)?"
+    r"(?:that|this|it)(?:\s+one)?(?:\s+(?:setting|limit|rule|number))?\s+"
+    r"(?:to\s+|at\s+|into\s+)?(?P<value>[^?!]+?)(?:\s+(?:please|instead))?[.?!]*")
+
+
+def _named_value_setting_in(text):
+    """(kind, setting) for the ONE number, choice or on/off setting these
+    words name, or None when they name none or more than one."""
+    words = re.findall(r"[a-z0-9:%]+", str(text or "").lower())
+    if not words:
+        return None
+    try:
+        import jarvis_settings_registry as R
+    except Exception:                       # noqa: BLE001 - no registry, no answer
+        return None
+    titles = {}
+    for n in getattr(R, "NUMBER_SETTINGS", ()):
+        try:
+            titles[" ".join(re.findall(r"[a-z0-9:%]+", n.title().lower()))] = n
+        except Exception:                   # noqa: BLE001
+            continue
+    found = {}
+    for size in range(1, 9):
+        for i in range(0, len(words) - size + 1):
+            phrase = " ".join(words[i:i + size])
+            hit = R.find_number_setting(phrase) or titles.get(phrase)
+            if hit is not None:
+                found[("number", hit.key)] = hit
+            hit = R.find_choice_setting(phrase)
+            if hit is not None:
+                found[("choice", hit.key)] = hit
+    named = _named_setting_in(text)
+    if named is not None and named[0] == "bool":
+        row = next((b for b in R.BOOL_SETTINGS if b.key == named[1]), None)
+        if row is not None:
+            found[("bool", row.key)] = row
+    # A switch row of the Limits table is found twice (as a number row and by
+    # its switch name); it is one setting.
+    keys = {key for _kind, key in found}
+    if len(keys) != 1:
+        return None
+    kind, _key = sorted(found)[0] if len(found) == 1 else next(
+        (k for k in sorted(found) if k[0] == "number"), sorted(found)[0])
+    return kind, found[(kind, _key)]
+
+
+#: The same follow-up with no value yet: "I'd like to change the limit on this
+#: rule", "can I change that?". Answered with that one setting's own explain
+#: sentence (where it is, its value now, the words that change it), which
+#: changes nothing.
+_FOLLOW_UP_NO_VALUE = re.compile(
+    r"(?:i'?d\s+like\s+to\s+|i\s+want\s+to\s+|can\s+(?:i|you|we)\s+|how\s+do\s+i\s+|"
+    r"let'?s\s+)?(?:change|adjust|edit|raise|lower)\s+"
+    r"(?:the\s+(?:limit|number|value|setting|time)\s+(?:on|of|for)\s+)?"
+    r"(?:that|this|it)(?:\s+one)?(?:\s+(?:setting|limit|rule|number))?"
+    r"(?:\s+please)?[.?!]*")
+
+
+def _settings_value_follow_up(s, said):
+    """Intent for "make that 48 hours" after an answer about ONE setting: the
+    SAME intent "set <that setting> to 48 hours" gives, so the same setter, the
+    same card and the same receipt run. None otherwise."""
+    if said and _FOLLOW_UP_NO_VALUE.fullmatch(s):
+        named = _named_value_setting_in(said)
+        if named is not None:
+            try:
+                import jarvis_settings_registry as R
+                found = R.find_explain_setting(named[1].names[0])
+            except Exception:               # noqa: BLE001 - no answer, no guess
+                found = None
+            if found:
+                return Intent("setting_explain", found)
+        return None
+    m = _FOLLOW_UP_VALUE.fullmatch(s)
+    if not m or not said:
+        return None
+    value = m.group("value").strip()
+    if not value or re.fullmatch(r"(?:a\s+)?(?:rule|setting|default)", value):
+        return None
+    named = _named_value_setting_in(said)
+    if named is None:
+        return None
+    kind, setting = named
+    name = setting.names[0] if getattr(setting, "names", ()) else setting.key
+    if kind == "bool" or (kind == "number" and setting.is_switch()):
+        state = value.lower()
+        if state not in ("on", "off"):
+            return None
+        if kind == "bool":
+            return Intent("settings_bool", {"key": setting.key, "on": state == "on"})
+        return Intent("settings_limit", {"key": setting.key, "value": state == "on"})
+    sentence = f"set {name} to {value}"
+    if kind == "number":
+        got = _limit_row_intent(sentence)
+    else:
+        # The whole settings lane, with no `said`, so whichever grammar already
+        # answers "set the answer layout to prose" answers the follow-up too.
+        got = _setting_set_to(sentence) or _settings_adjust(sentence, None)
+    if got is None or not isinstance(getattr(got, "f", None), dict):
+        return None
+    if got.f.get("key") != setting.key:
+        return None
+    return got
+
 #: "set the hand-off to patient", "set how long my chats are kept to 30 days"
 #: (2026-10-22, the owner's universal-controls requirement). ONLY a name from
 #: jarvis_settings_registry.CHOICE_SETTINGS may match: a tail naming anything
@@ -10385,8 +10554,8 @@ _SET_HANDOFF_MODE = re.compile(
 
 #: Whether the captcha's own window comes to the front.
 _SET_HANDOFF_FRONT = re.compile(
-    r"bring\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+to\s+(?:the\s+)?front"
-    r"|leave\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+"
+    r"bring\s+(?:the\s+)?(?:captcha|hand[\s-]?off)(?:\s+window)?\s+to\s+(?:the\s+)?front"
+    r"|leave\s+(?:the\s+)?(?:captcha|hand[\s-]?off)(?:\s+window)?\s+"
     r"(?:where\s+it\s+is|in\s+place)"
     r"|set\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+to\s+"
     r"(?P<value>bring\s+(?:it\s+)?to\s+(?:the\s+)?front|"
@@ -10970,6 +11139,19 @@ _TOOL_OFF = re.compile(
     r"(?:don'?t\s+let|do\s+not\s+let|stop\s+letting)\s+the\s+ai\s+model\s+"
     r"(?:read|access|use|check)\s+(.+)")
 
+#: "Stop offering the calendar tool to the model" / "start offering my email
+#: to the AI model" / "offer web search to the model" / "don't offer notes to
+#: the model" (2026-12-12, tool chat 5). The contract's own example sentence
+#: for the reading-tools row never resolved: the two shapes above only knew
+#: "let the ai model read X". The same closed world: the tail must be a WHOLE
+#: alias in jarvis_settings_registry.tool_targets() (a trailing "tool" or
+#: "tools" is dropped first), so "stop offering coffee to the model" falls
+#: through. The card rule is the switch's own: ON is the PC only, one card
+#: plus Windows Hello; OFF is instant.
+_TOOL_OFFER = re.compile(
+    r"(?P<verb>stop\s+offering|start\s+offering|offer|(?:don'?t|do\s+not)\s+offer)\s+"
+    r"(?P<name>.+?)\s+to\s+(?:the\s+|my\s+|your\s+)?(?:ai\s+|local\s+)?model")
+
 #: "Turn on the browser control tool", "switch the calculator tool off",
 #: "disable the browser control tool" (2026-11-07, live-parity LP-2). The
 #: owner's measured sentence for a switch Settings has drawn all along went to
@@ -11064,8 +11246,23 @@ def _card_mode_intent(s: str) -> Optional[Intent]:
         return None
     mode = R.find_card_mode(s)
     if mode is None:
-        return None
+        # "Make the approval cards shorter" / "make my approval cards longer"
+        # (2026-12-12, tool chat 5): the contract's own example sentence for
+        # this setting. Only with the word "approval", because "make the
+        # cards shorter" alone could be the layout's card size. The values
+        # are the module's own constants, never typed twice.
+        m = _CARD_SHORTER.fullmatch(s)
+        if m is None:
+            return None
+        import jarvis_card_summary as CS
+        mode = (CS.START_SHORT if m.group(1) in ("shorter", "less detailed", "smaller")
+                else CS.ALWAYS_FULL)
     return Intent("settings_card_mode", {"mode": mode})
+
+
+_CARD_SHORTER = re.compile(
+    r"(?:make|keep)\s+(?:the\s+|my\s+)?approval\s+cards?\s+"
+    r"(shorter|less\s+detailed|smaller|longer|more\s+detailed|fuller)")
 
 
 def _settings_only(s: str) -> Optional[Intent]:
@@ -11411,6 +11608,19 @@ def _limit_row_intent(s: str) -> Optional[Intent]:
             break
     if setting is None or not head:
         return None
+    # The rows that are not lengths of time (2026-12-15: every Limits row by
+    # asking) read their own kind of value - a count, a percentage, a clock
+    # time, or a length in the hours or minutes the row is kept in. A value of
+    # the wrong kind falls through, exactly like an unreadable length.
+    words_value = getattr(R, "number_value_from_words", None)
+    if words_value is not None:
+        handled, value = words_value(setting, said)
+        if handled:
+            if value is None:
+                return None
+            if isinstance(value, float) and value.is_integer():
+                value = int(value)
+            return Intent("settings_limit", {"key": setting.key, "value": value})
     if setting.is_switch():
         if said not in ("on", "off"):
             return None
@@ -11539,6 +11749,13 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
         tool = R.find_tool_target(m.group(1))
         if tool is not None:
             return Intent("settings_tool", {"tool": tool, "on": bool(_TOOL_ON.fullmatch(s))})
+    m = _TOOL_OFFER.fullmatch(s)
+    if m:
+        name = re.sub(r"\s+tools?$", "", m.group("name").strip())
+        tool = R.find_tool_target(name)
+        if tool is not None:
+            on = m.group("verb").split()[0] in ("start", "offer")
+            return Intent("settings_tool", {"tool": tool, "on": on})
     # "Turn on the browser control tool" (2026-11-07, live-parity LP-2): the
     # owner's own sentence for a switch Settings has always drawn, and one the
     # two shapes above never knew. The regex demands the word "tool" and the
@@ -11640,6 +11857,15 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
             # and PC-only check a tap in Settings uses - and "turn off the
             # kitchen light" still falls through, because no switch's whole
             # name is in those words.
+            #
+            # AN EXACT LIMITS-ROW NAME WINS OVER A TOLERANT SWITCH MATCH
+            # (2026-12-15). "Keep Atlas quiet during my hours" is the standby
+            # row's own title, and the tolerant matcher read quiet hours (a
+            # different switch) inside those words. The exact name is what the
+            # owner said, so it is checked first.
+            exact_row = R.find_number_setting(name)
+            if exact_row is not None and exact_row.is_switch():
+                return Intent("settings_limit", {"key": exact_row.key, "value": on})
             setting = R.find_bool_setting_words(name)
         if setting is not None:
             return Intent("settings_bool", {"key": setting.key, "on": on})
@@ -11732,6 +11958,10 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # a page-only row comes back as `settings_not_by_asking`, naming the row
     # instead of claiming the name is unknown.
     got = _settings_follow_up(s, said)
+    if got is not None:
+        return got
+    # The value half (2026-12-15): "make that 48 hours", "set it to 5".
+    got = _settings_value_follow_up(s, said)
     if got is not None:
         return got
     # THE OWNER'S NATURAL ON/OFF SENTENCE FOR ANY SWITCHABLE TOOL (2026-11-29,
@@ -13072,6 +13302,163 @@ def _cap_action_request(raw) -> bool:
     return bool(_CAP_WORK_VERB.search(text))
 
 
+# --- "what tools do you need to <task>?" (2026-12-12, the owner's ask) --------
+# The owner wanted to ask what a particular task needs - "what tools do you need
+# to check my calendar and email Sam?" - and get the tools, whether each is on,
+# and what to switch on. Before this, that sentence fell to the catalogue's
+# two-part path and was answered with an unrelated feature row. The answer runs
+# NOTHING: it names the tools the live tool picker would reach for, from the
+# same hint table and the same ranking the agent uses, and reads the real
+# switch state. When no tool fits it says so instead of inventing one.
+
+_TASK_NEEDS_Q = re.compile(
+    r"(?:(?:hey|ok|okay)\s+)?(?:atlas|jarvis)?[,:]?\s*"
+    r"(?:"
+    r"(?:so\s+)?what\s+(?:tools?|apps?|things?|features?|stuff)\s+(?:do|would|will|did)\s+you\s+"
+    r"(?:need|use|want)\s+(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|which\s+(?:tools?|apps?|features?)\s+(?:do|would|will)\s+you\s+(?:need|use)\s+"
+    r"(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|what\s+(?:do|would)\s+you\s+need\s+(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|what\s+would\s+it\s+take\s+(?:for\s+you\s+)?to\s+"
+    r"|what(?:'s|\s+is)\s+needed\s+(?:for\s+you\s+)?(?:to|for)\s+"
+    r")(?P<task>.+?)[\s?.!]*$")
+
+#: "what do you need to know / from me / to do that" are not task questions.
+_TASK_NEEDS_NOT = re.compile(
+    r"(?:know|be\b|work\b|do\s+(?:that|this|it)\b|help\b|get\s+started|start\b"
+    r"|answer\b|reply\b|understand|run\s+(?:well|properly|better)|from\s+me)")
+
+#: A clause that opens with one of these verbs names its tool outright. The
+#: hint table alone ranks "remind me to call the bank" as a spending question
+#: (the word "bank"), so the opening verb decides first, then the ranking.
+_TASK_LEAD = (
+    (re.compile(r"(?:remind\s+me|set\s+(?:a\s+|up\s+a\s+)?reminder)\b"), "set_reminder"),
+    (re.compile(r"(?:set|start)\s+(?:a\s+)?timer\b"), "set_timer"),
+    (re.compile(r"(?:e-?mail|send\s+(?:an?\s+)?e-?mail\s+to|send\s+\w+\s+an?\s+e-?mail)\b"
+                r"(?!\s+(?:check|inbox)\b)"), "send_email"),
+    (re.compile(r"(?:text|message|send\s+(?:a\s+)?(?:text|sms)\b)"), "send_text_message"),
+    (re.compile(r"(?:look\s+up|search\s+(?:the\s+web|online|for)|google)\b"), "web_search"),
+    (re.compile(r"(?:(?:turn|switch)\s+(?:on|off)\s+(?:the\s+)?|dim\s+(?:the\s+)?)"
+                r"(?:lights?|lamps?|heating|heater|fan|tv|plug)\b"), "home_control"),
+    (re.compile(r"(?:add|put)\s+.{1,40}\s+(?:to|on)\s+(?:my\s+|the\s+)?"
+                r"(?:shopping\s+|grocery\s+|to-?do\s+)?list\b"), "todo_add"),
+)
+
+_TASK_SPLIT = re.compile(r"\s*(?:,\s*(?:and\s+)?then\b|,\s*and\b|\band\s+then\b|\bthen\b|\band\b|,)\s*")
+
+
+def _task_clause_tools(clause: str, allowed: list, A, R) -> list:
+    """The one or two tools a single clause of a task needs, best first."""
+    clause = clause.strip(" .?!")
+    if not clause:
+        return []
+    for rx, name in _TASK_LEAD:
+        if rx.match(clause) and name in allowed:
+            return [name]
+    try:
+        ranked = R.rerank_by_question(clause, allowed, limit=None)
+    except Exception:
+        ranked = {"tools": [], "scores": {}}
+    scores = ranked.get("scores") or {}
+    cand = {}
+    for name in list(ranked.get("tools") or ())[:4]:
+        cand[name] = float(scores.get(name, 0.0))
+    hints = getattr(A, "_TOOL_HINTS_RX", {}) or {}
+    low = clause.lower()
+    for name in allowed:
+        hits = sum(1 for rx in hints.get(name, ()) if rx.search(low))
+        # A hint hit counts only for a tool the ranking also let through, so a
+        # gated outside service ("check" -> GitHub) is not pulled in by one word.
+        if hits and name in scores:
+            cand[name] = cand.get(name, float(scores.get(name, 0.0))) + 2.0 * hits
+    if not cand:
+        return []
+    order = sorted(cand.items(), key=lambda kv: (-kv[1], allowed.index(kv[0])))
+    top = order[0][1]
+    return [name for name, score in order[:2] if score >= 0.9 * top]
+
+
+def tools_for_task(task: str, *, limit: int = 5) -> list:
+    """The tool names a task would need, best first, in the task's own order.
+
+    Pure: runs no tool and reads no switch. [] when nothing fits."""
+    try:
+        import jarvis_agent as A
+        import jarvis_tool_router as R
+    except Exception:
+        return []
+    allowed = list(getattr(A, "TOOLS", {}) or {})
+    out = []
+    for clause in _TASK_SPLIT.split(str(task or "").lower()):
+        for name in _task_clause_tools(clause, allowed, A, R):
+            if name not in out:
+                out.append(name)
+    return out[:max(1, int(limit))]
+
+
+def _task_needs_intent(raw) -> Optional[Intent]:
+    """`task_needs` for "what tools do you need to <task>?", else None."""
+    text = " ".join(str(raw or "").replace("’", "'").split())
+    if not text or len(text) > 240:
+        return None
+    m = _TASK_NEEDS_Q.fullmatch(text.lower())
+    if not m:
+        return None
+    task = m.group("task").strip()
+    if not task or _TASK_NEEDS_NOT.match(task):
+        return None
+    start = m.start("task")
+    original = text[start:start + len(task)]
+    return Intent("task_needs", {"task": original})
+
+
+def _owner_view(task: str) -> str:
+    """"check my calendar" -> "check your calendar", for saying it back."""
+    swap = {"my": "your", "me": "you", "mine": "yours", "i": "you",
+            "myself": "yourself", "i'm": "you're"}
+    return re.sub(r"\b(my|me|mine|i|myself|i'm)\b",
+                  lambda mm: swap[mm.group(1).lower()], task, flags=re.I)
+
+
+def _run_task_needs(f: dict) -> Result:
+    task = str(f.get("task") or "").strip()
+    names = tools_for_task(task)
+    said = _owner_view(task).rstrip(" ?.!")
+    lead = "For" if re.match(r"\w+ing\b", said) else "To"
+    if not names:
+        return Result(
+            "None of my tools matches \"%s\". If it's something I can do in "
+            "words, like explaining, planning or rewriting, I'd just do it in "
+            "chat. If it needs an app or a service I don't have, I can't do it "
+            "yet. Ask \"what tools do you have?\" to see the full list." % said,
+            "task_needs")
+    try:
+        import jarvis_tool_profiles as P
+    except Exception:
+        P = None
+    enabled = _enabled_tools_turn()
+    lines = ["%s %s, I'd use:" % (lead, said)]
+    for name in names:
+        item = P.profile(name) if P is not None else None
+        title = str((item or {}).get("title") or name)
+        tier = str((item or {}).get("tier") or "")
+        hint = str((item or {}).get("enable_hint") or "").strip()
+        if enabled:
+            if name in enabled:
+                state = "on now."
+            else:
+                state = "off right now." + (" " + hint if hint else "")
+        else:
+            state = {"always-available": "on by default.",
+                     "switchable": "off until you switch it on." + (" " + hint if hint else ""),
+                     "off-by-default": "off until you turn on its own switch." + (" " + hint if hint else ""),
+                     }.get(tier, "I couldn't read whether it's on.")
+        lines.append("- %s: %s" % (title, state))
+    lines.append("Asking this didn't run anything. Ask me to do it when you're ready, "
+                 "and anything that changes something still asks you first.")
+    return Result("\n".join(lines), "task_needs")
+
+
 def _cap_question(raw) -> Optional[Intent]:
     """A capability question answered from the catalogue, or None (2026-11-06).
 
@@ -14147,6 +14534,7 @@ PLUGIN_CATALOGUE = (
     ('product-check', 'check one Amazon product page for sponsored-review and incentive patterns: ONE card before the page is opened, read-only in your own signed-in browser, with no trust score and no per-review verdict.'),
     ('progress', "the activity heatmap and the owner's balance chart (the owner's decision of 2026-09-30, docs/BUILD-QUEUE-2026-09-30.md item 7; docs/GOALS-PROGRESS-..."),
     ('projects', 'Projects, steps 1 and 2.'),
+    ('promise-offer', 'offer a reminder when the owner promises something on a day in chat ("I\'ll send Sam the file Friday"): POST /api/promise reads that one typed line by plain code and proposes; only the owner\'s tap sets the reminder. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns it off.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
     ('quotes', 'quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.'),
@@ -16119,6 +16507,11 @@ def _price_radar_flight_question(raw, now: float = 0.0) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
     if not re.search(r"\b(?:search|find|check|look\s+up|show)\b.*\b(?:flights?|airfare|tickets?)\b", text) \
             and not re.search(r"\bflights?\s+(?:from|to)\b", text):
+        return None
+    # "what would you need to look up flights to Rome?" asks what the task
+    # needs, not for a search (2026-12-12): it was read as a trip to "look up
+    # flights to rome". `_task_needs_intent` answers it.
+    if _TASK_NEEDS_Q.fullmatch(text):
         return None
     parts = _price_flight_parts(text, now)
     if parts is None:
@@ -19675,6 +20068,31 @@ _JOBS_LOWER = re.compile(
     r"(\d{1,3})\s+(?:as\s+|to\s+)?(normal|low|later|last|whenever)\b.*"
     r"|(?:lower|slow\s+down|deprioritise|deprioritize|don'?t\s+rush)\s+"
     r"(?:the\s+)?" + _JOB_AT + r"(\d{1,3})\b.*")
+# "cancel job 2" / "stop job 2" (2026-12-15, the owner: "re prioritize, pause,
+# or cancel certain tasks"). Same numbered list as the priority sentences, and
+# the same rule: the owner's own sentence, a position from that list, and the
+# answer echoes the label it stopped. Stopping only ever does less.
+_JOBS_CANCEL = re.compile(
+    r"(?:cancel|stop|kill|drop|remove)\s+(?:the\s+)?" + _JOB_AT + r"(\d{1,3})\b.*")
+# "pause the task", "stop the task", "continue the task" (2026-12-15): the
+# chat twin of the progress box's Pause, Stop and Resume buttons. Only a
+# sentence that says "task" (or "plan") is claimed - a bare "stop" or "pause"
+# belongs to timers, music and focus. Resume only ASKS, through a card, as the
+# button does.
+_TASK_CONTROL = re.compile(
+    r"(pause|stop|cancel|end|abort|resume|continue|unpause|carry\s+on\s+with)\s+"
+    r"(?:the\s+|that\s+|this\s+|my\s+|your\s+)?(?:current\s+|running\s+|paused\s+)?"
+    r"(?:task|plan)(?:\s+(?:you(?:'re|\s+are)\s+(?:doing|running|on)|for\s+now))?\s*[.!?]?$")
+# "what's in your work queue", "task status" (2026-12-15): what runs now AND
+# what waits, in one answer, so the owner never has to ask twice.
+_WORK_QUEUE = re.compile(
+    r"what(?:'s|\s+is)\s+(?:in\s+)?(?:your|my|the)\s+(?:work\s+|task\s+|job\s+)?queue\s*\??$"
+    r"|(?:show|give)\s+(?:me\s+)?(?:your|my|the)\s+(?:work\s+|task\s+|job\s+)?queue\s*\??$"
+    r"|(?:work|task|job)\s+queue(?:\s+status)?\s*\??$"
+    r"|(?:task|tasks)\s+status\s*\??$"
+    r"|what(?:'s|\s+is)\s+the\s+status\s+of\s+(?:your|my|the|all)\s+(?:the\s+)?"
+    r"(?:tasks|jobs|work)(?:\s+and\s+(?:the\s+)?(?:work\s+)?queue)?\s*\??$"
+    r"|(?:status|state)\s+of\s+(?:your|my|the)\s+(?:tasks|jobs|work\s+queue)\s*\??$")
 _ASKS_FIRST = re.compile(
     r"(?:what(?:'s| is)?\s+)?what\s+asks\s+first\b.*"
     r"|(?:explain|tell\s+me\s+about|describe)\s+what\s+asks\s+first\b.*")
@@ -20055,6 +20473,17 @@ def _honest_early(_text: str, s: str) -> Optional[Intent]:
         return Intent("jobs_priority",
                       {"position": number,
                        "value": 0 if level == "normal" else -1})
+    m = _JOBS_CANCEL.fullmatch(s)
+    if m:
+        return Intent("jobs_cancel", {"position": int(m.group(1))})
+    m = _TASK_CONTROL.fullmatch(s)
+    if m:
+        verb = m.group(1).split()[0]
+        what = ("pause" if verb == "pause" else
+                "resume" if verb in ("resume", "continue", "unpause", "carry") else "stop")
+        return Intent("task_control", {"what": what})
+    if _WORK_QUEUE.fullmatch(s):
+        return Intent("work_queue")
     # The Settings answers whose words the feature grammar leaked or lost.
     # Only the bare page question: "tell me about what asks first" and the
     # other explain shapes belong to the feature list, which has the row.
@@ -20372,6 +20801,116 @@ def _run_jobs_priority(f: dict) -> Result:
         f"Job {position}, {label!r}, is now {_priority_word(value)}. It will be "
         "picked at the next background check, which can be up to 30 minutes "
         "away.", "jobs_priority")
+
+
+def _run_jobs_cancel(f: dict) -> Result:
+    """Stop ONE background job, from the owner's own "cancel job 2" (2026-12-15).
+
+    Cardless for the same reason Stop is everywhere: it only makes work end
+    sooner and grants nothing. The number is the position in the list "what
+    jobs do I have" gives, and the answer echoes the label it stopped, because
+    the list can shift between the read and the write.
+    """
+    try:
+        position = int(f.get("position") or 0)
+    except (TypeError, ValueError):
+        position = 0
+    try:
+        import jarvis_jobs as J
+        rows = J.queue_order(200, due_only=False)
+    except Exception:
+        return Result("This PC could not read its background job list, so "
+                      "nothing was stopped.", "jobs_cancel")
+    if position < 1 or position > len(rows):
+        return Result(f"There is no job {position} in the list right now, so "
+                      "nothing was stopped. Ask \"what jobs do I have\" and use "
+                      "that number.", "jobs_cancel")
+    row = rows[position - 1]
+    label = str(row.get("label") or row.get("handler") or "that job")
+    try:
+        done = J.cancel(str(row.get("id") or ""), by="chat")
+    except Exception:
+        done = False
+    if not done:
+        return Result(f"Job {position}, {label!r}, had already ended, so there "
+                      "was nothing to stop.", "jobs_cancel")
+    if str(row.get("state") or "") == "running":
+        return Result(f"Stopping job {position}, {label!r}. It ends at its next "
+                      "check-in; what it already did stays done.", "jobs_cancel")
+    return Result(f"Cancelled job {position}, {label!r}. It will not run.",
+                  "jobs_cancel")
+
+
+def _run_task_control(what: str) -> Result:
+    """Pause, stop or resume the running task from chat (2026-12-15).
+
+    The same calls the progress box's buttons make (POST /api/task/pause,
+    /stop, /resume), so chat and the buttons can never disagree. Pause and
+    stop only make work end sooner; resume only ASKS, with an approval card,
+    exactly as the Resume button does.
+    """
+    route = {"pause": "/api/task/pause", "stop": "/api/task/stop",
+             "resume": "/api/task/resume"}.get(what)
+    if route is None:
+        return Result("I can pause, stop or continue a task.", "task_control")
+    try:
+        import jarvis_task_control as TC
+        code, body = TC.handle_post(route, {}, by="chat")
+    except Exception:
+        return Result("I could not reach the task controls on this PC, so "
+                      "nothing was changed.", "task_control")
+    body = body if isinstance(body, dict) else {}
+    if code == 200:
+        return Result(str(body.get("message") or "Done."), "task_control")
+    why = str(body.get("error") or "")
+    if what == "pause" and "already paused" in why:
+        return Result("The task is already paused. Say \"continue the task\" "
+                      "when you want it to go on.", "task_control")
+    if why.startswith("nothing is running") or why == "nothing is running or paused":
+        return Result("No task with several steps is running right now, so "
+                      "there was nothing to " + what + ".", "task_control")
+    if why.startswith("nothing is paused"):
+        return Result("No task is paused, so there is nothing to continue.",
+                      "task_control")
+    return Result(f"That did not work: {why or 'the PC said no'}. Nothing was changed.",
+                  "task_control")
+
+
+def _run_work_queue() -> Result:
+    """What runs now and what waits, in one answer (2026-12-15).
+
+    Read-only, and answered without the model, so asking it while a task runs
+    never slows or stops that task. The waiting part is the job queue's own
+    order (`queue_order`), numbered the way "make job 2 urgent" and "cancel
+    job 2" read it.
+    """
+    parts = [_run_working_now().reply]
+    try:
+        import jarvis_jobs as J
+        rows = [r for r in J.queue_order(200, due_only=False)
+                if str(r.get("state")) != "running"]
+        every = J.queue_order(200, due_only=False)
+    except Exception:
+        rows = every = None
+    if rows is None:
+        parts.append("I could not read the job queue.")
+    elif not rows:
+        parts.append("Nothing is waiting in the queue.")
+    else:
+        state_words = {"queued": "waiting to start",
+                       "waiting_approval": "waiting for your approval"}
+        lines = []
+        for row in rows[:6]:
+            position = every.index(row) + 1
+            label = str(row.get("label") or row.get("handler") or "a job")
+            state = state_words.get(str(row.get("state")), str(row.get("state")))
+            lines.append(f"{position}. {label} ({state}, "
+                         f"{_priority_word(row.get('priority'))})")
+        more = "" if len(rows) <= 6 else f"\n...and {len(rows) - 6} more"
+        parts.append("Waiting, in the order they run:\n" + "\n".join(lines) + more
+                     + "\nSay \"make job 2 urgent\" or \"cancel job 2\" to change one, "
+                       "or \"pause the task\" for the running one.")
+    return Result("\n\n".join(parts), "work_queue")
 
 
 def _general_off_items() -> list:
@@ -22080,6 +22619,60 @@ def _standing_rule_words(text: str) -> str:
         return RULES.from_now_on_words(text)
     except Exception:                       # noqa: BLE001 - absent: the old refusal stands
         return ""
+
+
+#: What a preference that names a setting may become: the settings lane's own
+#: change intents. Anything else (an unknown name, a help answer) leaves the
+#: sentence to the standing rules, exactly as before.
+_PREFERENCE_SETTING_INTENTS = frozenset({
+    "settings_bool", "settings_choice", "settings_limit", "settings_tool",
+    "settings_not_by_asking", "settings_choice_bad", "settings_limit_bad",
+})
+_FROM_NOW_ON_TAIL = re.compile(r"^.*?\bfrom\s+now\s+on\b[,:]?\s*(?:please\s+)?(?P<w>.+?)[.!]*$")
+_KEEP_AT = re.compile(r"^(?:always\s+)?(?:keep|leave|have|put)\s+(?P<name>.+?)\s+(?:at|on)\s+(?P<value>.+)$")
+_SETTING_VERB = re.compile(r"^(?:always\s+)?(?:set|keep|leave|have|put|change|make|raise|lower)\b")
+
+
+def _preference_as_setting(s: str) -> Optional[Intent]:
+    """The settings intent for "from now on, <a change to one setting>", or the
+    explain answer for that one setting when the change can't be read; None
+    when the tail names no setting, so it stays a standing rule."""
+    m = _FROM_NOW_ON_TAIL.match(s)
+    if not m:
+        return None
+    tail = m.group("w").strip(" ,")
+    if not tail:
+        return None
+    tries = [tail]
+    sw = re.match(r"^(?:always\s+)?(?:keep|leave|have)\s+(?P<name>.+?)\s+(?P<state>on|off)$", tail)
+    if sw:
+        tries.append(f"turn {sw.group('state')} {sw.group('name')}")
+    k = _KEEP_AT.match(tail)
+    if k:
+        # Every "at"/"on" split, so "keep jobs at once at 3" finds "jobs at once".
+        body = tail[k.start("name"):]
+        for sep in re.finditer(r"\s+(?:at|on)\s+", body):
+            name, value = body[:sep.start()], body[sep.end():]
+            if name and value:
+                tries.append(f"set {name} to {value}")
+    for words in tries:
+        try:
+            got = _settings_adjust(words, None)
+        except Exception:                   # noqa: BLE001 - no answer, no guess
+            got = None
+        if got is not None and got.name in _PREFERENCE_SETTING_INTENTS:
+            return got
+    if not _SETTING_VERB.match(tail):
+        return None
+    named = _named_value_setting_in(tail)
+    if named is None or named[0] == "bool":
+        return None
+    try:
+        import jarvis_settings_registry as R
+        found = R.find_explain_setting(named[1].names[0])
+    except Exception:                       # noqa: BLE001
+        found = None
+    return Intent("setting_explain", found) if found else None
 
 
 def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
@@ -33647,6 +34240,55 @@ _K_NOW = re.compile(
     r"|(?:is\s+)?(?:anything|something)\s+(?:running|happening)(?:\s+right\s+now)?\s*\??$")
 
 
+#: "recent tasks", "what tasks did you do today" (2026-12-15): the Recent list
+#: the progress box shows. "what did you do recently" is NOT claimed - that is
+#: self_code_recent's (what changed in Atlas's own code).
+_K_RECENT_TASKS = re.compile(
+    r"(?:show\s+(?:me\s+)?)?(?:your\s+|the\s+|my\s+)?recent\s+tasks\s*\??$"
+    r"|what\s+tasks\s+(?:did|have)\s+you\s+(?:do|done|run|finish|finished|completed?)"
+    r"(?:\s+(?:recently|lately|today))?\s*\??$"
+    r"|what\s+did\s+you\s+just\s+(?:do|finish)\s*\??$")
+
+#: How the Recent list says each ending.
+_OUTCOME_WORDS = {"done": "finished", "failed": "did not finish",
+                  "stopped": "stopped", "paused": "paused", "ended": "ended"}
+
+
+def _span_words(seconds) -> str:
+    """"45 s", "3 min", "1 h 5 min" - the span words the progress box uses."""
+    try:
+        n = max(0, int(seconds))
+    except (TypeError, ValueError):
+        return ""
+    if n < 60:
+        return f"{n} s"
+    if n < 3600:
+        return f"{n // 60} min"
+    h, m = divmod(n // 60, 60)
+    return f"{h} h {m} min" if m else f"{h} h"
+
+
+def _run_recent_tasks() -> Result:
+    try:
+        import jarvis_task_control as TC
+        items = TC.history(5)
+    except Exception:
+        return Result("I cannot read the recent tasks on this PC.", "recent_tasks")
+    if not items:
+        return Result("No tasks have finished lately.",
+                      "recent_tasks")
+    lines = []
+    for h in items:
+        said = f"{h['title']}: {_OUTCOME_WORDS.get(h.get('outcome'), 'ended')}"
+        if h.get("of"):
+            said += f" after step {h.get('step') or 0} of {h['of']}"
+        took = _span_words(h.get("seconds"))
+        if took:
+            said += f", took {took}"
+        lines.append("- " + said)
+    return Result("Recent tasks, newest first:\n" + "\n".join(lines), "recent_tasks")
+
+
 def _run_working_now() -> Result:
     try:
         import jarvis_task_control as TC
@@ -33663,7 +34305,11 @@ def _run_working_now() -> Result:
         if i.get("step") is not None:
             said += f", step {i['step']} of {i['of']}"
         if i.get("percent") is not None:
-            said += (f", about {i['percent']}% (estimated from last time)"
+            # A plan task's guess is worked from its own finished steps
+            # (jarvis_task_control._estimate, 2026-12-15); say which.
+            source = ("estimated from the steps so far" if i.get("basis") == "steps"
+                      else "estimated from last time")
+            said += (f", about {i['percent']}% ({source})"
                      if i.get("estimated") else f", {i['percent']}% done")
         if i.get("seconds_left"):
             said += f", about {i['seconds_left']} s left"
@@ -34179,6 +34825,8 @@ def _model_chat(s: str) -> Optional[Intent]:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
     if _K_NOW.fullmatch(s):
         return Intent("working_now")
+    if _K_RECENT_TASKS.fullmatch(s):
+        return Intent("recent_tasks")
     got_preset = _preset_intent(s)
     if got_preset:
         return got_preset
@@ -43836,6 +44484,13 @@ def _run_settings_bool(f: dict, peer, local, live: bool = False,
     # receipt (the Anti-Slop filter does) must not end up with two. The id that
     # row really has comes back on `out.receipt_id` and is what the chat's undo
     # points at - never this reading (2026-11-03 review, BUG 2).
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["on"])
+    if held:
+        return Result(held, "settings_bool")
     since = _newest_receipt_id()
     out = setting.set(f["on"], peer=peer, local=local)
     if getattr(out, "ok", False) and not getattr(out, "waiting", False):
@@ -43860,6 +44515,13 @@ def _run_settings_choice(f: dict, peer, local, live: bool = False,
     if setting is None:
         return Result(SETTINGS_MISSING, "settings_choice")
     before = _setting_before(setting, f)
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["value"])
+    if held:
+        return Result(held, "settings_choice")
     since = _newest_receipt_id()
     out = setting.set(f["value"], peer=peer, local=local)
     if getattr(out, "ok", False) and not getattr(out, "waiting", False):
@@ -45307,6 +45969,13 @@ def _run_settings_limit(f: dict, peer, local,
         before = R.limit_setter_value(setting, JL.value_of(row))
     except Exception:                       # noqa: BLE001 - no receipt without it
         before = None
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, value)
+    if held:
+        return Result(held, "settings_limit")
     since = _newest_receipt_id()
     try:
         out = setting.set(value, peer=peer, local=local)
@@ -45515,6 +46184,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_privacy_broker_age()
     if n == "honest_state":
         return _run_honest_state(f)
+    if n == "jobs_cancel":
+        return _run_jobs_cancel(f)
+    if n == "task_control":
+        return _run_task_control(str(f.get("what") or ""))
+    if n == "work_queue":
+        return _run_work_queue()
     if n == "jobs_priority":
         # Moving ONE background job in the queue (2026-11-16). Cardless by
         # design: it reorders work that was already allowed and grants nothing,
@@ -45555,6 +46230,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # the module or the answer has gone, which hands the turn to the model
         # exactly as before this path existed.
         return _run_tool_profile(f)
+    if n == "task_needs":
+        # "what tools do you need to <task>?" (2026-12-12): names the tools the
+        # live picker would reach for and their switch state. Runs no tool.
+        return _run_task_needs(f)
     if n == "capability_answer":
         # A question about its own features, answered from the owner's feature
         # catalogue (2026-11-06) - the row's own what/where/asks words. No
@@ -46402,6 +47081,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ollama_running()
     if n == "working_now":
         return _run_working_now()
+    if n == "recent_tasks":
+        return _run_recent_tasks()
     if n == "presets_list":
         return _run_presets_list()
     if n == "focus_presets":
@@ -47200,6 +47881,9 @@ READ_ONLY_INTENTS = frozenset({
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
+    # "What tools do you need to <task>?" (2026-12-12): names tools and reads
+    # their switch state, runs none and writes nothing.
+    "task_needs",
     # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
     # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
     # repository's own listing and this PC's measured cards, and "benchmark X"

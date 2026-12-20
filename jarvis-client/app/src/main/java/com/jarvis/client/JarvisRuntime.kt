@@ -717,11 +717,15 @@ object JarvisRuntime {
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
+        com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
+            return notificationDigestCommand(it)
+        }
         com.jarvis.client.voice.QuickStop.command(text)?.let { return quickStopCommand(it) }
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
         com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
+        com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { return connectedHelpCommand(it) }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
@@ -915,7 +919,7 @@ object JarvisRuntime {
                     ).enabled
                     if (!on) return null
                     // Already labelled as the phone's answer for the chat.
-                    runCatching { phoneFallback(app).answer(text) }.getOrNull()?.takeIf { it.isNotBlank() }
+                    runCatching { phoneFallback(app).answer(text, phoneSystem(app)) }.getOrNull()?.takeIf { it.isNotBlank() }
                 }
                 ?: return null
             chat.showPhoneAnswer(text, line)
@@ -932,6 +936,52 @@ object JarvisRuntime {
         val app = appContext ?: return null
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text) ?: return null
         return runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) }.getOrNull()
+    }
+
+    /**
+     * The phone notification digest, typed in chat (2026-12-13): "what did I
+     * miss on my phone", "turn on the daily digest", "send the daily digest in
+     * the morning" ([com.jarvis.client.data.NotificationDigestCommand]).
+     *
+     * Answered on the phone, because the notifications and the digest's switch
+     * both live only here - the PC never sees a phone notification unless the
+     * owner attaches them. The answer is counts and app names only, never what
+     * a notification said.
+     */
+    fun notificationDigestCommand(ask: com.jarvis.client.data.NotificationDigestCommand.Ask): String {
+        val app = appContext ?: return com.jarvis.client.data.NotificationDigest.OFF_LINE
+        val digest = com.jarvis.client.service.NotificationDigestSettings(app)
+        return when (ask) {
+            com.jarvis.client.data.NotificationDigestCommand.Ask.SHOW -> {
+                val on = phoneNotificationsAllowed()
+                val groups = if (on) com.jarvis.client.data.NotificationDigest.group(
+                    com.jarvis.client.data.CapturedNotifications(app).recent(),
+                    System.currentTimeMillis(),
+                ) else emptyList()
+                com.jarvis.client.data.NotificationDigest.chatLine(on, groups)
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_STATE ->
+                com.jarvis.client.data.NotificationDigest.dailyLine(digest.dailyOn, digest.time)
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_ON -> {
+                digest.setDailyOn(true)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.saidOn(digest.time)
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_OFF -> {
+                digest.setDailyOn(false)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.SAID_OFF
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.MORNING,
+            com.jarvis.client.data.NotificationDigestCommand.Ask.EVENING -> {
+                val time = if (ask == com.jarvis.client.data.NotificationDigestCommand.Ask.MORNING)
+                    com.jarvis.client.data.NotificationDigest.Time.MORNING
+                else com.jarvis.client.data.NotificationDigest.Time.EVENING
+                digest.setTime(time)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.saidTime(time, digest.dailyOn)
+            }
+        }
     }
 
 
@@ -1182,17 +1232,35 @@ object JarvisRuntime {
     }
     val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
 
+    /**
+     * What the PC is working on now and what it finished lately
+     * ([com.jarvis.client.net.TaskProgress], 2026-12-15) - the Task progress
+     * plate on Brain, the one-line strip above Home's chat box, and the
+     * side-question decision ([com.jarvis.client.net.SideQuestions]) all read
+     * this. It is filled by the SAME `GET /api/task` read as [presetLoading]
+     * (one request feeds both, no second timer), and emptied with it when the
+     * link drops or the app goes out of sight, so an old reading is never shown.
+     */
+    private val _taskProgress = MutableStateFlow(com.jarvis.client.net.TaskProgress.Reading.EMPTY)
+    val taskProgress: StateFlow<com.jarvis.client.net.TaskProgress.Reading> = _taskProgress.asStateFlow()
+
     /** One read of the PC's `now` list; what is not provable is not shown. */
     suspend fun refreshPresetLoading() {
         if (_link.value != LinkState.CONNECTED || _stale.value) {
             _presetLoading.value = null
+            _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
             _taskNow.value = emptyList()
             return
         }
+        // One answer, read three times: the preset line, the task progress
+        // (step, estimate, Recent list) and the live activity panel's list.
+        // A PC without the route (404) or without `history` simply shows less.
         val got = api.taskNow()
-        _presetLoading.value = (got as? ApiResult.Ok)?.let { PresetLoading.parse(it.value) }
-        // The live activity panel reads the whole list from the same answer.
-        _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow((got as? ApiResult.Ok)?.value)
+        val body = (got as? ApiResult.Ok)?.value
+        _presetLoading.value = body?.let { PresetLoading.parse(it) }
+        _taskProgress.value = body?.let { com.jarvis.client.net.TaskProgress.parse(it) }
+            ?: com.jarvis.client.net.TaskProgress.Reading.EMPTY
+        _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow(body)
     }
 
     /**
@@ -1662,6 +1730,7 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            onConnectedHelpCommand = { asked -> connectedHelpCommand(asked) },
             phoneHearing = phoneHearing,
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
@@ -1873,6 +1942,8 @@ object JarvisRuntime {
             _inSight.collectLatest { seen ->
                 if (!seen) {
                     _presetLoading.value = null
+                    // The task progress and the activity list come from the same read, so they go too.
+                    _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
                     _taskNow.value = emptyList()
                     return@collectLatest
                 }
@@ -2723,6 +2794,9 @@ object JarvisRuntime {
             // terminal state, posts one notification saying what ended - never
             // what it found.
             "job" -> onJobEvent(event)
+            // A Live errand started or ended (2026-12-19, LiveErrands): `{id,
+            // state, device}` - never the question and never the answer.
+            com.jarvis.client.voice.LiveErrands.EVENT -> onLiveErrandEvent(event)
             "activity" -> {
                 // The one field read straight off an event rather than
                 // re-fetched: the progress line is ephemeral and travels on
@@ -8486,6 +8560,59 @@ object JarvisRuntime {
         return chat.setProject(pick)
     }
 
+    // ------------------------------------------- reminders for promises ----
+    // "I'll send Sam the file Friday" (2026-12-13; net/PromiseOffer.kt): the
+    // PC reads ONE typed line with plain code and proposes a reminder. Only
+    // the owner's tap sets one up - ONE reminder through /api/schedule/add,
+    // held on a stale link like "Photo to reminder".
+
+    private val _promiseOffer = MutableStateFlow<com.jarvis.client.net.PromiseOffer.Offer?>(null)
+
+    /** The reminder Atlas offers for the owner's last typed promise, or null. */
+    val promiseOffer: StateFlow<com.jarvis.client.net.PromiseOffer.Offer?> = _promiseOffer.asStateFlow()
+
+    /** After a typed question: does it promise something on a day? Never an error. */
+    suspend fun considerPromise(message: String) {
+        _promiseOffer.value = null
+        if (chat.temporary.value) return
+        val body = com.jarvis.client.net.PromiseOffer.askBody(message) ?: return
+        val r = api.promise(body) as? ApiResult.Ok ?: return
+        _promiseOffer.value = com.jarvis.client.net.PromiseOffer.parseOffer(r.value)
+    }
+
+    /** "Remind me": ONE reminder, no card, held on a stale link. The sentence is shown as a notice. */
+    fun acceptPromiseOffer() {
+        val offer = _promiseOffer.value ?: return
+        _promiseOffer.value = null
+        scope.launch {
+            val (ok, said) = addPhotoReminder(offer.title, offer.date, offer.time)
+            if (ok) runCatching { api.promise(com.jarvis.client.net.PromiseOffer.answerBody(true)) }
+            setNotice(said)
+        }
+    }
+
+    /** "Not now": every promise offer is quiet for 1, 7, then 30 days. */
+    fun declinePromiseOffer() {
+        if (_promiseOffer.value == null) return
+        _promiseOffer.value = null
+        scope.launch {
+            val r = api.promise(com.jarvis.client.net.PromiseOffer.answerBody(false)) as? ApiResult.Ok ?: return@launch
+            com.jarvis.client.net.PromiseOffer.said(r.value).takeIf { it.isNotEmpty() }?.let { setNotice(it) }
+        }
+    }
+
+    /** The switch, for Coming up: null when the PC has no such route or cannot be read. */
+    suspend fun promiseStatus(): com.jarvis.client.net.PromiseOffer.Status? =
+        (api.promiseStatus() as? ApiResult.Ok)?.let { com.jarvis.client.net.PromiseOffer.parseStatus(it.value) }
+
+    /** Turn the offers on or off. Immediate, no card, not held on a stale link. */
+    suspend fun setPromiseOffers(on: Boolean): String =
+        when (val r = api.promise(com.jarvis.client.net.PromiseOffer.switchBody(on))) {
+            is ApiResult.Ok -> com.jarvis.client.net.PromiseOffer.said(r.value)
+            is ApiResult.Failed ->
+                if (r.error == ApiError.NotFound) com.jarvis.client.net.PromiseOffer.MISSING else describe(r.error)
+        }
+
     /** The owner tapped "Chat inside it" on a project offer ([com.jarvis.client.net.ProjectOffer]). */
     fun acceptProjectOffer(): String? = chat.acceptProjectOffer()
 
@@ -11299,8 +11426,114 @@ object JarvisRuntime {
             com.jarvis.client.voice.LiveRules.Action.LISTEN,
             -> if (reply.say.isNotEmpty()) scope.launch { voice.sayLine(reply.say) }
             com.jarvis.client.voice.LiveRules.Action.ANSWER -> Unit
+            // "In the background, ..." (Live errands, 2026-12-19): started on
+            // the PC; Live listens on.
+            com.jarvis.client.voice.LiveRules.Action.ERRAND -> scope.launch { liveErrandStart(heard.text) }
         }
     }
+
+    // ------------------------------------------------- Live errands ----
+    // 2026-12-19 (voice/LiveErrands.kt; backend/jarvis_live_errands.py): a job
+    // asked for in Live keeps running on the PC after the owner stops talking.
+    // The phone starts it, says the PC's fixed line and keeps listening. When
+    // it ends, the phone puts the answer in its chat under the question and
+    // says the PC's fixed "done" line while Live is on here (the answer itself
+    // is on screen, so no private-answer rule is stepped round by reading it
+    // aloud); when Live is not on here, one notification says it is done.
+
+    /** Errands asked on this phone: id to the owner's words. Memory only. */
+    private val liveErrands = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val liveErrandsFetching = java.util.Collections.newSetFromMap(
+        java.util.concurrent.ConcurrentHashMap<String, Boolean>(),
+    )
+
+    private suspend fun liveErrandStart(text: String) {
+        val rules = com.jarvis.client.voice.LiveErrands
+        val body = rules.startBody(text, chat.conversationIdNow()) ?: return
+        actionBlocker()?.let {
+            voice.sayLine(rules.SAY.getValue("failed"))
+            return
+        }
+        when (val r = api.liveWrite(body)) {
+            is ApiResult.Ok -> {
+                val json = r.value.second
+                (json?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    ?.let { liveErrands[it] = text.trim() }
+                val say = (json?.get("say") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                voice.sayLine(say ?: rules.SAY.getValue("failed"))
+            }
+            is ApiResult.Failed -> voice.sayLine(rules.SAY.getValue("failed"))
+        }
+        liveRead()
+    }
+
+    private fun onLiveErrandEvent(event: SseEvent) {
+        val data = event.data as? JsonObject ?: return
+        fun s(k: String) = (data[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val id = s("id")
+        val state = s("state")
+        scope.launch {
+            if (id != null && state != null && s("device") == com.jarvis.client.voice.LiveRules.ME &&
+                state in com.jarvis.client.voice.LiveErrands.ENDED
+            ) {
+                if (state == "stopped") liveErrands.remove(id) else liveErrandEnded(id)
+            }
+            liveRead()
+            com.jarvis.client.voice.LiveErrands.toFetch(_liveStatus.value).forEach { liveErrandEnded(it) }
+        }
+    }
+
+    /** One errand asked on this phone ended: fetch it, show it, say or notify. */
+    private suspend fun liveErrandEnded(id: String) {
+        val rules = com.jarvis.client.voice.LiveErrands
+        if (!liveErrandsFetching.add(id)) return
+        try {
+            val body = rules.idBody("errand_answer", id) ?: return
+            val out = (api.liveWrite(body) as? ApiResult.Ok)?.value?.second ?: return
+            fun s(k: String) = (out[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if ((out["ok"] as? JsonPrimitive)?.booleanOrNull != true) return
+            val state = s("state")
+            val text = s("text")
+            val here = liveOnHere()
+            if (state == "done" && !text.isNullOrBlank()) {
+                chat.showErrandAnswer(liveErrands[id] ?: s("question").orEmpty(), text)
+                if (here) s("say")?.let { voice.sayLine(it) }
+                rules.idBody("errand_heard", id)?.let { api.liveWrite(it) }
+            } else if (here && state == "failed") {
+                s("say")?.let { voice.sayLine(it) }
+            }
+            if (!here && (state == "done" || state == "failed")) {
+                appContext?.let { context ->
+                    val locked = notificationsLocked(settings.security.value)
+                    val words = rules.NOTICE.getValue(
+                        when {
+                            locked && state == "done" -> "locked_done"
+                            locked -> "locked_failed"
+                            state == "done" -> "done"
+                            else -> "failed"
+                        },
+                    )
+                    com.jarvis.client.service.ScheduleNotifier.postErrandDone(
+                        context, id, rules.NOTICE.getValue("title"), words,
+                        rules.NOTICE.getValue(if (state == "done") "locked_done" else "locked_failed"),
+                    )
+                }
+            }
+            liveErrands.remove(id)
+        } finally {
+            liveErrandsFetching.remove(id)
+        }
+    }
+
+    /** "Stop errand": every errand still working. Never held - stopping is the safe direction. */
+    suspend fun liveErrandStop(): String? =
+        when (val r = api.liveWrite(com.jarvis.client.voice.LiveErrands.stopBody())) {
+            is ApiResult.Ok -> {
+                liveRead()
+                (r.value.second?.get("say") as? JsonPrimitive)?.takeIf { it.isString }?.content
+            }
+            is ApiResult.Failed -> liveFailed(r.error)
+        }
 
     /** A tap button: the owner's own words, TYPED - answered on screen, like any typed question. */
     fun liveTap(words: String) {
@@ -11429,8 +11662,135 @@ object JarvisRuntime {
             return null
         }
         setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
-        return runCatching { phoneFallback(app).answer(question) }.getOrNull()
+        return runCatching { phoneFallback(app).answer(question, phoneSystem(app)) }.getOrNull()
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
+    }
+
+    // ---- The phone's model helping while the PC IS connected (2026-12-19) ----
+    // Option 2 of the owner's on-phone model picks: both switches start off
+    // (localai/ConnectedHelp.kt).
+
+    private fun connectedHelp(app: Context) = com.jarvis.client.localai.ConnectedHelpSettings(
+        com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+    )
+
+    /** The phone model's instructions, with the owner's pinned facts when a copy is kept. */
+    private fun phoneSystem(app: Context): String {
+        val facts = if (connectedHelp(app).keyFacts) {
+            runCatching { com.jarvis.client.localai.KeyFactsStore(app).load() }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        return com.jarvis.client.localai.PhoneFallbackWords.system(facts)
+    }
+
+    /** How long this PC usually takes to start answering (in memory only). */
+    private val quickTiming = com.jarvis.client.localai.QuickAnswerTiming()
+
+    /**
+     * Copies the owner's "Always keep in mind" list to this phone, encrypted,
+     * when "Keep my key facts on this phone" is on and the PC is connected - at
+     * most every [com.jarvis.client.localai.KeyFactsStore.REFRESH_MILLIS]
+     * unless [force]. A read only; a failed read keeps the copy it had.
+     */
+    fun refreshKeyFacts(force: Boolean = false) {
+        val app = appContext ?: return
+        if (!connectedHelp(app).keyFacts) return
+        if (_link.value != LinkState.CONNECTED || _stale.value) return
+        val store = com.jarvis.client.localai.KeyFactsStore(app)
+        if (!force && System.currentTimeMillis() - store.savedAt() < com.jarvis.client.localai.KeyFactsStore.REFRESH_MILLIS) return
+        scope.launch {
+            val r = memoryProfile()
+            val profile = when (r) {
+                is ApiResult.Ok -> com.jarvis.client.net.MemoryProfile.parse(r.value)
+                is ApiResult.Failed -> null
+            } ?: return@launch
+            // Read the switch again: it may have been turned off while the PC answered.
+            if (!connectedHelp(app).keyFacts) return@launch
+            store.save(
+                com.jarvis.client.localai.KeyFacts.select(
+                    profile.facts.map { com.jarvis.client.localai.KeyFacts.Pinned(it.text, it.paused) },
+                ),
+            )
+        }
+    }
+
+    /** "Keep my key facts on this phone", from the Local AI screen. Off deletes the copy at once. */
+    fun setKeyFacts(on: Boolean) {
+        val app = appContext ?: return
+        connectedHelp(app).setKeyFacts(on)
+        if (on) refreshKeyFacts(force = true) else com.jarvis.client.localai.KeyFactsStore(app).clear()
+    }
+
+    /** "Quick answers while your PC is slow", from the Local AI screen. */
+    fun setQuickAnswers(on: Boolean) {
+        val app = appContext ?: return
+        connectedHelp(app).setQuickAnswers(on)
+    }
+
+    /** "turn on quick answers" / "keep my key facts on the phone" and the rest, typed or said. */
+    fun connectedHelpCommand(asked: com.jarvis.client.localai.ConnectedHelpCommand.Asked): String {
+        val c = com.jarvis.client.localai.ConnectedHelpCommand
+        val app = appContext ?: return c.stateLine(asked.which, false)
+        val settings = connectedHelp(app)
+        val on = when (asked.which) {
+            com.jarvis.client.localai.ConnectedHelpCommand.Which.FACTS -> settings.keyFacts
+            com.jarvis.client.localai.ConnectedHelpCommand.Which.QUICK -> settings.quickAnswers
+        }
+        return when (asked.change) {
+            com.jarvis.client.localai.ConnectedHelpCommand.Change.ASK -> c.stateLine(asked.which, on)
+            com.jarvis.client.localai.ConnectedHelpCommand.Change.ON -> when (asked.which) {
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.FACTS -> { setKeyFacts(true); c.SAID_FACTS_ON }
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.QUICK -> { setQuickAnswers(true); c.SAID_QUICK_ON }
+            }
+            com.jarvis.client.localai.ConnectedHelpCommand.Change.OFF -> when (asked.which) {
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.FACTS -> { setKeyFacts(false); c.SAID_FACTS_OFF }
+                com.jarvis.client.localai.ConnectedHelpCommand.Which.QUICK -> { setQuickAnswers(false); c.SAID_QUICK_OFF }
+            }
+        }
+    }
+
+    /** True when the phone is warm or saving battery, so the model should not be started. */
+    private fun phoneShouldRest(app: Context): Pair<Boolean, Boolean> {
+        val power = app.getSystemService(android.os.PowerManager::class.java) ?: return false to false
+        val hot = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
+            power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE
+        return hot to power.isPowerSaveMode
+    }
+
+    /**
+     * Watches one typed question that went to the PC: records how long the PC
+     * took to start answering, and - when quick answers are on and the PC is
+     * slower than usual - shows the phone model's short answer in the notice
+     * line while the PC keeps working. The PC's answer is untouched.
+     */
+    private fun watchForQuickAnswer(question: String, quick: Boolean): kotlinx.coroutines.Job = scope.launch {
+        val sentAt = System.currentTimeMillis()
+        val firstWord = launch {
+            chat.reply.first { it.isNotEmpty() }
+            quickTiming.record(System.currentTimeMillis() - sentAt)
+        }
+        if (!quick) return@launch
+        val app = appContext ?: return@launch
+        kotlinx.coroutines.delay(quickTiming.waitMillis())
+        val (hot, saver) = phoneShouldRest(app)
+        val silent = chat.streaming.value && chat.reply.value.isEmpty()
+        if (!com.jarvis.client.localai.QuickAnswerPolicy.stepIn(silent, hot, saver)) return@launch
+        val words = runCatching {
+            phoneFallback(app).answerPlain(
+                question,
+                com.jarvis.client.localai.ConnectedHelpWords.QUICK_SYSTEM +
+                    com.jarvis.client.localai.KeyFacts.block(
+                        if (connectedHelp(app).keyFacts) com.jarvis.client.localai.KeyFactsStore(app).load() else emptyList(),
+                    ),
+            )
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@launch
+        // Shown only while the PC still has not answered: a quick answer that
+        // arrives after the real one would only get in the way.
+        if (chat.reply.value.isEmpty() && chat.streaming.value) {
+            setNotice(com.jarvis.client.localai.ConnectedHelpWords.quickLabel(words))
+        }
+        firstWord.join()
     }
 
     /** The free cloud service a card would name for [question], or null when none may be offered. */
@@ -11600,6 +11960,35 @@ object JarvisRuntime {
      */
     val followUps = com.jarvis.client.net.FollowUpQueue()
 
+    /**
+     * Questions asked ON THE SIDE while a plan task runs
+     * ([com.jarvis.client.net.SideQuestions], 2026-12-15). In memory only.
+     */
+    val sideQuestions = com.jarvis.client.net.SideQuestions()
+
+    /**
+     * Ask [words] as a side question: its own request, on its own coroutine,
+     * never cancelling or touching the answer (and plan task) that is running
+     * ([com.jarvis.client.net.ChatSession.askOnTheSide]). Returns false - and
+     * sends nothing - when the link is not live or a side question is already
+     * being answered; the caller then queues the words the ordinary way.
+     */
+    fun askOnTheSide(words: String, provenance: String): Boolean {
+        if (!::chat.isInitialized || _link.value != LinkState.CONNECTED || _stale.value) return false
+        val id = sideQuestions.start(words) ?: return false
+        scope.launch {
+            val out = runCatching {
+                chat.askOnTheSide(words, provenance) { soFar -> sideQuestions.update(id, soFar) }
+            }.getOrElse { e ->
+                // A cancelled scope is the app going away: nothing to show then.
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                com.jarvis.client.net.SideQuestions.Outcome.Failed(com.jarvis.client.net.SideQuestions.FAILED_PREFIX)
+            }
+            sideQuestions.finish(id, out)
+        }
+        return true
+    }
+
     /** The voice draft being recorded in pieces (phone memory only; [com.jarvis.client.voice.VoiceDraft]). */
     val voiceDraft = com.jarvis.client.voice.VoiceDraft()
 
@@ -11709,6 +12098,30 @@ object JarvisRuntime {
         _readAloud.value = null
         val start = readAloudWatch()
         var header: String? = null
+        // Help while the PC is connected (2026-12-19, both switches off by
+        // default): keep the pinned-facts copy fresh, and watch for a slow
+        // first word so the phone's model can give a quick labelled answer.
+        refreshKeyFacts()
+        val watch = if (!fromPcWait && _link.value == LinkState.CONNECTED) {
+            val app = appContext
+            val quick = app != null && com.jarvis.client.localai.QuickAnswerPolicy.eligible(
+                quickOn = connectedHelp(app).quickAnswers,
+                localAiOn = com.jarvis.client.localai.LocalAiSettings(
+                    com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+                ).enabled,
+                typed = provenance == com.jarvis.client.net.Provenance.TYPED,
+                hasPicture = picture != null,
+                hasFile = attachment != null,
+            )
+            watchForQuickAnswer(message, quick)
+        } else {
+            null
+        }
+        // The watch ends with the answer, and also if this send is cancelled
+        // or throws, so no quick answer appears for a question that is gone.
+        val watchEnd = watch?.let { w ->
+            kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { w.cancel() }
+        }
         val answer = chat.send(
             message,
             picture = picture,
@@ -11716,11 +12129,19 @@ object JarvisRuntime {
             shared = shared,
             onRoute = { route -> header = route },
             attachment = attachment,
-        )
+        ).also { watch?.cancel(); watchEnd?.dispose() }
         // Does the question name one of the owner's projects? An offer only
         // (net/ProjectOffer.kt): a question with two buttons, never a switch.
         if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {
             runCatching { chat.considerProject(message) }
+        }
+        // Does the question promise something on a day? An offer only
+        // (net/PromiseOffer.kt): only the owner's tap sets a reminder up.
+        // A typed line with no picture, file or shared text only.
+        if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank() &&
+            picture == null && attachment == null && shared == null
+        ) {
+            runCatching { considerPromise(message) }
         }
         // The PC could not be reached and the owner has Local AI on: answer
         // with the phone's own small model, labelled as such. Never kept in

@@ -342,7 +342,13 @@ class AppearanceStore(context: Context) {
                 Binding(pattern, if (pattern.kind.derivesItsOwnHue()) null else colour, timingFor(pattern, rng))
             }
             val colours = picks.values.mapNotNull { it.color }
-            if (separated(colours)) {
+            // Listening never lands in approval's own colour family. With the
+            // approval look on "Green for waiting" (ApprovalLook), a roll that
+            // put listening on green as well would undo that whole choice.
+            val approvalFamily = current[FaceState.APPROVAL]?.color?.let(Palette::familyOf)
+            val listeningFamily = picks[FaceState.LISTENING]?.color?.let(Palette::familyOf)
+            val clashes = approvalFamily != null && approvalFamily == listeningFamily
+            if (!clashes && separated(colours)) {
                 picks.forEach { (state, binding) -> current[state] = binding }
                 setBindings(Bindings(current))
                 return
@@ -449,6 +455,8 @@ class AppearanceStore(context: Context) {
             binding.params.gain?.let { p.put("gain", it.toDouble()) }
             binding.params.loud?.let { c -> Palette.byId.entries.firstOrNull { it.value == c } }
                 ?.let { p.put("loud", it.key) }
+            // Approval's waiting clock (ApprovalLook): the wire value as is.
+            binding.params.clock?.let { p.put("clock", it) }
             if (p.length() > 0) o.put("params", p)
             root.put(state.wireId, o)
         }
@@ -561,6 +569,11 @@ class AppearanceStore(context: Context) {
                     sharpness = f("sharpness"),
                     gain = f("gain"),
                     loud = pj.optString("loud").takeIf { it.isNotEmpty() }?.let { Palette.byId[it] },
+                    // Kept only as one of the two values both apps know; anything
+                    // else is dropped, so it falls back to ApprovalLook.DEFAULT's
+                    // clock rather than carrying a word no renderer draws.
+                    clock = pj.optString("clock")
+                        .takeIf { it == com.jarvis.client.face.CLOCK_TICK || it == com.jarvis.client.face.CLOCK_SWEEP },
                 ),
             )
         }

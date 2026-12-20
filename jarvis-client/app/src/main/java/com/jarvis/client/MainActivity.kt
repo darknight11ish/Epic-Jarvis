@@ -2212,6 +2212,8 @@ class MainActivity : FragmentActivity() {
         val projectChat by chat.project.collectAsState()
         // A project Atlas OFFERS because the words named it (net/ProjectOffer.kt).
         val projectOffer by chat.projectOffer.collectAsState()
+        // A reminder Atlas OFFERS for a typed promise (net/PromiseOffer.kt).
+        val promiseOffer by JarvisRuntime.promiseOffer.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
         // owner asked Jarvis to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
@@ -4597,6 +4599,15 @@ class MainActivity : FragmentActivity() {
                             scope.launch { JarvisRuntime.pushAppearance() }
                         },
                         onUndoBindings = { appearance.setBindings(it) },
+                        // The approval look: the same bindings the colour
+                        // editor writes, pushed at once like a face pick, so the
+                        // PC's face changes too.
+                        onPickApprovalLook = {
+                            appearance.setBindings(
+                                com.jarvis.client.face.ApprovalLook.apply(appearance.bindings.value, it),
+                            )
+                            scope.launch { JarvisRuntime.pushAppearance() }
+                        },
                         // On the runtime's scope, not a composition one: this can
                         // fire from the screen's onDispose as it leaves, and on a
                         // rotation every composition scope is being cancelled at
@@ -4778,6 +4789,7 @@ class MainActivity : FragmentActivity() {
                             temporary = temporaryChat,
                             projectChat = projectChat?.name,
                             projectOffer = projectOffer?.name,
+                            promiseOffer = promiseOffer?.question,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
                             // Jarvis to think about the next question, and
@@ -4986,7 +4998,24 @@ class MainActivity : FragmentActivity() {
                                         sharedHeld == null &&
                                         NoteCapture.prefixed(text) == null &&
                                         com.jarvis.client.net.Handsfree.command(text) == null
-                                    if (!plain) {
+                                    // While a PLAN TASK is running, waiting could mean
+                                    // minutes - so the words go now, as a side question
+                                    // on their own request, and the task's answer is
+                                    // never cut off (net/SideQuestions.kt). With no task
+                                    // running, or one side question already out, they
+                                    // wait in line as before.
+                                    val aside = plain &&
+                                        text.trim().length <= com.jarvis.client.net.FollowUpQueue.MAX_CHARS &&
+                                        com.jarvis.client.net.SideQuestions.shouldAskOnTheSide(
+                                            streaming = JarvisRuntime.chat.streaming.value,
+                                            taskRunning = JarvisRuntime.taskProgress.value.taskRunning,
+                                            sideInFlight = JarvisRuntime.sideQuestions.inFlight(),
+                                        ) &&
+                                        JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted))
+                                    if (aside) {
+                                        draft = ""
+                                        draftPasted = false
+                                    } else if (!plain) {
                                         JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.ONLY_WORDS)
                                     } else {
                                         when (JarvisRuntime.followUps.add(text, Provenance.forComposer(draftPasted))) {
@@ -5048,6 +5077,8 @@ class MainActivity : FragmentActivity() {
                                 onNewConversation = {
                                     // A fresh conversation takes its waiting messages with it.
                                     JarvisRuntime.followUps.clear()
+                                    // ...and its side questions leave the screen too.
+                                    JarvisRuntime.sideQuestions.clear()
                                     chat.newConversationSaid()
                                 },
                                 onEarlierChats = { nav.go(Screen.HISTORY) },
@@ -5056,6 +5087,8 @@ class MainActivity : FragmentActivity() {
                                 // makes Jarvis stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
                                 onDeclineProjectOffer = { JarvisRuntime.declineProjectOffer() },
+                                onAcceptPromiseOffer = { JarvisRuntime.acceptPromiseOffer() },
+                                onDeclinePromiseOffer = { JarvisRuntime.declinePromiseOffer() },
                                 onToggleTemporary = {
                                     JarvisRuntime.setTemporaryChat(!chat.temporary.value)
                                         ?.takeIf { it == com.jarvis.client.net.TemporaryChat.UNAVAILABLE }

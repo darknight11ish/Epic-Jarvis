@@ -7290,3 +7290,494 @@ def set_weather_source(source: str, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+
+
+# --------------------------------------------------------------------------
+#   Every Limits row by asking (2026-12-15)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S ASK, in his words: "I want as much fluidity and flexibility with
+# every setting and tool in atlas through chat ... as long as it doesn't
+# compromise safety, privacy, or efficiency." Both apps' Limits screens draw
+# every row of `jarvis_limits.LIMITS`, but until now only Live's rows had a
+# spoken name: thirteen rows (how long you can undo, how long an approval card
+# waits, jobs at once, what counts as news, cards in a study run, the tag
+# suggestion age, the people-and-things pass, the voice check's bar, trusted
+# mode's uses, and the four "my hours" rows) could be changed in Settings and
+# nowhere else.
+#
+# APPENDED HERE, AT THE END, ON PURPOSE. Twenty open pull requests add rows to
+# the tables above, and a row typed into the middle of NUMBER_SETTINGS would
+# conflict with every one of them. The table is extended once, below, and every
+# reader (`find_number_setting`, the settings tool, the counts in "what can I
+# change?") reads the module-level name at call time, so it sees these rows.
+#
+# THE WRITER IS STILL THE ROUTE'S OWN: `jarvis_limits.change`, the function
+# `POST /api/limits/settings` calls for both Settings screens. So the range,
+# the named choices, the PC-only rule (jobs at once) and the ONE approval card
+# for a loosening (a longer undo window, a longer approval wait, fewer clips
+# refused by the voice check, more uses in trusted mode, the people pass) are
+# the ones Settings already applies. Nothing here decides a tier.
+#
+# WHAT THE SETTER TAKES. Live's rows above take seconds, because every one of
+# them is a length of time. These rows are not all lengths, so the value a
+# caller hands `set` is the row's own kind: seconds for a length (converted
+# here to the hours or minutes the file keeps), a plain number for a count or a
+# percentage, "HH:MM" for a clock time, and True/False for a switch.
+# `number_value_from_words` turns the owner's words into that value, and both
+# doors (the phrase grammar and the settings tool) call it, so "48" for the
+# undo window means 48 hours, not 48 seconds.
+
+#: A length the file keeps in a unit bigger than a second: seconds per unit.
+_LIMIT_UNIT_SECONDS = {"seconds": 1, "minutes": 60, "hours": 3600}
+
+#: The rows this block names, by `jarvis_limits` key, and what a person calls
+#: each. Every name is one a person would say AND names nothing else: no name is
+#: a bare word, and each keeps the word that makes it this row ("undo",
+#: "approval", "jobs", "news", "study", "tags", "voice check", "trusted",
+#: "my hours").
+_MORE_LIMIT_NAMES: tuple = (
+    ("undo_window",
+     ("the undo window", "how long i can undo", "how long you can undo",
+      "how long changes can be undone", "the undo time", "the undo limit",
+      "how long undo lasts")),
+    ("approval_wait",
+     ("how long an approval card waits", "how long approval cards wait",
+      "the approval wait", "the approval timeout", "the approval card timeout",
+      "how long a card waits for my yes", "the approval card wait")),
+    ("jobs_per_tick",
+     ("jobs at once", "how many jobs run at once", "the jobs at once limit",
+      "how many background jobs run at once", "the background jobs limit")),
+    ("watch_star_jump",
+     ("what counts as news the jump", "the news jump", "the watch star jump",
+      "the star jump for news")),
+    ("watch_star_floor",
+     ("what counts as news the floor", "the news floor", "the watch star floor",
+      "the star floor for news")),
+    ("study_run_cards",
+     ("cards in a study run", "how many cards in a study run",
+      "the study run size", "study run cards", "the study run limit")),
+    ("tag_suggest_age",
+     ("suggest tags for chats older than", "the tag suggestion age",
+      "when tags are suggested", "how old a chat is before tags are suggested")),
+    ("memory_people",
+     ("look for people and things in what you save",
+      "looking for people and things in what i save",
+      "the people and things pass")),
+    ("voice_bar",
+     ("the voice check bar", "the voice match bar", "the voice check threshold",
+      "how sure atlas must be that it is my voice",
+      "how sure jarvis must be that it is my voice")),
+    ("trusted_actions",
+     ("trusted mode uses", "trusted mode uses of one action",
+      "the trusted mode limit", "how many uses trusted mode allows",
+      "the trusted actions limit")),
+    ("standby_hours_on",
+     ("keep atlas quiet during my hours", "keep jarvis quiet during my hours",
+      "quiet during my hours", "standby hours")),
+    ("standby_hours_unload",
+     ("unload the graphics cards during my hours",
+      "unloading the graphics cards during my hours")),
+    ("standby_hours_start",
+     ("my hours start", "when my hours start", "the start of my hours",
+      "standby hours start")),
+    ("standby_hours_end",
+     ("my hours end", "when my hours end", "the end of my hours",
+      "standby hours end")),
+)
+
+#: The keys above, so the two doors know which rows read words this way and
+#: leave every older row on the path it has always had.
+MORE_LIMIT_KEYS = frozenset(key for key, _names in _MORE_LIMIT_NAMES)
+
+_CLOCK = re.compile(r"(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>a\.?m\.?|p\.?m\.?)?")
+_SWITCH_WORDS = {"on": True, "off": False, "yes": True, "no": False,
+                 "true": True, "false": False, "enabled": True, "disabled": False}
+_SMALL_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20,
+                "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+                "a hundred": 100, "one hundred": 100, "half": 0.5}
+
+
+def _plain_number(words: str):
+    """A number from "8", "8.5", "eight", "50%", "8 jobs" - or None.
+
+    Only the FIRST token is the number; one trailing unit word is allowed
+    ("20 cards", "65 percent") because a person says it. Anything longer is
+    not guessed at."""
+    text = " ".join(str(words or "").lower().replace(",", "").split()).strip(" .!?")
+    if not text:
+        return None, False
+    if text in _SMALL_WORDS:
+        return _SMALL_WORDS[text], False
+    m = re.fullmatch(r"(?P<n>\d+(?:\.\d+)?)\s*(?P<pct>%|percent|per cent)?"
+                     r"(?:\s+[a-z]+(?:\s+[a-z]+){0,2})?", text)
+    if not m:
+        first, _, rest = text.partition(" ")
+        if first in _SMALL_WORDS and len(rest.split()) <= 3:
+            return _SMALL_WORDS[first], False
+        return None, False
+    n = float(m.group("n"))
+    return (int(n) if n.is_integer() else n), bool(m.group("pct"))
+
+
+def _clock_from_words(words: str) -> Optional[str]:
+    """"HH:MM" from "23:00", "11 pm", "11:30pm", "7 am", "noon", "midnight".
+
+    A bare hour with no am or pm ("7") is refused, never guessed: 7 in the
+    morning and 7 in the evening are both real choices for "my hours"."""
+    text = " ".join(str(words or "").lower().split()).strip(" .!?")
+    if text in ("noon", "midday", "12 noon"):
+        return "12:00"
+    if text in ("midnight", "12 midnight"):
+        return "00:00"
+    m = _CLOCK.fullmatch(text)
+    if not m:
+        return None
+    hours, minutes, ap = int(m.group("h")), int(m.group("m") or 0), m.group("ap")
+    if minutes > 59:
+        return None
+    if ap:
+        if not 1 <= hours <= 12:
+            return None
+        pm = ap.startswith("p")
+        hours = (hours % 12) + (12 if pm else 0)
+    elif m.group("m") is None or hours > 23:
+        return None
+    return f"{hours:02d}:{minutes:02d}"
+
+
+def number_value_from_words(setting, words):
+    """(handled, value) - the value `setting.set` takes, from the owner's words.
+
+    `handled` is False for a row this block does not name, so the caller keeps
+    the path that row has always had (Live's rows read a length in seconds).
+    For a row this block names, `value` is None when the words are not a value
+    of the row's kind - the caller then refuses or falls through; it never
+    guesses. The RANGE is not checked here: `jarvis_limits.change` owns it."""
+    key = getattr(setting, "key", "")
+    if key not in MORE_LIMIT_KEYS:
+        return False, None
+    row = setting.limit()
+    if row is None:
+        return True, None
+    if isinstance(words, bool):
+        return True, (words if row.kind == "bool" else None)
+    text = " ".join(str(words or "").lower().split()).strip(" .!?")
+    if row.kind == "bool":
+        return True, _SWITCH_WORDS.get(text)
+    if row.kind == "time":
+        return True, _clock_from_words(text)
+    if row.unit in _LIMIT_UNIT_SECONDS:
+        number, _pct = _plain_number(text)
+        if number is not None and not re.search(r"[a-z]", text.split(" ", 1)[-1]
+                                                if " " in text else ""):
+            # A bare number is in the row's OWN unit: "48" for the undo window
+            # is 48 hours, the unit its Settings row shows.
+            return True, float(number) * _LIMIT_UNIT_SECONDS[row.unit]
+        try:
+            import jarvis_quick as _Q
+            seconds = _Q.parse_duration(text)
+        except Exception:                   # noqa: BLE001 - no parser, no guess
+            seconds = None
+        return True, (None if seconds is None else float(seconds))
+    number, pct = _plain_number(text)
+    if number is None:
+        return True, None
+    if row.kind == "float" and row.high <= 1 and (pct or number > 1):
+        # "What counts as news: the jump" is a share of the count (0.05 to 0.9);
+        # "50%" and a bare "50" both mean a half.
+        number = float(number) / 100.0
+    return True, number
+
+
+def _more_limit_setter(limit_key: str, plain: str) -> Callable[..., Outcome]:
+    """The setter for one row this block names: (value, *, peer, local) ->
+    Outcome, through `jarvis_limits.change`. `value` is what
+    `number_value_from_words` returns (seconds for a length)."""
+
+    def setter(value, *, peer=None, local=None) -> Outcome:
+        try:
+            import jarvis_limits as JL
+        except Exception:
+            return _missing(plain)
+        row = JL.find(limit_key)
+        if row is None:
+            return _missing(plain)
+        if row.kind == "bool":
+            if not isinstance(value, bool):
+                return Outcome(False, f"{_start_sentence(plain)} is on or off, so "
+                                      "say on or off. Nothing was changed.")
+            want = value
+        elif row.kind == "time":
+            want = _clock_from_words(value) if isinstance(value, str) else None
+            if want is None:
+                return Outcome(False, f"{_start_sentence(plain)} needs a time of "
+                                      "day, like 11 pm or 07:00. Nothing was "
+                                      "changed.")
+        else:
+            if isinstance(value, bool) or value is None:
+                return Outcome(False, f"{_start_sentence(plain)} needs a number. "
+                                      "Nothing was changed.")
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                return Outcome(False, f"{_start_sentence(plain)} needs a number. "
+                                      "Nothing was changed.")
+            per = _LIMIT_UNIT_SECONDS.get(row.unit)
+            if per:
+                number = number / per
+            if row.kind == "int":
+                if abs(number - round(number)) > 1e-9:
+                    return Outcome(False, f"{_start_sentence(plain)} is set in whole "
+                                          f"{row.unit or 'numbers'}. Nothing was "
+                                          "changed.")
+                number = int(round(number))
+            if row.choices and number not in row.choices:
+                options = ", ".join(row.words(c) for c in row.choices)
+                return Outcome(False, f"{_start_sentence(plain)} can be {options}. "
+                                      "Nothing was changed.")
+            want = number
+        try:
+            code, out = JL.change({"key": limit_key, "value": want},
+                                  peer=peer, local=local)
+        except Exception as exc:            # noqa: BLE001 - said, never swallowed
+            return Outcome(False, f"{_start_sentence(plain)} could not be saved "
+                                  f"({type(exc).__name__}), so nothing was changed.")
+        return _say(code, out)
+
+    setter.__name__ = f"set_{limit_key}"
+    return setter
+
+
+def _more_limit_rows() -> tuple:
+    """One NumberSetting per row above whose `jarvis_limits` row exists here."""
+    try:
+        import jarvis_limits as JL
+    except Exception:                       # noqa: BLE001 - older PC: none added
+        return ()
+    rows = []
+    have = {n.key for n in NUMBER_SETTINGS}
+    for key, names in _MORE_LIMIT_NAMES:
+        row = JL.find(key)
+        if row is None or key in have:
+            continue
+        rows.append(NumberSetting(key, names, key,
+                                  _more_limit_setter(key, row.title.lower())))
+    return tuple(rows)
+
+
+NUMBER_SETTINGS = NUMBER_SETTINGS + _more_limit_rows()
+
+_limit_setter_value_live = limit_setter_value
+
+
+def limit_setter_value(setting, value):
+    """`value`, as the file keeps it, in the unit `setting.set` takes - so an
+    undo receipt holds a value its own setter accepts. The rows this block
+    names keep hours and minutes in the file and take seconds; every other
+    row keeps the conversion it always had."""
+    if getattr(setting, "key", "") not in MORE_LIMIT_KEYS:
+        return _limit_setter_value_live(setting, value)
+    row = setting.limit()
+    if row is None:
+        return value
+    if row.kind == "bool":
+        return bool(value)
+    per = _LIMIT_UNIT_SECONDS.get(row.unit)
+    if per and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value * per
+    return value
+
+
+# The explain answer for the Limits rows added above (2026-12-15). The general
+# number sentence prints the row's default in the Limits table's own words
+# ("keep undo for a day"), which reads badly inside "set ... to ...", and a
+# clock or a pick-one row has no "from X to Y" range. These rows give a
+# plain example that the grammar really takes, and the honest span.
+_MORE_LIMIT_EXAMPLE = {
+    "undo_window": ("a week", "1 hour, 1 day or 1 week"),
+    "approval_wait": ("30 minutes", "5, 15, 30 or 60 minutes"),
+    "jobs_per_tick": ("6", "from 1 to 16"),
+    "watch_star_jump": ("40%", "from 5% to 90%"),
+    "watch_star_floor": ("50", "from 1 to 500 stars"),
+    "study_run_cards": ("40", "from 1 to 1000 cards"),
+    "tag_suggest_age": ("1 hour", "from 0 minutes to 24 hours"),
+    "voice_bar": ("50%", "25%, 35%, 50% or 65%"),
+    "trusted_actions": ("10", "from 1 to 30 uses"),
+    "standby_hours_start": ("11 pm", "any time, like 11 pm or 22:30"),
+    "standby_hours_end": ("7 am", "any time, like 7 am or 06:30"),
+}
+_number_example_live = _number_example
+
+
+def _number_example(setting: "NumberSetting") -> str:
+    found = _MORE_LIMIT_EXAMPLE.get(getattr(setting, "key", ""))
+    return found[0] if found else _number_example_live(setting)
+
+
+_explain_setting_words_live = explain_setting_words
+
+
+def explain_setting_words(found: dict) -> str:
+    key = str((found or {}).get("key") or "")
+    if str((found or {}).get("kind") or "") == "number" and key in _MORE_LIMIT_EXAMPLE:
+        setting = next((n for n in NUMBER_SETTINGS if n.key == key), None)
+        if setting is not None and not setting.is_switch():
+            label = _number_label(setting)
+            example, span = _MORE_LIMIT_EXAMPLE[key]
+            return (f'"{setting.title()}" is a number in {_section_place("limits")}. '
+                    f'{_now_phrase(current_value(setting))} Say "set {label} to '
+                    f'{example}" and I will show you the change on a card first. '
+                    f'It can be {span}.')
+    return _explain_setting_words_live(found)
+
+
+# --------------------------------------------------------------------------
+# A card first for a change asked for in chat (2026-12-15)
+# --------------------------------------------------------------------------
+# The owner's decision of 2026-12-15 (decisions.d/2026-12-15-setting-change-
+# cards.md): a setting changed BY ASKING shows a card in both directions. The
+# direction that loosens already raises its own card inside its own module and
+# keeps it. The direction that tightens used to apply at once with a line of
+# text; asked for in chat (typed or Live) it now shows a card first naming the
+# setting, the value now and the value asked for, and nothing is written until
+# the owner approves it. A tap on the Settings screen itself is unchanged: that
+# tap is already the owner's own deliberate choice.
+#
+# The card is `change_own_config`, the existing action for exactly this class
+# of change (the model's change_setting tool is gated on it too), so there is
+# no new tier, no new page row and no new card wording; the prompt carries the
+# setting and both values. When a row's own setter is KNOWN to raise its own
+# card in this direction, this one is not added, so a loosening never shows
+# two cards. Anything not known to card itself gets this one: a mistake in
+# that list can only add a card, never take one away.
+
+#: On/off rows whose own setter raises an approval card on the way ON (each
+#: setter's docstring says so: "OFF at once, ON is ONE approval card").
+_CARDS_ITSELF_ON = frozenset({
+    "handsfree", "web_search", "sandbox_exec", "media_index", "big_coder",
+    "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
+    "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
+})
+
+#: The gate action and the words used when it cannot ask or is refused.
+CHAT_CHANGE_ACTION = "change_own_config"
+_CHAT_CARD_FAILED = ("I could not put that change to you on a card just now, so "
+                     "nothing was changed.")
+_CHAT_CARD_REFUSED = {
+    "denied": "You said no, so nothing was changed.",
+    "timed_out": "The card was not answered in time, so nothing was changed.",
+}
+
+
+def _stored_from_setter(setting, value):
+    """The inverse of `limit_setter_value`: a value as `setting.set` takes it,
+    in the unit the Limits file keeps."""
+    row = setting.limit()
+    if row is None or row.kind in ("bool", "time"):
+        return value
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    if getattr(setting, "key", "") in MORE_LIMIT_KEYS:
+        per = _LIMIT_UNIT_SECONDS.get(row.unit)
+        if per:
+            value = value / per
+    elif row.unit == "milliseconds":
+        value = value * 1000.0
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return value
+
+
+def _number_chat_change(setting, value):
+    """(needs our card, words now, words asked for) for a Limits row."""
+    import jarvis_limits as JL
+    row = setting.limit()
+    if row is None:
+        return False, "", ""
+    now = JL.value_of(row)
+    want = _stored_from_setter(setting, value)
+    if row.kind == "bool":
+        want = bool(want)
+    try:
+        if want == now:
+            return False, "", ""
+        own_card = JL._must_ask(row, now, want)
+    except TypeError:
+        return True, str(row.words(now)), str(value)
+    return (not own_card), str(row.words(now)), str(row.words(want))
+
+
+def chat_change_needs_card(setting, value) -> tuple:
+    """(needs a card first, the value now in words, the value asked for in
+    words) for one change asked for in chat. False when the row's own setter
+    already asks in this direction, or when nothing would change."""
+    if isinstance(setting, NumberSetting):
+        return _number_chat_change(setting, value)
+    if isinstance(setting, BoolSetting):
+        now = current_value(setting)
+        want = (setting.on_word if value else setting.off_word)
+        if now == want:
+            return False, "", ""
+        if value and setting.key in _CARDS_ITSELF_ON:
+            return False, "", ""
+        return True, str(now or "unknown"), want
+    if isinstance(setting, ChoiceSetting):
+        now = setting.now()
+        if now is not None and str(now) == str(value):
+            return False, "", ""
+        return True, str(now or "unknown"), str(value)
+    return False, "", ""
+
+
+#: A stand-in for the gate, for a test that checks a setter's wiring and not
+#: the card (test_chat_change_card.py proves the card). None in use. Called as
+#: (action, detail, prompt) and answers the gate's verdict, or None to go on.
+CHAT_CARD_GATE: Optional[Callable] = None
+
+
+def _chat_card_gate(action: str, detail: dict, prompt: str):
+    if CHAT_CARD_GATE is not None:
+        return CHAT_CARD_GATE(action, detail, prompt)
+    import jarvis_limits as JL
+    if JL._tier(action) == "auto":
+        return None                         # the owner's own tier: no card
+    return JL._gate(action, detail, prompt)
+
+
+def chat_change_card(setting, value) -> str:
+    """Put one chat-asked change to the owner on a card first.
+
+    "" means go ahead (approved, not needed, or the owner's own tier for this
+    action is auto); otherwise the sentence to answer with, and nothing has
+    been written."""
+    try:
+        needs, was, now = chat_change_needs_card(setting, value)
+    except Exception:                       # noqa: BLE001 - never guess a direction
+        needs, was, now = True, "", str(value)
+    if not needs:
+        return ""
+    title = setting.title() if callable(getattr(setting, "title", None)) else (
+        setting.names[0] if getattr(setting, "names", ()) else setting.key)
+    title = str(title)[:1].upper() + str(title)[1:]
+    if was:
+        prompt = (f"{title}: change it from {was} to {now}? Nothing changes "
+                  f"until you approve it.")
+    else:
+        prompt = f"{title}: change it to {now}? Nothing changes until you approve it."
+    detail = {"text": prompt, "what": str(title).lower(), "was": was, "now": now,
+              "setting": setting.key, "asked_in_chat": True,
+              "leaves_this_pc": False}
+    try:
+        verdict = _chat_card_gate(CHAT_CHANGE_ACTION, detail, prompt)
+    except Exception:                       # noqa: BLE001 - said, never swallowed
+        return _CHAT_CARD_FAILED
+    if verdict is None:
+        return ""
+    import jarvis_limits as JL
+    if JL._person_said_yes(verdict):
+        return ""
+    return _CHAT_CARD_REFUSED.get(getattr(verdict, "outcome", None),
+                                  "That was not approved, so nothing was changed.")
