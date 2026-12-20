@@ -2343,6 +2343,7 @@ $SHIPPED = @(
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
+    'jarvis_promise.py'          # promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer - no patch; offers a reminder for a promise in chat, only the owner's tap sets one
     'jarvis_lock_card.py'        # lock private files (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings - no patch; one ask card per change
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
@@ -2568,6 +2569,7 @@ $SHIPPED = @(
     'jarvis_live_photo_test.py'  # the camera's photo test: run once, when the 12 GB card is in; a pass is what lets the camera switch appear on the phone
     'jarvis_live_stream.py'      # the phone's persistent Live stream (Slice G/G2): the minimal RFC 6455 transport behind `[live] stream` (OFF by default) on the frozen /api/live/stream route; no audio is read while the switch is off
     'jarvis_live_turn.py'        # one whole turn over that stream (Slice G/G2b): one WAV in -> the one-shot hear() check -> the PC's own /api/chat over 127.0.0.1 (message marked live) -> say() -> 16 kHz PCM frames out; the speech hand-off is whole-WAV for now (first-fragment TTS streaming is a later phase)
+    'jarvis_live_errands.py'     # Live errands (2026-12-19): "in the background, ..." in Live starts a job that keeps running after the owner stops talking - the PC's own /api/chat over 127.0.0.1 with the app's token, its status (working / waiting for your tap / done) in GET /api/voice/live; no patch, jarvis_live.install answers its `do` values
     # --- "Forget a time frame" (2026-09-28): a checked list, ONE card, 10 minutes to undo ---
     'jarvis_forget_range.py'     # forget-range.patch: GET/POST /api/memory/forget_range, /preview and /undo; jarvis_quick.py (already SHIPPED) calls it for "forget what you learned last week"
     # --- "Chat with customer support for me" (2026-09-28): Groupon first; the details card, an offer card per offer, identity checks and "are you a bot?" handed to the owner ---

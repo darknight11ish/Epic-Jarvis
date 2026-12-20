@@ -15566,6 +15566,61 @@ done", "all done", "we're done" - do NOT end it (the review of 2026-09-28:
 "that's it, thanks" to a question ended the session). Plain "stop" still
 only stops Jarvis talking. Stop everything ends Live.
 
+### 63.2a Live errands: a job that keeps running after you stop talking (added 2026-12-19)
+
+The owner's pick 4 of "build all 5" (2026-12-19): ask for a job during Live
+and it carries on after he stops talking, with a clear "listening / working /
+waiting for you" status on both apps. `backend/jarvis_live_errands.py`; no
+patch - `jarvis_live.install` answers these four `do` values on the same
+route, after the same origin and token checks.
+
+**How one starts.** A Live sentence that asks for an errand in so many words
+- "in the background, research budget 4K monitors", "errand: find three
+Saturday dentists", "compare these two phones and tell me when you're done"
+- comes back from `/api/voice/utterance?source=live` with `live_errand: true`
+and `text` = the job with the phrase taken off (63.3). The phrase is found by
+plain code (`jarvis_live_errands.match`), never a model, and only on a clip
+that passed the owner check. A trailing "in the background" counts only after
+a job verb, so "what's that noise in the background" stays a question. The app
+then sends:
+
+| Body | What it does | Held on a stale link? |
+|---|---|---|
+| `{"do": "errand", "device", "text", "conversation_id"?}` | Starts it - **only while Live is on, on that device** (409 `not_live` otherwise). Returns at once with `{ok, id, say}`; `say` is the fixed line ("On it. I'll keep working on that while we talk, and tell you when it's done.") and the app LISTENS AGAIN. At most 2 at once (`busy` and its line). The PC asks its own `/api/chat` over 127.0.0.1 with the request's token, the device and the Live chat's `conversation_id`, the question marked `provenance: "voice"` and NOT `live` (an errand gets a whole written answer). So every tool goes through the ONE gate and every card is decided by tapping, and History keeps the turn in the Live session's chat | Yes |
+| `{"do": "errand_answer", "id"}` | `{ok, id, state, device, question, text?, say?}` - the finished answer for the app that asked (`text` only when `done`). Works with Live off | **Never** |
+| `{"do": "errand_heard", "id"}` | The app has shown it: it no longer counts as `ready` | **Never** |
+| `{"do": "errand_stop", "id"?}` | Stops one (or every working one). The PC stops waiting for it and drops its answer; a tool step it had already started may still finish. No card - stopping is the safe direction | **Never** |
+
+**The status.** `GET /api/voice/live` (and every `live` event) carries
+`errands: {working, waiting, ready, items: [{id, state, device, age_s,
+heard}], max}` - ids, states and counts, **never the question or the
+answer**. `waiting` is a working errand that a card raised since it started is
+waiting on (cards that cannot be read claim nothing). Both apps word it with
+ONE rule (`jarvis_live_errands.work`; desktop `live-errands.js liveWork`,
+phone `LiveErrands.work`), held to `live-errand-cases.json`
+(tools/gen_live_errand_cases.py): "Listening", "Listening - working on 1
+errand", "Waiting for you: an errand needs your tap on its card", "Your
+errand is done - the answer is in the chat", and once Live has ended "Atlas
+is still working on 1 errand from Live" - shown only where Live's own sign
+says nothing else, with a "Stop errand" button beside a working one.
+
+**When it ends.** One `live_errand` event: `{id, state, device}` (`working`
+when it starts; `done`, `failed` or `stopped` when it ends) - no words. The
+app that asked fetches the answer, puts it in its chat under the question
+(and in what the next question re-sends), and says the fixed "Your errand is
+done. The answer is in the chat." while Live is on there - the answer itself
+is NOT read aloud, so no private-answer rule is stepped round. When Live is
+not on there, the desktop shows a toast and the phone a notification, with
+fixed words only (`NOTICE`; App lock and hidden lists show the kind of thing
+only).
+
+**Honest limits.** Errands live in the PC's memory: a backend restart forgets
+them (History still keeps the chat turn). The PC's model answers one call at a
+time, so a Live question asked while an errand's model call runs waits its
+turn. An errand is given up after 10 minutes. Not measured on the owner's PC
+or phone yet. The phone's persistent stream (63.7, switched off) does not
+start errands.
+
 ### 63.3 `POST /api/voice/utterance?source=live`
 
 Only while Live is on for the clip's `mic`. The order is the same as every
@@ -44696,6 +44751,20 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+
+## Reminder offers for a promise in chat (2026-12-13)
+
+The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready plug-in (`plugins/ready/promise-offer/`); no patch. When the owner types a line that promises something on a day ("I'll send Sam the file on Friday"), Atlas asks once, under the answer: "Want a reminder at 9am on Friday to send Sam the file?" with **Remind me** and **Not now**. Nothing is set up until the owner taps Remind me.
+
+- **`POST /api/promise`** `{"text": "<one typed line>"}` reads the line with plain code (no model call). **200** `{"ok": true, "offer": {"title", "at", "date": "YYYY-MM-DD", "time": "HH:MM", "when_words", "default_time", "question", "yes", "no"}}`, or `"offer": null` with `"why"`: `off` (the switch), `quiet` (after a Not now) or `damaged` (the state file cannot be read). No offer for a question, a command, a negation ("I won't"), a repeat ("every day"), a time that has passed, less than 30 minutes ahead, more than 60 days ahead, or a title under two words. "In N days" lands at 9am that day.
+- **`POST /api/promise`** `{"answer": "yes"|"no"}` is the tap. `yes` resets the quiet. `no` makes every promise offer quiet for 1, then 7, then 30 days, and answers `said` with until when.
+- **`POST /api/promise`** `{"on": true|false}` is the switch, "Offer a reminder when I promise something in chat", on by default. Immediate both ways and no approval card, because it only decides whether Atlas asks. Turning it on clears the quiet.
+- **`GET /api/promise`** `{"ok", "on", "quiet_until", "quiet_words"?, "switch", "why"?}`.
+- **The reminder itself** is ONE `POST /api/schedule/add` (section 22's neighbours, the same body as "Photo to reminder"), held on a stale link like it.
+- **Never asked about:** a pasted line, a voice turn, a picture or file caption, shared text, and any line in an Incognito or temporary chat. The apps only send a line the owner typed.
+- **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> Work -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
+- **Tests:** `backend/test_promise.py`, `jarvis-desktop/tests/promise-offer.mjs`, `PromiseOfferTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
+
 ## Add, move and cancel calendar events by chat (2026-12-12)
 
 No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
@@ -44718,6 +44787,20 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - **Manage by chat:** "what AI jobs do I have", "pause / resume / delete the summarize my week job", "run the summarize job now", "what did the summarize job say". One job at a time; "all" is refused.
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
+
+## Calendar clash warnings (2026-12-12)
+
+`POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
+answer two more keys on success: `clashes`, a list of at most three other timed
+events on the Atlas calendar that overlap the saved one (each `{id, title, date,
+time, end_date, end_time}`, the first clashing occurrence of each, soonest first),
+and `clashes_more`, how many more were left out. When the list is not empty,
+`said` ends with one more sentence: `Heads up: it overlaps "<title>" on <day> at
+<HH:MM> to <HH:MM>.` The event is saved either way. All-day events never clash;
+an event with no end time counts as one minute long; a repeating event is checked
+over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
+Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
+answers. Both apps already show `said` and hide it whole while titles are hidden.
 
 ## Photo search by chat (added 2026-12-12)
 
