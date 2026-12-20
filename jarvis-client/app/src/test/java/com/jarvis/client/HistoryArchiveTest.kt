@@ -256,7 +256,12 @@ class HistoryArchiveTest {
                 "that asks first. This cannot be undone. " + ChatLog.DELETE_KEEPS_FACTS,
             ChatLog.DELETE_CONFIRM,
         )
-        assertTrue(history.contains("ChatLog.DELETE_CONFIRM"))
+        // Since the undo window (2026-12-13) the screen asks through
+        // deleteConfirmFor, which is DELETE_CONFIRM word for word with the
+        // window off and only swaps "This cannot be undone." while it is on.
+        assertTrue(history.contains("ChatLog.deleteConfirmFor("))
+        assertEquals(ChatLog.DELETE_CONFIRM, ChatLog.deleteConfirmFor(0))
+        assertEquals(ChatLog.DELETE_CONFIRM, ChatLog.deleteConfirmFor(null))
         assertTrue(history.contains("\"Yes, delete it\""))
         assertTrue(history.contains("\"Keep it\""))
         // The archived chip is drawn in the SAME list-head the hidden-lists
