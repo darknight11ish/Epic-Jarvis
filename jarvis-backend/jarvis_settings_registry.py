@@ -415,6 +415,11 @@ SECTIONS: tuple = (
     Section("hands-off", ("hands off settings", "the hands off page",
                           "you take over settings"),
             app="desktop"),
+
+    # Search everywhere (2026-12-13, jarvis_search_everywhere.py): its four
+    # switches, one card on each app.
+    Section("search-everywhere", ("search everywhere", "search everywhere settings",
+                                  "the search everywhere page")),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the
@@ -3262,6 +3267,43 @@ def set_coaching_paused(on: bool, *, peer=None, local=None) -> Outcome:
         ok, said = CO.handle_resume()
     return Outcome(bool(ok), said)
 
+# --- search everywhere's four places (jarvis_search_everywhere.py, 2026-12-13) -
+
+def _set_search_everywhere(source: str, on: bool) -> Outcome:
+    """One place search everywhere looks in. At once in BOTH directions, no
+    card: a switch only narrows or restores which of the owner's own places one
+    search reads, and the answer never leaves the PC or reaches a model -
+    `jarvis_search_everywhere.set_source`, the same call the Settings switch
+    and the chat sentence make."""
+    try:
+        import jarvis_search_everywhere as SE
+    except Exception:
+        return _missing("search everywhere")
+    try:
+        out = SE.set_source(source, bool(on))
+    except SE.Refused as exc:
+        return Outcome(False, str(exc))
+    except Exception as exc:
+        return Outcome(False, "Search everywhere's setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
+def set_search_everywhere_chats(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("chats", on)
+
+
+def set_search_everywhere_facts(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("facts", on)
+
+
+def set_search_everywhere_files(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("files", on)
+
+
+def set_search_everywhere_notes(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("notes", on)
+
 
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
@@ -3746,6 +3788,25 @@ BOOL_SETTINGS: tuple = (
                 "my check in list", "the check in list", "check in list",
                 "check-ins i write myself", "my own check-ins"),
                "notifications", set_checkin_list),
+
+    # Search everywhere's four places (2026-12-13): each its own switch, ON by
+    # default, at once in both directions. One card on each Settings page.
+    BoolSetting("search_everywhere_chats",
+               ("old chats in search everywhere", "chats in search everywhere",
+                "search everywhere old chats", "searching old chats everywhere"),
+               "search-everywhere", set_search_everywhere_chats),
+    BoolSetting("search_everywhere_facts",
+               ("saved facts in search everywhere", "facts in search everywhere",
+                "memories in search everywhere", "search everywhere saved facts"),
+               "search-everywhere", set_search_everywhere_facts),
+    BoolSetting("search_everywhere_files",
+               ("files in search everywhere", "my files in search everywhere",
+                "search everywhere files"),
+               "search-everywhere", set_search_everywhere_files),
+    BoolSetting("search_everywhere_notes",
+               ("notes in search everywhere", "my notes in search everywhere",
+                "search everywhere notes"),
+               "search-everywhere", set_search_everywhere_notes),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

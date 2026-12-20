@@ -308,6 +308,12 @@ MENUS: tuple = (
        "The two learning switches: what Jarvis learns by itself.",
        names=("learning", "the learning switches", "background learning",
               "automatic learning", "learn automatically")),
+    # "Search everywhere" (2026-12-13, jarvis_search_everywhere.py): which of
+    # the owner's own places one "search everywhere for ..." looks in. An
+    # ordinary card, hideable like the rest.
+    _m("settings.search-everywhere", "Search everywhere",
+       "Which places one search looks in: old chats, facts, files, notes.",
+       names=("search everywhere menu", "show search everywhere")),
     # "Jarvis's voice" (the parity audit of 2026-10-10). ONE id for ONE
     # feature: it was `(DESKTOP,)` here while the phone had the SAME feature
     # under a second id, `entry.voices` ("Jarvis's voice row", further down),

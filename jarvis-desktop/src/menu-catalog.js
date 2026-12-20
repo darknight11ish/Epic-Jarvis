@@ -572,6 +572,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.search-everywhere",
+    "title": "Search everywhere",
+    "about": "Which places one search looks in: old chats, facts, files, notes.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "search everywhere menu",
+      "show search everywhere"
+    ]
+  },
+  {
     "id": "settings.wifi-reconnect",
     "title": "Wi-Fi reconnect",
     "about": "Reconnect to a saved Wi-Fi network while this PC has no internet.",
@@ -3346,6 +3367,7 @@ export const ALIASES = {
   "saved automatically": "brain.memory.auto",
   "screen refresh rate": "settings.screen-rate",
   "screen settings": "settings.screen-look",
+  "search everywhere": "settings.search-everywhere",
   "search provider": "settings.web-search",
   "search settings": "settings.web-search",
   "searchable recordings": "settings.media-index",
@@ -3367,6 +3389,7 @@ export const ALIASES = {
   "shortcuts": "settings.shortcuts",
   "show or hide": "settings.menu-visibility",
   "show the hands off settings": "settings.hands-off",
+  "show search everywhere": "settings.search-everywhere",
   "show the prompt coach": "settings.prompt-coach",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",

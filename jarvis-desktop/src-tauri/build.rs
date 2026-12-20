@@ -646,6 +646,13 @@ fn main() {
             // at once, no card, never held on a stale link. Settings only.
             "get_hands_off",
             "set_hands_off",
+
+            // Settings' "Search everywhere" (2026-12-13; backend
+            // jarvis_search_everywhere.py): the four places (a read) and ONE
+            // on or off - at once both ways, no card, never held on a stale
+            // link. Settings window only.
+            "get_search_everywhere",
+            "set_search_everywhere",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After

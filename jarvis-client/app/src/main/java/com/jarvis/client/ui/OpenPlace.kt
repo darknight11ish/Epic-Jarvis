@@ -196,6 +196,9 @@ object OpenPlace {
         // rather than the top of Settings. Before this the section did not
         // exist and the switches could only be found in the Brain.
         "learning" to Where.Go(Screen.SETTINGS, "learning"),
+        // "Search everywhere" (2026-12-13): its own Settings row
+        // (SettingsScreen.kt, item "search-everywhere").
+        "search-everywhere" to Where.Go(Screen.SETTINGS, "search-everywhere"),
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. An ordinary

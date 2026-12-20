@@ -755,6 +755,22 @@
       "not_a_control": true
     },
     {
+      "id": "search-everywhere",
+      "title": "Search everywhere at once",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on old chats in search everywhere",
+      "example_ok": true,
+      "where": "desktop Settings: search-everywhere; phone: Settings, Search everywhere",
+      "where_desktop": "search-everywhere",
+      "where_phone": "Settings, Search everywhere",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "chat-tags",
       "title": "Chat tags",
       "group": "Memory",

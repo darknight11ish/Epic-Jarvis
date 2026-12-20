@@ -13,7 +13,7 @@ pinned cases), and the full sweep only when `features/features.json` or
 `backend/jarvis_feature_catalogue.py` (or its twin) changed.
 
 WHAT THIS PROVES, and each check bites:
-1. THE COUNTS. The core is exactly 240 cases: 187 owner-worded (one question
+1. THE COUNTS. The core is exactly 241 cases: 188 owner-worded (one question
    naming each catalogue row's own title) + 53 regression-sensitive (every
    answer the 2026-11-18 capability fix changed). The dated known-loss list is
    EMPTY today - its two cloud-escalation entries were fixed on 2026-11-18 and
@@ -122,7 +122,7 @@ def t_the_core_has_its_counts():
     check("the routed total is 241 cases (~230: the review's estimate; 237 + 1"
           " for the workout coach row, 2026-12-12, + 1 for the smart-memory"
           " row, 2026-12-13, + 1 for trackers, 2026-12-15, + 1 for hands off,"
-          " 2026-12-19)",
+          " 2026-12-19, + 1 for search everywhere at once, 2026-12-13)",
           total == 241, str(total))
     check("no question appears twice across the pinned lists",
           len({q for q, _ in CAP.CORE_OWNER_WORDED}
@@ -146,9 +146,11 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # aliases. Measured.
     # 5,605 -> 5,650 (2026-12-19): the hands off row's 3 aliases, title and id
     # words add 45. Measured.
-    check("the full sweep really is the 5,650 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5650,
-          "not 5650")
+    # 5,650 -> 5,665 (2026-12-13): the search everywhere at once row's aliases,
+    # title and id words add 15.
+    check("the full sweep really is the 5,665 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5665,
+          "not 5665")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

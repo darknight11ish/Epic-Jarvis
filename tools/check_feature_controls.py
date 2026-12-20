@@ -795,8 +795,11 @@ def main(argv=None):
     # 2026-12-12: call recording's row LEFT Command-Only for Switchable when its
     # three switches joined the registry (ON is ONE card each): 50 + 1 -> 51
     # Switchable, 106 -> 105 Command-Only, still 188 features. Measured, not chosen.
+    # 2026-12-13 (search everywhere): its row joined as Switchable/Adjustable -
+    # four switches, one per place, on a Settings card on both apps. 51 + 1 ->
+    # 52 Switchable, 188 + 1 -> 189 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 51, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 52, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
