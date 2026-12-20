@@ -196,6 +196,7 @@ REGEN = (
     ["tools/gen_personalities.py"],
     ["tools/gen_projects_cases.py"],
     ["tools/gen_approval_sign_cases.py"],
+    ["tools/gen_settings_cases.py"],
     ["backend/test_approval_contract.py", "--write"],
 )
 
