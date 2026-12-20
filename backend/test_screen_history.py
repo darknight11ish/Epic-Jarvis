@@ -200,7 +200,12 @@ check("Stop everything pauses it", SH.STOP_ALL_NAME == "screen_history")
 src = (HERE / "jarvis_screen_history.py").read_text(encoding="utf-8")
 check("it never takes or keeps a picture", "capture" not in src.replace("capture_protected", "")
       .replace("asks not to be captured", "").replace("not be captured", ""))
-check("it sends nothing anywhere", "urllib" not in src and "requests" not in src and "socket" not in src)
+import ast as _ast
+_tree = _ast.parse(src)
+_imported = {(n.module or "") for n in _ast.walk(_tree) if isinstance(n, _ast.ImportFrom)} | {
+    a.name for n in _ast.walk(_tree) if isinstance(n, _ast.Import) for a in n.names}
+check("it sends nothing anywhere",
+      not any(m.split(".")[0] in ("urllib", "socket", "http", "requests") for m in _imported), sorted(_imported))
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
