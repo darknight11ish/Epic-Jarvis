@@ -40002,6 +40002,30 @@ The `.zip`'s own claim is a claim, which is why that tier is called *imported*
 and its sentence says Jarvis cannot prove who wrote it. A hash proves the
 bytes, never an author.
 
+### 197.12 One skill from an outside market: ClawHub or the official Hermes skills (added 2026-12-19)
+
+The owner's choice of 2026-12-19 ("Start all 5", item 3: *"bring in one skill at a time from OpenClaw's or Hermes's markets, scanned for problems, locked to the checked version, and off until you turn it on"*). This lifts the "no URL or marketplace source" line of §197.7 for ONE kind of source, and nothing else in §197 changes. `backend/jarvis_skill_import.py` ships whole; there is no route and no patch. The two doors are the existing pack tools:
+
+| tool, with a market source | what happens | card |
+|---|---|---|
+| `pack_inspect` `clawhub:<name>[@1.2.0]`, `clawhub:<owner>/<name>`, `https://clawhub.ai/<owner>/<name>`, `hermes:<category>/<name>[@<commit>]`, `hermes:<name>` or the skill's folder address on GitHub | ONE card, then this PC downloads that one skill, keeps it in `skill-imports/` beside the settings, scans it with `jarvis_packs.scan_source` and pins it | `skill_market_fetch` (tier `ask`; the module refuses any other tier) |
+| `pack_install` with the same name | only the archive that was checked, re-hashed against the pin first; then `jarvis_packs.install_pack()` as for any `.zip`, with a "From ClawHub ... version ..." line at the top of the card, and the pack is moved to `skills-off` | the existing `modify_own_code` card |
+| turning it on | the existing ON card in the Skills menu, which re-scans it | unchanged |
+
+**What is sent.** Only the skill's name and version (or commit) and a plain `User-Agent: Atlas-skill-import/1`. No key, no token (not even the GitHub one Atlas may hold), no cookie, no memory, no file. Only three hosts are ever contacted - `clawhub.ai`, `api.github.com`, `raw.githubusercontent.com` - over https, and a redirect to any other host is refused. Lockdown stops it (`skill_market_fetch` is in `LOCKDOWN_ACTIONS`).
+
+**ClawHub.** `GET /api/v1/skills/<name>` first: a skill ClawHub itself marks `isMalwareBlocked` or `isSuspicious` is refused before anything else is asked. "Newest" is turned into the exact `latestVersion.version`, and `GET /api/v1/skills/<name>/scan?version=<v>` is read; a verdict of malicious or suspicious is refused before the archive is requested. Then `GET /api/v1/download?slug=<name>&version=<v>` - always an exact version, never a tag. A skill ClawHub keeps on GitHub instead (its download answers with JSON) is refused in words for now. ClawHub's scan is reported as ClawHub's opinion, and a missing scan is said to be missing, not a pass.
+
+**Hermes.** The official repository `NousResearch/hermes-agent`, at ONE exact commit (`commits/main` when none is named), from `optional-skills/` first and then `skills/`. Each file is fetched from `raw.githubusercontent.com/<repo>/<commit>/...` and must match the git blob hash GitHub's contents listing gives for it at that commit, or the whole skill is refused. A bare name is looked for in at most 40 category folders.
+
+**The pin.** `skill-imports.json` records, per check: the market, the skill, the exact version or commit, every address fetched, the time, ClawHub's own verdict line, the scan verdict, the SHA-256 of the archive as ClawHub served it (`market_sha256`) and the SHA-256 of the staged `.zip` the scan read (`archive_sha256`). The staged `.zip` is rebuilt deterministically (sorted members, fixed timestamps, one top folder named by the skill's own `name:`), so a second check of the same commit gives byte-identical bytes. `pack_install` refuses when the staged file no longer hashes to `archive_sha256`. After an install, the pack ledger row (`jarvis-packs.json`) carries an `origin` block with the same fields, and `pack_list` shows it.
+
+**Bounds, all refusals:** 2 MB per ClawHub archive, 512 KB per API answer, 256 KB per file, 40 files, 3 folder levels, 20 seconds per request. One request is one skill; there is no search, catalogue, bulk import, update check or background fetch - a newer version is a new check with its own card.
+
+**What it still refuses.** Everything §197.7 refuses: a skill with a script, a program or a binary is refused by the scan (measured on 2026-12-19: 96 of the 140 Hermes optional skills hold no code file; the other 44 are refused), and its download is deleted. Nothing downloaded is ever run.
+
+**Not measured.** This container cannot reach `clawhub.ai`, so the ClawHub half is proven against a fake network only (`backend/test_skill_import.py`); the Hermes half was also run once against the real `raw.githubusercontent.com` (with the folder listing read from a local clone), and `hermes:productivity/decision-questionnaire` checked clean and installed OFF. Nothing was run on the owner's PC.
+
 ## 198. Chat can read a note: one note's text, a which-one list, or the honest no (added 2026-11-05)
 
 *Numbering note, 2026-11-05: this section was written as 188; the call-recording section (2026-11-04) already held 188 when this branch merged main, so this one is 198, leaving 196 and 197 to the sections landing ahead of it in the merge train. The words below are unchanged.*

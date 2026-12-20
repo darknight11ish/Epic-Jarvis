@@ -1408,6 +1408,9 @@ HARD_LIMITS = frozenset({
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review",
     "read_web_page", "read_web_pages",
+    # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
+    # module refuses any tier but "ask", so a card for it is always ONE card.
+    "skill_market_fetch",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
     # "ask", so turning either one on is always ONE card and this page has to
@@ -1468,6 +1471,9 @@ MUST_ASK = frozenset({
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review",
     "read_web_page", "read_web_pages",
+    # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
+    # module refuses any tier but "ask", so a card for it is always ONE card.
+    "skill_market_fetch",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
     # same shape phone_notifications_read already has.
@@ -1718,6 +1724,9 @@ GROUPS = (
                       "review_changes", "check_records",
                       "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
                       "cloud_review",
+                      # One outside skill download (jarvis_skill_import.py,
+                      # 2026-12-19): a card names it, so this page lists it.
+                      "skill_market_fetch",
                       # The hand-off's own setting (jarvis_handoff_mode.py, the owner's
                       # decision of 2026-10-08): keeping the live picture of one of the
                       # owner's own browser windows on offer for 15 minutes instead of
@@ -4357,6 +4366,9 @@ LOCKDOWN_ACTIONS = frozenset({
     "send_email", "draft_email", "tidy_inbox",
     # an address the owner typed, and GitHub watches
     "news_read", "page_read", "read_web_page", "read_web_pages", "github_read", "youtube_captions_read", "quiz_cloud_grade",
+    # an outside skill market (jarvis_skill_import.py, 2026-12-19): a download
+    # reaches clawhub.ai or GitHub, so Lockdown stops it
+    "skill_market_fetch",
     # your own GitHub, on demand (2026-11-03): all four leave this PC through
     # api.github.com with the owner's token. They ship as "ask", so Lockdown
     # changes nothing today - they are here so that a line loosened to

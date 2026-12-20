@@ -2300,6 +2300,40 @@ PR_WORKER_NO_RULE = Repair(
 )
 
 
+#: Importing ONE skill from an outside market (jarvis_skill_import.py,
+#: 2026-12-19). The base carries the `skill_market_fetch` action's `_RISK` row
+#: and its `_NO_RULE_FROM_DENIAL` entry at the end of jarvis_gate.py; a live
+#: install predates both, so without them the download card would read as an
+#: unclassified action and a "no" would be offered as a standing rule.
+SKILL_IMPORT_RISK = Repair(
+    name="skill-import-risk",
+    filename="jarvis_gate.py",
+    probes=('"skill_market_fetch": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-19): one outside skill download.\n"
+        "    \"skill_market_fetch\": (\"no\", \"outbound\", \"makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back\"),\n"
+    ),
+    why="without this row the skill download card is classified as an unclassified action",
+)
+
+SKILL_IMPORT_NO_RULE = Repair(
+    name="skill-import-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"skill_market_fetch",  # jarvis_skill_import.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-19): a denied download\n"
+        "    # card answers that one skill, never a standing rule.\n"
+        '    "skill_market_fetch",  # jarvis_skill_import.py acts only on tier "ask": ONE card per skill download; a denial answers that one skill (2026-12-19)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule "
+        "that stops skill imports for good",
+)
+
+
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2322,6 +2356,7 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COM
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
+                              SKILL_IMPORT_RISK, SKILL_IMPORT_NO_RULE,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 
