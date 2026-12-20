@@ -7250,3 +7250,96 @@ def set_weather_source(source: str, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+
+
+# --------------------------------------------------------------------------
+#   "Atlas" in a setting's name, and a Limits row is not its neighbour
+#   (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+#
+# APPENDED AT THE END ON PURPOSE: about twenty open pull requests edit this
+# file, and the end is the one place none of their hunks claim.
+#
+# 1. THE ATLAS NAME. The product is Atlas (the owner's ruling of 2026-11-18),
+#    but twelve rows still spell a name "Jarvis ..." with no Atlas twin, so
+#    "set when Atlas Live ends to Windows lock" named nothing while the Jarvis
+#    sentence worked. The exact finders below accept the Atlas spelling of any
+#    Jarvis name: a sentence that already matches is untouched, and only a miss
+#    is tried again with "atlas" read as "jarvis". The row tables and their
+#    first names are unchanged, so nothing that pins them moves.
+#
+# 2. A LIMITS ROW IS NOT ITS NEIGHBOUR. The tolerant matcher accepts words that
+#    CONTAIN a switch's whole name, so "keep Atlas quiet during my hours" - the
+#    Limits row "Keep Jarvis quiet during my hours", word for word - contained
+#    "quiet hours" and turned on the PC's notification quiet hours instead. A
+#    sentence that IS another Limits row's own title now names no switch here:
+#    it is refused (the model is told it cannot change it this way), never
+#    turned into a different setting.
+
+_ATLAS_WORD = re.compile(r"\batlas('s|s)?\b")
+
+
+def _jarvis_twin(words: str) -> str:
+    return _ATLAS_WORD.sub(lambda m: "jarvis" + (m.group(1) or ""),
+                           " ".join(str(words or "").lower().split()))
+
+
+def _with_atlas_twin(finder):
+    def find(words):
+        got = finder(words)
+        if got is None:
+            twin = _jarvis_twin(words)
+            if twin and twin != " ".join(str(words or "").lower().split()):
+                got = finder(twin)
+        return got
+
+    find.__name__ = finder.__name__
+    find.__doc__ = finder.__doc__
+    find.__wrapped__ = finder
+    return find
+
+
+for _finder_name in ("find_bool_setting", "find_choice_setting", "find_number_setting",
+                     "find_app_setting", "find_section"):
+    if _finder_name in globals():
+        globals()[_finder_name] = _with_atlas_twin(globals()[_finder_name])
+
+
+def _limits_row_named(words: str):
+    """The `jarvis_limits` row whose own title `words` is, or None."""
+    try:
+        import jarvis_limits as JL
+    except Exception:                       # noqa: BLE001 - older PC
+        return None
+    text = _setting_words(_jarvis_twin(words))
+    if not text:
+        return None
+    for row in tuple(getattr(JL, "LIMITS", ()) or ()):
+        title = re.sub(r"\(on your pc\)", " ", str(getattr(row, "title", "")).lower())
+        if title and _setting_words(_jarvis_twin(title)) == text:
+            return row
+    return None
+
+
+def _not_a_neighbouring_limit(finder, linked):
+    def find(words):
+        got = finder(words)
+        if got is None:
+            return None
+        row = _limits_row_named(words)
+        if row is not None and row.key != linked(got):
+            return None
+        return got
+
+    find.__name__ = finder.__name__
+    find.__doc__ = finder.__doc__
+    find.__wrapped__ = finder
+    return find
+
+
+find_bool_setting_words = _not_a_neighbouring_limit(
+    find_bool_setting_words, lambda b: _NOTIFY_LIMIT.get(b.key, b.key))
+find_number_setting_words = _not_a_neighbouring_limit(
+    find_number_setting_words, lambda n: n.limit_key)
+find_choice_setting_words = _not_a_neighbouring_limit(
+    find_choice_setting_words, lambda c: c.key)
