@@ -244,10 +244,19 @@ object SettingsSearch {
             // label below.
             key = "learning", title = "Learning",
             label = "Learning; background learning; learn automatically; learn by itself; " +
-                "remember; saved facts; sensitive topics; automatic learning",
+                "remember; saved facts; sensitive topics; automatic learning; smart memory; " +
+                "skip passing questions; quieter recall; old trivia; facts said twice",
             titles = listOf("Background learning"),
-            quotes = listOf("never from web pages, emails, documents or notes. These are the same "),
-            source = listOf("ui/screens/LearningSettingsPlate.kt"),
+            // "Smart memory" (2026-12-13): the five switches drawn under this
+            // card by SmartMemoryPlate.kt, whose title is SmartMemory.TITLE.
+            quotes = listOf(
+                "never from web pages, emails, documents or notes. These are the same ",
+                "Smart memory",
+            ),
+            source = listOf(
+                "ui/screens/LearningSettingsPlate.kt", "ui/screens/SmartMemoryPlate.kt",
+                "net/SmartMemory.kt",
+            ),
         ),
         Row(
             // "Search everywhere" (2026-12-13): which of the owner's own places
@@ -565,8 +574,9 @@ object SettingsSearch {
             // The live activity panel's settings live in this row too
             // (ActivityPanelPlate.kt), so its names find this row.
             label = "Floating face; bubble mode; draw over other apps; overlay; " +
+                "small floating icon; icon size; animated icon; " +
                 "live activity panel; what Atlas is doing; progress panel; task preview",
-            quotes = listOf("Floating Jarvis", "Live activity panel"),
+            quotes = listOf("Floating Jarvis", "Live activity panel", "Icon size", "Animated icon"),
             source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt", PLATES + "ActivityPanelPlate.kt"),
         ),
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small

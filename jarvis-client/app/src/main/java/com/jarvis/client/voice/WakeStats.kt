@@ -6,7 +6,8 @@ package com.jarvis.client.voice
  * numbers from the owner's own pocket (docs/field-tests/2026-12-11-hey-atlas-phone.md).
  *
  * WHAT IS KEPT: whole numbers only - how many times the phone's spotter fired,
- * what the PC did with each clip, how long the listener was switched on, and
+ * what the PC did with each clip, how often it came close
+ * without waking (NearMiss), how long the listener was switched on, and
  * how far the battery fell. NO audio, NO words, NO times of day. They stay on
  * this phone (never sent anywhere) and a Reset clears them.
  *
@@ -37,6 +38,12 @@ data class WakeStats(
      * apart from [ignored], which is read as the sign of a wrong wake.
      */
     val otherDevice: Int = 0,
+    /**
+     * The spotter came close (at least half the bar) but did not wake
+     * ([NearMiss]). Many of these beside few [heard] says the phrase is
+     * being said but scoring just under the bar (field test, 2026-12-13).
+     */
+    val nearMiss: Int = 0,
 ) {
     fun onHeard() = copy(heard = heard + 1)
 
@@ -50,6 +57,8 @@ data class WakeStats(
 
     fun onOtherDevice() = copy(otherDevice = otherDevice + 1)
 
+    fun onNearMiss() = copy(nearMiss = nearMiss + 1)
+
     /**
      * One finished listening session. [startPct] and [endPct] are battery
      * percents (null if unknown); [charged] is true if the phone was on a
@@ -62,17 +71,22 @@ data class WakeStats(
         return t.copy(dropPct = t.dropPct + (startPct - endPct).coerceAtLeast(0), dropMs = t.dropMs + ms)
     }
 
-    fun encode(): String = listOf(heard, accepted, ignored, notSent, listenMs, dropPct, dropMs, otherDevice).joinToString(",")
+    fun encode(): String =
+        listOf(heard, accepted, ignored, notSent, listenMs, dropPct, dropMs, otherDevice, nearMiss).joinToString(",")
 
     /** The owner-facing sentence, or null while there is nothing to say yet. */
-    fun sentence(): String? {
+    fun sentence(liveMs: Long = 0L): String? {
+        // [liveMs]: the session still running, which [listenMs] only gains
+        // when it ends (field test 2026-12-18, finding 14).
+        val listenMs = listenMs + liveMs.coerceAtLeast(0L)
         if (heard == 0 && listenMs < HOUR_MS / 4) return null
         val hours = listenMs / HOUR_MS.toDouble()
         val parts = ArrayList<String>()
         parts += "Switched on for ${hoursText(listenMs)}: heard \"${OrtWakeModels.WAKE_PHRASE}\" $heard time${if (heard == 1) "" else "s"}, " +
             "your PC took $accepted and ignored $ignored" +
             (if (otherDevice > 0) ", $otherDevice answered on your PC instead" else "") +
-            (if (notSent > 0) ", $notSent not sent (link down)" else "") + "."
+            (if (notSent > 0) ", $notSent not sent (link down)" else "") + "." +
+            (if (nearMiss > 0) " It came close $nearMiss more time${if (nearMiss == 1) "" else "s"} but stayed under the bar." else "")
         if (ignored > 0 && hours >= 1.0) {
             parts += "That is about ${"%.1f".format(java.util.Locale.ROOT, ignored / hours)} ignored per hour - the nearest sign of wrong wake-ups, " +
                 "though it also counts someone else's voice."
@@ -92,12 +106,14 @@ data class WakeStats(
 
         fun decode(s: String?): WakeStats {
             val p = s?.split(",")?.map { it.trim() } ?: return WakeStats()
-            // 7 numbers before the other-device count was added (2026-12-12); 8 since.
-            if (p.size != 7 && p.size != 8) return WakeStats()
+            // 7 numbers before the other-device count was added (2026-12-12);
+            // 8 until the near-miss count (2026-12-13); 9 since.
+            if (p.size !in 7..9) return WakeStats()
             return runCatching {
                 WakeStats(
                     p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toLong(), p[5].toInt(), p[6].toLong(),
-                    if (p.size == 8) p[7].toInt() else 0,
+                    if (p.size >= 8) p[7].toInt() else 0,
+                    if (p.size >= 9) p[8].toInt() else 0,
                 )
             }.getOrDefault(WakeStats())
         }

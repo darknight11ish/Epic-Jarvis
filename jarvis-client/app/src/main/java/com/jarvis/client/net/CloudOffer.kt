@@ -46,6 +46,29 @@ object CloudOffer {
     const val MICRO = "Sends only this question - nothing else from this conversation."
 
     /**
+     * Yes for this session (2026-12-19, the owner's pick: a card with once,
+     * this session, or deny): the same words as the desktop's button. Shown
+     * only when the route says `session_ok: true` for one of [SESSION_KINDS].
+     */
+    const val SESSION_BUTTON = "Send it, and yes for this session"
+    const val SESSION_PATH = "/api/cloud/session-yes"
+    val SESSION_KINDS = setOf("question", "second_try")
+
+    /**
+     * The kind a session yes would cover, only on a gate-"offer" route that
+     * carries `session_ok: true` and a kind in [SESSION_KINDS]; null otherwise
+     * (an older PC sends neither key, so this is null there).
+     */
+    fun sessionKindFromHeader(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        val obj = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }
+            .getOrNull() ?: return null
+        if (obj.str("gate") != "offer") return null
+        if ((obj["session_ok"] as? JsonPrimitive)?.contentOrNull != "true") return null
+        return obj.str("kind")?.takeIf { it in SESSION_KINDS }
+    }
+
+    /**
      * The cloud lane named in `offer`, only when `gate` is exactly
      * `"offer"` too - null on every other gate (including one that also
      * happens to carry a non-blank `offer` some future backend adds for
@@ -75,7 +98,7 @@ object CloudOffer {
     }
 
     /** What the card needs for ONE offered question: its exact words, and whether the PC held it. */
-    data class Card(val words: String, val held: Boolean)
+    data class Card(val words: String, val held: Boolean, val sessionKind: String? = null)
 
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

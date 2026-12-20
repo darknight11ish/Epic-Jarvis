@@ -46,7 +46,7 @@ object MemoryProfile {
 
     /** The section's title and its one line - both apps, word for word. */
     const val TITLE = "Always keep in mind"
-    const val UNDER = "Jarvis reads these with every question, word for word. Keep it short."
+    const val UNDER = "Atlas reads these with every question, word for word. Keep it short."
 
     /** The buttons on a fact. */
     const val PIN = "Pin"
@@ -55,11 +55,11 @@ object MemoryProfile {
     const val UNPINNING = "Unpinning…"
 
     /** Said after a pin or an unpin went through. The desktop says the same. */
-    const val PINNED = "Pinned. Jarvis reads it with every question."
+    const val PINNED = "Pinned. Atlas reads it with every question."
     const val UNPINNED = "Unpinned. The fact itself stays."
 
     /** The list with nothing on it. */
-    const val EMPTY = "Nothing pinned yet. Use Pin on a fact to have Jarvis read it with every question."
+    const val EMPTY = "Nothing pinned yet. Use Pin on a fact to have Atlas read it with every question."
 
     /** A PC without the list: a 404 or a 501 on the read. */
     const val MISSING = "Your PC's Jarvis does not have the \"Always keep in mind\" list yet."
@@ -69,7 +69,7 @@ object MemoryProfile {
         "Not changed. Your PC's Atlas cannot keep facts in mind yet - run apply-patches.ps1 on the PC to update it."
 
     /** A 404 that said "no such fact". */
-    const val ALREADY_GONE = "Jarvis had no such fact any more."
+    const val ALREADY_GONE = "Atlas had no such fact any more."
 
     const val NOT_RUNNING = "Not changed. Atlas's memory is not running on your PC right now."
 

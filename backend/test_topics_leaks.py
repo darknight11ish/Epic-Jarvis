@@ -94,6 +94,13 @@ READERS = {
     "jarvis_history_purge.py": ("owner", "the owner's Clear old chats sees every fact in the "
                                          "window it deletes, like Forget a time frame"),
     "jarvis_brain_reads.py": ("owner", "one fact's history, by id"),
+    # What I learned this week (2026-12-14): the owner's own Keep-or-Forget list of
+    # the facts saved in the last seven days, by the same saved_between window
+    # Forget a time frame reads. It shows the owner what Atlas learned so he can
+    # forget any of it. Like every memory list it leaves out facts in an Off
+    # topic (topic_blocked('visible')); its briefing section, which can be read
+    # aloud, also leaves out topics that may not be used (topic_blocked('use')).
+    "jarvis_learned_week.py": ("owner", "the owner's weekly Keep-or-Forget list: saved_between, like Forget a time frame, minus Off topics"),
     "jarvis_sources.py": ("owner", "'Where this came from': ids of an answer's facts"),
     "jarvis_backup.py": ("mentions", "copies memory.db whole; modes ride along in the file"),
     "jarvis_data_health.py": ("mentions", "checks the file exists"),
@@ -117,6 +124,8 @@ READERS = {
     "jarvis_projects.py": ("owner", "one fact's state by id (erased_at / valid_to) and the "
                                     "memory module's own Forget - PR #465's label table, "
                                     "not on main yet"),
+    "jarvis_about_card.py": ("mentions", "asks jarvis_memory.recall_room() how much of the "
+                             "one total cap is left (2026-12-13); reads no fact"),
     "jarvis_schedule.py": ("mentions", "schedule.db; reads no fact"),
     "jarvis_settings_registry.py": ("mentions", "calls jarvis_topics.set_mode"),
     "import_history.py": ("mentions", "writes proposals through jarvis_extract"),

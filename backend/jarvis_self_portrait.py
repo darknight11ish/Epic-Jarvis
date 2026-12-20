@@ -474,8 +474,10 @@ def settings() -> list:
 #: ten voice-check choices and talk-to-type joined on 2026-12-02, which took
 #: the old cap of 60 to a `more` of 2), but the cap is ENFORCED rather than
 #: assumed: a registry that grows must not grow the model's context with it.
-#: `more` says what was left out.
-DIGEST_MAX = 80
+#: `more` says what was left out. 2026-12-20: model pick's five rows took the
+#: measured total to 83 (55 switches + 28 choices), past the old cap of 80, so
+#: the cap is 100 - still a bound, with room for the next few rows.
+DIGEST_MAX = 100
 
 
 def live_settings_digest() -> dict:

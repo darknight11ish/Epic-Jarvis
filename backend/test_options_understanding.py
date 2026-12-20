@@ -441,7 +441,7 @@ def t_all_39_switch_read_phrases_are_about_their_own_switch():
     """The audit's own regression: ALL 39, not only the 14 measured broken."""
     fresh()
     real = tuple(R.BOOL_SETTINGS)
-    check("50 bool settings, the audit's own count (vault_organizer and three timeline sources joined 2026-12-11; search everywhere's four places 2026-12-13)", len(real) == 50, len(real))
+    check("58 bool settings, the audit's own count (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, the full tool list switch and gap_watch 2026-12-13; the pull request worker 2026-12-15; search everywhere's four places 2026-12-13)", len(real) == 58, len(real))
     problems = []
     missing_labels = [s.key for s in real if not Q._setting_label(s).strip()]
     answered = 0

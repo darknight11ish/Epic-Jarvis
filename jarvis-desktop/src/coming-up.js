@@ -99,7 +99,7 @@ export const HIDDEN_LIST_TITLE = "(hidden) list";
 export const HIDDEN_TEXT = "(hidden)";
 
 /** Under an answer made without the model (X-Jarvis-Route `quick`). */
-export const DONE_LINE = "Done - answered on this PC without the AI model.";
+export const DONE_LINE = "Answered on this PC without the AI model.";
 
 /**
  * The standby schedule (backend jarvis_standby_schedule.py): Standby - the
@@ -111,7 +111,7 @@ export const DONE_LINE = "Done - answered on this PC without the AI model.";
  */
 export const STANDBY_TITLE = "Standby schedule";
 export const STANDBY_DETAIL =
-  "Jarvis goes on standby at night and wakes in the morning - but it wakes only if the " +
+  "Atlas goes on standby at night and wakes in the morning - but it wakes only if the " +
   "schedule put it on standby: if you chose Standby yourself, it stays on until you choose " +
   "Active. Standby unloads its models and frees the graphics card; waking loads the chat " +
   "model again, so the first answer is quick. Timers and reminders still go off. Setting " +
@@ -121,7 +121,7 @@ export const STANDBY_END_LABEL = "Wake at";
 export const STANDBY_ADD = "Set up";
 export const STANDBY_IS_SET =
   "Your standby schedule is in the list above. Pause skips it and Delete turns it off. " +
-  "Neither wakes Jarvis - choose Active for that.";
+  "Neither wakes Atlas - choose Active for that.";
 export const STANDBY_BAD_TIMES = "Write each time as HH:MM, like 01:00, and pick two different times.";
 export const STANDBY_DEFAULT_START = "01:00";
 export const STANDBY_DEFAULT_END = "07:00";
@@ -140,9 +140,9 @@ export const TELLME_HINT =
   "machine finishes\", \"tell me when a search for Kokoro voices shows something new\", " +
   "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
   "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
-  "asks once with an approval card; when it happens, Jarvis only tells you. If a watch stops " +
-  "working, Jarvis tells you once.";
-export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about happened.";
+  "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
+  "working, Atlas tells you once.";
+export const TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened.";
 /**
  * A "tell me when" that cannot look (2026-09-28): the PC says `"state":
  * "broken"` once (repeats held back for hours, cleared by itself at the next
@@ -150,7 +150,7 @@ export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about 
  * the job's `broken` sentence - or only these words while App lock or "Hide
  * memory lists and chat history" is on. Never rings. Both apps' words.
  */
-export const TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now.";
+export const TELLME_BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now.";
 
 /**
  * "Remind me next time I talk about ..." (backend jarvis_next_time.py,
@@ -164,7 +164,7 @@ export const TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look
 export const NEXT_TIME_TITLE = "Reminder for next time";
 export const NEXT_TIME_HINT =
   "Say or type \"remind me next time I talk about the dentist to ask about the bill\". " +
-  "Jarvis brings it up in the chat when your own words mention it - at most 3 times, a day " +
+  "Atlas brings it up in the chat when your own words mention it - at most 3 times, a day " +
   "apart at least - and it is gone after 90 days. No card; Delete stops it.";
 /** The line naming the subject: `When you talk about "the dentist"`. */
 export function nextTimeAbout(about) {
@@ -220,6 +220,9 @@ export const KIND_TAGS = Object.freeze({
   review: "card review",
   // A quote (backend jarvis_quotes.KIND, 2026-11-05).
   quote: "quote",
+  // A scheduled AI job (backend jarvis_ai_jobs.KIND, 2026-12-12): the row's
+  // title is the owner's own request, so the tag only says what it is.
+  ai_job: "AI job",
 });
 
 /** A snoozed copy's tag ends with this ("alarm, snoozed"). */

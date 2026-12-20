@@ -146,7 +146,7 @@ CATALOGUE = (
                      "recording or a copy from the real you, and it says so.",
              "where": "Settings → Voice → Your voice",
              "point": {"desktop": None, "phone": None}},
-            {"title": "Jarvis Live",
+            {"title": "Atlas Live",
              "body": "A back-and-forth conversation with no wake word between "
                      "turns, which you can interrupt. It pauses during a phone "
                      "or video call, and nothing is approved by voice in it "
@@ -284,7 +284,7 @@ CATALOGUE = (
                      "and the not-connected ring, so you can tell at a glance "
                      "which of the three you are looking at.",
              "where": "The HUD, or the phone's Home screen"},
-            {"title": "\"Jarvis isn't connected\"",
+            {"title": "\"Atlas isn't connected\"",
              "body": "This means the PC's Jarvis is not answering. Usually the "
                      "app is closed, the PC is asleep, or the model is still "
                      "loading. The tray icon says the same thing, and the "
@@ -558,7 +558,7 @@ CATALOGUE = (
              "where": "Settings → Shortcuts → Look at this"},
             {"title": "\"Watch with me\" is a session",
              "body": "\"Watch with me\" is a live session you start and stop. "
-                     "While it runs, a visible \"Jarvis is watching\" sign sits "
+                     "While it runs, a visible \"Atlas is watching\" sign sits "
                      "in the Jarvis bar the whole time, and the sign goes away "
                      "when you stop.",
              "where": "The Jarvis bar, and Settings → Look at this and Watch with me"},
@@ -1991,7 +1991,7 @@ FAQ = (
      "a": "The backup is useless, and nobody can open it - including Jarvis. "
           "That is what the code is for.",
      "where": "Brain → Backup"},
-    {"q": "It says \"Jarvis isn't connected\".",
+    {"q": "It says \"Atlas isn't connected\".",
      "a": "The PC's backend is not answering: usually the app is closed, the PC "
           "is asleep, or the phone is not on the same private network as the PC. "
           "The tray icon says the same thing. If the PC is fine and only the model "
