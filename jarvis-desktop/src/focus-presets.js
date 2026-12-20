@@ -36,7 +36,7 @@ export const HOW_TO =
   "costs and what it is weak at.";
 export const ONE_CARD =
   "Picking a preset switches at once, with no card, even a heavy preset. Asking for one in chat " +
-  "still asks you first. The cloud service row also asks, because your words leave this PC.";
+  "still asks you first. The cloud service row raises one approval card, because your words leave this PC.";
 export const ACTION = "Use this preset";
 export const CURRENT_WORDS = "Current";
 export const PICK_FIRST = "Pick a preset first.";
