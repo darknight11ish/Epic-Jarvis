@@ -4,7 +4,7 @@
     "read this selection"       -> the text the owner highlighted
     "summarise what I selected" -> the same read; the model writes the summary
 
-THE OWNER'S DECISION (2026-09-28, CLAUDE.md "Jarvis Live"): "cards are still
+THE OWNER'S DECISION (2026-09-28, CLAUDE.md "Atlas Live"): "cards are still
 decided by tapping (never by voice)". This module is the READ half of the
 audit's V7 in the 2026-10-21 wave, and it adds NO new capability and NO new
 permission:

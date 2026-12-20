@@ -78,4 +78,16 @@ class WakeStatsTest {
         val s = WakeStats(1, 2, 3, 4, 5L, 6, 7L, 8)
         assertEquals(s, WakeStats.decode(s.encode()))
     }
+
+    /** Field test 2026-12-18, finding 14: the running session counts while it runs. */
+    @Test
+    fun theRunningSessionCountsWhileOn() {
+        val s = WakeStats(heard = 6, accepted = 2, ignored = 4)
+        assertTrue(s.sentence()!!.startsWith("Switched on for 0 min"))
+        assertTrue(s.sentence(liveMs = 39 * 60_000L)!!.startsWith("Switched on for 39 min"))
+        // Nothing heard yet, but a quarter hour on: the line shows.
+        assertTrue(WakeStats().sentence(liveMs = 20 * 60_000L) != null)
+        // The saved counter is not changed by reading it.
+        assertEquals(0L, s.listenMs)
+    }
 }

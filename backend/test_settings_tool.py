@@ -1526,6 +1526,8 @@ class _Owners:
             # 2026-12-13: how many earlier questions Atlas re-reads, a
             # `jarvis_limits` row; the stand-in keeps the row's own number.
             "chat_history_exchanges": 30,
+            # ... and the one total cap on remembered text, another row.
+            "memory_total_chars": 6000,
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
@@ -1572,13 +1574,20 @@ class _Owners:
         self.state["focus_preset"] = pid
         return 200, {"ok": True, "said": f"Preset: {dict(self.PRESETS)[pid]}."}
 
+    #: The jarvis_limits rows a named choice writes, with each row's choices.
+    _LIMIT_ROWS = {"chat_history_exchanges": (10, 20, 30, 40, 60),
+                   "memory_total_chars": (2000, 4000, 6000, 8000, 12000)}
+
     def _history_limit(self, body, *, peer=None, local=None):
+        key = (body or {}).get("key")
         value = (body or {}).get("value")
-        self.calls.append(("chat_history_exchanges", value))
-        if (body or {}).get("key") != "chat_history_exchanges" or value not in (10, 20, 30, 40, 60):
-            return 400, {"ok": False, "error": "Choose 10, 20, 30, 40 or 60."}
-        self.state["chat_history_exchanges"] = value
-        return 200, {"ok": True, "said": f"Earlier questions Atlas re-reads is now {value} questions."}
+        self.calls.append((key, value))
+        if key not in self._LIMIT_ROWS or value not in self._LIMIT_ROWS[key]:
+            return 400, {"ok": False, "error": "Choose one of the row's own numbers."}
+        self.state[key] = value
+        if key == "chat_history_exchanges":
+            return 200, {"ok": True, "said": f"Earlier questions Atlas re-reads is now {value} questions."}
+        return 200, {"ok": True, "said": f"{key} is now {value}."}
 
     def _antislop_mode(self, mode):
         self.calls.append(("antislop_mode", mode))
@@ -1784,8 +1793,8 @@ class _Owners:
         # row and its setter call. It accepts the row's own choices only.
         jl = types.ModuleType("jarvis_limits")
         jl.find = lambda key: (types.SimpleNamespace(key=key)
-                               if key == "chat_history_exchanges" else None)
-        jl.value_of = lambda row: self.state["chat_history_exchanges"]
+                               if key in self._LIMIT_ROWS else None)
+        jl.value_of = lambda row: self.state[row.key]
         jl.change = self._history_limit
         out["jarvis_limits"] = jl
 
@@ -1803,23 +1812,23 @@ class _Owners:
         import jarvis_limits as real_lim
         lim = types.ModuleType("jarvis_limits")
         # 2026-12-19: the one model-pick setting joined them, and main's
-        # chat-history stand-in above is folded in here, because only one
-        # `jarvis_limits` stand-in can be installed.
+        # chat-history and memory-cap stand-in (`_LIMIT_ROWS`) is folded in
+        # here, because only one `jarvis_limits` stand-in can be installed.
         mine = {"model_pick_mode": "model_pick_mode",
                 "model_pick_pin": "model_pick_pin",
                 "model_pick_idle_minutes": "model_pick_idle",
                 "model_pick_move_up": "model_pick_move_up"}
 
         def _value_of(row):
-            if getattr(row, "key", None) == "chat_history_exchanges":
-                return self.state["chat_history_exchanges"]
+            if getattr(row, "key", None) in self._LIMIT_ROWS:
+                return self.state[row.key]
             if getattr(row, "key", None) in mine:
                 return self.state[mine[row.key]]
             return real_lim.value_of(row)
 
         def _change(body, *, peer=None, local=None):
             key = (body or {}).get("key")
-            if key == "chat_history_exchanges":
+            if key in self._LIMIT_ROWS:
                 return self._history_limit(body, peer=peer, local=local)
             if key not in mine:
                 return real_lim.change(body, peer=peer, local=local)

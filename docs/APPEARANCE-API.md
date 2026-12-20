@@ -59,6 +59,12 @@ falls back to the local store and every write says so on screen:
   (`rainbow`, `sweep`). They generate their own hues, so storing a colour
   there would imply it does something.
 * `params` — the pattern's own knobs, absent when empty.
+
+Colours are palette **ids**, never paint. Since 2026-12-14 each device can
+paint those ids from the classic palette or from the "Even" palette (the
+same 50 ids redone in OKLCH, `tools/gen_oklch_palette.py`, the default). That
+choice is per device and is NOT part of this document: `ember-4` names the
+same slot under either palette, so nothing a client writes here changes.
 * `updated` — unix seconds at the write. The tie-break between two clients.
 
 ## The routes
