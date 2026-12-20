@@ -2060,6 +2060,64 @@ def t_merge_sends_exactly_the_pinned_body_once():
           fake.methods())
 
 
+def t_a_scratch_read_without_repo_or_number_uses_the_folders_own_note():
+    """2026-12-17: the coding model sent stage=read with worktree+path only; the
+    local read refused with "no repository was named" and the model looped.
+    The scratch folder's prepared note already names repo and pull request, and
+    a read sends nothing - so the read fills them from that note."""
+    import tempfile
+    from pathlib import Path
+    old = os.environ.get(GH.SCRATCH_ENV)
+    with tempfile.TemporaryDirectory(prefix="jarvis-read-copy-") as root:
+        wt = Path(root) / GH.scratch_folder_name(GH.OWN_REPO, "2041")
+        (wt / ".git").mkdir(parents=True)
+        (wt / ".git" / GH.MARKER_NAME).write_text(json.dumps({
+            "repo": GH.OWN_REPO, "number": "2041", "head_ref": "feature/x",
+            "head_sha": "a" * 40}), encoding="utf-8")
+        (wt / "notes.txt").write_text("hello from the copy\n", encoding="utf-8")
+        os.environ[GH.SCRATCH_ENV] = root
+        try:
+            out = GH.read_copy_file({"worktree": str(wt), "path": "notes.txt"})
+        finally:
+            if old is None:
+                os.environ.pop(GH.SCRATCH_ENV, None)
+            else:
+                os.environ[GH.SCRATCH_ENV] = old
+        check("a scratch read that omits repo and number still answers",
+              "hello from the copy" in out and "#2041" in out, out[:300])
+
+
+def t_an_unstable_pull_request_merges_when_all_required_checks_pass():
+    """2026-12-17: #2182 had every one of the seven required checks green and
+    only the informational `audit` job red. GitHub called it mergeable but
+    `unstable`, and Atlas's merge gate refused every state except "clean".
+    The required checks decide; an optional red check does not block the merge."""
+    fake = Routed([
+        ("/pulls/1116/merge", (200, json.dumps(
+            {"merged": True, "sha": MERGED_SHA, "message": "Pull Request merged"}))),
+        ("/pulls/1116", (200, _pr_doc(mergeable_state="unstable"))),
+        ("/check-runs", (200, _all_green_runs(extra=[
+            {"name": "audit", "status": "completed", "conclusion": "failure"}]))),
+    ])
+    _r, out = _run("github_merge_pr", fake)
+    check("all seven required checks green with a red optional audit can merge",
+          out.get("ok") is True, out)
+    check("... with exactly one PUT to the merge address",
+          len([c for c in fake.calls if c["method"] == "PUT"]) == 1,
+          fake.methods())
+
+    runs = _all_green_runs(conclusion="failure")
+    fake2 = Routed([
+        ("/pulls/1116", (200, _pr_doc(mergeable_state="unstable"))),
+        ("/check-runs", (200, runs)),
+    ])
+    _r2, out2 = _run("github_merge_pr", fake2)
+    check("... but a failed required check still blocks an unstable merge",
+          out2.get("ok") is False and "required check" in out2.get("error", ""),
+          out2)
+    check("... and sends nothing", fake2.writes() == [], fake2.writes())
+
+
 def t_an_approved_merge_card_names_the_real_head_not_a_bad_echo():
     """2026-11-15, measured on the owner's own PC: an APPROVED card merged NOTHING.
 
@@ -2798,6 +2856,14 @@ def t_the_job_log_redirect_is_allowlisted_and_strips_the_token():
     check("... and its tail is what comes back", "mismatched types" in text, text)
     check("... with no error", why == "", why)
 
+    azure = FakeLog(location="https://productionresultssa6.blob.core.windows.net/"
+                             "actions-results/x/logs/job/job-logs.txt?sig=abc")
+    text, why = GH._job_log(url, TOKEN, open_url=azure)
+    check("GitHub's Actions results storage host is allowed for the signed log read",
+          why == "" and "mismatched types" in text and len(azure.calls) == 2
+          and "Authorization" not in azure.calls[1]["headers"],
+          (text, why, azure.calls))
+
     for bad in ("https://evil.example/log", "http://api.github.com/log",
                 "https://githubusercontent.com.evil.example/log",
                 "https://api.github.com.evil.example/log"):
@@ -2814,7 +2880,17 @@ def t_the_job_log_redirect_is_allowlisted_and_strips_the_token():
           GH._log_url_allowed("https://api.github.com/x")
           and GH._log_url_allowed("https://github.com/x")
           and GH._log_url_allowed("https://objects.githubusercontent.com/x")
+          and GH._log_url_allowed(
+              "https://productionresultssa6.blob.core.windows.net/x")
+          and GH._log_url_allowed(
+              "https://productionresultssa49.blob.core.windows.net/x")
           and not GH._log_url_allowed("http://api.github.com/x")
+          and not GH._log_url_allowed(
+              "http://productionresultssa6.blob.core.windows.net/x")
+          and not GH._log_url_allowed(
+              "https://productionresultssa6.blob.core.windows.net.evil.example/x")
+          and not GH._log_url_allowed(
+              "https://evilproductionresultssa6.blob.core.windows.net/x")
           and not GH._log_url_allowed("https://evil.example/x")
           and not GH._log_url_allowed(""),
           "allowlist")
@@ -2846,6 +2922,45 @@ def t_a_job_log_read_error_is_not_shown_as_a_log_tail():
               "The end of its log:" not in text, text)
         check("... while still naming the failing check", "rust: failure" in text,
               text)
+
+
+def t_a_long_job_log_keeps_the_failure_not_only_post_job_cleanup():
+    """2026-12-17: GitHub Actions appends minutes of cleanup after the failure.
+
+    On real PR #2041's frontend shard log the AssertionError was 120,091
+    characters from the end; the old 2,000-character tail was all git cleanup
+    and the fix model saw none of the reason. The excerpt now starts at the
+    first failure-looking line, with a little context.
+    """
+    body = ("2026-12-16T00:00:00Z ##[group]hud-history-open.mjs\n"
+            "2026-12-16T00:00:01Z AssertionError [ERR_ASSERTION]: a new route was added\n"
+            "2026-12-16T00:00:02Z     at check (file.js:50:10)\n"
+            "2026-12-16T00:00:03Z " + "x" * 90_000 + "\n"
+            + "\n".join("2026-12-16T00:01:00Z [command] /usr/bin/git cleanup line"
+                        for _ in range(300)))
+    out = GH._cut_log(body)
+    check("the assertion far from the end is kept, with its stack line",
+          "AssertionError [ERR_ASSERTION]: a new route was added" in out
+          and "at check (file.js:50:10)" in out, out[:300])
+    check("... and the excerpt fits the log cap", len(out) <= GH.MAX_LOG_CHARS,
+          len(out))
+    no_marker = "still no failure marker here\n" * 4_000 + "THE LAST WORDS"
+    out = GH._cut_log(no_marker)
+    check("a log with no failure marker still shows its tail",
+          "THE LAST WORDS" in out and out.startswith("..."), out[:120])
+    # The 2026-12-17 coding-preset field test: #2041's zero-jargon finding
+    # ("unavailable" at backend/jarvis_chat_log.py:4471) was 3,320 characters
+    # after the first FAIL. The old 2,000 cap cut the list of bare refusals
+    # before that line, so the model saw "refused" in the older list and
+    # allowlisted the wrong word. The excerpt must carry the actual finding.
+    zero = ("FAIL  the real tree is at or below the recorded baseline today\n"
+            + "\n".join(f"ok    older check {i}" for i in range(130))
+            + "\nFAIL  the tree has 1 MORE bare refusal(s) than the recorded baseline\n"
+              'backend/jarvis_chat_log.py:4471 - "unavailable"\n'
+            + "\n".join("cleanup line after the finding" for _ in range(100)) + "\n")
+    out = GH._cut_log(zero)
+    check("a failure finding 3,000+ characters after the first FAIL is kept",
+          'backend/jarvis_chat_log.py:4471 - "unavailable"' in out, out[-280:])
 
 
 # --------------------------------------------------------------------------
@@ -4170,7 +4285,7 @@ def t_ci_status_reads_five_runs_and_refuses_a_cut():
 
     class _Opener:
         def open(self, _req, timeout=None):
-            return _Overlong(b"not json " + b" " * (GH.MAX_BYTES + 64))
+            return _Overlong(b"not json " + b" " * (GH.MAX_READ_BYTES + 64))
 
     real_build = GH.urllib.request.build_opener
     GH.urllib.request.build_opener = lambda *_a, **_k: _Opener()
@@ -4188,9 +4303,10 @@ def t_ci_status_reads_five_runs_and_refuses_a_cut():
           and "will not guess" in text, out)
     check("... and it never says GitHub answered nothing",
           "answered without saying anything about CI" not in text, out)
-    check("the 200 KB cap and the five-run page are unchanged",
-          GH.MAX_BYTES == 200_000 and GH.CI_PER_PAGE == 5,
-          (GH.MAX_BYTES, GH.CI_PER_PAGE))
+    check("the 8 MiB read cap, 200 KB answer cap and five-run page are set",
+          GH.MAX_READ_BYTES == 8 * 1024 * 1024 and GH.MAX_BYTES == 200_000
+          and GH.CI_PER_PAGE == 5,
+          (GH.MAX_READ_BYTES, GH.MAX_BYTES, GH.CI_PER_PAGE))
 
 
 def t_list_takes_a_state_filter_and_reads_issues():
@@ -4379,7 +4495,7 @@ def t_pr_detail_never_reports_zero_files_for_a_cut_page():
     the count comes from the pull request itself, the page is retried smaller,
     and the real list AND the real diff still reach the model.
     """
-    cut = GH._capped_text(b"[" + b"x" * (GH.MAX_BYTES + 1))
+    cut = GH._capped_text(b"[" + b"x" * (GH.MAX_READ_BYTES + 1))
     check("the fixture really is a cut answer, not a typed marker",
           cut.endswith(GH.CUT_MARKER) and "x" in cut, cut[-60:])
     ten = [_changed_file(f"src/file{i}.py",
@@ -5539,6 +5655,8 @@ if __name__ == "__main__":
                    t_the_merge_card_names_the_pinned_commit_and_the_exact_body,
                    t_merge_refuses_everything_but_a_clean_unmoved_green_pull_request,
                    t_merge_sends_exactly_the_pinned_body_once,
+                   t_a_scratch_read_without_repo_or_number_uses_the_folders_own_note,
+                   t_an_unstable_pull_request_merges_when_all_required_checks_pass,
                    t_an_approved_merge_card_names_the_real_head_not_a_bad_echo,
                    t_an_approved_github_write_that_fails_is_said_to_the_owner_in_codes_words,
                    t_a_merge_answered_without_a_result_is_not_claimed_as_done,
@@ -5555,6 +5673,7 @@ if __name__ == "__main__":
                    t_write_and_push_cards_carry_title_base_command_and_abandon,
                    t_the_job_log_redirect_is_allowlisted_and_strips_the_token,
                    t_a_job_log_read_error_is_not_shown_as_a_log_tail,
+                   t_a_long_job_log_keeps_the_failure_not_only_post_job_cleanup,
                    t_the_push_card_shows_the_commits_files_and_exact_command,
                    t_the_push_plan_refuses_every_unsafe_folder,
                    t_the_push_run_rechecks_everything_then_pushes_once,

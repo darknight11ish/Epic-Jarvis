@@ -454,7 +454,7 @@ pub async fn hud_ui_command_answer(
     serde_json::from_str::<serde_json::Value>(&text)
         .ok()
         .filter(|value| value.is_object())
-        .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string())
+        .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string())
 }
 
 /// The HUD's chat stream in flight: its own slot, so the HUD and the Jarvis

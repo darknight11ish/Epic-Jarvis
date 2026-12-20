@@ -152,6 +152,9 @@ fn main() {
             // Downloads. It takes the text and a bare file name, never a
             // path, and answers with where it saved. HUD only.
             "hud_history_export",
+            // Pinned messages (2026-12-15, section 18.8): the HUD's answer
+            // menu pins or unpins the answer on screen, by its words. HUD only.
+            "hud_message_pin",
             // A reminder's own action (2026-10-27, the owner's request): the
             // Open button on a reminder that has gone off. The job's ID only -
             // the PC reads the target back from its own answer and re-checks
@@ -188,6 +191,12 @@ fn main() {
             // token; the PC raises its ONE card for ON, OFF is instant, and the
             // checkbox is drawn from a refetch of the PC's own answer.
             "hud_cloud_escalate",
+            // Cloud help by kind (2026-12-19): read every kind, change ONE kind
+            // (the PC cards a loosening), and the owner's session yes on a
+            // cloud offer. backend/jarvis_cloud_kinds.py.
+            "hud_cloud_kinds",
+            "hud_cloud_kind",
+            "cloud_session_yes",
             // The Settings page's "Startup preset" row (2026-11-22, the same
             // feature as `GET /api/work`'s `startup_preset` block): ONE preset
             // id, `POST /api/work/startup-preset`, the empty string clearing it.
@@ -278,6 +287,10 @@ fn main() {
             // granted beside brain_model, because asking what to change is not
             // the power to change it.
             "brain_model_recommend",
+            // The benchmark choices box (2026-12-16): puts ONE benchmark
+            // sentence built from fixed words in the chat box. Sends nothing,
+            // starts nothing, no card. Brain only.
+            "brain_bench_in_chat",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",
@@ -351,6 +364,10 @@ fn main() {
             // "New section here" (JARVIS-API section 106) and the "Suggest
             // tags overnight" switch (section 104). Brain only.
             "brain_history_mark",
+            // Pinned messages (2026-12-15, section 18.8): the list of every
+            // pin and pin/unpin ONE message. No card. Brain only.
+            "brain_message_pins",
+            "brain_message_pin",
             "brain_history_tag_suggest",
             "brain_history_fork",
             // "Continue this chat" (the chat audit, 2026-09-28): the Brain
@@ -648,6 +665,11 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
+            // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
+            // write of one yes/no value for Settings; no switch removes a fact.
+            "get_smart_memory",
+            "set_smart_memory",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;
@@ -1042,6 +1064,10 @@ fn main() {
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",
+            // The owner's trackers (2026-12-15, backend jarvis_trackers.py): read
+            // them, and ONE change at a time. No card; held on a stale link.
+            "brain_trackers",
+            "brain_trackers_act",
             // The workout coach, step 1 (2026-12-12, brain/workout.rs;
             // JARVIS-API.md section 243): read the style profile, save fields,
             // clear it. No card; every write held on a stale link. Brain only.

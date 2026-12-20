@@ -55,12 +55,12 @@ pub(crate) const MONEY_PATH: &str = "/api/chatbot/money";
 /// A PC without `jarvis_chatbot_limits.py` / `chatbot-limits.patch`. Same
 /// shape as the other "run apply-patches.ps1" lines.
 pub(crate) const CHATBOT_MONEY_MISSING: &str =
-    "Your PC's Jarvis cannot set chatbot money limits yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot set chatbot money limits yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
     "The connection to Jarvis is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

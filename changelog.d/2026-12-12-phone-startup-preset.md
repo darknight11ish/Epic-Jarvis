@@ -1,0 +1,1 @@
+- **The phone can choose the preset Atlas loads when it starts.** Under the focus presets in the Brain's Hardware plate, "Load at start-up" shows what the PC will load and offers one button per preset, plus one to load no fixed preset. Choosing a preset puts the PC's one card up for your answer; choosing none happens at once.

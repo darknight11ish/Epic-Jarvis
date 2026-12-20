@@ -39,7 +39,7 @@ pub(crate) const PICTURE_PATH: &str = "/api/form-review/picture";
 /// backend's own 1.5 MiB cap is not one the PC sent.
 const MAX_JPEG_CHARS: usize = 4 * 1024 * 1024;
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read.";
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read.";
 
 /// An id the backend could have made: short, plain letters, digits, `-`, `_`.
 /// Anything else is never put in a URL.

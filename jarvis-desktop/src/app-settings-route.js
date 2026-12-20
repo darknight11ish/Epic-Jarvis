@@ -18,6 +18,7 @@
 export const PC_KEYS = Object.freeze({
   floating_face: ["on", "off"],
   floating_click_through: ["on", "off"],
+  floating_size: ["small", "medium", "large", "huge", "bigger", "smaller"],
   progress_box: ["on", "off"],
   follow_system: ["on", "off"],
   heard_sound: ["on", "off"],
@@ -31,6 +32,35 @@ export const THEME_IDS = Object.freeze({
   daylight: "paper",
   contrast: "high-contrast",
 });
+
+/**
+ * The floating face's sizes, smallest first - windows.rs `FLOATING_SIZES`,
+ * which the Rust side snaps any other number to. Named sizes are the four
+ * steps; "bigger" and "smaller" move one step from where the face is now.
+ */
+export const FLOATING_SIZES = Object.freeze([160, 200, 240, 300]);
+const FLOATING_NAMED = Object.freeze({ small: 160, medium: 200, large: 240, huge: 300 });
+
+/**
+ * The size the face should be after `value`, given its size `now`, or null
+ * when nothing would change (already the smallest or the biggest).
+ */
+export function nextFloatingSize(value, now) {
+  if (Object.prototype.hasOwnProperty.call(FLOATING_NAMED, value)) return FLOATING_NAMED[value];
+  const sizes = FLOATING_SIZES;
+  let at = sizes.indexOf(Number(now));
+  if (at < 0) at = 1; // an unknown size reads as the default, as Rust snaps it
+  const next = value === "bigger" ? at + 1 : value === "smaller" ? at - 1 : at;
+  if (next < 0 || next >= sizes.length || next === at) return null;
+  return sizes[next];
+}
+
+/** Said when "bigger" or "smaller" has nowhere left to go. */
+export function floatingEndLine(value) {
+  return value === "bigger"
+    ? "The floating face is already as big as it goes. Nothing changed."
+    : "The floating face is already as small as it goes. Nothing changed.";
+}
 
 /**
  * The change the route asks for, or null. Anything outside the fixed list -
@@ -75,6 +105,15 @@ export async function applyAppSetting(change, deps) {
         if (change.key === "floating_face") next.enabled = on;
         else next.clickThrough = on;
         await deps.invoke("set_floating", next);
+        return "";
+      }
+      case "floating_size": {
+        // set_floating takes on/off as well; it goes back as it was, so a
+        // size asked for while the face is off is remembered for next time.
+        const prefs = (await deps.invoke("get_floating")) || {};
+        const size = nextFloatingSize(change.value, prefs.size);
+        if (size === null) return floatingEndLine(change.value);
+        await deps.invoke("set_floating", { enabled: Boolean(prefs.enabled), size });
         return "";
       }
       case "progress_box":

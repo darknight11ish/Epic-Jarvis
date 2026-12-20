@@ -1,0 +1,1 @@
+- **"What's new in Atlas" on the phone:** the phone's Tutorials and FAQ now list what changed in your PC's Atlas, the same list the desktop shows, with the PC's version. It only reads; updating the PC stays on the desktop.

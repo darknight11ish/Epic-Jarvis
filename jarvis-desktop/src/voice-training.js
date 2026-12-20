@@ -430,9 +430,9 @@ export function trainingBlocker(status) {
   const st = obj(status);
   const gate = obj(st.gate);
   const training = obj(gate.training);
-  if (st.available === false) return "The voice part of Jarvis is not running on your PC.";
+  if (st.available === false) return "The voice part of Atlas is not running on your PC.";
   if (!yes(training.available)) {
-    return "This PC's Jarvis cannot train a voice yet. Update the backend by running apply-patches.ps1, then open this again.";
+    return "This PC's Atlas cannot train a voice yet. Update the backend by running apply-patches.ps1, then open this again.";
   }
   if (!planOf(status)) {
     return "This PC has not sent the new four-condition training plan yet. Update the backend by running apply-patches.ps1, then open this again.";
@@ -655,16 +655,16 @@ export function introLines(plan, status) {
   if (p.again) {
     lines.push("Record again the recordings your PC left out, so it knows your voice in those conditions too. They are added to what it already knows; nothing it had is deleted.");
   } else if (p.add) {
-    lines.push("Train more: these recordings are added to what Jarvis already knows about your voice. Nothing it had is deleted.");
+    lines.push("Train more: these recordings are added to what Atlas already knows about your voice. Nothing it had is deleted.");
   } else {
-    lines.push(`Jarvis only listens to your voice. This training records ${p.readCount} short phrases - chosen to cover the vowels, the hard consonant clusters, and short, medium and long sentences - and ${p.freeCount} prompts in your own words, across ${p.total} listening conditions.`);
+    lines.push(`Atlas only listens to your voice. This training records ${p.readCount} short phrases - chosen to cover the vowels, the hard consonant clusters, and short, medium and long sentences - and ${p.freeCount} prompts in your own words, across ${p.total} listening conditions.`);
     if (readPer) {
       const free = p.freeCount ? `, and the first ${Math.min(3, p.total)} also ask one prompt in your own words` : "";
       lines.push(`Each round records ${readPer} of the phrases${free}. The fourth condition repeats ${readPer} phrases for its own sub-print.`);
     }
   }
   lines.push(...planLimitLines(p));
-  lines.push("Speak normally, at the distance you usually sit from the microphone. Jarvis then asks you to approve the change on an approval card - nothing changes until you do. The recordings are kept in memory only, never saved to a file, and deleted once the card is answered.");
+  lines.push("Speak normally, at the distance you usually sit from the microphone. Atlas then asks you to approve the change on an approval card - nothing changes until you do. The recordings are kept in memory only, never saved to a file, and deleted once the card is answered.");
   return lines;
 }
 
@@ -784,7 +784,7 @@ export function outlierLine(last) {
   if (l.outcome !== "enrolled") return null;
   const where = listWords(list.map((o) => `round ${o.round}, recording ${o.clip}`));
   const n = list.length === 1 ? "1 recording" : `${list.length} recordings`;
-  return `Jarvis left out ${n} because ${list.length === 1 ? "it" : "they"} did not sound like the rest: ${where}. Record ${list.length === 1 ? "it" : "them"} again so it knows your voice in those conditions too.`;
+  return `Atlas left out ${n} because ${list.length === 1 ? "it" : "they"} did not sound like the rest: ${where}. Record ${list.length === 1 ? "it" : "them"} again so it knows your voice in those conditions too.`;
 }
 
 /**
@@ -1026,7 +1026,7 @@ export const PRIVACY = Object.freeze([
   {
     id: "voice_is_enough",
     label: "Voice check is enough",
-    detail: "Jarvis reads those answers aloud when your voice passes the very strict check. Anyone near the speaker will hear them.",
+    detail: "Atlas reads those answers aloud when your voice passes the very strict check. Anyone near the speaker will hear them.",
   },
 ]);
 
@@ -1084,7 +1084,7 @@ const HANDS_FREE_TEMPLATES = Object.freeze([
   {
     id: "button_only",
     label: "Only trust the talk button",
-    detail: "{p} still works, but it cannot teach Jarvis facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.",
+    detail: "{p} still works, but it cannot teach Atlas facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.",
   },
 ]);
 
@@ -1464,7 +1464,7 @@ export function repeatLines(status) {
     if (!accepted && !refused && !short) continue;
     let text;
     if (accepted) {
-      text = `${c.label}: Jarvis asked you to repeat ${again} of the last ${accepted} times.`;
+      text = `${c.label}: Atlas asked you to repeat ${again} of the last ${accepted} times.`;
     } else {
       text = `${c.label}: Jarvis has not let a spoken command through yet.`;
     }
@@ -1475,14 +1475,14 @@ export function repeatLines(status) {
     lines.push({ id: c.id, text, tone: accepted && again / accepted > 0.25 ? "warn" : "" });
   }
   if (!lines.length) {
-    return [{ id: "none", text: "No spoken commands yet since Jarvis last started, so there is nothing to count.", tone: "" }];
+    return [{ id: "none", text: "No spoken commands yet since Atlas last started, so there is nothing to count.", tone: "" }];
   }
   return lines;
 }
 
 /** The note under those counts. */
 export const REPEAT_NOTE =
-  "Counted since Jarvis last started, for this PC and your phone together; nothing is kept on disk.";
+  "Counted since Atlas last started, for this PC and your phone together; nothing is kept on disk.";
 
 /**
  * A guided test's result (`measure` answer, or `measure_last`) in words,
@@ -1497,7 +1497,7 @@ export function measureLines(result) {
   const p1 = count(vs.passed);
   const p2 = count(ba.passed);
   const lines = [`Very strict let ${p1} of ${n} through; balanced ${p2} of ${ba.of ? count(ba.of) : n}.`];
-  lines.push(`So at very strict, Jarvis would have asked you to repeat ${n - p1} of ${n} sentences; at balanced, ${(count(ba.of) || n) - p2}.`);
+  lines.push(`So at very strict, Atlas would have asked you to repeat ${n - p1} of ${n} sentences; at balanced, ${(count(ba.of) || n) - p2}.`);
   const short = count(vs.too_short);
   if (short) {
     lines.push(`${short} of them ${short === 1 ? "was" : "were"} too short for very strict, which needs about 2 seconds of speech. Saying a little more helps.`);
@@ -1523,7 +1523,7 @@ const OTHER_SENTENCE_TEMPLATES = Object.freeze([
 
 /** The phone's `CHECK_INTRO`, with "this phone" made "this PC's microphone". */
 export const CHECK_INTRO =
-  "Want to make sure Jarvis turns other people away? Ask someone else to read 3 sentences into this PC's microphone. Your PC compares them with your voice and suggests a setting. Nothing changes unless you approve it.";
+  "Want to make sure Atlas turns other people away? Ask someone else to read 3 sentences into this PC's microphone. Your PC compares them with your voice and suggests a setting. Nothing changes unless you approve it.";
 
 /** Under the "use the stricter setting" button. */
 export const CHECK_CARD_NOTE = "Nothing changes until you approve the card.";
@@ -1597,7 +1597,7 @@ export function thresholdReply(answer, approveWhere) {
 
 /** The guided test's first screen. */
 export const TEST_INTRO =
-  "Read 20 sentences. Jarvis checks each one the way it checks a spoken command, at both settings, and tells you how many would have got through. Nothing is saved, no card is raised, and it does not count towards the numbers above.";
+  "Read 20 sentences. Atlas checks each one the way it checks a spoken command, at both settings, and tells you how many would have got through. Nothing is saved, no card is raised, and it does not count towards the numbers above.";
 
 /** What the PC answered to the guided test, in words: `{lines, heldOut, tone}`. */
 export function measureReply(answer) {

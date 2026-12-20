@@ -44,7 +44,7 @@ use crate::commands;
 pub(crate) const PROGRESS_MISSING: &str =
     "Your PC's Jarvis does not have the Progress pictures yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The words the PC sends with a hidden answer; used only if it sent none.
