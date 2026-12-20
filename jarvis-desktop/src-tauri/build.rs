@@ -612,6 +612,9 @@ fn main() {
             // either way; turning one on is held on a stale link); and, from
             // any window with jarvis-link, sending this computer's old Still
             // to the PC once, only if it was on.
+            // "Approval cards": short or full (GET/POST /api/card-prefs).
+            "get_card_prefs",
+            "set_card_prefs",
             "get_animal",
             "set_animal",
             "migrate_animal_still",

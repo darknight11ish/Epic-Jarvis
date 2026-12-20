@@ -234,6 +234,7 @@ import { createPromiseOffer } from "./promise-offer.js";
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
 import { HeavyGate, isHeavy } from "./heavy-approve.js";
+import { DEFAULT_PREFS, foldPlan, readPrefs } from "./card-fold.js";
 import {
   ReplaceGate,
   approveLabel,
@@ -489,6 +490,9 @@ const dom = {
   approvalAction: $("approval-action"),
   approvalTarget: $("approval-target"),
   approvalPreview: $("approval-preview"),
+  approvalSummary: $("approval-summary"),
+  approvalMore: $("approval-more"),
+  approvalFull: $("approval-full"),
   approvalWarnings: $("approval-warnings"),
   approvalCost: $("approval-cost"),
   approvalOptions: $("approval-options"),
@@ -615,6 +619,50 @@ const dom = {
  * heavy-approve.js's own doc comment. `syncApprovalButtons` is a plain
  * function declaration, hoisted, so naming it here (before its own textual
  * definition further down) is safe. */
+// "Approval cards read short": how much of a card is drawn at first, from the
+// PC (card-fold.js). `opened` is per card and reset for a new one; `seen`
+// stays true once a card has been opened, so closing it again never re-locks
+// Approve (the phone does the same, ApprovalCard.kt).
+const cardFold = { prefs: DEFAULT_PREFS, opened: false, seen: false };
+
+/** A heavy card that is still folded has not been read yet. */
+function unread() {
+  const approval = state.approval;
+  if (!approval || cardFold.seen || !isHeavy(approval)) return false;
+  return foldPlan(cardFold.prefs, approval.notice && approval.notice.summary, cardFold.opened).folded;
+}
+
+/** Draws the short line, the button and which parts are folded away. */
+function paintFold() {
+  const approval = state.approval;
+  const plan = foldPlan(
+    cardFold.prefs, approval && approval.notice && approval.notice.summary, cardFold.opened,
+  );
+  dom.approval.toggleAttribute("data-folded", plan.folded);
+  dom.approvalSummary.hidden = !plan.summary;
+  dom.approvalSummary.textContent = plan.summary;
+  dom.approvalMore.hidden = !plan.control;
+  dom.approvalMore.textContent = plan.label;
+  dom.approvalMore.setAttribute("aria-expanded", String(plan.control && !plan.folded));
+  const full = (approval && approval.notice && approval.notice.full) || "";
+  dom.approvalFull.hidden = !(plan.control && !plan.folded && full);
+  dom.approvalFull.textContent = full;
+  syncWindowHeight();
+}
+
+/** Read the PC's choice again; repaint a card that is on screen. */
+async function refreshCardPrefs() {
+  try {
+    cardFold.prefs = readPrefs(await invoke("get_card_prefs"));
+  } catch (error) {
+    // Keep what was last known: the default is the short card.
+  }
+  if (state.approval) {
+    paintFold();
+    syncApprovalButtons();
+  }
+}
+
 const heavyGate = new HeavyGate({
   scrollEl: dom.approvalPreview,
   onChange: () => syncApprovalButtons(),
@@ -2789,6 +2837,9 @@ function refreshApproval(approval) {
   if (fresh) {
     if (isHeavy(approval)) heavyGate.start();
     else heavyGate.stop();
+    cardFold.opened = false;
+    cardFold.seen = false;
+    refreshCardPrefs();
   }
 
   // The PC's own words for it (notice.title, card-words.js), never the code
@@ -2823,6 +2874,7 @@ function refreshApproval(approval) {
   }
   if (formReview) formReview.show(approval);
   renderOptions(approval);
+  paintFold();
   // ONLY on a different card. The old comment here said this was "safe
   // unconditionally" and it was not: the queue subscription calls
   // refreshApproval() for the SAME gate on every re-read - a resync, a
@@ -3329,6 +3381,9 @@ function closeApproval() {
   // DIFFERENT id arrives, which is the only time it should go.
   dom.approval.hidden = true;
   dom.approvalPreview.innerHTML = "";
+  cardFold.opened = false;
+  cardFold.seen = false;
+  paintFold();
   if (formReview) formReview.clear();
   dom.approvalOptions.replaceChildren();
   dom.approvalOptions.hidden = true;
@@ -3368,7 +3423,7 @@ function syncApprovalButtons() {
   // Feasibility I110: a heavy card's Approve stays grey until BOTH
   // heavyGate conditions clear (the delay, and the preview having been in
   // view). Deny is never touched by this, same as `cutOff` below.
-  const heavyBlocked = isHeavy(state.approval) && !heavyGate.ok;
+  const heavyBlocked = isHeavy(state.approval) && (!heavyGate.ok || unread());
   // Review ruling 8.2: the label says which press this is. The first press on
   // a state-replacing card only arms it (the click handler below), so nothing
   // is sent while the label still reads "Approve".
@@ -3447,6 +3502,8 @@ function paintApprovalClock() {
   const parts = ["Nothing runs until you decide."];
   if (approval && approval.cutOff) {
     parts.push("This request was cut off before it reached this card, so it cannot be approved here - deny it and ask Atlas for a shorter plan.");
+  } else if (unread()) {
+    parts.push("Press Explain more and read the whole card to unlock Approve.");
   } else if (isHeavy(approval) && !heavyGate.ok) {
     // Feasibility I110. Two conditions, said as one sentence rather than
     // two, since they clear together and the owner only needs to know
@@ -6844,6 +6901,18 @@ function pressApprove() {
   }
   decideApproval(true);
 }
+
+dom.approvalMore.addEventListener("click", () => {
+  cardFold.opened = !cardFold.opened;
+  // The first opening restarts the slow-Approve watch: the card was hidden
+  // until now, so "read to the bottom" can only be measured from here.
+  if (cardFold.opened && !cardFold.seen) {
+    cardFold.seen = true;
+    if (isHeavy(state.approval)) heavyGate.start();
+  }
+  paintFold();
+  syncApprovalButtons();
+});
 
 dom.approvalApprove.addEventListener("click", pressApprove);
 dom.approvalDeny.addEventListener("click", () => decideApproval(false));

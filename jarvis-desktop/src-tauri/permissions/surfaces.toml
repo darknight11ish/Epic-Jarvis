@@ -113,6 +113,9 @@ identifier = "approvals"
 description = "Answer a pending approval gate, or annotate one without answering it."
 permissions = [
   "allow-decide-approval",
+  # How much of a card is drawn at first (short or full). A read; the
+  # setting itself changes in Settings or by asking.
+  "allow-get-card-prefs",
   # A note attached to a proposal before it is decided. It approves nothing,
   # so it rides with the windows that already render the gate rather than
   # earning a set of its own.
@@ -828,6 +831,9 @@ permissions = [
   # still" and the behaviour switches, shared with the phone - a read and
   # ONE change at a time. Cosmetic: no card either way; turning one on is
   # held on a stale link in Rust.
+  # "Approval cards" (GET/POST /api/card-prefs): cosmetic, no card either way.
+  "allow-get-card-prefs",
+  "allow-set-card-prefs",
   "allow-get-animal",
   "allow-set-animal",
   # "What asks first" (backend/asks-first.patch, 2026-09-26): every action

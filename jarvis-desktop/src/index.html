@@ -976,6 +976,13 @@
                this line shows the reason - never an invented figure. -->
           <div class="approval-cost" id="approval-cost" hidden></div>
 
+          <!-- "Approval cards read short" (card-fold.js): the PC's short line,
+               the button that opens the whole card, and the card's own words.
+               While folded, the preview below and the form picture are hidden. -->
+          <p class="approval-summary" id="approval-summary" hidden></p>
+          <button type="button" class="approval-more" id="approval-more" aria-expanded="false" hidden>Explain more</button>
+          <p class="approval-full" id="approval-full" hidden></p>
+
           <div class="approval-preview markdown" id="approval-preview"></div>
 
           <!-- The picture of a filled-in web form, only on a "submit this

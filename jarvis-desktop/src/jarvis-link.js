@@ -198,6 +198,10 @@ export function normaliseApproval(row) {
     notice: notice
       ? {
           title: String(notice.title || ""),
+          // "Approval cards read short": the PC's short line and the whole
+          // card's text (`full` is the same words as `body`).
+          summary: String(notice.summary || ""),
+          full: String(notice.full || ""),
           body: String(notice.body || ""),
           weight: String(notice.weight || "heavy"),
         }

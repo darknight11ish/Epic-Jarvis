@@ -11202,6 +11202,12 @@ def _card_mode_intent(s: str) -> Optional[Intent]:
         return None
     mode = R.find_card_mode(s)
     if mode is None:
+        try:
+            import jarvis_card_summary as CS
+            if CS.asks(s):
+                return Intent("settings_card_mode", {"ask": True})
+        except Exception:
+            pass
         return None
     return Intent("settings_card_mode", {"mode": mode})
 
@@ -44977,6 +44983,9 @@ def _run_settings_card_mode(f: dict, peer, local,
     Since 2026-11-03 a real change leaves ONE undo receipt, with the before mode
     read from the module that owns it (`card_mode_now`)."""
     import jarvis_settings_registry as R
+    if f.get("ask"):
+        import jarvis_card_summary as CS
+        return Result(CS.told(), "settings_card_mode")
     mode = str(f.get("mode") or "")
     before = R.card_mode_now()
     since = _newest_receipt_id()

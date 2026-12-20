@@ -254,16 +254,10 @@ MENUS: tuple = (
        names=("animal options", "animal settings")),
     # "Approval cards" (the owner's request of 2026-10-09: "a more simple
     # summary, with an explain more button ... and approval card preferences
-    # such as this should be changeable in the settings"). PHONE only for now,
-    # because that is where the row is built today: the desktop's own card in
-    # settings.html is the other conversation's surface (jarvis-desktop/ and
-    # src-tauri/ are not this branch's to edit) and is written up for them in
-    # docs/DESKTOP-APPROVAL-CARD-PREF.md. The setting itself is the PC's
-    # (GET/POST /api/card-prefs), so the desktop only needs the switch; when it
-    # lands, this row becomes BOTH with one word changed here.
+    # such as this should be changeable in the settings"). Both apps since
+    # 2026-12-20; the setting is the PC's (GET/POST /api/card-prefs).
     _m("settings.approval-cards", "Approval cards",
        "How much of a card is shown at first: a short summary, or everything.",
-       (PHONE,),
        names=("approval cards", "the approval cards", "explain more",
               "the explain more button", "how much of a card is shown")),
     _m("settings.voice", "Voice", "Talk, read aloud, hands-free and sounds.",

@@ -1558,6 +1558,31 @@ html[data-state="error"] .pulse {
   display: none;
 }
 
+/* "Approval cards read short" (card-fold.js). */
+.approval-summary,
+.approval-full {
+  margin: 4px 14px 4px 16px;
+}
+.approval-full {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.approval-more {
+  align-self: flex-start;
+  margin: 0 14px 6px 16px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ice, inherit);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.approval[data-folded] .approval-preview,
+.approval[data-folded] .form-review {
+  display: none;
+}
+
 /* An email's card: every character as it will be sent (main.js, isEmailCard).
    Wrapped, so a long line never hides off to the side; the preview above
    scrolls, so a long email is all there to read. */

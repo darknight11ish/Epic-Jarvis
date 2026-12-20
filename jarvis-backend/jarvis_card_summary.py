@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -280,6 +281,65 @@ _SPOKEN_FORMS = {
 }
 
 
+#: Ordinary ways of saying it that the noise-word rule above cannot read
+#: (2026-12-20). Whole sentences only, and every one names "approval card(s)"
+#: or "explain more", so none of them can steal a phrase from another feature.
+_CARDS = r"(?:the |my )?approval cards?"
+_ON_CARDS = r"(?: (?:on|for) " + _CARDS + r")?"
+_DETAILS = r"(?:the )?(?:full |whole |all (?:the )?)?(?:details?|text)"
+_SENTENCES = {
+    ALWAYS_FULL: (
+        r"(?:turn off|disable|stop using|remove|hide|get rid of) (?:the )?explain more(?: button)?"
+        + _ON_CARDS,
+        r"(?:always )?(?:expand|unfold|open) (?:" + _CARDS + r"|explain more)(?: by default)?",
+        r"(?:dont|do not|stop) (?:fold|folding|shorten|shortening) " + _CARDS,
+        r"(?:always )?show (?:me )?(?:the )?(?:full|whole|all (?:the )?)(?: ?(?:details?|text))? "
+        r"(?:on|of|for) " + _CARDS,
+        r"(?:make )?" + _CARDS + r" (?:longer|long|more detailed|detailed)",
+        r"(?:show )?more detail (?:on|for) " + _CARDS,
+    ),
+    START_SHORT: (
+        r"(?:turn on|enable|use|bring back) (?:the )?explain more(?: button)?" + _ON_CARDS,
+        r"(?:fold|shorten) " + _CARDS,
+        r"(?:make )?" + _CARDS + r" (?:shorter|short|simpler|simple|brief)",
+        r"(?:shorter|short|simpler) approval cards?",
+        r"(?:hide " + _DETAILS + r"|show less detail) (?:on|of|for) " + _CARDS,
+        r"(?:show )?less detail (?:on|for) " + _CARDS,
+    ),
+}
+
+#: Asking which one is set. Answered in words; nothing changes.
+_QUESTIONS = (
+    r"(?:what|which) (?:is|are) (?:my |the )?approval card (?:setting|settings|preference|preferences)",
+    r"(?:whats|what is) (?:my |the )?approval card (?:setting|preference)",
+    r"are " + _CARDS + r" (?:short|long|folded|shown short|shown in full)",
+    r"how much (?:of )?(?:an |the |my )?approval cards? (?:is|are) (?:shown|showing)",
+)
+
+
+def _tidy(words: str) -> str:
+    """Lower case, no punctuation or apostrophes, no polite lead-in or tail."""
+    s = str(words or "").lower().replace("\u2019", "").replace("'", "")
+    s = " ".join(re.sub(r"[^a-z0-9 ]+", " ", s).split())
+    s = re.sub(r"^(?:(?:hey )?atlas |please |can you |could you |will you )+", "", s)
+    return re.sub(r"(?: please| thanks| thank you)$", "", s)
+
+
+def asks(words: str) -> bool:
+    """Whether the sentence asks which choice is set."""
+    s = _tidy(words)
+    return any(re.fullmatch(p, s) for p in _QUESTIONS)
+
+
+def told() -> str:
+    """The answer to that question."""
+    mode = card_mode()
+    now = ("a card shows one line with an \"Explain more\" button" if mode == START_SHORT
+           else "every card is shown open, with its whole text")
+    other = "show the whole approval card" if mode == START_SHORT else "start short"
+    return f"Approval cards: {label_of(mode)}, so {now}. To change it, say \"{other}\"."
+
+
 def spoken(words: str) -> Optional[str]:
     """The mode a spoken phrase names, or None - never a guess.
 
@@ -303,6 +363,10 @@ def spoken(words: str) -> Optional[str]:
     changing every card on the screen; step 3 is what stops a bare word from
     being read as an instruction. `spoken("")` is None.
     """
+    tidy = _tidy(words)
+    for mode, patterns in _SENTENCES.items():
+        if any(re.fullmatch(p, tidy) for p in patterns):
+            return mode
     tokens = [w.strip(".,!?;:'\"") for w in str(words or "").lower().split()]
     meaning = [w for w in tokens if w and w not in _SPOKEN_NOISE]
     if not meaning:

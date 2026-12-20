@@ -1290,6 +1290,10 @@ html.hud-window-hidden *::after{
    colour alone is not a sentence. */
 .appr .left.soon{ color:var(--warn); font-weight:600; }
 .appr .yes:disabled{ opacity:.45; cursor:not-allowed; }
+.appr .sum, .appr .full{ margin:0 0 6px; }
+.appr .full{ font-size:12px; color:var(--text-muted); }
+.appr .det[hidden]{ display:none; }
+.appr button.more{ flex:0 0 auto; padding:0; border:0; background:none; text-decoration:underline; margin:0 0 6px; }
 .appr .btns{ display:flex; gap:8px; }
 .appr button{
   border-radius:7px; padding:7px 15px; font-weight:600; cursor:pointer;
@@ -10708,6 +10712,16 @@ async function apprPoll(){
   // Drop cards whose action has been settled elsewhere (the phone, a timeout).
   [...box.children].forEach(el => { if(!want.has(el.dataset.id)) el.remove(); });
 
+  // "Approval cards read short" (GET /api/card-prefs, the same choice the bar
+  // and the phone follow): read only when a new card is about to be drawn.
+  if(list.some(p => !box.querySelector(`[data-id="${CSS.escape(String(p.id))}"]`))){
+    try{
+      const c = await jfetch("/api/card-prefs", {cache:"no-store", headers:{"X-Jarvis-Client":"hud"}});
+      if(c.ok){ const j = await c.json(); APPR.prefs = j && j.available === false ? {mode:"always_full"} : j; }
+      else if(c.status === 404) APPR.prefs = {mode:"always_full"};
+    }catch(e){ /* keep the last answer: the default is the short card */ }
+  }
+
   for(const p of list){
     if(box.querySelector(`[data-id="${CSS.escape(String(p.id))}"]`)) continue;
     // Seconds left becomes a deadline NOW, at the read. Since 2026-10-30 that
@@ -10718,8 +10732,28 @@ async function apprPoll(){
     const el = document.createElement("div");
     el.className = "appr"; el.dataset.id = p.id;
     if(deadline !== null) el.dataset.deadline = String(deadline);
-    el.innerHTML = apprCardHtml(p, Date.now());
+    el.innerHTML = apprCardHtml(p, Date.now(), APPR.prefs || {mode:"start_short"});
     const yes = el.querySelector(".yes");
+    // A folded card opens on its button. A heavy one cannot be approved until
+    // it has been opened once (the bar and the phone do the same).
+    const more = el.querySelector(".more");
+    if(more){
+      const full = el.querySelector(".full"), det = el.querySelector(".det");
+      const heavy = !!(p.notice && p.notice.weight === "heavy");
+      if(yes && heavy){ yes.disabled = true; yes.dataset.unread = "1"; yes.title = "Press Explain more first."; }
+      more.onclick = () => {
+        const open = more.getAttribute("aria-expanded") !== "true";
+        more.setAttribute("aria-expanded", String(open));
+        more.textContent = open ? more.dataset.less : more.dataset.more;
+        if(det) det.hidden = !open;
+        if(full) full.hidden = !open;
+        if(open && yes && yes.dataset.unread){
+          delete yes.dataset.unread;
+          // A stale link or a cut-off request still holds it.
+          if(!apprCutOff(p) && yes.dataset.safetySet !== "1"){ yes.disabled = false; yes.title = ""; }
+        }
+      };
+    }
     // A card with no readable detail draws Refresh where Approve would be
     // (2026-11-18): re-read the queue, approve nothing. A read, so it is never
     // held by a stale link - only decisions are.
@@ -10784,7 +10818,7 @@ async function apprPoll(){
  * item raised because outside text tried to hurry the owner looked exactly
  * like any other here. Now, like them: the rush warning with its quote and
  * source, the risk sentence, and how long is left. */
-function apprCardHtml(p, now){
+function apprCardHtml(p, now, prefs){
   let detail = p.detail;
   if(detail && typeof detail === "object") detail = JSON.stringify(detail, null, 2);
   detail = detail || "";
@@ -10808,8 +10842,20 @@ function apprCardHtml(p, now){
       + (raised.source ? `<div class="src">from ${apprEscape(raised.source)}</div>` : "")
       + `<div class="src">Take your time: nothing runs until you decide.</div></div>`;
   }
+  // Folded only when the PC said "start short" and sent short words.
+  const notice = p.notice && typeof p.notice === "object" ? p.notice : {};
+  const short = described && prefs && prefs.mode !== "always_full"
+    && typeof notice.summary === "string" ? notice.summary.trim() : "";
+  if(short){
+    const moreWords = String(prefs.more_label || "Explain more");
+    const lessWords = String(prefs.less_label || "Show less");
+    html += `<div class="sum">${apprEscape(short)}</div>`
+      + `<button type="button" class="more" aria-expanded="false" data-more="${apprEscape(moreWords)}" `
+      + `data-less="${apprEscape(lessWords)}">${apprEscape(moreWords)}</button>`
+      + `<div class="full" hidden>${apprEscape(String(notice.full || ""))}</div>`;
+  }
   if(described){
-    html += `<div class="det">${apprEscape(apprDescribe(p, detail))}</div>`;
+    html += `<div class="det"${short ? " hidden" : ""}>${apprEscape(apprDescribe(p, detail))}</div>`;
   }else{
     // The blank cheque, said out loud: no body is invented and no yes is
     // offered - the only ways forward are a re-read or a refusal.

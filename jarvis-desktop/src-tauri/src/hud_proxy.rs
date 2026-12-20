@@ -67,13 +67,16 @@ use crate::ChatState;
 /// Recording progress and dismissing are NOT here: they go through the
 /// `hud_setup_dismiss` and `setup_questionnaire` commands, so this window never
 /// posts. `/api/setup/plan` and `/api/setup/apply` stay refused.
-pub const HUD_GET_PATHS: [&str; 16] = [
+pub const HUD_GET_PATHS: [&str; 17] = [
     "/api/status",
     // "Chat about a project" (2026-12-11): the project list the page's picker
     // reads, the same read the Brain's Projects tab makes. Read-only.
     "/api/projects",
     "/api/graph",
     "/api/pending",
+    // How much of an approval card is shown at first (a read of one choice;
+    // changing it is Settings' or a chat sentence, never this page).
+    "/api/card-prefs",
     "/api/initiative",
     "/api/memory/pending",
     "/api/presets",

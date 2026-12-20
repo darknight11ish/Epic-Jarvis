@@ -9766,7 +9766,7 @@
       "name": "A short card, then Explain more",
       "group": "Safety",
       "surface": "both",
-      "where": "Settings, Approval cards, on the phone. That is the only place it can be changed today; the desktop draws the whole card and has no fold or Explain more button yet.",
+      "where": "Settings, Approval cards, on either app, or just ask Atlas in chat, for example: turn off Explain more.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -11640,7 +11640,7 @@
         "cards read short",
         "the short summary"
       ],
-      "app": "phone",
+      "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
       "in_phone_settings": true
@@ -14053,8 +14053,8 @@
           "accepted": [
             "summary"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true,
+          "planned": false
         }
       ],
       "accepted_values": [
@@ -14076,9 +14076,7 @@
       "owner": "voiceprint-wiring",
       "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_card_mode yet",
       "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "make the approval cards shorter"
-      ]
+      "unresolved_phrases": []
     },
     {
       "id": "topic-mode",

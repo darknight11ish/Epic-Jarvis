@@ -263,24 +263,12 @@ SECTIONS: tuple = (
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".
     #
-    # PHONE ONLY, and that is not an oversight. The section's app must match
-    # where the row really is, or "open approval cards" names a place the app
-    # does not have: this repository's own jarvis-desktop/ and src-tauri/ are
-    # the other conversation's surface. So the phone's Settings row
-    # (SettingsScreen.kt, item(key = "approval-cards")) is what this names
-    # today, and the setting itself is the PC's (GET/POST /api/card-prefs,
-    # card-prefs.patch) so the desktop's own switch reads the same value.
-    # `backend/test_settings_registry.py` is what caught the first version of
-    # this row claiming "both": it refused to let a section say the desktop has
-    # a settings.html card (id="approval-cards") which is not on that page.
-    # WHEN THE DESKTOP'S CARD LANDS (docs/DESKTOP-APPROVAL-CARD-PREF.md says
-    # which file, which control and which field), this becomes
-    # `app="both"` - one word - and the row in jarvis_menus.py becomes
-    # (DESKTOP, PHONE) with it.
+    # Both apps since 2026-12-20: settings.html has its card (id="approval-cards")
+    # and the phone its row; the setting itself is the PC's (GET/POST /api/card-prefs).
     Section("approval-cards", ("approval cards", "the approval cards",
                                "how much of a card is shown", "explain more",
                                "the explain more button", "cards read short",
-                               "the short summary"), app="phone"),
+                               "the short summary")),
     # "Animal options" (2026-09-28): every animal-face option in one place.
     # Desktop: its own card in settings.html. Phone: inside Appearance, so
     # the phone's Settings scrolls to its Appearance row (SettingsScreen.kt

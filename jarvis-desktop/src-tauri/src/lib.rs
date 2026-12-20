@@ -22,6 +22,8 @@ pub mod account_addresses;
 pub mod account_secrets;
 pub mod aec;
 pub mod animal;
+// "Approval cards" short/full (GET/POST /api/card-prefs).
+pub mod card_prefs;
 pub mod antislop;
 pub mod appearance;
 pub mod asks_first;
@@ -1768,6 +1770,8 @@ pub fn run() {
             plain_errors::open_fix_place,
             sky::get_sky,
             sky::set_sky,
+            card_prefs::get_card_prefs,
+            card_prefs::set_card_prefs,
             animal::get_animal,
             animal::set_animal,
             animal::migrate_animal_still,

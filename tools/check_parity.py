@@ -196,6 +196,7 @@ CLASSIFICATION = {
     # points", "bullet points when it helps"), through the existing chat route.
     # A phone-side picker is the remaining screen slice; the reason the route is
     # the desktop's own is recorded in ARCHITECTURE section 8.
+    "/api/card-prefs": ("ported", "\"Approval cards read short\" (the owner's request of 2026-10-09; docs/JARVIS-API.md section 127; backend/jarvis_card_summary.py, card-prefs.patch): Start short or Always show everything, one PC-wide choice, cardless. Desktop: Settings, Approval cards (card_prefs.rs, card-prefs-settings.js; the bar and the HUD fold by it). Phone: Settings, Approval cards (net/CardSummary.kt, ApprovalCardsPlate.kt)."),
     "/api/tutor-settings": ("ported", "The teaching choices (piece size, hints before the answer, depth, and how much to cover: Quick, Normal or Deep) are one PC-wide setting, cardless, one key per tap. Desktop: Settings, How Jarvis talks, Teaching (tutor_settings.rs get_tutor_settings/set_tutor_settings, tutor-settings.js). Phone: the same four choices under How Jarvis talks (net/TutorSettings.kt, TeachingPlate.kt, from 2026-12-11), held on a stale link."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
@@ -1140,15 +1141,6 @@ PHONE_ONLY = {
     # CLASSIFICATION above.)
     "/api/backup/status": ("phone-only", "What the backup FOLDER holds, for the phone (2026-10-13; docs/JARVIS-API.md §45; jarvis_backup.status_view): the folder's LAST segment, how many backups are kept and how many are there, when the last one was made, and whether the newest file is complete and well formed. Read-only, any paired device, and it carries no recovery code and no full path. The desktop reads the same facts from its own `GET /api/backup` (the folder, `keep`, `last_backup`), so it has no reason to call this. ARCHITECTURE.md section 8."),
     "/api/backup/prepare": ("phone-only", "The phone ASKS the PC for a backup (2026-10-13; docs/JARVIS-API.md §45; jarvis_backup.request_prepare). It mints this run's one-time recovery code and writes NOTHING AT ALL - the folder is byte-for-byte unchanged - so the code can be put in front of the owner before any file exists. The desktop is the PC and calls `/api/backup/now` instead, in one step, because it can show the code on the screen that made it. ARCHITECTURE.md section 8."),
-    # "Approval cards read short" (the owner's request of 2026-10-09; docs/JARVIS-API.md
-    # section 127): the "Start short" / "Always show everything" choice for every
-    # approval card, kept in card-prefs.json on the PC so BOTH apps read the one
-    # value. "desktop-todo", never "phone-only": the desktop SHOULD have it too,
-    # and its own card is simply not built yet - this branch was asked not to edit
-    # jarvis-desktop/, and docs/DESKTOP-APPROVAL-CARD-PREF.md says exactly what it
-    # needs. Move this to CLASSIFICATION as "ported" the moment the desktop's own
-    # card calls the route.
-    "/api/card-prefs": ("desktop-todo", "\"Approval cards read short\" (the owner's request of 2026-10-09; docs/JARVIS-API.md section 127; backend/jarvis_card_summary.py, card-prefs.patch): the \"Start short\" / \"Always show everything\" choice for each approval card, kept in card-prefs.json so both apps read one value. The PHONE has it today (net/CardSummary.kt, ui/screens/ApprovalCardsPlate.kt, Settings under Appearance); the desktop's own card is NOT built yet, which is why this is desktop-todo rather than phone-only. docs/DESKTOP-APPROVAL-CARD-PREF.md names what it needs (src/main.js's refreshApproval, a settings.html card, and the `mode` field it reads); until then the desktop changes the setting by asking, and jarvis_settings_registry.SECTIONS keeps its settings.approval-cards row app=\"phone\" so \"open approval cards\" never names a place the desktop does not have."),
     # "Notification styles you describe" (2026-10-30; the owner's ask: "does
     # jarvis android have custom animated notifications? ... i want them
     # customizable and buildable by just chatting to jarvis"; JARVIS-API

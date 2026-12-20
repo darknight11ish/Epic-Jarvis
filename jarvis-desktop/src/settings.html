@@ -164,6 +164,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Look</span>
             <a href="#appearance-card">Appearance</a>
+            <a href="#approval-cards">Approval cards</a>
             <a href="#animal-options">Animal options</a>
           </div>
           <div class="settings-jump-place">
@@ -984,6 +985,17 @@
            Plus a way to the animal's voice, and where calm motion comes
            from. A new behaviour is one entry in jarvis_animal.SWITCHES: its
            switch appears here by itself. -->
+      <!-- "Approval cards" (2026-10-09; card-prefs-settings.js): short with
+           "Explain more", or the whole card. Shared with the phone. -->
+      <section class="card" id="approval-cards">
+        <h2 id="approval-cards-title">Approval cards</h2>
+        <p class="note">Cards that ask for your OK. This only changes how much of a card is
+          shown at first: the same card, the same words underneath, the same buttons. You can
+          also ask Atlas, like "show the whole approval card" or "start short".</p>
+        <div id="cp-choices" class="theme-list" role="radiogroup" aria-labelledby="approval-cards-title"></div>
+        <span class="status" id="cp-status" role="status"></span>
+      </section>
+
       <section class="card" id="animal-options">
         <h2 id="animal-title">Animal options</h2>
         <p class="note" id="animal-intro">
@@ -4545,6 +4557,7 @@
     <script type="module" src="asks-first-settings.js"></script>
     <script type="module" src="sky-settings.js"></script>
     <script type="module" src="animal-settings.js"></script>
+    <script type="module" src="card-prefs-settings.js"></script>
     <script type="module" src="email-sending-settings.js"></script>
     <script type="module" src="folders-settings.js"></script>
     <script type="module" src="protected-settings.js"></script>
