@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 41,
-  "ready_count": 70,
+  "folder_count": 42,
+  "ready_count": 71,
   "folders": [
     {
       "name": "skill-hub",
@@ -336,6 +336,14 @@
       "install": "handler",
       "stack_order": 199,
       "summary": "Offer a reminder when the owner promises something on a day in chat (\"I'll send Sam the file Friday\"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. \"Not now\" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "transcripts",
+      "module": "jarvis_transcripts",
+      "install": "handler",
+      "stack_order": 201,
+      "summary": "recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
