@@ -2823,6 +2823,11 @@ searxng_url = "http://127.0.0.1:8888"
 # (docs/CALL-RECORDING.md section 7 is the retention policy).
 [call_recording]
 enabled = false
+# A short summary and the to-dos people said, at the top of each call or
+# meeting note, made by the everyday model ON THIS PC after the words are
+# written down (2026-12-20). Nothing leaves this PC. Set false to keep notes to
+# the transcript alone.
+summary = true
 
 # ------------------------------------------------------------------------
 # HANDS-FREE MODE - cards are read out, and a spoken yes or no answers one
