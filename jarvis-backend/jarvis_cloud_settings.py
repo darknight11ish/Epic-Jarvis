@@ -938,7 +938,33 @@ def _change_escalation(form: str) -> Optional[dict]:
     return None
 
 
+def _names_a_limits_row(form: str) -> bool:
+    """True when "set X limit to N" names one of the Limits table's own rows
+    ("the jobs at once limit", "the trusted mode limit"), so that sentence goes
+    to that row and never becomes a change to the monthly cloud cap
+    (2026-12-15)."""
+    m = re.match(r"(?:set|change|make|put|raise|lower)\s+", form)
+    if m is None:
+        return False
+    rest = form[m.end():]
+    try:
+        import jarvis_settings_registry as R
+    except Exception:                       # noqa: BLE001 - the cap door stays as it was
+        return False
+    # Every "to"/"at" is a possible split: "the jobs at once limit to 6".
+    for cut in re.finditer(r"\s+(?:to|at)\s+", rest):
+        if R.find_number_setting_words(rest[:cut.start()]) is not None:
+            return True
+    return False
+
+
 def _change_cap(form: str) -> Optional[dict]:
+    if _names_a_limits_row(form):
+        return None
+    # "change the limit on this to 6" points at whatever the last answer was
+    # about (2026-12-15); it does not name the monthly cloud cap.
+    if re.search(r"\b(?:limit|cap|budget)\s+(?:on|of|for)\s+(?:this|that|it)\b", form):
+        return None
     m = _CAP_CHANGE.fullmatch(form)
     amount = _dollars_value(m.group("amount")) if m is not None else None
     service = ""
