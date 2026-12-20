@@ -119,6 +119,7 @@ SENT_BY_THE_BACKEND = {
     "handsfree_card": "a waiting approval card is read out in hands-free mode - produced by backend/jarvis_handsfree.py's `publish(READOUT_KIND, ...)` (the kind at :110, published at :511; JARVIS-API section 191.4), and net/Handsfree.kt:97's `EVENT_CARD` is the phone's end, which speaks `say` and opens the answer window (JarvisRuntime.kt:2132, 2026-11-04).",
     "phone_command": "the PC asks the PHONE to send ONE text message (`send_sms`) - produced by backend/jarvis_handsfree.py (the kind at :111, published at :921; JARVIS-API section 191.6), and net/Handsfree.kt:100's `EVENT_COMMAND` is the phone's end, carried out by service/HandsfreeService.kt (2026-11-04).",
     "phone_result": "the phone's own answer about a text it was asked to send, published by the PC after `POST /api/phone/result` - produced by backend/jarvis_handsfree.py's `phone_result` (the kind at :112, published at :1008; JARVIS-API section 191.6), and net/Handsfree.kt:103's `EVENT_RESULT` is the phone's end, which replaces the notification's line (2026-11-04).",
+    "live_errand": "a Live errand started or ended - produced by backend/jarvis_live_errands.py's `self.publish(EVENT, ...)` with `EVENT = \"live_errand\"` (JARVIS-API 63.2a); voice/LiveErrands.kt's EVENT is the phone's end and src/live-errands.js the desktop's, each re-reading GET /api/voice/live on it (2026-12-20).",
 }
 
 # ---------------------------------------------------------------------------
