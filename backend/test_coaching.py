@@ -40,6 +40,13 @@ _CFG = tempfile.mkdtemp(prefix="coaching-cfg-")
 os.environ["JARVIS_CONFIG_DIR"] = _CFG
 os.environ.setdefault("OPENJARVIS_CONFIG_DIR", _CFG)
 
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
+
 PASSED, FAILED = [], []
 DAY = 86400.0
 

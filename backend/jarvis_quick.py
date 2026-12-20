@@ -36797,7 +36797,12 @@ def _two_setting_mentions(s: str) -> list:
         names = sorted((str(n or "").strip().lower() for n in
                         (getattr(setting, "names", ()) or ())), key=len, reverse=True)
         for name in names:
-            if name and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", s):
+            # The plain substring test first: it is what the pattern needs
+            # anyway, and it keeps ~350 one-off patterns from churning the
+            # `re` module's 512-entry cache on every sentence (measured
+            # 2026-12-20: the churn made every match about four times slower).
+            if name and name in s and re.search(
+                    r"(?<!\w)" + re.escape(name) + r"(?!\w)", s):
                 hits.append((name, str(setting.key)))
                 break
     # A name inside a longer matched name is the SAME mention, not a second one
