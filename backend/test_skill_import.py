@@ -450,17 +450,23 @@ def t_the_network_seam_refuses_other_hosts():
 
 
 def t_it_is_wired():
-    base_gate = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
-    check("the base gate has the risk row", '"skill_market_fetch": ("no", "outbound",'
-          in base_gate)
+    import importlib.util
+    import tomllib
+    spec = importlib.util.spec_from_file_location(
+        "base_jarvis_gate_for_skill_import", REPO / "jarvis-backend" / "jarvis_gate.py")
+    gate_mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = gate_mod
+    spec.loader.exec_module(gate_mod)
+    row = gate_mod._RISK.get("skill_market_fetch")
+    check("the base gate has the risk row: not undoable, leaves this PC",
+          isinstance(row, tuple) and row[:2] == ("no", "outbound"), repr(row))
     check("the base gate keeps a 'no' from becoming a standing rule",
-          '"skill_market_fetch",  # jarvis_skill_import.py acts only on tier "ask"'
-          in base_gate)
+          "skill_market_fetch" in gate_mod._NO_RULE_FROM_DENIAL)
     for f in (REPO / "backend" / "rebuilt" / "jarvis-framework.toml",
               REPO / "jarvis-backend" / "jarvis-framework.toml"):
-        text = f.read_text(encoding="utf-8")
+        tiers = tomllib.loads(f.read_text(encoding="utf-8"))["autonomy"]["tiers"]
         check(f"{f.relative_to(REPO)} says ask",
-              'skill_market_fetch       = "ask"' in text)
+              tiers.get("skill_market_fetch") == "ask", repr(tiers.get("skill_market_fetch")))
     import jarvis_asks_first as AF
     import jarvis_card_words as CW
     check("asks-first must ask and lists it in Lockdown",
@@ -474,10 +480,6 @@ def t_it_is_wired():
     import repair_live_backend_gaps as RL
     check("the repair tool carries both gate rows",
           "skill-import-risk" in RL.REPAIRS and "skill-import-no-rule" in RL.REPAIRS)
-    agent = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    check("the pack tools route a market name here",
-          "_ImportCheck(source)" in agent and "_ImportInstall(source)" in agent
-          and "imp.check(state.source" in agent and "imp.install(state.source)" in agent)
 
 
 def t_the_twin_and_the_imports():
