@@ -61,6 +61,13 @@ RECONCILE = REPO / "tools" / "reconcile_live_backend.py"
 
 PASSED: list = []
 FAILED: list = []
+SKIPPED: list = []
+
+
+def skip(why: str) -> None:
+    """Said on its own line and never counted as a pass."""
+    SKIPPED.append(why)
+    print(f"skip  {why}")
 
 
 def check(name: str, ok: bool, detail="") -> None:
@@ -395,7 +402,7 @@ def t_a_wrong_system_is_said_and_scripts_are_said():
     fm = {"platforms": "[macos]"}
     n = M.skill_needs(fm, scripts=2)
     if M._this_system() == "macOS":
-        check("(skipped on macOS: macos is this system)", True)
+        skip("on macOS, macos is this system")
     else:
         check("a skill made only for macOS says it won't work here",
               n["system_ok"] is False and "made for macOS, not" in n["wont_work"],
@@ -504,7 +511,7 @@ def t_the_lock_records_where_it_came_from():
     try:
         import jarvis_skill_hub as hub
     except Exception:
-        check("(skipped: no jarvis_skill_hub beside the base)", True)
+        skip("no jarvis_skill_hub beside the base")
         return
     rows = hub.read_lock()
     row = rows.get("image-gen") or {}
