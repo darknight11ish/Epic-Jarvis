@@ -95,7 +95,7 @@ await check("only a real erased_at makes a fact erased", async () => {
  */
 const NOT_CLEAN_NOTE = (() => {
   const src = read("../backend/rebuilt/jarvis_memory.py");
-  const from = src.indexOf("Erased. The words are gone from Atlas's memory");
+  const from = src.indexOf("Erased. The words are gone from Jarvis's memory");  // atlas-rename: keep (backend/rebuilt/jarvis_memory.py keeps its words; patched base)
   const to = src.indexOf("is erased again.", from);
   assert.ok(from > 0 && to > from,
     "the PC's erase note moved - read handle_erase() in jarvis_memory.py again");
@@ -105,9 +105,9 @@ const NOT_CLEAN_NOTE = (() => {
 
 await check("the PC's not-clean sentence is the one the backend really sends", async () => {
   // Without this the test could pass on a sentence nobody sends.
-  assert.match(NOT_CLEAN_NOTE, /^Erased\. The words are gone from Atlas's memory on this PC;/);
+  assert.match(NOT_CLEAN_NOTE, /^Erased\. The words are gone from Jarvis's memory on this PC;/);  // atlas-rename: keep (backend/rebuilt/jarvis_memory.py keeps its words; patched base)
   assert.match(NOT_CLEAN_NOTE,
-    /Another part of Atlas was reading the memory file at that moment, so it could not be rebuilt: an older copy of these words may stay in memory\.db or memory\.db-wal until the fact is erased again\.$/);
+    /Another part of Jarvis was reading the memory file at that moment, so it could not be rebuilt: an older copy of these words may stay in memory\.db or memory\.db-wal until the fact is erased again\.$/);  // atlas-rename: keep (backend/rebuilt/jarvis_memory.py keeps its words; patched base)
 });
 
 await check("eraseSaid: the PC's note replaces 'Erased.' only when file_clean is false", async () => {
