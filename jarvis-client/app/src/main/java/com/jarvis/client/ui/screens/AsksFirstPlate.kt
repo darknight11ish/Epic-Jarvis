@@ -127,8 +127,9 @@ internal fun AsksFirstSection(canAct: Boolean) {
                         }
                     }
                     // "Reading a website you named" (2026-12-12): all three
-                    // choices with their pros and cons; only "Always ask" is
-                    // sent from here - the other two are the PC's.
+                    // choices with their pros and cons. "Always ask" is at
+                    // once; the other two raise one card, approved here with
+                    // the phone's fingerprint or PIN (2026-12-20).
                     val b = v.browser
                     val bv = AsksFirst.browserView(b)
                     if (b != null && bv.show) {
@@ -150,14 +151,15 @@ internal fun AsksFirstSection(canAct: Boolean) {
                         bv.lines.forEach {
                             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                         }
-                        if (bv.canAsk) {
-                            Quiet("Always ask", enabled = !busy,
-                                onClick = { change { JarvisRuntime.browserAlwaysAsk() } })
+                        bv.offers.forEach { c ->
+                            Quiet(c.label, enabled = !busy,
+                                onClick = { change { JarvisRuntime.browserChoose(c.id) } })
                         }
                     }
                     // "Notes Atlas keeps about your apps" (2026-12-13): all
-                    // three choices; only the two stricter ones are sent from
-                    // here, and each saved note has a Forget behind "are you sure?".
+                    // three choices ("auto" raises one card, approved here with
+                    // the phone's fingerprint or PIN, 2026-12-20), and each
+                    // saved note has a Forget behind "are you sure?".
                     val n = v.appNotes
                     val nv = AsksFirst.appNotesView(n)
                     if (n != null && nv.show) {
@@ -181,7 +183,7 @@ internal fun AsksFirstSection(canAct: Boolean) {
                         }
                         nv.offers.forEach { c ->
                             Quiet(c.label, enabled = !busy,
-                                onClick = { change { JarvisRuntime.appNotesStricter(c.id) } })
+                                onClick = { change { JarvisRuntime.appNotesChoose(c.id) } })
                         }
                         n.notes.forEach { note ->
                             Gap(6)

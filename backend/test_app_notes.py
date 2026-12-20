@@ -129,7 +129,27 @@ def t_the_choice_starts_at_offer_and_a_damaged_file_says_so():
           and all(c["pros"] and c["cons"] for c in v["choices"]))
     check("the auto choice says plainly it is screen learning, not the owner's words",
           "not from your own words" in v["choices"][1]["cons"])
-    check("a phone cannot loosen it", v["can_loosen"] is False)
+    check("either app may ask for the looser choice (2026-12-20)", v["can_loosen"] is True)
+
+
+def t_lockdown_shuts_the_looser_choice():
+    reset()
+    real = AF.lockdown_on
+    AF.lockdown_on = lambda: True
+    try:
+        for here in (True, False):
+            code, out = AF.request_app_notes(
+                {"action": "app_notes", "mode": "auto"}, here=here,
+                gate=lambda *a: (_ for _ in ()).throw(AssertionError("card")),
+                tier_of=lambda a: "ask", armed=lambda: True)
+            check(f"Lockdown on: auto refused before any card (here={here})",
+                  code == 409 and out.get("lockdown") and AF.app_notes_mode() == "offer", out)
+        check("Lockdown on: neither app is offered the looser choice",
+              AF.app_notes_status(here=True)["can_loosen"] is False)
+        code, out = AF.request_app_notes({"action": "app_notes", "mode": "off"}, here=False)
+        check("Lockdown on: the stricter choices still work at once", code == 200, out)
+    finally:
+        AF.lockdown_on = real
 
 
 def t_offer_and_off_are_at_once_from_either_app():
@@ -145,10 +165,18 @@ def t_offer_and_off_are_at_once_from_either_app():
 
 def t_auto_is_one_card_on_this_pc_and_only_a_yes_sets_it():
     reset()
-    code, out = AF.request_app_notes({"action": "app_notes", "mode": "auto"}, here=False)
-    check("auto from a phone is refused, pc_only", code == 403 and out.get("pc_only") is True
-          and AF.app_notes_mode() == "offer", out)
     jobs, seen = [], {}
+    phone_jobs = []
+    code, out = AF.request_app_notes(
+        {"action": "app_notes", "mode": "auto"}, here=False, spawn=phone_jobs.append,
+        gate=lambda *a: Verdict(False, "ask", "denied"), tier_of=lambda a: "ask",
+        armed=lambda: True)
+    check("auto from a phone: the same one card, approved with its fingerprint",
+          code == 202 and out.get("waiting") and AF.PHONE_APPROVES in out.get("message", "")
+          and AF.app_notes_mode() == "offer", out)
+    for job in phone_jobs:
+        job()
+    check("... and a no changes nothing", AF.app_notes_mode() == "offer")
 
     def gate(action, detail, prompt):
         seen.update(action=action, prompt=prompt)

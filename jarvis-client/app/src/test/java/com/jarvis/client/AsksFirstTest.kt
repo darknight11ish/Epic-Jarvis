@@ -320,10 +320,11 @@ class AsksFirstTest {
     }
 
     @Test
-    fun `reading a website you named - three choices read, only Always ask sent`() {
+    fun `reading a website you named - three choices, the looser two one card from the phone too`() {
         assertEquals(word("browser_action"), AsksFirst.BROWSER_ACTION)
         assertEquals(words["browser_modes"]!!.jsonArray.map { it.jsonPrimitive.content }, AsksFirst.BROWSER_MODES)
-        assertEquals(word("browser_pc_only"), AsksFirst.BROWSER_PC_ONLY)
+        assertEquals(word("browser_card"), AsksFirst.BROWSER_CARD)
+        assertEquals(word("browser_locked"), AsksFirst.BROWSER_LOCKED)
         for (name in cases.keys) {
             val b = view(name).browser
             if (cases[name]!!.jsonObject["browser"] == null) continue
@@ -331,40 +332,73 @@ class AsksFirstTest {
             assertEquals(name, AsksFirst.BROWSER_MODES, b.choices.map { it.id })
             assertTrue(name, b.choices.all { it.label.isNotEmpty() && it.pros.isNotEmpty() && it.cons.isNotEmpty() })
             val bv = AsksFirst.browserView(b)
-            assertTrue(name, bv.show && AsksFirst.BROWSER_PC_ONLY in bv.lines)
+            assertTrue(name, bv.show)
+            assertTrue(name, (if (b.canLoosen) AsksFirst.BROWSER_CARD else AsksFirst.BROWSER_LOCKED) in bv.lines)
+            assertTrue("$name: the current choice is never a button", bv.offers.none { it.id == b.mode && b.waiting.isEmpty() })
+            if (!b.canLoosen) assertTrue("$name: Lockdown shuts the looser two", bv.offers.all { it.id == "ask" })
         }
+        // A phone with Lockdown off is offered the looser two (the owner's pick, 2026-12-20).
+        val open = AsksFirst.Browser("ask", false, "l", "d", "", listOf(
+            AsksFirst.BrowserChoice("ask", "Always ask", "p", "c"),
+            AsksFirst.BrowserChoice("app", "In the app", "p", "c"),
+            AsksFirst.BrowserChoice("file", "File", "p", "c")), "", "", "", canLoosen = true)
+        assertEquals(listOf("app", "file"), AsksFirst.browserView(open).offers.map { it.id })
+        assertTrue(AsksFirst.browserView(open.copy(waiting = "Waiting")).offers.none { it.id != "ask" })
+        assertEquals(listOf("ask"), AsksFirst.browserView(open.copy(mode = "app", canLoosen = false)).offers.map { it.id })
         val body = JarvisJson.parseToJsonElement(AsksFirst.browserAskBody()).jsonObject
         assertEquals(AsksFirst.BROWSER_ACTION, body["action"]!!.jsonPrimitive.content)
         assertEquals("ask", body["mode"]!!.jsonPrimitive.content)
-        // The plate writes only "Always ask"; the looser choices are the PC's.
+        for (mode in AsksFirst.BROWSER_MODES) {
+            val m = JarvisJson.parseToJsonElement(AsksFirst.browserModeBody(mode)!!).jsonObject
+            assertEquals(mode, m["mode"]!!.jsonPrimitive.content)
+        }
+        assertEquals(null, AsksFirst.browserModeBody("always"))
         val plate = java.io.File("src/main/java/com/jarvis/client/ui/screens/AsksFirstPlate.kt").readText()
-        assertTrue(plate.contains("JarvisRuntime.browserAlwaysAsk"))
+        assertTrue(plate.contains("JarvisRuntime.browserChoose"))
+        // A looser choice is held on a stale link like every loosening.
+        val runtime = java.io.File("src/main/java/com/jarvis/client/JarvisRuntime.kt").readText()
+        val choose = runtime.substringAfter("suspend fun browserChoose(").substringBefore("\n    }\n")
+        assertTrue("browserChoose checks the link first", choose.contains("actionBlocker()"))
     }
 
     @Test
-    fun `app notes - three choices read, only the stricter two and Forget sent`() {
+    fun `app notes - three choices, auto one card from the phone too, Forget sent`() {
         assertEquals(word("app_notes_action"), AsksFirst.APP_NOTES_ACTION)
         assertEquals(words["app_notes_modes"]!!.jsonArray.map { it.jsonPrimitive.content }, AsksFirst.APP_NOTES_MODES)
-        assertEquals(word("app_notes_pc_only"), AsksFirst.APP_NOTES_PC_ONLY)
+        assertEquals(word("app_notes_card"), AsksFirst.APP_NOTES_CARD)
+        assertEquals(word("app_notes_locked"), AsksFirst.APP_NOTES_LOCKED)
         for (name in cases.keys) {
             if (cases[name]!!.jsonObject["app_notes"] == null) continue
             val n = requireNotNull(view(name).appNotes) { "$name: the app-notes block did not parse" }
             assertEquals(name, AsksFirst.APP_NOTES_MODES, n.choices.map { it.id })
             val nv = AsksFirst.appNotesView(n)
-            assertTrue(name, nv.show && AsksFirst.APP_NOTES_PC_ONLY in nv.lines)
-            assertTrue(name, nv.offers.none { it.id == "auto" })
+            assertTrue(name, nv.show)
+            assertTrue(name, (if (n.canLoosen) AsksFirst.APP_NOTES_CARD else AsksFirst.APP_NOTES_LOCKED) in nv.lines)
+            if (!n.canLoosen) assertTrue("$name: Lockdown shuts auto", nv.offers.none { it.id == "auto" })
         }
-        assertEquals(null, AsksFirst.appNotesModeBody("auto"))
-        val off = JarvisJson.parseToJsonElement(AsksFirst.appNotesModeBody("off")!!).jsonObject
-        assertEquals(AsksFirst.APP_NOTES_ACTION, off["action"]!!.jsonPrimitive.content)
-        assertEquals("off", off["mode"]!!.jsonPrimitive.content)
+        val choices = listOf(
+            AsksFirst.BrowserChoice("offer", "Offer", "p", "c"),
+            AsksFirst.BrowserChoice("auto", "Auto", "p", "c"),
+            AsksFirst.BrowserChoice("off", "Off", "p", "c"))
+        val open = AsksFirst.AppNotes("offer", "l", "d", "", choices, emptyList(), "", "", canLoosen = true)
+        assertEquals(listOf("auto", "off"), AsksFirst.appNotesView(open).offers.map { it.id })
+        assertEquals(listOf("off"), AsksFirst.appNotesView(open.copy(canLoosen = false)).offers.map { it.id })
+        for (mode in AsksFirst.APP_NOTES_MODES) {
+            val m = JarvisJson.parseToJsonElement(AsksFirst.appNotesModeBody(mode)!!).jsonObject
+            assertEquals(AsksFirst.APP_NOTES_ACTION, m["action"]!!.jsonPrimitive.content)
+            assertEquals(mode, m["mode"]!!.jsonPrimitive.content)
+        }
+        assertEquals(null, AsksFirst.appNotesModeBody("always"))
         val forget = JarvisJson.parseToJsonElement(AsksFirst.appNotesForgetBody("n_1")!!).jsonObject
         assertEquals("n_1", forget["forget"]!!.jsonPrimitive.content)
         assertEquals(null, AsksFirst.appNotesForgetBody("../x"))
         assertEquals(null, AsksFirst.appNotesForgetBody("a\"b"))
         val plate = java.io.File("src/main/java/com/jarvis/client/ui/screens/AsksFirstPlate.kt").readText()
-        assertTrue(plate.contains("JarvisRuntime.appNotesStricter"))
+        assertTrue(plate.contains("JarvisRuntime.appNotesChoose"))
         assertTrue("Forget asks first", plate.contains("AsksFirst.appNotesForgetAsk"))
+        val runtime = java.io.File("src/main/java/com/jarvis/client/JarvisRuntime.kt").readText()
+        val choose = runtime.substringAfter("suspend fun appNotesChoose(").substringBefore("\n    }\n")
+        assertTrue("auto checks the link first", choose.contains("actionBlocker()"))
     }
 
     @Test

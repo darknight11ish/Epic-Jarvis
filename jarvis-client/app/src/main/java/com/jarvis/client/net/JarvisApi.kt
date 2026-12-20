@@ -3034,9 +3034,19 @@ class JarvisApi(
         postWrite(AsksFirst.TIER_PATH, AsksFirst.browserAskBody())
 
     /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}` -
+     * one of the two looser choices (2026-12-20): the PC raises ONE
+     * always-checked card, approved here with the phone's own fingerprint or
+     * PIN. Only a body [AsksFirst.browserModeBody] made is sent.
+     */
+    suspend fun browserMode(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
      * `POST /api/asks_first/tier {"action": "app_notes", "mode" | "forget"}`
-     * (2026-12-13). At once, no card. Only a body [AsksFirst.appNotesModeBody]
-     * or [AsksFirst.appNotesForgetBody] made is sent - never "auto".
+     * (2026-12-13). "offer", "off" and Forget are at once, no card; "auto"
+     * raises ONE always-checked card (2026-12-20). Only a body
+     * [AsksFirst.appNotesModeBody] or [AsksFirst.appNotesForgetBody] made is sent.
      */
     suspend fun appNotesWrite(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AsksFirst.TIER_PATH, body)

@@ -4394,11 +4394,37 @@ object JarvisRuntime {
     /**
      * "Notes Atlas keeps about your apps" (2026-12-13): a stricter choice
      * ("offer" or "off"), or Forget on one note. Both at once, never held on
-     * a stale link - neither lets Atlas keep more. The phone never sends "auto".
+     * a stale link - neither lets Atlas keep more. "auto" goes through
+     * [appNotesChoose].
      * @return the sentence to show.
      */
-    suspend fun appNotesStricter(mode: String): String =
-        appNotesSend(com.jarvis.client.net.AsksFirst.appNotesModeBody(mode))
+    suspend fun appNotesStricter(mode: String): String {
+        if (mode == "auto") return "Not changed. That is not something this phone sends."
+        return appNotesSend(com.jarvis.client.net.AsksFirst.appNotesModeBody(mode))
+    }
+
+    /**
+     * One app-notes choice from the phone's buttons (2026-12-20). "auto" asks
+     * the PC for ONE always-checked card, approved here with the phone's own
+     * fingerprint or PIN, and is held on a stale link like every loosening
+     * (rule 4); the stricter two go straight through [appNotesStricter].
+     * @return the sentence to show.
+     */
+    suspend fun appNotesChoose(mode: String): String {
+        if (mode != "auto") return appNotesStricter(mode)
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.AsksFirst.appNotesModeBody(mode)
+            ?: return "Not changed. That is not something this phone sends."
+        return when (val r = writeNoticingCards { api.appNotesWrite(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.AsksFirst.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
 
     suspend fun forgetAppNote(id: String): String =
         appNotesSend(com.jarvis.client.net.AsksFirst.appNotesForgetBody(id))
@@ -4419,7 +4445,7 @@ object JarvisRuntime {
     /**
      * "Reading a website you named" back to "Always ask" (2026-12-12) - the
      * desktop's `set_browser_trust` with mode "ask". Never held on a stale
-     * link: it only makes Atlas ask more. The phone never loosens it.
+     * link: it only makes Atlas ask more.
      * @return the sentence to show.
      */
     suspend fun browserAlwaysAsk(): String = when (val r = api.browserAlwaysAsk()) {
@@ -4430,6 +4456,29 @@ object JarvisRuntime {
             } else {
                 "Not changed. " + describe(r.error)
             }
+    }
+
+    /**
+     * One "Reading a website you named" choice from the phone's buttons
+     * (2026-12-20). "ask" is [browserAlwaysAsk]. "app" and "file" ask the PC
+     * for ONE always-checked card, approved here with the phone's own
+     * fingerprint or PIN, and are held on a stale link like every loosening.
+     * @return the sentence to show.
+     */
+    suspend fun browserChoose(mode: String): String {
+        if (mode == "ask") return browserAlwaysAsk()
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.AsksFirst.browserModeBody(mode)
+            ?: return "Not changed. That is not something this phone sends."
+        return when (val r = writeNoticingCards { api.browserMode(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.AsksFirst.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
     }
 
     /**

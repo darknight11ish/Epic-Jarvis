@@ -72,7 +72,8 @@ import {
   WAITING,
   APP_NOTES_MODES,
   APP_NOTES_NONE,
-  APP_NOTES_PC_ONLY,
+  APP_NOTES_LOCKED,
+  BROWSER_LOCKED,
   appNotesView,
   readAppNotes,
 } from "../src/asks-first.js";
@@ -436,10 +437,11 @@ await check("the lights switch: ON held on a stale link, OFF never, waiting said
   assert.equal(lightsView(waiting, true).checked, true);
 });
 
-await check("app notes: offer and off never held, auto the PC only, Forget per note", async () => {
+await check("app notes: offer and off never held, auto one card from either app, Forget per note", async () => {
   const pc = readAsksFirst(C.pc_shipped).appNotes;
   assert.ok(pc, "the PC sends the app-notes block");
-  assert.equal(APP_NOTES_PC_ONLY, Wd.app_notes_pc_only, "the PC's own words");
+  assert.equal(APP_NOTES_LOCKED, Wd.app_notes_locked, "the PC's own words");
+  assert.equal(BROWSER_LOCKED, Wd.browser_locked, "the PC's own words");
   assert.deepEqual([...APP_NOTES_MODES], Wd.app_notes_modes);
   assert.deepEqual(pc.choices.map((c) => c.id), [...APP_NOTES_MODES]);
   assert.equal(pc.mode, "offer", "offering one card per note is the shipped default");
@@ -452,10 +454,13 @@ await check("app notes: offer and off never held, auto the PC only, Forget per n
   assert.deepEqual(stale.choices.map((c) => [c.id, c.disabled]),
     [["offer", false], ["auto", true], ["off", false]], "only auto is held on a stale link");
   const phone = appNotesView(readAsksFirst(C.phone_shipped).appNotes, true);
-  assert.ok(phone.lines.includes(APP_NOTES_PC_ONLY), "the phone is told auto is the PC's");
-  assert.equal(phone.choices.find((c) => c.id === "auto").disabled, true);
-  assert.equal(phone.choices.find((c) => c.id === "off").disabled, false,
-    "stricter choices work from the phone");
+  assert.equal(phone.choices.find((c) => c.id === "auto").disabled, false,
+    "the phone may ask for auto too (2026-12-20)");
+  const locked = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes, can_loosen: false }), true);
+  assert.ok(locked.lines.includes(APP_NOTES_LOCKED), "Lockdown says why auto is shut");
+  assert.equal(locked.choices.find((c) => c.id === "auto").disabled, true);
+  assert.equal(locked.choices.find((c) => c.id === "off").disabled, false,
+    "stricter choices still work under Lockdown");
   const waiting = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes,
     waiting: { mode: "auto", said: "Waiting for your approval." } }), true);
   assert.ok(waiting.lines.includes("Waiting for your approval."));

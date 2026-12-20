@@ -4766,8 +4766,9 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
 #
 #   "ask"  - Always ask (the default). Every browser plan shows a card. The
 #            settings-file line below is ignored, whatever it says.
-#   "app"  - Switched on in the app, on the PC only: ONE approval card that
-#            asks Windows Hello. Choosing it writes the line below as "auto".
+#   "app"  - Switched on in the app: ONE approval card (Windows Hello on the
+#            PC, or the phone's fingerprint or PIN). Choosing it writes the
+#            line below as "auto".
 #   "file" - Only while your settings file says so: the app never writes the
 #            line; you add `browser_read_named = "auto"` under
 #            [autonomy.tiers] in jarvis-framework.toml yourself, and taking it
@@ -4781,8 +4782,11 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
 #
 #   * Moving to "ask" is at once, from either app, by chat or by voice, and it
 #     also writes the line back to "ask".
-#   * Moving to "app" or "file" loosens, so it is the PC only, ONE card of
-#     LOOSEN_ACTION (Windows Hello), refused while Lockdown is on.
+#   * Moving to "app" or "file" loosens: ONE card of LOOSEN_ACTION, always
+#     checked (Windows Hello on the PC, or the phone's own signed fingerprint
+#     or PIN), asked for from either app (the owner's pick, 2026-12-20, in line
+#     with the 2026-12-13 "a phone may loosen with one card" change), and
+#     refused while Lockdown is on.
 #   * Turning Lockdown on RESETS it: the choice goes back to "ask" and the line
 #     is written back to "ask", so turning Lockdown off later does not bring
 #     it back by itself.
@@ -4808,20 +4812,26 @@ BROWSER_CHOICES = (
      "pros": "You see every website Atlas opens before it opens it. Nothing to set up.",
      "cons": "One card each time, even for a page you just named."},
     {"id": "app", "label": "Let me switch it on in the app",
-     "pros": "No card to read a site you named. Switched on with one card and Windows "
-             "Hello on the PC; switching back is instant from either app.",
+     "pros": "No card to read a site you named. Switched on with one approval card "
+             "(your phone's fingerprint or PIN, or Windows Hello on the PC); switching "
+             "back is instant from either app.",
      "cons": "Atlas chooses the exact page on that site, and a page you never saw can "
              "carry words meant to steer it (the next step then asks again)."},
     {"id": "file", "label": "Only while my settings file says so",
-     "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add "
+     "pros": "Two locks: one approval card, and then a line you add on the PC "
              "to your settings file by hand. Nothing in an app or a chat can add the line.",
      "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice "
              "above once the line is there."},
 )
-BROWSER_WAITING = "Waiting for your yes on the approval card on this PC (it asks Windows Hello)."
-BROWSER_PC_ONLY = ("Letting Atlas read a website without a card can only be chosen on the PC "
-                   "(Settings, What asks first), with an approval card and Windows Hello. "
-                   "\"Always ask\" works from anywhere.")
+BROWSER_WAITING = ("Waiting for your yes on the approval card: your phone's fingerprint or "
+                   "PIN, or Windows Hello on the PC.")
+#: Shown instead of the looser choices while they cannot be asked for (Lockdown).
+BROWSER_LOCKED = ("Lockdown is on, so Atlas can only ask before reading a website. Turn "
+                  "Lockdown off first to choose one of the other two.")
+#: What the looser choices take, said beside them on the phone.
+BROWSER_CARD = ("The other two choices take one approval card: approve it on your phone with "
+                "your fingerprint or PIN, or on the PC with Windows Hello. \"Always ask\" "
+                "works at once, from either app.")
 BROWSER_BAD = 'need {"action": "browser_read_named", "mode": "ask"|"app"|"file"}'
 BROWSER_FILE_SAYS = ("Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: "
                      + BROWSER_LINE + ". Taking it out puts the card back.")
@@ -4909,7 +4919,7 @@ def browser_status(*, here: bool = False) -> dict:
             "file_line": BROWSER_LINE, "file_help": BROWSER_FILE_SAYS,
             "waiting": ({"mode": pending["mode"], "said": BROWSER_WAITING}
                         if pending else None),
-            "last": last, "can_loosen": bool(here)}
+            "last": last, "can_loosen": _can_ask_looser()}
 
 
 def _browser_finish(pid: str, mode: str, outcome: str, why: str = "") -> None:
@@ -5032,11 +5042,9 @@ def request_browser(body, *, peer=None, local=None, gate: Optional[Callable] = N
                      "message": "Done - Atlas asks before opening any website."}
     if lockdown_on():
         return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
-    if not is_here:
-        return 403, {"ok": False, "error": BROWSER_PC_ONLY, "pc_only": True}
     if browser_setting()["mode"] == mode and (mode == "file" or browser_reads_without_card(
             tier_of=tier_of)):
-        return 200, {"ok": True, "changed": False, "browser": browser_status(here=True),
+        return 200, {"ok": True, "changed": False, "browser": browser_status(here=is_here),
                      "message": "That is already the choice."}
     if not armed():
         return 503, {"ok": False, "error": NO_OWNER_CHECK}
@@ -5058,9 +5066,8 @@ def request_browser(body, *, peer=None, local=None, gate: Optional[Callable] = N
         with _B_LOCK:
             _B_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
-    return 202, {"ok": True, "waiting": True, "browser": browser_status(here=True),
-                 "message": "Waiting for your approval. Approve the card on this PC - it "
-                            "asks Windows Hello."}
+    return 202, {"ok": True, "waiting": True, "browser": browser_status(here=is_here),
+                 "message": _loosen_waiting(is_here)}
 
 
 def _reset_browser_for_lockdown() -> None:
@@ -5088,9 +5095,11 @@ def _reset_browser_for_lockdown() -> None:
 #
 #   "offer" - the default. Each note Atlas wants to keep is ONE approval card.
 #   "auto"  - saved with no card, each listed here with a Forget. Choosing it
-#             is ONE card of LOOSEN_ACTION (Windows Hello), on the PC only,
-#             because these notes come from what Atlas SAW on a screen - the
-#             one exception to "learn only from the owner's own words".
+#             is ONE always-checked card of LOOSEN_ACTION (Windows Hello on
+#             the PC, or the phone's own signed fingerprint or PIN; either app
+#             may ask, 2026-12-20), because these notes come from what Atlas
+#             SAW on a screen - the one exception to "learn only from the
+#             owner's own words".
 #   "off"   - nothing is saved, and saved notes are not shown to the model.
 #
 # "offer" and "off" are at once from either app, by chat or by voice. A Forget
@@ -5112,7 +5121,7 @@ APP_NOTES_CHOICES = (
      "cons": "One more card after Atlas learns something about an app."},
     {"id": "auto", "label": "Save automatically, with a Forget button",
      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one "
-             "card and Windows Hello on the PC.",
+             "approval card: your phone's fingerprint or PIN, or Windows Hello on the PC.",
      "cons": "These notes come from what Atlas saw on a screen, not from your own words, "
              "so an app or page could plant a misleading one. It is the one exception to "
              "\"learn only from what you say\". Look over the list now and then."},
@@ -5120,12 +5129,16 @@ APP_NOTES_CHOICES = (
      "pros": "Nothing about your apps is kept, and saved notes are not used.",
      "cons": "Atlas works each app out from scratch every time."},
 )
-APP_NOTES_PC_ONLY = ("Saving app notes automatically can only be chosen on the PC (Settings, "
-                     "What asks first), with an approval card and Windows Hello. The other two "
-                     "choices work from anywhere.")
+#: Shown instead of "auto" while it cannot be asked for (Lockdown).
+APP_NOTES_LOCKED = ("Lockdown is on, so Atlas cannot save app notes by itself. Turn Lockdown "
+                    "off first to choose that.")
+#: What "auto" takes, said beside it on the phone.
+APP_NOTES_CARD = ("Saving automatically takes one approval card: approve it on your phone with "
+                  "your fingerprint or PIN, or on the PC with Windows Hello. The other two "
+                  "choices work at once, from either app.")
 APP_NOTES_BAD = 'need {"action": "app_notes", "mode": "offer"|"auto"|"off"} or {"forget": id}'
-APP_NOTES_WAITING = ("Waiting for your yes on the approval card on this PC (it asks Windows "
-                     "Hello).")
+APP_NOTES_WAITING = ("Waiting for your yes on the approval card: your phone's fingerprint or "
+                     "PIN, or Windows Hello on the PC.")
 _APP_NOTES_DAMAGED = ("the file that holds this choice is damaged, so Atlas offers each note "
                       "on a card")
 
@@ -5187,7 +5200,7 @@ def app_notes_status(*, here: bool = False) -> dict:
             "notes": notes,
             "waiting": ({"mode": pending["mode"], "said": APP_NOTES_WAITING}
                         if pending else None),
-            "last": last, "can_loosen": bool(here)}
+            "last": last, "can_loosen": _can_ask_looser()}
 
 
 def _app_notes_finish(pid: str, mode: str, outcome: str, why: str = "") -> None:
@@ -5287,10 +5300,10 @@ def request_app_notes(body, *, peer=None, local=None, gate: Optional[Callable] =
                      "app_notes": app_notes_status(here=is_here),
                      "message": ("Done - Atlas offers each app note on a card." if mode == "offer"
                                  else "Done - Atlas will not remember how to use your apps.")}
-    if not is_here:
-        return 403, {"ok": False, "error": APP_NOTES_PC_ONLY, "pc_only": True}
+    if lockdown_on():
+        return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
     if app_notes_setting()["mode"] == "auto":
-        return 200, {"ok": True, "changed": False, "app_notes": app_notes_status(here=True),
+        return 200, {"ok": True, "changed": False, "app_notes": app_notes_status(here=is_here),
                      "message": "That is already the choice."}
     if not armed():
         return 503, {"ok": False, "error": NO_OWNER_CHECK}
@@ -5311,9 +5324,25 @@ def request_app_notes(body, *, peer=None, local=None, gate: Optional[Callable] =
         with _N_LOCK:
             _N_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
-    return 202, {"ok": True, "waiting": True, "app_notes": app_notes_status(here=True),
-                 "message": "Waiting for your approval. Approve the card on this PC - it "
-                            "asks Windows Hello."}
+    return 202, {"ok": True, "waiting": True, "app_notes": app_notes_status(here=is_here),
+                 "message": _loosen_waiting(is_here)}
+
+
+def _can_ask_looser() -> bool:
+    """`can_loosen` on the browser and app-notes blocks: either app may ask
+    for the looser choice (2026-12-20), except while Lockdown is on."""
+    try:
+        return not lockdown_on()
+    except Exception:                       # noqa: BLE001 - doubt keeps it shut
+        return False
+
+
+def _loosen_waiting(on_pc: bool) -> str:
+    """The waiting line for the browser and app-notes cards, in the words
+    request_tier uses for the same card."""
+    if on_pc:
+        return "Waiting for your approval. Approve the card on this PC - it asks Windows Hello."
+    return "Waiting for your approval. " + PHONE_APPROVES + "."
 
 
 # ---------------------------------------------------------------------------

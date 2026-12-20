@@ -10668,16 +10668,21 @@ bank logins, passwords and payments are not on this list and keep asking
   `mode`, `on`, `label`, `detail`, `why`, `choices[{id,label,pros,cons}]`,
   `file_help`, `waiting`, `last`, `can_loosen`):
   - `"ask"` - **Always ask** (the default). Every browser step has a card.
-  - `"app"` - **Let me switch it on in the app.** One approval card plus
-    Windows Hello, on the PC only; it writes `browser_read_named = "auto"`.
+  - `"app"` - **Let me switch it on in the app.** One always-checked approval
+    card (Windows Hello on the PC, or the phone's own signed fingerprint or
+    PIN); it writes `browser_read_named = "auto"`.
   - `"file"` - **Only while my settings file says so.** Choosing it is the
     same card; it reads without a card only while the owner has typed
     `browser_read_named = "auto"` into `[autonomy.tiers]` themselves.
 
   `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}`.
   `"ask"` is instant from anywhere and withdraws a waiting card. `"app"` and
-  `"file"` are refused from the phone (`403 pc_only`) and under Lockdown
-  (`409`), and turning Lockdown on puts the box back to Always ask.
+  `"file"` raise the one card from either app (`202`, the owner's pick of
+  2026-12-20, the same as "A phone may loosen with one card"; a phone's answer
+  says to approve it with its fingerprint or PIN) and are refused under
+  Lockdown (`409`). `can_loosen` is false only while Lockdown is on, and both
+  apps then say so (`BROWSER_LOCKED`). Turning Lockdown on puts the box back to
+  Always ask.
   Even when it is on, a browser plan skips the card only when it has 1 to 10
   read-only steps (open, read, scroll), every address is a site the owner
   named in their own words (the whole host, or the site's own name as a
@@ -10692,22 +10697,23 @@ bank logins, passwords and payments are not on this list and keep asking
   `notes[{id,app,text,how}]`, `waiting`, `last`, `can_loosen`):
   - `"offer"` - **Offer to save, one card each time** (the default). Each note
     waits for the owner's yes on its own card.
-  - `"auto"` - **Save automatically, with a Forget button.** One approval card
-    plus Windows Hello, on the PC only. These notes come from what Atlas saw
-    on a screen, not the owner's words, so the choice says so on its card.
+  - `"auto"` - **Save automatically, with a Forget button.** One always-checked
+    approval card, asked for from either app. These notes come from what Atlas
+    saw on a screen, not the owner's words, so the choice says so on its card.
   - `"off"` - **Don't remember.** Nothing is kept and saved notes are not used.
 
   `POST /api/asks_first/tier {"action": "app_notes", "mode"}` or
   `{"action": "app_notes", "forget": "<note id>"}`. `"offer"`, `"off"` and
-  Forget are instant from anywhere; `"auto"` is refused from the phone
-  (`403 pc_only`) and under Lockdown, which is checked before any note is
-  offered. The desktop's Settings -> What asks first shows the three choices
-  and every saved note with a Forget behind "are you sure?" (`set_app_notes`);
-  the phone's Mind shows the same and sends only the two stricter choices and
-  Forget. Not reachable by asking in chat yet.
+  Forget are instant from anywhere; `"auto"` raises the one card from either
+  app (2026-12-20) and is refused under Lockdown (`409`), which is also
+  checked before any note is offered. The desktop's Settings -> What asks
+  first shows the three choices and every saved note with a Forget behind "are
+  you sure?" (`set_app_notes`); the phone's Mind shows the same, with each
+  choice a button ("auto" held on a stale link like every loosening). Not
+  reachable by asking in chat yet.
 - **By asking** (chat and Atlas Live): "ask me first before reading websites I
   name" is Always ask; "stop asking before reading websites I name" raises
-  the in-app choice's card on the PC. "Opening apps on my phone" and "reading
+  the in-app choice's card, from either app. "Opening apps on my phone" and "reading
   my phone screen" name the two phone rows, and "reading a window I name" the
   PC row. The settings-file choice is only
   chosen in Settings.

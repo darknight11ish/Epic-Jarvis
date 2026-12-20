@@ -173,13 +173,14 @@ def cases() -> dict:
             "tools_label": AF.TOOLS_LABEL, "tools_detail": AF.TOOLS_DETAIL,
             "tools_pc_only": AF.TOOLS_PC_ONLY, "tools_not_on_list": AF.TOOLS_NOT_ON_LIST,
             # "Reading a website you named" (2026-12-12): its action, its three
-            # modes and the sentence both apps show where loosening is the PC's.
+            # modes, what the looser choices take (one card, from either app,
+            # 2026-12-20) and what both apps say while Lockdown shuts them.
             "browser_action": AF.BROWSER_ACTION, "browser_modes": list(AF.BROWSER_MODES),
-            "browser_pc_only": AF.BROWSER_PC_ONLY,
-            # "Remembering how to use an app" (2026-12-13): the same three.
+            "browser_card": AF.BROWSER_CARD, "browser_locked": AF.BROWSER_LOCKED,
+            # "Remembering how to use an app" (2026-12-13): the same.
             "app_notes_action": AF.APP_NOTES_ACTION,
             "app_notes_modes": list(AF.APP_NOTES_MODES),
-            "app_notes_pc_only": AF.APP_NOTES_PC_ONLY,
+            "app_notes_card": AF.APP_NOTES_CARD, "app_notes_locked": AF.APP_NOTES_LOCKED,
             "tools_not_switched_why": AF.TOOLS_NOT_SWITCHED_WHY,
             "no_switch_note": dict(AF.NO_SWITCH_NOTE),
             # The master GitHub group switch's own words and id (2026-11-10).

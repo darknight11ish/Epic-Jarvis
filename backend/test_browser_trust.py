@@ -69,6 +69,7 @@ def ask(body, **kw):
 
 
 YES = lambda a, d, p: Verdict(True, "ask", "approved")  # noqa: E731
+NO = lambda a, d, p: Verdict(False, "ask", "denied")  # noqa: E731
 
 
 # ======================================================== 1. the page
@@ -115,12 +116,21 @@ def t_always_ask_is_instant_from_anywhere():
     check("the page's own \"Ask me first\" is the same", code == 200, repr(out))
 
 
-def t_the_other_two_are_the_pc_only_with_one_card():
+def t_the_other_two_are_one_card_from_either_app():
+    """The owner's pick, 2026-12-20: the phone may ask for the looser choices
+    too, with the same one always-checked card (the 2026-12-13 change for
+    tier lines)."""
     for mode in ("app", "file"):
         fresh()
-        code, out = ask({"action": "browser_read_named", "mode": mode}, here=False)
-        check(f"{mode}: refused from the phone", code == 403 and out.get("pc_only"), repr(out))
-        check(f"{mode}: ... and nothing changed", AF.browser_setting()["mode"] == "ask")
+        asked = []
+        code, out = ask({"action": "browser_read_named", "mode": mode}, here=False,
+                        gate=lambda a, d, p: (asked.append((a, p)), NO(a, d, p))[1])
+        check(f"{mode}: from the phone, one card of the loosening action",
+              code == 202 and out.get("waiting") and len(asked) == 1
+              and asked[0][0] == AF.LOOSEN_ACTION, repr((code, out, asked)))
+        check(f"{mode}: ... the phone is told to approve it with its fingerprint",
+              AF.PHONE_APPROVES in out.get("message", ""), repr(out))
+        check(f"{mode}: ... and a no changes nothing", AF.browser_setting()["mode"] == "ask")
         asked = []
         code, out = ask({"action": "browser_read_named", "mode": mode}, here=True,
                         gate=lambda a, d, p: (asked.append((a, p)), YES(a, d, p))[1])
@@ -331,8 +341,11 @@ def t_asking_in_chat_uses_the_same_route():
     check("stop asking sends the in-app choice, never the file one",
           seen[1] == {"action": AF.BROWSER_ACTION, "mode": "app"}, seen)
     check("other rows keep their yes/no body", seen[2] == {"action": "calendar_read", "ask": False}, seen)
-    code, out = AF.request_browser({"action": AF.BROWSER_ACTION, "mode": "app"}, here=False)
-    check("from the phone, stop asking is refused", code == 403, (code, out))
+    code, out = AF.request_browser({"action": AF.BROWSER_ACTION, "mode": "app"}, here=False,
+                                   gate=NO, spawn=lambda fn: fn(), armed=lambda: True,
+                                   tier_of=lambda a: "ask")
+    check("from the phone, stop asking raises the one card and a no changes nothing",
+          code == 202 and AF.browser_setting()["mode"] == "ask", (code, out))
     check("the chat reads it as asking first while it is Always ask",
           R.asks_first_now(AF.BROWSER_ACTION) is True)
 

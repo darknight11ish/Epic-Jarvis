@@ -80,29 +80,24 @@ export const SWITCHABLE = Object.freeze([
 /**
  * "Reading a website you named" (2026-12-12, the owner's trust levels): its
  * own block with three choices, sent as {"action": BROWSER_ACTION, "mode"}.
- * "ask" is at once from anywhere; "app" and "file" are the PC only, one card
- * plus Windows Hello.
+ * "ask" is at once from anywhere; "app" and "file" are one always-checked
+ * card, asked for from either app (2026-12-20) and shut while Lockdown is on.
  */
 export const BROWSER_ACTION = "browser_read_named";
 export const BROWSER_MODES = Object.freeze(["ask", "app", "file"]);
-export const BROWSER_PC_ONLY =
-  "Letting Atlas read a website without a card can only be chosen on the PC " +
-  "(Settings, What asks first), with an approval card and Windows Hello. " +
-  "\"Always ask\" works from anywhere.";
+export const BROWSER_LOCKED = "Lockdown is on, so Atlas can only ask before reading a website. Turn Lockdown off first to choose one of the other two.";
 
 /**
  * "Notes Atlas keeps about your apps" (2026-12-13): its own block with three
  * choices, sent as {"action": APP_NOTES_ACTION, "mode"}, and a Forget on each
  * saved note, sent as {"action": APP_NOTES_ACTION, "forget": id}. "offer" and
- * "off" are at once from anywhere; "auto" is the PC only, one card plus
- * Windows Hello. Forget is at once from anywhere.
+ * "off" are at once from anywhere; "auto" is one always-checked card, asked
+ * for from either app (2026-12-20) and shut while Lockdown is on. Forget is at
+ * once from anywhere.
  */
 export const APP_NOTES_ACTION = "app_notes";
 export const APP_NOTES_MODES = Object.freeze(["offer", "auto", "off"]);
-export const APP_NOTES_PC_ONLY =
-  "Saving app notes automatically can only be chosen on the PC (Settings, " +
-  "What asks first), with an approval card and Windows Hello. The other two " +
-  "choices work from anywhere.";
+export const APP_NOTES_LOCKED = "Lockdown is on, so Atlas cannot save app notes by itself. Turn Lockdown off first to choose that.";
 export const APP_NOTES_NONE = "No app notes are saved yet.";
 export const APP_NOTES_FORGET_ASK = (app) =>
   `Forget this note about ${app || "this app"}? This cannot be undone.`;
@@ -521,7 +516,7 @@ export function readAppNotes(n) {
 /**
  * The app-notes block: {show, lines, choices: [{id, label, pros, cons,
  * checked, disabled}], notes, empty}. "offer" and "off" are never held;
- * "auto" needs the PC, a live link, and no card already waiting.
+ * "auto" needs Lockdown off, a live link, and no card already waiting.
  */
 export function appNotesView(n, live) {
   if (!n) return { show: false, lines: [], choices: [], notes: [], empty: "" };
@@ -529,7 +524,7 @@ export function appNotesView(n, live) {
   if (n.why) lines.push(n.why.charAt(0).toUpperCase() + n.why.slice(1) + ".");
   if (n.waiting) lines.push(n.waiting.said);
   else if (n.last) lines.push(n.last);
-  if (!n.canLoosen) lines.push(APP_NOTES_PC_ONLY);
+  if (!n.canLoosen) lines.push(APP_NOTES_LOCKED);
   else if (!live && !n.waiting) lines.push(STALE);
   const choices = n.choices.map((c) => ({
     ...c,
@@ -542,8 +537,8 @@ export function appNotesView(n, live) {
 
 /**
  * The browser block: {show, lines, choices: [{id, label, pros, cons, checked,
- * disabled}]}. "Always ask" is never held; the other two need the PC, a live
- * link, and no card already waiting.
+ * disabled}]}. "Always ask" is never held; the other two need Lockdown off, a
+ * live link, and no card already waiting.
  */
 export function browserView(b, live) {
   if (!b) return { show: false, lines: [], choices: [] };
@@ -555,7 +550,7 @@ export function browserView(b, live) {
     lines.push(b.on ? "Your settings file has the line, so it is on."
       : `It is off until you add the line yourself. ${b.fileHelp}`);
   }
-  if (!b.canLoosen) lines.push(BROWSER_PC_ONLY);
+  if (!b.canLoosen) lines.push(BROWSER_LOCKED);
   else if (!live && !b.waiting) lines.push(STALE);
   const choices = b.choices.map((c) => ({
     ...c,
