@@ -40,11 +40,19 @@ _LOCK = threading.Lock()
 PATH = "/api/chat-fullness"
 FILE_NAME = "chat_fullness.json"
 
-#: The two limits both apps keep (chat-history.js MAX_EXCHANGES / MAX_CHARS,
+#: The two ceilings both apps keep (chat-history.js MAX_EXCHANGES / MAX_CHARS,
 #: ChatHistory.kt the same). test_chat_fullness.py reads both files and fails
 #: if either moves without this.
-MAX_EXCHANGES = 10
-MAX_CHARS = 18000
+MAX_EXCHANGES = 60
+MAX_CHARS = 180000
+
+#: "Full" is counted against the owner's own "Earlier questions Atlas re-reads"
+#: (jarvis_limits' `chat_history_exchanges`, 30 unless changed) - the number the
+#: PC really re-reads - never the apps' ceiling above (the owner's pick of
+#: 2026-12-20). DEFAULT_EXCHANGES is that row's own default, used only when the
+#: row cannot be read; both apps keep the same number for an older PC.
+LIMIT_KEY = "chat_history_exchanges"
+DEFAULT_EXCHANGES = 30
 
 #: The line shows from here (percent), and the button from NEAR_AT.
 SHOW_AT = 50
@@ -53,9 +61,9 @@ NEAR_AT = 80
 # The words, byte for byte in chat-history.js and ChatHistory.kt
 # (test_chat_fullness.py holds all three to each other).
 SWITCH = "Show how full the chat is"
-DETAIL = ("A short line under the chat once it is half full. Atlas re-reads only the "
-          "last 10 questions and answers, so near the end it offers to start fresh "
-          "and carry a summary.")
+DETAIL = ("A short line under the chat once it is half full. Atlas re-reads only as "
+          "many earlier questions as Earlier questions Atlas re-reads says, so near "
+          "the end it offers to start fresh and carry a summary.")
 LINE = "This chat is about {pct}% full."
 LINE_NEAR = "This chat is about {pct}% full. Soon Atlas starts forgetting how it began."
 BUTTON = "Start fresh with a summary"
@@ -108,18 +116,33 @@ def set_enabled(on: bool) -> dict:
     return out
 
 
+def exchanges_limit() -> int:
+    """The owner's "Earlier questions Atlas re-reads", read through
+    jarvis_limits (the row both apps' Limits screens and chat change), kept
+    between 1 and MAX_EXCHANGES. DEFAULT_EXCHANGES when it cannot be read."""
+    try:
+        import jarvis_limits as JL
+        row = JL.find(LIMIT_KEY)
+        n = int(JL.value_of(row)) if row is not None else DEFAULT_EXCHANGES
+    except Exception:                                       # noqa: BLE001
+        n = DEFAULT_EXCHANGES
+    return max(1, min(MAX_EXCHANGES, n))
+
+
 def view() -> dict:
-    return {"ok": True, "enabled": enabled(), "max_exchanges": MAX_EXCHANGES,
+    return {"ok": True, "enabled": enabled(), "max_exchanges": exchanges_limit(),
             "max_chars": MAX_CHARS, "show_at": SHOW_AT, "near_at": NEAR_AT}
 
 
 # --- measuring ---------------------------------------------------------------
 
-def percent(exchanges: int, chars: int) -> int:
-    """How full, 0-100: whichever limit is nearer, rounded."""
+def percent(exchanges: int, chars: int, limit: Optional[int] = None) -> int:
+    """How full, 0-100: whichever limit is nearer, rounded. `limit` is the
+    owner's own number of earlier questions (exchanges_limit() when None)."""
     n = max(0, int(exchanges or 0))
     c = max(0, int(chars or 0))
-    raw = max(n / MAX_EXCHANGES, c / MAX_CHARS)
+    lim = exchanges_limit() if limit is None else max(1, min(MAX_EXCHANGES, int(limit)))
+    raw = max(n / lim, c / MAX_CHARS)
     return max(0, min(100, int(raw * 100 + 0.5)))
 
 

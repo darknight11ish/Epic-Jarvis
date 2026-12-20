@@ -221,6 +221,8 @@ import {
   fullnessView,
   seededWindow,
   switchOn as fullnessSwitchOn,
+  exchangesLimit as fullnessLimit,
+  DEFAULT_EXCHANGES as FULLNESS_DEFAULT,
 } from "./chat-fullness.js";
 import {
   fileNote,
@@ -697,6 +699,7 @@ const state = {
   // focus (ON unless the PC says exactly false), and whether the turn in
   // flight is the summary that "Start fresh with a summary" asked for.
   fullnessOn: true,
+  fullnessLimit: FULLNESS_DEFAULT,
   carrySummary: false,
   /** When the last answer of this conversation finished (ms) - a new
    *  conversation starts after the owner's own wait (chat-history.js
@@ -5172,7 +5175,7 @@ function syncNewConversation() {
  */
 function syncFullness() {
   if (!dom.chatFullness) return;
-  const view = fullnessView(state.conversation, state.fullnessOn);
+  const view = fullnessView(state.conversation, state.fullnessOn, state.fullnessLimit);
   dom.chatFullness.hidden = !view.line;
   dom.chatFullness.textContent = view.line || "";
   if (dom.freshSummary) {
@@ -5182,7 +5185,9 @@ function syncFullness() {
 }
 
 async function readFullnessSwitch() {
-  state.fullnessOn = fullnessSwitchOn(await invoke("get_chat_fullness"));
+  const answer = await invoke("get_chat_fullness");
+  state.fullnessOn = fullnessSwitchOn(answer);
+  state.fullnessLimit = fullnessLimit(answer);
   syncFullness();
 }
 

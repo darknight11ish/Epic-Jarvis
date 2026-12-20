@@ -8,9 +8,12 @@ import kotlinx.serialization.json.booleanOrNull
  * "How full is this chat" (2026-12-13; backend jarvis_chat_fullness.py,
  * `GET/POST /api/chat-fullness`; the desktop's chat-fullness.js).
  *
- * Home re-sends at most [ChatHistory.MAX_EXCHANGES] pairs and
- * [ChatHistory.MAX_CHARS] characters; past either, the oldest pairs go without
- * a word, so a long chat quietly forgets how it began. This turns the phone's
+ * The PC re-reads only the owner's own number of earlier questions ("Earlier
+ * questions Atlas re-reads", 30 unless changed; the PC's GET answer carries it
+ * as `max_exchanges`), and Home re-sends at most [ChatHistory.MAX_CHARS]
+ * characters; past either, the oldest pairs go without a word, so a long chat
+ * quietly forgets how it began. "Full" is counted against the owner's number,
+ * never [ChatHistory.MAX_EXCHANGES] (the owner's pick of 2026-12-20). This turns the phone's
  * OWN history into one short line under the chat - only once it is half full -
  * and, once it is nearly full, "Start fresh with a summary".
  *
@@ -25,12 +28,16 @@ object ChatFullness {
     const val PATH = "/api/chat-fullness"
 
     const val SHOW_AT = 50
+
+    /** The PC's default for "Earlier questions Atlas re-reads", until it says the owner's number. */
+    const val DEFAULT_EXCHANGES = 30
     const val NEAR_AT = 80
 
     const val SWITCH = "Show how full the chat is"
     const val DETAIL =
-        "A short line under the chat once it is half full. Atlas re-reads only the last 10 " +
-            "questions and answers, so near the end it offers to start fresh and carry a summary."
+        "A short line under the chat once it is half full. Atlas re-reads only as many earlier " +
+            "questions as Earlier questions Atlas re-reads says, so near the end it offers to start " +
+            "fresh and carry a summary."
     const val LINE = "This chat is about {pct}% full."
     const val LINE_NEAR = "This chat is about {pct}% full. Soon Atlas starts forgetting how it began."
     const val BUTTON = "Start fresh with a summary"
@@ -54,17 +61,25 @@ object ChatFullness {
     /** What to draw: [line] null while under half full or switched off. */
     data class View(val line: String?, val button: Boolean, val pct: Int)
 
-    /** How full, 0-100: whichever limit is nearer, rounded. */
-    fun percent(exchanges: Int, chars: Int): Int {
+    /** The owner's number of earlier questions from the PC's answer, 1 to the app's ceiling. */
+    fun limit(obj: JsonObject?): Int {
+        val p = obj?.get("max_exchanges") as? JsonPrimitive
+        val n = if (p == null || p.isString) null else p.content.toIntOrNull()
+        return if (n == null || n < 1) DEFAULT_EXCHANGES else minOf(n, ChatHistory.MAX_EXCHANGES)
+    }
+
+    /** How full, 0-100: whichever limit is nearer, rounded. [limit]: the owner's number. */
+    fun percent(exchanges: Int, chars: Int, limit: Int = DEFAULT_EXCHANGES): Int {
         val n = exchanges.coerceAtLeast(0).toDouble()
         val c = chars.coerceAtLeast(0).toDouble()
-        val raw = maxOf(n / ChatHistory.MAX_EXCHANGES, c / ChatHistory.MAX_CHARS)
+        val lim = limit.coerceIn(1, ChatHistory.MAX_EXCHANGES).toDouble()
+        val raw = maxOf(n / lim, c / ChatHistory.MAX_CHARS)
         return kotlin.math.floor(raw * 100 + 0.5).toInt().coerceIn(0, 100)
     }
 
-    fun view(window: List<ChatHistory.Exchange>, on: Boolean = true): View {
+    fun view(window: List<ChatHistory.Exchange>, on: Boolean = true, limit: Int = DEFAULT_EXCHANGES): View {
         if (!on) return View(null, false, 0)
-        val pct = percent(window.size, ChatHistory.chars(window))
+        val pct = percent(window.size, ChatHistory.chars(window), limit)
         if (pct < SHOW_AT) return View(null, false, pct)
         val near = pct >= NEAR_AT
         return View((if (near) LINE_NEAR else LINE).replace("{pct}", pct.toString()), near, pct)

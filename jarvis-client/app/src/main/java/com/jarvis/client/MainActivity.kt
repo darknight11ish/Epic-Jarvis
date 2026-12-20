@@ -2176,6 +2176,7 @@ class MainActivity : FragmentActivity() {
         // switch, ON until the PC says exactly false. Read by the
         // LaunchedEffect beside the prompt coach's.
         var chatFullnessOn by remember { mutableStateOf(true) }
+        var chatFullnessLimit by remember { mutableStateOf(com.jarvis.client.net.ChatFullness.DEFAULT_EXCHANGES) }
         // The prompt coach's switch, as the PC last had it - the words of the
         // chat bar's "Coach this" button and of its two send buttons
         // ([com.jarvis.client.net.PromptCoach]). Null is "not read yet", which
@@ -2672,7 +2673,10 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(link, paired, version) {
             if (!paired || link != LinkState.CONNECTED) return@LaunchedEffect
             val r = JarvisRuntime.chatFullness()
-            if (r is ApiResult.Ok) chatFullnessOn = com.jarvis.client.net.ChatFullness.switchOn(r.value)
+            if (r is ApiResult.Ok) {
+                chatFullnessOn = com.jarvis.client.net.ChatFullness.switchOn(r.value)
+                chatFullnessLimit = com.jarvis.client.net.ChatFullness.limit(r.value)
+            }
         }
 
         LaunchedEffect(link, paired, version) {
@@ -4713,8 +4717,8 @@ class MainActivity : FragmentActivity() {
                                 thread, lastQuestion, streaming, answered = answeredNow,
                             ),
                             chatNote = chatNote,
-                            chatFullness = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn).line,
-                            freshSummary = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn).button &&
+                            chatFullness = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn, chatFullnessLimit).line,
+                            freshSummary = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn, chatFullnessLimit).button &&
                                 !streaming && !temporaryChat,
                             readOutside = readOutsideChat,
                             idleNextLine = if (idleQuiet && !streaming) {

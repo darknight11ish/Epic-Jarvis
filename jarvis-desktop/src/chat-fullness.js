@@ -2,9 +2,13 @@
  * "How full is this chat" (2026-12-13; backend jarvis_chat_fullness.py;
  * JARVIS-API.md "How full is this chat").
  *
- * The quickbar re-sends at most MAX_EXCHANGES pairs and MAX_CHARS characters
+ * The PC re-reads only the owner's own number of earlier questions ("Earlier
+ * questions Atlas re-reads", 30 unless changed; the PC's GET answer carries it
+ * as `max_exchanges`), and the quickbar re-sends at most MAX_CHARS characters
  * (chat-history.js); past either, the oldest pairs go without a word, so a
- * long chat quietly forgets how it began. This module turns this window's OWN
+ * long chat quietly forgets how it began. "Full" is counted against the
+ * owner's number, never the app's MAX_EXCHANGES ceiling (the owner's pick of
+ * 2026-12-20). This module turns this window's OWN
  * history into one short line under the chat - only once it is half full - and,
  * once it is nearly full, a "Start fresh with a summary" button.
  *
@@ -24,11 +28,14 @@
 import { MAX_CHARS, MAX_EXCHANGES, historyChars } from "./chat-history.js";
 
 export const SHOW_AT = 50;
+/** The PC's own default for "Earlier questions Atlas re-reads", used until
+ *  the PC has said the owner's number (jarvis_chat_fullness.DEFAULT_EXCHANGES). */
+export const DEFAULT_EXCHANGES = 30;
 export const NEAR_AT = 80;
 
 export const SWITCH = "Show how full the chat is";
 export const DETAIL =
-  "A short line under the chat once it is half full. Atlas re-reads only the last 10 questions and answers, so near the end it offers to start fresh and carry a summary.";
+  "A short line under the chat once it is half full. Atlas re-reads only as many earlier questions as Earlier questions Atlas re-reads says, so near the end it offers to start fresh and carry a summary.";
 export const LINE = "This chat is about {pct}% full.";
 export const LINE_NEAR = "This chat is about {pct}% full. Soon Atlas starts forgetting how it began.";
 export const BUTTON = "Start fresh with a summary";
@@ -37,18 +44,28 @@ export const SUMMARY_ASK =
 export const SEED_QUESTION = "What did we talk about in the last chat?";
 export const CARRIED = "New chat started. Atlas carried a short summary of the last one.";
 
-/** How full, 0-100: whichever limit is nearer, rounded. */
-export function percent(exchanges, chars) {
+/** The owner's number of earlier questions from the PC's answer, kept between
+ *  1 and the app's ceiling; DEFAULT_EXCHANGES when the PC says none. */
+export function exchangesLimit(answer) {
+  const n = answer && typeof answer === "object" ? answer.max_exchanges : undefined;
+  if (!Number.isInteger(n) || n < 1) return DEFAULT_EXCHANGES;
+  return Math.min(n, MAX_EXCHANGES);
+}
+
+/** How full, 0-100: whichever limit is nearer, rounded. `limit` is the
+ *  owner's own number of earlier questions. */
+export function percent(exchanges, chars, limit = DEFAULT_EXCHANGES) {
   const n = Math.max(0, Number(exchanges) || 0);
   const c = Math.max(0, Number(chars) || 0);
-  const raw = Math.max(n / MAX_EXCHANGES, c / MAX_CHARS);
+  const lim = Math.max(1, Math.min(MAX_EXCHANGES, Number(limit) || DEFAULT_EXCHANGES));
+  const raw = Math.max(n / lim, c / MAX_CHARS);
   return Math.max(0, Math.min(100, Math.floor(raw * 100 + 0.5)));
 }
 
 /** This window's history, measured. */
-export function windowPercent(window) {
+export function windowPercent(window, limit = DEFAULT_EXCHANGES) {
   const w = Array.isArray(window) ? window : [];
-  return percent(w.length, historyChars(w));
+  return percent(w.length, historyChars(w), limit);
 }
 
 /**
@@ -56,9 +73,9 @@ export function windowPercent(window) {
  * is under half full (and when the switch is off), `button` true once it is
  * nearly full.
  */
-export function fullnessView(window, on = true) {
+export function fullnessView(window, on = true, limit = DEFAULT_EXCHANGES) {
   if (!on) return { line: null, button: false, pct: 0 };
-  const pct = windowPercent(window);
+  const pct = windowPercent(window, limit);
   if (pct < SHOW_AT) return { line: null, button: false, pct };
   const near = pct >= NEAR_AT;
   return { line: (near ? LINE_NEAR : LINE).replace("{pct}", String(pct)), button: near, pct };

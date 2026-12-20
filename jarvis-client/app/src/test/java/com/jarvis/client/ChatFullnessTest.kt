@@ -16,15 +16,27 @@ class ChatFullnessTest {
 
     @Test
     fun theLineShowsFromHalfFull() {
-        assertNull(ChatFullness.view(pairs(4)).line)
-        assertEquals("This chat is about 50% full.", ChatFullness.view(pairs(5)).line)
-        assertFalse(ChatFullness.view(pairs(5)).button)
-        val near = ChatFullness.view(pairs(8))
+        assertNull(ChatFullness.view(pairs(4), limit = 10).line)
+        assertEquals("This chat is about 50% full.", ChatFullness.view(pairs(5), limit = 10).line)
+        assertFalse(ChatFullness.view(pairs(5), limit = 10).button)
+        assertNull(ChatFullness.view(pairs(5)).line)
+        val near = ChatFullness.view(pairs(8), limit = 10)
         assertEquals(ChatFullness.LINE_NEAR.replace("{pct}", "80"), near.line)
         assertTrue(near.button)
-        assertNull(ChatFullness.view(pairs(8), on = false).line)
-        assertEquals(50, ChatFullness.percent(1, 9_000))
-        assertEquals(100, ChatFullness.percent(40, 99_999))
+        assertNull(ChatFullness.view(pairs(8), on = false, limit = 10).line)
+        assertEquals(50, ChatFullness.percent(15, 10))
+        assertEquals(50, ChatFullness.percent(1, ChatHistory.MAX_CHARS / 2))
+        assertEquals(100, ChatFullness.percent(99, 999_999))
+    }
+
+    @Test
+    fun fullIsTheOwnersOwnNumber() {
+        assertEquals(30, ChatFullness.DEFAULT_EXCHANGES)
+        assertEquals(10, ChatFullness.limit(JsonObject(mapOf("max_exchanges" to JsonPrimitive(10)))))
+        assertEquals(ChatHistory.MAX_EXCHANGES, ChatFullness.limit(JsonObject(mapOf("max_exchanges" to JsonPrimitive(999)))))
+        assertEquals(30, ChatFullness.limit(JsonObject(mapOf("max_exchanges" to JsonPrimitive("10")))))
+        assertEquals(30, ChatFullness.limit(JsonObject(mapOf("max_exchanges" to JsonPrimitive(0)))))
+        assertEquals(30, ChatFullness.limit(null))
     }
 
     @Test
