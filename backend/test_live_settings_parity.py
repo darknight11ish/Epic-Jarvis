@@ -500,6 +500,9 @@ def t_live_s_other_timings_and_switches_change_the_same_way_in_both_doors():
         "standby_hours_unload": ("turn off unload the graphics cards during my hours", False),
         "standby_hours_start": ("set the start of my hours to 11 pm", "23:00"),
         "standby_hours_end": ("set the end of my hours to 7 am", "07:00"),
+        # Quiet hours' start and end times (2026-12-20, the settings review).
+        "notif_quiet_start": ("set quiet hours start to 10 pm", "22:00"),
+        "notif_quiet_end": ("set when quiet hours end to 7 am", "07:00"),
     }
     rows = [r for r in R.NUMBER_SETTINGS if r.key != "live_idle_seconds"]
     check("every other number row has a case here",

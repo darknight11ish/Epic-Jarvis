@@ -1864,8 +1864,9 @@ def t_every_setting_reads_back_and_never_guesses():
         # timeout (three lengths and three on/off rows), 1 -> 7.
         # 2026-12-15: the last fourteen Limits rows joined, so every row of the
         # Limits table can be changed by asking, 7 -> 21.
-        check("twenty-one number settings (every Limits row by asking, 2026-12-15)",
-              len(R.NUMBER_SETTINGS) == 21,
+        # 2026-12-20: quiet hours' start and end times joined, 21 -> 23.
+        check("twenty-three number settings (every Limits row by asking, 2026-12-20)",
+              len(R.NUMBER_SETTINGS) == 23,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:

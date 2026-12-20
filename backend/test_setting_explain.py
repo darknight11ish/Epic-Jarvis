@@ -197,7 +197,8 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     check("24 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 24, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
     # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
-    check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))
+    # 2026-12-20: quiet hours' start and end joined (the settings review), 21 -> 23.
+    check("23 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 23, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",

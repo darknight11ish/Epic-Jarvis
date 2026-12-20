@@ -7741,3 +7741,32 @@ def chat_change_card(setting, value) -> str:
         return ""
     return _CHAT_CARD_REFUSED.get(getattr(verdict, "outcome", None),
                                   "That was not approved, so nothing was changed.")
+
+
+# --------------------------------------------------------------------------
+#   Quiet hours' start and end times, by asking (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+# The review found "Quiet hours start" and "Quiet hours end" (the PC's
+# notification quiet hours, in the Limits table) were the two Limits rows still
+# changeable only from the Limits card once every other row could be asked for.
+# They are clock times, so they ride the same reader the "my hours" rows above
+# use (`_clock_from_words`: "10 pm", "22:30", "noon"; a bare hour is refused,
+# never guessed) and the same writer and card. Appended at the end so the
+# table above keeps its order.
+_QUIET_HOURS_NAMES: tuple = (
+    ("notif_quiet_start",
+     ("quiet hours start", "when quiet hours start", "the start of quiet hours",
+      "the quiet hours start time", "quiet hours start on the pc",
+      "when the pc's quiet hours start")),
+    ("notif_quiet_end",
+     ("quiet hours end", "when quiet hours end", "the end of quiet hours",
+      "the quiet hours end time", "quiet hours end on the pc",
+      "when the pc's quiet hours end")),
+)
+_MORE_LIMIT_NAMES = _MORE_LIMIT_NAMES + _QUIET_HOURS_NAMES
+MORE_LIMIT_KEYS = frozenset(key for key, _names in _MORE_LIMIT_NAMES)
+NUMBER_SETTINGS = NUMBER_SETTINGS + _more_limit_rows()
+_MORE_LIMIT_EXAMPLE.update({
+    "notif_quiet_start": ("10 pm", "any time, like 10 pm or 22:30"),
+    "notif_quiet_end": ("7 am", "any time, like 7 am or 06:30"),
+})

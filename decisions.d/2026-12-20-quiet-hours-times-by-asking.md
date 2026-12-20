@@ -1,0 +1,1 @@
+- **2026-12-20 — Quiet hours' times by asking:** Part of the owner's "7b" (all eight settings-review fixes). The two quiet-hours clock rows joined the Limits rows that can be asked for, through the clock reader and writer the "my hours" rows already use, so a bare hour is refused rather than guessed. Built on top of the settings-by-chat change, whose reader and card it reuses.

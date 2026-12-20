@@ -1,0 +1,1 @@
+- **Quiet hours' start and end times by asking (2026-12-20).** "Set quiet hours start to 10 pm" and "set when quiet hours end to 7 am" now change the PC's notification quiet hours through the same Limits writer and card as the Limits card, in chat and in Live. A bare hour with no am or pm is not guessed. They were the last two Limits rows that could only be changed from Settings.
