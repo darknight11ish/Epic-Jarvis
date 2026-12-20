@@ -58,7 +58,7 @@ use crate::commands;
 pub(crate) const TOPICS_MISSING: &str =
     "Your PC's Jarvis does not have topic controls yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The four modes, in the order the picker lists them.

@@ -389,6 +389,10 @@ INTERNAL = {
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
     "typing": "the box you type in; the app's own prompt field is the lesson",
+    # Smart memory (2026-12-13): five Settings switches, each with its own
+    # detail line, and the tidy questions explain themselves when they appear;
+    # there is no multi-step flow to teach.
+    "smart-memory": "five Settings switches whose own lines say what each does; no tutorial lesson yet",
     # The Wave-10 auto Wi-Fi reconnect switch (owner ruling Q4) is ONE Settings
     # switch, ON by default, whose own card and detail line say what it does;
     # there is no multi-step flow to teach yet, so its lesson is a named
@@ -406,6 +410,9 @@ LESSON_EXEMPT = {
     "mood-log": "the routes and the store come first; there is no 1-5 plate to press yet, and the lesson lands with the screen",
     # The workout coach (2026-12-12) is built in seven steps; step 1 is the
     # style card alone, and a lesson is worth writing once the logging steps land.
+    # Trackers (2026-12-15): the chat phrases and the two cards landed together;
+    # each card's own lines say what to type, so a lesson waits for real use.
+    "trackers": "the chat phrases and the two cards are new; each card's own lines say what to type, and a lesson lands once the owner has used it",
     "workout-coach": "step 1 of 7 is only a card of the owner's own words and settings; a lesson lands with the logging and progress steps",
     "interrupt": "the talk button stops the answer; there is nothing to learn",
     "temporary-chat": "one switch in the chat head; its own label is the lesson",

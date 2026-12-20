@@ -1041,7 +1041,11 @@ import re  # noqa: E402
 #: per PHRASE: the words have to agree with the model that fired, so a PC
 #: configured for one name does not wake on the other's word.
 _NAME = re.compile(r"^(j[ae]r?v[iu]s|jarvis's|jervis)$")
-_NAME_ATLAS = re.compile(r"^(atlas|atlas's|atlass)$")
+#: Speech-to-text also writes a quick "Atlas" as "Atlus", "Atlis" or
+#: "Adlas" (field test 2026-12-18, finding 3). Those are taken too: the
+#: acoustic model has already heard "Hey Atlas" before any words exist, and
+#: the name must still sit first, second or after "hey"/"okay".
+_NAME_ATLAS = re.compile(r"^(atlas|atlas's|atlass|atlus|atlis|adlas)$")
 #: The names each configured phrase accepts. A tuple, because one phrase
 #: accepts more than one: `hey_atlas` takes "atlas" AND the old spoken name,
 #: "jarvis" - a ONE-WAY LEGACY ALIAS (2026-11-26, the owner's ruling). One way

@@ -33,9 +33,9 @@ pub(crate) const SHARED_TOO_OLD: &str = "Not changed: your PC's Jarvis cannot ta
      facts yet - run apply-patches.ps1 on the PC to update it.";
 
 /// The fact was not there any more (a 404 that says so).
-pub(crate) const NO_SUCH_FACT: &str = "Jarvis had no such fact any more.";
+pub(crate) const NO_SUCH_FACT: &str = "Atlas had no such fact any more.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 fn parsed(body: &str) -> Option<serde_json::Value> {

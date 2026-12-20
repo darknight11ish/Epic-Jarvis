@@ -59,13 +59,34 @@ object LocalAiPrompt {
     /** A previous turn longer than this is cut, with "..." - the Dart rule. */
     const val MAX_TURN_CHARS = 300
 
-    /** Which template [modelName] looks like, from its own file name. */
-    fun templateFor(modelName: String?): Template {
+    /**
+     * Which template the model expects. The model's own header comes first:
+     * a GGUF file usually carries its chat template as text
+     * (`tokenizer.chat_template`, passed in as [chatTemplate]), and the marker
+     * words in it say which of the three shapes it is - the same markers
+     * llama.cpp itself looks for. Only when the header carries no template, or
+     * one with none of these markers, is the file name used, as before
+     * (2026-12-19: a renamed file, or a model like LFM2.5 whose name says
+     * nothing, no longer gets a guessed shape).
+     */
+    fun templateFor(modelName: String?, chatTemplate: String? = null): Template {
+        fromHeader(chatTemplate)?.let { return it }
         val name = modelName.orEmpty().lowercase()
         return when {
             name.contains("gemma") -> Template.GEMMA
             name.contains("llama-3") || name.contains("llama3") -> Template.LLAMA3
             else -> Template.CHATML
+        }
+    }
+
+    /** The template named by the header's own text, or null when it names none of the three. */
+    fun fromHeader(chatTemplate: String?): Template? {
+        val text = chatTemplate ?: return null
+        return when {
+            text.contains("<|im_start|>") -> Template.CHATML
+            text.contains("<start_of_turn>") -> Template.GEMMA
+            text.contains("<|start_header_id|>") -> Template.LLAMA3
+            else -> null
         }
     }
 
@@ -79,9 +100,10 @@ object LocalAiPrompt {
         history: List<Turn>,
         message: String,
         systemPrompt: String = SYSTEM,
+        chatTemplate: String? = null,
     ): String {
         val recent = history.takeLast(MAX_HISTORY_TURNS).map { Turn(it.role, truncate(it.text)) }
-        return when (templateFor(modelName)) {
+        return when (templateFor(modelName, chatTemplate)) {
             Template.GEMMA -> gemma(message, recent, systemPrompt)
             Template.LLAMA3 -> llama3(message, recent, systemPrompt)
             Template.CHATML -> chatMl(message, recent, systemPrompt)
@@ -111,6 +133,8 @@ object LocalAiPrompt {
         val prompt: String,
         val droppedTurns: Int,
         val messageShortened: Boolean,
+        /** The new message as it went into [prompt], cut at a word when it alone was too long. */
+        val message: String = "",
     ) {
         val anythingCut: Boolean get() = droppedTurns > 0 || messageShortened
     }
@@ -140,24 +164,25 @@ object LocalAiPrompt {
         contextTokens: Int,
         replyTokens: Int,
         systemPrompt: String = SYSTEM,
+        chatTemplate: String? = null,
     ): Fitted {
         val ctx = contextTokens.coerceAtLeast(2)
         val reserve = minOf(maxOf(replyTokens, 64), ctx / 2)
         val budgetChars = maxOf(2, ctx - reserve) * CHARS_PER_TOKEN
 
-        val overhead = build(modelName, emptyList(), "", systemPrompt).length
+        val overhead = build(modelName, emptyList(), "", systemPrompt, chatTemplate).length
         val messageRoom = maxOf(MIN_MESSAGE_CHARS, budgetChars - overhead)
         val shortened = message.length > messageRoom
         val asked = if (shortened) cutAtWord(message, messageRoom - CUT_MARK.length) + CUT_MARK else message
 
         val recent = history.takeLast(MAX_HISTORY_TURNS)
         var keep = recent.size
-        while (keep > 0 && build(modelName, recent.takeLast(keep), asked, systemPrompt).length > budgetChars) {
+        while (keep > 0 && build(modelName, recent.takeLast(keep), asked, systemPrompt, chatTemplate).length > budgetChars) {
             keep--
         }
         // Gemma's opening is a user turn and the model's "Understood.", so a
         // window that starts with a reply would put two model turns in a row.
-        if (templateFor(modelName) == Template.GEMMA &&
+        if (templateFor(modelName, chatTemplate) == Template.GEMMA &&
             keep in 1 until recent.size &&
             recent[recent.size - keep].role == Role.ASSISTANT
         ) {
@@ -165,9 +190,10 @@ object LocalAiPrompt {
         }
         val kept = recent.takeLast(keep)
         return Fitted(
-            prompt = build(modelName, kept, asked, systemPrompt),
+            prompt = build(modelName, kept, asked, systemPrompt, chatTemplate),
             droppedTurns = recent.size - keep,
             messageShortened = shortened,
+            message = asked,
         )
     }
 
@@ -228,6 +254,6 @@ object LocalAiPrompt {
         return out.toString()
     }
 
-    private fun truncate(text: String): String =
+    internal fun truncate(text: String): String =
         if (text.length > MAX_TURN_CHARS) text.take(MAX_TURN_CHARS) + "..." else text
 }

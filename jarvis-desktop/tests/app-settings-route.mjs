@@ -113,6 +113,37 @@ await check("a refusal is said out loud, and says nothing changed", async () => 
   assert.match(await A.applyAppSetting({ key: "heard_sound", value: "on" }, g.deps), /could not be changed/);
 });
 
+await check("the floating face's size: named steps, one step bigger or smaller, and the ends", async () => {
+  assert.deepEqual(A.parseAppSetting({ app_setting: { key: "floating_size", value: "bigger" } }),
+    { key: "floating_size", value: "bigger" });
+  assert.equal(A.parseAppSetting({ app_setting: { key: "floating_size", value: "500" } }), null);
+  assert.equal(A.nextFloatingSize("small", 240), 160);
+  assert.equal(A.nextFloatingSize("huge", 160), 300);
+  assert.equal(A.nextFloatingSize("bigger", 200), 240);
+  assert.equal(A.nextFloatingSize("smaller", 200), 160);
+  assert.equal(A.nextFloatingSize("bigger", 300), null, "already the biggest");
+  assert.equal(A.nextFloatingSize("smaller", 160), null, "already the smallest");
+  assert.equal(A.nextFloatingSize("bigger", 999), 240, "an unknown size reads as the default");
+  const f = fakeDeps({ floating: { enabled: true, clickThrough: true, size: 200 } });
+  assert.equal(await A.applyAppSetting({ key: "floating_size", value: "bigger" }, f.deps), "");
+  assert.deepEqual(f.calls.at(-1), ["set_floating", { enabled: true, size: 240 }]);
+  const off = fakeDeps({ floating: { enabled: false, clickThrough: false, size: 160 } });
+  assert.equal(await A.applyAppSetting({ key: "floating_size", value: "large" }, off.deps), "");
+  assert.deepEqual(off.calls.at(-1), ["set_floating", { enabled: false, size: 240 }],
+    "a size asked for while the face is off is kept, and the face stays off");
+  const top = fakeDeps({ floating: { enabled: true, clickThrough: false, size: 300 } });
+  assert.match(await A.applyAppSetting({ key: "floating_size", value: "bigger" }, top.deps),
+    /already as big as it goes/);
+  assert.ok(!top.calls.some(([c]) => c === "set_floating"), "nothing is set at the end");
+});
+
+await check("the JS sizes are the Rust sizes", () => {
+  const rs = read("src-tauri/src/windows.rs");
+  const m = rs.match(/pub const FLOATING_SIZES: \[f64; 4\] = \[([^\]]+)\]/);
+  assert.ok(m, "windows.rs FLOATING_SIZES");
+  assert.deepEqual(m[1].split(",").map((x) => Number(x.trim())), [...A.FLOATING_SIZES]);
+});
+
 await check("the bar holds exactly the commands it calls, and no more", () => {
   const caps = JSON.parse(read("src-tauri/capabilities/quickbar.json"));
   assert.ok(caps.permissions.includes("bar-appearance"));

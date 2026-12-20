@@ -396,6 +396,7 @@
                 the stored result; nothing here starts a run.
               </p>
               <div id="measured"></div>
+              <div id="bench-choices" class="bench-choices"></div>
             </div>
             <div class="card" id="compute-card" data-menu-id="brain.model.compute">
               <h2>Compute</h2>
@@ -506,7 +507,7 @@
                    PROFILE_DETAIL, word for word. Right under "Saved automatically",
                    where the phone puts it too. -->
               <h2>Always keep in mind</h2>
-              <p class="note" id="memory-profile-note">Jarvis reads these with every question, word for word. Keep it short.</p>
+              <p class="note" id="memory-profile-note">Atlas reads these with every question, word for word. Keep it short.</p>
               <div id="memory-profile"></div>
             </div>
             <div class="card card-wide" id="memory-shared-card" data-menu-id="brain.memory.between-us">
@@ -514,7 +515,7 @@
                    SHARED_DETAIL, word for word. Right under "Always keep in
                    mind". -->
               <h2>Between us</h2>
-              <p class="note" id="memory-shared-note">Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner.</p>
+              <p class="note" id="memory-shared-note">Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner.</p>
               <div id="memory-shared"></div>
             </div>
             <div class="card card-wide" id="memory-aboutyou-card">
@@ -639,6 +640,13 @@
             <div class="card card-wide">
               <h2>Chat history</h2>
               <div id="history-settings"></div>
+            </div>
+            <!-- Pinned messages (JARVIS-API.md section 18.8): one list of the
+                 messages pinned in every chat, kept on the PC so the phone
+                 shows the same list. Drawn by brain.js (paintMessagePins). -->
+            <div class="card card-wide" id="message-pins-card">
+              <h2>Pinned messages</h2>
+              <div id="message-pins"></div>
             </div>
             <div class="card card-wide" id="conversations-card" data-menu-id="brain.history.conversations">
               <h2>Conversations</h2>
@@ -845,6 +853,16 @@
               <p class="note" id="mood-note"></p>
               <div id="mood-body"></div>
             </div>
+            <!-- Trackers (2026-12-15; backend jarvis_trackers.py, brain/life_log.rs
+                 brain_trackers / brain_trackers_act). The owner's own numbers: gas
+                 money, sleep, anything. The newest entries and this month's plain
+                 total, never a score. Start, log, remove one entry, rename, and
+                 delete a whole tracker after an "are you sure?". No card. -->
+            <div class="card card-wide" id="trackers-card">
+              <h2>Trackers</h2>
+              <p class="note" id="trackers-note"></p>
+              <div id="trackers-body"></div>
+            </div>
             <!-- The workout coach, step 1 (2026-12-12; JARVIS-API.md section 243;
                  workout.js, brain.js paintWorkout, brain/workout.rs). The owner's
                  own training style and the settings the coach reads. No built-in
@@ -857,7 +875,7 @@
             </div>
             <div class="card card-wide" id="widgets-card" data-menu-id="brain.work.widgets">
               <h2>Widgets</h2>
-              <p class="note" id="widgets-detail">Describe a small widget and Jarvis makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>
+              <p class="note" id="widgets-detail">Describe a small widget and Atlas makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>
               <div id="widgets"></div>
               <h3 class="subhead">Describe a widget</h3>
               <form id="widgets-form" class="todo-form" autocomplete="off">
@@ -866,7 +884,7 @@
                        aria-label="What the widget should show">
                 <button id="widgets-make" class="btn small" type="submit">Make a preview</button>
               </form>
-              <p class="note" id="widgets-hint">For example: "my next 3 reminders, my to-do count and a 10-minute timer button". You can also say "make me a widget showing ..." to Jarvis. Show one on your desktop from the widget window's "Your widget" list, or on your phone's home screen as a Jarvis widget.</p>
+              <p class="note" id="widgets-hint">For example: "my next 3 reminders, my to-do count and a 10-minute timer button". You can also say "make me a widget showing ..." to Atlas. Show one on your desktop from the widget window's "Your widget" list, or on your phone's home screen as an Atlas widget.</p>
             </div>
             <div class="card card-wide" id="coming-up-card" data-menu-id="brain.work.coming-up">
               <h2>Coming up</h2>
@@ -878,11 +896,11 @@
               </div>
               <div id="coming-up"></div>
               <h3 class="subhead">Tell me when</h3>
-              <p class="note" id="tellme-hint">Say or type "tell me when an email from Alex arrives", "tell me when the washing machine finishes", "tell me when a search for Kokoro voices shows something new", "tell me when the price on https://example.com/kettle drops below 25" or "tell me when CI fails on owner/repo" - add "urgently" to make it ring until you look. Setting one up asks once with an approval card; when it happens, Jarvis only tells you. If a watch stops working, Jarvis tells you once.</p>
+              <p class="note" id="tellme-hint">Say or type "tell me when an email from Alex arrives", "tell me when the washing machine finishes", "tell me when a search for Kokoro voices shows something new", "tell me when the price on https://example.com/kettle drops below 25" or "tell me when CI fails on owner/repo" - add "urgently" to make it ring until you look. Setting one up asks once with an approval card; when it happens, Atlas only tells you. If a watch stops working, Atlas tells you once.</p>
               <h3 class="subhead">Reminder for next time</h3>
-              <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Jarvis brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
+              <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Atlas brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
               <h3 class="subhead">Photo to reminder</h3>
-              <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Jarvis bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
+              <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
               <div>
                 <input id="photo-file" type="file" accept="image/jpeg,image/png,image/bmp,image/gif,image/webp,image/tiff" hidden>
                 <button id="photo-choose" class="btn small" type="button">Choose a picture…</button>
@@ -898,8 +916,8 @@
               <div id="named-lists"></div>
               <p class="note" id="lists-note">To start another list, say or type "add milk to the shopping list".</p>
               <h3 class="subhead">Standby schedule</h3>
-              <p class="note" id="standby-detail">Jarvis goes on standby at night and wakes in the morning - but it wakes only if the schedule put it on standby: if you chose Standby yourself, it stays on until you choose Active. Standby unloads its models and frees the graphics card; waking loads the chat model again, so the first answer is quick. Timers and reminders still go off. Setting it up needs no approval card, and Delete turns it off at once.</p>
-              <p class="note" id="standby-is-set" hidden>Your standby schedule is in the list above. Pause skips it and Delete turns it off. Neither wakes Jarvis - choose Active for that.</p>
+              <p class="note" id="standby-detail">Atlas goes on standby at night and wakes in the morning - but it wakes only if the schedule put it on standby: if you chose Standby yourself, it stays on until you choose Active. Standby unloads its models and frees the graphics card; waking loads the chat model again, so the first answer is quick. Timers and reminders still go off. Setting it up needs no approval card, and Delete turns it off at once.</p>
+              <p class="note" id="standby-is-set" hidden>Your standby schedule is in the list above. Pause skips it and Delete turns it off. Neither wakes Atlas - choose Active for that.</p>
               <form id="standby-form" class="todo-form standby-form" autocomplete="off">
                 <label class="standby-time">Standby at
                   <input id="standby-start" class="field" type="time" value="01:00" required>

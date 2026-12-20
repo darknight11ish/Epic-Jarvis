@@ -83,7 +83,7 @@ pub(crate) const PAIRING_MISSING: &str = "Your PC's Jarvis cannot pair phones by
 const STALE: &str =
     "The connection to Jarvis is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The QR text did not have the design's shape (8.4). The session is

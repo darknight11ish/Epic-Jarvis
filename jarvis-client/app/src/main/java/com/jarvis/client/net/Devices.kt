@@ -50,7 +50,7 @@ object Devices {
      * the owner to run `apply-patches.ps1` against a PC that was perfectly up to
      * date. Measured 2026-10-10 (`docs/ANDROID-PAIRED-AUDIT-2026-10-10.md`).
      */
-    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH, CLIP_PUSH_PATH, CLIP_CLEAR_PATH)
+    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH, CLIP_PUSH_PATH, CLIP_CLEAR_PATH, DeviceCleanup.PATH)
 
     const val SHARED_PROMPT_RETIRE =
         "Your phone now signs risky approvals. Retire the old shared key now so unverified devices cannot approve risky actions."
@@ -428,7 +428,7 @@ object Devices {
         "This forgets the desktop on this phone and clears its pairing token now. " +
             "If the PC can be reached, this device is also removed from its list. " +
             "You will need to pair again with the PC's token (or QR code). " +
-            "Your PC's own settings are kept - the voice Jarvis speaks in, its speed and " +
+            "Your PC's own settings are kept - the voice Atlas speaks in, its speed and " +
             "any animal's voice stay exactly as you chose them."
 
     /** What [removeSaid] plus the local half said, once the token is gone. */

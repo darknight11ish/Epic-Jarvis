@@ -505,7 +505,7 @@ function pictureRow(p, canAct) {
   const card = el("figure", "pg-picture");
   card.dataset.id = p.id;
   const img = el("img");
-  img.alt = p.prompt ? `A picture: ${p.prompt}` : "A picture Jarvis drew";
+  img.alt = p.prompt ? `A picture: ${p.prompt}` : "A picture Atlas drew";
   img.loading = "lazy";
   img.width = 256;
   img.height = 256;
@@ -591,7 +591,7 @@ function paint() {
   }
   const d = state.data;
   if (!d) {
-    card.append(el("p", "note", "Asking Jarvis…"));
+    card.append(el("p", "note", "Asking Atlas…"));
     box.replaceChildren(card);
     return;
   }

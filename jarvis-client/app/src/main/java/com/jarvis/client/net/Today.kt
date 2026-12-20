@@ -221,7 +221,7 @@ object Today {
             "created until you act on one."
     const val PROPOSALS_OFF =
         "Said-I'd-do suggestions are off. Turning them on asks for your approval first: " +
-            "Jarvis reads your own words in recent chats (never an incognito or crisis chat)."
+            "Atlas reads your own words in recent chats (never an incognito or crisis chat)."
     const val PROPOSALS_EMPTY = "Nothing new you said you would do."
     const val PROPOSALS_ON_LABEL = "Turn on (asks first)"
     const val PROPOSALS_OFF_LABEL = "Turn off"
@@ -230,12 +230,12 @@ object Today {
     const val PROPOSALS_TURNED_OFF = "Said-I'd-do suggestions are off."
 
     /** A due reminder's own controls; the copy is a private clipboard write. */
-    const val DO_THIS_LABEL = "⚡ Do This With Jarvis"
-    const val DO_THIS_COPIED = "Prompt copied - paste it into the Jarvis bar."
+    const val DO_THIS_LABEL = "⚡ Do This With Atlas"
+    const val DO_THIS_COPIED = "Prompt copied - paste it into the Atlas bar."
     const val BREAK_LABEL = "✨ Break Into 3 Easy Steps"
-    const val BREAK_COPIED = "Prompt copied - paste it into the Jarvis bar to break it up."
+    const val BREAK_COPIED = "Prompt copied - paste it into the Atlas bar to break it up."
     const val SNOOZE_LABEL = "⏱ Snooze"
-    const val SENSITIVE_NOTE = "Sensitive: Jarvis will not offer to break this into steps."
+    const val SENSITIVE_NOTE = "Sensitive: Atlas will not offer to break this into steps."
     const val REMIND_LABEL = "Remind me…"
 
     /**
@@ -244,7 +244,7 @@ object Today {
      * page would be a claim the phone cannot make.
      */
     const val BOARD_UNREADABLE =
-        "Jarvis could not read today's board from your PC. That does not mean nothing is " +
+        "Atlas could not read today's board from your PC. That does not mean nothing is " +
             "due - it means this page could not ask. Try again in a moment."
 
     /** One due reminder, as `due_reminders` sends it. */

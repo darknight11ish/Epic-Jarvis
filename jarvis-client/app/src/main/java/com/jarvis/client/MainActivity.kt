@@ -55,6 +55,7 @@ import androidx.lifecycle.lifecycleScope
 import com.jarvis.client.data.CheckMethod
 import com.jarvis.client.data.CheckOutcome
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.LockSession
 import com.jarvis.client.data.NothingToBackUpException
 import com.jarvis.client.data.PipLayout
@@ -1322,6 +1323,7 @@ class MainActivity : FragmentActivity() {
         val bargeStyleChoice by JarvisRuntime.settings.liveBargeStyle.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
         val wakeAwayOn by JarvisRuntime.settings.wakeAway.collectAsState()
+        val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Stop speaking when I press the mic" - this phone's own switch, ON by
@@ -1435,7 +1437,7 @@ class MainActivity : FragmentActivity() {
                 JarvisRuntime.settings.setHapticLevel(lvl)
                 com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVED)
             },
-            // The owner's 2026-11-13 switch: while Jarvis is speaking, a press
+            // The owner's 2026-11-13 switch: while Atlas is speaking, a press
             // of the microphone stops the reply and starts listening. ON by
             // default, and this phone's alone - the words still go to the PC's
             // own voice route exactly as before.
@@ -1456,6 +1458,9 @@ class MainActivity : FragmentActivity() {
             wakeAway = wakeAwayOn,
             onWakeAway = { on -> JarvisRuntime.settings.setWakeAway(on) },
             wakeLastOn = remember(voiceStatus, wakeAwayOn) { JarvisRuntime.settings.wakeLastOn },
+            // Quick phrase "Stop" for a ringing alarm (2026-12-15): off by default.
+            quickStop = quickStopOn,
+            onQuickStop = { on -> JarvisRuntime.settings.setQuickStop(on) },
         )
         // Call recording (2026-11-04), beside the other voice settings: the one
         // place to arm and disarm it, and the line that says what it is doing.
@@ -1664,6 +1669,8 @@ class MainActivity : FragmentActivity() {
         val faceId by appearance.faceId.collectAsState()
         val bindings by appearance.bindings.collectAsState()
         val faceSize by appearance.faceSize.collectAsState()
+        // The palette the faces paint with (OKLCH redo or classic): this phone only.
+        val paletteScheme by appearance.paletteScheme.collectAsState()
         // The Galaxy's look (2026-10-28): shared with the desktop, unlike
         // faceSize above - it is the same key in the same appearance document.
         val galaxy by appearance.galaxy.collectAsState()
@@ -1882,6 +1889,88 @@ class MainActivity : FragmentActivity() {
         }
         // Re-read when the paired PC changes: the store refuses another PC's list.
         LaunchedEffect(savedHost) { pinnedMessages.value = pinStore.load(savedHost) }
+        // Pinned messages kept ON THE PC (docs/JARVIS-API.md section 18.8; the
+        // owner's ask of 2026-12-15: one list of pins from every chat, the same
+        // on the desktop). The phone's own list above stays for what the PC
+        // cannot keep - a cloud answer, or a PC without the route - and its
+        // pins are moved to the PC once, when the PC can take them. Held in a
+        // `val` MutableState for the same reason as `pinnedMessages`.
+        val pcPins = remember { mutableStateOf<com.jarvis.client.net.MessagePins.Listing?>(null) }
+        val pinsMoved = remember { mutableStateOf(false) }
+        suspend fun readPcPins() {
+            val got = JarvisRuntime.messagePins() ?: return
+            pcPins.value = got
+            if (!got.available || got.hidden || pinsMoved.value) return
+            // Move the phone's own pins (each from a chat the PC keeps) to the
+            // PC, by their words. One that the PC does not keep stays here.
+            pinsMoved.value = true
+            var rest = pinnedMessages.value
+            var moved = 0
+            for (p in pinnedMessages.value.filter { it.chatId.isNotEmpty() }) {
+                val r = JarvisRuntime.pinMessage(p.chatId, true, text = p.text)
+                when {
+                    r.ok -> {
+                        rest = com.jarvis.client.data.ChatPins.unpin(rest, p.key)
+                        moved++
+                    }
+                    r.code == "not_kept" || r.code == "not_found" || r.code == "bad_request" -> Unit
+                    // A full list, an older PC, a link that dropped: stop, and
+                    // try again on a later read (the pins are all still here).
+                    else -> {
+                        if (r.code != "full") pinsMoved.value = false
+                        break
+                    }
+                }
+            }
+            if (moved > 0) {
+                pinnedMessages.value = rest
+                pinStore.save(rest, savedHost)
+                JarvisRuntime.messagePins()?.let { pcPins.value = it }
+            }
+        }
+        // The phone-only pin (2026-10-27), for what the PC cannot keep: written
+        // to the private preference file, and said in the app's own notice. The
+        // cap refuses rather than dropping an older pin.
+        fun pinHere(chatId: String, chatLabel: String, text: String) {
+            val next = com.jarvis.client.data.ChatPins.pin(
+                pinnedMessages.value,
+                chatId,
+                chatLabel,
+                text,
+                System.currentTimeMillis(),
+            )
+            if (next !== pinnedMessages.value) {
+                pinnedMessages.value = next
+                pinStore.save(next, savedHost)
+                JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.PIN_DONE_PHONE)
+            } else if (com.jarvis.client.data.ChatPins.full(pinnedMessages.value)) {
+                JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.full())
+            }
+        }
+        fun unpinHere(key: String) {
+            val next = com.jarvis.client.data.ChatPins.unpin(pinnedMessages.value, key)
+            if (next !== pinnedMessages.value) {
+                pinnedMessages.value = next
+                pinStore.save(next, savedHost)
+                JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.UNPIN_DONE)
+            }
+        }
+        // Read on pairing, when the link comes up, and whenever Home, History
+        // or the Pinned list is shown, so a pin made on the desktop shows here.
+        LaunchedEffect(savedHost) {
+            pcPins.value = null
+            pinsMoved.value = false
+        }
+        LaunchedEffect(savedHost, link, nav.current) {
+            val here = nav.current
+            if (link == LinkState.CONNECTED &&
+                (here == Screen.HOME || here == Screen.HISTORY || here == Screen.PINS)
+            ) {
+                readPcPins()
+            }
+        }
+        // "Open chat" on a PC pin: the turn History should scroll to.
+        var historyOpenTurn by rememberSaveable { mutableStateOf<Int?>(null) }
         // "Open chat" on a pinned message: the one conversation History should
         // open when it next appears. Consumed by HistoryScreen and cleared, so
         // a later visit lands on the list as always.
@@ -2296,6 +2385,37 @@ class MainActivity : FragmentActivity() {
                         else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
                     }
                 }
+                // The Overlay's small floating icon (2026-12-16). Turning it on
+                // needs Android's "draw over other apps" once; without it the
+                // setting is still saved, and the notice says where to allow it.
+                "floating_icon" -> {
+                    val now = settings.floatingAvatar.value
+                    when {
+                        on && now == FloatingAvatarMode.OVERLAY &&
+                            Settings.canDrawOverlays(this@MainActivity) -> JarvisRuntime.setNotice(already)
+                        on -> {
+                            settings.setFloatingAvatar(FloatingAvatarMode.OVERLAY)
+                            if (!Settings.canDrawOverlays(this@MainActivity)) {
+                                JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.FLOATING_ICON_NEEDS_OVERLAY)
+                            }
+                        }
+                        now != FloatingAvatarMode.OVERLAY -> JarvisRuntime.setNotice(already)
+                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
+                    }
+                }
+                "floating_size" -> {
+                    val now = settings.floatingIconSize.value
+                    val want = FloatingIconSize.forChat(change.value, now)
+                    when {
+                        want == null || want == now -> JarvisRuntime.setNotice(already)
+                        else -> {
+                            settings.setFloatingIconSize(want)
+                            if (settings.floatingAvatar.value != FloatingAvatarMode.OVERLAY) {
+                                JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.FLOATING_SIZE_SAVED_ONLY)
+                            }
+                        }
+                    }
+                }
                 "pip" -> {
                     val want = PipMode.entries.firstOrNull { it.wire == change.value }
                     when {
@@ -2378,8 +2498,21 @@ class MainActivity : FragmentActivity() {
         // collected, so a send that failed looked exactly like a send that was
         // still thinking — for ever.
         LaunchedEffect(chat) {
+            // The chat error this collector last put on Home. Field test
+            // 2026-12-18, finding 15: "Atlas took too long to answer... restart
+            // Ollama" stayed on Home for a long stretch while the PC answered
+            // later questions fine, because the chat clears its own error when
+            // the next question starts and this collector skipped that null.
+            // Now the null takes that same line back down - only if it is
+            // still the one on Home, never another notice that replaced it.
+            var shownByChat: String? = null
             chat.error.collectLatest {
-                if (it == null) return@collectLatest
+                if (it == null) {
+                    shownByChat?.let { old -> JarvisRuntime.clearNoticeIf(old) }
+                    shownByChat = null
+                    return@collectLatest
+                }
+                shownByChat = it
                 // In plain words, with its fix button and Details, when the
                 // chat put it that way (it always does now); else as it is.
                 val p = chat.problem.value
@@ -3831,6 +3964,14 @@ class MainActivity : FragmentActivity() {
                             // "Jarvis Calendar" (the owner's ask of 2026-10-29):
                             // the row beside Coming up opens the calendar screen.
                             onOpenCalendar = { nav.go(Screen.CALENDAR) },
+                            // "Benchmark choices" (2026-12-16): the sentence
+                            // goes in the chat box and Home opens, the same as
+                            // Reminders' "Help with this". Nothing is sent.
+                            onBenchInChat = { words ->
+                                draftPasted = false
+                                draft = words
+                                nav.resetTo(Screen.HOME)
+                            },
                         )
                     }
 
@@ -3883,7 +4024,12 @@ class MainActivity : FragmentActivity() {
                         // than the list. Consumed once, so a later visit is a
                         // normal one.
                         openChatId = historyOpenChat,
+                        openChatTurn = historyOpenTurn,
                         onOpenChatDone = { historyOpenChat = null },
+                        onOpenTurnDone = { historyOpenTurn = null },
+                        // A pin or unpin in an opened chat: the list is read
+                        // again, so Home and the Pinned list agree with it.
+                        onPinsChanged = { scope.launch { readPcPins() } },
                         modifier = root,
                     )
 
@@ -3893,6 +4039,20 @@ class MainActivity : FragmentActivity() {
                     // and chat history" is the same guard History uses.
                     Screen.PINS -> com.jarvis.client.ui.screens.PinnedScreen(
                         pins = pinnedMessages.value,
+                        pcPins = pcPins.value,
+                        canAct = link == LinkState.CONNECTED && !stale,
+                        onUnpinPc = { pin ->
+                            scope.launch {
+                                val r = JarvisRuntime.pinMessage(pin.chatId, false, idx = pin.idx)
+                                JarvisRuntime.setNotice(r.said)
+                                readPcPins()
+                            }
+                        },
+                        onOpenPcPin = { pin ->
+                            historyOpenChat = pin.chatId
+                            historyOpenTurn = pin.idx
+                            nav.go(Screen.HISTORY)
+                        },
                         onUnpin = { key ->
                             val next = com.jarvis.client.data.ChatPins.unpin(pinnedMessages.value, key)
                             if (next !== pinnedMessages.value) {
@@ -3988,8 +4148,25 @@ class MainActivity : FragmentActivity() {
                         onBack = { nav.back() },
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
-                        onOpenCards = { nav.go(Screen.HOME) },
-                        // "Jarvis Live didn't start: it needs your voice
+                        //
+                        // Field test 2026-12-18, finding 7: it used to be only
+                        // `nav.go(Screen.HOME)`, with no card picked and no
+                        // re-read, so over a weak link Home showed the list it
+                        // had before the card was raised - no Approve, no
+                        // Deny. Now it re-reads the cards and scrolls to the
+                        // newest, the same path the activity panel's "Open
+                        // the card" takes; Back still comes back to Live.
+                        onOpenCards = {
+                            nav.go(Screen.HOME)
+                            focusApproval.value = pending.lastOrNull()?.id
+                            scope.launch {
+                                JarvisRuntime.refreshPending()
+                                if (focusApproval.value == null) {
+                                    focusApproval.value = JarvisRuntime.pending.value.lastOrNull()?.id
+                                }
+                            }
+                        },
+                        // "Atlas Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
                         // "Live settings" (2026-12-14): Settings at Atlas Live's
@@ -4362,6 +4539,9 @@ class MainActivity : FragmentActivity() {
                         // taste, not part of the vocabulary shared with the desktop.
                         faceSize = faceSize,
                         onPickFaceSize = appearance::setFaceSize,
+                        // Not pushed either: each device keeps its own palette.
+                        paletteScheme = paletteScheme,
+                        onPickPaletteScheme = appearance::setPaletteScheme,
                         onBack = { nav.back() },
                         notice = notice,
                         onDismissNotice = { JarvisRuntime.clearNotice() },
@@ -4507,8 +4687,13 @@ class MainActivity : FragmentActivity() {
                             // - or a game the PC made temporary - may not be
                             // pinned at all, and `pinsAllowed` says so.
                             chatId = JarvisRuntime.homeKeptChatId(),
-                            pinnedKeys = pinnedMessages.value.map { it.key }.toSet(),
-                            pinsFull = com.jarvis.client.data.ChatPins.full(pinnedMessages.value),
+                            // The phone's own keys, and the PC's fingerprints
+                            // of its pins (section 18.8), so an answer pinned
+                            // on either side reads "Unpin message".
+                            pinnedKeys = pinnedMessages.value.map { it.key }.toSet() +
+                                (pcPins.value?.matchKeys ?: emptySet()),
+                            pinsFull = pcPins.value?.let { it.available && it.full }
+                                ?: com.jarvis.client.data.ChatPins.full(pinnedMessages.value),
                             pinsAllowed = !temporaryChat && !gameChat,
                             conversationTurns = conversation.size,
                             // The pairs above the one on screen.
@@ -4803,6 +4988,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onRemoveQueued = { id -> JarvisRuntime.followUps.remove(id) },
                                 onSendNextQueued = { JarvisRuntime.resumeFollowUps() },
+                                onSendNowQueued = { id -> JarvisRuntime.sendFollowUpNow(id) },
                                 onSendKept = { id -> JarvisRuntime.kickPcWait(id) },
                                 onRemoveKept = { id -> JarvisRuntime.pcWait.remove(id) },
                                 onRemovePicture = { picture.value = null },
@@ -4827,7 +5013,11 @@ class MainActivity : FragmentActivity() {
                                         ?.let { sharedHeld = Provenance.joinShared(sharedHeld, it) }
                                 },
                                 onFindDateInPicture = ::findDateInPicture,
-                                onInterrupt = { chat.cancel() },
+                                onInterrupt = {
+                                    // The owner's Stop also calls off a "Send now" not yet gone.
+                                    JarvisRuntime.followUps.dropJump()
+                                    chat.cancel()
+                                },
                                 // Said on Home, and read out by TalkBack (the chat audit).
                                 onNewConversation = {
                                     // A fresh conversation takes its waiting messages with it.
@@ -5136,30 +5326,40 @@ class MainActivity : FragmentActivity() {
                                 // cap refuses rather than dropping an older pin
                                 // (the menu says so in words).
                                 onPinMessage = { chatId, chatLabel, text ->
-                                    val next = com.jarvis.client.data.ChatPins.pin(
-                                        pinnedMessages.value,
-                                        chatId,
-                                        chatLabel,
-                                        text,
-                                        System.currentTimeMillis(),
-                                    )
-                                    if (next !== pinnedMessages.value) {
-                                        pinnedMessages.value = next
-                                        pinStore.save(next, savedHost)
-                                        JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.PIN_DONE)
-                                    } else if (com.jarvis.client.data.ChatPins.full(pinnedMessages.value)) {
-                                        JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.full())
+                                    // On the PC first (section 18.8), when it can
+                                    // keep pins and this chat is kept there: one
+                                    // list on both apps. What the PC cannot keep
+                                    // (a cloud answer, an older PC) is kept on
+                                    // this phone, as before.
+                                    val pc = pcPins.value
+                                    if (chatId.isNotEmpty() && pc != null && pc.available && !pc.hidden) {
+                                        scope.launch {
+                                            val r = JarvisRuntime.pinMessage(chatId, true, text = text)
+                                            if (r.ok) {
+                                                JarvisRuntime.setNotice(r.said)
+                                                readPcPins()
+                                            } else if (r.code == "not_kept" || r.code == "old_pc") {
+                                                pinHere(chatId, chatLabel, text)
+                                            } else {
+                                                JarvisRuntime.setNotice(r.said)
+                                            }
+                                        }
+                                    } else {
+                                        pinHere(chatId, chatLabel, text)
                                     }
                                 },
                                 onUnpinMessage = { key ->
-                                    val next = com.jarvis.client.data.ChatPins.unpin(
-                                        pinnedMessages.value,
-                                        key,
-                                    )
-                                    if (next !== pinnedMessages.value) {
-                                        pinnedMessages.value = next
-                                        pinStore.save(next, savedHost)
-                                        JarvisRuntime.setNotice(com.jarvis.client.data.ChatPins.UNPIN_DONE)
+                                    // A key from the PC's list is unpinned there,
+                                    // by the turn number the list gave.
+                                    val pcPin = com.jarvis.client.net.MessagePins.pinFor(pcPins.value, key)
+                                    if (pcPin != null) {
+                                        scope.launch {
+                                            val r = JarvisRuntime.pinMessage(pcPin.chatId, false, idx = pcPin.idx)
+                                            JarvisRuntime.setNotice(r.said)
+                                            readPcPins()
+                                        }
+                                    } else {
+                                        unpinHere(key)
                                     }
                                 },
                                 // "Open pins" left Home's actions with the list
@@ -5172,6 +5372,8 @@ class MainActivity : FragmentActivity() {
                                 // mid-answer already cancels an ordinary
                                 // question the same way.
                                 onTryCloud = { scope.launch { chat.tryCloudForLast() } },
+                                // "Send it, and yes for this session" (2026-12-19).
+                                onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
