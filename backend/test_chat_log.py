@@ -2150,6 +2150,40 @@ def t_an_attached_files_body_is_never_stored():
         w.done()
 
 
+
+def t_own_tools_do_not_mark_outside_text():
+    """Field test 2026-12-18, finding 6: in Atlas Live, "put milk on my
+    shopping list" and a timer were followed by "start a new project called
+    garden redesign", and that raised a card saying Atlas had read an email,
+    a file, a web page or a note. The timer and the list add answer with this
+    PC's own sentence, so they are on jarvis_agent's _NOT_READING list, and
+    the turn summary's `tools_read` (not `tools_ran`) is what marks a
+    conversation as having read outside text."""
+    import jarvis_agent as AG
+    check("every scheduler write tool is not a read",
+          AG.SCHEDULE_WRITE_TOOLS <= AG._NOT_READING,
+          sorted(AG.SCHEDULE_WRITE_TOOLS - AG._NOT_READING))
+    check("... but coming_up, which reads stored text back, still is",
+          "coming_up" not in AG._NOT_READING)
+    w = World()
+    try:
+        own = dict(local("Added milk to your shopping list.", tools=("todo_add", "set_timer")),
+                   tools_read=[])
+        w.log.record_turn(req("put milk on my shopping list", cid="conv-own001", prov="voice"),
+                          turn=own)
+        check("a timer and a list add leave the conversation clean",
+              not w.log.conversation_tainted("conv-own001"))
+        page = dict(local("The page says hello.", tools=("read_web_page",)),
+                    tools_read=["read_web_page"])
+        w.log.record_turn(req("read that page", cid="conv-own002", prov="voice"), turn=page)
+        check("a reading tool still marks it", w.log.conversation_tainted("conv-own002"))
+        w.log.record_turn(req("read that page", cid="conv-own003", prov="voice"),
+                          turn=local("Done.", tools=("set_timer",)))
+        check("a summary without tools_read counts every tool that ran, as before",
+              w.log.conversation_tainted("conv-own003"))
+    finally:
+        w.done()
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

@@ -13695,7 +13695,20 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
                 # make the second plan tool of a clean turn wait for a person
                 # for no reason - the exact bug the comments above record for
                 # notes and settings.
-                *PROJECT_TOOLS}
+                *PROJECT_TOOLS,
+                # THE SCHEDULER'S WRITE TOOLS (field test 2026-12-18, finding
+                # 6). A timer, a reminder or a list add answers with this PC's
+                # own sentence about a row it just wrote ("Added milk to your
+                # shopping list.") - nothing from outside this PC. Recorded as
+                # a read, one "put milk on my shopping list" tainted the whole
+                # Live conversation, and the next "start a new project called
+                # garden redesign" raised a card saying Atlas had read an
+                # email, a file, a web page or a note. They already set and
+                # change nothing in a turn shaped by outside text
+                # (SCHEDULE_TOOLS above), so leaving them off the read list
+                # gives a page no new reach. `coming_up` is NOT here: it reads
+                # back stored text.
+                *SCHEDULE_WRITE_TOOLS}
 
 
 #: Qwen3-Coder (the Coding preset) writes a tool call as XML text,
@@ -23591,6 +23604,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             # step), not a reroute of the wire here.
             "tool_routing": dict(offer.get("tool_routing") or {}),
             "tools_ran": ran,
+            # The tools that READ something from outside this PC: `ran` less
+            # the ones whose result is this PC's own sentence (_NOT_READING).
+            # jarvis_chat_log.record_turn marks the conversation as having
+            # read outside text from THIS list, not from `tools_ran` - which
+            # stays the record of everything that ran (field test 2026-12-18,
+            # finding 6: a timer and a list add made a later project card).
+            "tools_read": [t for t in ran if t not in _NOT_READING],
             # my_spending was called in this turn: the chat log marks the whole
             # conversation money-sensitive (jarvis_chat_log.conversation_money)
             "money": bool(watch.spending_asked),
