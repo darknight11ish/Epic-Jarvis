@@ -5933,6 +5933,8 @@ function showMeetingSign(payload) {
   sign.hidden = false;
   stop.hidden = state !== "recording" && state !== "waiting";
   words.textContent = MEETING_SIGN_WORDS[state] || String(payload.message || "");
+  const said = document.getElementById("meeting-said");
+  if (said) said.textContent = words.textContent;
   if (state === "recording") sign.title = String(payload.message || "");
   if (!MEETING_SIGN_WORDS[state]) {
     meetingSignTimer = setTimeout(() => { sign.hidden = true; }, 12000);
