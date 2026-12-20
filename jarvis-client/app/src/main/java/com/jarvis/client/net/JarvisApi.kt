@@ -318,6 +318,18 @@ class JarvisApi(
         .readTimeout(90, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * One sentence's sound from the PC ([say]). Bounded as a WHOLE call (field
+     * test 2026-12-18, finding 4): on a weak link one hung request held the
+     * phone in "talking" for over a minute, and Live drops what it hears
+     * while talking. 75 s outlasts the PC's own 60 s wait for the better
+     * voice before it falls back to the processor voice; a sentence that
+     * fails is skipped and the reply carries on.
+     */
+    private val sayClient: OkHttpClient = client.newBuilder()
+        .callTimeout(75, TimeUnit.SECONDS)
+        .build()
+
     private val shortCall: OkHttpClient = client.newBuilder()
         .readTimeout(15, TimeUnit.SECONDS)
         .callTimeout(20, TimeUnit.SECONDS)
@@ -654,6 +666,24 @@ class JarvisApi(
     suspend fun resumeTask(): ApiResult<Unit> = postJson("/api/task/resume", "{}")
 
     suspend fun stopTask(): ApiResult<Unit> = postJson("/api/task/stop", "{}")
+
+    /**
+     * The owner's "yes for this session" on a cloud offer (2026-12-19,
+     * `backend/jarvis_cloud_kinds.py`, JARVIS-API "Cloud help by kind"): ONE
+     * conversation id and ONE of the two kinds [CloudOffer.SESSION_KINDS]. The
+     * PC keeps it 120 minutes for that conversation and kind; every privacy
+     * gate still runs on every turn. No card: it is the owner's own tap.
+     */
+    suspend fun cloudSessionYes(conversationId: String, kind: String): ApiResult<Unit> =
+        postJson(
+            CloudOffer.SESSION_PATH,
+            JsonObject(
+                mapOf(
+                    "conversation_id" to JsonPrimitive(conversationId),
+                    "kind" to JsonPrimitive(kind),
+                ),
+            ).toString(),
+        )
 
     /**
      * "Stop everything" - `backend/jarvis_stop_all.py`. The PC's answer is
@@ -2639,6 +2669,22 @@ class JarvisApi(
      */
     suspend fun historyArchive(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(ChatLog.ARCHIVE_PATH, json)
+
+    /**
+     * `GET /api/history/message-pins` (docs/JARVIS-API.md section 18.8): every
+     * pinned message, from every chat, newest pin first. A read, never held on
+     * a stale link. A 404 or 501 is a PC without the route.
+     */
+    suspend fun messagePins(): ApiResult<JsonObject> = probe(MessagePins.LIST_PATH)
+
+    /**
+     * `POST /api/history/message-pin` (section 18.8): [json] is
+     * [MessagePins.byNumber] or [MessagePins.byWords]. The status and body come
+     * back whole so the PC's own sentence reaches the owner. Same rules as
+     * [historyPin]; the token is never logged.
+     */
+    suspend fun messagePinPost(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(MessagePins.PIN_PATH, json)
 
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
     private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
@@ -4725,7 +4771,7 @@ class JarvisApi(
      * Interrupting Jarvis by talking (docs/JARVIS-API.md section 17, 1): about
      * two seconds of what the microphone heard over a reply, and ONE question
      * back - should Jarvis stop? The PC never transcribes it. Send it only
-     * while Jarvis is speaking and [VoiceStatus.bargeInUsable] is true: an
+     * while Atlas is speaking and [VoiceStatus.bargeInUsable] is true: an
      * older PC treats an unknown `source` as push-to-talk and would
      * transcribe the clip. Anything but a readable answer is "carry on"
      * ([com.jarvis.client.voice.BargeVerdict.FAILED]). The body is the
@@ -4789,7 +4835,7 @@ class JarvisApi(
             .header("Accept", "audio/wav")
             .build()
         runCatching {
-            client.newCall(req).execute().use {
+            sayClient.newCall(req).execute().use {
                 when {
                     it.code == 503 -> {
                         // The permission, read rather than assumed. Absent is

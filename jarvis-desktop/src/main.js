@@ -435,6 +435,7 @@ const dom = {
   cloudConfirmWords: $("cloud-confirm-words"),
   cloudConfirmNotSent: $("cloud-confirm-notsent"),
   cloudConfirmSend: $("cloud-confirm-send"),
+  cloudConfirmSession: $("cloud-confirm-session"),
   cloudConfirmCancel: $("cloud-confirm-cancel"),
   approvalOptionsWhy: $("approval-options-why"),
   offlineRetry: $("offline-retry"),
@@ -828,6 +829,8 @@ const state = {
    *  shown (`show_words` on X-Jarvis-Route): the owner asked for the cloud, so
    *  the offer is shown whatever the local answer looked like. */
   cloudOfferHeld: false,
+  /** The kind a "yes for this session" would cover, or null (2026-12-19). */
+  cloudSessionKind: null,
   choices: [],
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
@@ -1633,7 +1636,7 @@ async function continueChat(id, { moved = false } = {}) {
   state.thread = kept.slice();
   state.conversationId = id;
   state.lastTurnAt = Date.now();
-  openCard(moved ? "Jarvis Live" : "Continuing a chat");
+  openCard(moved ? "Atlas Live" : "Continuing a chat");
   await refreshThreadHidden();
   const lines = [moved ? MOVED_HERE : continuedLine(conv && conv.title)];
   if (!kept.length && !moved) lines.push(CONTINUED_NOTHING);
@@ -1997,6 +2000,10 @@ function cloudOfferFromRoute(route) {
       ? route.offer
       : null;
   state.cloudOfferHeld = Boolean(state.cloudOffer && route.show_words === true);
+  // "Yes for this session" (2026-12-19): the kind, only when the PC says this
+  // offer may take a session yes (hard questions and second tries).
+  state.cloudSessionKind = state.cloudOffer && route.session_ok === true
+    && (route.kind === "question" || route.kind === "second_try") ? route.kind : null;
 }
 
 /**
@@ -4928,8 +4935,20 @@ function tryCloudModel() {
   if (!state.lastPrompt || !dom.cloudConfirm) return;
   dom.cloudConfirmWords.textContent = state.lastPrompt;
   dom.cloudConfirmNotSent.textContent = "Not sent: " + NOT_SENT.join(", ") + ".";
+  if (dom.cloudConfirmSession) dom.cloudConfirmSession.hidden = !state.cloudSessionKind;
   dom.answerCloudOffer.hidden = true;
   dom.cloudConfirm.hidden = false;
+}
+
+/** "Send it, and yes for this session": the owner's yes for this question AND
+ *  for the next ones of the same kind in this conversation, kept by the PC for
+ *  120 minutes (`cloud_session_yes`, `POST /api/cloud/session-yes`). The
+ *  question is sent either way; if the PC did not keep the yes, the next one
+ *  simply asks again. */
+async function sendToCloudForSession() {
+  const kind = state.cloudSessionKind;
+  if (kind) await invoke("cloud_session_yes", { conversationId: state.conversationId, kind });
+  sendToCloud();
 }
 
 /** "Send it" on the card: the owner's yes for this one question. */
@@ -4957,6 +4976,7 @@ function dismissCloudOffer() {
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
 if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);
+if (dom.cloudConfirmSession) dom.cloudConfirmSession.addEventListener("click", sendToCloudForSession);
 if (dom.cloudConfirmCancel) dom.cloudConfirmCancel.addEventListener("click", cancelCloudSend);
 
 function finishStream(phase, statusText) {
@@ -4976,7 +4996,7 @@ function finishStream(phase, statusText) {
   // A failed turn's buffer holds the problem's own words (showProblem), not
   // an answer - the phone counts it the same way (its chat returns null).
   const answered = phase !== "error" && Boolean(state.buffer.trim());
-  // Jarvis Live's side talk: "(not for Jarvis)", not kept, never spoken.
+  // Jarvis Live's side talk: "(not for Atlas)", not kept, never spoken.
   const sideTalk = phase !== "error" && liveSideTalk();
   // A crisis turn (the PC's own flag): its question and its help answer stay
   // on screen as the current answer, but never join the thread or what the
@@ -7233,7 +7253,7 @@ onEvent(createReadAloudStop({
      answered with the marker only);
    - never speaks side talk: an answer that is only "[not for me]" leaves
      the answer on screen as it was (a crisis help panel included), shows
-     "(not for Jarvis)" on the sign for a moment, and is left out of the
+     "(not for Atlas)" on the sign for a moment, and is left out of the
      conversation - the PC does not keep it either;
    - after a spoken answer that ends with a question, shows tap buttons
      under the answer - each is sent as the owner's TYPED words (typed-turn
@@ -7286,7 +7306,7 @@ function liveExplained() {
 function paintLive() {
   if (!dom.liveStrip) return;
   const on = liveOnHere();
-  // One name, one state: the button is "Jarvis Live" and pressed while on.
+  // One name, one state: the button is "Atlas Live" and pressed while on.
   dom.liveToggle.setAttribute("aria-pressed", String(on));
   dom.liveToggle.title = on
     ? "Jarvis Live is on - click to end it"
@@ -7384,10 +7404,12 @@ function liveScheduleEndedRepaint() {
 
 /** Why Live did not start, in the strip; "Settings, then Voice" gets a button. */
 function liveRefused(why) {
-  const text = String(why || "").trim() || "Jarvis Live could not start.";
+  const text = String(why || "").trim() || "Atlas Live could not start.";
   live.noticeNeedsVoice = text.startsWith(NEEDS_VOICE);
   live.resuming = false;
-  live.notice = /^Jarvis Live/.test(text) ? text : `Jarvis Live didn't start. ${text}`;
+  // An older PC still says "Jarvis Live": that line is shown as it is too,
+  // so it is never given a second "didn't start" in front.
+  live.notice = /^(Atlas|Jarvis) Live/.test(text) ? text : `Atlas Live didn't start. ${text}`;
   clearTimeout(live.noticeTimer);
   live.noticeTimer = setTimeout(() => {
     live.notice = "";
@@ -7527,7 +7549,7 @@ function liveAnswerArrived() {
 }
 
 /** Called by `finishStream` before the answer is kept: side talk is never
- *  spoken, leaves what was on screen as it was, shows "(not for Jarvis)" on
+ *  spoken, leaves what was on screen as it was, shows "(not for Atlas)" on
  *  the sign, and is not kept in the conversation. */
 function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
@@ -7618,7 +7640,7 @@ function liveHeard(heard) {
     case "refused": {
       // "Hey Jarvis, let's talk" the PC would not start: said aloud, in the
       // PC's fixed words, and shown (the review's #7).
-      const why = String(heard.reason || "Jarvis Live could not start.");
+      const why = String(heard.reason || "Atlas Live could not start.");
       liveRefused(why);
       sayAside(why);
       break;
@@ -8108,7 +8130,7 @@ if (dom.liveToggle) {
 /** One fixed line, said on its own - not part of any answer, so none of an
  *  answer's queue or privacy rules apply to it, and it never stops one. */
 async function sayAside(line) {
-  // Never over an answer: a fixed line that arrives while Jarvis is speaking
+  // Never over an answer: a fixed line that arrives while Atlas is speaking
   // is DROPPED, not deferred - the rule the focus callout already follows
   // (`playFocusCallout`). Nothing is lost by dropping it: every caller also
   // puts the same words on screen (the timer's own toast, the Live strip,

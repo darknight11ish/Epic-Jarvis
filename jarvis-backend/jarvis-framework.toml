@@ -1368,6 +1368,13 @@ import_legacy_on_start = true
 # file, so change this line there by hand. Any other word is off.
 tidy_duplicates = "on"
 
+# The most remembered text one question may carry, in characters: your About
+# card's lines, your pinned facts and the facts Atlas finds, all together
+# (Settings -> Limits, "Most remembered text in one question", or "set
+# remembered text to 4000" in chat or Atlas Live). One of 2000, 4000, 6000,
+# 8000 or 12000. The card's main lines and pinned facts always go.
+recall_total_chars = 6000
+
 # Lock memory.db as a whole file (SQLCipher, jarvis_sealed_db.py, DEF-055,
 # 2026-12-11). OFF until you turn it on. When on, the next start keeps a
 # verified plain copy, locks the file, and swaps it in; the key lives in

@@ -75,7 +75,10 @@ data class WakeStats(
         listOf(heard, accepted, ignored, notSent, listenMs, dropPct, dropMs, otherDevice, nearMiss).joinToString(",")
 
     /** The owner-facing sentence, or null while there is nothing to say yet. */
-    fun sentence(): String? {
+    fun sentence(liveMs: Long = 0L): String? {
+        // [liveMs]: the session still running, which [listenMs] only gains
+        // when it ends (field test 2026-12-18, finding 14).
+        val listenMs = listenMs + liveMs.coerceAtLeast(0L)
         if (heard == 0 && listenMs < HOUR_MS / 4) return null
         val hours = listenMs / HOUR_MS.toDouble()
         val parts = ArrayList<String>()
