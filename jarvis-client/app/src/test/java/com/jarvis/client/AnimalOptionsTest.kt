@@ -179,9 +179,10 @@ class AnimalOptionsTest {
         assertNull(AnimalOptions.fromRoute("""{"lane":"x"}"""))
         assertNull(AnimalOptions.fromRoute(null))
         assertNull(AnimalOptions.fromRoute("not json"))
-        // Every answer the PC can give for one is on the list.
+        // Every answer the PC can give for one is on one of the two lists
+        // (the face's size and speed joined device_said on 2026-12-12).
         for (k in doc.getValue("device_said").jsonObject.keys) {
-            assertTrue(k, k in AnimalOptions.DEVICE_CHANGES)
+            assertTrue(k, k in AnimalOptions.DEVICE_CHANGES || k in AnimalOptions.LOOK_CHANGES)
         }
     }
 

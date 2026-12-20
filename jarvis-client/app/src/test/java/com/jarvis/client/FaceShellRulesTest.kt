@@ -173,7 +173,7 @@ class FaceShellRulesTest {
         val main = "jarvis-client/app/src/main/java/com/jarvis/client"
         val rt = repoFile("$main/JarvisRuntime.kt").readText()
         // The resting face is decided by RestingFace, not by the mode alone.
-        assertTrue(rt.contains("RestingFace.asleep(_power.value, _powerWhy.value)"))
+        assertTrue(rt.contains("_power.value, _powerWhy.value, appearance.animal.value?.dozing == true,"))
         assertFalse("the old test on the mode alone is back",
             rt.contains("resting && (_power.value == \"standby\" || _power.value == \"quiet\") -> FaceState.STANDBY"))
         // `why` comes from the handshake, and is read again when the power mode changes.
