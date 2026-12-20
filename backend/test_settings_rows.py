@@ -278,12 +278,12 @@ def t_setting_links_are_real():
     # typed switch is real, but neither app draws a Settings control for it yet
     # (the contract records that gap with owner setup-ui), so it is eighteen.
     orphans = sorted(keys - {r.setting for r in R.DESKTOP_ROWS if r.setting})
-    check("...and the BoolSettings with no desktop row are the known twenty-nine (the five smart memory switches joined 2026-12-13: their desktop control is the Smart memory block's own card, not a generated toggle row; the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
+    check("...and the BoolSettings with no desktop row are the known thirty-two (the full tool list switch and gap_watch joined 2026-12-13: full_tool_list's control is the Limits screen's row, gap_watch's is the generated Limits row; the pull request worker joined 2026-12-15, typed switch real, no Settings control yet; the five smart memory switches joined 2026-12-13: their desktop control is the Smart memory block's own card, not a generated toggle row; the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
           orphans == ["antislop", "big_coder", "big_model",
                       "big_model_deep_questions", "big_model_wiki", "chat_history",
-                      "fade_unused", "jarvis_calendar", "lights_without_card",
+                      "fade_unused", "full_tool_list", "gap_watch", "jarvis_calendar", "lights_without_card",
                       "media_index",
-                      "merge_repeats", "phone_notifications", "price_radar",
+                      "merge_repeats", "phone_notifications", "pr_worker", "price_radar",
                       "product_check", "quiet_recall", "second_card_combined",
                       "second_card_suggest_correction", "second_card_suggest_struggle",
                       "skip_questions", "smartwatch_notifications", "talk_to_type", "timeline_chats",
@@ -419,8 +419,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its fifty-one spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches 2026-12-13)",
-          len(R.BOOL_SETTINGS) == 51, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its fifty-four spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker joined 2026-12-15)",
+          len(R.BOOL_SETTINGS) == 54, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

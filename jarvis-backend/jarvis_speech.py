@@ -1365,11 +1365,36 @@ def _open_awake(mic: str = "") -> float:
     return secs
 
 
-def _take_awake(mic: Optional[str] = None) -> bool:
+#: Seconds allowed for a follow-up clip to travel from the phone and reach
+#: the window check, on top of its own length (see _take_awake).
+AWAKE_ARRIVAL_SLACK = 1.5
+#: The longest clip whose own length is counted back (a phone clip is cut at
+#: 15 s; a little over, for the recording that runs while the PC answers).
+AWAKE_LONGEST_CLIP = 20.0
+
+
+def _take_awake(mic: Optional[str] = None, spoke_for: float = 0.0) -> bool:
     """True, once, if `mic`'s window is open - and closes it. Another
     microphone's window is left as it is. `None` (tests, and nothing in
-    hear()): any window at all, and every one is closed."""
-    now = time.monotonic()
+    hear()): any window at all, and every one is closed.
+
+    `spoke_for` is the length of the clip being checked, in seconds. A
+    follow-up sentence that BEGAN inside the window counts, even when the
+    owner was still talking as the window closed: the clip only reaches the
+    PC once its speaker has finished, so judging by arrival alone dropped a
+    long question (field test 2026-12-13). Counted back at most
+    AWAKE_LONGEST_CLIP seconds, plus AWAKE_ARRIVAL_SLACK for the trip. The
+    owner check still runs on the clip as before."""
+    try:
+        back = float(spoke_for or 0.0)
+    except (TypeError, ValueError):
+        back = 0.0
+    if not math.isfinite(back):
+        back = 0.0
+    back = max(0.0, min(AWAKE_LONGEST_CLIP, back))
+    if back:
+        back += AWAKE_ARRIVAL_SLACK
+    now = time.monotonic() - back
     with _AWAKE_LOCK:
         if mic is None:
             live = any(now < until for until in _AWAKE_UNTIL.values())
@@ -3631,6 +3656,28 @@ class StreamingVerify:
             self.reset()
 
 
+#: The share of the wake bar a PHONE's clip must reach on the PC's second
+#: look (field test 2026-12-18, finding 3). The phone's own spotter already
+#: passed the full bar on the room's sound; the PC then scores a VAD-trimmed
+#: copy with digital silence around it, whose 80 ms steps line up differently,
+#: so a real "Hey Atlas" that scored 0.52 on the phone could score 0.45 here and
+#: be refused as "your PC didn't hear it in the recording" (4 of 6 phone wakes
+#: in that test). The owner check and the transcript check still follow, and
+#: the owner's own wake verifier, where there is one, still decides alone.
+PHONE_WAKE_RECHECK_SHARE = 0.8
+
+
+def _phone_already_heard(spot, mic: str) -> bool:
+    """A phone's clip the PC scored just under its bar: taken as heard when it
+    reaches PHONE_WAKE_RECHECK_SHARE of the bar and no verifier decided.
+    Never for the PC's own microphone or a clip naming no device."""
+    if mic != "phone" or getattr(spot, "verified", False):
+        return False
+    thr = float(getattr(spot, "threshold", 0.0) or 0.0)
+    score = float(getattr(spot, "score", 0.0) or 0.0)
+    return thr > 0.0 and score >= PHONE_WAKE_RECHECK_SHARE * thr
+
+
 def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
          waited_ms=None) -> Heard:
     """One complete WAV utterance in. Never USES a transcript before the
@@ -3758,7 +3805,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                                          f"it again in {left} seconds, or press stop"))
                 return Heard(False, source=source, seconds=seconds, stop=True,
                              reason="stop")
-        if _take_awake(mic):
+        if _take_awake(mic, spoke_for=seconds):
             via_window = True
         elif _question_open(mic):
             # Jarvis's last sentence asked something (see _note_said): no
@@ -3777,7 +3824,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 return Heard(False, source=source, available=False, seconds=seconds,
                              reason=(f"the PC cannot listen for \"{_wake_words()}\": "
                                      + spot.why))
-            if not spot.heard:
+            if not spot.heard and not _phone_already_heard(spot, mic):
                 # Not for Jarvis. Not checked, not transcribed, not kept.
                 return Heard(False, source=source, seconds=seconds,
                              wake_score=spot.score,

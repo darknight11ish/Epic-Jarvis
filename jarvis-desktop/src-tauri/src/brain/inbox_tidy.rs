@@ -49,7 +49,7 @@ pub(crate) const LOCKED: &str = "Unlock Jarvis to undo this.";
 /// The strip's only line while the words are hidden.
 pub(crate) const HIDDEN: &str = "Your inbox was tidied. You can undo it for a few minutes.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 fn parsed(body: &str) -> Option<serde_json::Value> {

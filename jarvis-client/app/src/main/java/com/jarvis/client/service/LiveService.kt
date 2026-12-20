@@ -583,7 +583,7 @@ class LiveService : Service() {
      * One stretch of listening: until the owner has spoken and paused, or
      * [WINDOW_GRACE_SECONDS] of nothing, or Live says the microphone must
      * close. The clip, or null when nothing was said (or it is not to be
-     * sent). [overReply]: Jarvis is speaking - the start of any speech lowers
+     * sent). [overReply]: Atlas is speaking - the start of any speech lowers
      * its voice and asks the PC whose it was; the clip goes only if that
      * stopped the reply (it was the owner).
      */

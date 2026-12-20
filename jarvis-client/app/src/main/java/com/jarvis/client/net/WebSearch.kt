@@ -87,7 +87,7 @@ object WebSearch {
     // The desktop's words (web-search.js), for the parts of the screen.
     const val TITLE = "Web search"
     const val DETAIL =
-        "Choose where Jarvis searches the web. Only the search words are sent, to the search you " +
+        "Choose where Atlas searches the web. Only the search words are sent, to the search you " +
             "choose, and never quietly to another one: if it is not working, Jarvis says so and offers " +
             "to switch."
     const val MISSING = "Your PC's Jarvis does not have web search yet - run apply-patches.ps1 on the PC."
@@ -110,7 +110,7 @@ object WebSearch {
     const val READY = "Ready."
     const val CHOSEN = "In use."
     const val WAITING_CARD = "Waiting for your approval card."
-    const val OFF_LINE = "Web search is off, so Jarvis searches nothing until you turn it back on."
+    const val OFF_LINE = "Web search is off, so Atlas searches nothing until you turn it back on."
     const val STALE =
         "Not connected to the desktop, so changes and the test wait until the link is back."
 

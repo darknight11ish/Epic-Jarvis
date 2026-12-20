@@ -50,7 +50,7 @@ object PeopleDossier {
         "Run apply-patches.ps1 on the PC."
 
     /** The PC answered, but not in a shape this app can read. */
-    const val UNREADABLE = "Jarvis answered, but not in a way this app can read. " +
+    const val UNREADABLE = "Atlas answered, but not in a way this app can read. " +
         "Update the backend by running apply-patches.ps1."
 
     /** The PC was allowed to answer and has no saved facts at all. */

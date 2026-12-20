@@ -34,6 +34,7 @@ import { DELETE_STAYS, DELETE_STAYS_TICKED } from "./chat-history.js";
 // The words both windows say, in ONE place (Gemini ruling, 2026-10-27): the
 // HUD's History sidebar reads the same two exports.
 import { DELETE_KEEPS_FACTS, deleteWords } from "./history-actions.js";
+import { PIN, PIN_BUSY, PINNED_MARK, UNPIN, pinOffered, readPinnedTurns } from "./message-pins.js";
 
 export { DELETE_KEEPS_FACTS };
 
@@ -313,7 +314,7 @@ export function liveLine(started, updated, nowMs = Date.now(), opts = {}) {
 /** Section 5's words. The phone says the same (JARVIS-API.md section 18). */
 export const SWITCH_LABEL = "Keep chat history on this PC";
 export const SWITCH_DETAIL =
-  "Your chats, including what you say to Jarvis by voice, are kept on this PC, " +
+  "Your chats, including what you say to Atlas by voice, are kept on this PC, " +
   "encrypted. Nothing is sent anywhere.";
 export const OFF_REPLY =
   "Chat history is off. Nothing new is kept. What is already kept stays until you delete it.";
@@ -383,7 +384,7 @@ export const TAINT_TITLE =
  *  a cloud model's answer, or one that did not finish. The PC does not say
  *  which, so neither does this. The phone's ChatLog.NOT_KEPT_LINE. */
 export const NOT_KEPT_LINE =
-  "Jarvis's answer to this was not kept: it came from a cloud model, or it did not finish.";
+  "Atlas's answer to this was not kept: it came from a cloud model, or it did not finish.";
 
 /* Said with Delete, in both apps (ease-of-use audit 2026-09-27, #7), when
  * there is nothing to offer: the chat taught no fact still in use, or this PC
@@ -406,7 +407,7 @@ export const NOT_KEPT_LINE =
 /** Above the list, with how many facts the chat taught. */
 export function chatFactsIntro(n) {
   return n === 1
-    ? "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
+    ? "Atlas learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
     : `Jarvis learned ${n} facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.`;
 }
 
@@ -432,7 +433,7 @@ export function deleteAndForgetQuestion(c, facts) {
   const list = facts.map((f) => `- ${f.text}`).join("\n");
   return `Delete this conversation and forget ${n} ${n === 1 ? "fact" : "facts"}?\n\n`
     + `${c.title || "(no title)"}\n\nForget:\n${list}\n\n`
-    + "The chat is removed from this PC and cannot be brought back. A forgotten fact is not used again; it stays in Jarvis's history until you erase its words. "
+    + "The chat is removed from this PC and cannot be brought back. A forgotten fact is not used again; it stays in Atlas's history until you erase its words. "
     + DELETE_STAYS_TICKED;
 }
 
@@ -612,6 +613,9 @@ export function readConversation(answer) {
     marks: readMarks(a.marks),
     markable: a.markable === true,
     markWhy: typeof a.mark_why === "string" ? a.mark_why.trim() : "",
+    // Pinned messages (section 18.8): the turn numbers pinned in this chat.
+    // An older PC sends none, so nothing reads as pinned.
+    pinnedTurns: readPinnedTurns(a.pinned_turns),
     turns: turns
       .filter((t) => t && (t.role === "user" || t.role === "assistant" || t.role === "support"
         || t.role === "chatbot"))
@@ -619,7 +623,7 @@ export function readConversation(answer) {
         role: t.role,
         // Jarvis Live's side-talk marker, in a chat kept before side remarks
         // stopped being kept at all (the owner's answer of 2026-09-28): shown
-        // as "(not for Jarvis)", never the raw marker (live-rules.js).
+        // as "(not for Atlas)", never the raw marker (live-rules.js).
         text: t.role === "assistant" && isSideTalk(text(t.text)) ? SEEN.not_for_me : text(t.text),
         at: num(t.at),
         // Only user turns carry one. Missing on a user turn is "unknown".
@@ -822,7 +826,7 @@ export const SEARCH_NONE = "No kept conversation has all of those words.";
 /** An older PC: the box narrows the loaded list by title, and says so. The
  *  Rust sends this sentence (brain/history.rs SEARCH_UPDATE). */
 export const TITLES_ONLY =
-  "This PC's Jarvis can only search titles. To search what was said, update it by running " +
+  "This PC's Atlas can only search titles. To search what was said, update it by running " +
   "apply-patches.ps1 on the PC.";
 /** The shortest search sent to the PC; a shorter one filters titles only. */
 export const SEARCH_MIN = 2;
@@ -998,7 +1002,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",
@@ -1101,7 +1105,25 @@ export function renderTranscript(box, conv, { el, onCopy = null, fork = null, ma
       mb.addEventListener("click", () => mark.onMark(t.idx, true));
       head.append(mb);
     }
+    // Pinned messages (section 18.8): "Pinned" beside a pinned turn, and one
+    // Pin / Unpin on every kept message - the owner's and Atlas's alike.
+    if (pin && pinOffered(t.role, t.idx)) {
+      const on = pin.pinned.includes(t.idx);
+      if (on) head.append(el("span", "history-mark history-mark-pinned", PINNED_MARK));
+      const busyHere = pin.busy && pin.busy.idx === t.idx;
+      const pb = el("button", "btn ghost small history-pin", busyHere ? PIN_BUSY : on ? UNPIN : PIN);
+      pb.type = "button";
+      pb.dataset.fkey = `${on ? "unpin" : "pin"}:${conv.id}:${t.idx}`;
+      pb.setAttribute("aria-pressed", on ? "true" : "false");
+      pb.setAttribute("aria-label", on ? "Unpin this message" : "Pin this message");
+      if (typeof pin.decorate === "function") pin.decorate(pb);
+      if (pin.busy) pb.disabled = true;
+      pb.addEventListener("click", () => pin.onPin(t.idx, !on));
+      head.append(pb);
+    }
     item.append(head);
+    // The turn's own number, so an opened pin can be scrolled to.
+    if (Number.isInteger(t.idx)) item.dataset.idx = String(t.idx);
     const mine = matches.filter((m) => m.turn === index);
     if ((answer || chatbot) && !mine.length && !(find && find.needle)) {
       const body = el("div", "history-text history-md");

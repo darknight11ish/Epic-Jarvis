@@ -125,7 +125,16 @@ fun ActivityPanelHost(
                 nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
                 pending = pending,
                 controls = controls,
-                onOpenCard = onOpenCard,
+                // Field test 2026-12-18, finding 7: "Open the card" went to
+                // Home but the panel stayed drawn on top of it (and the card's
+                // Approve and Deny under it), so it read as doing nothing.
+                // Opening a card closes the panel for this run, the same as
+                // its own close button.
+                onOpenCard = { id ->
+                    open = false
+                    closedFor = run?.startedMs
+                    onOpenCard(id)
+                },
                 onClose = {
                     open = false
                     closedFor = run?.startedMs

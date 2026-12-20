@@ -74,6 +74,7 @@ pub mod chat_windows;
 pub mod chatbot_money;
 pub mod clipboard_privacy;
 pub mod clipboard_time_machine;
+pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
@@ -1228,6 +1229,11 @@ pub fn run() {
             // own POST is still refused by hud_bootstrap.js, and nothing here
             // raises a card or loosens a rule. HUD window only.
             brain::history::hud_history_act,
+            // Pinned messages (the owner's ask of 2026-12-15; JARVIS-API
+            // section 18.8): the HUD's answer menu pins or unpins THE ANSWER
+            // ON SCREEN, by its words. No card; hidden lists and a stale link
+            // refuse it, like hud_history_act. HUD window only.
+            brain::history::hud_message_pin,
             // The HUD History sidebar's Export (2026-11-15, the owner: "i
             // also want an export and copy button on the sub menu of each
             // individual chat"). The transcript is the page's own read, so
@@ -1348,6 +1354,8 @@ pub fn run() {
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,
+            brain::life_log::brain_trackers,
+            brain::life_log::brain_trackers_act,
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
@@ -1443,6 +1451,10 @@ pub fn run() {
             brain::history::brain_history_tags_edit,
             brain::history::brain_history_tag,
             brain::history::brain_history_mark,
+            // Pinned messages (2026-12-15, section 18.8): the one list of
+            // every pin, and pin/unpin ONE message. Brain only.
+            brain::history::brain_message_pins,
+            brain::history::brain_message_pin,
             brain::history::brain_history_tag_suggest,
             brain::history::brain_history_fork,
             brain::history::brain_continue_chat,
@@ -1545,6 +1557,14 @@ pub fn run() {
             // token, so it calls this instead of posting; the PC raises its ONE
             // card for ON and decides, and OFF is instant.
             focus_presets::hud_cloud_escalate,
+            // Cloud help by kind and "yes for this session" (2026-12-19,
+            // backend/jarvis_cloud_kinds.py): the HUD Presets menu reads and
+            // changes ONE kind at a time (the PC raises its ONE card for more
+            // cloud, less is instant), and the HUD and the quickbar send the
+            // owner's session yes on a cloud offer. One route each.
+            cloud_kinds::hud_cloud_kinds,
+            cloud_kinds::hud_cloud_kind,
+            cloud_kinds::cloud_session_yes,
             // The Settings page's "Startup preset" row (2026-11-22): ONE preset
             // id, `POST /api/work/startup-preset`, empty to clear it. Setting one
             // is a standing change to what this PC does on its own every time it
@@ -2187,6 +2207,14 @@ pub fn run() {
             // log instead of pretending all is well. Read-only; it starts no
             // update and changes nothing.
             backend_self::spawn_startup_handshake(&handle);
+
+            // The two model servers' windows (2026-12-16, the owner: "why does
+            // Atlas keep opening two powershell windows every time I restart
+            // my PC?"): bring his two `Jarvis Ollama*` logon tasks to the saved
+            // choice once per start, hidden, in the background. Before this
+            // only a fully successful backend update or a press of the Settings
+            // switch did it - see model_windows.rs.
+            model_windows::spawn_startup_apply(&handle);
 
             // Vibrancy (Acrylic on the quickbar, Mica on the HUD) plus the
             // focus-loss auto-hide listener for the spotlight bar.

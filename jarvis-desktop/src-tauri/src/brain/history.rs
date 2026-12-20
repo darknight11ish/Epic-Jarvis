@@ -547,7 +547,7 @@ fn parsed(body: &str) -> Option<serde_json::Value> {
         .filter(|v| v.is_object())
 }
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// [`brain_history_list`]'s reading of the answer.
@@ -1646,9 +1646,306 @@ pub async fn brain_history_settings(
     settings_answer(status, &text)
 }
 
+// ---------------------------------------------------------------------------
+// Pinned messages (the owner's ask of 2026-12-15; JARVIS-API section 18.8)
+// ---------------------------------------------------------------------------
+//
+// One message of one kept chat, pinned or unpinned, and ONE list of every pin
+// from every chat. The PC keeps the pins (`jarvis_chat_log.py`'s
+// `message_pins` table), so the phone and this PC show the same list. A pin is
+// the owner's own bookmark, undone in one tap, and changes nothing Atlas reads
+// or does - so, like pinning a whole chat, it raises NO approval card. It is
+// still a write that names a chat, so it keeps the two History guards: refused
+// while the private lists are hidden, held on a stale link (rule 4).
+
+/// The `error` codes `POST /api/history/message-pin` classifies.
+pub(crate) const MESSAGE_PIN_ERROR_CODES: [&str; 6] = [
+    "bad_request",
+    "not_found",
+    "not_kept",
+    "full",
+    "locked",
+    "unavailable",
+];
+
+/// What a backend without pinned messages is told to do about it.
+pub(crate) const MESSAGE_PIN_UPDATE: &str = "This PC's Atlas cannot pin messages yet. \
+     Update the backend by running apply-patches.ps1, then try again.";
+
+/// How many characters of a message's words are sent to find it - the PC
+/// compares no more than this (`MESSAGE_PIN_MATCH` in jarvis_chat_log.py).
+pub(crate) const MESSAGE_PIN_TEXT_MAX: usize = 2000;
+
+/// Who said a message, as the PC records it. Nothing else is sent.
+const MESSAGE_PIN_ROLES: [&str; 4] = ["user", "assistant", "support", "chatbot"];
+
+/// The body of `POST /api/history/message-pin`: the chat, the yes/no, and the
+/// message named EITHER by its turn number (History knows it) OR by its words
+/// (the chat on screen knows only those) - never both, never neither.
+pub(crate) fn message_pin_body(
+    id: &str,
+    pinned: bool,
+    idx: Option<i64>,
+    text: Option<&str>,
+    role: Option<&str>,
+) -> Result<serde_json::Value, String> {
+    let id = checked_id(id)?;
+    let mut body = serde_json::Map::new();
+    body.insert("id".into(), serde_json::json!(id));
+    body.insert("pinned".into(), serde_json::json!(pinned));
+    match (idx, text) {
+        (Some(n), None) if (0..=1_000_000).contains(&n) => {
+            body.insert("idx".into(), serde_json::json!(n));
+        }
+        (None, Some(words)) if !words.trim().is_empty() => {
+            // Spaces squeezed first, as the PC compares them, then cut on a
+            // character boundary: the PC then sees exactly the prefix it
+            // compares, however much space the page's copy carried.
+            let squeezed = words.split_whitespace().collect::<Vec<_>>().join(" ");
+            let cut: String = squeezed.chars().take(MESSAGE_PIN_TEXT_MAX).collect();
+            body.insert("text".into(), serde_json::json!(cut));
+        }
+        _ => return Err("Choose one message in this chat.".to_string()),
+    }
+    if let Some(r) = role {
+        if !MESSAGE_PIN_ROLES.contains(&r) {
+            return Err("Choose one message in this chat.".to_string());
+        }
+        body.insert("role".into(), serde_json::json!(r));
+    }
+    Ok(serde_json::Value::Object(body))
+}
+
+/// The reading of `POST /api/history/message-pin`. A 2xx with `ok: true` is
+/// reduced to `ok`, `id`, `idx`, `pinned`, `count`; a refusal the PC
+/// classified comes back as `Ok` with `ok: false`, `error` and `message`; a
+/// backend with no such route is [`MESSAGE_PIN_UPDATE`].
+pub(crate) fn message_pin_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        let v = parsed(body)
+            .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(true))
+            .ok_or_else(|| UNREADABLE.to_string())?;
+        return Ok(serde_json::json!({
+            "ok": true,
+            "id": v.get("id").and_then(|i| i.as_str()).unwrap_or(""),
+            "idx": v.get("idx").and_then(|i| i.as_i64()).unwrap_or(-1),
+            "pinned": v.get("pinned").and_then(|p| p.as_bool()).unwrap_or(false),
+            "count": v.get("count").and_then(|c| c.as_i64()).unwrap_or(0),
+        }));
+    }
+    if let Some(v) = parsed(body).filter(|v| {
+        v.get("ok").and_then(|o| o.as_bool()) == Some(false)
+            && v.get("error")
+                .and_then(|e| e.as_str())
+                .is_some_and(|c| MESSAGE_PIN_ERROR_CODES.contains(&c))
+    }) {
+        return Ok(serde_json::json!({
+            "ok": false,
+            "error": v["error"].clone(),
+            "message": v.get("message").and_then(|m| m.as_str()).unwrap_or(""),
+        }));
+    }
+    if status == 404 || status == 501 {
+        return Err(MESSAGE_PIN_UPDATE.to_string());
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// The reading of `GET /api/history/message-pins`: the list as the PC sent it,
+/// each row reduced to the fields the page draws. A backend with no such route
+/// reads as `{"available": false, "why": MESSAGE_PIN_UPDATE}`.
+pub(crate) fn message_pins_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if status == 404 || status == 501 {
+        return Ok(serde_json::json!({ "available": false, "why": MESSAGE_PIN_UPDATE }));
+    }
+    if !(200..300).contains(&status) {
+        return Err(commands::backend_refusal(status, body));
+    }
+    let v = parsed(body).ok_or_else(|| UNREADABLE.to_string())?;
+    let rows: Vec<serde_json::Value> = v
+        .get("pins")
+        .and_then(|p| p.as_array())
+        .ok_or_else(|| UNREADABLE.to_string())?
+        .iter()
+        .filter(|r| r.get("id").and_then(|i| i.as_str()).is_some())
+        .map(|r| {
+            serde_json::json!({
+                "id": r.get("id").and_then(|i| i.as_str()).unwrap_or(""),
+                "idx": r.get("idx").and_then(|i| i.as_i64()).unwrap_or(-1),
+                "role": r.get("role").and_then(|i| i.as_str()).unwrap_or(""),
+                "text": r.get("text").and_then(|i| i.as_str()).unwrap_or(""),
+                "title": r.get("title").and_then(|i| i.as_str()).unwrap_or(""),
+                "at": r.get("at").and_then(|i| i.as_i64()).unwrap_or(0),
+                "pinned_at": r.get("pinned_at").and_then(|i| i.as_i64()).unwrap_or(0),
+            })
+        })
+        .collect();
+    Ok(serde_json::json!({
+        "available": true,
+        "pins": rows,
+        "count": v.get("count").and_then(|c| c.as_i64()).unwrap_or(0),
+        "cap": v.get("cap").and_then(|c| c.as_i64()).unwrap_or(200),
+        "hidden": v.get("hidden").and_then(|h| h.as_bool()).unwrap_or(false),
+        "hidden_count": v.get("hidden_count").and_then(|h| h.as_i64()).unwrap_or(0),
+        "why_not": v.get("why_not").and_then(|w| w.as_str()).unwrap_or(""),
+    }))
+}
+
+/// The list with every row taken out (the private lists are hidden): the
+/// count stays, the words and the chats' titles do not leave Rust.
+pub(crate) fn redact_message_pins(mut list: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = list.as_object_mut() {
+        if let Some(serde_json::Value::Array(items)) = obj.get_mut("pins") {
+            let count = items.len();
+            items.clear();
+            obj.insert("hidden".into(), serde_json::json!(true));
+            obj.insert("hidden_count".into(), serde_json::json!(count));
+        }
+    }
+    list
+}
+
+/// Every pinned message, newest pin first (`GET /api/history/message-pins`).
+/// A read. While the private lists are hidden the rows are taken out here, in
+/// Rust, and only the count comes back.
+#[tauri::command]
+pub async fn brain_message_pins(app: AppHandle) -> Result<serde_json::Value, String> {
+    let (status, body) = get(&app, "/api/history/message-pins").await?;
+    let answer = message_pins_answer(status, &body)?;
+    Ok(if crate::lock::private_hidden(&app) {
+        redact_message_pins(answer)
+    } else {
+        answer
+    })
+}
+
+/// Pin or unpin ONE message of one kept chat, from the Brain's History. No
+/// card (the owner's own bookmark, undone in one tap); refused while the
+/// private lists are hidden and held on a stale link.
+#[tauri::command]
+pub async fn brain_message_pin(
+    app: AppHandle,
+    id: String,
+    pinned: bool,
+    idx: Option<i64>,
+    text: Option<String>,
+    role: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let body = message_pin_body(&id, pinned, idx, text.as_deref(), role.as_deref())?;
+    if crate::lock::private_hidden(&app) {
+        return Err(HISTORY_STILL_HIDDEN.to_string());
+    }
+    require_link_live(&app)?;
+    let (status, text) = post(&app, "/api/history/message-pin", body).await?;
+    message_pin_answer(status, &text)
+}
+
+/// The HUD's answer menu: pin or unpin THE ANSWER ON SCREEN, named by its
+/// words (the page does not know the PC's turn number). Always an Atlas
+/// answer (`role: "assistant"`), never a turn number, never another chat's
+/// message by number - the narrowest form of [`brain_message_pin`]. The page
+/// holds no token, so this command is its only door; the same two guards.
+#[tauri::command]
+pub async fn hud_message_pin(
+    app: AppHandle,
+    id: String,
+    pinned: bool,
+    text: String,
+) -> Result<serde_json::Value, String> {
+    let body = message_pin_body(&id, pinned, None, Some(&text), Some("assistant"))?;
+    if crate::lock::private_hidden(&app) {
+        return Err(HISTORY_STILL_HIDDEN.to_string());
+    }
+    require_link_live(&app)?;
+    let (status, text) = post(&app, "/api/history/message-pin", body).await?;
+    message_pin_answer(status, &text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ---- pinned messages (JARVIS-API section 18.8) ----
+
+    #[test]
+    fn a_message_pin_names_the_message_one_way_only() {
+        let by_idx = message_pin_body("conv-0001-aaaa", true, Some(3), None, None).unwrap();
+        assert_eq!(
+            by_idx,
+            serde_json::json!({"id": "conv-0001-aaaa", "pinned": true, "idx": 3})
+        );
+        let by_words = message_pin_body(
+            "conv-0001-aaaa",
+            false,
+            None,
+            Some("Hi."),
+            Some("assistant"),
+        )
+        .unwrap();
+        assert_eq!(
+            by_words,
+            serde_json::json!({"id": "conv-0001-aaaa", "pinned": false, "text": "Hi.", "role": "assistant"})
+        );
+        // Space is squeezed before the cut, as the PC compares words.
+        let spaced =
+            message_pin_body("conv-0001-aaaa", true, None, Some("  a\n\n b  "), None).unwrap();
+        assert_eq!(spaced["text"], "a b");
+        let long = "x ".repeat(3000);
+        let cut = message_pin_body("conv-0001-aaaa", true, None, Some(&long), None).unwrap();
+        assert_eq!(
+            cut["text"].as_str().unwrap().chars().count(),
+            MESSAGE_PIN_TEXT_MAX
+        );
+        // Both, neither, blank words, a bad number, a bad role, a bad id.
+        assert!(message_pin_body("conv-0001-aaaa", true, Some(1), Some("x"), None).is_err());
+        assert!(message_pin_body("conv-0001-aaaa", true, None, None, None).is_err());
+        assert!(message_pin_body("conv-0001-aaaa", true, None, Some("  "), None).is_err());
+        assert!(message_pin_body("conv-0001-aaaa", true, Some(-1), None, None).is_err());
+        assert!(message_pin_body("conv-0001-aaaa", true, Some(1), None, Some("system")).is_err());
+        assert!(message_pin_body("x", true, Some(1), None, None).is_err());
+    }
+
+    #[test]
+    fn a_long_message_is_cut_on_a_character_boundary() {
+        let long = "é".repeat(MESSAGE_PIN_TEXT_MAX + 50);
+        let body = message_pin_body("conv-0001-aaaa", true, None, Some(&long), None).unwrap();
+        assert_eq!(
+            body["text"].as_str().unwrap().chars().count(),
+            MESSAGE_PIN_TEXT_MAX
+        );
+    }
+
+    #[test]
+    fn the_message_pin_answers_are_read_plainly() {
+        let ok = message_pin_answer(
+            200,
+            r#"{"ok":true,"id":"conv-0001-aaaa","idx":4,"pinned":true,"count":7,"role":"user"}"#,
+        )
+        .unwrap();
+        assert_eq!(ok["idx"], 4);
+        assert_eq!(ok["count"], 7);
+        let refused = message_pin_answer(
+            404,
+            r#"{"ok":false,"error":"not_kept","message":"That message is not kept."}"#,
+        )
+        .unwrap();
+        assert_eq!(refused["error"], "not_kept");
+        assert_eq!(refused["message"], "That message is not kept.");
+        assert_eq!(
+            message_pin_answer(404, r#"{"error":"no such route"}"#).unwrap_err(),
+            MESSAGE_PIN_UPDATE
+        );
+        let list = message_pins_answer(
+            200,
+            r#"{"ok":true,"pins":[{"id":"conv-0001-aaaa","idx":1,"role":"assistant","text":"Hi","title":"t","at":5,"pinned_at":9}],"count":1,"cap":200}"#,
+        )
+        .unwrap();
+        assert_eq!(list["pins"][0]["text"], "Hi");
+        let hidden = redact_message_pins(list);
+        assert_eq!(hidden["pins"], serde_json::json!([]));
+        assert_eq!(hidden["hidden_count"], 1);
+        assert_eq!(message_pins_answer(404, "").unwrap()["available"], false);
+    }
 
     #[test]
     fn an_export_name_is_one_bare_markdown_file_name() {

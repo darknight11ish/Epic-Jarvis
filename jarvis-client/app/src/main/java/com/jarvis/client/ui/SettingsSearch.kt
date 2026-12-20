@@ -563,8 +563,9 @@ object SettingsSearch {
             // The live activity panel's settings live in this row too
             // (ActivityPanelPlate.kt), so its names find this row.
             label = "Floating face; bubble mode; draw over other apps; overlay; " +
+                "small floating icon; icon size; animated icon; " +
                 "live activity panel; what Atlas is doing; progress panel; task preview",
-            quotes = listOf("Floating Jarvis", "Live activity panel"),
+            quotes = listOf("Floating Jarvis", "Live activity panel", "Icon size", "Animated icon"),
             source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt", PLATES + "ActivityPanelPlate.kt"),
         ),
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
