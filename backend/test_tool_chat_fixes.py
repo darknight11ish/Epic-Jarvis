@@ -449,7 +449,7 @@ check("the Fast preset's model is small", AG8.small_model(fast_model), fast_mode
 for model in ("llama3.2:3b", "gemma3:1b-it-qat"):
     check("a model tagged 4B or fewer is small: %s" % model, AG8.small_model(model))
 for model in ("qwen3.5:9b", "gemma4:26b-a4b-it-qat", "qwen3-coder-30b-a3b-ud-q3-k-xl",
-              "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M", "medgemma:27b", ""):
+              "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M", "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g", "medgemma:27b", ""):
     check("not small: %r" % model, not AG8.small_model(model))
 # Every tool as a turn with NO picture has them: picture_look is added only
 # when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15).
