@@ -45195,3 +45195,15 @@ self-review whenever the PC is idle", "only run the self-review when I ask",
   (`[power] schedule_enabled` is off by default). A run stops the moment input,
   a chat, or standby arrives and the next look carries on. One hourly look, a
   scheduler job of kind `self_review` that exists only while a mode is on.
+
+### 200.2 Step `chats`: recent chats and failures
+
+No model, counts only. Reads the last 7 days of saved chats (never one titled "A
+difficult moment") and counts replies where Atlas said it could not do
+something, that something is not set up, that something failed, or that it did
+not know, and the owner's replies that start "no", "actually" or "I meant". A
+kind seen twice or more becomes a suggestion such as "Atlas said it could not do
+something 3 times this week". A finding never quotes or names a chat, because
+both apps hide chat history while locked and the suggestions list is not hidden
+by that. With history off or locked the step finds nothing. The deep look at one
+chat is still the owner's own ask, "review this conversation".

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import re
 
+import re
+
 import jarvis_review_runner as R
 
 
@@ -111,3 +113,106 @@ def gap(ctx: R.Context, *, phrases=None, features=None, tools=None, match=None, 
 
 
 R.register_step("gap", "New features against what chat understands", gap, order=10)
+
+
+# --------------------------------------------------------------------------
+#   STEP "chats": recent chats and failures. NO MODEL.
+# --------------------------------------------------------------------------
+# Counts only. A finding never quotes a chat or names one: both apps hide chat
+# history while locked, and the self-review list is not hidden by that. The
+# deep look at ONE chat stays the owner's own ask ("review this conversation").
+
+CHAT_DAYS = 7
+CHAT_LIMIT = 60
+#: At least this many of one kind in the window before it is worth a line.
+CHAT_MIN = 2
+
+_FAILURES = (
+    ("could_not", "said it could not do something",
+     re.compile(r"\b(?:i can'?t|i cannot|i couldn'?t|i could not|i'?m unable|i am unable)\b", re.I)),
+    ("not_set_up", "said a feature is not set up or is switched off",
+     re.compile(r"not set up|isn'?t set up|not on this pc|no module|apply-patches|"
+                r"switched off|isn'?t turned on", re.I)),
+    ("did_not_work", "said something failed",
+     re.compile(r"did not work|didn'?t work|something went wrong|\bfailed\b", re.I)),
+    ("did_not_know", "said it did not know",
+     re.compile(r"\bi (?:don'?t|do not) know\b|\bi'?m not sure\b", re.I)),
+)
+_CORRECTION = re.compile(r"^\s*(?:no\b|nope\b|that'?s (?:not|wrong)|wrong\b|actually\b|"
+                         r"i meant\b|not what i)", re.I)
+#: A chat Atlas keeps apart is never read here.
+_SKIP_TITLES = ("a difficult moment",)
+
+
+def _chat_log():
+    import jarvis_chat_log
+    return jarvis_chat_log._log()
+
+
+def scan(log, now: float, ctx=None) -> dict:
+    """{"chats": n, "corrections": (times, chats), "failures": {key: (times, chats)}}."""
+    since = now - CHAT_DAYS * 86400.0
+    out = {"chats": 0, "corrections": [0, 0], "failures": {k: [0, 0] for k, _l, _r in _FAILURES}}
+    rows = (log.list(limit=CHAT_LIMIT).get("conversations") or [])
+    for row in rows:
+        if ctx is not None and ctx.stop():
+            break
+        if (row.get("updated") or 0) < since:
+            continue
+        if str(row.get("title") or "").strip().lower() in _SKIP_TITLES:
+            continue
+        got = log.get(row.get("id"))
+        turns = [t for t in ((got or {}).get("turns") or [])
+                 if t.get("role") in ("user", "assistant") and t.get("text")]
+        if not turns:
+            continue
+        out["chats"] += 1
+        hit_fail = {k: 0 for k in out["failures"]}
+        hit_corr = 0
+        for i, turn in enumerate(turns):
+            if turn["role"] == "assistant":
+                for key, _label, rx in _FAILURES:
+                    if rx.search(turn["text"]):
+                        hit_fail[key] += 1
+            elif i and turns[i - 1]["role"] == "assistant" and _CORRECTION.match(turn["text"]):
+                hit_corr += 1
+        for key, n in hit_fail.items():
+            if n:
+                out["failures"][key][0] += n
+                out["failures"][key][1] += 1
+        if hit_corr:
+            out["corrections"][0] += hit_corr
+            out["corrections"][1] += 1
+    return out
+
+
+def chats(ctx: R.Context, *, log=None, now=None) -> list:
+    import time as _time
+    now = _time.time() if now is None else now
+    try:
+        log = log or _chat_log()
+        found = scan(log, now, ctx)
+    except Exception:                                   # noqa: BLE001 - history off or locked
+        return []
+    out = []
+    labels = {k: label for k, label, _r in _FAILURES}
+    for key, (times, in_chats) in found["failures"].items():
+        if times >= CHAT_MIN:
+            out.append({"key": "failure:" + key,
+                        "title": f"Atlas {labels[key]} {times} times this week",
+                        "detail": f"That was in {in_chats} chat{'s' if in_chats != 1 else ''} "
+                                  f"out of {found['chats']} from the last {CHAT_DAYS} days.",
+                        "suggestion": "Say \"review today's chat\" (or a date) to see what went "
+                                      "wrong in one of them."})
+    times, in_chats = found["corrections"]
+    if times >= CHAT_MIN:
+        out.append({"key": "corrections",
+                    "title": f"You corrected Atlas {times} times this week",
+                    "detail": f"In {in_chats} chat{'s' if in_chats != 1 else ''}: replies that "
+                              "started \"no\", \"actually\" or \"I meant\".",
+                    "suggestion": "Say \"turn on the playbook\" so corrections become lessons "
+                                  "you can keep, or \"review today's chat\"."})
+    return out
+
+
+R.register_step("chats", "Recent chats and failures (counts only)", chats, order=20)

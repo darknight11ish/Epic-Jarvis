@@ -1,0 +1,1 @@
+- **The self-review looks at your recent chats.** It counts, with no model and without quoting anything, how often Atlas said it could not do something, said something was not set up or failed, or you had to correct it this week, and suggests "review today's chat" or turning on the playbook. Chat history has to be on.

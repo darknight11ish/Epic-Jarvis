@@ -1,0 +1,79 @@
+"""The self-review's "chats" step: counts of failures and corrections, no model.
+
+Run: python3 test_review_chats.py
+"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import _where
+
+_where.require_shipped("jarvis_review_runner.py", "jarvis_review_steps.py")
+TMP = tempfile.mkdtemp(prefix="review_chats_")
+os.environ["OPENJARVIS_CONFIG_DIR"] = TMP
+import jarvis_review_runner as R  # noqa: E402
+import jarvis_review_steps as S  # noqa: E402
+
+R._config_dir = lambda: Path(TMP)
+FAILS = []
+
+
+def check(name, cond):
+    print(("  ok   " if cond else "  FAIL ") + name)
+    if not cond:
+        FAILS.append(name)
+
+
+NOW = 1_800_000_000.0
+
+
+class Log:
+    def __init__(self, chats):
+        self.chats = chats
+
+    def list(self, limit=0):
+        return {"conversations": [{"id": cid, "title": c.get("title", "x"), "updated": c["at"]}
+                                  for cid, c in self.chats.items()]}
+
+    def get(self, cid):
+        return {"turns": [{"role": r, "text": t} for r, t in self.chats[cid]["turns"]]}
+
+
+def chat(turns, days_ago=1, title="x"):
+    return {"turns": turns, "at": NOW - days_ago * 86400, "title": title}
+
+
+log = Log({
+    "a": chat([("user", "play it"), ("assistant", "I can't do that."), ("user", "no, I meant the song"),
+               ("assistant", "I couldn't find it."), ("user", "what is 2+2"), ("assistant", "4")]),
+    "b": chat([("user", "hi"), ("assistant", "Sorry, that is not set up on this PC."),
+               ("user", "actually never mind"), ("assistant", "It isn't turned on.")]),
+    "old": chat([("user", "x"), ("assistant", "I can't."), ("assistant", "I cannot.")], days_ago=30),
+    "quiet": chat([("user", "x"), ("assistant", "I can't."), ("user", "no")], title="A difficult moment"),
+})
+found = S.scan(log, NOW)
+check("only recent chats are read", found["chats"] == 2)
+check("a chat kept apart is never read", found["failures"]["could_not"] == [2, 1])
+check("corrections are replies that start no or actually", found["corrections"] == [2, 2])
+check("not set up is counted", found["failures"]["not_set_up"] == [2, 1])
+
+ctx = R.Context(lambda: "", {}, {})
+rows = S.chats(ctx, log=log, now=NOW)
+titles = [r["title"] for r in rows]
+check("a kind seen twice becomes a suggestion", "Atlas said it could not do something 2 times this week" in titles)
+check("corrections become a suggestion", "You corrected Atlas 2 times this week" in titles)
+check("one occurrence is not worth a line", not any("did not know" in t for t in titles))
+text = " ".join(r["title"] + r["detail"] + r["suggestion"] for r in rows)
+check("no suggestion quotes or names a chat", "song" not in text and "play it" not in text)
+check("a stopped scan keeps what it has", S.chats(R.Context(lambda: "stop", {}, {}), log=log, now=NOW) == [])
+check("history off or locked gives no findings, not an error",
+      S.chats(ctx, log=type("L", (), {"list": lambda s, limit=0: 1 / 0})(), now=NOW) == [])
+
+R.STEPS.clear()
+R.register_step("chats", "Chats", lambda c: S.chats(c, log=log, now=NOW))
+out = R.run("asked", standby=lambda: True)
+check("it needs no model, so standby does not skip it", out["ran"] == ["chats"] and not out["skipped"])
+print()
+print(f"{len(FAILS)} failed" if FAILS else "all passed")
+sys.exit(1 if FAILS else 0)
