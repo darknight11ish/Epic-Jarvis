@@ -1,0 +1,226 @@
+/* ==========================================================================
+   Real switches, and how they move (switch-style.js says what and why).
+
+   Every on/off tick box is drawn as a switch. It is still an
+   input type="checkbox": the keyboard, a screen reader and the page's own
+   code see what they always saw. A tick box in a pick-several list is not
+   drawn as one. The list of parents here is SWITCH_SELECTOR in
+   switch-style.js; tests/switch-style.mjs checks the two agree.
+
+   Every colour is a token from theme.css, so all three themes and the glass
+   look move it.
+   ========================================================================== */
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick) {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color var(--dur-quick) var(--ease), border-color var(--dur-quick) var(--ease);
+}
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick)::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform var(--dur-quick) var(--ease), background-color var(--dur-quick) var(--ease);
+}
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick):checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick):checked::after {
+  background: var(--bg-raised, var(--surface-1));
+  transform: translateX(14px);
+}
+
+/* Waiting for a card, or not known: the knob sits in the middle of a dashed
+   track, so it is neither on nor off. */
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick):indeterminate {
+  border-style: dashed;
+  border-color: var(--warn);
+  background: transparent;
+}
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick):indeterminate::after {
+  background: var(--warn);
+  transform: translateX(7px);
+}
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+  .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+  .switch, [role="switch"]):not(.tick):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Liquid drop: the knob stretches on the way and squishes on arrival -- */
+
+input[type="checkbox"].sw-drop:checked::after {
+  animation: sw-drop-on 460ms var(--ease-out);
+}
+
+input[type="checkbox"].sw-drop:not(:checked)::after {
+  animation: sw-drop-off 460ms var(--ease-out);
+}
+
+@keyframes sw-drop-on {
+  0% { transform: translateX(0) scale(1, 1); border-radius: 50%; }
+  40% { transform: translateX(4px) scale(1.6, 0.7); }
+  68% { transform: translateX(15px) scale(0.78, 1.18); }
+  84% { transform: translateX(13px) scale(1.12, 0.9); }
+  100% { transform: translateX(14px) scale(1, 1); }
+}
+
+@keyframes sw-drop-off {
+  0% { transform: translateX(14px) scale(1, 1); }
+  40% { transform: translateX(8px) scale(1.6, 0.7); }
+  68% { transform: translateX(-1px) scale(0.78, 1.18); }
+  84% { transform: translateX(1px) scale(1.12, 0.9); }
+  100% { transform: translateX(0) scale(1, 1); }
+}
+
+/* ---- Charge up: wind back, snap over ------------------------------------ */
+
+input[type="checkbox"].sw-charge:checked::after {
+  animation: sw-wind 640ms var(--ease);
+}
+
+@keyframes sw-wind {
+  0% { transform: translateX(0) scale(1); }
+  42% { transform: translateX(-1px) scale(0.72, 1.05); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.45); }
+  62% { transform: translateX(17px) scale(1.25, 0.85); }
+  80% { transform: translateX(12px) scale(0.95); }
+  100% { transform: translateX(14px) scale(1); }
+}
+
+/* The ring, sparks and sweep sit over the page and never take a click. */
+.sw-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sw-burst i {
+  position: absolute;
+  display: block;
+}
+
+.sw-sweep {
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: linear-gradient(105deg, transparent 35%, rgb(var(--accent-rgb) / 0.28) 50%,
+    transparent 65%);
+  background-size: 300% 100%;
+  animation: sw-sweep 620ms var(--ease) 240ms both;
+}
+
+@keyframes sw-sweep {
+  from { background-position: 100% 0; opacity: 1; }
+  90% { opacity: 1; }
+  to { background-position: 0 0; opacity: 0; }
+}
+
+.sw-centre { width: 0; height: 0; }
+
+.sw-ring {
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: sw-ring 520ms var(--ease-out) 260ms both;
+}
+
+@keyframes sw-ring {
+  from { transform: scale(0.4); opacity: 0.95; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+
+.sw-spark {
+  /* Each spark's own direction is set by switch-style.js. */
+  --sw-turn: 0deg;
+  top: -1px;
+  left: -1px;
+  width: 7px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: sw-spark 540ms var(--ease-out) 270ms both;
+}
+
+@keyframes sw-spark {
+  from { transform: rotate(var(--sw-turn)) translateX(8px) scaleX(1.6); opacity: 1; }
+  to { transform: rotate(var(--sw-turn)) translateX(34px) scaleX(0.3); opacity: 0; }
+}
+
+/* Windows "Animation effects" off: the switch is simply where it is. */
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"],
+  input[type="checkbox"]::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .sw-burst { display: none; }
+}
+
+/* Windows high contrast replaces our colours, which would leave a drawn
+   switch invisible: give the system's own tick box back. */
+@media (forced-colors: active) {
+  input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+    .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+    .switch, [role="switch"]):not(.tick) {
+    -webkit-appearance: auto;
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+  }
+
+  input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
+    .menu-switch-label > input, .mn-sync-row > input, .asf-switch > input, .dv-ability > input,
+    .switch, [role="switch"]):not(.tick)::after {
+    content: none;
+  }
+
+  .sw-burst { display: none; }
+}

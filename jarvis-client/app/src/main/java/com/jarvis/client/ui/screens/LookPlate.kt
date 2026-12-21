@@ -57,6 +57,7 @@ internal fun LookSection(
         Plate {
             SwitchRow(
                 title = ScreenNever.SETTING_TITLE,
+                big = true,
                 detail = ScreenNever.SETTING_DETAIL,
                 checked = security.screenRead,
                 enabled = !busy,

@@ -119,6 +119,7 @@ import {
   SETTINGS_PLACE_EVENT,
 } from "./settings-place.js";
 import { withBudget } from "./invoke-budget.js";
+import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWITCH_MODES } from "./switch-style.js";
 import { GLASS_INFO, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass, saveGlass } from "./glass-look.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
@@ -1068,6 +1069,42 @@ paintNeedsYouRow();
 window.addEventListener("focus", paintGlassRow);
 window.addEventListener("storage", paintGlassRow);
 paintGlassRow();
+
+/* How switches move (switch-style.js, 2026-12-20), this computer's own. */
+const switchBox = $("switch-style");
+const switchNote = $("switch-style-note");
+
+function paintSwitchStyleRow() {
+  if (!switchBox) return;
+  const now = readSwitchStyle();
+  for (const b of switchBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.switchStyle === now));
+  }
+  if (switchNote) switchNote.textContent = isStill() ? STILL_NOTE : SWITCH_INFO[now].line;
+}
+
+if (switchBox) {
+  for (const mode of SWITCH_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.switchStyle = mode;
+    b.textContent = SWITCH_INFO[mode].label;
+    b.title = SWITCH_INFO[mode].line;
+    b.addEventListener("click", () => {
+      if (!saveSwitchStyle(mode)) {
+        if (switchNote) switchNote.textContent = "This computer would not save that. Nothing changed.";
+        return;
+      }
+      paintSwitchStyleRow();
+      announce(`Switch animation: ${SWITCH_INFO[mode].label}.`);
+    });
+    switchBox.append(b);
+  }
+}
+window.addEventListener("focus", paintSwitchStyleRow);
+window.addEventListener("storage", paintSwitchStyleRow);
+paintSwitchStyleRow();
 
 /* The face on THIS computer (face-tuning.js). Per computer, never sent to the
    phone. The face frames in the widget and the HUD read the same key. */

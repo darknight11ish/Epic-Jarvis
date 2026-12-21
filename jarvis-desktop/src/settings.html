@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="settings.css" />
     <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="switches.css" />
   </head>
   <body>
     <!--
@@ -760,11 +761,11 @@
             </p>
             <span class="label">Ways a new key may be made</span>
             <label class="satellite-switch">
-              <input id="dv-mint-button" type="checkbox" />
+              <input id="dv-mint-button" class="tick" type="checkbox" />
               <span>This button</span>
             </label>
             <label class="satellite-switch">
-              <input id="dv-mint-terminal" type="checkbox" />
+              <input id="dv-mint-terminal" class="tick" type="checkbox" />
               <span>PowerShell on this PC (jarvis_devices.py --add-device)</span>
             </label>
             <p class="note">
@@ -925,6 +926,18 @@
             cards wait: a preview you can scroll and step through, and Answer to
             open one. It never approves anything. Off to start. Or ask Atlas:
             "turn on the floating card".
+          </p>
+        </div>
+
+        <!-- How switches move (2026-12-20, switch-style.js): this computer's own
+             choice. Buttons like Glass look, built by settings.js from
+             SWITCH_INFO so the words are switch-style.js's. -->
+        <div class="field">
+          <span class="label" id="switch-style-label">Switch animation</span>
+          <div class="choices" id="switch-style" role="group" aria-labelledby="switch-style-label"></div>
+          <p class="note" id="switch-style-note">
+            Big switches charge up when you turn them on; everyday ones move
+            like a liquid drop. Or ask Atlas: "make my switches plain".
           </p>
         </div>
 
@@ -2055,7 +2068,7 @@
           <h3 class="subhead">Quotes</h3>
           <p class="note">A quote from your own list, sent to your phone as a notification at the times you choose. Nothing repeats until every quote on your list has been sent once. While your list is empty, Atlas uses its built-in list of public-domain quotes.</p>
           <div class="row" id="qt-enabled-row">
-            <input id="qt-enabled" type="checkbox" />
+            <input id="qt-enabled" class="switch" type="checkbox" />
             <label for="qt-enabled">Send me quotes</label>
           </div>
           <p class="note" id="qt-plan-words"></p>
@@ -3936,12 +3949,12 @@
 
         <label class="row">
           <span class="label">Look for updates when Atlas starts</span>
-          <input id="update-auto" type="checkbox" />
+          <input id="update-auto" class="switch" type="checkbox" />
         </label>
 
         <label class="row">
           <span class="label">Install checked updates by themselves when Atlas starts</span>
-          <input id="update-quiet" type="checkbox" />
+          <input id="update-quiet" class="switch" type="checkbox" />
         </label>
         <p class="hint">
           Off by default. When on, an update from Atlas's own releases, whose
@@ -4740,6 +4753,7 @@
     </style>
     <script src="settings-tabs.js"></script>
     <script type="module" src="glass-follow.js"></script>
+    <script type="module" src="switches-on.js"></script>
     <script type="module" src="first-run-settings.js"></script>
     <script type="module" src="settings-search.js"></script>
     <script type="module" src="settings.js"></script>

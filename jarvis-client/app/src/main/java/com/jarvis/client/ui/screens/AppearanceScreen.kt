@@ -1,6 +1,9 @@
 package com.jarvis.client.ui.screens
 
 import com.jarvis.client.ui.theme.glassPage
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import androidx.compose.runtime.key
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -978,6 +981,18 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(needsYouCard = it)) },
                                 )
                             }
+                            // How switches move (2026-12-20, SwitchStyle.kt).
+                            Setting(
+                                title = com.jarvis.client.ui.theme.SwitchStyleWords.TITLE,
+                                caption = com.jarvis.client.ui.theme.SwitchStyleWords.CAPTION,
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.SwitchStylePref.entries,
+                                    isSelected = { it == look.toggleStyle },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(toggleStyle = it)) },
+                                )
+                            }
                             Setting(
                                 title = "Screen transitions",
                                 caption = "Always off when the phone asks for less animation.",
@@ -1192,10 +1207,17 @@ internal fun SwitchRow(
     onChange: (Boolean) -> Unit,
     /** False: shown as it is, but cannot be changed here (the phone is holding it). */
     enabled: Boolean = true,
+    /** A big switch: it charges up when turned on (SwitchStyle.kt). */
+    big: Boolean = false,
 ) {
     val chrome = LocalChrome.current
+    // Keyed by the name, so a list that changes never animates one row's
+    // switch because another took its place - and by whether the position is
+    // known, so the PC's first answer is drawn, not celebrated.
+    val move = key(title, checked != null) { rememberSwitchMove(checked == true, big) }
     val modifier = Modifier
         .fillMaxWidth()
+        .chargeSweep(move)
         .heightIn(min = 48.dp)
         .then(
             if (checked != null) {
@@ -1238,7 +1260,13 @@ internal fun SwitchRow(
         // and it calls the same `onChange` the row does.
         checked?.let { position ->
             Box(Modifier.clearAndSetSemantics { }) {
-                Toggle(checked = position, onCheckedChange = onChange, enabled = enabled)
+                Toggle(
+                    checked = position,
+                    onCheckedChange = onChange,
+                    enabled = enabled,
+                    big = big,
+                    move = move,
+                )
             }
         }
     }

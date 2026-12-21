@@ -598,6 +598,7 @@ class AppearanceStore(context: Context) {
         put("transitions", l.transitions)
         put("glass", l.glass.id)
         put("needs_you_card", l.needsYouCard)
+        put("toggle_style", l.toggleStyle.id)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -637,6 +638,7 @@ class AppearanceStore(context: Context) {
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
+            toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -785,6 +787,23 @@ enum class EdgePref(val id: String, val label: String) {
 }
 
 /**
+ * How switches move (2026-12-20, the owner: "All, by importance"). The names
+ * match the theme's `SwitchStyle`, which says what each one does.
+ */
+enum class SwitchStylePref(val id: String, val label: String) {
+    IMPORTANCE("importance", "By importance"),
+    CHARGE("charge", "Charge up everywhere"),
+    DROP("drop", "Liquid drop everywhere"),
+    PLAIN("plain", "Plain"),
+    ;
+
+    companion object {
+        /** Anything unknown, or a record saved before this existed, is the default. */
+        fun byId(id: String?): SwitchStylePref = entries.firstOrNull { it.id == id } ?: IMPORTANCE
+    }
+}
+
+/**
  * The glass look (2026-12-19, the owner: "I really like the glass widgets on
  * ios. Can we integrate the full glass widgets as an option into atlas").
  * Off by default. Full: see-through panels with a light edge over a softly
@@ -879,6 +898,8 @@ data class Look(
      * off by default; while on, it takes the place of the "Open the card" line.
      */
     val needsYouCard: Boolean = false,
+    /** How switches move. See [SwitchStylePref]. */
+    val toggleStyle: SwitchStylePref = SwitchStylePref.IMPORTANCE,
 
     // Behaviour switches -----------------------------------------------------
     /**

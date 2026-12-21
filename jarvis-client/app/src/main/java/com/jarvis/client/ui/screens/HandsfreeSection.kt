@@ -145,6 +145,7 @@ internal fun HandsfreeSection(canAct: Boolean = false) {
                     // state is said once, in `row.words`, and it cannot come
                     // from a different read than the tick.
                     title = Handsfree.SECTION,
+                    big = true,
                     detail = row.words,
                     checked = row.checked,
                     enabled = row.enabled,

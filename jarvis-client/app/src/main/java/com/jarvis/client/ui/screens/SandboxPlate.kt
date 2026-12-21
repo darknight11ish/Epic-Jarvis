@@ -126,6 +126,7 @@ private fun SandboxBody(
     Gap(8)
     SwitchRow(
         title = SandboxExec.SWITCH,
+        big = true,
         detail = null,
         // Waiting shows the switch ON, so it can be turned back off (which takes
         // the request back). The line under it says it is only waiting, never

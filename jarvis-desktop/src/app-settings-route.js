@@ -16,6 +16,7 @@
 
 import { saveGlass } from "./glass-look.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
+import { saveSwitchStyle } from "./switch-style.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -27,6 +28,8 @@ export const PC_KEYS = Object.freeze({
   heard_sound: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
+  // How switches move (2026-12-20): this computer's own, in switch-style.js.
+  toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
   glass: ["off", "full", "lite"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
@@ -96,6 +99,7 @@ export function failedLine(error) {
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
  *   saveGlass(mode) - optional, glass-look.js's own by default; returns
  *     whether it saved.
+ *   saveSwitchStyle(mode) - optional, switch-style.js's own by default.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -151,6 +155,10 @@ export async function applyAppSetting(change, deps) {
           globalThis.dispatchEvent(new StorageEvent("storage", { key: CARD_KEY }));
         }
         return "";
+      }
+      case "toggle_style": {
+        const save = typeof deps.saveSwitchStyle === "function" ? deps.saveSwitchStyle : saveSwitchStyle;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "glass": {
         const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;

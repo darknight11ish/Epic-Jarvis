@@ -967,6 +967,11 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
+`"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
+everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
+desktop in localStorage `jarvis.switches` (`switch-style.js`), the phone in
+`Look.toggleStyle`. Movement only: no card, nothing leaves the device.
 **`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
 glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
 `"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`
