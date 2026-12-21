@@ -3490,6 +3490,7 @@ $SHIPPED = @(
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
+    'jarvis_task_limits.py'      # what Atlas expects of a coding task, and what a check really proved
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_answer_buttons.py'   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
     'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)

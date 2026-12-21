@@ -845,9 +845,9 @@ def t_the_push_card_requires_the_checks_and_shows_them():
 
 def t_the_tool_wires_the_write_to_its_own_card_action():
     tool = AG.TOOLS["github_fix_and_push"]
-    check("the tool advertises all seven stages",
+    check("the tool advertises all eight stages",
           set(tool.parameters["properties"]["stage"]["enum"])
-          == {"prepare", "conflict", "read", "write", "edit", "check", "push"},
+          == {"prepare", "conflict", "read", "search", "write", "edit", "check", "push"},
           tool.parameters["properties"]["stage"]["enum"])
     check("... and `stage` is required, so a missing one is refused by the schema",
           "stage" in (tool.parameters.get("required") or ()),
@@ -1111,9 +1111,9 @@ def t_the_open_flow_reads_edits_and_checks_its_own_copy():
 
 def t_the_open_tool_wires_the_new_stages():
     tool = AG.TOOLS["github_open_pr"]
-    check("the open tool advertises all six stages",
+    check("the open tool advertises all seven stages",
           set(tool.parameters["properties"]["stage"]["enum"])
-          == {"prepare", "read", "write", "edit", "check", "open"},
+          == {"prepare", "read", "search", "write", "edit", "check", "open"},
           tool.parameters["properties"]["stage"]["enum"])
     check("... and `stage` is required, so a missing one is refused by the schema",
           "stage" in (tool.parameters.get("required") or ()),
