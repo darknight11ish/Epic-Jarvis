@@ -470,7 +470,11 @@ def t_no_core_change_beyond_the_one_call():
             imported.update(a.name.split(".")[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
-    allowed = {"__future__", "importlib", "json", "os", "sys", "pathlib"}
+    # jarvis_private_addons (2026-12-15) is the one sibling it asks: where the
+    # owner's private plug-ins folder is. Read-only, standard library only, and
+    # imported lazily - with it absent, no private folder is read at all.
+    allowed = {"__future__", "importlib", "json", "os", "sys", "pathlib",
+               "jarvis_private_addons"}
     check("loader: imports only the standard library modules it needs",
           imported <= allowed, str(sorted(imported - allowed)))
 
