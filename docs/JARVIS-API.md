@@ -45150,3 +45150,15 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## 248. The mic button while Atlas is busy (added 2026-12-21)
+
+`GET /api/mic-press` answers `{"ok": true, "mode": "queue"|"stop"|"wait", "default": "queue", "label": "...", "choices": [{"id", "label"}]}`. `POST /api/mic-press {"mode": "..."}` is a Settings tap: it changes at once, anything else is `400`. Both need the token. A change raises the `mic_press` event (`{"mode": ...}`); both apps re-read it. A PC without `jarvis_mic_press.py` answers `404`.
+
+- **queue** (default): a press while Atlas is thinking, checking or speaking records a new message beside the turn. It is sent to the same voice route with the same checks, and the words join the app's waiting list (at most 5, removable), then go one at a time when the current answer ends. Stop or a failed answer holds the list. The app pauses its own playback while the microphone is open, so its voice is not on the clip.
+- **stop**: stop speaking and listen (the phone's old behaviour).
+- **wait**: do nothing until the answer is finished.
+
+**By chat or voice** ("set the mic button while Atlas is busy to do nothing"), a change raises ONE approval card (`change_own_config`, tier ask) in either direction, and nothing changes until it is approved. A tier that is not ask never counts as a yes. No model tool writes it.
+
+- **Tests:** `backend/test_mic_press.py`, `MicPressTest`, `jarvis-desktop/tests/mic-queue.mjs` and a queue case in `voice-capture.mjs`. **Not tried with a real microphone.**

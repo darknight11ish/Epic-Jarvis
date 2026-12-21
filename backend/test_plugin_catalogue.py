@@ -50,6 +50,8 @@ FAILED, PASSED, SKIPPED = [], [], []
 #: put it here too.
 NO_PATCH = {
     "antislop",
+    # The mic button while Atlas is busy (2026-12-21, jarvis_mic_press.py).
+    "mic-press",
     # Hands-free mode (2026-11-04, jarvis_handsfree.py): its four routes come
     # from the module's own install(), called by the drop-in loader, so the
     # folder is the whole of its wiring and no patch is added to

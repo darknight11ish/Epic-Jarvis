@@ -288,9 +288,10 @@ class WakeWordService : Service() {
                 // Paused, not stopped: the service keeps its notification and
                 // starts listening again the moment the microphone is free.
                 if (voice.phase.value == VoiceSession.Phase.CAPTURING ||
-                    voice.queueRecording.value ||
                     JarvisRuntime.liveOnHere() ||
                     MicNow.callRecordingHolds() ||
+                    // A queued message is being recorded beside a running turn.
+                    voice.queueRecording.value ||
                     !MicNow.mayOpen(MicOwner.Use.WAKE).allowed
                 ) {
                     _state.value = WakeListen.Paused

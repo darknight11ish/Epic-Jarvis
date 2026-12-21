@@ -3339,6 +3339,8 @@ function syncParkedBar() {
 
 /** Clears the gate. Called when it leaves the queue, however it left. */
 function closeApproval() {
+  // The mic list waited for this card; look again once it has closed.
+  setTimeout(drainMicQueue, 0);
   state.approval = null;
   liveCardShown(false);
   // Feasibility I110: no card left to watch. `openApproval`/`refreshApproval`
@@ -5557,7 +5559,11 @@ function queueSpoken(text, privacy, side, stopsBefore) {
 
 /** Sends the next waiting message once nothing is going on. */
 function drainMicQueue() {
-  if (micRecording || micBusy() || !MQ.items.length || !MQ.beginRun()) return;
+  // A waiting approval card is not pushed off the screen by the next message,
+  // and an attached picture is not sent with someone else's words; both are
+  // followed by another go (closeApproval, or the next answer's end).
+  if (micRecording || micBusy() || state.approval || state.capture) return;
+  if (!MQ.items.length || !MQ.beginRun()) return;
   const item = MQ.takeNext();
   MQ.endRun();
   paintMicQueue();
