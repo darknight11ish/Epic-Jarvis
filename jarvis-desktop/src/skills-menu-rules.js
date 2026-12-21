@@ -58,6 +58,16 @@ export const CREATOR_MISSING =
   "This PC's Jarvis cannot show Creator mode yet. On the PC, in the Jarvis folder, run " +
   "apply-patches.ps1, then restart Jarvis.";
 
+/**
+ * What a skill's header says it needs, and why it may not work here: the PC's
+ * own two sentences (`jarvis_skill_menu.skill_needs`, 2026-12-15), or "" for
+ * each when the PC sent none. Never built here - only the PC reads the header.
+ */
+export function needsLines(raw) {
+  const pick = (k) => (raw && typeof raw[k] === "string" ? raw[k].trim() : "");
+  return { expects: pick("expects"), wontWork: pick("wont_work") };
+}
+
 /** The sentence for `n` files in scripts/, or "" when there are none. */
 export function inertLine(n) {
   const count = Number.isFinite(Number(n)) ? Math.max(0, Math.trunc(Number(n))) : 0;
@@ -109,6 +119,7 @@ function row(raw) {
     // the count when it does not. Never a sentence about scripts/ on a skill
     // that has none.
     inert: typeof raw.inert === "string" && raw.inert ? raw.inert : inertLine(scripts),
+    ...needsLines(raw),
     text: typeof raw.text === "string" ? raw.text : "",
   };
 }
@@ -179,6 +190,7 @@ export function scanView(raw) {
     needsWarnings: raw.needs_warnings === true,
     scripts,
     inert: typeof raw.inert === "string" && raw.inert ? raw.inert : inertLine(scripts),
+    ...needsLines(raw),
   };
 }
 
@@ -211,6 +223,7 @@ export function importView(raw) {
         installed: f.installed === true,
         scripts,
         inert: typeof f.inert === "string" && f.inert ? f.inert : inertLine(scripts),
+        ...needsLines(f),
         needsWarnings: f.needs_warnings === true,
         // A skill the scanner refuses cannot be imported at all, so the page
         // does not offer a button it knows the PC will refuse.
