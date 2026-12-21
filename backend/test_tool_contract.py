@@ -254,6 +254,7 @@ CATALOGUE = [
     "vault_delete",
     "vault_read",
     "vault_write",
+    "web_archive",
     "web_search",
     "work_item_add",
     "work_item_link_dependency",
