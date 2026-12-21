@@ -143,9 +143,9 @@ def main() -> int:
           [(r["ctx"], r["spill_gib"]) for r in P.window_rungs("pictures")]
           == [(32768, 0.0), (65536, 0.0), (131072, 0.0), (262144, 0.0)]
           and P.chosen_window("pictures") == 32768)
-    check("Uncensored has the measured stops 32K / 48K / 64K / 96K, default 32K",
+    check("Uncensored has the measured stops 32K / 48K, default 32K",
           [(r["ctx"], r["spill_gib"]) for r in P.window_rungs("general_uncensored")]
-          == [(32768, 0.0), (49152, 0.226), (65536, 0.242), (98304, 1.521)]
+          == [(32768, 0.0), (49152, 0.0)]
           and P.chosen_window("general_uncensored") == 32768)
     (tmp / P.WINDOW_FILE).unlink()
     rows = {m["key"]: m for m in P.pooled_modes()}
@@ -157,18 +157,20 @@ def main() -> int:
     code, body = P.set_window("pictures", 196608)
     check("Pictures 192K was measured but is not a stop, so it is refused", code == 400, body)
     code, body = P.set_window("general_uncensored", 98304)
-    check("Uncensored 96K is saved", code == 200 and body["context"] == 98304, body)
+    check("Uncensored 96K belonged to the old model and is now refused", code == 400, body)
+    code, body = P.set_window("general_uncensored", 49152)
+    check("Uncensored 48K is saved", code == 200 and body["context"] == 49152, body)
     rows = {m["key"]: m for m in P.pooled_modes()}
     check("the Pictures lane row follows its stop and allows no spill",
           rows["gemma4-12b"]["num_ctx"] == 262144 and rows["gemma4-12b"]["spill_allowance"] == 0, rows["gemma4-12b"])
-    check("the Uncensored lane row follows its stop and allows its measured 1.521 GiB",
-          rows["general-uncensored"]["num_ctx"] == 98304
-          and rows["general-uncensored"]["spill_allowance"] == round(1.521 * GIB), rows["general-uncensored"])
+    check("the Uncensored lane row follows its stop and allows no spill",
+          rows["general-uncensored"]["num_ctx"] == 49152
+          and rows["general-uncensored"]["spill_allowance"] == 0, rows["general-uncensored"])
     check("one preset's stop never moves another's",
           P.chosen_window("general") == 65536 and P.chosen_window("medical") is None)
     check("the views carry the stops to both apps",
           P.by_id("pictures").view()["windows"]["chosen"] == 262144
-          and len(P.by_id("general_uncensored").view()["windows"]["rungs"]) == 4)
+          and len(P.by_id("general_uncensored").view()["windows"]["rungs"]) == 2)
     check("the Uncensored text no longer says larger windows are not offered",
           "above 32,768 tokens is not offered" not in P.by_id("general_uncensored").what)
     (tmp / P.WINDOW_FILE).unlink()
