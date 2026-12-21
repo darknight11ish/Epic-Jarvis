@@ -51946,6 +51946,9 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
         row = _bench_target_row(target)
         model = str((row or {}).get("model") or "")
         if not model:
+            # a preset name the older table does not carry (the merged line-up)
+            model = MT.job_model(MT.job_of(target))[0]
+        if not model:
             return Result("Nothing was started: I do not know a model for the \""
                           + target + "\" preset on this PC.", "model_test")
     if not model:
