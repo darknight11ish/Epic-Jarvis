@@ -258,6 +258,134 @@ GITHUB_TOOLS_NOTE = ("No hand-installed tool pinned to one fixed GitHub release 
                       "jarvis_tool_updates.py's own notes for the full reasoning.")
 
 # ---------------------------------------------------------------------------
+#   EVERYTHING ELSE ATLAS IS BUILT FROM (2026-12-20). The two lock files cover
+#   Python and Rust. These three lists name the rest, so the report and chat can
+#   say what is NOT checked instead of leaving it out. test_tool_updates_tracked.py
+#   fails when a project is credited in THIRD-PARTY-NOTICES.txt, or a desktop or
+#   phone library is added, without a line here.
+# ---------------------------------------------------------------------------
+
+#: Credited in THIRD-PARTY-NOTICES.txt: code, models, fonts, or a borrowed idea.
+GITHUB_PROJECTS: tuple = (
+    "AWeirdDev/flights",
+    "browser-use/browser-use",
+    "cadsondemak/Chakra-Petch",
+    "cjpais/Handy",
+    "coddingtonbear/obsidian-local-rest-api",
+    "cyanheads/obsidian-mcp-server",
+    "dakidarts/dark-radar",
+    "debpalash/VoiceStudio",
+    "deedy5/ddgs",
+    "droidrun/mobilerun",
+    "dscripka/openWakeWord",
+    "espeak-ng/espeak-ng",
+    "esphome/micro-wake-word-models",
+    "ethz-spylab/agentdojo",
+    "gary23w/f-ck_data_brokers",
+    "getzep/graphiti",
+    "ggml-org/llama.cpp",
+    "GiggleWang/MobileAgent-Android",
+    "GitHub30/winocr",
+    "gitleaks/gitleaks",
+    "google-ai-edge/LiteRT-LM",
+    "h4ckf0r0day/obscura",
+    "HKUDS/LightRAG",
+    "huggingface/huggingface_hub",
+    "huggingface/tokenizers",
+    "IBM/plex",
+    "jdepoix/youtube-transcript-api",
+    "josch/img2pdf",
+    "k2-fsa/sherpa-onnx",
+    "k2-fsa/ZipVoice",
+    "KevinAHM/pocket-tts-onnx-export",
+    "KoljaB/stream2sentence",
+    "kyutai-labs/pocket-tts",
+    "kyutai-labs/unmute",
+    "leon-ai/leon",
+    "liamcain/obsidian-daily-notes-interface",
+    "livekit/livekit-wakeword",
+    "m4rc1e/Chakra-Petch",
+    "met4citizen/HeadTTS",
+    "met4citizen/TalkingHead",
+    "microsoft/markitdown",
+    "microsoft/onnxruntime",
+    "microsoft/playwright-python",
+    "microsoft/presidio",
+    "microsoft/UFO",
+    "miqdadbadjuber/anti-slop",
+    "moeru-ai/airi",
+    "morluto/rea",
+    "mrdoob/three.js",
+    "OHF-Voice/pymicro-wakeword",
+    "ollama/ollama",
+    "onnx/onnx",
+    "open-spaced-repetition/py-fsrs",
+    "openai/skills",
+    "OpenBMB/MiniCPM-V",
+    "orailnoor/cross-platform-llm-client",
+    "orangeduck/Spring-It-On",
+    "pikepdf/pikepdf",
+    "pipecat-ai/smart-turn",
+    "pixiv/ChatVRM",
+    "punitarani/fli",
+    "puppeteer/puppeteer",
+    "pywinrt/pywinrt",
+    "rhasspy/piper",
+    "rhasspy/pymicro-features",
+    "rsms/inter",
+    "snakers4/silero-vad",
+    "snap-research/locomo",
+    "supermemoryai/supermemory",
+    "SWivid/F5-TTS",
+    "techjarves/Mobile-Harness",
+    "thewh1teagle/espeakng-loader",
+    "undercasetype/Fraunces",
+    "usefulsensors/moonshine",
+    "vectorize-io/hindsight",
+    "Vinzent03/obsidian-advanced-uri",
+    "wenet-e2e/wespeaker",
+    "xiaowu0162/LongMemEval",
+)
+
+
+#: jarvis-desktop/package.json.
+DESKTOP_LIBRARIES: tuple = (
+    "@tauri-apps/cli",
+    "typescript",
+)
+
+
+#: jarvis-client/app/build.gradle.kts.
+PHONE_LIBRARIES: tuple = (
+    "androidx.activity:activity-compose",
+    "androidx.biometric:biometric",
+    "androidx.camera:camera-camera2",
+    "androidx.camera:camera-lifecycle",
+    "androidx.camera:camera-view",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.material3:material3",
+    "androidx.compose.ui:ui",
+    "androidx.compose.ui:ui-graphics",
+    "androidx.compose:compose-bom",
+    "androidx.core:core-ktx",
+    "androidx.fragment:fragment",
+    "androidx.glance:glance",
+    "androidx.glance:glance-appwidget",
+    "androidx.lifecycle:lifecycle-runtime-compose",
+    "androidx.lifecycle:lifecycle-runtime-ktx",
+    "androidx.startup:startup-runtime",
+    "androidx.work:work-runtime-ktx",
+    "com.google.ai.edge.litertlm:litertlm-android",
+    "com.google.zxing:core",
+    "com.microsoft.onnxruntime:onnxruntime-android",
+    "com.squareup.okhttp3:okhttp",
+    "com.squareup.okio:okio",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
+)
+
+
+# ---------------------------------------------------------------------------
 #   What is read, and the gate - replaceable, so the tests open nothing
 # ---------------------------------------------------------------------------
 
@@ -820,6 +948,27 @@ def _python_group(backend_dir: Path, pypi_fetch: Optional[Callable],
             "unreachable": unreachable}
 
 
+def _cargo_can_move(current: str, latest: str) -> bool:
+    """Whether `cargo update` can go from `current` to `latest`: only within
+    the same leftmost non-zero number (1.x to 1.y, 0.3.x to 0.3.y). Anything
+    else is a new, incompatible version and needs the desktop app's code or
+    Cargo.toml changed, so no command is offered for it."""
+    def parts(v):
+        nums = re.findall(r"\d+", str(v).split("+")[0].split("-")[0])[:3]
+        return [int(n) for n in nums] + [0] * (3 - len(nums))
+    old, new = parts(current), parts(latest)
+    for i in range(3):
+        if old[i] != new[i]:
+            return False
+        if old[i] != 0:
+            return True
+    return True
+
+
+NEEDS_CODE_WORDS = ("a new incompatible version - cargo update cannot move to it; it needs a "
+                    "change to the desktop app")
+
+
 def _rust_group(backend_dir: Path, crates_fetch: Optional[Callable],
                 *, clock: Optional[Callable[[], float]] = None) -> dict:
     path = backend_dir / "rust-crates.lock"
@@ -858,7 +1007,7 @@ def _rust_group(backend_dir: Path, crates_fetch: Optional[Callable],
         spec = f"{name}@{version}" if name_counts[name] > 1 else name
         item = {"name": name, "current": version, "latest": latest, "outdated": outdated,
                 "command": (f"cd jarvis-desktop\\src-tauri; cargo update -p {spec}"
-                            if outdated else None)}
+                            if outdated and _cargo_can_move(version, latest) else None)}
         if outdated:
             # The card-ready evidence. crates.io's answer already carries the
             # release date; it has no advisory list this module reads, so the
@@ -874,6 +1023,9 @@ def _rust_group(backend_dir: Path, crates_fetch: Optional[Callable],
                 "advisories": None,
                 "note": "Rust crates are not checked for advisories",
             })
+            if not item["command"]:
+                item["needs_code_change"] = True
+                item["note"] = f"{NEEDS_CODE_WORDS}; {item['note']}"
         items.append(item)
     return {"ecosystem": "Rust crates", "available": True, "why": "", "items": items,
             "unreachable": unreachable}
@@ -897,7 +1049,37 @@ def _github_group(github_fetch: Optional[Callable], tools: tuple = GITHUB_TOOLS)
             "unreachable": unreachable}
 
 
-def _summary(outdated: int, checked: int, unreachable: int) -> str:
+def _installed_additions() -> list:
+    """Skills and plug-in programs added on this PC. Read at check time, so a
+    newly added one is listed without anyone editing a table."""
+    out = []
+    try:
+        import jarvis_skills
+        out += [{"name": str(c.get("name")), "kind": "skill"}
+                for c in jarvis_skills.cards() if c.get("name")]
+    except Exception:
+        pass
+    try:
+        import jarvis_mcp
+        for s in jarvis_mcp.servers_now() or ():
+            name = getattr(s, "name", None) or (s.get("name") if isinstance(s, dict) else s)
+            if isinstance(name, str) and name:
+                out.append({"name": name, "kind": "plug-in program"})
+    except Exception:
+        pass
+    return out
+
+
+def not_checked(additions: Optional[Callable[[], list]] = None) -> list:
+    """Every integration no version check covers, as [{"name","kind"}]."""
+    rows = list((additions or _installed_additions)())
+    rows += [{"name": n, "kind": "GitHub project"} for n in GITHUB_PROJECTS]
+    rows += [{"name": n, "kind": "desktop library"} for n in DESKTOP_LIBRARIES]
+    rows += [{"name": n, "kind": "phone library"} for n in PHONE_LIBRARIES]
+    return rows
+
+
+def _summary(outdated: int, checked: int, unreachable: int, code_change: int = 0) -> str:
     if checked == 0 and unreachable == 0:
         return "Jarvis has nothing to check yet."
     parts = []
@@ -905,6 +1087,8 @@ def _summary(outdated: int, checked: int, unreachable: int) -> str:
         s = "s" if checked != 1 else ""
         parts.append(f"All {checked} of your tool{s} are on their latest version" if not outdated
                      else f"{outdated} of your {checked} tool{s} have a newer version")
+    if code_change:
+        parts.append(f"{code_change} of those need a change to the app, not just an update")
     if unreachable:
         parts.append(f"{unreachable} could not be checked (see below)")
     return ". ".join(parts) + "."
@@ -936,8 +1120,10 @@ def run_check(*, backend_dir: Optional[Path] = None, pypi_fetch: Optional[Callab
     total_checked = sum(len(g["items"]) for g in groups)
     total_outdated = sum(1 for g in groups for it in g["items"] if it["outdated"])
     total_unreachable = sum(len(g["unreachable"]) for g in groups)
-    return {"checked_at": clock(), "summary": _summary(total_outdated, total_checked,
-                                                        total_unreachable),
+    code_change = sum(1 for g in groups for it in g["items"] if it.get("needs_code_change"))
+    return {"not_checked": not_checked(),
+            "checked_at": clock(), "summary": _summary(total_outdated, total_checked,
+                                                        total_unreachable, code_change),
             "total_checked": total_checked, "total_outdated": total_outdated,
             "total_unreachable": total_unreachable, "groups": groups}
 
@@ -1387,7 +1573,9 @@ def request_models_check(*, gate: Optional[Callable] = None,
                                     if i["outdated"])
         rep["total_unreachable"] = sum(len(g["unreachable"]) for g in rep["groups"])
         rep["summary"] = _summary(rep["total_outdated"], rep["total_checked"],
-                                  rep["total_unreachable"])
+                                  rep["total_unreachable"],
+                                  sum(1 for g in rep["groups"] for i in g["items"]
+                                      if i.get("needs_code_change")))
         _R_STATE["report"] = rep
     _save_report(rep)
     return 200, {"ok": True, "group": group}

@@ -37,6 +37,7 @@ import {
   onLink,
   onQueue,
   start as startLink,
+  openCardInBar,
 } from "./jarvis-link.js";
 // Day counters wire themselves when the Habits card has their block (2026-12-12).
 import "./day-counters.js";
@@ -44,6 +45,7 @@ import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
+import { mountNeedsYouCard } from "./needs-you-card.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -17303,7 +17305,7 @@ function draw() {
 
   // Labels only where they can be read: the core, the heavy nodes, and
   // whatever is focused. Every node labelled at any zoom is a grey smear.
-  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '12px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
 
@@ -18318,6 +18320,8 @@ followZoom(() => {
 startLink();
 // "Open the card": one line while an approval card waits (card-link.js).
 mountCardLink(document.getElementById("card-link"));
+// The floating "Atlas needs you" card (needs-you-card.js), when it is on.
+mountNeedsYouCard(document, { onQueue, openCard: openCardInBar });
 
 onLink((link) => {
   // The same words as every other window. "stream live · stale" used to sit

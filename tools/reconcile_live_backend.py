@@ -414,10 +414,9 @@ BESIDE_SHIPPED = _BESIDE_WHERE.BESIDE_SHIPPED
 #: the canonical rows in both directions.
 #:
 #: `quotes_corpus.json` and `jarvis-self-code.json` are correctly absent: they
-#: are IN `$SHIPPED`, so step 1 already carries them. The three rows whose route
-#: is `BESIDE_ROUTE_NEVER` - the owner's `jarvis-framework.toml`, the live-only
-#: `jarvis-visual-spec.json` and the desktop's `Cargo.lock` (which lands in the
-#: base as `rust-crates.lock`) - are excluded on purpose, and
+#: are IN `$SHIPPED`, so step 1 already carries them. The rows whose route
+#: is `BESIDE_ROUTE_NEVER` - the owner's `jarvis-framework.toml` and the live-only
+#: `jarvis-visual-spec.json` - are excluded on purpose, and
 #: `plan_release_files` says why for each.
 #:
 #: `privacy_broker_registry.json` JOINED THE DEPLOY LIST on 2026-11-28, and only
@@ -431,6 +430,13 @@ BESIDE_SHIPPED = _BESIDE_WHERE.BESIDE_SHIPPED
 #: it. That is why the two lists are one table now.
 BESIDE_DEPLOY_FILES = tuple(name for name, _source, _why, route in BESIDE_SHIPPED
                             if route == _BESIDE_WHERE.BESIDE_ROUTE_DEPLOY)
+
+#: Deploy rows that live outside `backend/` in the repository (the desktop's
+#: Cargo.lock, carried as rust-crates.lock), for `git_show`.
+BESIDE_ELSEWHERE = {name: source[len("{repo}/"):]
+                    for name, source, _why, route in BESIDE_SHIPPED
+                    if route == _BESIDE_WHERE.BESIDE_ROUTE_DEPLOY
+                    and source != f"{{repo}}/backend/{name}"}
 
 #: The commit record written BESIDE `VERSION` (Gemini's ruling Q8, 2026-11-15).
 #: It says which commit the bytes this run deployed came from, so the owner's
@@ -1091,6 +1097,23 @@ SKILL_SCAN_WIRING_PROBES = (
     "    _lock_after_install(skill, report)",
     "    _unlock_after_remove(name)",
     "def _lock_after_install(skill, report) -> None:",
+)
+
+#: skill-header-nesting.patch (2026-12-15) - the same delivery shape as
+#: skill-scan-wiring.patch above, for the same reason: `jarvis_skills.py` is one
+#: of the five patched base files, so only a delta can carry a change to it. Its
+#: six hunks rewrite `_parse_frontmatter` (only an unindented line names a
+#: field; an indented block stays nested data) and the field reads in
+#: `parse_skill`, and add the description to what `vet()` scans. The `+` lines are the published base's bytes and the context
+#: is the owner's own parser text, which no earlier patch writes. Every probe is
+#: a post-image line absent from the patch's pre-image and present once after.
+SKILL_HEADER_NESTING_PROBES = (
+    '_BLOCK_SCALARS = ("|", "|-", "|+", ">", ">-", ">+")',
+    "def _nested(lines: list, depth: int = 0):",
+    "            out[key] = _nested(block)",
+    '    _text = lambda v: v if isinstance(v, str) else ""',
+    "    elif not isinstance(tools, list):",
+    '        findings += scan_text(skill.description, "SKILL.md description")',
 )
 
 #: `record_call` (jarvis_call_notes.py, the owner's request of 2026-11-04) HAS a `_RISK`
@@ -2135,6 +2158,15 @@ DELTA_TABLE = {
             "hunks": True,
         },
     },
+    # skill-header-nesting.patch (2026-12-15): a Hermes or OpenClaw header's
+    # nested lines can no longer replace a top-level field. Its own six hunks
+    # are the carrier; see SKILL_HEADER_NESTING_PROBES above.
+    "skill-header-nesting.patch": {
+        "jarvis_skills.py": {
+            "probes": SKILL_HEADER_NESTING_PROBES,
+            "hunks": True,
+        },
+    },
     # auto-learn.patch (2026-11-09, wave 13): the fault banner's two dispatch lines and the intake
     # read that hides the cards a fault parked. The patch was live WITHOUT them, so the loose rule
     # said ALREADY_PRESENT (129/144 distinctive HUD lines) and never carried them.
@@ -2601,7 +2633,7 @@ def git_show_path(repo: Path, ref: str, path: str) -> bytes:
 
 def git_show(repo: Path, ref: str, repo_path: str) -> bytes:
     """`git show <ref>:backend/<repo_path>` as bytes - the exact blob, no checkout."""
-    return git_show_path(repo, ref, f"backend/{repo_path}")
+    return git_show_path(repo, ref, BESIDE_ELSEWHERE.get(repo_path, f"backend/{repo_path}"))
 
 
 def git_rev_parse(repo: Path, revision: str) -> str:
@@ -4515,8 +4547,7 @@ def plan_release_files(repo: Path, ref: str, live: Path, *, desktop_exe=None,
         folder when it is absent, so copying it here would only drop the trailer.
       * `jarvis-visual-spec.json` - re-taken from the owner's live folder, so this
         repository holds no copy to compare against.
-      * `jarvis-desktop/src-tauri/Cargo.lock` - the desktop's lockfile, not the
-        backend's; this tool deploys a backend folder."""
+"""
     show = show or git_show
     read_version = version_reader or read_desktop_version
     actions = []
