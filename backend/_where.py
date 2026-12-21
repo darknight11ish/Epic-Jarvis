@@ -447,6 +447,10 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by
+    # plugins/ready/checkin-list - no patch. Off by default; one "ask" card to turn it on, off at once.
+    "jarvis_checkin_list.py",
+
     # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
     # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
     "jarvis_promise.py",
@@ -569,6 +573,12 @@ SHIPPED = (
     # the ready plug-in plugins/ready/answer-style - no patch of its own, the
     # same shape the read-aloud switch took. A cardless preference either way.
     "jarvis_answer_style.py",
+    # The coaching dial and pause (2026-12-12): off / gentle / firm, and a
+    # pause, for the owner's own habit and goal nudges - one file beside
+    # manner.json. GET/POST /api/coaching come from its own install(), called
+    # by the ready plug-in plugins/ready/coaching - no patch of its own.
+    # jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless.
+    "jarvis_coaching.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the
@@ -1654,6 +1664,11 @@ SHIPPED = (
     # the ordinary preset card). Reached through jarvis_quick's chat door; no
     # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_preset_advisor.py",
+    # Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
+    # multi-step tasks, as a suggestion or by itself (one card turns that on).
+    # Reached through jarvis_agent.choose_lane and jarvis_quick; no patch. Same
+    # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_model_pick.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card
@@ -2203,7 +2218,13 @@ SHIPPED = (
     # library only, and no patch: plugins/ready/ui-layout calls its install()
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
+    "jarvis_hands_off.py",    # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
+
+    "jarvis_chat_fullness.py",   # how full is this chat: the line under the chat, its switch and the question (2026-12-13)
     "jarvis_ui_layout.py",
+    "jarvis_search_everywhere.py",  # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+
+    "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)

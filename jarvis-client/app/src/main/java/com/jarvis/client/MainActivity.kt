@@ -2214,6 +2214,11 @@ class MainActivity : FragmentActivity() {
         // audit 2026-09-28), and its one quiet line. Memory only.
         val thread by chat.thread.collectAsState()
         val chatNote by chat.chatNote.collectAsState()
+        // "How full is this chat" (2026-12-13, net/ChatFullness.kt): the PC's
+        // switch, ON until the PC says exactly false. Read by the
+        // LaunchedEffect beside the prompt coach's.
+        var chatFullnessOn by remember { mutableStateOf(true) }
+        var chatFullnessLimit by remember { mutableStateOf(com.jarvis.client.net.ChatFullness.DEFAULT_EXCHANGES) }
         // The prompt coach's switch, as the PC last had it - the words of the
         // chat bar's "Coach this" button and of its two send buttons
         // ([com.jarvis.client.net.PromptCoach]). Null is "not read yet", which
@@ -2723,6 +2728,17 @@ class MainActivity : FragmentActivity() {
         // Re-read when `version` moves as well as when the link comes back: a
         // PC that has just had apply-patches.ps1 run on it still reports the
         // same link, and the route appears with the new version.
+        // "Show how full the chat is" (2026-12-13): only an answer that says
+        // off turns the line off; a blip or an older PC leaves it as it was.
+        LaunchedEffect(link, paired, version) {
+            if (!paired || link != LinkState.CONNECTED) return@LaunchedEffect
+            val r = JarvisRuntime.chatFullness()
+            if (r is ApiResult.Ok) {
+                chatFullnessOn = com.jarvis.client.net.ChatFullness.switchOn(r.value)
+                chatFullnessLimit = com.jarvis.client.net.ChatFullness.limit(r.value)
+            }
+        }
+
         LaunchedEffect(link, paired, version) {
             if (!paired || link != LinkState.CONNECTED) return@LaunchedEffect
             when (val r = JarvisRuntime.promptCoach()) {
@@ -4773,6 +4789,9 @@ class MainActivity : FragmentActivity() {
                                 thread, lastQuestion, streaming, answered = answeredNow,
                             ),
                             chatNote = chatNote,
+                            chatFullness = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn, chatFullnessLimit).line,
+                            freshSummary = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn, chatFullnessLimit).button &&
+                                !streaming && !temporaryChat,
                             readOutside = readOutsideChat,
                             idleNextLine = if (idleQuiet && !streaming) {
                                 if (temporaryChat || gameChat) {
@@ -5119,6 +5138,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onEarlierChats = { nav.go(Screen.HISTORY) },
                                 onDismissChatNote = { chat.dismissChatNote() },
+                                onFreshSummary = { scope.launch { chat.startFreshWithSummary() } },
                                 // A temporary chat: no card and no hold - it only
                                 // makes Jarvis stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },

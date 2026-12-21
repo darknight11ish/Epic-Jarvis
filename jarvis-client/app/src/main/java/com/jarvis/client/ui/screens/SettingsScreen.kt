@@ -126,49 +126,54 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "manner" to 5,
     "prompt-coach" to 6,
     "idle-new" to 7,
+    // "How full is this chat" (2026-12-13): its own registry id, drawn inside
+    // the idle-new item (MenuPlaces.SETTINGS_ALIAS maps it to that row).
+    "chat-fullness" to 7,
     "learning" to 8,
-    "setup-questionnaire" to 9,
+    "search-everywhere" to 9,
+    "routines" to 10,
+    "setup-questionnaire" to 11,
     // ── What Atlas may do ──
-    "asks-first" to 10,
-    "reach" to 11,
-    "app-control" to 12,
-    "web-search" to 13,
-    "browser-engine" to 14,
-    "handoff" to 15,
-    "handoff-front" to 16,
-    "email-sending" to 17,
-    "folders" to 18,
-    "files" to 19,
-    "protection" to 20,
-    "screen-look" to 21,
-    "sandbox" to 22,
+    "asks-first" to 12,
+    "reach" to 13,
+    "app-control" to 14,
+    "web-search" to 15,
+    "browser-engine" to 16,
+    "handoff" to 17,
+    "handoff-front" to 18,
+    "email-sending" to 19,
+    "folders" to 20,
+    "files" to 21,
+    "protection" to 22,
+    "screen-look" to 23,
+    "sandbox" to 24,
     // ── Security, devices and backups ──
-    "security" to 23,
-    "devices" to 24,
-    "backup" to 25,
-    "phone-backup" to 26,
+    "security" to 25,
+    "devices" to 26,
+    "backup" to 27,
+    "phone-backup" to 28,
     // ── Notifications ──
-    "watch-notify" to 27,
-    "phone-notify" to 28,
-    "jarvis-notify" to 29,
+    "watch-notify" to 29,
+    "phone-notify" to 30,
+    "jarvis-notify" to 31,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 30,
-    "animal-options" to 30,
-    "approval-cards" to 31,
-    "edit-hud" to 32,
-    "menu-visibility" to 33,
-    "floating-avatar" to 34,
-    "pip-mode" to 35,
-    "quick-tiles" to 36,
-    "screen-rate" to 37,
+    "appearance-card" to 32,
+    "animal-options" to 32,
+    "approval-cards" to 33,
+    "edit-hud" to 34,
+    "menu-visibility" to 35,
+    "floating-avatar" to 36,
+    "pip-mode" to 37,
+    "quick-tiles" to 38,
+    "screen-rate" to 39,
     // ── AI model, limits and the rest ──
-    "model-lane" to 38,
-    "on-device-model" to 39,
-    "limits" to 40,
-    "calendar" to 41,
-    "all-features" to 42,
+    "model-lane" to 40,
+    "on-device-model" to 41,
+    "limits" to 42,
+    "calendar" to 43,
+    "all-features" to 44,
 )
 
 /**
@@ -709,6 +714,12 @@ fun SettingsScreen(
                     // Teaching, as on the desktop.
                     AnswerButtonsSection(canAct = canAct)
                     Gap(16)
+                    // "Coaching" (2026-12-12, jarvis_coaching.py): the push dial and
+                    // the pause. The desktop gives it a card of its own; here it
+                    // sits in this card so the screen keeps its six headings, and
+                    // "open coaching settings" lands here (OpenPlace.kt).
+                    CoachingSection(canAct = canAct)
+                    Gap(16)
                     ThinkingSection(canAct = canAct)
                     // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
                     AbilityTipsPlate()
@@ -734,6 +745,10 @@ fun SettingsScreen(
             if (drawn("idle-new")) if (menus.shows("settings.idle-new")) item(key = "idle-new") {
                 MenuFrame(menus, "settings.idle-new") {
                     IdleNewSection(choice = idleNewChoice, onChange = onIdleNewChoiceChange)
+                    // "Show how full the chat is" (2026-12-13,
+                    // ChatFullnessPlate.kt): the PC's switch for the line
+                    // under the chat, in the same row as the desktop's card.
+                    ChatFullnessSection(canAct = canAct)
                 }
             }
 
@@ -751,6 +766,25 @@ fun SettingsScreen(
                     // five switches, under the same card as on the desktop.
                     SmartMemoryPlate(canAct = canAct)
                 }
+            }
+
+            // "Search everywhere" (2026-12-13, jarvis_search_everywhere.py):
+            // which of the owner's own places one "search everywhere for ..."
+            // looks in, one switch per place the PC sent
+            // (SearchEverywherePlate.kt). At once both ways, no card; held only
+            // by the link. Behind its own `menus.shows(...)` and MenuFrame like
+            // every hideable row (MenuVisibilityTest).
+            if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
+                MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
+            }
+
+            // "Routines" (2026-12-13, jarvis_routines.py): the routines the
+            // owner saved by chat or Atlas Live, each with a Delete, and the
+            // "Run routines by name" switch (RoutinesPlate.kt). At once, no
+            // card; held only by the link. Behind its own `menus.shows(...)`
+            // and MenuFrame like every hideable row (MenuVisibilityTest).
+            if (drawn("routines")) if (menus.shows("settings.routines")) item(key = "routines") {
+                MenuFrame(menus, "settings.routines") { RoutinesSection(canAct = canAct) }
             }
 
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;

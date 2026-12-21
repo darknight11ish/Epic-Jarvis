@@ -1099,8 +1099,10 @@ def t_settings_gaps_are_real_named_and_owned():
     # recorded gap, with the same owner.
     # 2026-12-11: the vault organizer's switch joined the registry the same way
     # (ONE card, no Settings card yet), so it is the third recorded gap.
-    check("the only Settings gaps recorded today are the radar's, the product check's and the vault organizer's, on purpose",
-          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer"},
+    # 2026-12-12: call recording's three switches joined the registry the same
+    # way (ONE card each, no Settings card yet), so it is the fourth gap.
+    check("the only Settings gaps recorded today are the radar's, the product check's, the vault organizer's and call recording's, on purpose",
+          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer", "call-recording"},
           sorted(FG.SETTINGS_GAPS))
     for fid, gap in FG.SETTINGS_GAPS.items():
         row = by_id.get(fid)
@@ -1936,14 +1938,27 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           FG.CONFIG_ONLY_DISPLAY_LABEL ==
           "Off by default (config file only \u2014 no in-app switch yet)",
           FG.CONFIG_ONLY_DISPLAY_LABEL)
-    checked = FG.row_by_id("call-recording")
-    check("the call-recording row is a real catalogue row", checked is not None)
-    if checked is None:
+    # 2026-12-12: call recording LEFT this rule too - it gained three ONE-card
+    # switches by asking ("turn on call recording", keeping call audio and "I
+    # get consent myself"), so no catalogue row is config-only any more. The
+    # rule is kept, and proven on a made-up row built from a genuine
+    # Command-Only one, so a future config-only row still reads the sentence.
+    recording = FG.row_by_id("call-recording")
+    check("call recording no longer qualifies (it has real switches now, 2026-12-12)",
+          recording is not None and FG.config_only_row(recording) is False
+          and FG.status_label(recording) != FG.CONFIG_ONLY_DISPLAY_LABEL,
+          FG.status_label(recording) if recording else None)
+    base = FG.row_by_id("retirement")
+    check("the made-up row starts from a real Command-Only row",
+          base is not None and FG.label_for(base) == FG.LABEL_COMMAND_ONLY)
+    if base is None:
         return
-    check("...its own words say off by default, config line, no in-app switch",
-          "off by default" in (checked["where"] + checked["asks"]).lower()
-          and "[call_recording] enabled = true" in checked["where"]
-          and "no in-app switch" in checked["where"], checked["where"])
+    checked = dict(base)
+    checked["where"] = ("Off by default. Set [example] enabled = true in "
+                        "jarvis-framework.toml; there is no in-app switch yet.")
+    checked["asks"] = ""
+    check("...a row whose own words say off by default, config line, no in-app switch",
+          FG.label_for(checked) == FG.LABEL_COMMAND_ONLY, FG.label_for(checked))
     check("...so the row qualifies from its text, not from an id list",
           FG.config_only_row(checked) is True, checked["where"])
     check("...and its Status line is the new config-only sentence",
@@ -1953,16 +1968,10 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           FG.status_label(checked) != FG.label_for(checked)
           and FG.label_for(checked) == FG.LABEL_COMMAND_ONLY,
           (FG.status_label(checked), FG.label_for(checked)))
-    said = str(FG.explain("call recording").get("words") or "")
-    check("...and the real 'tell me about' answer carries it",
-          f"Status: {FG.CONFIG_ONLY_DISPLAY_LABEL}." in said
+    said = FG.explain_words(checked)
+    check("...and its 'tell me about' words carry it",
+          FG.CONFIG_ONLY_DISPLAY_LABEL in said
           and FG.LABEL_COMMAND_ONLY not in said, said[:400])
-    changed = FG.change("call recording")
-    check("...and 'can I change it?' says the same thing",
-          changed.get("ok") and changed.get("label") ==
-          FG.CONFIG_ONLY_DISPLAY_LABEL
-          and f"Status: {FG.CONFIG_ONLY_DISPLAY_LABEL}." in
-          str(changed.get("words") or ""), changed.get("label"))
     # The radar LEFT this rule with its switch, and that is checked directly:
     # a row with a real switch must never be reworded "config file only".
     radar = FG.row_by_id("price-radar")
@@ -1983,8 +1992,8 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           vault is not None and FG.config_only_row(vault) is False
           and FG.status_label(vault) != FG.CONFIG_ONLY_DISPLAY_LABEL,
           FG.status_label(vault) if vault else None)
-    check("the rule still finds a row (call recording is the one left)",
-          len(config_only) >= 1, [r["id"] for r in config_only])
+    check("no catalogue row is config-only today (call recording left on 2026-12-12)",
+          config_only == [], [r["id"] for r in config_only])
     check("every config-only row reads the new sentence",
           all(FG.status_label(row) == FG.CONFIG_ONLY_DISPLAY_LABEL
               for row in config_only),
@@ -2182,7 +2191,12 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 19,
+    # 20 on 2026-12-19: Hands off, you take over joined (its switch is the
+    # registry row `hands_off_enabled`; at once both ways, the PC's card).
+    # 22 on 2026-12-20, when the twelve settings pull requests merged together:
+    # routines (`routines_enabled`) and how full is this chat
+    # (`chat_fullness_line`) joined, each one switch at once both ways.
+    check("there are single-switch Switchable rows to check", len(single) == 22,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2692,8 +2706,8 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
     # the phone), the chat history row and the memory cap joined, so
     # twenty-one -> twenty-four. Measured, not chosen.
-    # 2026-12-15: the eight answer-button choices joined, twenty-four -> thirty-two.
-    check("thirty-two named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13; eight answer-button rows, 2026-12-15)", len(real) == 32, len(real))
+    # 2026-12-12: the Hey Atlas wake sensitivity joined, twenty-four -> twenty-five.
+    check("forty-two named-choice settings to answer (where Live opens apps, chat history, the memory cap; ten more when the twelve settings pull requests merged together, 2026-12-20)", len(real) == 42, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

@@ -157,6 +157,9 @@ STALE_PLANNED = {
     # 2026-12-11 (settings-by-chat audit): NEW, the same recorded state: the
     # vault organizer's switch is a registry row before it has a Settings card.
     "vault-organizer",      # 'turn on the vault organizer switch' -> settings_bool
+    # 2026-12-12: NEW, the same recorded state: call recording's three switches
+    # are registry rows before they have a Settings card.
+    "call-recording",       # 'turn on call recording' -> settings_bool
     "second-card",          # 'turn on one bigger model on both cards' -> settings_bool
     "topics",               # 'stop using my work topic' -> topic_mode
     "weather-sky",          # 'turn on the sun and moon' -> animal_sky
@@ -786,9 +789,24 @@ def main(argv=None):
     # 2026-12-15 (trackers): "Trackers" joined as ONE Command-Only row - a
     # number the owner logs from chat or a Brain card, with no switch.
     # 105 + 1 -> 106 Command-Only, 186 + 1 -> 187 features. Measured, not chosen.
+    # 2026-12-19 (hands off, you take over): its row joined as Switchable/
+    # Adjustable - one switch and one named choice on the PC's Hands off card,
+    # changed by asking. 49 + 1 -> 50 Switchable; 188 features. Measured, not chosen.
+    # 2026-12-12: call recording's row LEFT Command-Only for Switchable when its
+    # three switches joined the registry (ON is ONE card each): 50 + 1 -> 51
+    # Switchable, 106 -> 105 Command-Only, still 188 features. Measured, not chosen.
+    # 2026-12-13 (search everywhere): its row joined as Switchable/Adjustable -
+    # four switches, one per place, on a Settings card on both apps. 51 + 1 ->
+    # 52 Switchable, 188 + 1 -> 189 features. Measured, not chosen.
+    # 2026-12-13 (routines you say once): its row joined as Switchable/
+    # Adjustable - one switch, "Run routines by name", on a Routines card on
+    # both apps. 52 + 1 -> 53 Switchable, 189 + 1 -> 190 features. Measured.
+    # 2026-12-13 (how full is this chat): its row joined as Switchable/
+    # Adjustable - one switch in both apps' "A new conversation starts after"
+    # card. 53 + 1 -> 54 Switchable, 190 + 1 -> 191 features. Measured.
     expected_label_counts = {
-        LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 106, LAB_ALWAYS: 12,
+        LAB_SWITCH: 54, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

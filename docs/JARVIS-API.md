@@ -1485,7 +1485,7 @@ things on the PC make that safe:
 | Endpoint | Method | Body / params | Desktop | Android | Notes |
 |---|---|---|---|---|---|
 | `/api/voice/status` | GET | — | **no** | `JarvisApi.kt:553` | Phone calls it before showing a mic button; failure returns refusing defaults. |
-| `/api/voice/utterance` | POST | **WAV bytes**, `?source=push_to_talk\|wake_word&mic=phone\|desktop`; since 2026-09-24 also `source=barge_in` and `&waited_ms=` (section 17; both apps since 2026-09-25) | `voice.rs:335` | `JarvisApi.kt:574` | The one route whose body is not JSON. `mic` (2026-09-24, `voice-mic.patch`) picks that microphone's voice print. `source=barge_in` answers "stop or not" and is never transcribed (`voice-flow.patch`). Since 2026-11-02 `source=push_to_talk&mic=phone` - the phone's talk button - is the one clip that skips the owner check; every other combination still runs it (section 5, "The phone's mic press is not voice-checked"). |
+| `/api/voice/utterance` | POST | **WAV bytes**, `?source=push_to_talk\|wake_word&mic=phone\|desktop`; since 2026-09-24 also `source=barge_in` and `&waited_ms=` (section 17; both apps since 2026-09-25) | `voice.rs:335` | `JarvisApi.kt:574` | The one route whose body is not JSON. `mic` (2026-09-24, `voice-mic.patch`) picks that microphone's voice print. `source=barge_in` answers "stop or not" and is never transcribed (`voice-flow.patch`). Since 2026-11-02 `source=push_to_talk&mic=phone` - the phone's talk button - is the one clip that skips the owner check; every other combination still runs it (section 5, "The phone's mic press is not voice-checked"). Since 2026-12-14 `source=live_draft` (phone, "Start working early"): a DRAFT of the Live clip sent while the phone waits to be sure the owner finished. It is refused exactly where a `source=live` clip would be (Live off, session not verified) and when `[live] early_start` is off; otherwise the PC only starts speech-to-text on it and answers `{"ok": false, "reason": "draft_kept"}` with no words. No model, tool, history note or Live phrase runs on a draft. The words are used only when the NEXT `source=live` clip from the same `mic` is byte-for-byte the same WAV within 10 s, and only after that clip passes its own checks; otherwise they are thrown away. A PC's Live status says whether it takes drafts (`limits.early_start`, a boolean); a phone never sends one to a PC that does not say `true`. |
 | `/api/voice/moment` | GET | - → WAV bytes | `voice_flow.rs` `get_voice_moment` | `JarvisApi.voiceMoment` | The "One moment." clip in the voice in use now (section 17, `voice-flow.patch`). 503 with `why` when there is none. |
 | `/api/voice/say` | POST | `{"text": …}` → WAV bytes | `voice.rs:716` | `JarvisApi.kt:601` | **503 is a legitimate answer.** |
 | `/api/voice/wake` | POST | `{"enabled": bool}` | `voice.rs` `ensure_wake_ready` | `JarvisApi.setWakeWord` | ON raises an approval card; OFF is immediate. |
@@ -24964,11 +24964,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
-twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Thirty-seven of them (`jarvis_limits.LIMITS` holds these
+thirty-seven written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-three rows long. Only the twenty-five are listed here; the eight are built from
+forty-five rows long. Only the thirty-seven are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24982,9 +24982,21 @@ no-second-copy reason as the numbers below):
 | `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
 | `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |
 | `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`; both apps say it when a Live answer comes back empty or fails, the desktop since 2026-12-12) | neither direction asks | both |
+| `live_wake_alone_starts` | whether a plain "Hey Atlas" starts Atlas Live (`[live].wake_alone_starts`, on by default; off is the older behaviour: a plain "Hey Atlas" listens for one sentence, and "Hey Atlas, let's talk" still starts Live). Live still starts only from a clip that passed the owner check | neither direction asks - it only changes which words start Live | both |
+| `live_start_words` | the owner's own phrases that start Atlas Live when said after "Hey Atlas", separated by `;` (`[live].start_words`, empty by default; up to 10 phrases of 2 to 8 words; "let's talk" always works too) | neither direction asks - a phrase only adds a sentence that starts Live on the owner's own checked voice | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
+| `voice_graphics_card_auto` | Auto for the graphics-card voice (`[voice].tts_auto`, off by default, 2026-12-14): when on, the voice uses the card only if `tools/measure_tts_gpu.py --save` found on this PC that the card was really used and faster, and the `+cuda` speech library is installed | turning it ON (the same card as the On row) | both |
+| `live_speed` | one choice that sets three Live rows at once: Fastest, Balanced (default) or Best answers, sent with `labels`; it reads Custom (0) once one of its rows is changed alone. Not a key in the file: it is read from `live_finish_wait`, `live_early_start` and `live_smaller_model` | neither direction asks | both |
+| `live_finish_wait` | the same `[live].max_pause_ms` as `live_finish_pause_ms`, offered as three named choices: Quick 900, Balanced 1500, Patient 2500 ms | neither direction asks | both |
+| `live_early_start` | whether the phone sends a `source=live_draft` draft while Live waits after an unfinished-sounding pause, so the PC can start speech-to-text early (`[live].early_start`, ON by default, 2026-12-14) | neither direction asks | both |
+| `live_smaller_model` | whether Live uses its own smaller model (`[live].own_model`, off by default) instead of the chat's big model | neither direction asks | both |
 | `gap_watch` | whether Atlas checks a few times a day for dated to-dos still open after their time and puts one quiet line in the daily list (`[initiative].gap_watch`, on by default; no sound, no pop-up, at most 3 a day, each said once) | neither direction asks - it reads only this PC's own to-do list | both |
+| `model_pick_mode` | how Atlas picks between the 9B (Everyday) and the 26B (General): 0 never ask or switch, 1 always ask ("This looks like a job for the 26B. Switch?" before every multi-step task), 2 suggest only (the same question at most once in 10 minutes; the default), 3 pick by itself (up for a multi-step task, back after the return time; never on a Live, crisis or picture turn) (`[model_pick].mode`; the switch itself is the ordinary `switch_model` card; section 123.5) | choosing 3, pick by itself (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads); every other choice is at once | both |
+| `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
+| `model_pick_move_up` | what auto-pick (and suggest-only) treats as hard enough for the big model: 1 only tasks that are plainly several steps, 2 the usual (two or more asks, a plan, research or a comparison, or over 60 words; the default), 3 more often (also longer writing, summaries and reviews, or over 30 words) (`[model_pick].move_up`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -25043,6 +25055,8 @@ and the fixed set the owner picks from; `unit` is what one step means. `note` is
 row's second line in plain words - and on this page **it is the row that knows which
 direction asks**, because `loosen_up` can only describe an UP loosening, so a row
 whose loosening goes down says `false` there and says so in its own `note` instead.
+
+`labels` is ADDITIVE too (2026-12-14): a name for each of `choices`, in the same order (`live_speed`: `["Fastest", "Balanced", "Best answers"]`; `live_finish_wait`: `["Quick", "Balanced", "Patient"]`), and an empty list on every other row. Both apps show the name on the chip; a list that does not match `choices` one for one is ignored and the chip shows the number and unit, as an older PC's rows always did.
 
 `step` is ADDITIVE (2026-11-01, the same way `quiet_on` was): how far one tap of
 the two apps' -/+ control moves a number. It is `1` on every row that does not say
@@ -25205,6 +25219,76 @@ Both routes are reached by tapping on either app's own screen (the PC's
 Settings → "Limits and frequency" and its Brain Attention card; the phone's
 Settings → Limits, and its Brain card for the budget) and by asking in words.
 `tools/check_parity.py` carries both.
+
+### 123.5 Model auto-pick and suggest-only: the 9B or the 26B (added 2026-12-13)
+
+The owner asked for both: "Atlas sends quick one-tool requests to the 9B and
+multi-step tasks to the 26B ... You can turn it off or pin a model", and
+"Atlas says 'this looks like a job for the 26B, switch?'". `jarvis_model_pick.py`
+holds both; its four settings are the `[model_pick]` rows in the table above,
+and the settings registry reads them out by chat and voice ("turn on model
+auto-pick", "set the auto-pick pin to the 26B", "set the auto-pick return
+time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship OFF.
+
+* **What moves up is his to choose** (`model_pick_move_up`, 2026-12-14, the
+  owner's "with flexibility and preferences I can choose"). 1 moves up only for
+  tasks that are plainly several steps (two or more asks, "step by step", "first
+  ... then ... finally"); 2, the shipped rule, is the one described above; 3
+  also moves up for longer writing ("write me an email", "summarize",
+  "review", "explain why") and for any message over 30 words. Suggest-only
+  uses the same rule, so it asks exactly when auto-pick would move. Say "set
+  the auto-pick move-up rule to more often" or change it on the Limits screen.
+* **Which models.** Auto-pick moves between two PRESETS, Everyday
+  (`agentic_vision`) and General, never two model names. The quick model is
+  whatever Everyday runs and the big one whatever General runs (qwen3.5:9b and
+  gemma4:26b-a4b-it-qat when this was built). Every sentence it says, and the
+  Limits rows' own words, name the size from the preset's own model tag
+  (`jarvis_model_pick.size_of`), so when the Everyday preset moves to another
+  model - the owner picked Gemma 4 12B as "auto-pick's quick model" on
+  2026-12-13 - auto-pick follows it with no change here. The pin's stored
+  values stay 0, 9 and 26: 9 means the quick model and 26 the big one, and "pin
+  it to the quick model" or "the big model" work by chat and voice as well as
+  "the 9B" and "the 26B".
+
+* **What counts as multi-step.** Words only, never a model: two or more asks
+  in one message (the same splitter the chat's own "and then" uses), a
+  several-step shape ("step by step", "make a plan", "research", "compare",
+  "fill out", "book a"), or a message over 60 words. Anything else is a quick
+  request.
+* **One setting, four choices** (`model_pick_mode`, the owner's pick of
+  2026-12-19): never ask or switch (0), always ask (1), suggest only (2, the
+  starting choice) and pick by itself (3). Only choosing pick by itself asks a
+  card; every other choice is at once.
+* **Pick by itself** (`model_pick_mode` 3, one `raise_a_limit` card to choose,
+  any other choice at once). On the 9B, a multi-step task moves up to the 26B; on the 26B, a quick
+  request moves back once `model_pick_idle_minutes` have passed since the last
+  request (0 = the next quick request). The pin (`model_pick_pin`) overrides the
+  choice. It only ever moves between Everyday and General: any other chosen
+  preset is left alone, and a Live, crisis or picture turn is never moved.
+  **Switch every time** (`model_pick_every_time`, no card, off by default)
+  sends every quick request on the 26B straight back to the 9B, whatever the
+  return time says; a multi-step task still moves up.
+* **Only one model, ever.** The owner's rule, restated for this feature on
+  2026-12-14: "Only one model should run at once. Ever". Auto-pick SWAPS the
+  two presets; it never keeps both loaded, and no mode of it will.
+  The switch runs after the answer's keepalives have started, says "Switching to
+  the 26B for this task, which takes about N seconds.", and goes through
+  `jarvis_presets.apply_for_model_pick`, which re-reads the setting and the pair
+  itself, then takes the click's own road (one preset loaded at a time, a
+  receipt whose Undo puts the old preset back). A failed switch is said in one
+  line and the loaded model answers.
+* **Suggest only and always ask** (`model_pick_mode` 2 and 1, no card). On the 9B, before a
+  multi-step task, the chat answers with the question and three choices:
+  "Switch to the 26B" (the ordinary carded `switch_model` road, then the 26B
+  answers the original message), "Answer on the 9B" (no question again in
+  that conversation for 30 minutes), and "Stop suggesting this" (sets the
+  setting to never ask or switch). Suggest only asks at most once in 10
+  minutes; always ask asks before every multi-step task. Neither asks while
+  Atlas picks by itself, never in
+  a private chat, and the original message is answered without being retyped as
+  long as the answer comes within five minutes.
+* **The Live smaller-model slider** is a separate setting for Live turns only.
+  Auto-pick never moves a Live turn, so the two cannot pull against each other.
 
 ## 124. Which card draws the pictures, and what the chat does about it
 
@@ -38380,11 +38464,20 @@ POST /api/call/recording/start
      {"started_at": "2026-11-04T13:36:05-08:00", "sample_rate": 16000,
       "channels": 1, "format": "s16le", "device": "phone"}
   -> 200 {"ok": true, "session": "call_<24 hex>", "state": "recording",
-          "sample_rate": 16000, "channels": 1, "format": "s16le"}
+          "sample_rate": 16000, "channels": 1, "format": "s16le",
+          "keep_audio": true, "consent_handled": false}
      202 {"ok": true, "session": ..., "state": "waiting", "message": "..."}
      400 {"ok": false, "state": "refused", "error": "<one sentence>"}
      403 {"ok": false, "state": "off"|"refused", "error": "<one sentence>"}
 ```
+
+`keep_audio` and `consent_handled` (2026-12-12) are the two choices this
+recording was started under, stored on its receipt. Both, and the feature
+switch itself, are spoken settings (`call_recording`,
+`call_recording_keep_audio`, `call_recording_consent`): turning one on raises
+ONE `change_own_config` card, turning one off is at once, and they reach the
+same `jarvis_call_notes.request_choice` from chat and Atlas Live
+(docs/CALL-RECORDING.md section 8).
 
 `started_at` is ISO 8601; a value more than a day away from this PC's clock is
 refused (400) so a wrong phone clock cannot name a note for the wrong time. A
@@ -38460,6 +38553,7 @@ a poll it does not make.
 
 ```
 GET /api/call/recording             -> {"ok": true, "enabled": true,
+                                        "keep_audio": true, "consent_handled": false,
                                         "recordings": [...], "where": "<folder>"}
 GET /api/call/recording?session=ID  -> {"ok": true, "recording": {...}}; 404 unknown
                                        403 from any device but this PC
@@ -44346,6 +44440,54 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## Hands off, you take over (2026-12-19)
+
+While Atlas clicks and types in another program for the owner (`control_computer`, `jarvis_ui_control.run`), the owner's own mouse or key stops it before its next step, and Esc twice ends the job. In `backend/jarvis_hands_off.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. Stored in `hands_off.json` in the settings folder. **Off by default.**
+
+- **How it listens:** `jarvis_agent._run_control_computer` asks `jarvis_hands_off.session_for_run()`; with the switch off it answers `None` and the run is exactly as before. With it on, two low-level hooks (`WH_MOUSE_LL`, `WH_KEYBOARD_LL`) are put in on their own thread for that one run and taken out in a `finally`. Every event Windows marks as injected (`LLMHF_INJECTED`, `LLKHF_INJECTED`, and the lower-integrity flags) is ignored - that is Atlas's own clicks and keys. A mouse that drifts fewer than 6 pixels is ignored, and while Atlas's own step runs a plain pointer move is ignored (a real click or key still counts).
+- **What it does:** the run's existing before-each-step `checkpoint` answers `pause` after a takeover (the default, "ask": the run ends paused and "continue" is a new approved run, as for any pause), or, with "resume", waits until the mouse and keys have been still for 3 seconds and carries on (re-reading the window before the step, as every step does), giving up and pausing after 2 minutes. Esc twice within 0.8 seconds answers `stop`. The job's own Stop or pause (Stop everything) is read first. A step already running finishes; the owner's Esc also reaches the program in front.
+- **The result** carries the owner's reason in `reason` ("Paused: you used the mouse or keyboard...", "Stopped: you pressed Esc twice...") and `hands_off` (`took_over`, `waited_too_long` or `hard_stop`). If the hooks could not be put in, `hands_off_note` says the job ran without them.
+- **Nothing is kept:** the hooks ask "was it a person?" and "was it Esc?" and keep one time. No key, text or position is stored, logged, sent or put in an event.
+- **`GET /api/hands-off`** -> `{"ok": true, "enabled": bool, "after": "ask"|"resume", "resume_after_s": 3.0, "double_esc_s": 0.8}`. **`POST /api/hands-off`** `{"enabled": bool}` and/or `{"after": "ask"|"resume"}` -> the same plus `said`; 400 otherwise. At once, **no card**.
+- **Chat and Atlas Live:** "turn on hands off" / "turn off hands off" (`hands_off_enabled`); "set after I take over to carry on by itself" / "ask me first" (`hands_off_after`).
+- **Settings:** the PC's Hands off, you take over card. No phone row: the phone changes it by asking.
+- **Tests:** `backend/test_hands_off.py`, `jarvis-desktop/tests/hands-off.mjs`, two Rust unit tests in `hands_off.rs`. **Not field-tested on the real PC.**
+
+## Search everywhere (2026-12-13)
+
+One sentence searches the owner's own places on this PC at once. In `backend/jarvis_search_everywhere.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch.
+
+- **Chat and Atlas Live:** "search everywhere for the boiler", "find the boiler anywhere", "search all my stuff for boiler", "search everywhere: boiler". `quick: "search_everywhere"`, read-only. The answer is one list grouped by place - old chats (titles and a date, never what was said, per section 71's owner rule), saved facts (as saved; counted as "Used N memories"), files in the added folders (names only) and notes (titles only) - with at most three per place and "and N more". It is a **private** answer (`gate: "private"`): kept on screen, not read aloud in Live, not learned from, and never handed to a model. Places are left out, with a sentence saying so, while the app is locked or memory lists are hidden (chats, facts, notes), in a temporary chat (chats, facts), with memory off (facts), and when reading files is set to ask first (files).
+- **`GET /api/search-everywhere`** → `{"ok": true, "sources": [{"id", "label", "on"}], "chats": bool, "facts": bool, "files": bool, "notes": bool}`. The four ids are `chats`, `facts`, `files`, `notes`; all on by default.
+- **`POST /api/search-everywhere`** `{"source": id, "on": bool}` - ONE place per request. **200** is the same view plus `said`; **400** for an unknown place or a missing `on`; **413** above 4 KB. At once in both directions with **no card**: a switch only narrows or restores what a private, on-screen search of the owner's own things reads.
+- **By asking:** "leave my files out of search everywhere", "include notes in search everywhere", "turn off old chats in search everywhere" (settings registry keys `search_everywhere_chats/facts/files/notes`, Settings section `search-everywhere`). "Is search everywhere on?" says which places it looks in.
+- **Desktop:** Settings, Search everywhere (`search-everywhere-settings.js`, `src-tauri/src/search_everywhere.rs` `get_search_everywhere` / `set_search_everywhere`, Settings window only). **Phone:** Settings, Search everywhere (`net/SearchEverywhere.kt`, `SearchEverywherePlate.kt`). Both draw one switch per row the PC sent.
+- **Not in v1:** calendar and email. **Tests:** `backend/test_search_everywhere.py`, `jarvis-desktop/tests/search-everywhere.mjs`, `SearchEverywhereTest.kt`. **Not field-tested on a real PC or phone.**
+
+## Routines you say once (2026-12-13)
+
+A name for a few of the owner's own sentences, run one after another as if typed. In `backend/jarvis_routines.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. Stored in `routines.json` in the settings folder.
+
+- **Chat and Atlas Live:** "when I say movie night, turn on quiet hours, then set a timer for 2 hours" or "make a routine called bedtime: ..." saves one (`quick: "routine_save"`; steps split on ", then", "and then", "after that" and ";"). Saying the name, or "run my movie night routine", runs it (`routine_run`): each step goes through `jarvis_quick._answer_one` with the turn's own arguments, and the reply numbers what each step said. "My routines" (`routine_list`, read-only, opens Settings) and "what does movie night do" (`routine_show`, read-only) never run anything. "Delete my movie night routine" (`routine_delete`).
+- **Limits:** up to 20 routines of up to 6 steps; a name of 3 to 40 characters and up to 5 words. A name that already means something to the fast path, or an ordinary word like "yes" or "stop", is refused. Each step must be matched by the fast path with no model, checked at save and again before every run (a step no longer understood stops the run before any step runs). No step may delete, clear, forget or say "all"/"every"; no two steps may turn one switch both on and off. A step that raises a card when typed raises the same card when run. Never in a private chat; saving and deleting are refused in a temporary chat.
+- **`GET /api/routines`** → `{"ok": true, "enabled": bool, "routines": [{"name", "steps": [...]}], "max_routines": 20, "max_steps": 6}`.
+- **`POST /api/routines`** `{"enabled": bool}` or `{"delete": name}`. **200** is the same view plus `said`; **400** for anything else, including an unknown routine; **413** above 4 KB. The route never SAVES a routine. At once, **no card**.
+- **By asking:** "turn off running routines by name", "turn routines back on" (settings registry key `routines_enabled`, Settings section `routines`). Off keeps every routine; its name is an ordinary sentence again.
+- **Desktop:** Settings, Routines (`routines-settings.js`, `src-tauri/src/routines.rs` `get_routines` / `set_routines`, Settings window only). **Phone:** Settings, Routines (`net/Routines.kt`, `RoutinesPlate.kt`).
+- **Tests:** `backend/test_routines.py`, `jarvis-desktop/tests/routines.mjs`, `RoutinesTest.kt`, and two Rust unit tests in `routines.rs`. **Not field-tested on a real PC or phone.**
+
+## How full is this chat (2026-12-13)
+
+A short line under the chat that says how full it is, and a button that starts a new chat carrying a summary. In `backend/jarvis_chat_fullness.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. The switch is stored in `chat_fullness.json` in the settings folder.
+
+- **What "full" means:** the share of the owner's own "Earlier questions Atlas re-reads" (`jarvis_limits` row `chat_history_exchanges`, 30 unless changed; the owner's pick of 2026-12-20) or of the 180,000 characters both apps send back at most (`MAX_CHARS`), whichever is reached first. Both apps read the owner's number from the GET answer's `max_exchanges` and use 30 (`DEFAULT_EXCHANGES`) until the PC has said it. System turns and the newest question are not counted; only text parts are.
+- **Chat and Atlas Live:** "how full is this chat", "is this conversation getting full", "how much room is left in this chat" (`quick: "chat_fullness"`, read-only, measured from the messages that came with the question). Answered whether the switch is on or off. "How full is my drive" and the like are not this.
+- **The line:** shows from 50% (`SHOW_AT`): "This chat is about N% full." From 80% (`NEAR_AT`) it adds "Soon Atlas starts forgetting how it began." and the button **Start fresh with a summary**, which sends one fixed question asking for a few short lines about the chat, then opens a new chat seeded with that question and its answer, sent with no provenance tag. Hidden in a temporary or private chat and while an answer is streaming.
+- **`GET /api/chat-fullness`** -> `{"ok": true, "enabled": bool, "max_exchanges": <the owner's number, 1-60>, "max_chars": 180000, "show_at": 50, "near_at": 80}`. **`POST /api/chat-fullness`** `{"enabled": bool}` -> the same plus `said`; 400 otherwise. At once, **no card**.
+- **Typed switch:** `chat_fullness_line` ("turn off the chat fullness line", "turn on show how full the chat is"), registry section `chat-fullness`.
+- **Settings:** "Show how full the chat is", inside the "A new conversation starts after" card on both apps (desktop `#chat-fullness` in `#idle-new`; the phone's `idle-new` item, aliased in `SETTINGS_ITEM_INDEX`).
+- **Tests:** `backend/test_chat_fullness.py`, `jarvis-desktop/tests/chat-fullness.mjs`, `ChatFullnessTest.kt`, one Rust unit test in `chat_fullness.rs`. **Not field-tested on the real PC or phone.**
+
 ## Quote notifications (added 2026-12-12)
 
 The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.
@@ -45070,6 +45212,18 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
+## 248. How easily "Hey Atlas" wakes (added 2026-12-12)
+
+One more voice setting on the route the others use (section 80); no new route or patch. In `backend/jarvis_wakeword.py` (`SensitivitySetting`) and `backend/jarvis_voice_enroll.py`.
+
+- **Choices:** `fewer_false_wakes` (bar 0.65), `normal` (0.5, the default and the bar the model was measured at), `more_sensitive` (0.35). Saved in `<config>/voice/wake_sensitivity.json`. A saved choice wins over `[voice] wake_threshold`; with no choice saved, the status names the choice that matches the threshold, or `custom` for a number set by hand.
+- **`GET /api/voice/status`** adds `wake.sensitivity`: one of the three, `custom`, or `""` from an older PC. `wake.threshold` is the bar in use, and the phone's own spotter reads that same field, so one choice moves both.
+- **`POST /api/voice/enroll`** `{"mode": "wake_sensitivity", "value": ...}`: `fewer_false_wakes` and `normal` 200 at once; `more_sensitive` 202, ONE card (`change_own_config`), withdrawn if a stricter choice is made while it waits. The answer's `gate.settings.wake_sensitivity` says the value.
+- **Chat and Live:** the choice setting `wake_sensitivity` ("how easily hey atlas wakes", "hey atlas sensitivity", ...) calls the same stage().
+- **Apps:** Settings -> Voice on the desktop and the phone, offered only when the PC reports one of the three (never over a `custom` number).
+- **Tests:** `backend/test_wake_sensitivity.py`, `jarvis-desktop/tests/voice-training.mjs`, `VoiceStrictTest.kt`. **Not field-tested on a real phone or PC.** No false-wake rate is measured for 0.35 or 0.65.
+
+
 ## Calendar clash warnings (2026-12-12)
 
 `POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
@@ -45232,4 +45386,61 @@ No route. `jarvis_screen_history.py`, reached through `jarvis_quick` (intent `sc
 ## House speakers (added 2026-12-12)
 
 No route and no new setting. `jarvis_quick` intent `house_speaker` answers "how do I set up speakers around the house?", "use an old phone as a speaker" and similar with fixed steps: install the app on a spare Android phone, pair it from the PC's Settings, Devices, Pair a phone, turn on its wake phrase in its Settings, Voice, and leave it on its charger. Private answers stay on the screen by the existing Voice check rules. Nothing is changed or sent. Test: `backend/test_house_speaker_words.py`.
+## 249. Coaching: how hard Atlas nudges, and a pause (2026-12-12)
+
+The owner's pick from the self-improvement research: features that are never overwhelming, easy to switch off, and never push harder than they want. One small file on the PC, `coaching.json` beside `manner.json` (`backend/jarvis_coaching.py`), read by the scheduler, the goals briefing, both apps' Settings and the chat sentences.
+
+- **The dial:** `off`, `gentle` (the default, exactly what Atlas did before the module existed) or `firm`.
+  - `gentle`: the habit check-ins, goal check-ins and week in review notify as set up, and the briefing mentions a goal with no movement for 14 days.
+  - `firm`: the same notifications; the briefing mentions a goal after 7 quiet days. Nothing louder and nothing extra.
+  - `off`: those three kinds still fire on schedule but publish `"notify": false`, and the briefing drops its no-movement note (the goal and its next step are still listed). Nothing is deleted.
+- **The pause:** the same quiet as `off` for 1 to 90 days, or until resumed. It ends by itself after its last day, and the dial goes back to what it was.
+- **Never touched, whatever the dial says:** alarms, timers, reminders, the briefing itself and approval cards. Only `habit_checkin`, `goal_checkin` and `week_review` are hushed (`jarvis_coaching.HUSHED_KINDS`). A missing or damaged file reads as `gentle`, never quieter or louder.
+
+### 245.1 The route
+
+`GET /api/coaching`:
+
+```json
+{"ok": true, "push": "gentle", "default": "gentle", "title": "Coaching", "detail": "...",
+ "choices": [{"id": "off", "label": "Off - no coaching nudges", "why": "..."}, ...],
+ "paused": false, "paused_until": null, "pause_title": "Pause all coaching",
+ "pause_detail": "...", "max_pause_days": 90, "quiet": false, "status": "Coaching is gentle. ..."}
+```
+
+`paused_until` is the last quiet day (`YYYY-MM-DD`), or `null` for "until resumed".
+
+`POST /api/coaching` with ONE change: `{"push": "off" | "gentle" | "firm"}`, `{"pause": true, "days": 1..90}`, `{"pause": true}` (until resumed) or `{"pause": false}`. **200** with the new state plus `said` and `message` (the same sentence); **400** with the sentence in `error` and `message` and a short `code` for a made-up value, an unknown field, a dial change and a pause together, or `days` without `pause: true`; **401/403** behind the token and the origin check. No approval card in either direction. Installed by the ready plug-in `plugins/ready/coaching`, so no patch is added.
+
+### 245.2 Through chat and Atlas Live
+
+`backend/jarvis_quick.py` claims these whole sentences (no model, no card):
+
+- "pause coaching for a week" / "pause my nudges for 3 days" / "snooze coaching today" / "pause coaching for the weekend" / "pause coaching until I say so"
+- "resume coaching" / "turn coaching back on" / "end the coaching pause"
+- "set coaching to firm" / "turn off coaching" / "stop nudging me" / "push me harder" / "be gentler about my habits"
+- "how hard are you pushing me?" / "is coaching paused?" / "what's my coaching level?"
+
+The settings registry adds the generic forms: "set the push dial to firm" (a `ChoiceSetting`, `coaching_push`), "turn on/off the coaching pause" (a `BoolSetting`, `coaching_paused`, until resumed) and "open coaching settings". A question that only mentions pausing ("how do I pause a video", "pause the music") is not claimed; `backend/test_coaching.py` pins both directions.
+
+### 245.3 The two apps
+
+- **Desktop:** Settings, Coaching (`src-tauri/src/coaching.rs` `get_coaching`/`set_coaching`, `src/coaching-settings.js`): the three choices as a radio group in the PC's own words, then a Pause button with a length (Today, 3 days, A week, Two weeks, Until I turn it back on) and a "Turn coaching back on" button while paused.
+- **Phone:** the same dial and pause buttons under How Atlas talks (`net/Coaching.kt`, `ui/screens/CoachingPlate.kt`); "open coaching settings" lands on that row (`OpenPlace.kt`). Held on a stale link like every write.
+
+This is a different thing from the interruption budget (`/api/attention/settings`, "Speak up"), which limits how often Atlas speaks up about anything; the coaching dial only decides whether habit and goal coaching notifies and how soon the briefing calls a goal stalled.
+
+**Tests:** `backend/test_coaching.py`, `CoachingTest.kt`, the Rust tests in `coaching.rs`. **Not field-tested on a real PC or phone.**
+
+## 250. Check-ins you write yourself (added 2026-12-12)
+
+A short list, in the owner's own words, of things for Atlas to keep an eye on ("email from Sam", "new email", "my habits", "approval cards waiting"). In `backend/jarvis_checkin_list.py`, loaded by the ready plug-in `plugins/ready/checkin-list` (no patch). Settings live in `checkin_list.json` beside the backend.
+
+- **`GET /api/checkin-list`** answers `{"ok": true, "checkin_list": {"enabled", "waiting", "every_hours", "every_choices", "max_items", "items": [{"id", "text", "kind", "can_check", "what"}], "last_run", "last_look", "last"}}`. `kind` is decided in code, never by the model: `mail_from`, `new_mail`, `habits`, `cards` or `unknown` (saved, but nothing reads it). A read, never a card.
+- **`POST /api/checkin-list`** takes ONE key: `{"enabled": bool}`, `{"every_hours": 1|2|3|4|6|8|12|24}`, `{"add": "text"}` (at most 80 characters, 12 items), `{"remove": id-or-text}` or `{"run": true}`. Turning it ON raises ONE `change_own_config` card at tier `ask` and answers **202** `{"waiting": true, ...}`; turning it OFF is at once and withdraws a waiting card. The other changes are at once. `run` checks now and returns the words in `message` without filing anything; it works while the list is off, and never during Lockdown. **400** names a bad key or value.
+- **The heartbeat** runs `jarvis_initiative`'s `checkin-list` tick. It does nothing while the list is off or empty, during the quiet hours (Settings, Notifications) or Lockdown, or before the chosen interval has passed. A new finding is filed in the inbox both apps show, and the phone gets one fixed line, "Atlas has a check-in for you" (phone updates kind `checkin`), with nothing from the note in it.
+- **What it reads:** the From line of the newest 5 unread emails (behind the `email_read` gate, read without marking anything as read; never a subject or a body), the unread count, today's unticked habits after 6 pm, and the number of approval cards waiting. Nothing goes to the AI model and nothing leaves the PC.
+- **Chat and Live:** "add email from Sam to my check-in list", "remove ... from my check-in list", "show my check-in list", "check my check-in list now", "check in every 2 hours"; "turn on/off my check-in list" goes through the settings registry (`checkin_list`, and the choice `checkin_every`).
+- **Both apps:** desktop Settings, Notifications (`checkin_list.rs`, `checkin-list-settings.js`); phone Brain (`net/CheckinList.kt`, `CheckinListPlate.kt`). Neither app keeps its own copy.
+- **Tests:** `backend/test_checkin_list.py`, `jarvis-desktop/tests/checkin-list.mjs`, `CheckinListTest.kt`. **Not field-tested on the owner's PC or phone.**
 

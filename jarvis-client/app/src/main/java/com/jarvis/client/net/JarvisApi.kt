@@ -956,6 +956,18 @@ class JarvisApi(
     suspend fun trashChange(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TrashSettings.PATH, body)
 
+    // ------------------------------------------ check-ins you write yourself ----
+
+    /** `GET /api/checkin-list`: the list, the switch and how often. A read. */
+    suspend fun checkinListView(): ApiResult<JsonObject> = probe(CheckinList.PATH)
+
+    /**
+     * ONE change to the check-in list ([CheckinList]'s bodies). Turning it ON raises
+     * ONE approval card on the PC (answer 202, waiting); every other change is at once.
+     */
+    suspend fun changeCheckinList(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(CheckinList.PATH, body)
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
@@ -2898,6 +2910,50 @@ class JarvisApi(
     suspend fun promptCoach(): ApiResult<JsonObject> = probe(PromptCoach.PATH)
 
     /**
+     * `GET /api/search-everywhere` - which of the four places one "search
+     * everywhere for ..." looks in ([SearchEverywhere.parse]). A read. A 404 is
+     * an older backend ([SearchEverywhere.missing]).
+     */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = probe(SearchEverywhere.PATH)
+
+    /**
+     * `POST /api/search-everywhere {"source", "on"}` - ONE place on or off
+     * ([SearchEverywhere.changeBody]). At once both ways, no card on the PC.
+     * Held on a stale link by the runtime.
+     */
+    suspend fun setSearchEverywhere(source: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
+
+    /**
+     * `GET /api/routines` - the saved routines and the "Run routines by name"
+     * switch ([Routines.parse]). A read. A 404 is an older backend
+     * ([Routines.missing]).
+     */
+    suspend fun routines(): ApiResult<JsonObject> = probe(Routines.PATH)
+
+    /**
+     * `POST /api/routines` - the switch ([Routines.enabledBody]) or ONE delete
+     * ([Routines.deleteBody]). At once, no card on the PC. Held on a stale
+     * link by the runtime.
+     */
+    suspend fun setRoutines(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Routines.PATH, body)
+
+    /**
+     * `GET /api/chat-fullness` - the "Show how full the chat is" switch
+     * ([ChatFullness.switchOn]). A read. A 404 is an older backend
+     * ([ChatFullness.missing]).
+     */
+    suspend fun chatFullness(): ApiResult<JsonObject> = probe(ChatFullness.PATH)
+
+    /**
+     * `POST /api/chat-fullness` - the switch ([ChatFullness.enabledBody]). At
+     * once, no card on the PC. Held on a stale link by the runtime.
+     */
+    suspend fun setChatFullness(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ChatFullness.PATH, body)
+
+    /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach
      * switch ([PromptCoach.enabledBody]). Either direction is at once and
      * raises no card on the PC: this reads only words the chat is about to
@@ -3484,6 +3540,13 @@ class JarvisApi(
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AnswerButtonsSettings.PATH, body)
+
+    /** `GET /api/coaching` (the push dial and the pause). A read. */
+    suspend fun coaching(): ApiResult<JsonObject> = probe(Coaching.PATH)
+
+    /** ONE coaching change: a body [Coaching] made, never anything else. */
+    suspend fun setCoaching(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Coaching.PATH, body)
 
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval
@@ -5280,6 +5343,14 @@ class JarvisApi(
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
         const val SOURCE_LIVE = "live"
+
+        /**
+         * "Start working early" (2026-12-14): the Live clip so far, sent while
+         * the phone waits to be sure the owner has finished. The PC makes its
+         * words and KEEPS them; the answer carries no words and nothing is
+         * answered. Sent only when Live's status says `limits.early_start`.
+         */
+        const val SOURCE_LIVE_DRAFT = "live_draft"
 
         /** Jarvis Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
         const val LIVE_PATH = "/api/voice/live"

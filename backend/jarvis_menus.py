@@ -280,6 +280,15 @@ MENUS: tuple = (
        "How long a chat can sit idle before the next message starts a new one.",
        names=("a new conversation starts after", "new conversation timing",
               "the idle timeout")),
+    # "How full is this chat" (2026-12-13, jarvis_chat_fullness.py): its
+    # switch is drawn INSIDE the "A new conversation starts after" card on
+    # both apps, so - like settings.animal-options inside Appearance - it is
+    # not hideable on its own; hiding that card hides both.
+    _m("settings.chat-fullness", "How full is this chat",
+       "The line under the chat that says how full it is.", BOTH,
+       hide=False, collapse=False,
+       why="It is drawn inside A new conversation starts after; that menu is how it is hidden.",
+       names=("the chat fullness settings", "the how full is this chat settings")),
     # The phone draws this card inside its Morning briefing plate
     # (jarvis-client BriefingPlate.kt, `menus.shows("settings.briefing-settings")`
     # around the "When it arrives" block), so the feature is on both apps and
@@ -308,6 +317,12 @@ MENUS: tuple = (
        "The two learning switches: what Jarvis learns by itself.",
        names=("learning", "the learning switches", "background learning",
               "automatic learning", "learn automatically")),
+    # "Search everywhere" (2026-12-13, jarvis_search_everywhere.py): which of
+    # the owner's own places one "search everywhere for ..." looks in. An
+    # ordinary card, hideable like the rest.
+    _m("settings.search-everywhere", "Search everywhere",
+       "Which places one search looks in: old chats, facts, files, notes.",
+       names=("search everywhere menu", "show search everywhere")),
     # "Jarvis's voice" (the parity audit of 2026-10-10). ONE id for ONE
     # feature: it was `(DESKTOP,)` here while the phone had the SAME feature
     # under a second id, `entry.voices` ("Jarvis's voice row", further down),
@@ -347,6 +362,17 @@ MENUS: tuple = (
     _m("settings.prompt-coach", "Prompt coach",
        "Checks a prompt before you send it.",
        names=("prompt coach menu", "show the prompt coach")),
+    # "Hands off, you take over" (2026-12-19, jarvis_hands_off.py): your own
+    # mouse or key pauses a job Atlas is doing. The PC's card only.
+    _m("settings.hands-off", "Hands off, you take over",
+       "Your own mouse or key pauses a job Atlas is doing in another program.",
+       (DESKTOP,), names=("hands off menu", "show the hands off settings")),
+
+    # "Routines" (2026-12-13, jarvis_routines.py): the routines the owner saved
+    # by chat or Atlas Live, and the switch that runs them. An ordinary card.
+    _m("settings.routines", "Routines",
+       "Names that run a few of your own sentences, one after another.",
+       names=("routines menu", "show routines settings")),
     _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",

@@ -305,8 +305,13 @@ class FindAnythingTest {
             // drawn as a card in both apps.
             // 139 -> 138 (2026-12-13): `brain.work.undo`, the Undo shelf, was
             // retired; Undo now sits under the answer that made the change.
+            // 138 -> 139 (2026-12-19): `settings.hands-off`, the PC's Hands off,
+            // you take over card (desktop only; the phone changes it by asking).
+            // 139 -> 140 (2026-12-13): `settings.search-everywhere`, a new settings place.
+            // 140 -> 141 (2026-12-13): `settings.routines`, a new settings place.
+            // 141 -> 142 (2026-12-13): `settings.chat-fullness`, a new settings place.
             "the catalogue must still carry the names at all",
-            138,
+            142,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

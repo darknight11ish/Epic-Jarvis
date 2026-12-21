@@ -4135,6 +4135,95 @@ object JarvisRuntime {
     /** `GET /api/prompt/coach`. A read: never held. */
     suspend fun promptCoach(): ApiResult<JsonObject> = api.promptCoach()
 
+    // ---------------------------------------- search everywhere ----
+    // 2026-12-13, backend jarvis_search_everywhere.py: which of the owner's own
+    // places one "search everywhere for ..." looks in. The read is never held;
+    // a change is held on a stale link like every change (rule 4), and raises
+    // no card in either direction.
+
+    /** `GET /api/search-everywhere`. A read: never held. */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = api.searchEverywhere()
+
+    /**
+     * ONE place on or off. [writeNoticingCards] so the screen never says
+     * "done" over a card that did turn up while the request was out.
+     * @return the sentence to show under the switches.
+     */
+    suspend fun setSearchEverywhere(source: String, label: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.setSearchEverywhere(source, on) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.SearchEverywhere.said(label, on, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.SearchEverywhere.missing(r.error)) {
+                    com.jarvis.client.net.SearchEverywhere.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    // ---------------------------------------- routines you say once ----
+    // 2026-12-13, backend jarvis_routines.py: the routines the owner saved by
+    // chat or Atlas Live and the "Run routines by name" switch. The read is
+    // never held; a change is held on a stale link like every change (rule 4),
+    // and raises no card. Nothing here saves a routine.
+
+    /** `GET /api/routines`. A read: never held. */
+    suspend fun routines(): ApiResult<JsonObject> = api.routines()
+
+    /** "Run routines by name" on or off. @return the sentence to show. */
+    suspend fun setRoutinesEnabled(on: Boolean): String = routinesChange(
+        if (on) "Routines are on." else "Routines are off. Your routines are kept.",
+    ) { api.setRoutines(com.jarvis.client.net.Routines.enabledBody(on)) }
+
+    /** ONE routine deleted. @return the sentence to show. */
+    suspend fun deleteRoutine(name: String): String = routinesChange(
+        "Deleted the \"$name\" routine.",
+    ) { api.setRoutines(com.jarvis.client.net.Routines.deleteBody(name)) }
+
+    /**
+     * [writeNoticingCards] so the screen never says "done" over a card that
+     * did turn up while the request was out.
+     */
+    private suspend fun routinesChange(
+        fallback: String,
+        send: suspend () -> ApiResult<com.jarvis.client.net.DesktopWrite.Outcome>,
+    ): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { send() }) {
+            is ApiResult.Ok -> com.jarvis.client.net.Routines.said(fallback, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.Routines.missing(r.error)) {
+                    com.jarvis.client.net.Routines.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    // ------------------------------------------- how full is this chat ----
+    // 2026-12-13, backend jarvis_chat_fullness.py: the switch for the line
+    // under the chat. The read is never held; a change is held on a stale
+    // link like every change (rule 4), and raises no card.
+
+    /** `GET /api/chat-fullness`. A read: never held. */
+    suspend fun chatFullness(): ApiResult<JsonObject> = api.chatFullness()
+
+    /** "Show how full the chat is" on or off. @return the sentence to show. */
+    suspend fun setChatFullnessEnabled(on: Boolean): String {
+        actionBlocker()?.let { return it }
+        val fallback = if (on) "The chat fullness line is on." else "The chat fullness line is off."
+        return when (val r = writeNoticingCards { api.setChatFullness(com.jarvis.client.net.ChatFullness.enabledBody(on)) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.ChatFullness.said(fallback, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.ChatFullness.missing(r.error)) {
+                    com.jarvis.client.net.ChatFullness.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
     // ---------------------------------------- the setup questionnaire ----
     // JARVIS-API.md section 147. BOTH calls here are READS on the PC: the
     // reading, and the plan - which writes nothing and raises no card - so
@@ -7947,6 +8036,31 @@ object JarvisRuntime {
 
     /** `GET /api/tutor-settings`: the Teaching choices ([com.jarvis.client.net.TutorSettings]). */
     suspend fun tutorSettings(): ApiResult<JsonObject> = api.tutorSettings()
+
+    /** `GET /api/coaching`: the push dial and the pause ([com.jarvis.client.net.Coaching]). */
+    suspend fun coaching(): ApiResult<JsonObject> = api.coaching()
+
+    /**
+     * ONE coaching change - a body [com.jarvis.client.net.Coaching] made (a dial
+     * position, a pause or the end of one). No approval card (it only quiets or
+     * keeps the owner's own habit and goal nudges), but held on a stale link
+     * like every change sent to the PC ([actionBlocker], rule 4).
+     * @return the sentence to show under the control.
+     */
+    suspend fun setCoaching(body: String?): String {
+        actionBlocker()?.let { return it }
+        if (body == null) return "That is not one of the choices."
+        return when (val r = api.setCoaching(body)) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused -> "Not changed. " + o.why
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done ->
+                    o.said ?: com.jarvis.client.net.Coaching.DONE
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting ->
+                    o.said ?: com.jarvis.client.net.Coaching.DONE
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
 
     /**
      * ONE Teaching choice. No approval card (it only paces a lesson), but held on a
@@ -15066,6 +15180,29 @@ object JarvisRuntime {
             is ApiResult.Ok -> com.jarvis.client.net.TrashSettings.said(r.value)
             is ApiResult.Failed -> "Nothing changed. " +
                 (com.jarvis.client.net.TrashSettings.failure(r.error) ?: describe(r.error))
+        }
+    }
+
+    /** The check-in list ([com.jarvis.client.net.CheckinList]) as the PC says it, or null when unreadable. */
+    suspend fun checkinListView(): com.jarvis.client.net.CheckinList.View? =
+        when (val r = api.checkinListView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.CheckinList.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * ONE change to the check-in list. Turning it on only ASKS - the PC raises one
+     * approval card, which is said and never answered here. Held on a stale link
+     * like every other change from the phone.
+     *
+     * @return the sentence to show under the card.
+     */
+    suspend fun changeCheckinList(body: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not asked. $it" }
+        return when (val r = writeNoticingCards { api.changeCheckinList(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.CheckinList.said(r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.CheckinList.failure(r.error) ?: describe(r.error))
         }
     }
 

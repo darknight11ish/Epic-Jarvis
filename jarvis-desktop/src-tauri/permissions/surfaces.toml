@@ -432,6 +432,9 @@ permissions = [
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
   # `reset_hotkeys` stay with the settings window.
   "allow-get-hotkeys",
+  # READ-ONLY. "How full is this chat" (2026-12-13): whether to draw the line
+  # under the chat. `set_chat_fullness` stays with the settings window.
+  "allow-get-chat-fullness",
   "allow-stream-chat",
   "allow-cancel-chat",
   # Before a screen capture is sent: does the local model see pictures?
@@ -869,6 +872,32 @@ permissions = [
   # commands.
   "allow-get-prompt-coach",
   "allow-set-prompt-coach",
+  # "Hands off, you take over" (2026-12-19; backend jarvis_hands_off.py): the
+  # switch and the after-takeover choice, read and changed. No card either way
+  # and never held on a stale link: ON only adds a way to stop Atlas.
+  "allow-get-hands-off",
+  "allow-set-hands-off",
+
+  # "Search everywhere" (2026-12-13; backend jarvis_search_everywhere.py):
+  # which of the owner's own places (old chats, saved facts, files, notes) one
+  # on-screen "search everywhere for ..." looks in, and ONE place on or off. No
+  # card either way and never held on a stale link, the prompt coach's shape:
+  # a switch only narrows or restores what a private, screen-only search reads.
+  "allow-get-search-everywhere",
+  "allow-set-search-everywhere",
+
+  # "Routines" (2026-12-13; backend jarvis_routines.py): the routines the owner
+  # saved by chat or Atlas Live, the "Run routines by name" switch, and ONE
+  # delete. No card either way and never held on a stale link: each step of a
+  # routine still raises its own card when it runs, and nothing here saves one.
+  "allow-get-routines",
+  "allow-set-routines",
+
+  # "How full is this chat" (2026-12-13; backend jarvis_chat_fullness.py): the
+  # switch for the line under the chat, read and changed. At once, no card
+  # either way and never held on a stale link: it only shows or hides a line.
+  "allow-get-chat-fullness",
+  "allow-set-chat-fullness",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.
@@ -1000,6 +1029,13 @@ permissions = [
   # removes a fact by itself. Settings window only.
   "allow-get-smart-memory",
   "allow-set-smart-memory",
+  # "Coaching" (2026-12-12): how hard Atlas nudges about the owner's own habits
+  # and goals (off, gentle or firm) and a pause for all of them, on GET/POST
+  # /api/coaching. Cardless both ways; it only quiets or keeps coaching nudges,
+  # never an alarm, timer or reminder. Settings window here; the phone has the
+  # same control in its own Settings.
+  "allow-get-coaching",
+  "allow-set-coaching",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
@@ -1026,6 +1062,11 @@ permissions = [
   # shorter keep time raise one approval card on the PC. Settings window only.
   "allow-get-trash",
   "allow-trash-change",
+  # "Check-ins you write yourself" (2026-12-12): the Settings card on GET/POST
+  # /api/checkin-list. Turning it ON only asks; the PC raises one approval card.
+  # Settings window only.
+  "allow-get-checkin-list",
+  "allow-change-checkin-list",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`

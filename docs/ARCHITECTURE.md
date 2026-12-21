@@ -2702,6 +2702,14 @@ are architectural rather than configuration:
 
 **Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use.
 
+**Hands off, you take over is the PC's alone** (2026-12-19): `jarvis_hands_off.py` puts two low-level Windows hooks in only while an approved `control_computer` job runs (`jarvis_agent._run_control_computer`), ignores every event Windows marks as injected (Atlas's own clicks and keys), and answers `jarvis_ui_control.run`'s existing before-each-step `checkpoint` with `pause` (the owner touched the mouse or a key) or `stop` (Esc twice). It keeps the time of the last real event and nothing else. The phone has no Settings row: it listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen, so the phone changes the switch by asking. The phone's own app control (`jarvis_app_control`, Android's AccessibilityService) is a different job and is not covered.
+
+**Both apps draw Search everywhere's switches from the PC's own list** (2026-12-13): `GET /api/search-everywhere` sends one row per place (id, label, on), and each app draws exactly those rows, so neither names a place itself. The search's results are a private chat answer, not a screen of either app.
+
+**A routine is the owner's own sentences, run through the typed door** (2026-12-13): `jarvis_routines.py` only stores a name and a list of sentences; `jarvis_quick` runs each one through `_answer_one`, so a routine has no approval, undo or refusal of its own. Both apps' Routines cards read and delete; only chat and Atlas Live make one.
+
+**"How full is this chat" counts what the apps re-send** (2026-12-13): `jarvis_chat_fullness.py`, `chat-fullness.js` and `ChatFullness.kt` measure the history each app sends back with a question (10 pairs or 18,000 characters), not the model's window, and the carried summary is sent with no provenance tag so the PC records it as "unknown", never as the owner's words.
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
@@ -3343,6 +3351,14 @@ backend routes, in both directions; the rest are listed here only.
   the file open then. The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
 
+- **Check-ins you write yourself are on both apps** (2026-12-12). The list lives on
+  the PC (`jarvis_checkin_list.py`, `GET/POST /api/checkin-list`); desktop Settings,
+  Notifications and phone Brain draw it from the PC's answer and keep no copy. It
+  starts off; turning it on raises ONE `change_own_config` card, turning it off is at
+  once. The heartbeat's `checkin-list` tick pauses in quiet hours and Lockdown, files
+  findings in the shared inbox and sends the phone one fixed line. What each item
+  checks is decided in code; nothing goes to the model.
+
 - **The "Teaching" picker is on both apps** (desktop 2026-12-09, phone 2026-12-11).
   Piece size, hints before the answer, depth and "How much to cover" (Quick, Normal
   or Deep) for "teach me", quizzes and study notes are one PC-wide setting
@@ -3570,6 +3586,15 @@ backend routes, in both directions; the rest are listed here only.
   (`jarvis_owner_check.from_this_pc`). `tools/check_parity.py` carries the three
   POSTs as `phone-only` in the phone's own pull request and the GET as
   `BACKEND_ONLY` here, so no undecided drift is hidden while both land.
+  **Its three switches are on both apps by speech (2026-12-12).** "Turn on
+  call recording", "turn off keeping call audio" and "turn on I get consent
+  myself" are spoken settings, so they work in chat and Atlas Live on the PC
+  and the phone alike (ONE `change_own_config` card to turn on, off at once).
+  Neither app draws a Settings card for them yet; the feature contract records
+  that gap with owner setup-ui. The phone's own recording notification still
+  reminds the owner to tell the other person even when "I get consent myself"
+  is on; it errs toward reminding, and reading the start answer's
+  `consent_handled` on the phone is the next step (docs/CALL-RECORDING.md §9).
 - **A document can be sent from the phone; the phone's screen is the next lane,
   and the desktop deliberately gets none** (2026-11-05; `backend/jarvis_upload.py`,
   `plugins/ready/upload/`, JARVIS-API §196). This slice is the **backend half**

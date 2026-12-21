@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 187 rows from features/features.json.
+The owner's feature list, as data: 191 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 73d3f20c4c8d9688922a6c0e8ed5cddd1d91aff7323219180e54c35361d748dd); the apps' Features pages read their own
+`features/features.json` (sha256 5ef304e0f59206cfff8c518f1f270549efb801f484f3185eca836c17aa202030); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "73d3f20c4c8d9688922a6c0e8ed5cddd1d91aff7323219180e54c35361d748dd"
+SOURCE_SHA256 = "5ef304e0f59206cfff8c518f1f270549efb801f484f3185eca836c17aa202030"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -223,6 +223,18 @@ FEATURES = (
         "covers": ["settings.idle-new", "records"],
     },
     {
+        "id": "chat-fullness",
+        "group": "Talking",
+        "title": "How full is this chat",
+        "what": "Atlas re-reads only as many earlier questions and answers as Earlier questions Atlas re-reads says (30 unless you change it). Once a chat is half full, a short line under it says how full it is, and near the end a button starts a new chat that carries a short summary of this one. Ask \"how full is this chat\" any time.",
+        "where": "Ask \"how full is this chat\" in chat or Atlas Live, on the PC or the phone; the line shows under the chat by itself once it is half full. Settings, A new conversation starts after, Show how full the chat is, to hide the line; \"turn off the chat fullness line\" works too.",
+        "asks": "No card. The switch goes on or off at once; starting fresh only asks Atlas for a summary and opens a new chat.",
+        "limit": "It counts what the app sends back to Atlas, not the model's own memory, so it is a guide, not an exact measure. The button does not show in a temporary or private chat, or while an answer is still coming.",
+        "surface": "both",
+        "aliases": ["how full is this chat", "chat fullness", "start fresh with a summary"],
+        "covers": ["settings.chat-fullness", "records"],
+    },
+    {
         "id": "temporary-chat",
         "group": "Talking",
         "title": "Incognito chat",
@@ -292,6 +304,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["reminder buttons", "ask me a question", "reminder answer"],
         "covers": ["timers-reminders"],
+    },
+    {
+        "id": "routines",
+        "group": "Talking",
+        "title": "Routines you say once",
+        "what": "Say \"when I say movie night, turn on quiet hours, then set a timer for 2 hours\" in chat or Atlas Live, and Jarvis saves those steps under that name. Saying \"movie night\" later does each step in order, exactly as if you had typed it.",
+        "where": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+        "asks": "Saving one asks nothing and approves nothing: a step that needs your approval still asks every time it runs. \"Run routines by name\" goes on or off at once, and off keeps every routine.",
+        "limit": "Up to 20 routines of up to 6 steps. Each step must be a sentence Jarvis answers straight away, like a timer or a switch - nothing it would have to think through. A step that deletes, clears or forgets things, a name that already means something, and a routine in a private or temporary chat are refused.",
+        "surface": "both",
+        "aliases": ["routine", "my routines", "when i say"],
+        "covers": ["settings.routines", "timers-reminders"],
     },
     {
         "id": "today",
@@ -555,6 +579,17 @@ FEATURES = (
         "limit": "Kept on the PC, encrypted, by default. This phone keeps none of it.",
         "surface": "both",
         "covers": ["brain.tab.history", "brain.history.conversations", "entry.history", "records", "settings.security"],
+    },
+    {
+        "id": "search-everywhere",
+        "group": "Memory",
+        "title": "Search everywhere at once",
+        "what": "Say \"search everywhere for\" and a word, in chat or Atlas Live, and Jarvis looks through your old chats, your saved facts, the folders you added and your notes together, and lists what it found in one answer.",
+        "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "asks": "No card, either way. Each place goes in or out at once, because a switch only narrows or restores what a search of your own things on this PC reads.",
+        "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
+        "surface": "both",
+        "covers": ["settings.search-everywhere", "documents-and-search"],
     },
     {
         "id": "chat-tags",
@@ -1388,8 +1423,8 @@ FEATURES = (
         "group": "Phone",
         "title": "Record a phone call and file it as a note",
         "what": "Say \"record call\" and your phone records the call through its microphone with the call on speaker; this PC transcribes it, labels who spoke, and writes a new Obsidian note named for the date and time.",
-        "where": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
-        "asks": "Off until you turn it on in the settings file. Starting a recording raises one approval card (record_call, tier ask) unless you set that line to auto yourself, and the note itself is written through the notes editor's own card.",
+        "where": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
+        "asks": "Turning call recording, keeping the sound or \"I get consent myself\" on raises one approval card each; turning any of them off is at once. Starting a recording raises one approval card (record_call, tier ask) unless you set that line to auto yourself, and the note itself is written through the notes editor's own card.",
         "limit": "The phone cannot capture the call's own audio stream - Android reserves it for the system dialer - so it records through the microphone with the call on speaker, and the other person is heard through the speaker, so the words are less clear than a system recorder's would be. English only, no cloud: the transcription and the speaker labels are made on this PC. A line is the reader's own ten-second window, so two people talking inside one window get one label; with no speaker model or no trained voice, every line says Speaker.",
         "surface": "both",
         "aliases": ["record call", "call recording", "record a call"],
@@ -1912,6 +1947,19 @@ FEATURES = (
         "surface": "both",
         "aliases": ["computer control"],
         "covers": ["computer-control"],
+    },
+    {
+        "id": "hands-off",
+        "group": "The PC itself",
+        "title": "Hands off, you take over",
+        "what": "While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say stop, to end the job.",
+        "where": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+        "asks": "No card: the switch goes on or off at once, because it only adds a way to stop Atlas. Carrying on after a takeover never starts anything new - it is the same job you approved, and each step looks at the window again first.",
+        "limit": "PC only. It listens to the mouse and keyboard only while a job runs, and keeps nothing it hears. A step already running (one click, or typing one box) finishes before it stops. Your Esc also reaches the program in front.",
+        "surface": "desktop",
+        "surface_reason": "It listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen; the phone can still turn the switch on or off by asking.",
+        "aliases": ["hands off", "you take over", "take over from atlas"],
+        "covers": ["settings.hands-off", "computer-control"],
     },
     {
         "id": "browser-control",

@@ -381,7 +381,8 @@
           "talk_to_type": "off",
           "voice_id_model": "titanet",
           "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "wake_confirm": "one",
+          "wake_sensitivity": "normal"
         }
       },
       "code": 200
@@ -404,7 +405,8 @@
           "talk_to_type": "off",
           "voice_id_model": "titanet",
           "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "wake_confirm": "one",
+          "wake_sensitivity": "normal"
         }
       },
       "code": 200
@@ -427,7 +429,8 @@
           "talk_to_type": "off",
           "voice_id_model": "titanet",
           "voice_is_enough_allowed": true,
-          "wake_confirm": "one"
+          "wake_confirm": "one",
+          "wake_sensitivity": "normal"
         }
       },
       "code": 200
@@ -1262,6 +1265,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -2099,6 +2103,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -2970,6 +2975,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -3813,6 +3819,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -4646,6 +4653,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -5493,6 +5501,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -6350,6 +6359,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -7200,6 +7210,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -8043,6 +8054,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -8886,6 +8898,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -9735,6 +9748,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -10598,6 +10612,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -11479,6 +11494,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -12316,6 +12332,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -13180,6 +13197,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -14026,6 +14044,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
@@ -14875,6 +14894,7 @@
         "enabled": false,
         "pending": false,
         "phrase": "hey_atlas",
+        "sensitivity": "normal",
         "spotter": {
           "available": false,
           "engine": "openWakeWord (ONNX Runtime)",
