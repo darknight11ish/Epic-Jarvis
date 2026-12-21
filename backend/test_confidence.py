@@ -1,0 +1,95 @@
+"""jarvis_confidence: how sure Atlas is, from evidence (no model, no network).
+
+    python3 test_confidence.py
+"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from _where import require_shipped  # noqa: E402
+require_shipped("jarvis_confidence.py")
+tmp = tempfile.mkdtemp()
+os.environ["JARVIS_CONFIDENCE_FILE"] = str(Path(tmp) / "c.json")
+os.environ["JARVIS_FEEDBACK_DB"] = str(Path(tmp) / "f.db")
+import jarvis_confidence as C  # noqa: E402
+
+FAILED, PASSED = [], []
+
+
+def check(name, cond, detail=""):
+    (PASSED if cond else FAILED).append(name)
+    print(f"{'ok   ' if cond else 'FAIL '} {name}" + (f"\n        {detail}" if detail and not cond else ""))
+
+
+ok_tool = [{"tool": "web_search", "ran": True, "ok": True}]
+bad_tool = [{"tool": "send_email", "ran": True, "ok": False}]
+
+# the evidence, not the feeling
+fact_q = "What is the population of Norway?"
+mem = C.after_answer(fact_q, "About five million.")
+check("a fact answered from memory says so, with the reason", mem.startswith("Unsure") or mem.startswith("Not sure"), mem)
+check("...and the reason is the plain one", "from memory, I didn't look it up" in mem, mem)
+check("a looked-up answer to an ordinary question shows nothing",
+      C.after_answer(fact_q, "About five million.", ok_tool) == "")
+check("a chatty answer shows nothing", C.after_answer("hi", "Hello there!") == "")
+check("a failed tool shows a line", "failed" in C.after_answer("send it", "Sent!", bad_tool))
+check("a saved-fact conflict is the loudest reason",
+      "conflicts" in C.after_answer("what time do I wake up", "7am",
+          verdict={"contradicts_fact": True, "unbacked_action": False, "did_what_asked": "yes"}))
+check("a health answer that is only fairly sure still shows (it matters)",
+      C.after_answer("what dose of ibuprofen is safe", "400mg", [], ["a fact"]) != ""
+      or C.assess("what dose of ibuprofen is safe", "400mg")["matters"])
+check("model feeling is never an input", "feel" not in " ".join(r for _p, _c, r in C.evidence(fact_q, "x")))
+
+# settings
+check("bad show value refused", not C.set_show("loud")["ok"])
+C.set_show("never")
+check("never: nothing unprompted", C.after_answer(fact_q, "About five million.") == "")
+check("never: asking says it is off", "switched off" in C.how_sure())
+C.set_show("asked")
+check("asked: nothing unprompted", C.after_answer(fact_q, "About five million.") == "")
+check("asked: how sure answers", C.how_sure().lower().startswith(("unsure", "not sure")))
+C.set_show("matters")
+check("matters-only: unsure everyday answer stays quiet", C.after_answer(fact_q, "5m") == "")
+C.set_matters(["health"], ["norway"])
+check("an owner word makes it matter", C.after_answer(fact_q, "5m") != "")
+C.set_show("auto")
+C.set_wording("long")
+check("long wording explains", "not from how confident I sound" in C.after_answer(fact_q, "5m"))
+C.set_wording("short")
+
+# the owner shapes it: visible, listed, undoable
+before = C.unsure_below("other")
+C.after_answer("what is the capital of Peru", "Lima")
+r = C.handle("you did not need to say that")
+check("less: the line moves down", C.unsure_below("other") == before - C.STEP, r)
+check("the lesson is listed", "Lesson 1" in C.handle("what have you learned about saying how sure you are"))
+C.handle("you should have been unsure about that")
+C.handle("you should have been unsure about that")
+check("more: it moves up", C.unsure_below("other") == before + C.STEP)
+check("undo one", C.handle("forget confidence lesson 1").startswith("Forgot"))
+check("undo shows in the line", C.unsure_below("other") == before + 2 * C.STEP)
+check("forget all", C.handle("forget all confidence lessons").startswith("Forgot"))
+check("back to the base", C.unsure_below("other") == C.BASE_UNSURE_BELOW)
+for _ in range(30):
+    C.learn("more")
+check("the line has a ceiling", C.unsure_below("other") == C.LINE_MAX)
+check("no answer yet, nothing to learn from" if False else "chat sentences recognised",
+      C.handle_matches("how sure are you?") and not C.handle_matches("what is the time"))
+check("settings by chat", "wording is short" in C.handle("show confidence settings"))
+check("set by chat", "auto" in C.handle("set confidence to auto"))
+
+# honest calibration
+check("too little data is said plainly", "Too little data" in C.calibration_words())
+check("only ids/scores kept - no answer text",
+      "Lima" not in Path(os.environ["JARVIS_CONFIDENCE_FILE"]).read_text())
+
+# a broken file is fresh state, never a crash
+Path(os.environ["JARVIS_CONFIDENCE_FILE"]).write_text("{nope")
+check("a broken file reads as defaults", C.settings()["show"] == "auto")
+
+print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
+sys.exit(1 if FAILED else 0)

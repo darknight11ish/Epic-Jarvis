@@ -1,0 +1,560 @@
+"""jarvis_confidence.py - "how sure is Atlas?", from evidence (2026-12-21).
+
+THE OWNER'S CHOICE. Show how sure Atlas is ONLY when it is unsure or when the
+answer matters (health, money, code changes), and whenever the owner asks "how
+sure are you?". As a word plus the reason, for example:
+
+    Not sure: from memory, I didn't look it up.
+
+WHY NOT ASK THE MODEL. A small local model is badly calibrated: it sounds equally
+certain when it is right and when it is making things up. So the score here is
+built from things that can be checked, never from the model's own feeling:
+
+  - looked up (a search or page read worked) vs answered from memory;
+  - a tool ran and succeeded / a tool failed / a test passed or failed;
+  - the cheap second check (jarvis_verify) - passed, or found a problem;
+  - a conflict with a saved fact;
+  - how past answers of the same KIND (health / money / code / other) were
+    marked right or wrong by the owner (jarvis_feedback).
+
+It shows nothing for an ordinary confident answer.
+
+THE OWNER SHAPES IT. `show` (auto / unsure / matters / asked / never), what
+"matters" (topics and extra words), and wording (short / long) are settings.
+"You should have been unsure about that" raises the "unsure below" line for
+that kind of answer; "You did not need to say that" lowers it. Every such
+lesson is listed, can be undone one by one, and lives only in
+`confidence.json` on this PC (rule 1: nothing leaves it).
+
+CALIBRATION IS REPORTED HONESTLY: "high-confidence answers were marked right N
+of M times", and "too little data" when there are fewer than MIN_MARKED marks.
+The link from an answer to the owner's mark is by time (the answer's own
+feedback turn is created a moment before it starts), which is approximate; the
+report says so.
+
+Standard library only. It never approves, runs or changes anything (rule 4); it
+only adds words after an answer.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+SHOW_MODES = ("auto", "unsure", "matters", "asked", "never")
+WORDINGS = ("short", "long")
+TOPICS = ("health", "money", "code", "legal", "home")
+DEFAULT_MATTERS = ("health", "money", "code")
+
+BASE_UNSURE_BELOW = 50          # score under this is "unsure"
+STEP = 5                        # one lesson moves the line this far
+LINE_MIN, LINE_MAX = 20, 80
+MAX_LESSONS = 60
+MAX_RECORDS = 300
+MIN_MARKED = 10                 # fewer marked answers than this: "too little data"
+MIN_BAND = 4
+LINK_WINDOW = 90.0              # seconds: how close a feedback turn must be
+
+_LOCK = threading.RLock()
+
+_TOPIC_WORDS = {
+    "health": r"\b(?:health|doctor|medic\w*|pill|dose|dosage|symptom\w*|pain|"
+              r"diagnos\w*|illness|sick|allerg\w*|prescription|blood pressure)\b",
+    "money": r"\b(?:money|bank|loan|tax(?:es)?|invest\w*|stock|crypto|budget|"
+             r"mortgage|debt|price|pay(?:ment|ing)?|\$\d+|salary|insurance)\b",
+    "code": r"\b(?:code|function|bug|refactor|commit|pull request|\bpr\b|merge|"
+            r"patch|script|compile|test(?:s)?|python|kotlin|rust|javascript)\b",
+    "legal": r"\b(?:legal|lawyer|contract|lawsuit|court|visa|immigration|"
+             r"landlord|lease)\b",
+    "home": r"\b(?:lock|unlock|alarm|thermostat|heating|oven|garage|door)\b",
+}
+_LOOKUP_TOOLS = ("web_search", "fetch_page", "read_page", "browse", "search")
+_NEEDS_FACTS = re.compile(
+    r"\b(?:who|when|where|how (?:many|much|old|long|far)|what(?:'s| is| was| are)|"
+    r"latest|current|today|price|population|capital|date)\b", re.I)
+
+
+# --------------------------------------------------------------------------
+#   Where, and the saved state
+# --------------------------------------------------------------------------
+
+def _dir() -> Path:
+    env = os.environ.get("OPENJARVIS_CONFIG_DIR")
+    if env:
+        return Path(os.path.expanduser(env))
+    try:
+        import jarvis_framework as fw
+        return Path(fw.CONFIG_DIR)
+    except Exception:                               # noqa: BLE001
+        return Path(os.path.expanduser("~")) / ".openjarvis"
+
+
+def path() -> Path:
+    env = os.environ.get("JARVIS_CONFIDENCE_FILE")
+    return Path(env) if env else _dir() / "confidence.json"
+
+
+def _fresh() -> dict:
+    return {"show": "auto", "matters": list(DEFAULT_MATTERS), "words": [],
+            "wording": "short", "lessons": [], "records": [], "next_id": 1}
+
+
+def _load() -> dict:
+    try:
+        doc = json.loads(path().read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            return _fresh()
+    except Exception:                               # noqa: BLE001 - missing/odd
+        return _fresh()
+    out = _fresh()
+    if doc.get("show") in SHOW_MODES:
+        out["show"] = doc["show"]
+    if isinstance(doc.get("matters"), list):
+        out["matters"] = [t for t in doc["matters"] if t in TOPICS]
+    if isinstance(doc.get("words"), list):
+        out["words"] = [str(w)[:40] for w in doc["words"] if str(w).strip()][:20]
+    if doc.get("wording") in WORDINGS:
+        out["wording"] = doc["wording"]
+    for key in ("lessons", "records"):
+        if isinstance(doc.get(key), list):
+            out[key] = [r for r in doc[key] if isinstance(r, dict)]
+    try:
+        out["next_id"] = max(1, int(doc.get("next_id") or 1))
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+def _save(doc: dict) -> None:
+    doc["lessons"] = doc["lessons"][-MAX_LESSONS:]
+    doc["records"] = doc["records"][-MAX_RECORDS:]
+    p = path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+# --------------------------------------------------------------------------
+#   Settings (the same words in both apps and in chat)
+# --------------------------------------------------------------------------
+
+def settings() -> dict:
+    with _LOCK:
+        d = _load()
+    return {"show": d["show"], "matters": d["matters"], "words": d["words"],
+            "wording": d["wording"]}
+
+
+def set_show(value: str) -> dict:
+    return _set("show", str(value or "").strip().lower(), SHOW_MODES)
+
+
+def set_wording(value: str) -> dict:
+    return _set("wording", str(value or "").strip().lower(), WORDINGS)
+
+
+def _set(key: str, value: str, allowed: tuple) -> dict:
+    if value not in allowed:
+        return {"ok": False, "say": f"I know these for that: {', '.join(allowed)}."}
+    with _LOCK:
+        d = _load()
+        d[key] = value
+        _save(d)
+    return {"ok": True, "say": f"Confidence setting saved: {key} is now {value}."}
+
+
+def set_matters(topics=None, words=None) -> dict:
+    """Which kinds of answer count as "matters", plus extra words of the owner's."""
+    with _LOCK:
+        d = _load()
+        if topics is not None:
+            d["matters"] = [t for t in TOPICS if t in set(topics)]
+        if words is not None:
+            d["words"] = [str(w).strip().lower()[:40] for w in words
+                          if str(w).strip()][:20]
+        _save(d)
+        say = ("What matters now: " + (", ".join(d["matters"] + d["words"]) or "nothing") + ".")
+    return {"ok": True, "say": say}
+
+
+# --------------------------------------------------------------------------
+#   The evidence
+# --------------------------------------------------------------------------
+
+def kind_of(question: str, settings_doc: Optional[dict] = None) -> str:
+    """health / money / code / legal / home / other, from the owner's words."""
+    q = str(question or "").lower()
+    for k in TOPICS:
+        if re.search(_TOPIC_WORDS[k], q):
+            return k
+    for w in (settings_doc or {}).get("words", []):
+        if w and w in q:
+            return "custom"
+    return "other"
+
+
+def _ran(steps):
+    return [s for s in (steps or ()) if isinstance(s, dict) and s.get("ran")]
+
+
+def evidence(question: str, answer: str, steps=(), facts=(), verdict=None,
+             history: Optional[dict] = None) -> list:
+    """Checkable signals, each (points, code, reason). Never the model's feeling."""
+    sig = []
+    ran = _ran(steps)
+    looked = [s for s in ran if any(t in str(s.get("tool", "")) for t in _LOOKUP_TOOLS)
+              and s.get("ok") is True]
+    bad = [s for s in ran if s.get("ok") is not True]
+    good = [s for s in ran if s.get("ok") is True and s not in looked]
+    if looked:
+        sig.append((+20, "looked_up", "I looked it up"))
+    elif _NEEDS_FACTS.search(str(question or "")) and not good:
+        sig.append((-25, "memory_only", "from memory, I didn't look it up"))
+    if good:
+        sig.append((+15, "tool_ok", "the tool I used worked"))
+    if bad:
+        sig.append((-30, "tool_failed", "a tool I tried failed"))
+    if re.search(r"\b(?:tests? (?:passed|pass)|all tests (?:pass|passed))\b",
+                 str(answer or ""), re.I) and good:
+        sig.append((+10, "test_passed", "the tests passed"))
+    if isinstance(verdict, dict):
+        if verdict.get("contradicts_fact"):
+            sig.append((-40, "conflict", "it conflicts with something I saved about you"))
+        elif verdict.get("unbacked_action") or verdict.get("did_what_asked") == "no":
+            sig.append((-35, "check_failed", "my own second check found a problem"))
+        elif verdict.get("did_what_asked") == "yes":
+            sig.append((+15, "check_ok", "my second check agreed"))
+    if list(facts or ()):
+        sig.append((+5, "facts", "it uses things I have saved about you"))
+    if history and history.get("marked", 0) >= MIN_BAND:
+        rate = history["wrong"] / history["marked"]
+        if rate >= 0.3:
+            sig.append((-15, "history_bad", "answers like this were marked wrong "
+                        f"{history['wrong']} of {history['marked']} times"))
+        elif rate <= 0.1:
+            sig.append((+10, "history_good", "answers like this were usually marked right"))
+    return sig
+
+
+def score(signals) -> int:
+    return max(0, min(100, 60 + sum(p for p, _c, _r in signals)))
+
+
+def band(value: int, unsure_below: int = BASE_UNSURE_BELOW) -> str:
+    if value < unsure_below - 20:
+        return "not sure"
+    if value < unsure_below:
+        return "unsure"
+    if value < unsure_below + 25:
+        return "fairly sure"
+    return "sure"
+
+
+def reason_of(signals) -> str:
+    neg = sorted((s for s in signals if s[0] < 0), key=lambda s: s[0])
+    pos = sorted((s for s in signals if s[0] > 0), key=lambda s: -s[0])
+    pick = neg[0] if neg else (pos[0] if pos else None)
+    return pick[2] if pick else "nothing I could check either way"
+
+
+# --------------------------------------------------------------------------
+#   The owner's lessons: the line moves, visibly
+# --------------------------------------------------------------------------
+
+def unsure_below(kind: str, doc: Optional[dict] = None) -> int:
+    d = doc or _load()
+    delta = sum(int(x.get("delta", 0)) for x in d["lessons"]
+                if x.get("kind") == kind and not x.get("undone"))
+    return max(LINE_MIN, min(LINE_MAX, BASE_UNSURE_BELOW + delta))
+
+
+def learn(direction: str) -> dict:
+    """"You should have been unsure" (more) / "You did not need to say that" (less),
+    about the LAST answer's kind. Listed, undoable, local only."""
+    with _LOCK:
+        d = _load()
+        rec = d["records"][-1] if d["records"] else None
+        if not rec:
+            return {"ok": False, "say": "I have not given an answer yet that I could "
+                                         "learn from."}
+        kind = rec.get("kind", "other")
+        before = unsure_below(kind, d)
+        delta = STEP if direction == "more" else -STEP
+        after = max(LINE_MIN, min(LINE_MAX, before + delta))
+        if after == before:
+            return {"ok": True, "say": "That is already as far as I will go for "
+                                       f"{_kind_words(kind)}."}
+        lesson = {"id": d["next_id"], "kind": kind, "delta": after - before,
+                  "why": direction, "at": time.time(), "undone": False}
+        d["next_id"] += 1
+        d["lessons"].append(lesson)
+        _save(d)
+    what = "say so more often" if direction == "more" else "say so less often"
+    return {"ok": True, "lesson": lesson["id"],
+            "say": f"Got it. For {_kind_words(kind)} I will {what} when I am unsure. "
+                   f"(Lesson {lesson['id']}; say \"forget confidence lesson "
+                   f"{lesson['id']}\" to undo it.)"}
+
+
+def _kind_words(kind: str) -> str:
+    return {"other": "everyday answers", "custom": "the topics you named"}.get(
+        kind, kind + " answers")
+
+
+def lessons() -> list:
+    with _LOCK:
+        d = _load()
+    return [{"id": x["id"], "kind": x["kind"], "delta": x["delta"],
+             "undone": bool(x.get("undone"))} for x in d["lessons"]]
+
+
+def undo(lesson_id) -> dict:
+    with _LOCK:
+        d = _load()
+        for x in d["lessons"]:
+            if str(x.get("id")) == str(lesson_id) and not x.get("undone"):
+                x["undone"] = True
+                _save(d)
+                return {"ok": True, "say": f"Forgot confidence lesson {x['id']}."}
+    return {"ok": False, "say": "I have no such lesson to forget."}
+
+
+def undo_all() -> dict:
+    with _LOCK:
+        d = _load()
+        n = sum(1 for x in d["lessons"] if not x.get("undone"))
+        for x in d["lessons"]:
+            x["undone"] = True
+        _save(d)
+    return {"ok": True, "say": f"Forgot {n} confidence lesson{'s' if n != 1 else ''}."}
+
+
+def lessons_words() -> str:
+    live = [x for x in lessons() if not x["undone"]]
+    if not live:
+        return "I have not learned anything about when to say how sure I am."
+    lines = [f"- Lesson {x['id']}: {_kind_words(x['kind'])}, "
+             f"{'say so more often' if x['delta'] > 0 else 'say so less often'}"
+             for x in live]
+    return "What I learned about saying how sure I am:\n" + "\n".join(lines)
+
+
+# --------------------------------------------------------------------------
+#   Deciding, and the sentence
+# --------------------------------------------------------------------------
+
+def matters(kind: str, question: str = "", doc: Optional[dict] = None) -> bool:
+    d = doc or _load()
+    if kind in d["matters"]:
+        return True
+    q = str(question or "").lower()
+    return any(w and w in q for w in d["words"])
+
+
+def sentence(label: str, reason: str, wording: str = "short") -> str:
+    if wording == "long":
+        return (f"How sure I am: {label}. Why: {reason}. This comes from what I "
+                f"could check, not from how confident I sound.")
+    return f"{label.capitalize()}: {reason}."
+
+
+def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict:
+    """Score the answer, remember it (ids, kind and score - never the words)."""
+    with _LOCK:
+        d = _load()
+        kind = kind_of(question, d)
+        hist = _history(d, kind)
+        sig = evidence(question, answer, steps, facts, verdict, hist)
+        val = score(sig)
+        line = unsure_below(kind, d)
+        lab = band(val, line)
+        rec = {"at": time.time(), "kind": kind, "score": val, "band": lab,
+               "reason": reason_of(sig), "matters": matters(kind, question, d),
+               "unsure": val < line}
+        d["records"].append(rec)
+        _save(d)
+    return dict(rec, wording=d["wording"], show=d["show"])
+
+
+def should_show(a: dict) -> bool:
+    """Unprompted: only when unsure or when it matters. Never for a plain
+    confident answer."""
+    mode = a.get("show")
+    if mode in ("never", "asked"):
+        return False
+    if mode == "unsure":
+        return bool(a["unsure"])
+    if mode == "matters":
+        return bool(a["matters"] and a["band"] != "sure")
+    return bool(a["unsure"] or (a["matters"] and a["band"] != "sure"))
+
+
+def line_for(a: dict) -> str:
+    return sentence(a["band"], a["reason"], a.get("wording", "short"))
+
+
+def after_answer(question: str, answer: str, steps=(), facts=(), verdict=None) -> str:
+    """The one line to add after an answer ("" for most answers). Fails quiet."""
+    try:
+        if not str(answer or "").strip():
+            return ""
+        a = assess(question, answer, steps, facts, verdict)
+        return line_for(a) if should_show(a) else ""
+    except Exception:                               # noqa: BLE001
+        return ""
+
+
+def how_sure() -> str:
+    """"How sure are you?" - always answers, from the last answer's evidence."""
+    with _LOCK:
+        d = _load()
+    if d["show"] == "never":
+        return ("Showing how sure I am is switched off. Say \"set confidence to "
+                "auto\" to turn it back on.")
+    if not d["records"]:
+        return "I have not answered anything yet, so there is nothing to rate."
+    r = d["records"][-1]
+    return sentence(r["band"], r["reason"], d["wording"])
+
+
+# --------------------------------------------------------------------------
+#   Calibration: honest, from the owner's own marks
+# --------------------------------------------------------------------------
+
+def _marks_for(records) -> list:
+    """Pair each record with the owner's mark, by time. (record, mark|None)."""
+    try:
+        import jarvis_feedback as F
+        from contextlib import closing
+        with closing(F._connect()) as c:
+            turns = c.execute("SELECT turn_id, created FROM turns ORDER BY created"
+                              ).fetchall()
+            marks = {t["turn_id"]: F._current_mark(c, t["turn_id"]) for t in turns}
+    except Exception:                               # noqa: BLE001
+        return [(r, None) for r in records]
+    used, out = set(), []
+    for r in records:
+        best = None
+        for t in turns:
+            if t["turn_id"] in used:
+                continue
+            gap = r["at"] - t["created"]
+            if 0 <= gap <= LINK_WINDOW and (best is None or gap < r["at"] - best["created"]):
+                best = t
+        if best:
+            used.add(best["turn_id"])
+            m = marks.get(best["turn_id"])
+            out.append((r, m if m in ("right", "wrong") else None))
+        else:
+            out.append((r, None))
+    return out
+
+
+def _history(d: dict, kind: str) -> dict:
+    pairs = [(r, m) for r, m in _marks_for([x for x in d["records"]
+                                             if x.get("kind") == kind]) if m]
+    return {"marked": len(pairs), "wrong": sum(1 for _r, m in pairs if m == "wrong")}
+
+
+def calibration() -> dict:
+    with _LOCK:
+        d = _load()
+    pairs = [(r, m) for r, m in _marks_for(d["records"]) if m]
+    groups = {"high": [], "low": []}
+    for r, m in pairs:
+        groups["high" if r["band"] in ("sure", "fairly sure") else "low"].append(m)
+    out = {"marked": len(pairs), "enough": len(pairs) >= MIN_MARKED}
+    for k, ms in groups.items():
+        out[k] = {"marked": len(ms), "right": sum(1 for m in ms if m == "right")}
+    return out
+
+
+def calibration_words() -> str:
+    c = calibration()
+    if not c["enough"]:
+        return (f"Too little data to say how reliable my confidence is: only "
+                f"{c['marked']} of my answers have a right or wrong mark from you "
+                f"(I need at least {MIN_MARKED}). Mark answers right or wrong and "
+                "ask me again.")
+    parts = []
+    for key, name in (("high", "sure or fairly sure"), ("low", "unsure or not sure")):
+        g = c[key]
+        if g["marked"] < MIN_BAND:
+            parts.append(f"Answers I called {name}: too few marked ({g['marked']}) "
+                         "to say.")
+        else:
+            parts.append(f"Answers I called {name} were marked right {g['right']} of "
+                         f"{g['marked']} times.")
+    return ("\n".join(parts) + "\n(Each answer is matched to your mark by time, so a "
+                               "few may be paired wrongly.)")
+
+
+# --------------------------------------------------------------------------
+#   Chat sentences (jarvis_quick calls handle())
+# --------------------------------------------------------------------------
+
+_SHOW_WORDS = {"always": "auto", "auto": "auto", "unsure": "unsure",
+               "matters": "matters", "asked": "asked", "never": "never",
+               "off": "never", "automatic": "auto"}
+
+
+def _route(low: str):
+    """The action a confidence sentence means (a no-argument callable), or None."""
+    s = " ".join(str(low or "").lower().split()).rstrip("?.! ")
+    if re.fullmatch(r"how sure are you(?: about that)?|how confident are you"
+                    r"(?: about that)?|are you sure(?: about that)?", s):
+        return lambda: how_sure()
+    if re.fullmatch(r"you should have been (?:more )?unsure(?: about that)?|"
+                    r"you should have told me you (?:were|weren't) sure|"
+                    r"you should have said you were not sure", s):
+        return lambda: learn("more")["say"]
+    if re.fullmatch(r"you did(?: not|n't) need to say that|"
+                    r"you did(?: not|n't) need to tell me how sure you were|"
+                    r"i did(?: not|n't) need (?:to know )?(?:how sure|that)", s):
+        return lambda: learn("less")["say"]
+    if re.fullmatch(r"how (?:good|accurate|reliable) is your confidence|"
+                    r"how often are you right when you are sure", s):
+        return lambda: calibration_words()
+    if re.fullmatch(r"(?:show|what did you learn about) (?:me )?(?:your )?"
+                    r"(?:confidence lessons|how sure you are)|"
+                    r"what have you learned about saying how sure you are", s):
+        return lambda: lessons_words()
+    m = re.fullmatch(r"forget confidence lesson (\d+)", s)
+    if m:
+        return lambda: undo(m.group(1))["say"]
+    if re.fullmatch(r"forget (?:all )?(?:your )?confidence lessons", s):
+        return lambda: undo_all()["say"]
+    m = re.fullmatch(r"(?:set |turn )?confidence (?:to |is )?(\w+)", s)
+    if m and m.group(1) in _SHOW_WORDS:
+        return lambda: set_show(_SHOW_WORDS[m.group(1)])["say"]
+    m = re.fullmatch(r"(?:set )?confidence wording (?:to )?(short|long)", s)
+    if m:
+        return lambda: set_wording(m.group(1))["say"]
+    m = re.fullmatch(r"(?:set )?confidence matters(?: for| to)? (.+)", s)
+    if m:
+        items = [x.strip() for x in re.split(r",| and ", m.group(1)) if x.strip()]
+        topics = [x for x in items if x in TOPICS]
+        extra = [x for x in items if x not in TOPICS]
+        return lambda: set_matters(topics, extra)["say"]
+    if re.fullmatch(r"(?:show |what are )?(?:my )?confidence settings", s):
+        t = settings()
+        return lambda: (f"Confidence: show is {t['show']}; it matters for "
+                f"{', '.join(t['matters'] + t['words']) or 'nothing'}; wording is "
+                f"{t['wording']}.")
+    return None
+
+
+def handle_matches(low: str) -> bool:
+    """True when the sentence is a confidence one (nothing is done)."""
+    return _route(low) is not None
+
+
+def handle(low: str) -> Optional[str]:
+    """Do what a confidence sentence means and return the reply; None if it is not one."""
+    act = _route(low)
+    return act() if act else None

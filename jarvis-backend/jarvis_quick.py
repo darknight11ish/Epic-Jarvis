@@ -47001,6 +47001,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_model_compare(intent.f)
     if n == "model_test":
         return _run_model_test(intent.f)
+    if n == "confidence":
+        return _run_confidence(intent.f)
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
@@ -51936,6 +51938,17 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
+def _run_confidence(f: Optional[dict] = None) -> Result:
+    """"How sure are you?" and the owner's confidence settings (jarvis_confidence.py)."""
+    try:
+        import jarvis_confidence as C
+        say = C.handle(str((f or {}).get("low") or ""))
+    except Exception:                                   # noqa: BLE001 - older PC
+        say = None
+    return Result(say or "I could not read my confidence settings just now.",
+                  "confidence")
+
+
 def _run_model_test(f: Optional[dict] = None) -> Result:
     """"Test this model": the window sweep. ONE approval card before anything runs."""
     try:
@@ -53832,6 +53845,12 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("model_compare", {"do": "progress"})
     if _MC_SHOW.fullmatch(low):
         return Intent("model_compare", {"do": "show"})
+    try:
+        import jarvis_confidence as _JC
+        if _JC.handle_matches(low):
+            return Intent("confidence", {"low": low})
+    except Exception:                                   # noqa: BLE001
+        pass
     if _MT_PROGRESS.fullmatch(low):
         return Intent("model_test", {"do": "progress"})
     if _MT_SHOW.fullmatch(low):
