@@ -1,0 +1,1 @@
+- **The phone's update download carries on after a dropped connection:** instead of starting over, it asks GitHub for the rest of the file, retries by itself, and keeps what arrived for your next try. The finished file is checked exactly as before (size, SHA-256 and signing key).
