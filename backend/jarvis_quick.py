@@ -3924,6 +3924,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # button" is about a widget, not a timer to set now.
     if _WIDGET.fullmatch(s):
         return Intent("widget_make", {"words": str(text)})
+    m = _WIDGET_CHANGE.fullmatch(s)
+    if m:
+        return Intent("widget_change", {"name": m.group("name"), "words": str(text)})
+    if _WIDGET_IDEAS.fullmatch(s):
+        return Intent("widget_ideas", {})
 
     # --- "make my notifications look like ..." (2026-10-30) -------------------
     # A CLOSED style spec (jarvis_notification_styles.py), never a layout and
@@ -4153,6 +4158,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
+    if got is not None:
+        return got
+
+    # --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) --------------------
+    # "tidy my chats", "archive small chat 2", "keep small chat 2", "undo the
+    # tidy", "stop suggesting old chats". Whole sentences only.
+    got = _chat_tidy(s)
     if got is not None:
         return got
 
@@ -7213,6 +7225,17 @@ _WIDGET = re.compile(
     r"(?:new\s+|small\s+|little\s+)?(?:jarvis\s+)?widget\s+"
     r"(?:showing|that\s+shows|with|for|to\s+show|which\s+shows|of|listing|that\s+has)\s+.+")
 
+#: "Change my reminders widget to also show timers": the widget is named.
+_WIDGET_CHANGE = re.compile(
+    r"(?:change|update|edit)\s+(?:my|the)\s+(?P<name>[\w &'-]{1,40}?)\s+widget\s+"
+    r"(?:to|so\s+(?:that\s+)?it|and)\s+.+")
+
+#: "Suggest a widget" / "what widgets can you make?" - a fixed list.
+_WIDGET_IDEAS = re.compile(
+    r"(?:(?:suggest|recommend)\s+(?:me\s+)?(?:a\s+|some\s+|a\s+few\s+)?widgets?(?:\s+ideas)?"
+    r"|(?:what|which)\s+widgets\s+(?:can|could|should)\s+(?:you\s+make|i\s+(?:make|have))(?:\s+me)?"
+    r"|(?:give\s+me\s+)?(?:some\s+)?widget\s+(?:ideas|suggestions))")
+
 WIDGETS_MISSING = ("Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.")
 
 
@@ -7226,6 +7249,24 @@ def _run_widget(f: dict, conversation, messages) -> Result:
         return Result(WIDGETS_MISSING, "widget_make")
     return Result(W.from_chat(str(f.get("words") or ""), conversation=conversation,
                               messages=messages), "widget_make")
+
+
+def _run_widget_change(f: dict, conversation, messages) -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_change")
+    return Result(W.change_from_chat(str(f.get("name") or ""), str(f.get("words") or ""),
+                                     conversation=conversation, messages=messages),
+                  "widget_change")
+
+
+def _run_widget_ideas() -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_ideas")
+    return Result(W.ideas(), "widget_ideas")
 
 
 #: "Notification styles you describe" (jarvis_notification_styles.py,
@@ -21765,6 +21806,9 @@ CHANGE_BY_ASKING = frozenset({
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
     "gap_watch",
+    # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
+    # instant either way with no card; each reads back from the module.
+    "chat_continue_suggestions", "chat_tidy_weekly",
 })
 
 
@@ -22902,6 +22946,24 @@ def _habit_offers(s: str) -> Optional[Intent]:
     except Exception:                       # noqa: BLE001 - absent or broken: not ours
         return None
     return None if got is None else Intent("habit_offers", dict(got))
+
+
+def _chat_tidy(s: str) -> Optional[Intent]:
+    """A sentence about tidying chats (jarvis_chat_tidy.py). Whole sentences only."""
+    try:
+        import jarvis_chat_tidy as CT
+        got = CT.parse(s)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("chat_tidy", dict(got))
+
+
+def _run_chat_tidy(f: dict, now: float) -> Result:
+    try:
+        import jarvis_chat_tidy as CT
+        return Result(CT.handle(f, now=now), "chat_tidy")
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        return Result("I could not tidy your chats just now. Nothing was changed.", "chat_tidy")
 
 
 def _run_habit_offers(f: dict, sched, now: float, conversation, temporary: bool) -> Result:
@@ -25427,6 +25489,16 @@ def _self_chats_words(sources: Optional[dict] = None) -> str:
         if row.get("enabled") is False:
             said += (" Chat history is switched off right now, so that is what is "
                      "already stored.")
+        if sources is None:
+            # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): how many are
+            # in the list, how many are small, how many are archived.
+            try:
+                import jarvis_chat_tidy as CT
+                more = CT.counts_words()
+                if more:
+                    said += " " + more
+            except Exception:               # noqa: BLE001 - the count above stands
+                pass
         return said
     why = str(row.get("why_not") or "").strip()
     return ("I cannot read your chat history count right now"
@@ -46497,6 +46569,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "widget_make":
         # `messages`: the request's, as they arrived - for the taint check.
         return _run_widget(f, conversation, messages)
+    if n == "widget_change":
+        # `messages`: the request's, as they arrived - for the taint check.
+        return _run_widget_change(f, conversation, messages)
+    if n == "widget_ideas":
+        return _run_widget_ideas()
     if n == "notify_style":
         # The same taint rule, because the owner's words make this too.
         return _run_style(f, conversation, messages)
@@ -47154,6 +47231,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_standing_rules(intent, temporary)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
+    if n == "chat_tidy":
+        return _run_chat_tidy(f, now)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -49955,6 +50034,18 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 if line:
                     res.reply = f"{res.reply}\n\n{line}"
     except Exception:                       # noqa: BLE001 - an offer never breaks a reply
+        pass
+    try:
+        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
+        # first message, one "continue there?" line when it clearly matches a
+        # recent chat; else, while the weekly tidy is on, its weekly line.
+        if res is not None and not getattr(res, "private", False):
+            import jarvis_chat_tidy as CT
+            line = CT.after_quick(body, newest_own_words(body) or "",
+                                  getattr(res, "intent", ""), now)
+            if line:
+                res.reply = f"{res.reply}\n\n{line}"
+    except Exception:                       # noqa: BLE001 - a suggestion never breaks a reply
         pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res

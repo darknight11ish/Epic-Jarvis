@@ -215,8 +215,14 @@ def t_the_late_patches_are_pinned_and_not_new():
     # skill-install-note.patch and packs-tamper-on-load.patch already are. The
     # walk prints 30, and backend/_stack.py's jarvis_skills.py RATCHET moves
     # 6 -> 11.
-    check("the twenty-seven exceptions the tool's docstring names are the "
-          "twenty-seven the walk finds", len(late) == 27,
+    # 2026-12-15: TWENTY-EIGHT past the audit's position.
+    # skill-header-nesting.patch fixes the SKILL.md header reader (an indented
+    # line in a Hermes or OpenClaw header used to replace a top-level field);
+    # five of its six hunks read the owner's own `_parse_frontmatter` and
+    # `parse_skill`, which no patch writes. Honest, the same file and reason as
+    # skill-scan-wiring.patch; the RATCHET moves 11 -> 16.
+    check("the twenty-eight exceptions the tool's docstring names are the "
+          "twenty-eight the walk finds", len(late) == 28,
           f"the walk found {len(late)}: {late}")
 
 

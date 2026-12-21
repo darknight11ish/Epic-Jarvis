@@ -38,6 +38,7 @@
     </script>
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="glass.css" />
   </head>
   <body>
@@ -907,6 +908,19 @@
           <p class="note" id="glass-note">
             See-through panels with a light edge, like iOS's glass widgets. Off
             to start. Or ask Atlas: "turn on the glass look".
+          </p>
+        </div>
+
+        <!-- The floating "Atlas needs you" card (2026-12-19,
+             needs-you-card.js): this computer's own choice, off to start. -->
+        <div class="field">
+          <span class="label" id="needs-you-label">Floating needs-you card</span>
+          <div class="choices" id="needs-you-choice" role="group" aria-labelledby="needs-you-label"></div>
+          <p class="note" id="needs-you-note">
+            A small card in the corner of Settings and the Brain while approval
+            cards wait: a preview you can scroll and step through, and Answer to
+            open one. It never approves anything. Off to start. Or ask Atlas:
+            "turn on the floating card".
           </p>
         </div>
 
@@ -4269,6 +4283,7 @@
           <h3 class="subhead" id="sk-pick-title"></h3>
           <p class="note" id="sk-pick-detail"></p>
           <p class="note" id="sk-pick-inert" hidden></p>
+          <p class="note" id="sk-pick-needs" hidden></p>
           <ul class="caps" id="sk-pick-findings" hidden></ul>
           <p class="note" id="sk-pick-findings-none" hidden></p>
           <div class="row">
