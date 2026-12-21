@@ -1488,6 +1488,22 @@ def _learned_week_section(now: float) -> Optional[dict]:
                     [_clean(x) for x in (sec.get("items") or [])])
 
 
+def _ai_news_section(now: float) -> Optional[dict]:
+    """"AI news" (jarvis_ai_news.py, 2026-12-21): the weekly round-up on the
+    owner's chosen day and any new big story, from sources the owner approved.
+    None when it is off (the default), when nothing is due, or when the module
+    is absent - so the briefing is exactly as before."""
+    try:
+        import jarvis_ai_news as AN
+        sec = AN.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("ai_news", AN.TITLE, "ok", _clean(sec.get("summary") or "", 400),
+                    [_clean(x, 300) for x in (sec.get("items") or [])])
+
+
 def _approvals_section(deps: Deps) -> dict:
     n = deps.pending_count()
     if n is None:
@@ -1641,6 +1657,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     learned = _learned_week_section(now)
     if learned is not None:
         sections.append(learned)
+    ai_news = _ai_news_section(now)
+    if ai_news is not None:
+        sections.append(ai_news)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
@@ -1701,7 +1720,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
                                  for s in sections) else [])
         # A headline is outside text too (I49, 2026-09-27): a feed can say
         # anything, exactly like a calendar title.
-        + ([NEWS_TOOL] if any(s["key"] == "news" and s["items"] for s in sections) else []),
+        + ([NEWS_TOOL] if any(s["key"] in ("news", "ai_news") and s["items"]
+                              for s in sections) else []),
         # The last line, from this PC (both apps show it; an older PC sends
         # none and the apps show their own copy of OUTSIDE_LINE, unchanged,
         # since it describes a PC from before news feeds existed).
