@@ -278,7 +278,7 @@ def t_apply_preset_ui_path_asks_nothing():
     P._default_start_lane, P._default_stop_pooled = start, stop
     try:
         before = len(receipts_now())
-        code, out, _h = drive({"preset": "fast"})
+        code, out, _h = drive({"preset": "tasks_documents"})
         after = receipts_now()
     finally:
         (P._default_start_lane, P._default_stop_pooled,
@@ -304,7 +304,7 @@ def t_apply_preset_model_path_still_asks_one_card():
     P._default_start_lane, P._default_stop_pooled = start, stop
     try:
         before = len(receipts_now())
-        code, out = P.apply_from_body({"preset": "fast"})
+        code, out = P.apply_from_body({"preset": "tasks_documents"})
         after = receipts_now()
     finally:
         P._default_start_lane, P._default_stop_pooled = real
@@ -410,7 +410,7 @@ def t_the_switch_route_cannot_be_asked_for_no_card():
     real = P._default_start_lane, P._default_stop_pooled
     P._default_start_lane, P._default_stop_pooled = start, stop
     try:
-        code, out = P.apply_from_body({"preset": "fast", "owner_ui": True,
+        code, out = P.apply_from_body({"preset": "tasks_documents", "owner_ui": True,
                                        "ui_direct": True, "no_card": True})
     finally:
         P._default_start_lane, P._default_stop_pooled = real

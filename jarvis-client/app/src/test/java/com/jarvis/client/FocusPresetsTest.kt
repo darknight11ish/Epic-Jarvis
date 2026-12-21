@@ -385,6 +385,8 @@ class FocusPresetsTest {
             assertTrue(p.id, p.what.isNotBlank())
             assertTrue(p.id, p.cost.isNotBlank())
             assertTrue(p.id, p.worse.isNotBlank())
+            // 2026-12-20: every preset carries its short "Why this model" line, in Atlas's words.
+            assertTrue(p.id, p.whyModel.contains("Atlas") && !p.whyModel.contains("Jarvis"))
             assertTrue(p.id, p.model.isNotBlank())
             assertTrue(p.id, p.lane.card.isNotBlank())
             assertTrue(p.id, p.lane.words.isNotBlank())
