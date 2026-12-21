@@ -5175,6 +5175,35 @@ object JarvisRuntime {
     /** Read by `AntislopPlate`'s `LaunchedEffect` beside its own re-reads. */
     val antislopTick: StateFlow<Int> = _antislopTick.asStateFlow()
 
+    // "Warm up while I type" (2026-12-21, [com.jarvis.client.net.WarmAhead]).
+
+    private val warmTrigger = com.jarvis.client.net.WarmAhead.Trigger()
+
+    /**
+     * The chat box changed. Once per pause, while the PC is reachable, the PC
+     * is told the chat so far (never the words being typed). A failure is not
+     * shown: a warm-up is only a bonus, and it is never worth a notice.
+     */
+    fun warmAheadTyping(text: String) {
+        if (_link.value != LinkState.CONNECTED || _stale.value) return
+        if (!::chat.isInitialized) return
+        val turns = chat.history.value.size
+        if (!warmTrigger.typed(text, android.os.SystemClock.elapsedRealtime(), turns)) return
+        val body = chat.warmBody() ?: return
+        scope.launch { api.warmAheadPost(com.jarvis.client.net.WarmAhead.TYPING_PATH, body) }
+    }
+
+    /** `GET /api/warm-ahead`. A read: never held. */
+    suspend fun warmAhead(): ApiResult<JsonObject> = api.warmAhead()
+
+    /** The switch, on or off. Held on a stale link ([actionBlocker]). */
+    suspend fun setWarmAhead(on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return com.jarvis.client.net.WarmAhead.replyLine(
+            api.warmAheadPost(com.jarvis.client.net.WarmAhead.PATH, """{"on":$on}"""),
+        )
+    }
+
     // "Smart memory" (2026-12-13): five yes/no switches under Settings ->
     // Learning, drawn by ui/screens/SmartMemoryPlate.kt from
     // [com.jarvis.client.net.SmartMemory]. No card either way.

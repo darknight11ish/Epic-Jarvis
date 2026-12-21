@@ -1,5 +1,7 @@
 package com.jarvis.client.net
 
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
 import android.os.SystemClock
 import android.util.Log
 import com.jarvis.client.call.CallRecordRules
@@ -742,6 +744,25 @@ class ChatSession(
      * words join [history], so a later question never carries the file again.
      * Nothing about it is written to disk, logged, or kept in a Bundle.
      */
+    /**
+     * "Warm up while I type" ([WarmAhead]): the body for the chat SO FAR -
+     * never anything being typed - or null while an answer is being written.
+     */
+    fun warmBody(): String? {
+        if (_streaming.value) return null
+        val asTemporary = _temporary.value
+        // A new conversation is about to start on send, so there is no history.
+        val idle = ChatHistory.idleExpired(lastTurnAt, System.currentTimeMillis(),
+            _history.value.isNotEmpty(), idleWaitMs())
+        return buildJsonObject {
+            put("messages", ChatHistory.messages(if (idle) emptyList() else _history.value, emptyList()))
+            val id = conversationId
+            if (ChatHistory.validConversationId(id)) put("conversation_id", id)
+            if (asTemporary && canPrivate()) put(TemporaryChat.PRIVATE_FIELD, true)
+            else if (asTemporary) put(TemporaryChat.FIELD, true)
+        }.toString()
+    }
+
     suspend fun send(
         message: String,
         onDelta: ((String) -> Unit)? = null,

@@ -105,6 +105,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import collections
 import http.client
 import json
 import operator
@@ -22252,8 +22253,109 @@ def _same_place(a, b) -> bool:
     return bool(norm(a)) and norm(a) == norm(b)
 
 
+# -- the warm-up while the owner types (jarvis_warm_ahead.py) -------------------
+#
+# The same start a real turn sends, WITH the chat so far: history_body() runs
+# the history through the very functions run_local_turn uses (messages_for_model,
+# cap_history_detailed, with_rules_first, compact_messages, dress_messages,
+# chat_body) with WARM_WORD where the next question will go. It never carries
+# the words being typed: the apps send only messages already in the chat.
+
+_SHAPES_LOCK = threading.Lock()
+#: conversation id -> what its last real typed turn sent besides the words.
+_SHAPES: "collections.OrderedDict" = collections.OrderedDict()
+_SHAPES_KEPT = 32
+
+
+def _remember_shape(conversation_id, url, model, schemas, opts) -> None:
+    if not _usable_conversation_id(conversation_id):
+        return
+    with _SHAPES_LOCK:
+        _SHAPES[conversation_id] = {
+            "url": str(url or ""), "model": str(model or ""),
+            "tools": list(schemas or []), "opts": dict(opts or {})}
+        _SHAPES.move_to_end(conversation_id)
+        while len(_SHAPES) > _SHAPES_KEPT:
+            _SHAPES.popitem(last=False)
+
+
+def warm_shape(conversation_id) -> dict:
+    """What the last real typed turn of this conversation was sent with, or {}."""
+    if not isinstance(conversation_id, str):
+        return {}
+    with _SHAPES_LOCK:
+        return dict(_SHAPES.get(conversation_id) or {})
+
+
+def warm_target(conversation_id) -> tuple:
+    """(address, model) a next question in this chat would most likely use:
+    its own last turn's, else the last turn's, else the everyday model."""
+    shape = warm_shape(conversation_id)
+    if shape:
+        return shape["url"], shape["model"]
+    last = _last_turn()
+    if last and not last.get("combined"):
+        return last["url"], last["model"]
+    try:
+        import jarvis_models
+        url = jarvis_models.ollama_url_on_this_pc()
+    except Exception:
+        url = ""
+    return (url or "http://127.0.0.1:11434").rstrip("/"), (_chat_model_now() or "")
+
+
+def history_body(history: list, *, model: str, ollama_url: str, enabled_tools,
+                 conversation_id=None, private: bool = False,
+                 temporary: bool = False, manner="auto") -> dict:
+    """The /v1 body a real next turn of this chat would start with: `history`
+    (the earlier messages only) and then WARM_WORD."""
+    shape = warm_shape(conversation_id)
+    same = bool(shape) and _same_model(shape.get("model"), model)
+    if private:
+        enabled_tools, tools = set(), []
+    elif same:
+        tools = shape["tools"]
+    else:
+        names, _ = _allowed_tools(enabled_tools, ollama_url, model)
+        offer = _new_offer(names)
+        _fill_offer(offer, names, question=WARM_WORD)
+        tools = list(offer["schemas"])
+    opts = dict(shape.get("opts") or {}) if same else {}
+    opts.setdefault("max_tokens", DEFAULT_MAX_TOKENS)
+    if manner == "auto":
+        manner = _manner_now(conversation_id if isinstance(conversation_id, str) else None)
+    words = [{"role": m.get("role"), "content": m.get("content")}
+             for m in history or [] if isinstance(m, dict)
+             and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)]
+    raw = words + [{"role": "user", "content": WARM_WORD}]
+    convo, folded = cap_history_detailed(messages_for_model(raw, raw), history_exchanges())
+    if not private and not temporary and not _is_cloud_model(model):
+        convo = with_seen_note(convo, conversation_id)[0]
+    msgs = with_rules_first(convo)
+    card = capability_card_message(enabled_tools)
+    focus = _focus_active_now()
+    room = max(512, _context_length(ollama_url, model) - int(opts["max_tokens"])
+               - _TEMPLATE_CHAT_OVERHEAD - estimate_tokens(tools))
+    for extra in (manner_message(manner), answer_style_message(), card,
+                  _FOCUS_MSG if focus else None):
+        if extra is not None:
+            room -= estimate_tokens(extra)
+    sent = dress_messages(
+        compact_messages(clear_old_tool_results(msgs, room), room, question=WARM_WORD,
+                         also_folded=folded),
+        manner=manner, focus=focus, capability_card=card,
+        antislop=_antislop_prompt(WARM_WORD, False, _antislop_dash_exemption()),
+        conversation_id=conversation_id if isinstance(conversation_id, str) else None)
+    body = chat_body(model, sent, opts, tools or None, question=WARM_WORD,
+                     role="everyday", ollama_url=ollama_url)
+    body["max_tokens"] = WARM_MAX_TOKENS
+    return body
+
+
 def warm_prefix(model: str, *, ollama_url: str, enabled_tools, why: str = "",
                 manner="auto", send: Optional[Callable] = None,
+                history: Optional[list] = None, conversation_id=None,
+                private: bool = False, temporary: bool = False,
                 model_waking: Optional[Callable[[str, str], Optional[bool]]] = None) -> dict:
     """Send the start of a local turn (chat_prefix) with WARM_WORD as the
     question and max_tokens WARM_MAX_TOKENS, and throw the answer away - so
@@ -22270,7 +22372,9 @@ def warm_prefix(model: str, *, ollama_url: str, enabled_tools, why: str = "",
 
     call = _WarmCall()
     try:
-        if not warm_prefix_on():
+        # The warm-up while typing (`history` given) has its own switch,
+        # "Warm up while I type" (jarvis_warm_ahead.py).
+        if history is None and not warm_prefix_on():
             return done("off", "[power] warm_prefix is false in jarvis-framework.toml")
         if not model or local_model_refusal(ollama_url, model):
             return done("skipped", "not a model on this PC")
@@ -22283,11 +22387,17 @@ def warm_prefix(model: str, *, ollama_url: str, enabled_tools, why: str = "",
         loaded = (model_waking or _model_waking)(ollama_url, model) is False
         if not loaded:
             return done("skipped", "the model is not loaded, and a warm-up never loads one")
-        head, tools = chat_prefix(enabled_tools, ollama_url=ollama_url, model=model,
-                                  manner=manner)
-        body = chat_body(model, head + [{"role": "user", "content": WARM_WORD}],
-                         {"max_tokens": WARM_MAX_TOKENS}, tools, spoken=True,
-                         ollama_url=ollama_url)
+        if history is not None:
+            body = history_body(history, model=model, ollama_url=ollama_url,
+                                enabled_tools=enabled_tools,
+                                conversation_id=conversation_id, private=private,
+                                temporary=temporary, manner=manner)
+        else:
+            head, tools = chat_prefix(enabled_tools, ollama_url=ollama_url, model=model,
+                                      manner=manner)
+            body = chat_body(model, head + [{"role": "user", "content": WARM_WORD}],
+                             {"max_tokens": WARM_MAX_TOKENS}, tools, spoken=True,
+                             ollama_url=ollama_url)
         # THE POOLED LANE IS WARMED THE WAY ITS TURNS ARE SENT (2026-12-09).
         # A pooled turn goes to Ollama's native /api/chat naming the window
         # (native_chat_body), because /v1 ignores `options.num_ctx` and was
@@ -23035,6 +23145,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
                          ollama_url=base_url, per_turn=think_per_turn)
+        # What the warm-up while typing needs to send the same start next time
+        # (no words: the address, the model, the tool list and the room).
+        if rounds <= 1 and not private and not watch.spoken and not watch.crisis:
+            _remember_shape(conv_id, base_url, cur["model"], offer["schemas"], opts)
         # THE WINDOW THIS TURN NAMES (2026-11-15). The pooled lane's preset gives
         # it a window, and `/v1/chat/completions` ignores the field that names it
         # (measured twice: 2026-11-09 and 2026-11-15, where a resident 49,152

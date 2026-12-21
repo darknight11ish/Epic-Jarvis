@@ -673,6 +673,13 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // "Warm up while I type" (2026-12-21; jarvis_warm_ahead.py): the
+            // switch (read and write, Settings) and the one message the bar
+            // sends when typing starts - the chat so far, never what is being
+            // typed. Cardless; it only reaches this PC's own model.
+            "get_warm_ahead",
+            "set_warm_ahead",
+            "warm_ahead_typing",
             // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
             // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
             // write of one yes/no value for Settings; no switch removes a fact.

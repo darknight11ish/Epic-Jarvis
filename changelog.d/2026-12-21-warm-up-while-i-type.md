@@ -1,0 +1,1 @@
+- **Warm up while I type.** A new switch (off to start) on both apps under Settings, How Jarvis talks, and by chat. When you start typing, the PC reads the chat so far into its model so the graphics card is already awake when you send; the words you are typing are never sent.

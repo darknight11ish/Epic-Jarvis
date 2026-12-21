@@ -1,0 +1,7 @@
+{
+  "name": "warm-ahead",
+  "summary": "\"Warm up while I type\": when the owner starts typing, the chat so far is read into this PC's own model so the graphics card is awake by the time they send; the words being typed are never sent. Off by default, changed from Settings or chat.",
+  "module": "jarvis_warm_ahead",
+  "install": "handler",
+  "stack_order": 201
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-warm-ahead"
+description = "Enables the set_warm_ahead command without any pre-configured scope."
+commands.allow = ["set_warm_ahead"]
+
+[[permission]]
+identifier = "deny-set-warm-ahead"
+description = "Denies the set_warm_ahead command without any pre-configured scope."
+commands.deny = ["set_warm_ahead"]

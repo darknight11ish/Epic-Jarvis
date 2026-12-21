@@ -4861,6 +4861,7 @@ class MainActivity : FragmentActivity() {
                                 onDraftChange = {
                                     draftPasted = Provenance.pastedAfter(draftPasted, draft, it)
                                     draft = it
+                                    JarvisRuntime.warmAheadTyping(it)
                                 },
                                 onDropShared = { sharedHeld = null },
                                 // The standing model line's ONE action

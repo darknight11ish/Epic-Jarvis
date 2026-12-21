@@ -265,6 +265,7 @@ import { idFromJob, idFromLine, idsFromBody, idsFromRoute, mountUndoChange } fro
 // "Coach this" - the prompt coach's button above the box and the panel its
 // critique opens (prompt-coach-panel.js; the owner's request of 2026-10-08).
 import { historyFor, mountPromptCoach, withClarification } from "./prompt-coach-panel.js";
+import { createWarmAhead } from "./warm-ahead.js";
 // "Spending summaries" (2026-09-30): the table a spending answer announced.
 import { mountSpendingTable, tableIdFromBody, tableIdFromLine } from "./spending.js";
 import { mountFormReview } from "./form-review.js";
@@ -4583,6 +4584,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // `finishStream`, which is the single funnel every ending passes through.
   if (state.abort || state.inFlight) return;
   state.inFlight = message;
+  warmAhead.sent();
   hideChatNote();
   // A new conversation after the owner's own wait (Settings -> "A new
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
@@ -6588,6 +6590,27 @@ function placeCaretForRecall(direction) {
 /* ==========================================================================
    Event wiring
    ========================================================================== */
+
+// "Warm up while I type" (warm-ahead.js): the PC is told the chat so far,
+// never the words in the box. The PC ignores it unless the switch is on.
+const warmAhead = createWarmAhead({ send: (request) => invoke("warm_ahead_typing", request) });
+function warmAheadContext() {
+  if (!IS_TAURI || state.abort || state.inFlight) return null;
+  if (parseNotePrefix(dom.prompt.value.trim()).target) return null;
+  // A new conversation is about to start on send, so there is no history.
+  const fresh =
+    !liveOnHere() &&
+    idleExpired(state.lastTurnAt, Date.now(), state.conversation.length > 0, storedIdleNewMs());
+  return {
+    messages: fresh ? [] : historyMessages(state.conversation),
+    conversationId: state.conversationId,
+    temporary: temporaryChat.on,
+    private: privateChat.on,
+  };
+}
+dom.prompt.addEventListener("input", () => {
+  warmAhead.typed(dom.prompt.value, warmAheadContext);
+});
 
 dom.prompt.addEventListener("input", (event) => {
   // A real keystroke, as opposed to `recallHistory` assigning `.value`

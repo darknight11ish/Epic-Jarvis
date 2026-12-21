@@ -195,6 +195,13 @@ permissions = ["allow-stop-everything"]
 # (hud_proxy::side_chat), so it never cancels the answer that runs the task.
 # The same chat whitelist as the HUD's; it approves, starts and grants nothing
 # a normal question could not.
+# The bar's one message when the owner starts typing: the chat so far, never
+# the words in the box, to this PC's own model (jarvis_warm_ahead.py).
+[[set]]
+identifier = "warm-ahead-typing"
+description = "Tell the PC the owner started typing, so it can warm its model with the chat so far. Acts on nothing."
+permissions = ["allow-warm-ahead-typing"]
+
 [[set]]
 identifier = "side-question"
 description = "Ask Atlas one question on its own stream while another answer runs, and stop that question. Grants nothing a normal chat question cannot."
@@ -995,6 +1002,9 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Warm up while I type" (2026-12-21), Settings window: the switch.
+  "allow-get-warm-ahead",
+  "allow-set-warm-ahead",
   # "Smart memory" (2026-12-13): the five yes/no switches inside the Learning
   # card, on GET/POST /api/memory/smart. No card either way, and no switch
   # removes a fact by itself. Settings window only.

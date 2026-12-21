@@ -552,6 +552,11 @@ SHIPPED = (
     # the ready plug-in plugins/ready/answer-style - no patch of its own, the
     # same shape the read-aloud switch took. A cardless preference either way.
     "jarvis_answer_style.py",
+    # "Warm up while I type" (2026-12-21): a switch (off by default) and the
+    # one message the apps send when typing starts - the chat so far to this
+    # PC's own model, one token, thrown away. GET/POST /api/warm-ahead come
+    # from its own install(), called by plugins/ready/warm-ahead.
+    "jarvis_warm_ahead.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the

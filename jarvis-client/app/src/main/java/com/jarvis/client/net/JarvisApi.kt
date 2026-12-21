@@ -3633,6 +3633,25 @@ class JarvisApi(
     // the POST carries ONE switch ([SmartMemory.body]) and the PC sends its
     // whole state back with its own sentence.
 
+    /** `GET /api/warm-ahead` - the "Warm up while I type" switch. */
+    suspend fun warmAhead(): ApiResult<JsonObject> = probe(WarmAhead.PATH)
+
+    /** `POST` the switch or the typing message ([WarmAhead]) to [path]. */
+    suspend fun warmAheadPost(path: String, json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
     suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)
 
