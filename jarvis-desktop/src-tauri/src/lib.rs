@@ -110,6 +110,10 @@ pub mod look;
 pub mod big_coder;
 pub mod history_settings;
 pub mod media_index;
+// Meetings recorded by Atlas on this PC (meeting.rs, 2026-12-20): what the PC
+// plays and the microphone, sent to the call recorder's own routes behind its
+// one card. Started only by the owner's words to Atlas on this PC.
+pub mod meeting;
 // Jarvis's own calendar's ONE switch, for Settings (calendar_settings.rs;
 // 2026-10-30; JARVIS-API section 168): the phone has drawn this switch since
 // its own slice, and the desktop's calendar lives in the HUD, which has no
@@ -1427,6 +1431,11 @@ pub fn run() {
             brain::topics::brain_topics_hidden,
             brain::photo_reminder::photo_scan,
             brain::photo_reminder::photo_add_reminder,
+            brain::promise::promise_offer,
+            brain::promise::promise_remind,
+            brain::promise::promise_not_now,
+            brain::promise::promise_status,
+            brain::promise::set_promise_offers,
             brain::history_import::history_import_status,
             brain::history_import::history_import_start,
             brain::history_import::history_import_cancel,
@@ -1928,6 +1937,10 @@ pub fn run() {
             // disclosure, turn it off at once, ask to turn it back on (ONE
             // normal approval card), and the one Delete of the stored words.
             media_index::media_index,
+            // Meetings on this PC (meeting.rs, 2026-12-20): the bar's Stop
+            // button and a read of whether one is running. Starting comes from
+            // the owner's words, through the PC's `meeting_record` event.
+            meeting::meeting_record,
             // The to-do list's day carry-over (todo_carryover.rs; 2026-11-02;
             // JARVIS-API section 179). Settings only: no mode given reads the
             // mode in force and the two modes in the PC's own words; {"mode":

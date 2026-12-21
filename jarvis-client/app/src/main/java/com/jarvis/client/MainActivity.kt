@@ -2204,6 +2204,8 @@ class MainActivity : FragmentActivity() {
         val projectChat by chat.project.collectAsState()
         // A project Atlas OFFERS because the words named it (net/ProjectOffer.kt).
         val projectOffer by chat.projectOffer.collectAsState()
+        // A reminder Atlas OFFERS for a typed promise (net/PromiseOffer.kt).
+        val promiseOffer by JarvisRuntime.promiseOffer.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
         // owner asked Jarvis to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
@@ -2375,6 +2377,14 @@ class MainActivity : FragmentActivity() {
                     } else {
                         JarvisRuntime.setNotice("One theme change at a time — give it a moment, then ask again.")
                     }
+                }
+                // The glass look (2026-12-19): a paint choice in the Look
+                // record, the same save the Appearance buttons make.
+                "glass" -> {
+                    val want = com.jarvis.client.data.GlassPref.byId(change.value)
+                    val nowLook = appearance.look.value
+                    if (nowLook.glass == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(glass = want))
                 }
                 "floating_bubble" -> {
                     val now = settings.floatingAvatar.value
@@ -2936,6 +2946,9 @@ class MainActivity : FragmentActivity() {
             // step by having the same three names.
             edges = PlateEdges.valueOf(look.edges.name),
             transitions = look.transitions,
+            // The glass look, mapped by name like the edges above: the store's
+            // GlassPref and the theme's GlassMode keep the same three names.
+            glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
         ) {
             val root = Modifier
                 .fillMaxSize()
@@ -4571,6 +4584,15 @@ class MainActivity : FragmentActivity() {
                             scope.launch { JarvisRuntime.pushAppearance() }
                         },
                         onUndoBindings = { appearance.setBindings(it) },
+                        // The approval look: the same bindings the colour
+                        // editor writes, pushed at once like a face pick, so the
+                        // PC's face changes too.
+                        onPickApprovalLook = {
+                            appearance.setBindings(
+                                com.jarvis.client.face.ApprovalLook.apply(appearance.bindings.value, it),
+                            )
+                            scope.launch { JarvisRuntime.pushAppearance() }
+                        },
                         // On the runtime's scope, not a composition one: this can
                         // fire from the screen's onDispose as it leaves, and on a
                         // rotation every composition scope is being cancelled at
@@ -4752,6 +4774,7 @@ class MainActivity : FragmentActivity() {
                             temporary = temporaryChat,
                             projectChat = projectChat?.name,
                             projectOffer = projectOffer?.name,
+                            promiseOffer = promiseOffer?.question,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
                             // Jarvis to think about the next question, and
@@ -5049,6 +5072,8 @@ class MainActivity : FragmentActivity() {
                                 // makes Jarvis stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
                                 onDeclineProjectOffer = { JarvisRuntime.declineProjectOffer() },
+                                onAcceptPromiseOffer = { JarvisRuntime.acceptPromiseOffer() },
+                                onDeclinePromiseOffer = { JarvisRuntime.declinePromiseOffer() },
                                 onToggleTemporary = {
                                     JarvisRuntime.setTemporaryChat(!chat.temporary.value)
                                         ?.takeIf { it == com.jarvis.client.net.TemporaryChat.UNAVAILABLE }

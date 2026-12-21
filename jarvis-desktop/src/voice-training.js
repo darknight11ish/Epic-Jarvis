@@ -461,6 +461,29 @@ function freeHint(status, prompt) {
 }
 
 /**
+ * The wake sentences, one in each of the first three rounds: the phrase this
+ * PC answers to, then an ordinary request. The field test of 2026-12-12 found
+ * desktop training never recorded one, so the PC's own check of how the owner
+ * says the wake phrase (`jarvis_wakeword.build_verifier`, which needs at least
+ * two clips where its spotter hears the phrase) was never built from the
+ * desktop. The phone's training has always had four. The phrase is the one
+ * THIS PC is set to (`phraseOf`), because the check is built with this PC's
+ * own wake model; the plan's `wake_phrases` stay out of the read phrases.
+ */
+export const WAKE_TEMPLATES = Object.freeze([
+  "{p}, what's on my calendar today?",
+  "{p}, turn the lights down a little.",
+  "{p}, set a timer for ten minutes.",
+]);
+
+/** The round's wake sentence, as an item, or null past the third round. */
+export function wakeItem(status, index) {
+  const template = WAKE_TEMPLATES[index];
+  if (!template) return null;
+  return { kind: "wake", id: `wake-${index + 1}`, text: withPhrase(template, phraseOf(status)) };
+}
+
+/**
  * The clips each condition round records, as `{kind, id, text, focus?,
  * why?, seconds?, hint?}`. Each round carries its share of the twelve phrases and
  * one free-speech prompt each; the fourth condition repeats the opening
@@ -479,11 +502,16 @@ function buildRoundItems(plan, status) {
   });
   for (let i = 0; i < Math.min(3, n); i += 1) {
     const p = free[i];
-    if (!p) continue;
-    out[i].push({
-      kind: "free", id: p.id, text: p.text, why: p.why, seconds: p.seconds,
-      hint: freeHint(status, p),
-    });
+    if (p) {
+      out[i].push({
+        kind: "free", id: p.id, text: p.text, why: p.why, seconds: p.seconds,
+        hint: freeHint(status, p),
+      });
+    }
+    // Last, so a recording the PC named by its place in an earlier round
+    // (before the wake sentence existed) still names the same sentence.
+    const wake = wakeItem(status, i);
+    if (wake) out[i].push(wake);
   }
   if (n > 3) {
     // The fourth condition repeats the opening phrases: every phrase is
@@ -651,7 +679,8 @@ export function introLines(plan, status) {
     return lines;
   }
   const first = (Array.isArray(p.rounds) ? p.rounds : [])[0];
-  const readPer = first ? first.items.filter((it) => it.kind !== "free").length : 0;
+  const readPer = first ? first.items.filter((it) => it.kind === "read").length : 0;
+  const wakePer = first ? first.items.filter((it) => it.kind === "wake").length : 0;
   if (p.again) {
     lines.push("Record again the recordings your PC left out, so it knows your voice in those conditions too. They are added to what it already knows; nothing it had is deleted.");
   } else if (p.add) {
@@ -661,6 +690,10 @@ export function introLines(plan, status) {
     if (readPer) {
       const free = p.freeCount ? `, and the first ${Math.min(3, p.total)} also ask one prompt in your own words` : "";
       lines.push(`Each round records ${readPer} of the phrases${free}. The fourth condition repeats ${readPer} phrases for its own sub-print.`);
+    }
+    if (wakePer) {
+      const phrase = phraseOf(status);
+      lines.push(`The first ${Math.min(3, p.total)} rounds also have one sentence that starts with "${phrase}", so your PC learns how you say it.`);
     }
   }
   lines.push(...planLimitLines(p));

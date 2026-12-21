@@ -2590,6 +2590,13 @@ class Heard:
     #: (2026-12-10; "" while `[live] say_failures` is off, the default).
     #: Never anything heard. An older app ignores it.
     live_fail_say: str = ""
+    #: Live errands (2026-12-19, jarvis_live_errands.py): the owner's words
+    #: asked for an ERRAND in so many words ("in the background, ..."), and
+    #: `text` is the job with that phrase taken off. The app starts it (POST
+    #: /api/voice/live {"do": "errand"}), says the PC's fixed line and LISTENS
+    #: AGAIN, rather than answering it as a turn. Additive: an older app
+    #: answers `text` as an ordinary Live question, as it always did.
+    live_errand: bool = False
     #: Talk-to-type, polished only (2026-12-02): the words were tidied by the
     #: model (False: the plainly cleaned words, because there was no usable
     #: model answer). `rewrite`: these words REPLACE the last `replaces_chars`
@@ -2705,6 +2712,13 @@ def _deciding_model(verdict, embedder) -> str:
     except Exception:
         pass
     return str(getattr(embedder, "name", "") or "")
+
+
+def _session_trusted(verdict) -> bool:
+    """Is this clip covered by an Atlas Live session the owner opened
+    (`_SessionTrusted`)? Enough for an ordinary remembered fact to be read
+    aloud; never enough for a private or sensitive one."""
+    return str(getattr(verdict, "mode", "") or "") == "session"
 
 
 def _really_checked(verdict, *, very: bool = False) -> bool:
@@ -2918,6 +2932,16 @@ def _live_phrase(text: str):
         return None
     try:
         return jarvis_live.phrase(text)
+    except Exception:
+        return None
+
+
+def _live_errand(text: str) -> Optional[str]:
+    """The job, when a Live sentence asks for an errand in so many words
+    (jarvis_live_errands.match - plain code, no model); else None."""
+    try:
+        import jarvis_live_errands
+        return jarvis_live_errands.match(text)
     except Exception:
         return None
 
@@ -3914,7 +3938,18 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                   # check (the owner's decision, 2026-09-24).
                   private_aloud=(_private_aloud() and _really_checked(verdict, very=True)
                                  and trusted),
-                  memory_aloud=_memory_aloud() and _really_checked(verdict) and trusted,
+                  # An ordinary remembered fact is read aloud in a Live session
+                  # the owner opened, even one whose trigger needed no voice
+                  # check (`_SessionTrusted`, mode "session"). The owner's
+                  # report of 2026-12-13: Live kept answering only "That answer
+                  # used things I remember, so it's on your screen" - "it should
+                  # just read it out loud unless I specify otherwise". The
+                  # "keep them on screen" setting (`_memory_aloud`) and the
+                  # hands-free trust still decide; a SENSITIVE fact (health,
+                  # money, passwords) still needs a real check below.
+                  memory_aloud=(_memory_aloud() and trusted
+                                and (_really_checked(verdict)
+                                     or _session_trusted(verdict))),
                   sensitive_aloud=(_sensitive_aloud() and _really_checked(verdict)
                                    and trusted),
                   # An answer about the screen is read aloud like a web
@@ -4061,6 +4096,13 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         except Exception:
             pass
         timed(text)
+        errand = _live_errand(text)
+        if errand:
+            # "In the background, ..." (Live errands, 2026-12-19): the job,
+            # without the phrase, for the app to start and keep listening.
+            return Heard(True, text=errand, engine=engine, live_errand=True,
+                         question_private=_question_private(errand), **common,
+                         **_live_fields(mic))
         return Heard(True, text=text, engine=engine,
                      question_private=_question_private(text), **common, **_live_fields(mic))
 

@@ -13558,13 +13558,6 @@
     },
     {
       "kind": "multi-field",
-      "id": "reading-tools",
-      "status": "planned",
-      "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_reading_tool yet"
-    },
-    {
-      "kind": "multi-field",
       "id": "manner",
       "status": "planned",
       "owner": "voiceprint-wiring",
@@ -13590,13 +13583,6 @@
       "status": "planned",
       "owner": "voiceprint-wiring",
       "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_weather_source yet"
-    },
-    {
-      "kind": "multi-field",
-      "id": "card-mode",
-      "status": "planned",
-      "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_card_mode yet"
     },
     {
       "kind": "multi-field",
@@ -13638,7 +13624,7 @@
       "id": "handoff-mode-and-front",
       "status": "planned",
       "owner": "voiceprint-wiring",
-      "reason": "no existing setter/route for this multi-field control yet; the backend grammar owner is adding it"
+      "reason": "both typed phrases resolve now; the row names one handler for two choice settings, so its single-setter proof is still pending"
     },
     {
       "kind": "multi-field",
@@ -14004,8 +13990,7 @@
             "calendar_read",
             "off"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
         }
       ],
       "accepted_values": [
@@ -14025,13 +14010,11 @@
         "location": "Settings > what asks first",
         "found": true
       },
-      "status": "planned",
+      "status": "enforced",
       "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_reading_tool yet",
+      "reason": "typed phrases resolve and a test proves the value reaches jarvis_settings_registry.set_reading_tool (2026-12-12)",
       "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "stop offering the calendar tool to the model"
-      ]
+      "proof": "backend/test_tool_chat_fixes.py (PR 5 block): 'stop offering the calendar tool to the model', 'start offering my email to the AI model', 'offer web search to the model' and \"don't offer notes to the model\" resolve through jarvis_quick.match() to the settings_tool intent and jarvis_quick.run() calls jarvis_settings_registry.set_reading_tool with that tool's id and on/off; a tail that is not a whole tool alias ('stop offering coffee to the model') never reaches the setter"
     },
     {
       "id": "manner",
@@ -14192,8 +14175,7 @@
           "accepted": [
             "summary"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
         }
       ],
       "accepted_values": [
@@ -14211,13 +14193,11 @@
         "location": "Settings > approval cards",
         "found": true
       },
-      "status": "planned",
+      "status": "enforced",
       "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_card_mode yet",
+      "reason": "typed phrases resolve and a test proves the value reaches jarvis_settings_registry.set_card_mode (2026-12-12)",
       "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "make the approval cards shorter"
-      ]
+      "proof": "backend/test_tool_chat_fixes.py (PR 5 block): 'make the approval cards shorter' and 'make my approval cards longer' resolve through jarvis_quick.match() to the settings_card_mode intent and jarvis_quick.run() calls jarvis_settings_registry.set_card_mode with jarvis_card_summary.START_SHORT / ALWAYS_FULL; 'make the cards shorter' without the word approval never reaches the setter"
     },
     {
       "id": "topic-mode",
@@ -14481,8 +14461,7 @@
           "accepted": [
             "bring_to_front"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
         }
       ],
       "accepted_values": [
@@ -14504,11 +14483,8 @@
       },
       "status": "planned",
       "owner": "voiceprint-wiring",
-      "reason": "no existing setter/route for this multi-field control yet; the backend grammar owner is adding it",
-      "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "bring the handoff to the front"
-      ]
+      "reason": "both typed phrases now resolve (handoff_mode and handoff_front, each its own choice setting with its own registry setter); the row names one handler, so it stays planned until the two halves are proven as one control",
+      "label": "Switchable / Adjustable (Typed & Settings)"
     },
     {
       "id": "mf-backup",
