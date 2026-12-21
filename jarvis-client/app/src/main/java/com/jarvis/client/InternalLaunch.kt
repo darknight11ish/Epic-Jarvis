@@ -51,7 +51,7 @@ object InternalLaunch {
     private const val KEY = "proof"
 
     /** What MainActivity should do with a Live/handoff intent. */
-    enum class Launch { IGNORE, OPEN_LIVE_SCREEN, START_LIVE, RESUME_LIVE, OPEN_HANDOFF }
+    enum class Launch { IGNORE, OPEN_LIVE_SCREEN, START_LIVE, RESUME_LIVE, OPEN_HANDOFF, UPDATE_PHONE }
 
     /** True only if [presented] is non-empty and equals [expected] (compared in constant time). */
     fun proves(presented: String?, expected: String?): Boolean {
@@ -78,6 +78,7 @@ object InternalLaunch {
             MainActivity.ACTION_RESUME_LIVE ->
                 if (ok && fresh) Launch.RESUME_LIVE else Launch.OPEN_LIVE_SCREEN
             MainActivity.ACTION_OPEN_HANDOFF -> if (ok) Launch.OPEN_HANDOFF else Launch.IGNORE
+            MainActivity.ACTION_UPDATE_PHONE -> if (ok && fresh) Launch.UPDATE_PHONE else Launch.IGNORE
             else -> Launch.IGNORE
         }
     }
