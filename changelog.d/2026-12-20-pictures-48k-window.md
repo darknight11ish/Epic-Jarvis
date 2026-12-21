@@ -1,0 +1,1 @@
+- **Pictures & Screens now keeps a bigger conversation in view (48K instead of 32K).** Measured on this PC: it still fits entirely on the graphics cards (7.5 GB) and writes at about 22 to 25 words a second even with the chat nearly full. The slider still lets you pick 32K or larger sizes.

@@ -76,6 +76,7 @@ const el = {
   pickTitle: $("sk-pick-title"),
   pickDetail: $("sk-pick-detail"),
   pickInert: $("sk-pick-inert"),
+  pickNeeds: $("sk-pick-needs"),
   pickFindings: $("sk-pick-findings"),
   pickFindingsNone: $("sk-pick-findings-none"),
   pickGo: $("sk-pick-go"),
@@ -172,6 +173,9 @@ function skillRow(skill) {
   // The owner's own sentence, when the PC sent one: a scripts/ folder is kept
   // and never run.
   line(li, skill.inert);
+  // What the skill says it needs, and why it may not work here (the PC's words).
+  line(li, skill.expects);
+  line(li, skill.wontWork);
   const buttons = node("div", "row");
   const off = node("button", "btn small", "Turn off");
   off.type = "button";
@@ -196,6 +200,8 @@ function offRow(skill) {
   li.append(node("span", "sc-gpu-name", `${skill.name} - turned off`));
   line(li, skill.description);
   line(li, skill.inert);
+  line(li, skill.expects);
+  line(li, skill.wontWork);
   const buttons = node("div", "row");
   const on = node("button", "btn small", "Turn on…");
   on.type = "button";
@@ -362,6 +368,10 @@ function clearPick() {
   el.pickDetail.textContent = "";
   el.pickInert.textContent = "";
   el.pickInert.hidden = true;
+  if (el.pickNeeds) {
+    el.pickNeeds.textContent = "";
+    el.pickNeeds.hidden = true;
+  }
   el.pickFindings.replaceChildren();
   el.pickFindings.hidden = true;
   el.pickFindingsNone.hidden = true;
@@ -377,6 +387,11 @@ function showPick(scanned, source) {
   el.pickDetail.textContent = scanned.reason || "";
   el.pickInert.textContent = scanned.inert || "";
   el.pickInert.hidden = !scanned.inert;
+  if (el.pickNeeds) {
+    const needs = [scanned.expects, scanned.wontWork].filter(Boolean).join(" ");
+    el.pickNeeds.textContent = needs;
+    el.pickNeeds.hidden = !needs;
+  }
   const rows = [];
   for (const f of scanned.blocking) rows.push(node("li", "", `Refused: ${f.message}`));
   for (const f of scanned.warnings) rows.push(node("li", "", `Warning: ${f.message}`));
@@ -592,6 +607,8 @@ function importRow(found) {
   li.append(node("span", "sc-gpu-name", `${found.name} - ${found.verdict}`));
   line(li, found.summary);
   line(li, found.inert);
+  line(li, found.expects);
+  line(li, found.wontWork);
   if (found.installed) line(li, "Already installed on this PC.");
   const go = node("button", "btn small", "Import…");
   go.type = "button";

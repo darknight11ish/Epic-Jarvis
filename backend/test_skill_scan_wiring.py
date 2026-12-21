@@ -147,9 +147,16 @@ def t_the_patch_is_in_the_stack_at_the_right_position() -> None:
     for name in earlier:
         check(f"{name} still comes earlier, before this patch's context is fixed",
               name in names and names.index(name) < names.index("skill-scan-wiring.patch"))
-    check("it is the LAST writer of jarvis_skills.py - only other files follow it",
+    # skill-header-nesting.patch (2026-12-15) writes jarvis_skills.py after
+    # this one: its hunks are the header reader and `parse_skill`'s field
+    # reads, none of the five regions this patch writes, so this patch's
+    # context is unchanged by it. It is the one jarvis_skills.py writer allowed
+    # after this patch.
+    check("it is the last writer of jarvis_skills.py bar skill-header-nesting.patch "
+          "- only other files follow it",
           names.index("skill-scan-wiring.patch") + 1 < len(names)
-          and all(n in ("activity-turn-guard.patch", "local-model-guard.patch",
+          and all(n in ("skill-header-nesting.patch",
+                        "activity-turn-guard.patch", "local-model-guard.patch",
                         "router-strikes.patch", "crisis-route.patch",
                         "schedule-upcoming.patch", "plugin-loader.patch")
                   for n in names[names.index("skill-scan-wiring.patch") + 1:]),
@@ -232,8 +239,12 @@ def t_the_stack_walk_pins_what_it_measures() -> None:
     import _stack  # noqa: E402
 
     pin = _stack.RATCHET.get("jarvis_skills.py")
-    check("_stack.RATCHET pins jarvis_skills.py at 11 hunks (6 before this patch + its 5)",
-          pin == 11, pin)
+    # 11 when this patch landed (6 before it + its 5); 16 since
+    # skill-header-nesting.patch (2026-12-15) added its own 5, which
+    # backend/test_skill_headers.py owns.
+    check("_stack.RATCHET pins jarvis_skills.py at 16 hunks (6 before this patch "
+          "+ its 5 + skill-header-nesting.patch's 5)",
+          pin == 16, pin)
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "_patch_original_text", REPO / "tools" / "check_patch_original_text.py")

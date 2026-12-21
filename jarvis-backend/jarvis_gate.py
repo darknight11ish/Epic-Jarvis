@@ -4570,3 +4570,29 @@ _RISK.update({
     "browser_read_named": ("yes", "internet", "opens and reads a website you named yourself, never a bank, password manager, webmail or health site; nothing is typed, clicked or submitted, but the site sees the visit"),
     "app_notes": ("yes", "local", "keeps a short note on how to use an app on your phone's app list - where its search is, which tab holds your albums; never an address, code or password, and every saved note is listed with a Forget"),
 })
+
+
+# --------------------------------------------------------------------------
+#   Importing ONE skill from an outside skill market (jarvis_skill_import.py,
+#   2026-12-19; the owner's "Start all 5", item 3)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). `skill_market_fetch` is not a model tool: it is the action
+# the module's own download card is raised under, before this PC contacts
+# clawhub.ai or GitHub for ONE named skill. "ask" in both shipped settings
+# copies, and the module refuses any other tier.
+#
+# WHY "no" AND "outbound". Outbound: the request reaches a company's site and
+# cannot be taken back (it learns this PC's address and the skill's name).
+# The download itself only lands in a staging folder and is scanned - installing
+# is the existing `modify_own_code` card and turning on is the existing ON card -
+# but the contact is the part a yes cannot undo.
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers that one skill ("not this one,
+# not now") and must not become a standing rule that stops imports for good.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "skill_market_fetch",  # jarvis_skill_import.py acts only on tier "ask": ONE card per skill download; a denial answers that one skill (2026-12-19)
+}
+_RISK.update({
+    "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
+})
