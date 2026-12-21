@@ -61,6 +61,10 @@ require_shipped("jarvis_quick.py")
 import jarvis_manner as M  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# A setting asked for in chat shows a card first; this suite checks what
+# happens once it is approved (test_chat_change_card.py proves the card).
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 
 M._config_dir = lambda: Path(_CFG.name)
 

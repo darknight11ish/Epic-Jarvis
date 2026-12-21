@@ -67,6 +67,10 @@
       "title": "Atlas wants to pay on a website with the card it saved"
     },
     {
+      "action": "browser_read_named",
+      "title": "Atlas wants to open and read a website you named"
+    },
+    {
       "action": "calendar_read",
       "title": "Atlas wants to read your calendar"
     },
@@ -893,6 +897,18 @@
       "notice": {
         "title": "Atlas wants to pay on a website with the card it saved",
         "summary": "Atlas wants to pay with the website's saved card.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "browser_read_named",
+      "notice": {
+        "title": "Atlas wants to open and read a website you named",
+        "summary": "Atlas wants to read a website you named.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 42,
-  "ready_count": 71,
+  "folder_count": 43,
+  "ready_count": 72,
   "folders": [
     {
       "name": "skill-hub",
@@ -336,6 +336,14 @@
       "install": "handler",
       "stack_order": 199,
       "summary": "Offer a reminder when the owner promises something on a day in chat (\"I'll send Sam the file Friday\"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. \"Not now\" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "day-counters",
+      "module": "jarvis_day_counters",
+      "install": "handler",
+      "stack_order": 200,
+      "summary": "day counters: count up from a day (\"no soda: 12 days\") or down to one (\"trip: 30 days to go\"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.",
       "why": "born as a folder: it replaces no patch"
     },
     {

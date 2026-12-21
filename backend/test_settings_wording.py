@@ -137,8 +137,11 @@ def t_a_live_length_can_be_longer_or_shorter():
         if n.is_switch():
             continue
         row = n.limit()
+        if row.kind == "time":
+            continue        # a clock time is not longer or shorter
         name = bare(n.names[0])
-        now = float(JL.value_of(row))
+        # An unset value reads below the range here; a step stops at the edge.
+        now = min(max(float(JL.value_of(row)), float(row.low)), float(row.high))
         for said, up in ((f"make {name} longer", True), (f"make {name} shorter", False),
                          (f"increase {name}", True), (f"reduce {name}", False)):
             got = Q.match(said)

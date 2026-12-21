@@ -274,9 +274,9 @@ await check("CONTROL: the confirm never promises a count it cannot show", async 
     "the chat-history switch is not exposed as a switch");
 });
 
-await check("CONTROL: the command's verbs are read/on/off/keep, one field each", async () => {
+await check("CONTROL: the command's verbs are read/on/off/keep/undo, one field each", async () => {
   const rust = read("src-tauri/src/history_settings.rs");
-  assert.match(rust, /pub\(crate\) const ACTIONS: &\[&str; 4\] = &\["read", "on", "off", "keep"\];/);
+  assert.match(rust, /pub\(crate\) const ACTIONS: &\[&str; 5\] = &\["read", "on", "off", "keep", "undo"\];/);
   assert.match(rust, /"on" => Ok\(serde_json::json!\(\{ "enabled": true \}\)\)/);
   assert.match(rust, /"off" => Ok\(serde_json::json!\(\{ "enabled": false \}\)\)/);
   assert.match(rust, /"keep" => match keep_days/);

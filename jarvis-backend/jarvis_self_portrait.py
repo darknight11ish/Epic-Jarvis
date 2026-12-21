@@ -490,7 +490,7 @@ def settings() -> list:
 #: `more` says what was left out. 2026-12-20: new switches and choices
 #: took the measured total past the cap of 80, so the cap moved to 96 with
 #: the same headroom rule.
-DIGEST_MAX = 96
+DIGEST_MAX = 110
 
 
 def live_settings_digest() -> dict:
