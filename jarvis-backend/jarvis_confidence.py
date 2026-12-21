@@ -507,7 +507,7 @@ def _route(low: str):
     """The action a confidence sentence means (a no-argument callable), or None."""
     s = " ".join(str(low or "").lower().split()).rstrip("?.! ")
     if re.fullmatch(r"how sure are you(?: about that)?|how confident are you"
-                    r"(?: about that)?|are you sure(?: about that)?", s):
+                    r"(?: about that)?", s):
         return lambda: how_sure()
     if re.fullmatch(r"you should have been (?:more )?unsure(?: about that)?|"
                     r"you should have told me you (?:were|weren't) sure|"
