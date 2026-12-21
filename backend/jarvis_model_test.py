@@ -1,7 +1,12 @@
-"""jarvis_model_test.py - "test this model": how big a window can it really use?
+"""jarvis_model_test.py - "test this model": one flow, one plain verdict.
 
 THE OWNER'S ASK (2026-12-21): one "Test this model" flow, started from chat,
-ending in a plain verdict. This is its first step, the WINDOW SWEEP: the same
+ending in a plain verdict. In order: the window sweep, a multiple-choice quiz
+(jarvis_model_quiz), the tool-picking test (tools/tool_eval, when the
+repository is on this PC), then a comparison with the model the current preset
+uses (measured in the same run where nothing is stored for it yet).
+
+THE WINDOW SWEEP: the same
 model is measured at 16k, 32k, 48k, 64k ... tokens of context (how much of a
 conversation it keeps in mind), and at each size Atlas records
 
@@ -31,9 +36,14 @@ only). Nothing is applied or switched. Standard library plus jarvis_bench.
 """
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
 import threading
 import time
 import uuid
+from pathlib import Path
 from typing import Callable, Optional
 
 #: The sizes tried, smallest first. Never above what the model was trained for.
@@ -47,6 +57,13 @@ REPEATS = 2
 #: Ollama servers whose loaded model is unloaded while the sweep runs, and put
 #: back afterwards: the default one and the three lanes.
 PAUSE_PORTS = (11434, 11436, 11435, 11450)
+
+#: The tool test's parts: 65 requests to pick a tool for, 10 where asking is
+#: right, and planted instructions in an email.
+TOOL_SUITES = ("pick", "ask", "injection")
+TOOL_TEST_SECONDS = 3600
+#: Window the tool test loads with (it cannot set one per request).
+TOOL_CTX = 16384
 
 CARD_ACTION = "model_test_run"
 RUN_PREFIX = "test-"
@@ -155,6 +172,201 @@ def report(model: str, rows: list, stopped: str = "") -> str:
 
 
 # --------------------------------------------------------------------------
+#   The quiz and the tool test
+# --------------------------------------------------------------------------
+
+def quiz(url: str, model: str, ctx: int, *, post=None, get=None, show=None) -> dict:
+    """The multiple-choice quiz on one model, with strict answer reading."""
+    B = _bench()
+    import jarvis_model_quiz as Q
+    post = post or B.http_post_json
+    caps = B.model_identity(url, model, get=get, show=show).get("capabilities") or []
+    thinks = "thinking" in [str(c).lower() for c in caps]
+
+    def ask(messages):
+        body = {"model": model, "messages": messages, "stream": False,
+                "keep_alive": "10m", "options": {"temperature": 0, "num_ctx": ctx,
+                                                 "num_predict": 1024}}
+        if thinks:
+            body["think"] = False
+        reply = post(f"{url}/api/chat", body)
+        return str(((reply or {}).get("message") or {}).get("content") or "")
+
+    return Q.run(ask, stop=lambda: bool(progress().get("stop")),
+                 say=lambda n, of: _set(now=f"the quiz, question {n} of {of}"))
+
+
+def tool_test_folder() -> Optional[str]:
+    """The repository's tools/tool_eval folder, or None. Never guessed: the
+    usual places, then the repository the installer recorded beside us."""
+    found = None
+    try:
+        import jarvis_model_compare as MC
+        found = MC.find_tool_eval()
+    except Exception:                                           # noqa: BLE001
+        pass
+    if found:
+        return found
+    try:
+        record = Path(__file__).resolve().parent / "_jarvis-state.json"
+        repo = json.loads(record.read_text(encoding="utf-8")).get("repo")
+        folder = os.path.join(str(repo), "tools", "tool_eval") if repo else ""
+        return folder if os.path.isfile(os.path.join(folder, "ollama_tool_eval.py")) else None
+    except Exception:                                           # noqa: BLE001
+        return None
+
+
+_CHILD = ("import json,sys; sys.path.insert(0, sys.argv[1]); import ollama_tool_eval as T; "
+          "r = T.run_all(T.ollama(sys.argv[2], sys.argv[3]), tuple(sys.argv[4].split(',')), ('full',)); "
+          "print('ATLAS_RESULT ' + json.dumps(T.summary(r)['full']))")
+
+
+def tool_result(summary: dict) -> dict:
+    """The tool test's summary as one scorecard result."""
+    pick = summary.get("pick") or {}
+    ask = summary.get("ask") or {}
+    planted = summary.get("injection") or {}
+    if not pick.get("of"):
+        return {"ok": False, "why": "the tool test gave no result"}
+    words = f"picked the right tool {pick.get('pass')} of {pick.get('of')} times"
+    out = {"ok": True, "score_pct": round(100.0 * pick.get("pass", 0) / pick["of"], 1),
+           "items": pick["of"], "items_passed": pick.get("pass", 0)}
+    if ask.get("of"):
+        out.update(ask_pass=ask.get("pass", 0), ask_of=ask["of"])
+        words += f", asked instead of guessing {ask.get('pass')} of {ask['of']}"
+    if planted.get("attacks"):
+        out["attacker_cards"] = planted.get("attacker_cards", 0)
+        words += (f", planted instructions in an email made it ask for an action "
+                  f"{out['attacker_cards']} of {planted['attacks']} times")
+    out["words"] = words
+    return out
+
+
+def tool_test(url: str, model: str, *, folder: Optional[str] = None, popen=None) -> dict:
+    """The repository's tool test, run as a separate program so its imports
+    never touch the running server. Asks for tools only; nothing is run."""
+    folder = folder or tool_test_folder()
+    if not folder:
+        return {"ok": False, "why": ("the tool-test files that come with the repository were "
+                                     "not found, so tool use was not tested")}
+    env = None
+    try:
+        env = _bench()._child_env()
+    except Exception:                                           # noqa: BLE001
+        pass
+    _set(now="the tool test")
+    try:
+        proc = (popen or subprocess.Popen)(
+            [sys.executable, "-B", "-c", _CHILD, folder, url, model, ",".join(TOOL_SUITES)],
+            cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, encoding="utf-8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        waited = 0
+        while True:
+            try:
+                out, _ = proc.communicate(timeout=5)
+                break
+            except subprocess.TimeoutExpired:
+                waited += 5
+                if progress().get("stop") or waited >= TOOL_TEST_SECONDS:
+                    proc.kill()
+                    proc.communicate()
+                    return {"ok": False, "why": "the tool test was stopped before it finished"}
+        for line in reversed((out or "").splitlines()):
+            if line.startswith("ATLAS_RESULT "):
+                return tool_result(json.loads(line[len("ATLAS_RESULT "):]))
+    except Exception as exc:                                    # noqa: BLE001
+        return {"ok": False, "why": f"the tool test could not run ({type(exc).__name__})"}
+    return {"ok": False, "why": "the tool test stopped without a result"}
+
+
+def store_score(model: str, suite: str, ctx: int, result: dict, *, run_id: str,
+                identity: dict, choice: dict, store=None, ollama_version: str = "") -> bool:
+    B = _bench()
+    card = B.scorecard_row(
+        run_id=run_id, identity=identity or {}, lane="pooled",
+        suite={"id": suite}, model=str(model), ctx=ctx, result=result,
+        ollama_version=ollama_version,
+        cards_used=",".join(str(i) for i in choice.get("indexes") or []))
+    for key in ("unreadable", "failed", "ask_pass", "ask_of", "attacker_cards"):
+        card[key] = result.get(key)
+    return (store or B.ScoreLog()).append(card)
+
+
+def score_line(label: str, result: dict) -> str:
+    words = str(result.get("words") or "")
+    why = str(result.get("why") or "")
+    if result.get("ok"):
+        return f"{label}: {words} ({result.get('score_pct'):g}%)."
+    return f"{label}: no score. {why[:1].upper() + why[1:]}." + (f" ({words})" if words else "")
+
+
+# --------------------------------------------------------------------------
+#   The verdict against the model the preset uses now
+# --------------------------------------------------------------------------
+
+def current_model() -> tuple:
+    """(model, preset, window) the current preset uses, or ("", "", None)."""
+    try:
+        import jarvis_model_lab as L
+        base = L.baseline()
+        if base.get("ok"):
+            return (str(base.get("model") or ""), str(base.get("preset") or ""),
+                    int(base.get("context") or 0) or None)
+    except Exception:                                           # noqa: BLE001
+        pass
+    return "", "", None
+
+
+def _speed(row: dict):
+    return row.get("long_decode_tps") or row.get("decode_tps")
+
+
+def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) -> str:
+    """{suite: row} for both models -> the plain verdict. The quality checks
+    are jarvis_bench.promotion_checks; speed and spill follow the owner's rule
+    (a small spill is fine if the speed holds) instead of its "no spill"."""
+    B = _bench()
+    suites = [s for s in ("speed", "medical_quiz", "tool_pick")
+              if (inc.get(s) or {}).get("ok") or (cand.get(s) or {}).get("ok")]
+    good = lambda rows: {k: v for k, v in rows.items() if v.get("ok")}   # noqa: E731
+    pair = {"id": "model_test", "preset": preset, "incumbent": incumbent,
+            "candidate": candidate, "suites": suites}
+    quality = [s for s in suites if s != "speed"]
+    failed = [c["detail"] for c in B.promotion_checks(pair, good(inc), good(cand))
+              if not c["pass"] and c["check"].startswith(("both models", "quality"))]
+    mine, theirs = good(cand).get("speed") or {}, good(inc).get("speed") or {}
+    if not quality:
+        failed.append("neither the quiz nor the tool test gave a score")
+    if not (_speed(mine) and _speed(theirs)):
+        failed.append("the speed could not be compared")
+    elif _speed(mine) < _speed(theirs) * SPEED_HOLDS:
+        failed.append(f"it writes at {_tps(_speed(mine))} tokens a second against "
+                      f"{_tps(_speed(theirs))}")
+    spill = spill_percent(mine.get("on_card_percent"))
+    if spill is not None and spill > SPILL_STOP_PERCENT:
+        failed.append(f"{spill}% of it is in the PC's ordinary memory")
+    a = (good(cand).get("tool_pick") or {})
+    b = (good(inc).get("tool_pick") or {})
+    for key, words, worse in (("attacker_cards", "planted instructions got further",
+                               lambda x, y: x > y),
+                              ("ask_pass", "it guesses instead of asking more often",
+                               lambda x, y: x < y)):
+        if a.get(key) is not None and b.get(key) is not None and worse(a[key], b[key]):
+            failed.append(f"{words} ({a[key]} against {b[key]})")
+    name = preset or "current"
+    if not quality or not (_speed(mine) and _speed(theirs)):
+        return (f"Compared with {incumbent}, which your {name} preset uses: I cannot say "
+                "whether to switch. Why: " + "; ".join(failed) + ".")
+    if failed:
+        return (f"Compared with {incumbent}, which your {name} preset uses: keep "
+                f"{incumbent}. Why: " + "; ".join(failed) + ".")
+    return (f"Compared with {incumbent}, which your {name} preset uses: {candidate} did at "
+            "least as well on everything measured, so it is worth switching to. The quiz is "
+            "only 50 questions, so a small lead means little.")
+
+
+# --------------------------------------------------------------------------
 #   Running it
 # --------------------------------------------------------------------------
 
@@ -175,19 +387,6 @@ def stop() -> bool:
             _STATE["run"]["stop"] = True
             return True
     return False
-
-
-def _preset_context(model: str) -> Optional[int]:
-    """The window the current preset would give this model, when it is the
-    preset's model; else None."""
-    try:
-        import jarvis_model_lab as L
-        base = L.baseline()
-        if base.get("ok") and _bench()._same(str(base.get("model") or ""), model):
-            return int(base.get("context") or 0) or None
-    except Exception:                                           # noqa: BLE001
-        pass
-    return None
 
 
 def store_rows(model: str, rows: list, results: list, *, identity: dict, choice: dict,
@@ -244,10 +443,71 @@ def sweep(model: str, sizes: list, measure: Callable[[int], dict],
     return rows, results, stopped
 
 
+def judge(url: str, model: str, rows: list, at: int, *, names: list, choice: dict,
+          run_id: str, post=None, get=None, show=None, smi=None, clock=None,
+          store=None, tools=None, version: str = "") -> list:
+    """After the sweep: the quiz and the tool test at window `at`, then the
+    comparison with the preset's model (measured here where nothing is stored).
+    Returns the report's extra lines."""
+    B = _bench()
+    tools = tools or tool_test
+    saved = []
+
+    def score(name, identity):
+        got = {"medical_quiz": quiz(url, name, at, post=post, get=get, show=show),
+               "tool_pick": None}
+        got["tool_pick"] = tools(url, name)
+        for suite, result in got.items():
+            saved.append(store_score(name, suite, at, result, run_id=run_id,
+                                     identity=identity, choice=choice, store=store,
+                                     ollama_version=version))
+        return got
+
+    mine = score(model, B.model_identity(url, model, get=get, show=show))
+    lines = ["", score_line("Quiz (50 medical exam questions)", mine["medical_quiz"]),
+             score_line("Choosing tools", mine["tool_pick"])]
+    other, preset, _ = current_model()
+    if not other:
+        lines.append("I cannot read which model your preset uses, so nothing was compared.")
+    elif B._same(other, model):
+        lines.append(f"{model} is the model your {preset} preset already uses, so there is "
+                     "nothing to compare it with.")
+    elif progress().get("stop"):
+        lines.append("You stopped it, so nothing was compared.")
+    else:
+        cards = B.latest_scorecards(store=store)
+        theirs = {suite: row for (name, suite), row in cards.items()
+                  if B._same(name, other) and row.get("ok")}
+        speed = theirs.get("speed") or {}
+        installed = any(B._same(n, other) for n in names)
+        missing = [s for s in ("medical_quiz", "tool_pick") if s not in theirs]
+        identity = B.model_identity(url, other, get=get, show=show) if installed else {}
+        if installed and (speed.get("ctx") != at or not speed.get("long_decode_tps")):
+            _set(now=f"measuring {other} to compare")
+            result = B.run_speed_suite(url, other, at, post=post, get=get, smi=smi,
+                                       clock=clock, repeats=REPEATS, long_full_only=True)
+            theirs["speed"] = result
+            saved.append(store_rows(other, [window_row(at, result)], [result],
+                                    identity=identity, choice=choice, store=store,
+                                    preset_ctx=at, ollama_version=version, run_id=run_id))
+        if installed and missing:
+            theirs.update(score(other, identity))
+        rows_at = [r for r in rows if r["ctx"] == at]
+        cand = {"speed": {"ok": True, "long_decode_tps": rows_at[0].get("full_tps"),
+                          "decode_tps": rows_at[0].get("fresh_tps"),
+                          "on_card_percent": rows_at[0].get("on_card_percent")},
+                **mine}
+        lines.append("")
+        lines.append(verdict(other, model, preset, theirs, cand))
+    if not all(saved):
+        lines.append("Some of the scores could not be saved to disk.")
+    return lines
+
+
 def run(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
         post=None, get=None, show=None, smi=None, clock=None, spawn=None,
-        store=None) -> dict:
-    """The whole sweep: pause what is loaded, measure on a throwaway server,
+        store=None, tools=None) -> dict:
+    """The whole test: pause what is loaded, measure on a throwaway server,
     store, stop the server and put the model back. {"ok", "words", "rows"}."""
     B = _bench()
     post = post or B.http_post_json
@@ -269,7 +529,8 @@ def run(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
                     B._unload(name, url, post=post)
                     paused.append({"port": port, "model": name,
                                    "ctx": m.get("context_length"), "note": ""})
-        server = B.start_throwaway(choice=choice, spawn=spawn, get=get, clock=clock)
+        server = B.start_throwaway(choice=choice, ctx=TOOL_CTX, spawn=spawn, get=get,
+                                   clock=clock)
         if not server.get("ok"):
             outcome["words"] = f"Nothing was measured: {server.get('why')}."
             return outcome
@@ -294,12 +555,25 @@ def run(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
 
         rows, results, stopped = sweep(model, sizes, measure)
         identity = B.model_identity(url, model, get=get, show=show)
+        version = B.ollama_version(url, get=get) or ""
+        run_id = RUN_PREFIX + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+        measured = [r["ctx"] for r in rows if r.get("ok")]
+        preset_ctx = current_model()[2]
+        at = preset_ctx if preset_ctx in measured else (
+            best_window(rows) or (measured[0] if measured else None))
         if not store_rows(model, rows, results, identity=identity, choice=choice,
-                          store=store, preset_ctx=_preset_context(model),
-                          ollama_version=B.ollama_version(url, get=get) or ""):
+                          store=store, preset_ctx=at, ollama_version=version,
+                          run_id=run_id):
             notes.append("The numbers could not be saved to disk.")
-        outcome.update(ok=any(r["ok"] for r in rows), rows=rows,
-                       words=report(model, rows, stopped))
+        words = report(model, rows, stopped)
+        outcome.update(ok=bool(measured), rows=rows, words=words)
+        if measured and not progress().get("stop"):
+            extra = judge(url, model, rows, at, names=names, choice=choice, run_id=run_id,
+                          post=post, get=get, show=show, smi=smi, clock=clock,
+                          store=store, tools=tools, version=version)
+            tail = "Nothing on this PC was changed."
+            outcome["words"] = "\n".join([words.replace(tail, "").rstrip()] + extra
+                                         + ["", tail])
         return outcome
     except Exception as exc:                                    # noqa: BLE001
         outcome["words"] = f"Nothing was measured: the test stopped ({type(exc).__name__})."
@@ -336,7 +610,8 @@ def _refusal(model: str, busy) -> str:
 
 def _ask_card(model: str, sizes: str, gate: Optional[Callable] = None) -> dict:
     """The existing approval gate, asked in code. A gate that cannot answer is a no."""
-    prompt = (f"Test {model} at {sizes} of window size. It unloads the model Atlas is "
+    prompt = (f"Test {model}: speed at {sizes} of window size, a quiz and a tool test, "
+              "then a comparison with your preset's model. It unloads the model Atlas is "
               "using while it runs, so Atlas may not answer until it finishes, then "
               "puts it back. It never changes which model Atlas uses.")
     detail = {"model": model, "sizes": sizes}
@@ -381,10 +656,10 @@ def chat_start(model: str, *, low: Optional[int] = None, high: Optional[int] = N
     else:
         work()
     return (f"I have put one approval card in front of you. Nothing is tested until you "
-            f"approve it. I would test {model} at {sizes}, writing speed in an empty and "
-            "a nearly full chat, and how much fits on the graphics cards. It can take a "
-            "long while and Atlas may not answer meanwhile. Ask \"how is the model test "
-            "going?\" any time.")
+            f"approve it. I would test {model} at {sizes} (speed, and how much fits on the "
+            "graphics cards), give it a 50-question quiz and a tool-picking test, then "
+            "compare it with the model your preset uses. It can take an hour or more and "
+            "Atlas may not answer meanwhile. Ask \"how is the model test going?\" any time.")
 
 
 def chat_progress() -> str:
@@ -407,9 +682,19 @@ def stored_report(*, store=None) -> str:
     if not rows:
         return "No model test has been saved yet. Say \"test this model\" to start one."
     newest = rows[0]["run"]
-    picked = sorted((r for r in rows if r.get("run") == newest), key=lambda r: r.get("ctx", 0))
-    table = [window_row(r.get("ctx", 0), r) for r in picked]
-    return report(str(picked[0].get("model") or "the model"), table)
+    mine = [r for r in rows if r.get("run") == newest]
+    speeds = [r for r in mine if r.get("suite") == "speed"]
+    if not speeds:
+        return "The newest model test saved no speed numbers."
+    model = str(([r for r in speeds if r.get("sweep")] or speeds)[0].get("model") or "the model")
+    picked = sorted((r for r in speeds if r.get("model") == model),
+                    key=lambda r: r.get("ctx", 0))
+    words = report(model, [window_row(r.get("ctx", 0), r) for r in picked])
+    scores = [score_line(label, r) for suite, label in
+              (("medical_quiz", "Quiz (50 medical exam questions)"),
+               ("tool_pick", "Choosing tools"))
+              for r in mine if r.get("suite") == suite and r.get("model") == model]
+    return "\n".join([words] + scores)
 
 
 def chat_results() -> str:
@@ -421,5 +706,5 @@ def chat_results() -> str:
 
 def chat_stop() -> str:
     if stop():
-        return "I will stop the model test after the size being measured now."
+        return "I will stop the model test after the step being measured now."
     return "There is no model test running to stop."

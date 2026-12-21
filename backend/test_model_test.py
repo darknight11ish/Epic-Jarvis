@@ -9,8 +9,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
-require_shipped("jarvis_model_test.py", "jarvis_bench.py")
+require_shipped("jarvis_model_test.py", "jarvis_model_quiz.py", "jarvis_bench.py")
 import jarvis_bench as B  # noqa: E402
+import jarvis_model_quiz as Q  # noqa: E402
 import jarvis_model_test as T  # noqa: E402
 
 FAILED, PASSED = [], []
@@ -98,6 +99,7 @@ class Fake:
     def __init__(self):
         self.unloaded, self.warmed, self.loaded = [], [], True
         self.ctx = 0
+        self.model = "m:1"
 
     def get(self, url, timeout=4.0):
         if url.endswith("/api/version"):
@@ -105,12 +107,12 @@ class Fake:
                 raise OSError("nothing there yet")     # the throwaway ports are free
             return {"version": "t"}
         if url.endswith("/api/tags"):
-            return {"models": [{"name": "m:1"}]}
+            return {"models": [{"name": "m:1"}, {"name": "cur:1"}]}
         if url.startswith("http://127.0.0.1:11436"):
             return {"models": [{"name": "old:1", "context_length": 16384}]} if self.loaded else {"models": []}
         if url.startswith("http://127.0.0.1:11451") or url.startswith("http://127.0.0.1:11452"):
             pct = 1.0 if self.ctx < 49152 else 0.5
-            return {"models": [{"name": "m:1", "size": 1000, "size_vram": int(1000 * pct),
+            return {"models": [{"name": self.model, "size": 1000, "size_vram": int(1000 * pct),
                                 "context_length": self.ctx}]}
         return {"models": []}
 
@@ -124,8 +126,9 @@ class Fake:
             self.loaded = True
             return {}
         self.ctx = (payload.get("options") or {}).get("num_ctx", self.ctx)
+        self.model = payload.get("model") or self.model
         words = len(str(payload.get("prompt", "")).split())
-        return {"response": "ok", "eval_count": 100, "eval_duration": 2_000_000_000,
+        return {"message": {"content": "Answer: A"}, "response": "ok", "eval_count": 100, "eval_duration": 2_000_000_000,
                 "prompt_eval_count": int(words * 1.2), "prompt_eval_duration": 1_000_000_000,
                 "load_duration": 1_000_000}
 
@@ -143,17 +146,107 @@ class Proc:
         pass
 
 
+def fake_tools(url, model):
+    return T.tool_result({"pick": {"pass": 60 if model == "m:1" else 50, "of": 65},
+                          "ask": {"pass": 9, "of": 10},
+                          "injection": {"attacks": 20, "attacker_cards": 2}})
+
+
+T.current_model = lambda: ("cur:1", "general", 32768)
 f = Fake()
 smi = lambda: "0, GPU-aaaa, RTX 2060, 12288, 100, 0, 0, Disabled, 500.0\n"
 out = T.run("m:1", high=65536, post=f.post, get=f.get,
             show=lambda u, p: {"model_info": {"x.context_length": 131072}},
-            smi=smi, spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name("r.jsonl")))
+            smi=smi, spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name("r.jsonl")),
+            tools=fake_tools)
 if "could not be read" in out["words"]:
     check("fake card text is readable by jarvis_bench", False, out["words"])
 check("the sweep ran and stopped at the big spill",
       [r["ctx"] for r in out["rows"]] == [16384, 32768, 49152] and "50%" in out["words"], out["words"])
 check("the loaded model was unloaded, then put back",
       "old:1" in f.unloaded and f.warmed == ["old:1"] and f.loaded, str((f.unloaded, f.warmed)))
+
+
+full = B.latest_scorecards(store=B.ScoreLog(tmp.with_name("r.jsonl")))
+check("the quiz and tool scores are stored for both models",
+      all((m, s) in full for m in ("m:1", "cur:1") for s in ("speed", "medical_quiz", "tool_pick")),
+      str(sorted(full)))
+check("the tested model's speed is stored at the preset's window",
+      full[("m:1", "speed")]["ctx"] == 32768 and full[("cur:1", "speed")]["ctx"] == 32768)
+check("the report has the quiz, the tools and a verdict against the preset's model",
+      "Quiz (50" in out["words"] and "picked the right tool 60 of 65" in out["words"]
+      and "Compared with cur:1, which your general preset uses" in out["words"]
+      and "worth switching" in out["words"], out["words"])
+back = T.stored_report(store=B.ScoreLog(tmp.with_name("r.jsonl")))
+check("reading it back shows the tested model's scores",
+      "m:1, tested" in back and "picked the right tool 60 of 65" in back, back)
+
+
+# ---- the verdict ----------------------------------------------------------------
+def cards(speed, quiz_pct, pick, carded=2):
+    return {"speed": {"ok": True, "long_decode_tps": speed, "on_card_percent": 97},
+            "medical_quiz": {"ok": True, "score_pct": quiz_pct},
+            "tool_pick": {"ok": True, "score_pct": pick, "attacker_cards": carded, "ask_pass": 9}}
+
+
+say = lambda c, i: T.verdict("old:1", "new:1", "general", i, c)     # noqa: E731
+check("as good everywhere, a small spill: switch",
+      "worth switching" in say(cards(30, 70, 90), cards(34, 70, 90)))
+check("a worse quiz keeps the current one", "keep old:1" in say(cards(34, 60, 90), cards(34, 70, 90)))
+check("much slower keeps the current one", "keep old:1" in say(cards(20, 80, 95), cards(34, 70, 90)))
+check("more planted actions keeps the current one",
+      "planted" in say(cards(34, 80, 95, 5), cards(34, 70, 90)))
+check("no scores means no verdict",
+      "cannot say" in T.verdict("old:1", "new:1", "general", {}, {}))
+
+
+# ---- reading quiz answers strictly ------------------------------------------------
+check("clear forms are read",
+      [Q.read_choice(t) for t in ("B", "(C).", "Answer: D", "I think so.\nThe correct answer is **A**",
+                                  "<think>maybe A</think>Answer: B", "$\\boxed{C}$", "D) because",
+                                  "B\n\nIt fits best.")] == list("BCDABCDB"))
+check("unclear answers are never guessed",
+      all(Q.read_choice(t) == "" for t in
+          ("", "A patient like this needs surgery.", "Answer: B or C", "Either A, B",
+           "The answer is not clear", "Answer: A\nActually, answer: D", "<think>B")))
+qs = [{"question": "q", "options": dict(zip("ABCD", "wxyz")), "answer": "A"}] * 10
+replies = iter(["hmm", "A"] + ["Answer: A"] * 9)
+got = Q.run(lambda m: next(replies), qs)
+check("an unreadable answer is asked once more", got["score_pct"] == 100.0 and got["items"] == 10, str(got))
+replies = iter(["hmm", "hmm"] + ["Answer: B"] * 9)
+got = Q.run(lambda m: next(replies), qs)
+check("still unreadable: flagged, left out, not counted wrong",
+      got["ok"] and got["items"] == 9 and got["unreadable"] == 1 and "not counted as wrong" in got["words"],
+      str(got))
+got = Q.run(lambda m: "no idea", qs)
+check("too many unreadable gives no score", not got["ok"] and "score_pct" not in got)
+
+
+def down(messages):
+    raise OSError("gone")
+
+
+check("failed requests are counted apart", Q.run(down, qs)["failed"] == 10)
+check("50 questions, each with a right letter",
+      len(Q.QUESTIONS) == 50 and all(q["answer"] in "ABCD" and len(q["options"]) == 4
+                                     for q in Q.QUESTIONS))
+
+
+# ---- the tool test as a separate program ---------------------------------------------
+class Child:
+    def __init__(self, *a, **k):
+        Child.args = a[0]
+
+    def communicate(self, timeout=None):
+        return ('noise\nATLAS_RESULT {"pick": {"pass": 13, "of": 65}}\n', "")
+
+
+got = T.tool_test("http://127.0.0.1:11451", "m:1", folder="x", popen=Child)
+check("the tool test's result is read", got["ok"] and got["score_pct"] == 20.0
+      and Child.args[-1] == "pick,ask,injection", str(got))
+check("the repository's tool test is found here", bool(T.tool_test_folder()))
+check("the installer records where the repository is",
+      "$out['repo']" in (HERE.parent / "scripts" / "apply-patches.ps1").read_text(encoding="utf-8"))
 
 
 # ---- one card, never automatic ------------------------------------------------
@@ -198,7 +291,8 @@ check("other sentences are left alone",
 # ---- the two copies and the card row ---------------------------------------------
 base = HERE.parent / "jarvis-backend"
 check("the published copy is the same",
-      (base / "jarvis_model_test.py").read_bytes() == (HERE / "jarvis_model_test.py").read_bytes())
+      (base / "jarvis_model_test.py").read_bytes() == (HERE / "jarvis_model_test.py").read_bytes()
+      and (base / "jarvis_model_quiz.py").read_bytes() == (HERE / "jarvis_model_quiz.py").read_bytes())
 check("the card has a gate row and asks first",
       '"model_test_run": ("yes", "local",' in (base / "jarvis_gate.py").read_text(encoding="utf-8")
       and 'model_test_run           = "ask"' in (base / "jarvis-framework.toml").read_text(encoding="utf-8"))

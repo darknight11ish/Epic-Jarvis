@@ -1,0 +1,1 @@
+- **"Test this model" now ends in a real verdict.** After measuring the window sizes it gives the model a 50-question quiz and a tool-picking test, then compares it with the model your preset uses and says keep or switch. An answer Atlas cannot read is asked again, then set aside, never counted as wrong. One approval card first; nothing is changed by itself.
