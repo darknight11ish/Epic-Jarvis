@@ -90,6 +90,7 @@ import jarvis_quick as Q  # noqa: E402
 import jarvis_reach as REACH  # noqa: E402
 import jarvis_self_portrait as SP  # noqa: E402
 import jarvis_settings_registry as REG  # noqa: E402
+import test_rows_manifest as ROWS  # noqa: E402
 
 PASSED, FAILED = [], []
 DOC = (REPO / "docs" / "SELF-AWARENESS.md").read_text(encoding="utf-8")
@@ -978,29 +979,12 @@ def the_two_settings_numbers_reconcile():
     data = REG.changeable_settings()
     registry_rows = (len(REG.BOOL_SETTINGS) + len(REG.CHOICE_SETTINGS)
                      + len(REG.NUMBER_SETTINGS))
-    # Wave-10 Q4 added `wifi_auto_reconnect` to BOOL_SETTINGS (the owner's
-    # six-guardrail ruling), so this derived count moves 49 -> 50 with it.
-    # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
-    # layout dial beside the manner pair), so the same derived count moves
-    # 50 -> 51. 2026-11-27: `price_radar` joined BOOL_SETTINGS (the radar's
-    # ONE `price_radar_enable` card), so the derived count moves 51 -> 52.
-    # Measured from the three tables, not chosen. 2026-12-02: talk-to-type and
-    # the ten voice-check choices joined, so the derived count moves 52 -> 63. 2026-12-03: the product check's
-    # switch joined, 63 -> 64.
-    # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
-    # 2026-12-12: Live's other timings and switches joined the number rows, 68 -> 74.
-    # 2026-12-13: the full tool list switch, `live_phone_open_apps` (where
-    # Live opens apps) and how many earlier questions Atlas re-reads joined,
-    # 74 -> 77.
-    # 2026-12-13: the five smart memory switches joined, 77 -> 82.
-    # 2026-12-16: the checks between briefings joined, 82 -> 83.
-    # 2026-12-15: the pull request worker's switch joined, 83 -> 84.
-    # 2026-12-19: the one total cap on remembered text joined, 84 -> 85.
-    # 2026-12-15: the two chat-tidy suggestion switches joined, 85 -> 87.
-    # 2026-12-15: the last fourteen Limits rows joined the number rows, 84 -> 98.
-    # 2026-12-19: the one total cap on remembered text joined, 98 -> 99.
-    check("the registry's own row count is 101", registry_rows == 101,
-          str(registry_rows))
+    # Which rows exist is pinned by name in test_rows_manifest.txt.
+    ok, why = ROWS.compare({
+        "bool": [r.key for r in REG.BOOL_SETTINGS],
+        "choice": [r.key for r in REG.CHOICE_SETTINGS],
+        "number": [r.key for r in REG.NUMBER_SETTINGS]})
+    check("the registry's own rows are the manifest's", ok, why)
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in
           data["words"], data["words"][-500:])

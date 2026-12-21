@@ -97,6 +97,7 @@ os.environ["JARVIS_FRAMEWORK_TOML"] = str(_TOML_COPY)
 os.environ["JARVIS_RECEIPTS_DB"] = str(TMP / "receipts.db")
 
 import jarvis_settings_registry as R  # noqa: E402
+import test_rows_manifest as ROWS  # noqa: E402
 import jarvis_feature_guide as G  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 
@@ -189,15 +190,11 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     (ruling Q4), whose reader is `_read_wifi_auto_reconnect` in this table.
     Forty on 2026-11-27: `price_radar`, the price and flight radar's ONE
     `price_radar_enable` card, whose reader is `_read_price_radar`."""
-    check("56 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker and the two chat-tidy switches 2026-12-15)", len(R.BOOL_SETTINGS) == 56,
-          len(R.BOOL_SETTINGS))
-    # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
-    # layout dial beside the manner pair), so ten -> eleven. Measured from the
-    # registry, not chosen.
-    check("24 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 24, len(R.CHOICE_SETTINGS))
-    # 2026-12-12: Live's other timings and switches joined the quiet timeout.
-    # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
-    check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))
+    # Which rows exist is pinned by name in test_rows_manifest.txt.
+    for kind, table in (("bool", R.BOOL_SETTINGS), ("choice", R.CHOICE_SETTINGS),
+                        ("number", R.NUMBER_SETTINGS)):
+        ok, why = ROWS.compare({kind: [r.key for r in table]})
+        check(f"the {kind} settings are the manifest's", ok, why)
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",
