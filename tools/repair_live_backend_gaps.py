@@ -2139,6 +2139,39 @@ OVERNIGHT_RISK = Repair(
     why="without this row the overnight research card is classified as an unclassified action",
 )
 
+#: Helpers (jarvis_helpers.py, 2026-12-19): the ONE per-job card's risk row and its
+#: `_NO_RULE_FROM_DENIAL` entry. The base carries both at the end of jarvis_gate.py; a live
+#: install predates them, so without the row the card reads "Unclassified action", and
+#: without the entry a denied job would be offered as a standing rule.
+HELPERS_RISK = Repair(
+    name="helpers-risk",
+    filename="jarvis_gate.py",
+    probes=('"helpers_start": ("yes", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-19): helpers, one card per job.\n"
+        '    "helpers_start": ("yes", "outbound", "starts the helpers listed on the card, one after another on the model already loaded on this PC; each sees only its own piece and only reads - a web search or a page read still asks on its own card, and GitHub and file reads need no card, as in chat; nothing is sent, changed, merged or deleted"),\n'
+    ),
+    why="without this row the helpers card is classified as an unclassified action",
+)
+
+HELPERS_NO_RULE = Repair(
+    name="helpers-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"helpers_start",  # jarvis_helpers.py: a denial answers that one job',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-19): a denied helpers job\n"
+        "    # answers that ONE job, never a standing rule.\n"
+        '    "helpers_start",  # jarvis_helpers.py: a denial answers that one job (2026-12-19)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering helpers again",
+)
+
+
 #: Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12):
 #: the `my_files` tool's `transcribe` is asked under `recording_transcript_write`.
 #: Three rows, all copied from the published base's end-of-file block; a live
@@ -2392,7 +2425,7 @@ SKILL_IMPORT_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+REPAIRS, HELPERS_RISK, HELPERS_NO_RULE = {r.name: r for r in (DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

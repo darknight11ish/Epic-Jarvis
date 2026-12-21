@@ -3231,6 +3231,23 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Helpers are a chat phrase with one approval card, and have no screen in either app yet**
+  (2026-12-19). "Use helpers: <job>" (or "helpers: <job>", "split this job into helpers: <job>")
+  has the loaded local model split the job into 2 to `max_helpers` pieces, each with one kind -
+  `web`, `github` or `files` - and raises ONE `helpers_start` card (tier "ask") that prints every
+  piece and what each kind may read before any helper starts. `jarvis_helpers.py` then runs one
+  `jarvis_agent.run_local_turn` per piece, ONE AFTER ANOTHER on the model the applied preset is
+  already serving (the "one preset's model at a time" rule; two at once would need the lane's
+  parallel slots, which are unmeasured on the owner's cards). Each helper's brief is only its own
+  piece - never the conversation, memory or email - and its own gate lets through only its kind's
+  reads: a web search or a page read still raises its own card through the real gate, GitHub and
+  file reads stay card-free as in chat, and anything else (a send, a change, a merge, another
+  helper) is refused before the real gate is asked. Each helper is bounded by `helper_rounds` and
+  `helper_minutes`. The local model then puts the reports together with no tools. "Stop the
+  helpers" and Stop everything (a registered stopper) both stop it. It refuses while Lockdown is
+  on or a chat is private, and nothing is written to disk. The phone and the desktop reach it the
+  same way, by the chat phrase, and both apps already show every approval card, so there is
+  nothing one-sided. On unless `[helpers] enabled` is "off".
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that
