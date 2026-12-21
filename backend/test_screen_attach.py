@@ -744,6 +744,10 @@ def t_hygiene():
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
              "skill-scan-wiring.patch",
+             # skill-header-nesting.patch (2026-12-15): six hunks, ALL in
+             # jarvis_skills.py (the SKILL.md header reader) - no hunk in this
+             # file's target, so it rewrites nothing this patch wrote.
+             "skill-header-nesting.patch",
              # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in
              # jarvis_hud.py and no install block or gate row of its own.
              "schedule-upcoming.patch",

@@ -39,6 +39,9 @@ pub mod smart_memory;
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
 pub mod tutor_settings;
+// The answer-button choices (2026-12-14; jarvis_answer_buttons.py, GET/POST
+// /api/answer-buttons). Settings window only; cardless both ways.
+pub mod answer_buttons_settings;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
@@ -49,6 +52,9 @@ pub mod quotes_settings;
 // restore, keep times and delete for good. Deleting for good and a shorter keep
 // time raise ONE approval card on the PC.
 pub mod trash_settings;
+// Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
+// Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
+pub mod day_counters;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1378,6 +1384,8 @@ pub fn run() {
             brain::workout::brain_workout_log_delete,
             brain::workout::brain_workout_progress,
             brain::workout::brain_workout_ideas,
+            day_counters::get_day_counters,
+            day_counters::day_counters_change,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,
@@ -1632,6 +1640,8 @@ pub fn run() {
             asks_first::get_asks_first,
             asks_first::set_asks_first,
             asks_first::set_lights_without_card,
+            asks_first::set_browser_trust,
+            asks_first::set_app_notes,
             asks_first::set_tool_enabled,
             asks_first::set_tools_enabled_many,
             asks_first::set_vault_organizer_enabled,
@@ -1660,6 +1670,8 @@ pub fn run() {
             smart_memory::set_smart_memory,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
+            answer_buttons_settings::get_answer_buttons,
+            answer_buttons_settings::set_answer_buttons,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
             quotes_settings::get_quotes,

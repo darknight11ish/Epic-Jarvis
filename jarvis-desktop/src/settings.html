@@ -38,6 +38,7 @@
     </script>
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="glass.css" />
   </head>
   <body>
@@ -910,6 +911,19 @@
           </p>
         </div>
 
+        <!-- The floating "Atlas needs you" card (2026-12-19,
+             needs-you-card.js): this computer's own choice, off to start. -->
+        <div class="field">
+          <span class="label" id="needs-you-label">Floating needs-you card</span>
+          <div class="choices" id="needs-you-choice" role="group" aria-labelledby="needs-you-label"></div>
+          <p class="note" id="needs-you-note">
+            A small card in the corner of Settings and the Brain while approval
+            cards wait: a preview you can scroll and step through, and Answer to
+            open one. It never approves anything. Off to start. Or ask Atlas:
+            "turn on the floating card".
+          </p>
+        </div>
+
         <!-- The floating face: a small, always-on-top window with just the
              face on it - no chat box, voice only. Off by default. Its own
              toggle, not inside "Sharpness and frame rate on this computer"
@@ -1403,6 +1417,16 @@
           <p class="note" id="ts-detail">How Atlas teaches when you say "teach me": how big each piece is, how many hints you get before it tells you the answer, and how deep it goes, and how much it covers (Quick, Normal or Deep) for quizzes, lessons and study notes. Marking is just as strict at every setting.</p>
           <div id="ts-groups"></div>
           <p class="status" id="ts-status" role="status"></p>
+          <!-- Answer buttons (2026-12-15; answer-buttons-settings.js,
+               src-tauri/src/answer_buttons_settings.rs get_answer_buttons/
+               set_answer_buttons; backend jarvis_answer_buttons.py, GET/POST
+               /api/answer-buttons). The buttons under an answer that asks you
+               to choose. Cardless; a button only types your answer. The
+               labels are the PC's own. -->
+          <h3 class="subhead" id="ab-title">Answer buttons</h3>
+          <p class="note" id="ab-detail">Buttons under an answer when Atlas asks you to choose, so you can tap instead of typing. A tap only sends your answer, it never approves anything. You can also change these by telling Atlas, for example "always give me 3 options" or "turn off answer buttons".</p>
+          <div id="ab-groups"></div>
+          <p class="status" id="ab-status" role="status"></p>
           <p class="note" id="mn-spoken"></p>
           <!-- Humour (the owner's decision, 2026-09-27): a second, independent
                switch on this same screen - off to start. Same route, no card
@@ -4170,6 +4194,8 @@
         <p class="state" id="af-state" role="status">Asking Atlas…</p>
         <div id="af-body" hidden>
           <div class="af-lockdown" id="af-lockdown" role="group" aria-label="Lockdown" hidden></div>
+          <div class="af-browser" id="af-browser" role="group" aria-label="Reading a website you named" hidden></div>
+          <div class="af-browser" id="af-app-notes" role="group" aria-label="Notes Atlas keeps about your apps" hidden></div>
           <div id="af-groups"></div>
           <div id="af-tools"></div>
           <span class="status" id="af-status" role="status"></span>
@@ -4269,6 +4295,7 @@
           <h3 class="subhead" id="sk-pick-title"></h3>
           <p class="note" id="sk-pick-detail"></p>
           <p class="note" id="sk-pick-inert" hidden></p>
+          <p class="note" id="sk-pick-needs" hidden></p>
           <ul class="caps" id="sk-pick-findings" hidden></ul>
           <p class="note" id="sk-pick-findings-none" hidden></p>
           <div class="row">
@@ -4585,6 +4612,7 @@
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
+    <script type="module" src="answer-buttons-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
     <script type="module" src="quotes-settings.js"></script>
     <script type="module" src="trash-settings.js"></script>

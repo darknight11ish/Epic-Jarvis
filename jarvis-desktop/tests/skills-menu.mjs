@@ -435,5 +435,38 @@ await check("Creator mode is one item, one button, one card - and it is NOT enab
   assert.ok(PAGE.includes("turned off"));
 });
 
+/* ── 5. What a Hermes or OpenClaw skill needs (2026-12-15) ──────────────── */
+
+await check("the PC's expects / won't-work lines reach a row, a scan and an import row", () => {
+  const raw = {
+    name: "image-gen",
+    expects: "This skill expects: the program uv.",
+    wont_work: "Probably won't work here as it is: it needs the program uv.",
+  };
+  const menu = R.menuView({ ok: true, skills: [raw], off: [raw] });
+  assert.equal(menu.skills[0].expects, raw.expects);
+  assert.equal(menu.skills[0].wontWork, raw.wont_work);
+  assert.equal(menu.off[0].wontWork, raw.wont_work);
+  const scan = R.scanView({ ok: true, ...raw, verdict: "clean", findings: [] });
+  assert.equal(scan.expects, raw.expects);
+  assert.equal(scan.wontWork, raw.wont_work);
+  const imp = R.importView({ ok: true, found: [{ folder: "x/image-gen", ...raw }] });
+  assert.equal(imp.folders[0].wontWork, raw.wont_work);
+});
+
+await check("nothing about needs is invented when the PC sent none", () => {
+  const menu = R.menuView({ ok: true, skills: [{ name: "plain" }], off: [] });
+  assert.equal(menu.skills[0].expects, "");
+  assert.equal(menu.skills[0].wontWork, "");
+  assert.deepEqual(R.needsLines({ expects: 5, wont_work: null }), { expects: "", wontWork: "" });
+});
+
+await check("the page shows both lines on the row, the scan and the import row", () => {
+  const page = read("src/skills-menu-settings.js");
+  const html = read("src/settings.html");
+  assert.ok(html.includes('id="sk-pick-needs"'));
+  assert.ok((page.match(/line\(li, (skill|found)\.wontWork\)/g) || []).length >= 3);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

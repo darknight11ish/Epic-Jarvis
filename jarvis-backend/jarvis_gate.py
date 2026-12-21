@@ -4549,6 +4549,29 @@ _RISK.update({
     "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
 })
 
+
+# ---------------------------------------------------------------------------
+# TRUST LEVELS (2026-12-12, the owner's picks; PR #2240). Four lines of
+# [autonomy.tiers] that the agent reads to decide whether one harmless step
+# needs its card: two phone rows that ship "auto", a PC-window row that ships
+# "ask", and the browser box, whose in-app choice writes "auto". Plus the
+# app-notes choice (`app_notes`, kept in its own file, not a tier line), which
+# both apps name as an action on "What asks first". None is a
+# card the gate raises by itself, but every tier line that can say "auto" must
+# have a row (`unknown-risk-approvable.patch`'s missing-row rule), so each is
+# classified here: reversible, and local except the website read, which
+# reaches the site. At the end of the file for the reason every block above
+# gives, with no new patch; `tools/repair_live_backend_gaps.py`
+# (`trust-level-risk`) carries the same rows to an installed PC.
+_RISK.update({
+    "phone_everyday": ("yes", "local", "opens an app on your phone's app list that you named, searches inside it, or presses a media or volume key, on your own phone; nothing is typed, sent or bought, and the app can simply be closed again"),
+    "phone_screen_read": ("yes", "local", "reads the screen of a phone app you named, only while that app is in front and never a bank, wallet, password, messages or Settings app; the words stay on this PC and nothing on the phone is changed"),
+    "computer_read_named": ("yes", "local", "reads one window on this PC that you named, never a money, password, mail or messages window; nothing is typed, clicked or sent"),
+    "browser_read_named": ("yes", "internet", "opens and reads a website you named yourself, never a bank, password manager, webmail or health site; nothing is typed, clicked or submitted, but the site sees the visit"),
+    "app_notes": ("yes", "local", "keeps a short note on how to use an app on your phone's app list - where its search is, which tab holds your albums; never an address, code or password, and every saved note is listed with a Forget"),
+})
+
+
 # --------------------------------------------------------------------------
 #   Importing ONE skill from an outside skill market (jarvis_skill_import.py,
 #   2026-12-19; the owner's "Start all 5", item 3)

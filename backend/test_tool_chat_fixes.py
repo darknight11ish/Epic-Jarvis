@@ -511,6 +511,12 @@ check("the turn marks a small model before the list is filled", _small_marked_be
 # it hands over is the one the sentence named. Spies stand in for the setters,
 # so nothing on this machine changes.
 import jarvis_settings_registry as R5  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). These
+# checks are about which setter the sentence reaches once that card is
+# approved, so the card answers yes here; test_chat_change_card.py proves the
+# card itself.
+R5.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_card_summary as CS5  # noqa: E402
 import dataclasses  # noqa: E402
 

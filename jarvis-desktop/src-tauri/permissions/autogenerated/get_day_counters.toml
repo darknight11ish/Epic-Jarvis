@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-day-counters"
+description = "Enables the get_day_counters command without any pre-configured scope."
+commands.allow = ["get_day_counters"]
+
+[[permission]]
+identifier = "deny-get-day-counters"
+description = "Denies the get_day_counters command without any pre-configured scope."
+commands.deny = ["get_day_counters"]
