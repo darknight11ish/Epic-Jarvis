@@ -743,7 +743,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_2" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetThreeReceiver"
@@ -754,7 +754,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_3" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetFourReceiver"
@@ -765,7 +765,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_4" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetFiveReceiver"
@@ -776,7 +776,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_5" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetSixReceiver"
@@ -787,10 +787,10 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_6" />
         </receiver>
 
-        <!-- "Jarvis Calendar" (2026-10-29; widget/CalendarWidget.kt): today's
+        <!-- "Atlas Calendar" (2026-10-29; widget/CalendarWidget.kt): today's
              date and the next three events, in 4x2. The SIXTH widget and the
              only one that shows the plan for the day. Exported for the same
              reason as the five above - the launcher sends APPWIDGET_UPDATE

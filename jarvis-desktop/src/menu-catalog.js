@@ -268,7 +268,7 @@ export const MENUS = [
   },
   {
     "id": "settings.calendar",
-    "title": "Jarvis Calendar",
+    "title": "Atlas Calendar",
     "about": "Your own events, kept on your PC: the month view, the day list and the home-screen widget.",
     "apps": [
       "phone"
@@ -282,6 +282,8 @@ export const MENUS = [
     "collapse": false,
     "why": "Never hideable: it is the feature's own ON/OFF switch, and hiding the row that turns the feature back on would leave a switched-off calendar with no way to switch it on.",
     "names": [
+      "atlas calendar",
+      "the atlas calendar",
       "jarvis calendar",
       "the jarvis calendar"
     ]
@@ -3197,6 +3199,7 @@ export const ALIASES = {
   "approvals": "safety.approvals",
   "as of a date": "brain.memory.as-of",
   "asks first": "settings.asks-first",
+  "atlas calendar": "settings.calendar",
   "attention budget": "brain.now.budget",
   "audit chain": "brain.trust.ledger",
   "auto wi-fi reconnect": "settings.wifi-reconnect",

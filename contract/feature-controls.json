@@ -5319,45 +5319,45 @@
     },
     {
       "id": "jarvis-calendar",
-      "name": "Jarvis Calendar",
+      "name": "Atlas Calendar",
       "group": "Home",
       "surface": "both",
-      "where": "Settings, Jarvis Calendar - the one switch. The calendar itself is the Calendar card in the HUD (month, week and day views), and the phone's Calendar screen. Adding, changing or deleting an event is that card, not Settings.",
+      "where": "Settings, Atlas Calendar - the one switch. The calendar itself is the Calendar card in the HUD (month, week and day views), and the phone's Calendar screen. Adding, changing or deleting an event is that card, not Settings.",
       "control": {
         "type": "title",
         "setting_keys": [
           "jarvis_calendar"
         ],
-        "turn_on": "turn on Jarvis Calendar",
-        "turn_off": "turn off Jarvis Calendar",
+        "turn_on": "turn on Atlas Calendar",
+        "turn_off": "turn off Atlas Calendar",
         "adjust": [],
         "intent": "settings_bool"
       },
       "desktop": {
         "section": "calendar",
-        "location": "Settings > Jarvis Calendar",
+        "location": "Settings > Atlas Calendar",
         "search": [
           "jarvis calendar",
-          "Jarvis Calendar"
+          "Atlas Calendar"
         ],
         "found": true
       },
       "phone": {
         "section": "calendar",
-        "location": "Settings > Jarvis Calendar",
+        "location": "Settings > Atlas Calendar",
         "search": [
           "jarvis calendar",
-          "Jarvis Calendar"
+          "Atlas Calendar"
         ],
         "found": true
       },
       "status": "enforced",
       "owner": "setup-ui",
-      "reason": "Both Settings halves and the typed switch reach one value: the phone's row since 2026-10-29, the desktop's \"Jarvis Calendar\" card since 2026-10-30, and \"turn off the Jarvis calendar\" through settings_bool. The calendar itself is the HUD's card and the phone's screen.",
+      "reason": "Both Settings halves and the typed switch reach one value: the phone's row since 2026-10-29, the desktop's \"Atlas Calendar\" card since 2026-10-30, and \"turn off the Atlas calendar\" through settings_bool. The calendar itself is the HUD's card and the phone's screen.",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn off Jarvis Calendar",
-        "screen_path": "desktop Settings: Jarvis Calendar; phone: Jarvis Calendar"
+        "example_phrase": "turn off Atlas Calendar",
+        "screen_path": "desktop Settings: Atlas Calendar; phone: Atlas Calendar"
       },
       "command": {
         "status": "switch",
@@ -12891,6 +12891,7 @@
       "id": "calendar",
       "names": [
         "the calendar",
+        "atlas calendar",
         "jarvis calendar",
         "my calendar",
         "appointments"

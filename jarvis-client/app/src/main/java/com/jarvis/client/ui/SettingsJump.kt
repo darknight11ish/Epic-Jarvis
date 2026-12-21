@@ -183,7 +183,7 @@ object SettingsJump {
         // The PC's own limits table (backend/jarvis_limits.py).
         Entry("Limits and how often Jarvis does things", "limits"),
         // The calendar's own ON/OFF switch.
-        Entry("Jarvis Calendar", "calendar"),
+        Entry("Atlas Calendar", "calendar"),
         Entry("All features and abilities", "all-features"),
     )
 }

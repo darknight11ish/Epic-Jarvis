@@ -3741,7 +3741,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if str(text or "").strip().endswith("?"):
         # Try the RAW words first, minus only a spoken address ("hey Jarvis,",
         # "Jarvis:"): the normaliser strips a leading bare "Jarvis" too, so a
-        # row whose OWN title starts with it ("Jarvis Calendar") would become
+        # row whose OWN title starts with it ("Atlas Calendar") would become
         # "calendar" and answer a different row (found by the all-182 test).
         raw_q = " ".join(str(text).strip().lower().rstrip("?.!").split())
         raw_q = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,:]\s*", "", raw_q)
@@ -10398,7 +10398,7 @@ def _settings_open(s: str) -> Optional[Intent]:
         return None
     section = R.find_section(m.group(1))
     # A Section that is the feature's own switch (`openable=False`, today only
-    # the Jarvis Calendar row) is not a place this sentence may jump to: its
+    # the Atlas Calendar row) is not a place this sentence may jump to: its
     # words belong to the feature, which answers them later in this dispatch
     # (`_open`, and `docs/JARVIS-API.md` section 21.13 says "open my calendar"
     # still opens it). Falling through here is what keeps that true.
@@ -17992,7 +17992,7 @@ def _feature_overview_about_intent(raw, area: str):
 #   * "what does my Welcome note say?" answered "I have no access to your
 #     files" - wrong: the Notes plate reads every note in the vault.
 #   * "what's on my calendar today?" answered with the Google connect steps
-#     alone, ignoring the LOCAL Jarvis Calendar that exists, works and holds
+#     alone, ignoring the LOCAL Atlas Calendar that exists, works and holds
 #     the owner's own events.
 #
 # FIXED SENTENCES ONLY: no model, no new tool, no new route, no new card. Every
@@ -18352,8 +18352,8 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         return None
     if not settings.get("on"):
         why = str(settings.get("why") or "").strip()
-        head = ("The Jarvis calendar is off on this PC, so I cannot read it. "
-                "Turning it back on is instant - Settings, Jarvis Calendar - "
+        head = ("The Atlas calendar is off on this PC, so I cannot read it. "
+                "Turning it back on is instant - Settings, Atlas Calendar - "
                 "and needs no approval card.")
         return Result(f"{head} {why}".strip(), "local_calendar_read")
     window = str(f.get("window") or "week")
@@ -21909,7 +21909,7 @@ def _general_off_items() -> list:
     LC = _local_calendar_module()
     try:
         if LC is not None and not LC.settings().get("on"):
-            items.append("the Jarvis calendar")
+            items.append("the Atlas calendar")
     except Exception:
         pass
     return items

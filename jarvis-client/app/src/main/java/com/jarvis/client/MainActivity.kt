@@ -258,6 +258,9 @@ class MainActivity : FragmentActivity() {
     private val openWorkRequested = mutableStateOf(false)
 
     /** The calendar widget's tap opened the Calendar screen - see [readCalendarIntent]. */
+    /** A widget tap's action, consumed once - see [readWidgetTapIntent]. */
+    private val widgetTapRequested = mutableStateOf<String?>(null)
+
     private val openCalendarRequested = mutableStateOf(false)
 
     /** The calendar widget's tap while the feature is off: Settings at "calendar". */
@@ -1020,6 +1023,7 @@ class MainActivity : FragmentActivity() {
         readBriefingIntent(intent)
         readWorkIntent(intent)
         readCalendarIntent(intent)
+        if (savedInstanceState == null) readWidgetTapIntent(intent)
         // Only on a fresh start: a rotation hands back the SAME launch intent,
         // and must not start a look's two minutes again.
         if (savedInstanceState == null) readLookIntent(intent)
@@ -1073,6 +1077,7 @@ class MainActivity : FragmentActivity() {
         readBriefingIntent(incoming)
         readWorkIntent(incoming)
         readCalendarIntent(incoming)
+        readWidgetTapIntent(incoming)
         readLookIntent(incoming)
         readShortcutQuestionIntent(incoming)
         readResumeListeningIntent(incoming)
@@ -1164,6 +1169,12 @@ class MainActivity : FragmentActivity() {
      * knows which sentence it drew, and the screen that opens must be the one
      * that matches it.
      */
+    private fun readWidgetTapIntent(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_OPEN_HOME, ACTION_OPEN_HABITS, ACTION_OPEN_WIDGETS -> widgetTapRequested.value = intent.action
+        }
+    }
+
     private fun readCalendarIntent(intent: Intent?) {
         when (intent?.action) {
             ACTION_OPEN_CALENDAR -> openCalendarRequested.value = true
@@ -2904,6 +2915,24 @@ class MainActivity : FragmentActivity() {
             nav.go(Screen.INBOX)
         }
 
+        // Every other widget tap: Home, or the Brain card the widget was about.
+        LaunchedEffect(widgetTapRequested.value) {
+            val what = widgetTapRequested.value ?: return@LaunchedEffect
+            widgetTapRequested.value = null
+            nav.resetTo(Screen.HOME)
+            val card = when (what) {
+                ACTION_OPEN_HABITS -> "habits"
+                ACTION_OPEN_WIDGETS -> "widgets"
+                else -> return@LaunchedEffect
+            }
+            // A card the owner hid opens for this visit only.
+            com.jarvis.client.ui.MenuPlaces.menuFor(Screen.BRAIN.name, card)
+                ?.let { JarvisRuntime.menus.showForVisit(it) }
+            pendingSection = card
+            pendingSectionScreen = Screen.BRAIN.name
+            nav.go(Screen.BRAIN)
+        }
+
         // The calendar widget's tap: the Calendar screen itself (Back goes
         // Home). Consumed once, so a second visit from Home does not bounce
         // back here.
@@ -4040,7 +4069,7 @@ class MainActivity : FragmentActivity() {
                                 pendingSectionScreen = Screen.SETTINGS.name
                                 nav.go(Screen.SETTINGS)
                             },
-                            // "Jarvis Calendar" (the owner's ask of 2026-10-29):
+                            // "Atlas Calendar" (the owner's ask of 2026-10-29):
                             // the row beside Coming up opens the calendar screen.
                             onOpenCalendar = { nav.go(Screen.CALENDAR) },
                             // "Benchmark choices" (2026-12-16): the sentence
@@ -4150,7 +4179,7 @@ class MainActivity : FragmentActivity() {
                         showPrivateBusy = ownerCheckBusy.value,
                     )
 
-                    // "Jarvis Calendar" (the owner's ask of 2026-10-29): the month
+                    // "Atlas Calendar" (the owner's ask of 2026-10-29): the month
                     // grid, the selected day's list and the add/edit sheet
                     // (CalendarPlate.kt, JARVIS-API section 163). A title is the
                     // owner's own words, so "Hide memory lists and chat history"
@@ -4160,6 +4189,7 @@ class MainActivity : FragmentActivity() {
                     Screen.CALENDAR -> com.jarvis.client.ui.screens.CalendarScreen(
                         canAct = link == LinkState.CONNECTED && !stale,
                         privateHidden = privateHidden,
+                        modifier = root,
                         onBack = { nav.back() },
                         onOpenSettings = {
                             pendingSection = "calendar"
@@ -6460,6 +6490,11 @@ class MainActivity : FragmentActivity() {
          * open the Calendar screen.
          */
         const val ACTION_OPEN_CALENDAR = "com.jarvis.client.action.OPEN_CALENDAR"
+
+        /** Home-screen widget taps (widget/WidgetTaps.kt): navigation only. */
+        const val ACTION_OPEN_HOME = "com.jarvis.client.action.OPEN_HOME"
+        const val ACTION_OPEN_HABITS = "com.jarvis.client.action.OPEN_HABITS"
+        const val ACTION_OPEN_WIDGETS = "com.jarvis.client.action.OPEN_WIDGETS"
 
         /**
          * Fired by the calendar widget's tap while the feature is switched off:

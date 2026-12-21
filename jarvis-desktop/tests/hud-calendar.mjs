@@ -332,7 +332,7 @@ const live = await settle(runCalendar({ body: READ_BODY }));
 await check("the switch being OFF is said in words, and nothing is deleted by it", async () => {
   const off = await settle(runCalendar({ body: { ...READ_BODY, on: false, events: [] } }));
   const card = off.card();
-  assert.match(card, /The Jarvis Calendar is off\./, card);
+  assert.match(card, /The Atlas Calendar is off\./, card);
   assert.match(card, /Nothing was deleted/, card);
   assert.match(card, /Turn it on in Jarvis Settings/, card);
   assert.equal(off.nodes.get("rail-calendar").hidden, false,
@@ -341,7 +341,7 @@ await check("the switch being OFF is said in words, and nothing is deleted by it
     "the off card still offers an Add button that can only fail");
   // And the sheet says the same thing if it is open.
   off.api.open();
-  assert.match(off.panel(), /The Jarvis Calendar is off/);
+  assert.match(off.panel(), /The Atlas Calendar is off/);
   assert.equal(off.nodes.get("cal-form").hidden, true, "the form opened while off");
 });
 

@@ -4526,7 +4526,7 @@ html[data-hud-shell="split-stage"] .dock-label{
          hides it and restores it like every other card. Its markup home is the
          right rail, directly above the waiting cards.
 
-         EVERY STATE IS SAID IN WORDS: off ("The Jarvis Calendar is off..."),
+         EVERY STATE IS SAID IN WORDS: off ("The Atlas Calendar is off..."),
          empty ("Nothing in the next 7 days."), and a read that failed. The
          card is never blank and never silently vanishes. -->
     <div class="rail-section bento-calendar" id="rail-calendar" hidden>
@@ -15183,7 +15183,7 @@ subscribe();
    *
    *  EVERY STATE IS SAID IN WORDS - off, empty, and a read that failed. The
    *  feature's own switch is read from the PC's answer (`on`), never kept here:
-   *  OFF paints "The Jarvis Calendar is off" and keeps every event, an empty
+   *  OFF paints "The Atlas Calendar is off" and keeps every event, an empty
    *  window says "Nothing in the next 7 days.", and a read that failed says
    *  what failed. There is no countdown and no ticking label anywhere: a time
    *  is shown as a time ("14:30"), never as "in 3 hours".
@@ -15224,9 +15224,9 @@ subscribe();
      * never a blank card and never a card that silently vanishes, which reads
      * as a calendar that broke. Nothing is deleted by the switch, and every
      * event stays on the PC, so the sentence says both. */
-    var OFF_NOTE = "The Jarvis Calendar is off. Nothing was deleted - every event is still on this PC.";
-    var OFF_HINT = "Turn it on in Jarvis Settings, or ask me to turn the Jarvis calendar on.";
-    var OFF_BANNER = "The Jarvis Calendar is off, so there is nothing to draw. "
+    var OFF_NOTE = "The Atlas Calendar is off. Nothing was deleted - every event is still on this PC.";
+    var OFF_HINT = "Turn it on in Jarvis Settings, or ask me to turn the Atlas calendar on.";
+    var OFF_BANNER = "The Atlas Calendar is off, so there is nothing to draw. "
       + "Nothing was deleted - every event is still on this PC. " + OFF_HINT;
     /** A shape this page does not understand is NEVER drawn as the owner's
      *  real calendar (2026-10-30, the fail-open fix). It says so, and says
@@ -15842,7 +15842,7 @@ subscribe();
       if (!list.length) {
         if (off) {
           box.appendChild(el("p", "cal-day-empty",
-            "The Jarvis Calendar is off, so this day is not being read."));
+            "The Atlas Calendar is off, so this day is not being read."));
         } else if (before) {
           box.appendChild(el("p", "cal-day-empty", "Atlas's calendar starts on "
             + longDay(state.read.window.start) + ", so this day was not read."));

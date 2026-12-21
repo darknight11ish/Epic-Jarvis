@@ -597,7 +597,7 @@ def _read_antislop():
 
 
 def _read_jarvis_calendar():
-    """The Jarvis calendar's switch (2026-10-29): ON when no file says otherwise.
+    """The Atlas calendar's switch (2026-10-29): ON when no file says otherwise.
 
     Read from the module itself. A damaged settings file reads OFF there (with
     a reason the route carries), which is the safe direction for "is it on?".
@@ -3441,7 +3441,7 @@ EXTRA_CONTROLS = {
 #: backend/test_feature_guide.py) so the next real gap is recorded in the one
 #: place the matrix reads, rather than being noticed by nobody.
 #:
-#: 2026-10-30: the Jarvis calendar's gap is CLOSED, not forgotten. Its typed
+#: 2026-10-30: the Atlas calendar's gap is CLOSED, not forgotten. Its typed
 #: switch, its four routes and now BOTH Settings halves are real: the phone's
 #: row since 2026-10-29 (CalendarSettingsPlate.kt) and the desktop's "Jarvis
 #: Calendar" card since 2026-10-30 (settings.html + src/calendar-settings.js,
@@ -3589,7 +3589,7 @@ OWN_CONTROLS = {
     # but the typed sentence "turn on/off the wake word" really changes it, and
     # it is this row's own control (`settings_wake_word`), not a section-mate's.
     "wake-word": ((), ("settings_wake_word",), {}),
-    # The Jarvis calendar (2026-10-29): its typed switch is its own control,
+    # The Atlas calendar (2026-10-29): its typed switch is its own control,
     # linked by EXTRA_CONTROLS because no Settings card draws it yet.
     "jarvis-calendar": (("jarvis_calendar",), ("settings_bool",), {}),
     "look-at-this": (("screen_picture",), ("feature_switch",), {}),
@@ -4152,7 +4152,7 @@ CARD_FREE_SWITCHES = frozenset({
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "antislop",       # "No card either way - it changes only how an answer is
                       # worded" (the Anti-Slop filter's own setter, 2026-10-28)
-    # The Jarvis calendar's switch hides or shows the owner's own events and
+    # The Atlas calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
     # The checks between briefings (2026-12-13): they read this PC's own to-do

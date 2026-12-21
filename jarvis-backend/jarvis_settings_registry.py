@@ -674,12 +674,12 @@ SECTIONS: tuple = (
     Section("all-features", ("all features and abilities", "all features",
                              "abilities and commands", "the feature directory"),
             app="phone"),
-    # "Jarvis Calendar" (2026-10-29, both apps since 2026-10-30; the owner's
+    # "Atlas Calendar" (2026-10-29, both apps since 2026-10-30; the owner's
     # ask: a full calendar of Jarvis's own, ON by default, "disableable in
     # Settings"; JARVIS-API section 168; backend jarvis_local_calendar.py).
     # BOTH apps now draw it, and each in its own idiom: the phone's row is a
     # real `item(key = "calendar")` on SettingsScreen.kt
-    # (CalendarSettingsPlate.kt), the desktop's is the "Jarvis Calendar" card in
+    # (CalendarSettingsPlate.kt), the desktop's is the "Atlas Calendar" card in
     # settings.html (src/calendar-settings.js), and the two reach the SAME value
     # through the same route (POST /api/calendar/settings, one field) - the phone
     # directly, the desktop through the `calendar_settings` command
@@ -697,14 +697,14 @@ SECTIONS: tuple = (
     # on rather than the calendar itself. So `openable=False`: the two "open"
     # matchers leave those words to the feature that already owns them, while
     # `find_section` still names the row (every Section must be nameable) and
-    # the typed switch ("turn off the Jarvis calendar") still reaches it.
+    # the typed switch ("turn off the Atlas calendar") still reaches it.
     #
     # The names stay, and "the calendar" is in them on purpose for
     # `tools/check_feature_controls.py`: it decides whether the desktop has this
     # section by looking for those words in settings.html - which now carries
-    # the "Jarvis Calendar" card's own title and sentence - so this row records
+    # the "Atlas Calendar" card's own title and sentence - so this row records
     # in_desktop_settings true in contract/feature-controls.json.
-    Section("calendar", ("the calendar", "jarvis calendar", "my calendar",
+    Section("calendar", ("the calendar", "atlas calendar", "jarvis calendar", "my calendar",
                          "appointments"),
             app="both", openable=False),
     # "Protected from Jarvis" (2026-10-31, the owner's request): the list
@@ -955,11 +955,11 @@ def set_jarvis_calendar(on: bool, *, peer=None, local=None) -> Outcome:
     try:
         import jarvis_local_calendar as LC
     except Exception:
-        return _missing("the Jarvis calendar")
+        return _missing("the Atlas calendar")
     try:
         code, out = LC.handle_settings({"on": bool(on)})
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
-        return Outcome(False, "The Jarvis calendar's setting could not be saved "
+        return Outcome(False, "The Atlas calendar's setting could not be saved "
                               f"({type(exc).__name__}).")
     return _say(code, out or {})
 

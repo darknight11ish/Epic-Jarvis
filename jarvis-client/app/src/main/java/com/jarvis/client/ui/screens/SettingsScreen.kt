@@ -1200,7 +1200,7 @@ fun SettingsScreen(
                 TodoCarryoverSection(canAct = canAct)
             }
 
-            // "Jarvis Calendar" (2026-10-29): the one switch that turns the
+            // "Atlas Calendar" (2026-10-29): the one switch that turns the
             // feature on or off for BOTH apps and the home-screen widget. On by
             // default, because the owner asked for a calendar built into
             // Jarvis; OFF hides rather than deletes (CalendarSettingsPlate.kt).

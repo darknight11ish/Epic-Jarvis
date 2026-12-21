@@ -699,7 +699,7 @@ object SettingsSearch {
             source = JUMP + listOf("net/Limits.kt"),
         ),
         Row(
-            // "Jarvis Calendar" (2026-10-29): the ONE switch that turns the
+            // "Atlas Calendar" (2026-10-29): the ONE switch that turns the
             // whole feature on or off for both apps and the home-screen widget.
             // Its heading and its detail line are the feature's own constants in
             // net/Calendar.kt, so the quotes are looked for there rather than in
@@ -713,7 +713,7 @@ object SettingsSearch {
             // Settings row for a plate that has none. "what is on my day" says
             // the same thing to a reader and collides with nothing.
             key = "calendar", title = Calendar.TITLE,
-            label = "Jarvis Calendar; the calendar; my calendar; events; appointments; " +
+            label = "Atlas Calendar; the calendar; my calendar; events; appointments; " +
                 "month view; the month grid; what is on my day; turn the calendar off; " +
                 "turn the calendar on; calendar widget; home-screen calendar",
             quotes = listOf(

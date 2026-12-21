@@ -126,7 +126,7 @@ enum class Screen {
     PINS,
 
     /**
-     * "Jarvis Calendar" (ui/screens/CalendarPlate.kt, the owner's ask of
+     * "Atlas Calendar" (ui/screens/CalendarPlate.kt, the owner's ask of
      * 2026-10-29: a full calendar of Jarvis's own, on by default, with its own
      * home-screen widget). Opened from the Brain row beside "Coming up" and
      * from the calendar widget's tap. Last, for the same reason as every entry
