@@ -64,6 +64,16 @@ class NoRealAction:
         return False
 
 
+def t_every_step_word_is_one_the_task_progress_view_keeps():
+    """The task progress view (jarvis_task_control) shows a step's words only
+    when they are on its fixed STEP_WORDS list, so a word said here and missing
+    there would silently show as a bare step number."""
+    import jarvis_task_control as TC
+    words = set(B._STEP_WORD.values())
+    check("every browser step word is on jarvis_task_control.STEP_WORDS",
+          bool(words) and words <= TC.STEP_WORDS, sorted(words - TC.STEP_WORDS))
+
+
 def t_planning_sends_no_input():
     calls = []
     def read(session):
@@ -1812,7 +1822,8 @@ def t_ordinary_and_health_sites_are_not_refused_outright():
 
 
 if __name__ == "__main__":
-    for fn in (t_planning_sends_no_input, t_unmatched_requests_do_not_become_steps,
+    for fn in (t_every_step_word_is_one_the_task_progress_view_keeps,
+               t_planning_sends_no_input, t_unmatched_requests_do_not_become_steps,
                t_disabled_element_is_treated_as_unmatched,
                t_navigate_requires_http_or_https, t_navigate_respects_allowed_domains,
                t_the_card_prints_every_step_in_full, t_run_refuses_without_approval,

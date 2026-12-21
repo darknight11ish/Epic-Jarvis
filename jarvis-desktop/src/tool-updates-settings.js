@@ -146,6 +146,31 @@ function groupBlock(g) {
   return box;
 }
 
+const HOW_TO = "To update Python packages and models, say \"update my tools\" in chat: " +
+  "one approval card each, and \"undo the tool update\" puts them back.";
+
+function checkedOn(seconds) {
+  if (!seconds) return "";
+  return ` Last checked ${new Date(seconds * 1000).toLocaleString()}.`;
+}
+
+/** Integrations no version check covers, so none of them is silently left out. */
+function notCheckedBlock(rows) {
+  const box = node("div", "card");
+  box.append(node("h3", "subhead", "Not checked for new versions"));
+  const byKind = new Map();
+  for (const r of rows) {
+    if (!byKind.has(r.kind)) byKind.set(r.kind, []);
+    byKind.get(r.kind).push(r.name);
+  }
+  for (const [kind, names] of byKind) {
+    const d = node("details");
+    d.append(node("summary", "", `${kind}s (${names.length})`), node("p", "note", names.join(", ")));
+    box.append(d);
+  }
+  return box;
+}
+
 function paint() {
   if (!el.section || !view) return;
   if (!view.available) {
@@ -174,8 +199,13 @@ function paint() {
     el.groups.replaceChildren();
   } else {
     el.summary.hidden = false;
-    el.summary.textContent = report.summary;
-    el.groups.replaceChildren(...(report.groups || []).map(groupBlock));
+    el.summary.textContent = report.summary + checkedOn(report.checked_at);
+    const blocks = (report.groups || []).map(groupBlock);
+    blocks.unshift(node("p", "note", HOW_TO));
+    if (report.not_checked && report.not_checked.length) {
+      blocks.push(notCheckedBlock(report.not_checked));
+    }
+    el.groups.replaceChildren(...blocks);
   }
   if (busyNow) startPoll();
   else stopPoll();

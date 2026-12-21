@@ -92,6 +92,12 @@ import jarvis_card_summary as CS  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_receipts as RC  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_speech as SP  # noqa: E402
 
 PASSED, FAILED = [], []

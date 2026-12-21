@@ -242,6 +242,12 @@ fun LocalAiScreen(
                 }
             }
 
+            item(key = "connected-help") {
+                // The phone's model helping while the PC IS connected
+                // (2026-12-19): key facts and quick answers, both off by default.
+                ConnectedHelpPlate()
+            }
+
             item(key = "phone-tools") {
                 // Phone tools while the PC is off (2026-12-14): its own switch,
                 // independent of the model switch above, because it loads no model.

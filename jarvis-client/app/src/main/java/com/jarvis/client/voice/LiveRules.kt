@@ -505,6 +505,8 @@ object LiveRules {
         val liveElsewhere: String = "",
         val stop: Boolean = false,
         val tooShort: Boolean = false,
+        /** Live errands (2026-12-19): the PC marked [text] as a job to start. */
+        val liveErrand: Boolean = false,
     ) {
         companion object {
             /** The PC's own JSON (the shared table's `heard`). */
@@ -519,11 +521,12 @@ object LiveRules {
                 liveElsewhere = h.str("live_elsewhere").orEmpty(),
                 stop = h.flag("stop"),
                 tooShort = h.flag("too_short"),
+                liveErrand = h.flag("live_errand"),
             )
         }
     }
 
-    enum class Action { END, REFUSED, START, MOVE, TROUBLE, STOP, PAUSE, ANSWER, SHORT, LISTEN }
+    enum class Action { END, REFUSED, START, MOVE, TROUBLE, STOP, PAUSE, ANSWER, SHORT, LISTEN, ERRAND }
 
     data class Reply(val action: Action, val say: String = "")
 
@@ -537,6 +540,8 @@ object LiveRules {
         !h.available -> Reply(Action.TROUBLE)
         h.stop -> Reply(Action.STOP)
         h.live == "paused" -> Reply(Action.PAUSE, h.liveSay)
+        // Live errands (2026-12-19, LiveErrands): a job to start, not a turn.
+        h.ok && h.text.isNotBlank() && h.liveErrand -> Reply(Action.ERRAND)
         h.ok && h.text.isNotBlank() -> Reply(Action.ANSWER)
         h.tooShort && h.liveShort == "owner" -> Reply(Action.SHORT, h.liveSay)
         else -> Reply(Action.LISTEN, h.liveSay)
