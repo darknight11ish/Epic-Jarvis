@@ -1375,6 +1375,8 @@ def _prepare_github_fix_and_push(args: dict):
     stage = str((args or {}).get("stage") or "prepare").strip().lower()
     if stage == "read":
         return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage == "search":
+        return _GitHubAnswered(GH.search_copy(args)), ""
     if stage in ("write", "edit", "check"):
         r = GH.plan_fix_and_push(args)
         return r, GH.describe(r)
@@ -1403,6 +1405,8 @@ def _prepare_github_open_pr(args: dict):
     stage = str((args or {}).get("stage") or "prepare").strip().lower()
     if stage == "read":
         return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage == "search":
+        return _GitHubAnswered(GH.search_copy(args)), ""
     if stage in ("write", "edit", "check"):
         r = GH.plan_fix_and_push(args)
         return r, GH.describe(r)
@@ -7642,30 +7646,20 @@ TOOLS: dict = {
     # checks on that copy passed for that exact commit.
     "github_fix_and_push": Tool(
         "github_fix_and_push",
-        "Fix a failing pull request in an isolated scratch folder on this PC, then "
-        "push the fix to its own branch. \"prepare\" copies the pull request there "
-        "and reads the failing checks; for a pull request that CONFLICTS with its "
-        "base, use \"conflict\" instead: it copies the pull request there, merges "
-        "the base into that LOCAL copy without committing, and leaves git's "
-        "conflict markers, listing the conflicted files (nothing is pushed). "
-        "Then \"read\" each conflicted file, resolve it with \"write\" or \"edit\" "
-        "on its own card (keep the intent of BOTH sides, leave no marker lines); "
-        "the merge commit is made when the last conflicted file is resolved. "
-        "\"read\" shows one file (no card - nothing "
-        "is sent); \"write\" changes ONE file there and makes ONE commit on its own "
-        "card, showing the exact change; \"edit\" does the same without the whole "
-        "file - it replaces each `edits` anchor's exact `old_text` with "
-        "`new_text`, and refuses when that text is missing or appears more than "
-        "once; \"check\" RUNS the repository's own checks "
-        "inside that copy on their own card and reports PASS, FAIL or NOT-RUN for "
-        "each; \"push\" shows the exact commits, files, the check table and command, "
-        "and refuses until those checks passed for that exact commit. It never "
-        "force-pushes, never pushes to a protected branch, writes only inside that "
-        "one copy, runs code only inside that copy, and refuses a credential file.",
+        "Fix a failing pull request in a scratch copy on this PC, then push to its "
+        "own branch. \"prepare\" copies it and reads the failing checks; if it "
+        "CONFLICTS with its base use \"conflict\" (merges the base into the local "
+        "copy, leaves markers; resolve each file, keeping BOTH sides' intent). "
+        "\"search\" finds text and \"read\" shows a file or line range (no card). "
+        "\"write\" or \"edit\" (exact `old_text` to `new_text`, once only) "
+        "changes ONE file and commits, on its own card. \"check\" RUNS the "
+        "repository's checks in the copy and reports PASS, FAIL or NOT-RUN. "
+        "\"push\" refuses until they passed for that commit. Never forces or "
+        "pushes a protected branch.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "conflict", "read", "write", "edit", "check", "push"],
-                      "description": "prepare, conflict, read, write, edit, check or push"},
+                      "enum": ["prepare", "conflict", "read", "search", "write", "edit", "check", "push"],
+                      "description": "which step"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
             "worktree": {"type": "string",
@@ -7673,6 +7667,13 @@ TOOLS: dict = {
             "path": {"type": "string",
                      "description": "read or write: the file's path INSIDE the "
                                     "scratch folder, e.g. \"backend/app.py\""},
+            "start_line": {"type": "integer",
+                           "description": "read: first line"},
+            "end_line": {"type": "integer", "description": "read: last line"},
+            "query": {"type": "string",
+                      "description": "search: text to find"},
+            "tests": {"type": "array", "items": {"type": "string"},
+                      "description": "check: extra backend/test_*.py"},
             "content": {"type": "string",
                         "description": "write: the file's whole new text, exactly"},
             "edits": {"type": "array",
@@ -7770,22 +7771,17 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a new branch Atlas prepares, with the same "
-        "local stages as github_fix_and_push. \"prepare\" copies the repository at "
-        "a base branch into a scratch folder on this PC and makes a NEW branch "
-        "there (never main/master/release/*/hotfix*). \"read\" shows one file "
-        "(no card). \"write\" or \"edit\" changes ONE file in that copy and "
-        "commits it, on its own card showing the exact change. \"check\" runs the "
-        "repository's own checks inside that copy on its own card. \"open\" shows "
-        "every commit, every changed file, the check result, whether it opens as "
-        "a draft, the exact git push command, the title and the whole body, then "
-        "pushes that ONE new branch and creates the pull request - and it refuses "
-        "until those checks passed for the exact commit it would push. Never a "
-        "force-push, never a delete.",
+        "Open ONE pull request for a new branch, with github_fix_and_push's local "
+        "stages. \"prepare\" copies the repository at a base branch and makes a "
+        "NEW branch (never main/master/release/*/hotfix*). \"search\" and "
+        "\"read\" raise no card; \"write\", \"edit\" and \"check\" each do. "
+        "\"open\" shows commits, files, check result, push command, title and "
+        "body, then pushes that ONE branch and opens it - only after the checks "
+        "passed for that commit. Never a force-push or delete.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "read", "write", "edit", "check", "open"],
-                      "description": "prepare, read, write, edit, check or open"},
+                      "enum": ["prepare", "read", "search", "write", "edit", "check", "open"],
+                      "description": "which step"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "base": {"type": "string",
                      "description": "prepare/open: the branch the pull request "
@@ -7798,6 +7794,13 @@ TOOLS: dict = {
             "path": {"type": "string",
                      "description": "read/write/edit: the file's path INSIDE that "
                                     "scratch folder, e.g. \"backend/app.py\""},
+            "start_line": {"type": "integer",
+                           "description": "read: first line"},
+            "end_line": {"type": "integer", "description": "read: last line"},
+            "query": {"type": "string",
+                      "description": "search: text to find"},
+            "tests": {"type": "array", "items": {"type": "string"},
+                      "description": "check: extra backend/test_*.py"},
             "content": {"type": "string",
                         "description": "write: the file's whole new text, exactly"},
             "edits": {"type": "array",

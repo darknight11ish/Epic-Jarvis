@@ -733,7 +733,7 @@
   "type": "function",
   "function": {
    "name": "github_fix_and_push",
-   "description": "Fix a failing pull request in an isolated scratch folder on this PC, then push the fix to its own branch. \"prepare\" copies the pull request there and reads the failing checks; for a pull request that CONFLICTS with its base, use \"conflict\" instead: it copies the pull request there, merges the base into that LOCAL copy without committing, and leaves git's conflict markers, listing the conflicted files (nothing is pushed). Then \"read\" each conflicted file, resolve it with \"write\" or \"edit\" on its own card (keep the intent of BOTH sides, leave no marker lines); the merge commit is made when the last conflicted file is resolved. \"read\" shows one file (no card - nothing is sent); \"write\" changes ONE file there and makes ONE commit on its own card, showing the exact change; \"edit\" does the same without the whole file - it replaces each `edits` anchor's exact `old_text` with `new_text`, and refuses when that text is missing or appears more than once; \"check\" RUNS the repository's own checks inside that copy on their own card and reports PASS, FAIL or NOT-RUN for each; \"push\" shows the exact commits, files, the check table and command, and refuses until those checks passed for that exact commit. It never force-pushes, never pushes to a protected branch, writes only inside that one copy, runs code only inside that copy, and refuses a credential file. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To see what is failing, use github_pr_scan. To merge a ready one, use github_merge_pr.",
+   "description": "Fix a failing pull request in a scratch copy on this PC, then push to its own branch. \"prepare\" copies it and reads the failing checks; if it CONFLICTS with its base use \"conflict\" (merges the base into the local copy, leaves markers; resolve each file, keeping BOTH sides' intent). \"search\" finds text and \"read\" shows a file or line range (no card). \"write\" or \"edit\" (exact `old_text` to `new_text`, once only) changes ONE file and commits, on its own card. \"check\" RUNS the repository's checks in the copy and reports PASS, FAIL or NOT-RUN. \"push\" refuses until they passed for that commit. Never forces or pushes a protected branch. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To see what is failing, use github_pr_scan. To merge a ready one, use github_merge_pr.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -743,12 +743,13 @@
        "prepare",
        "conflict",
        "read",
+       "search",
        "write",
        "edit",
        "check",
        "push"
       ],
-      "description": "prepare, conflict, read, write, edit, check or push"
+      "description": "which step"
      },
      "repo": {
       "type": "string",
@@ -765,6 +766,25 @@
      "path": {
       "type": "string",
       "description": "read or write: the file's path INSIDE the scratch folder, e.g. \"backend/app.py\""
+     },
+     "start_line": {
+      "type": "integer",
+      "description": "read: first line"
+     },
+     "end_line": {
+      "type": "integer",
+      "description": "read: last line"
+     },
+     "query": {
+      "type": "string",
+      "description": "search: text to find"
+     },
+     "tests": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "check: extra backend/test_*.py"
      },
      "content": {
       "type": "string",
@@ -893,7 +913,7 @@
   "type": "function",
   "function": {
    "name": "github_open_pr",
-   "description": "Open ONE pull request for a new branch Atlas prepares, with the same local stages as github_fix_and_push. \"prepare\" copies the repository at a base branch into a scratch folder on this PC and makes a NEW branch there (never main/master/release/*/hotfix*). \"read\" shows one file (no card). \"write\" or \"edit\" changes ONE file in that copy and commits it, on its own card showing the exact change. \"check\" runs the repository's own checks inside that copy on its own card. \"open\" shows every commit, every changed file, the check result, whether it opens as a draft, the exact git push command, the title and the whole body, then pushes that ONE new branch and creates the pull request - and it refuses until those checks passed for the exact commit it would push. Never a force-push, never a delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
+   "description": "Open ONE pull request for a new branch, with github_fix_and_push's local stages. \"prepare\" copies the repository at a base branch and makes a NEW branch (never main/master/release/*/hotfix*). \"search\" and \"read\" raise no card; \"write\", \"edit\" and \"check\" each do. \"open\" shows commits, files, check result, push command, title and body, then pushes that ONE branch and opens it - only after the checks passed for that commit. Never a force-push or delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -902,12 +922,13 @@
       "enum": [
        "prepare",
        "read",
+       "search",
        "write",
        "edit",
        "check",
        "open"
       ],
-      "description": "prepare, read, write, edit, check or open"
+      "description": "which step"
      },
      "repo": {
       "type": "string",
@@ -928,6 +949,25 @@
      "path": {
       "type": "string",
       "description": "read/write/edit: the file's path INSIDE that scratch folder, e.g. \"backend/app.py\""
+     },
+     "start_line": {
+      "type": "integer",
+      "description": "read: first line"
+     },
+     "end_line": {
+      "type": "integer",
+      "description": "read: last line"
+     },
+     "query": {
+      "type": "string",
+      "description": "search: text to find"
+     },
+     "tests": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "check: extra backend/test_*.py"
      },
      "content": {
       "type": "string",

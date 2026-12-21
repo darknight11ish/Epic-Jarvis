@@ -337,7 +337,7 @@ SUBSYSTEMS = (
             "jarvis_apps", "jarvis_open", "jarvis_front", "jarvis_screen",
             "jarvis_screen_win", "jarvis_screen_attach", "jarvis_screen_picture",
             "jarvis_clipboard", "jarvis_sandbox_exec", "jarvis_media",
-            "jarvis_pc_facts", "jarvis_pc_help", "jarvis_docker", "jarvis_code_box",
+            "jarvis_pc_facts", "jarvis_pc_help", "jarvis_docker", "jarvis_code_box", "jarvis_task_limits",
             "jarvis_home",
             "jarvis_support", "jarvis_support_widget", "jarvis_tool_updates",
             "jarvis_repomap", "jarvis_handoff", "jarvis_handoff_front",
