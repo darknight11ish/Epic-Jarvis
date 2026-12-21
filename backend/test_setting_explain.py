@@ -194,7 +194,7 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("32 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13; eight answer-button rows 2026-12-15)", len(R.CHOICE_SETTINGS) == 32, len(R.CHOICE_SETTINGS))
+    check("33 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13; eight answer-button rows 2026-12-15; mic_press 2026-12-21)", len(R.CHOICE_SETTINGS) == 33, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
     # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
     check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))

@@ -6155,6 +6155,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_limits as JL
             row = JL.find(RECALL_LIMIT_KEY)
             return None if row is None else _option_words(setting, int(JL.value_of(row)))
+        if key == "mic_press":
+            import jarvis_mic_press as MP
+            return _option_words(setting, MP.mode())
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
