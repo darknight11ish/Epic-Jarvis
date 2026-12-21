@@ -26781,9 +26781,8 @@ def _both_devices_answer(desktop, *, fetch=None, phone_fetch=None,
         tail.append('Say "update Atlas" and I will raise one approval card for the '
                     "PC; nothing installs without your yes.")
     if phone_state == "behind":
-        tail.append("The phone installs its own update: open Platform checks in "
-                    "the app, press Download, then Install - Android asks you to "
-                    "confirm.")
+        tail.append('The phone installs its own update: say "update my phone" in '
+                    "the Atlas app on it, and Android asks you to confirm.")
     return Result(" ".join([lead, pc_line, phone_line + half_line] + tail),
                   "update_ask")
 
@@ -26799,14 +26798,31 @@ def _run_update_any(intent: Intent, desktop) -> Result:
     return _both_devices_answer(desktop)
 
 
-def _run_update_phone_start() -> Result:
-    """"update my phone": said honestly - the PC cannot install the phone's APK."""
-    return Result(
-        "I cannot install the phone's app from here: Android only installs an app "
-        "after its own prompt on the phone. On the phone, open Platform checks in "
-        "the Atlas app, press Download, then Install and confirm. Say \"is Atlas "
-        "fully up to date\" afterwards and I will check both devices. "
-        "Nothing was changed.", "update_start")
+def _run_update_phone_start(*, offer=None) -> Result:
+    """"update my phone" heard by the PC: it cannot install, so it offers the
+    steps ON the phone (one word-free notification) and says so plainly. The
+    phone app answers these words itself and never sends them here."""
+    if offer is None:
+        try:
+            import jarvis_find_phone as FP
+            offer = FP.offer_update
+        except Exception:                   # noqa: BLE001 - older PC
+            offer = None
+    try:
+        sent = bool(offer is not None and offer())
+    except Exception:                       # noqa: BLE001 - said, never raised
+        sent = False
+    lead = ("I cannot install the phone's app from here: Android only installs an app "
+            "after its own prompt on the phone. ")
+    how = ("type or say \"update my phone\" in the Atlas app on the phone, or use "
+           "Platform checks there.")
+    if sent:
+        said = ("I sent your phone a notification: tap it and it checks, downloads and "
+                "asks you to install. It only shows if the Atlas app on the phone is "
+                "connected right now; if nothing appears, " + how)
+    else:
+        said = "I could not reach the phone from here. Instead, " + how
+    return Result(lead + said + " Nothing has been installed.", "update_start")
 
 
 def _run_update_start_any(desktop, *, request=None) -> Result:

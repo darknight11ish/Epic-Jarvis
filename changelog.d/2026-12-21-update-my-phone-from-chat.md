@@ -1,0 +1,1 @@
+- **"Update my phone" now works from chat:** type or say it on the phone and it checks, downloads and verifies the new version, shows progress in the chat, and opens Android's install prompt for you to confirm. Ask on the PC and your phone gets a notification you can tap to do the same.

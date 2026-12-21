@@ -5727,6 +5727,12 @@ private fun Composer(
         // because the switch is this phone's own preference - so nothing is
         // sent, and a model answer can never toggle it. The same parser answers
         // the sentence when it is spoken instead of typed.
+        // "update my phone": this phone's own updater, shown in the chat.
+        if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
+            askLine = null
+            actions.onDraftChange("")
+            return
+        }
         com.jarvis.client.JarvisRuntime.phoneLocalCommand(text)?.let { line ->
             askLine = line
             actions.onDraftChange("")
@@ -6263,6 +6269,12 @@ private fun VoiceBar(
     // composer's Send does, and leaves them there when nothing was sent (a
     // note the PC refused, a picture it would not take).
     fun sendTyped() {
+        // "update my phone": this phone's own updater; the chat shows progress.
+        if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
+            askLine = "Checking for a newer version. Progress shows in the chat."
+            actions.onDraftChange("")
+            return
+        }
         // The phone's own remembered-answers switch (2026-11-07): answered
         // here, nothing sent, so the model never sees the sentence and can never
         // toggle it. Same parser as the chat box's Send.
