@@ -404,7 +404,7 @@
     },
     {
       "action": "model_test_run",
-      "title": "Atlas wants to test one AI model at bigger and bigger sizes"
+      "title": "Atlas wants to test one AI model: speed, a quiz and tools"
     },
     {
       "action": "models_create",
@@ -1899,8 +1899,8 @@
     {
       "action": "model_test_run",
       "notice": {
-        "title": "Atlas wants to test one AI model at bigger and bigger sizes",
-        "summary": "Atlas wants to test one AI model at bigger and bigger sizes.",
+        "title": "Atlas wants to test one AI model: speed, a quiz and tools",
+        "summary": "Atlas wants to test one AI model: speed, a quiz and tools.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
