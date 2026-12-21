@@ -1933,6 +1933,70 @@ def set_answer_style(style: str, *, peer=None, local=None) -> Outcome:
     return Outcome(bool(ok), said)
 
 
+# The answer-button choices (jarvis_answer_buttons.py, 2026-12-14; the owner's
+# "give the toggeable options a lot of customization that I can change through
+# talking to atlas chat or in the settings"). Eight rows, one per choice, each
+# reading its labels and ids from that module and saving through its ONE
+# `handle_set` - the same function POST /api/answer-buttons calls - so a
+# sentence and a tap cannot disagree. Cardless: wording and drawing only.
+_ANSWER_BUTTONS_NAME = "the answer buttons' settings"
+
+
+def _answer_buttons_choices(key: str):
+    def build() -> dict:
+        try:
+            import jarvis_answer_buttons as JAB
+        except Exception:
+            return {}
+        out = {JAB.LABELS[key][v]: v for v in JAB.CHOICES[key]}
+        out.update({v: v for v in JAB.CHOICES[key]})
+        out.update({k: v for k, v in JAB._ALIASES.get(key, {}).items()
+                    if v in JAB.CHOICES[key]})
+        return out
+    return build
+
+
+def _set_answer_buttons(key: str, value) -> Outcome:
+    try:
+        import jarvis_answer_buttons as JAB
+    except Exception:
+        return _missing(_ANSWER_BUTTONS_NAME)
+    ok, said = JAB.handle_set({key: value})
+    return Outcome(bool(ok), said)
+
+
+def set_answer_buttons_show(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("show", value)
+
+
+def set_answer_buttons_count(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("count", value)
+
+
+def set_answer_buttons_detail(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("detail", value)
+
+
+def set_answer_buttons_pick(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("pick", value)
+
+
+def set_answer_buttons_often(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("often", value)
+
+
+def set_answer_buttons_other(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("other", value)
+
+
+def set_answer_buttons_kinds(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("kinds", value)
+
+
+def set_answer_buttons_layout(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("layout", value)
+
+
 # --------------------------------------------------------------------------
 #   The desktop Settings page's own switch rows (2026-10-09): every
 #   `<label class="toggle">` in jarvis-desktop/src/settings.html, in the
@@ -5392,6 +5456,55 @@ CHOICE_SETTINGS: tuple = (
         "saying how old they are (daily rollover, the default) or each day keeps "
         "its own list",
     ),
+    # THE ANSWER BUTTONS' EIGHT CHOICES (2026-12-14, jarvis_answer_buttons.py):
+    # one row each, every name keeping a word only these rows have ("answer
+    # button", "answer choice", "something else"), so "the layout" stays the
+    # typed answer's own row. Cardless; the setter is the module's handle_set.
+    ChoiceSetting(
+        "answer_buttons_show",
+        ("the answer buttons", "answer buttons", "the buttons in answers",
+         "the tap to answer buttons"),
+        "manner", _answer_buttons_choices("show"), set_answer_buttons_show,
+        "whether Atlas's answers show buttons to tap when it asks you to choose"),
+    ChoiceSetting(
+        "answer_buttons_count",
+        ("the number of answer choices", "how many answer choices",
+         "the answer choice count", "how many options atlas offers"),
+        "manner", _answer_buttons_choices("count"), set_answer_buttons_count,
+        "how many options Atlas usually offers when it asks you to choose (auto, 2 to 5)"),
+    ChoiceSetting(
+        "answer_buttons_detail",
+        ("the answer choice detail", "how much each answer choice says",
+         "the detail in answer choices"),
+        "manner", _answer_buttons_choices("detail"), set_answer_buttons_detail,
+        "how much each option says: just names, one short line, or pros and cons"),
+    ChoiceSetting(
+        "answer_buttons_pick",
+        ("the answer choice pick", "atlas's pick in answer choices",
+         "the recommended answer choice"),
+        "manner", _answer_buttons_choices("pick"), set_answer_buttons_pick,
+        "whether Atlas puts its own pick first and marks it recommended"),
+    ChoiceSetting(
+        "answer_buttons_often",
+        ("how often atlas offers choices", "how often atlas offers answer choices",
+         "the answer choice frequency"),
+        "manner", _answer_buttons_choices("often"), set_answer_buttons_often,
+        "how readily Atlas offers you choices to tap"),
+    ChoiceSetting(
+        "answer_buttons_other",
+        ("the something else button", "the type my own answer button"),
+        "manner", _answer_buttons_choices("other"), set_answer_buttons_other,
+        "whether answer buttons include \"Something else\", which opens typing"),
+    ChoiceSetting(
+        "answer_buttons_kinds",
+        ("which questions get answer buttons", "the answer button kinds"),
+        "manner", _answer_buttons_choices("kinds"), set_answer_buttons_kinds,
+        "whether yes-or-no questions and number sliders get buttons too, or only lists"),
+    ChoiceSetting(
+        "answer_buttons_layout",
+        ("the answer button arrangement", "how answer buttons are arranged"),
+        "manner", _answer_buttons_choices("layout"), set_answer_buttons_layout,
+        "whether answer buttons sit side by side or one under another"),
     # HOW MUCH OF A CHAT IS READ AGAIN (2026-12-13, the owner's "bigger chat
     # history"). The row lives in jarvis_limits (both apps' Limits screens draw
     # it); this gives chat and Atlas Live the same door. Every name keeps
@@ -6078,6 +6191,10 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_antislop as AS
             mode = str((AS.get_state() or {}).get("mode") or "")
             return _option_words(setting, mode) if mode else None
+        if key.startswith("answer_buttons_"):
+            # The module's own current(), in the row's own label.
+            import jarvis_answer_buttons as JAB
+            return _option_words(setting, JAB.current()[key[len("answer_buttons_"):]])
         if key == "answer_style":
             # The module's own current(), in the row's own label (the first
             # key its list maps to the value), never a second wording here.

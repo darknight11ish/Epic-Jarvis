@@ -6918,6 +6918,63 @@ the note: the change raises its ordinary card. The PC's main window and quick ba
 phone draw them as buttons under the answer; a tap sends the number, and the
 buttons go after five minutes or with the next message.
 
+**Buttons inside answers** (2026-12-12, `jarvis_answer_buttons.py`). Any
+answer the model writes - not only the quick lane's "which one?" - can end with
+buttons. After the answer, and before the stream's last chunk, the PC writes
+ONE SSE comment when the answer ends by asking something with an obvious set
+of answers:
+
+```
+: jarvis-buttons {"kind":"choices","options":["Tuesday","Thursday"]}
+: jarvis-buttons {"kind":"number","min":0,"max":100,"step":1,"value":50}
+: jarvis-buttons {"kind":"confirm","yes":"Do it","no":"Not now","send_yes":"Yes, go ahead.","send_no":"No, not now."}
+```
+
+`choices` is a list of two to four short items with a question just before or
+after it; `number` is a question with a range ("from 0 to 100", "on a scale of
+1 to 5"); `confirm` is a question that starts "Should I", "Want me to", "Would
+you like me to" and the like. A `stream: false` body carries the same object as
+`jarvis_buttons`. A spoken answer and a crisis answer never get buttons.
+**A button is typing, never approving:** a tap sends the option's words, the
+number, or "Yes, go ahead." / "No, not now." as the owner's next typed message,
+so anything it leads to still raises its own card. The PC's main window and
+quick bar (`offerAnswerButtons()`, `answer-buttons.js`) and the phone
+(`net/AnswerButtons.kt`, Home) draw the same buttons; they go with the next
+message or after five minutes, and a half written message in the box is kept.
+
+**The owner's choices for answer buttons** (2026-12-15, `jarvis_answer_buttons.py`,
+`answer-buttons.json` beside manner.json). `GET /api/answer-buttons` answers
+`{"ok": true, "title", "defaults", "settings": [{key, title, value, choices:
+[{id, label}]}]}`; `POST /api/answer-buttons` takes ONE key per body
+(`{"count": "3"}`) and answers `{"ok", "said", ...state}`, or 400 for a key or
+value it does not know. Same token and origin checks as `/api/answer-style`,
+whose install() adds both routes. Eight keys, all cardless:
+
+| key | values (default first) | what it does |
+|---|---|---|
+| show | on, off | off: no buttons at all |
+| count | auto, 2, 3, 4, 5 | the style note asks the model for that many options |
+| detail | auto, names, short, full | names only, a short reason each, or pros and cons |
+| pick | auto, mark, none | mark: the model puts its pick first with "(recommended)", which the PC strips and sends as `"pick": <index>`; none: no pick is sent |
+| often | auto, less, more | how often the model ends by offering choices |
+| other | on, off | on: choices carry `"other": "Something else"` |
+| kinds | all, choices | choices: no slider and no Do it / Not now |
+| layout | auto, row, list | sent as `"layout"`; auto stacks choices and puts the rest side by side |
+
+So a choices line can read `{"kind":"choices","options":["Rome","Paris","Oslo"],
+"pick":0,"other":"Something else","layout":"row"}`; up to six options. The apps
+draw the pick with a star, and "Something else" sends nothing - it only clears
+the row (the desktop also puts the cursor in the box). Count, detail, pick and
+often add one sentence to the style note before the newest question, never on
+a spoken turn, and nothing when all four are on auto. Chat: "turn off/on answer
+buttons", and with standing words ("always", "from now on", "every time") "give
+me 3 options", "give me choices more often", "options less often", "pros and
+cons for each option", "just the option names", "short options", "recommend an
+option", "don't recommend an option"; plain "give me 3 options" stays a request
+for the current answer. The
+settings registry has the same eight rows (`answer_buttons_<key>`), so
+`change_setting` and "what is the answer button arrangement?" work too.
+
 **Asking before a big task** (2026-12-16, `jarvis_big_ask.py`, the owner's pick
 "Atlas asks before big tasks when a wrong guess would cost you"). After the
 fast path has declined a sentence, and before the model starts, four big-task

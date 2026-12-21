@@ -1005,6 +1005,11 @@ permissions = [
   # marking is as strict at every setting. Settings window only.
   "allow-get-tutor-settings",
   "allow-set-tutor-settings",
+  # "Answer buttons" (2026-12-14): the eight answer-button choices on
+  # GET/POST /api/answer-buttons. Cardless; wording and drawing only.
+  # Settings window only.
+  "allow-get-answer-buttons",
+  "allow-set-answer-buttons",
   # "Lock private files" (2026-12-11): the Settings line on GET/POST /api/lock.
   # The request only asks; the PC raises one approval card per change.
   # Settings window only.
