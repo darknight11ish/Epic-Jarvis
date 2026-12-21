@@ -292,7 +292,7 @@ await check("CONTROL: the command's verbs are read/on/off/keep/undo, one field e
   assert.doesNotMatch(rust, /\/api\/history\/(delete|conversation|search)/);
   assert.doesNotMatch(rust, /decide_approval|answer_card/);
   // Only ON and a retention change are held on a stale link.
-  assert.match(rust, /stale && \(action == "on" \|\| action == "keep"\)/);
+  assert.match(rust, /stale && \(action == "on" \|\| action == "keep" \|\| action == "undo"\)/);
   // The docs must not claim the retention change raises a card.
   assert.doesNotMatch(rust, /RETENTION CHANGE\. `enabled/,
     "the module still says a retention change is a card");
