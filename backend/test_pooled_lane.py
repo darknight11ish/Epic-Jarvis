@@ -835,8 +835,8 @@ def t_medical_applies_through_the_pooled_lane_in_its_own_mode():
           (code, out, d.calls))
     check("... the start carries mode='medical', not Coding's 49,152 default",
           d.calls[0] == ("start", "pooled", "medical"), d.calls)
-    check("... the model recorded is the preset's medgemma:27b",
-          d.calls[1] == ("switch", "medgemma:27b"), d.calls)
+    check("... the model recorded is the preset's medgemma2:26b",
+          d.calls[1] == ("switch", "medgemma2:26b"), d.calls)
     check("... chat moves to the pooled lane's own port, never :11436",
           d.calls[2] == ("set_url", "http://127.0.0.1:11450"), d.calls)
     check("... and the Medical preset is what is remembered",

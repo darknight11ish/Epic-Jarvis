@@ -531,10 +531,10 @@ class FocusPresetsTest {
     }
 
     @Test
-    fun `Medical Expert is the tenth row - medgemma 27b on the pooled all-three-card lane`() {
+    fun `Medical Expert is the last row - medgemma2 26b on the pooled all-three-card lane`() {
         val medical = requireNotNull(view.preset("medical"))
         assertEquals("Medical Expert", medical.title)
-        assertEquals("medgemma:27b", medical.model)
+        assertEquals("medgemma2:26b", medical.model)
         assertEquals("pooled", medical.lane.key)
         assertEquals("all three cards", medical.lane.card)
         assertEquals(32768, medical.context)
@@ -545,9 +545,9 @@ class FocusPresetsTest {
         val measured = requireNotNull(medical.measured) {
             "Medical carries its measured numbers, in every row's shape"
         }
-        assertEquals(11.4, measured.tokensPerSecond ?: 0.0, 0.001)
-        assertEquals(17.31, measured.sizeGib ?: 0.0, 0.001)
-        assertEquals(0.0, measured.spillGib ?: -1.0, 0.001)
+        assertEquals(36.0, measured.tokensPerSecond ?: 0.0, 0.001)
+        assertEquals(18.5, measured.sizeGib ?: 0.0, 0.001)
+        assertEquals(1.77, measured.spillGib ?: -1.0, 0.001)
         // Heavy mode IS offered (2026-11-02): the PC's pooled three-card lane
         // applies it, so there is no blocker - and the cost it states is shown
         // as its own line, never as a reason it cannot be used.

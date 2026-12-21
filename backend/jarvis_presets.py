@@ -254,10 +254,10 @@ class Preset:
 #: The Medical mode's measured sentence, quoted from the one bench receipt. It is
 #: used by the card text and by `pooled_modes()`; no second copy exists.
 MEDICAL_MEASURED_WORDS = (
-    "measured on this PC: 17.31 GiB loaded entirely in the three cards' memory "
-    "with 0 B spilled and a 46.8 s cold load (2026-11-09); the 2026-11-17 "
-    "re-measurement read 11.4-11.7 tokens a second, and the LOW end (11.4) is "
-    "the figure the row shows")
+    "measured on this PC on 2026-12-20/21 on a private test server at 32,768 "
+    "tokens across all three cards: about 91% of MedGemma2 26B (19.9 GB) sits on "
+    "the cards and the rest (about 1.9 GB) is in system memory, which the owner "
+    "accepts; about 36 tokens a second after a pause and 31 in a long chat")
 
 #: The measured pooled-mode sentences. Each is the ONE copy `pooled_modes()`
 #: republishes, so the applied card, the lane row and the preset row cannot
@@ -633,41 +633,54 @@ PRESETS = (
              "letters, medication lists and health questions. It is a purpose-trained "
              "medical model on all three cards at once. It is not a doctor, gives no "
              "diagnosis and replaces no clinician.",
-        cost="HEAVY MODE: it needs all three cards at once (17.31 GiB loaded entirely in "
-             "video memory, 0 B spilled) and pauses the everyday 9B model while it runs. "
-             "It is slow: a 46.8 s cold load, and the 2026-11-17 re-measurement read "
-             "11.4-11.7 tokens a second (the low end, 11.4, is the row's figure); the "
-             "older 2026-11-09 coding-prompt run read 9.27 (11.1 on the measured "
-             "~150-word explanation, 7.89 on the four-token answer). Measured on this PC "
-             "(model-bench run 20261109-105956, the medgemma window row).",
-        worse="It has NO tool calling - `ollama show` reports no `tools` capability, so it "
-              "cannot use Jarvis's tools, browser or files. It reports vision (pictures), "
-              "but its picture quality is not measured here. It is not a doctor: no "
-              "diagnosis, no prescription and no replacement for your own clinician, and a "
-              "model trained on clinical text can still be wrong about your case.",
-        model="medgemma:27b", lane="pooled", context=32768, heavy_mode=True, mode="medical",
+        cost="HEAVY MODE: it needs all three cards at once and pauses the everyday 9B "
+             "model while it runs. Measured on this PC on 2026-12-20/21 on a private "
+             "test server at 32,768 tokens: 19.9 GB in all, about 91% of it on the "
+             "cards and the rest (about 1.9 GB) in system memory, which the owner "
+             "accepts; about 36 tokens a second after a pause and 31 in a long "
+             "chat, a 60 s cold load.",
+        worse="Its medical score was measured at an 8,000-token window (146 of 200 on "
+              "a 200-question MedQA re-test, against 131 for the model it replaces); "
+              "the preset runs at 32,768, which is wider than the window it was scored "
+              "at, so that score is not a measurement at this size. It never sits "
+              "fully on the cards (about 91%). It reports vision (pictures) and tool "
+              "calling, but its picture quality is not measured here and its tool "
+              "picking (44 of 65 with the full list) is below the Qwen4 and Gemma "
+              "models. It is not a doctor: no diagnosis, no prescription and no "
+              "replacement for your own clinician, and a model trained on clinical "
+              "text can still be wrong about your case.",
+        model="medgemma2:26b", lane="pooled", context=32768, heavy_mode=True, mode="medical",
         prompt="balanced", diet="balanced",
-        measured={"tok_s": 11.4, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "17.31 GiB, 0 spill, all three cards, 32,768 "
-                                "context; two runs read 11.4-11.7 tok/s, the low "
-                                "end is shown",
-                  "tok_s_long": 11.1, "tok_s_short": 7.89,
-                  "size_gib": 17.31, "spill_gib": 0.0, "cold_load_s": 46.8,
+        measured={"tok_s": 36, "tok_s_on": "2026-12-21",
+                  "tok_s_note": "19.9 GB, about 91% on the cards, all three cards, "
+                                "32,768 context; about 36 tokens a second after a "
+                                "45 s rest and 31 in a long chat, on a private "
+                                "test server",
+                  "tok_s_long": 31,
+                  "size_gib": 18.5, "spill_gib": 1.77, "cold_load_s": 59.5,
                   "context_measured": 32768,
-                  "gpu_use": "100% in video memory, 0 B spilled",
-                  "tools": 0, "vision": "reported, not measured",
-                  "source": "model matrix 2026-11-09 10:59:56, windows[1] medgemma: "
-                            "18,588,222,089 B loaded, spill 0, load 46.8 s, summary "
-                            "decode 9.27 tok/s (long 11.1, short 7.89); the "
-                            "2026-11-17 re-measurement read 11.4-11.7, low end "
-                            "shown; no tools"},
+                  "gpu_use": "about 91% in video memory, the rest in system memory",
+                  "quality_medical": "MedQA 200-question re-test at an 8,000-token "
+                                     "window: 146/200 (MedGemma 27B: 131/200). NOT "
+                                     "measured at 32,768",
+                  "tools": 44, "vision": "reported, not measured",
+                  "capabilities": ["completion", "vision", "tools", "thinking"],
+                  "alternative": "medgemma:27b - the model this row replaced on "
+                                 "2026-12-21, still on this PC: 17.31 GiB, 0 B "
+                                 "spilled, about 11 tok/s (2026-11-17), no tool "
+                                 "calling; it is no preset's model now",
+                  "source": "measured 2026-12-20/21 on a private three-card test "
+                            "server: .dsh-scratch/bench-2026-12-20/out/"
+                            "fit-medgemma2_26b.json (fit), out/tools-medgemma2_26b.* "
+                            "(tools) and the MedQA re-test reported by the benchmark "
+                            "session"},
         heavy_words="This preset needs all three cards at once as one pooled lane. "
                     "While it runs, the everyday 9B model is paused - it comes back, "
                     "proved from the model list, when you apply a preset that is not "
-                    "heavy. It loads about 17.31 GiB, takes about 47 s cold, writes "
-                    "slowly (about 11 tokens a second on the row's 2026-11-17 "
-                    "re-measurement) and cannot use tools.",
-        why_model="On our 2026-12-20 tests Atlas kept MedGemma 27B: 15 of 16 on our general quiz, fully on the graphics cards, about 13 tokens a second (10 in a long chat), but it cannot use tools (0 of 65). MedGemma2 26B scored better on that quiz and with tools (44 of 65) but never fits fully, and our test was not a medical one.",
+                    "heavy. It loads about 19.9 GB (about 91% on the cards, the rest "
+                    "in system memory), takes about 60 s cold and writes about 36 "
+                    "tokens a second after a pause.",
+        why_model="On our 2026-12-20 tests Atlas picked MedGemma2 26B for medical questions: it got 146 of 200 on a 200-question medical test against 131 for the model it replaced, writes about 36 tokens a second after a pause (31 in a long chat, against 13 and 10), and can use tools (44 of 65). About 91% of it fits on the graphics cards, the rest sits in system memory. That medical score was measured with an 8K window; Atlas runs it at 32K, which is wider.",
         words=("medical", "medicine", "doctor", "symptom", "symptoms", "lab",
                "lab result", "prescription", "health", "clinical", "patient",
                "diagnosis"),
@@ -733,7 +746,8 @@ def pooled_modes() -> tuple:
     rows = [
         {"key": p.mode, "label": "Medical", "model": p.model,
          "num_ctx": p.context, "measured_words": MEDICAL_MEASURED_WORDS,
-         "spill_allowance": 0, "needs_cards": 3},
+         # about 1.9 GB (1.77 GiB) measured in system memory at 32,768
+         "spill_allowance": round(2.0 * 1024 ** 3), "needs_cards": 3},
         {"key": "gemma4-26b-a4b", "label": "Gemma 4 26B A4B",
          "model": "gemma4:26b-a4b-it-qat",
          "num_ctx": chosen_window("general") or 32768,
@@ -1994,6 +2008,10 @@ def _bare_model(model) -> str:
     return x[:-7] if x.endswith(":latest") else x
 
 
+#: Pooled-size models that stay installed after a preset stopped naming them.
+_FORMER_POOLED_MODELS = ("medgemma:27b",)
+
+
 def is_pooled_model(model) -> bool:
     """Is `model` a pooled-lane (three-card) model name? Never a 11436 client.
 
@@ -2032,7 +2050,10 @@ def is_pooled_model(model) -> bool:
     for row in pooled_modes():
         if _bare_model(row.get("model") or "") == name:
             return True
-    return False
+    # Models no preset names any more but that are still too big for one card
+    # (MedGemma 27B, replaced on Medical by medgemma2:26b on 2026-12-21 and
+    # kept on the PC): the everyday lane must still refuse them.
+    return name in _FORMER_POOLED_MODELS
 
 
 def reconcile_after_restart(*, probe=None, set_active_url=None,
@@ -3174,7 +3195,7 @@ def _preset_spill_allowance(p) -> int:
 
     A HEAVY preset runs on the pooled lane, and a pooled mode's row carries the
     spill that mode was measured with (`pooled_modes()` -> `spill_allowance`:
-    General 0.68 GiB; Coding, Medical, Pictures & Screens and
+    General 0.68 GiB, Medical about 1.9 GB; Coding, Pictures & Screens and
     General Uncensored 0).
     The apply's lane read-back is the only place that number has a say, and it is
     read from the ONE mode row rather than typed again here.
@@ -3363,7 +3384,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
     click changes the card, never the model path.
 
     Since 2026-11-09 the same road carries the Medical preset: `p.mode` is
-    passed to `start_pooled_lane`, which loads `medgemma:27b` at 32,768 with
+    passed to `start_pooled_lane`, which loads `medgemma2:26b` at 32,768 with
     the same one card. General joined that road on 2026-11-18 with its own
     measured mode `gemma4-26b-a4b`,
     and `_preset_spill_allowance(p)` passes that mode's measured spill to the
@@ -4499,7 +4520,7 @@ def recommendations() -> dict:
                                  f"{POOLED_PLAN_PORT}) across ALL the cards at "
                                  f"{p.context:,} tokens: HEAVY MODE, it pauses the "
                                  f"everyday model while it runs"),
-                    "medical": (f"medgemma:27b on ONE pooled lane (port "
+                    "medical": (f"medgemma2:26b on ONE pooled lane (port "
                                 f"{POOLED_PLAN_PORT}) across ALL the cards at "
                                 f"{p.context:,} tokens: HEAVY MODE, it pauses the "
                                 f"everyday model while it runs"),
@@ -4567,7 +4588,7 @@ def recommendations() -> dict:
                                  f"port {POOLED_PLAN_PORT} across all the cards: "
                                  f"General (gemma4:26b-a4b-it-qat at 32,768), Coding "
                                  f"(qwen3-coder-30b-a3b-ud-q3-k-xl at 49,152 tokens), "
-                                 f"Medical (medgemma:27b at 32,768), Pictures & "
+                                 f"Medical (medgemma2:26b at 32,768), Pictures & "
                                  f"Screens (gemma4:12b-it-qat at 32,768) and "
                                  f"General Uncensored "
                                  f"(orcarouter/Qwen4-35B-A3B-abliterated:mix-31g at "

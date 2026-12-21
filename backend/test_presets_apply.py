@@ -126,7 +126,7 @@ def t_medical_starts_the_pooled_lane_in_its_own_mode():
     code, out = apply({"preset": "medical"}, d)
     check("Medical applies in its OWN pooled mode, never Coding's 49,152 lane",
           code == 200 and d.calls == [("start", "pooled", "medical"),
-                                      ("switch", "medgemma:27b"),
+                                      ("switch", "medgemma2:26b"),
                                       ("set_url", "http://127.0.0.1:11450"),
                                       ("choice", "medical")], (code, d.calls))
     check("... and the answer is the heavy Medical preset",

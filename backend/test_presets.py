@@ -742,7 +742,7 @@ def main() -> int:
           "Pictures & Screens was "
           "measured once on 2026-11-18, when its whole model changed, so it is not "
           "one of the ranged rows and says so in its note)",
-          set(ranged) == {"general", "coding", "medical"}
+          set(ranged) == {"general", "coding"}
           and all(re.search(r"read " + re.escape(str(m["tok_s"])) + r"-",
                             m["tok_s_note"]) for m in ranged.values())
           and "one run" in P.by_id("pictures").measured["tok_s_note"],
@@ -812,22 +812,26 @@ def main() -> int:
           and "0 B spilled" in caps["pictures"].cost, caps["pictures"].measured)
 
     med = P.by_id("medical")
-    check("Medical Expert is the last row: medgemma:27b on the pooled all-three-card "
-          "lane at its measured 32,768",
-          med.model == "medgemma:27b" and med.lane == "pooled"
+    check("Medical Expert is the last row: medgemma2:26b on the pooled all-three-card "
+          "lane at 32,768",
+          med.model == "medgemma2:26b" and med.lane == "pooled"
           and med.context == 32768 and med.heavy_mode is True
           and med.mode == "medical", (med.model, med.lane, med.context))
-    check("... its measured figures are the 2026-11-09 receipt, with no tool calling "
-          "claimed",
-          med.measured["tok_s"] == 11.4
-          and med.measured["tok_s_on"] == "2026-11-17"
-          and med.measured["cold_load_s"] == 46.8
-          and med.measured["size_gib"] == 17.31 and med.measured["tools"] == 0
-          and med.measured["spill_gib"] == 0.0, med.measured)
-    check("... its words say the honest cost and refuse the doctor claim",
-          "17.31" in med.cost and "46.8" in med.cost and "9.27" in med.cost
-          and "three cards" in med.cost
-          and "tool" in med.worse and "not a doctor" in med.worse.lower(), med.worse)
+    check("... its figures are the 2026-12-20/21 test-server run: about 36 tok/s after "
+          "a pause, 31 in a long chat, about 91% on the cards, the spill said out loud, "
+          "and the 27B kept as the named alternative",
+          med.measured["tok_s"] == 36 and med.measured["tok_s_long"] == 31
+          and med.measured["tok_s_on"] == "2026-12-21"
+          and med.measured["spill_gib"] > 0
+          and "91%" in med.cost and "system memory" in med.cost
+          and "medgemma:27b" in med.measured["alternative"], med.measured)
+    check("... its words say the medical score was measured at 8,000 tokens, wider "
+          "than 32,768 is, and refuse the doctor claim",
+          "8,000-token window" in med.worse and "wider" in med.worse
+          and "146" in med.worse and "three cards" in med.cost
+          and "not a doctor" in med.worse.lower(), med.worse)
+    check("... and the 27B it replaced is still refused by the everyday lane",
+          P.is_pooled_model("medgemma:27b") and P.is_pooled_model("medgemma2:26b"))
     check("... and it is appended LAST, so the other rows keep their order",
           P.PRESET_IDS[-1] == "medical" and len(P.PRESETS) == 6, P.PRESET_IDS)
     modes = P.pooled_modes()
@@ -869,7 +873,7 @@ def main() -> int:
     check("every preset has a 3-GPU recommendation row (the id-keyed GPU dicts cover the catalogue)",
           set(rec3) == set(P.PRESET_IDS), sorted(rec3))
     check("... Medical's 3-GPU row is heavy-mode and names its model and window",
-          "medgemma:27b" in rec3["medical"]["note"]
+          "medgemma2:26b" in rec3["medical"]["note"]
           and "32768" in rec3["medical"]["note"].replace(",", "")
           and rec3["medical"]["card"] == "all the cards (pooled lane, port 11450)",
           rec3["medical"])
@@ -998,7 +1002,7 @@ def main() -> int:
     check("... and the quoted deciding numbers are the measured ones (quiz 16 of 16 "
           "for Qwen4, 15 of 16 for Coder and MedGemma, 14 of 16 for the 4B)",
           "16 of 16" in why["general_uncensored"] and "15 of 16" in why["coding"]
-          and "15 of 16" in why["medical"] and "16 of 16" in why["tasks_documents"], why)
+          and "146 of 200" in why["medical"] and "wider" in why["medical"] and "16 of 16" in why["tasks_documents"], why)
     t_every_pooled_preset_carries_a_measured_dict()
     t_three_gpu_rows_name_the_cards_by_role_not_by_index()
     t_a_monitor_on_the_everyday_card_is_never_called_a_monitor_lane()
