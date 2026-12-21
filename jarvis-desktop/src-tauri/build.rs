@@ -114,6 +114,8 @@ fn main() {
             "hud_get",
             "hud_chat",
             "hud_chat_cancel",
+            "side_chat",
+            "side_chat_cancel",
             // The desktop's answer to a screen command Atlas took from chat
             // ("move the calendar card left"): a report of what the page did,
             // no setting and no card (hud_proxy.rs).
@@ -1150,6 +1152,15 @@ fn main() {
             // card, held on a stale link. The Jarvis bar and the Brain.
             "photo_scan",
             "photo_add_reminder",
+            // Reminder offers for a promise in chat (2026-12-13): the bar
+            // asks whether one typed line holds a promise (a read), the
+            // owner's tap adds ONE reminder (held on a stale link) or says
+            // "Not now", and the Settings switch turns the offers off.
+            "promise_offer",
+            "promise_remind",
+            "promise_not_now",
+            "promise_status",
+            "set_promise_offers",
             // "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek"
             // (history-import.patch, 2026-09-28): where a run is (a read),
             // the Windows "Open" dialog then start (held on a stale link;
@@ -1335,6 +1346,9 @@ fn main() {
             // read the switch and counts, turn it off at once, ask to turn it
             // back on (ONE card on the PC), and the one Delete. Settings only.
             "media_index",
+            // Meetings on this PC (meeting.rs, 2026-12-20): the bar's Stop
+            // button and the running read.
+            "meeting_record",
             // The skills menu (2026-11-02, JARVIS-API section 178): ONE
             // command, nine actions - read the list, pick a folder or a .zip,
             // scan it, install it behind ONE card, scan the Hermes folder

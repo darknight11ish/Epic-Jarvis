@@ -410,6 +410,14 @@ object PrivateAloud {
      * used to, and that restriction is exactly what kept Live silent.
      * `usesSensitive` is asked BEFORE this in [refusal], so an extremely
      * sensitive fact still always stays on screen.
+     *
+     * THE LOCK (the owner's report of 2026-12-13, "it should just read it out
+     * loud unless I specify otherwise"): a locked phone at the press now holds
+     * back only the TALK BUTTON's quick message ([talkButton]) - the one clip
+     * no voice check ever runs on. "Hey Atlas" and Atlas Live clips are checked
+     * by the PC (or ride a Live session the owner opened), and a Live turn
+     * never had a press to capture, so `unlockedAtPress` was always false for
+     * it and every remembered answer in Live said "it's on your screen".
      */
     fun memoryMayRead(
         memoryAloud: Boolean,
@@ -417,7 +425,8 @@ object PrivateAloud {
         talkButton: Boolean,
         unlockedAtPress: Boolean,
         screenRead: Boolean,
-    ): Boolean = memoryAloud || (phoneMemoryAloud && unlockedAtPress && !screenRead)
+    ): Boolean = memoryAloud ||
+        (phoneMemoryAloud && !screenRead && (unlockedAtPress || !talkButton))
 
     /**
      * The whole rule, asked in order, answering WHY an answer stays on screen.

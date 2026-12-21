@@ -82,6 +82,12 @@ import jarvis_live as L  # noqa: E402
 import jarvis_live_photo_test as P  # noqa: E402
 import jarvis_stop_all as SA  # noqa: E402
 import jarvis_voice as V  # noqa: E402
+import jarvis_settings_registry as _chat_card_R  # noqa: E402
+# 2026-12-15: a setting change asked for in chat shows a card first (the
+# owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
+# checks what happens once that card is approved, so the card answers yes
+# here; test_chat_change_card.py proves the card itself.
+_chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_speech as S  # noqa: E402
 # THE PHRASE IS PINNED, NOT READ (2026-11-25). Every sentence and expected
 # reason below is written for "hey Jarvis"; the SHIPPED template now says
@@ -1111,7 +1117,10 @@ def t_status_and_events_carry_no_words():
                # Added 2026-11-05: a session that just started, while the
                # speech engines warm behind an open microphone. Both are fixed
                # words and a boolean - the wire shape grows, nothing else.
-               "starting", "starting_words"}
+               "starting", "starting_words",
+               # Added 2026-12-19: Live errands' counts, ids and states
+               # (jarvis_live_errands.summary) - never a question or answer.
+               "errands"}
     check("every event is the status and nothing else", w.events and all(
         k == "live" and set(d) == allowed for k, d in w.events), w.events[:1])
     fixed = (set(L.PAUSE_WORDS.values()) | set(L.HINT_WORDS.values())
@@ -2463,6 +2472,31 @@ def t_a_live_answer_is_said_never_pointed_at():
     check("...the hint goes just before the newest question, never first",
           hinted and live_msgs[-2].get("content") == hinted[0]
           and live_msgs[-1]["content"] == "what's on my list", live_msgs)
+
+
+def t_an_unchecked_live_session_still_reads_remembered_answers_aloud():
+    """The owner's report of 2026-12-13: Live "literally keeps saying that
+    answer says things I remember so it's on my screen" - "it should just read
+    it out loud unless I specify otherwise". A phone session started from an
+    UNLOCKED phone runs no voice check (the 2026-11-03 rule), so its clips are
+    session-trusted with no strictness, and `_really_checked` said no: every
+    ordinary remembered fact was held. Now session trust is enough for an
+    ordinary remembered fact - the "keep them on screen" choice still wins, and
+    a private or SENSITIVE answer still needs a real check."""
+    with T.Temp() as t:
+        sp = Speech(t)
+        sp.w.engine.start("phone", locked=False)
+        check("the unlocked phone's session really skips the check",
+              sp.w.engine.session_voice_check("phone") is False)
+        h = sp.hear()
+        check("an ordinary remembered fact is read aloud in that session",
+              h["ok"] and h["memory_aloud"] is True, h)
+        check("...while a sensitive or private answer is not, on that say-so",
+              h["sensitive_aloud"] is False and h["private_aloud"] is False, h)
+        V.set_setting("memory", "memory_on_screen")
+        h = sp.hear()
+        check("'Keep them on my screen' still keeps them on screen",
+              h["ok"] and h["memory_aloud"] is False, h)
 
 
 if __name__ == "__main__":

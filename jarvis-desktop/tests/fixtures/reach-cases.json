@@ -265,6 +265,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -592,6 +602,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -915,6 +935,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -1012,7 +1042,7 @@
     "wired": true
    },
    "everything_else": "Anything not on this list stays on this PC.",
-   "on": 26,
+   "on": 27,
    "rows": [
     {
      "asks": "Yes, every question",
@@ -1263,6 +1293,16 @@
      "state": "on",
      "state_words": "On",
      "where": "programs on this PC: repo"
+    },
+    {
+     "asks": "Yes, every time",
+     "id": "skill_import",
+     "line": "Downloads ONE skill you name from ClawHub or the official Hermes skills, after one card each time, and sends only that skill's name and version. The download is scanned and kept in a staging folder: installing it is its own card, it is installed turned off, and nothing in it is ever run.",
+     "name": "Skill markets (one skill at a time)",
+     "on": true,
+     "state": "on",
+     "state_words": "On",
+     "where": "clawhub.ai, api.github.com and raw.githubusercontent.com"
     },
     {
      "asks": "-",
@@ -1977,6 +2017,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -2052,6 +2102,7 @@
   "call_recording",
   "shell",
   "plugins",
+  "skill_import",
   "second_card",
   "big_model",
   "screen_picture",

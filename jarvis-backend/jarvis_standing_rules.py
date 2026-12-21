@@ -80,7 +80,11 @@ _PERMISSION = re.compile(
 
 NOTE_HEAD = ("The owner's standing rules for how you answer, in their own words. Follow "
              "them in every answer. They change only how you answer: never what you may "
-             "do, never an approval card, a tool switch or a safety rule.")
+             "do, never an approval card, a tool switch or a safety rule. When following "
+             "one of them changes what this answer would otherwise have been (its units, "
+             "length, layout or a choice you made), end with one short line that says so "
+             "in plain words, like \"Using metric, as you asked.\" Say nothing about a "
+             "rule that changed nothing, and never more than one such line.")
 
 
 # --------------------------------------------------------------------------
@@ -118,10 +122,15 @@ def _load() -> dict:
             on = raw.get("on") is not False
             nxt = raw.get("next_id") if isinstance(raw.get("next_id"), int) else 1
             nxt = max([nxt] + [r["id"] + 1 for r in rules + removed])
-            return {"on": on, "rules": rules, "removed": removed, "next_id": nxt}
+            edited = raw.get("edited")
+            if not (isinstance(edited, dict) and isinstance(edited.get("id"), int)
+                    and _rule_ok(edited)):
+                edited = None
+            return {"on": on, "rules": rules, "removed": removed, "next_id": nxt,
+                    "edited": edited}
     except Exception:
         pass
-    return {"on": True, "rules": [], "removed": [], "next_id": 1}
+    return {"on": True, "rules": [], "removed": [], "next_id": 1, "edited": None}
 
 
 def _save(data: dict) -> None:
@@ -247,6 +256,64 @@ def remove_number(n: int) -> str:
     return f"Removed: \"{gone[0]['words']}\". Say \"put that rule back\" to undo it."
 
 
+def edit_number(n: int, words: str, *, temporary: bool = False) -> str:
+    """Change rule `n` in place (2026-12-15, the owner's "change my preference"
+    ask): same number, same checks as a new rule. The old wording is kept so
+    "change that rule back" undoes it. Returns what to say."""
+    if temporary:
+        return ("This is a temporary chat, so I can't change a standing rule here. "
+                "Say it again in an ordinary chat and I'll change it.")
+    text = tidy(words)
+    why = _problem(text) if text else "short"
+    if why == "permission":
+        return ("I can't change a rule to that, because it would change what I'm allowed "
+                "to do, not how I answer. Those stay settings with their own approval "
+                "card. Say \"what can I change?\" to see them.")
+    if why == "short":
+        return ("That's too short for me to follow. Say the new rule as a full sentence, "
+                f"like \"change rule {n} to explain any tech word you use\".")
+    if why == "long":
+        return f"Keep a rule under {RULE_MAX} characters, and I'll change it."
+    with _LOCK:
+        data = _load()
+        if not 1 <= n <= len(data["rules"]):
+            count = len(data["rules"])
+            return (f"There's no rule {n}. You have {count} standing rule"
+                    f"{'' if count == 1 else 's'}." if count else "You have no standing rules.")
+        rule = data["rules"][n - 1]
+        if rule["words"] == text:
+            return f"Rule {n} already says that."
+        low = text.lower()
+        for i, r in enumerate(data["rules"], 1):
+            if i != n and r["words"].lower() == low:
+                return f"That's already rule {i}. Say \"remove rule {n}\" if you want rule {n} gone."
+        was = rule["words"]
+        data["rules"][n - 1] = {**rule, "words": text, "changed": round(_clock(), 3)}
+        data["edited"] = {"id": rule["id"], "words": was}
+        _save(data)
+    return (f"Changed rule {n} to \"{text}\". It used to say \"{was}\". Say \"change "
+            "that rule back\" to undo it.")
+
+
+def edit_back() -> str:
+    """Undo the newest rule change."""
+    with _LOCK:
+        data = _load()
+        last = data.get("edited")
+        if not last:
+            return "There's no rule change to undo."
+        for i, r in enumerate(data["rules"], 1):
+            if r["id"] == last["id"]:
+                now = r["words"]
+                data["rules"][i - 1] = {**r, "words": last["words"]}
+                data["edited"] = {"id": r["id"], "words": now}
+                _save(data)
+                return f"Rule {i} is back to \"{last['words']}\"."
+        data["edited"] = None
+        _save(data)
+    return "That rule is gone now, so there's nothing to change back."
+
+
 def remove_about(words: str) -> str:
     want = [w for w in re.findall(r"[a-z0-9']+", words.lower()) if len(w) > 2]
     if not want:
@@ -307,7 +374,8 @@ def list_words() -> str:
                 "me to answer, and I'll keep it.")
     head = "Your standing rules" + ("" if data["on"] else " (paused right now)") + ":"
     lines = [f"{i}. {r['words']}" for i, r in enumerate(data["rules"], 1)]
-    return "\n".join([head] + lines + ["Say \"remove rule\" and a number to drop one."])
+    return "\n".join([head] + lines + ["Say \"remove rule\" and a number to drop one, "
+                                        "or \"change rule\" and a number to reword it."])
 
 
 # --------------------------------------------------------------------------
@@ -347,6 +415,11 @@ _PUT_BACK = re.compile(_LEAD + r"(?:put\s+(?:that|the|those)\s+rules?\s+back|bri
 _OFF = re.compile(_LEAD + r"(?:pause|turn\s+off|stop\s+using|switch\s+off)\s+my\s+" + _RULES + r"$")
 _ON = re.compile(_LEAD + r"(?:turn\s+(?:my\s+" + _RULES + r"\s+back\s+on|on\s+my\s+" + _RULES + r")"
                  r"|resume\s+my\s+" + _RULES + r"|unpause\s+my\s+" + _RULES + r"|use\s+my\s+" + _RULES + r"\s+again)$")
+_EDIT_N = re.compile(_LEAD + r"(?:change|edit|update|reword|rewrite|replace)\s+(?:standing\s+)?rule\s+"
+                     r"(?:number\s+)?(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+                     r"\s*(?:to\s+say|so\s+it\s+says|to|with|:|-)\s+(?P<w>.+)$", re.I)
+_EDIT_BACK = re.compile(_LEAD + r"(?:change|put|turn)\s+(?:that|the|my\s+last)\s+rule\s+back"
+                        r"(?:\s+to\s+how\s+it\s+was)?$|^undo\s+(?:that|the)\s+rule\s+change$")
 _NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
         "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 
@@ -374,11 +447,17 @@ def parse(text: str) -> Optional[dict]:
         return {"act": "remove_about", "words": m.group("w")}
     if _PUT_BACK.match(t):
         return {"act": "put_back"}
+    if _EDIT_BACK.match(t):
+        return {"act": "edit_back"}
     if _OFF.match(t):
         return {"act": "off"}
     if _ON.match(t):
         return {"act": "on"}
     raw = " ".join(str(text or "").split()).strip()
+    m = _EDIT_N.match(raw.rstrip(" .!?") if raw else "")
+    if m:
+        n = m.group("n").lower()
+        return {"act": "edit", "n": int(n) if n.isdigit() else _NUM[n], "words": m.group("w")}
     m = _ADD.match(raw.rstrip(" .!?") if raw else "")
     if m:
         return {"act": "add", "words": m.group("w")}
@@ -407,6 +486,10 @@ def handle(text: str, *, temporary: bool = False) -> Optional[str]:
         return set_on(True)
     if act == "add":
         return add(got["words"], temporary=temporary)
+    if act == "edit":
+        return edit_number(got["n"], got["words"], temporary=temporary)
+    if act == "edit_back":
+        return edit_back()
     return None
 
 

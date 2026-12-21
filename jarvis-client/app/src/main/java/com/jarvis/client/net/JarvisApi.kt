@@ -1290,6 +1290,16 @@ class JarvisApi(
     suspend fun briefing(): ApiResult<JsonObject> = probe(Briefing.PATH)
 
     /**
+     * Reminder offers for a promise in chat ([PromiseOffer], 2026-12-13).
+     * `POST /api/promise` with `{"text"}` asks about one typed line (a read
+     * on the PC), with `{"answer"}` is the owner's tap, with `{"on"}` is the
+     * switch; `GET` reads the switch.
+     */
+    suspend fun promise(body: String): ApiResult<JsonObject> = postObject(PromiseOffer.PATH, body)
+
+    suspend fun promiseStatus(): ApiResult<JsonObject> = probe(PromiseOffer.PATH)
+
+    /**
      * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has
      * left for THIS phone ([ChatLayout.parseCommands]). A read; a PC without
      * the route answers a failure, which the caller ignores.
@@ -3991,9 +4001,11 @@ class JarvisApi(
     suspend fun focusPresets(): ApiResult<JsonObject> = probe(FocusPresets.PATH)
 
     /**
-     * What the PC is working on right now (`GET /api/task`'s `now` list). Only
-     * the "a preset is loading" line is read from it ([PresetLoading]); a PC
-     * with no such route answers 404 and the phone simply shows nothing.
+     * What the PC is working on right now (`GET /api/task`'s `now` list) and,
+     * since 2026-12-15, what it finished lately (`history`). One read feeds
+     * both the "a preset is loading" line ([PresetLoading]) and the task
+     * progress ([TaskProgress]); a PC with no such route answers 404 and the
+     * phone simply shows nothing.
      */
     suspend fun taskNow(): ApiResult<JsonObject> = probe(PresetLoading.PATH)
 

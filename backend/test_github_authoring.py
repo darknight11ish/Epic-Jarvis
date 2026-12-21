@@ -1424,6 +1424,33 @@ def t_the_rule_fails_closed_when_it_cannot_be_loaded():
           .split("def _self_code_refusal(", 1)[1].split("\ndef ", 1)[0])
 
 
+def t_the_compile_check_leaves_no_bytecode_behind():
+    # It used to run `py_compile`, whose .pyc in the copy then failed the
+    # `test_base_matches_repo` check of the same run.
+    with tempfile.TemporaryDirectory() as tree:
+        twin = Path(tree) / "jarvis-backend"
+        twin.mkdir()
+        good = twin / "good.py"
+        good.write_text("x = 1\n", encoding="utf-8")
+
+        def run(path):
+            rel = path.relative_to(tree).as_posix()
+            argv = [c[1] for c in GH._check_commands(tree, [rel], "HEAD")
+                    if c[0].startswith("py_compile")][0]
+            env = GH._check_env()
+            env.pop("PYTHONDONTWRITEBYTECODE", None)
+            return subprocess.run(argv, cwd=tree, env=env,
+                                  capture_output=True).returncode
+
+        check("a file that compiles passes", run(good) == 0)
+        check("... and no bytecode is left in the copy",
+              not list(Path(tree).rglob("*.pyc"))
+              and not list(Path(tree).rglob("__pycache__")))
+        bad = twin / "bad.py"
+        bad.write_text("def (:\n", encoding="utf-8")
+        check("a syntax error still fails the check", run(bad) != 0)
+
+
 def t_a_twin_change_runs_the_same_suites_as_backend():
     copy = _fix_copy()
     twin = [c[0] for c in GH._check_commands(
@@ -1644,6 +1671,7 @@ if __name__ == "__main__":
                    t_an_existing_test_changes_only_by_its_own_approved_card,
                    t_the_open_pr_push_follows_the_same_rule,
                    t_the_rule_fails_closed_when_it_cannot_be_loaded,
+                   t_the_compile_check_leaves_no_bytecode_behind,
                    t_a_twin_change_runs_the_same_suites_as_backend,
                    t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit):
             print(f"\n--- {fn.__name__} ---")
