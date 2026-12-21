@@ -581,6 +581,7 @@ SHIPPED = (
     # model answer can never toggle it: there is no model tool and no route the
     # model reaches.
     "jarvis_read_aloud.py",
+    "jarvis_mic_press.py",
     # The Jarvis-owned local calendar (2026-10-29): the owner's own events in
     # `calendar.db`, ON when no settings file says otherwise, OFF keeps every
     # row. GET /api/calendar and the three writes come from its own install(),

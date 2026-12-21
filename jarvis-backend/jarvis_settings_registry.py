@@ -1933,6 +1933,19 @@ def set_answer_style(style: str, *, peer=None, local=None) -> Outcome:
     return Outcome(bool(ok), said)
 
 
+# What the microphone button does while Atlas is busy (jarvis_mic_press.py,
+# 2026-12-21). Unlike its neighbours a chat change raises ONE card in either
+# direction (the owner's ruling); the two apps' Settings taps go straight to
+# that module's route.
+def set_mic_press(mode: str, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_mic_press as MP
+    except Exception:
+        return _missing("\"the microphone button while Atlas is busy\"")
+    ok, waiting, said = MP.request_from_chat(mode)
+    return Outcome(bool(ok), said, waiting=waiting)
+
+
 # The answer-button choices (jarvis_answer_buttons.py, 2026-12-14; the owner's
 # "give the toggeable options a lot of customization that I can change through
 # talking to atlas chat or in the settings"). Eight rows, one per choice, each
@@ -5234,6 +5247,19 @@ def set_recall_total(value, *, peer=None, local=None) -> Outcome:
 
 
 CHOICE_SETTINGS: tuple = (
+    ChoiceSetting(
+        "mic_press",
+        ("the mic button while atlas is busy", "the mic button while atlas is talking",
+         "what the mic button does", "what the mic does while atlas is talking",
+         "the microphone button while atlas is busy"),
+        "voice", {"queue": "queue", "queue my message": "queue",
+                  "queue it": "queue", "stop speaking and listen": "stop",
+                  "stop and listen": "stop", "stop speaking": "stop",
+                  "interrupt": "stop", "do nothing": "wait",
+                  "do nothing until finished": "wait", "wait": "wait",
+                  "wait until finished": "wait"},
+        set_mic_press,
+        describe="what the microphone button does while Atlas is thinking or speaking"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
