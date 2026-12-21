@@ -1547,6 +1547,9 @@ class _Owners:
             "model_pick_pin": 0,
             "model_pick_idle": 10,
             "model_pick_move_up": 2,
+            # 2026-12-19: what happens after the owner takes over a job Atlas
+            # is doing in another program (jarvis_hands_off's own two words).
+            "hands_off_after": "ask",
         }
         self.calls = []
         self._saved = {}
