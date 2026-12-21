@@ -2782,6 +2782,8 @@ def _deploy_show(script: str):
     blobs = dict(NEW)
     blobs.update(_DEPLOY_BESIDE)
     blobs["other.patch"] = _DEPLOY_SHIFTED.encode()
+    # The desktop's Cargo.lock is a deploy row since 2026-12-20 (rust-crates.lock).
+    blobs["rust-crates.lock"] = b"# fixture cargo lock\n"
 
     def show(repo, ref, path):
         if path == "scripts/apply-patches.ps1":

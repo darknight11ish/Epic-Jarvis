@@ -382,6 +382,10 @@ SHIPPED = (
     # playbook` (off), live only after the owner keeps one and a regression run
     # passes; its notes live in corrections.db - no patch
     "jarvis_playbook.py",
+    # Private add-ons (2026-12-15): where the owner's own skills, plug-ins and
+    # files live, backed up and never on GitHub; a read-only listing and the
+    # chat answer; jarvis_plugins.py and jarvis_backup.py ask it - no patch
+    "jarvis_private_addons.py",
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
@@ -1198,6 +1202,14 @@ SHIPPED = (
     # scanner, the ONE card and the skills-off move - it re-implements neither.
     # Standard library only, no network, no child process, imports no pack.
     "jarvis_packs.py",
+    # One skill from an outside skill market (2026-12-19, shipped whole; the
+    # owner's "Start all 5", item 3): ClawHub or the official Hermes skills.
+    # ONE card before each download (skill_market_fetch), the same pack scan,
+    # the exact version and the archive's SHA-256 pinned, installed only
+    # through jarvis_packs.install_pack's existing card and turned OFF. Never
+    # runs, updates or bulk-imports anything. No route and no patch: the doors
+    # are the pack_inspect / pack_install chat tools.
+    "jarvis_skill_import.py",
     # The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5):
     # ONE clearly-labelled opt-in for fiction and role-play that is never the
     # everyday assistant and never a default, AND the abliterated models
@@ -2174,6 +2186,7 @@ SHIPPED = (
     "jarvis_standing_rules.py",  # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     "jarvis_big_ask.py",    # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
     "jarvis_first_use.py",  # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
+    "jarvis_chat_tidy.py",  # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     "jarvis_habit_offers.py",  # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     "jarvis_learned_week.py",  # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     "jarvis_homework.py",
@@ -2279,8 +2292,8 @@ BESIDE_SHIPPED = (
      "jarvis_self_code.py reads it beside itself",
      BESIDE_ROUTE_SHIPPED),
     ("rust-crates.lock", "{repo}/jarvis-desktop/src-tauri/Cargo.lock",
-     "jarvis_tool_updates.py reads it",
-     BESIDE_ROUTE_NEVER),
+     "jarvis_tool_updates.py reads it, and a stale copy reports old Rust versions",
+     BESIDE_ROUTE_DEPLOY),
     ("jarvis-visual-spec.json", "{source}/jarvis-visual-spec.json",
      "the owner's own copy, which is what /api/visual-spec reads",
      BESIDE_ROUTE_NEVER),

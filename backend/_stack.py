@@ -740,7 +740,14 @@ RATCHET = {
     #: `tools/check_patch_original_text.py`. A ratchet: it may still only go down,
     #: and the day the walk seeds a target from `jarvis-backend/` this goes with
     #: the rest.
-    "jarvis_skills.py": 11,
+    #: RAISED 2026-12-15, 11 -> 16, for `skill-header-nesting.patch` (the
+    #: SKILL.md header reader: an indented line in a Hermes or OpenClaw header
+    #: no longer replaces a top-level field). FIVE of its six hunks read the OWNER's
+    #: own `_parse_frontmatter` and `parse_skill` field reads, which no patch
+    #: writes - honest, the same file and the same reason as the raise above,
+    #: measured by `_stack.materialised("jarvis_skills.py")` at 5 hunks / 62
+    #: lines and pinned at that in `tools/check_patch_original_text.py`.
+    "jarvis_skills.py": 16,
 }
 
 

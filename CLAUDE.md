@@ -300,6 +300,14 @@ the tool runs. Every other tool keeps its safe default (`read`, `act`, `own`,
 `settings`), and repeated corrections become habit offers.
 `backend/test_first_use.py` fails on a tool with no row.
 
+## Every new integration is tracked for updates
+
+The owner's ask, 2026-12-20. A new GitHub project (credited in
+`THIRD-PARTY-NOTICES.txt`), desktop library or phone library gets a line in
+`backend/jarvis_tool_updates.py` in the same pull request; where a real version
+check is possible, add it there too (`GITHUB_TOOLS` for a pinned release).
+`backend/test_tool_updates_tracked.py` fails without the line.
+
 ## Tell the owner when something is wrong
 
 Standing instruction from them: "Tell me plainly when something in the brief is

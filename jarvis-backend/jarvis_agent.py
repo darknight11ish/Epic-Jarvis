@@ -4960,6 +4960,48 @@ class _PacksReady:
         self.report = report
 
 
+class _ImportCheck:
+    """ONE skill named in an outside market, ready for its download card.
+
+    `pack_inspect` with a `clawhub:` or `hermes:` source (2026-12-19, the
+    owner's "Start all 5", item 3). Nothing is fetched in prepare: the ONE
+    `skill_market_fetch` card is raised by `jarvis_skill_import.check()` itself,
+    inside the packs branch of `_one_call`, exactly as `pack_install`'s card is
+    raised inside `install_pack` - so the generic gate must not ask again.
+    """
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+
+
+class _ImportInstall:
+    """A market skill that was checked, ready for the existing install card.
+
+    `pack_install` with a `clawhub:` or `hermes:` source installs ONLY the
+    archive `pack_inspect` downloaded and pinned; `jarvis_skill_import.install()`
+    re-hashes it and then calls `jarvis_packs.install_pack()`, whose
+    `jarvis_skills.install()` raises the ONE `modify_own_code` card.
+    """
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+
+
+def _skill_import():
+    """jarvis_skill_import, or None. None is an answer, not an error."""
+    try:
+        import jarvis_skill_import
+        return jarvis_skill_import
+    except Exception:                            # noqa: BLE001 - module absent
+        return None
+
+
+def _market_source(source: str) -> bool:
+    """True when a pack tool's source names a skill in an outside market."""
+    imp = _skill_import()
+    return bool(imp is not None and imp.looks_like_ref(source))
+
+
 def _pack_source_of(args: dict) -> tuple:
     """(the one path this call names, why it is not one)."""
     args = args or {}
@@ -5012,6 +5054,16 @@ def _prepare_pack_inspect(args: dict) -> tuple:
     source, problem = _pack_source_of(args)
     if problem:
         return _PacksAnswer({"ok": False, "error": problem}), "Inspect a pack"
+    if _market_source(source):
+        # An outside market's skill (jarvis_skill_import.py, 2026-12-19): the
+        # name is checked here, with no card and no fetch; a bad one is a plain
+        # answer. A good one waits for its ONE download card in _one_call.
+        ref, why = _skill_import().parse_ref(source)
+        if ref is None:
+            return (_PacksAnswer({"ok": False, "asked": False, "installed": False,
+                                  "error": f"{why}. Nothing was downloaded."}),
+                    "Check a market skill")
+        return _ImportCheck(source), f"Download and check {ref.said()}"
     try:
         report = packs.scan_source(source)
     except Exception as exc:                     # noqa: BLE001 - the scan
@@ -5046,6 +5098,16 @@ def _prepare_pack_install(args: dict):
     if problem:
         return _PacksAnswer({"ok": False, "installed": False, "error": problem}), \
             "Install a pack"
+    if _market_source(source):
+        # Only the exact bytes pack_inspect checked (jarvis_skill_import.py,
+        # 2026-12-19). Not checked yet, or changed since: a plain answer, no card.
+        path, pin, why = _skill_import().staged_for(source)
+        if path is None:
+            return (_PacksAnswer({"ok": False, "installed": False, "asked": False,
+                                  "error": f"{why}. Nothing was installed."}),
+                    "Install a market skill")
+        return (_ImportInstall(source),
+                f"Install {pin.get('key')}@{str(pin.get('version'))[:12]}, turned off")
     try:
         report = packs.scan_source(source)
     except Exception as exc:                     # noqa: BLE001 - the scan
@@ -5139,7 +5201,10 @@ def _packs_tool_text(which: str) -> str:
                 "work here - the full pre-install report: files and hashes, code "
                 "or instructions-only, name collision, licence. Use when the owner "
                 "asks what a pack would do before installing it. Writes nothing, no "
-                "card, installs nothing.")
+                "card, installs nothing. A source like clawhub:<name> or "
+                "hermes:<category>/<name> names ONE skill in an outside market "
+                "instead: ONE card to download it, then the same scan; nothing "
+                "is installed.")
     if which == PACK_INSTALL_TOOL:
         return ("Install ONE skill pack from a folder or a .zip on this PC. It is "
                 "scanned first; a pack with code in it is refused in plain words "
@@ -5164,12 +5229,14 @@ def _pack_schema(which: str) -> dict:
         return {"type": "object", "properties": {
             "source": {"type": "string", "description":
                        "one folder or .zip path on this PC, e.g. "
-                       "C:\\Users\\me\\Downloads\\my-skill"}},
+                       "C:\\Users\\me\\Downloads\\my-skill, or one market "
+                       "skill: clawhub:<name>[@1.2.0] or hermes:<category>/<name>"}},
             "required": ["source"]}
     if which == PACK_INSTALL_TOOL:
         return {"type": "object", "properties": {
             "source": {"type": "string", "description":
-                       "one folder or .zip path on this PC"}},
+                       "one folder or .zip path on this PC, or a checked "
+                       "clawhub:/hermes: skill"}},
             "required": ["source"]}
     return {"type": "object", "properties": {
         "name": {"type": "string", "description":
@@ -14492,6 +14559,16 @@ class _TurnWatch:
         raw = req.get("messages") if isinstance(req.get("messages"), list) else messages
         raw = [m for m in (raw or []) if isinstance(m, dict)]
         users = [m for m in raw if m.get("role") == "user"]
+        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): a new chat's
+        # first message, and whether the chat is kept at all (a private or
+        # temporary chat is not, and gets no "continue there?" line). Fails
+        # closed: anything unreadable counts as off the record.
+        self.first_turn = len(users) == 1
+        try:
+            import jarvis_chat_tidy as _CT
+            self.off_record = bool(_CT.off_record(req)) if request is not None else True
+        except Exception:                                    # noqa: BLE001
+            self.off_record = True
         self.provenance = None
         self.spoken = False          # the newest question was said out loud
         # ...in Jarvis Live (the app's `live: true` on a spoken message):
@@ -16036,6 +16113,7 @@ TOOL_HINTS = {
                   r"\b(?:what|which)\b.*\bskills?\b"),
     "pack_inspect": (r"\binspect\b.*\b(?:pack|skill)\b",
                      r"\bscan\b.*\b(?:pack|skill|zip)\b",
+                     r"\b(?:clawhub|hermes)\b",
                      r"\b(?:pack|skill)\b.*\bsafe\b"),
     "pack_install": (r"\binstall\b.*\b(?:pack|skill|zip)\b",
                      r"\badd\b.*\b(?:pack|skill)\b.*\b(?:from|folder|zip)\b",
@@ -22427,6 +22505,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         recorder = None
     steps: list = []
     watch = _TurnWatch(messages, request)
+    watch.off_record = bool(watch.off_record or private)   # jarvis_chat_tidy.py
     if private:
         # private-chat.patch (H10; the round-3 review's blocker): the Write
         # Like Me drafting block is SKIPPED ENTIRELY in a private turn. It
@@ -23357,7 +23436,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # the NEXT answer says the one owed line, once. Nothing is said when no
     # card expired while this backend ran, and a broken gate module costs the
     # line only.
-    say_owed_expired_notice(tell_owner)
+    #
+    # NOT in a spoken turn (the field test of 2026-12-12): a voice question -
+    # the talk button, "Hey Atlas" or Atlas Live - is answered out loud, and a
+    # stale "Timed out: ..." about an older card was glued onto the fresh Live
+    # answer and READ ALOUD. The line stays owed, so the next typed answer
+    # still says it once; both apps show the card's own timed-out state
+    # meanwhile. And the model's words that follow it start a new paragraph,
+    # as after every other held sentence here (`said["gap"]`), instead of
+    # running on with no space after its full stop.
+    if not watch.spoken and say_owed_expired_notice(tell_owner):
+        said["gap"] = True
 
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
@@ -25394,6 +25483,9 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             words, getattr(watch, "conversation_id", "") if watch is not None else "", spoken)
         if line:
             kinds.append(("hint", line))
+        line = _chat_tidy_line(watch, words, spoken)
+        if line:
+            kinds.append(("hint", line))
     if crisis:
         line = ""
         try:
@@ -25448,6 +25540,26 @@ def _coding_preset_hint_line(owner_words: str, conversation_id, spoken: bool = F
             _CODING_HINTED.clear()
         _CODING_HINTED[cid] = True
         return CODING_PRESET_HINT_SPOKEN if spoken else CODING_PRESET_HINT
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+def _chat_tidy_line(watch, owner_words: str, spoken: bool = False) -> str:
+    """Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
+    first message, ONE "this looks like your <title> chat" line when it clearly
+    matches a recent chat; else, while the weekly tidy is on, its weekly line.
+    Only with a turn watch (the local answer): a cloud relay passes none, so it
+    adds nothing. Never in a private, temporary or Live turn. Never raises."""
+    if watch is None:
+        return ""
+    try:
+        import jarvis_chat_tidy as _CT
+        return _CT.after_answer(
+            getattr(watch, "conversation_id", ""), owner_words,
+            first_turn=bool(getattr(watch, "first_turn", False)),
+            off=bool(getattr(watch, "off_record", True)),
+            live=bool(getattr(watch, "live", False)),
+            crisis=bool(getattr(watch, "crisis", False)), spoken=spoken)
     except Exception:                                        # noqa: BLE001
         return ""
 
@@ -26844,6 +26956,52 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                                f"nobody was asked."}
             say_step("tool_refused", name)
             ran = False
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content(result)})
+        steps.append({"tool": name, "ran": ran, "ok": bool(result.get("ok")),
+                      "outcome": "no card needed" if ran else "refused"})
+        return
+
+    if name in (PACK_INSPECT_TOOL, PACK_INSTALL_TOOL) and isinstance(
+            state, (_ImportCheck, _ImportInstall)):
+        # AN OUTSIDE MARKET'S SKILL (jarvis_skill_import.py, 2026-12-19). The
+        # same shape as the packs branch below: the ONE card is raised INSIDE
+        # the call - the download card (`skill_market_fetch`) by `check()`, the
+        # install card (`modify_own_code`) by `jarvis_skills.install()` through
+        # `install_pack` - so the generic gate must not raise a second one. The
+        # card count is still taken, so CARD_LIMIT sees it.
+        limit = _card_limit(watch, name)
+        imp = _skill_import()
+        if imp is None:
+            result = {"ok": False, "installed": False,
+                      "error": "jarvis_skill_import.py is not beside this file, so "
+                               "nothing was downloaded or installed"}
+            say_step("tool_refused", name)
+            ran = False
+        elif watch.cards >= limit:
+            result = {"ok": False, "installed": False,
+                      "error": CARD_LIMIT_ERROR.format(n=limit)}
+            say_step("tool_refused", name)
+            ran = False
+        else:
+            out.set_status("approval")
+            try:
+                if isinstance(state, _ImportCheck):
+                    # The same "was this asked for in the owner's own words?"
+                    # lines a page fetch carries (Gap 1), on the download card.
+                    result = imp.check(state.source, card_lines=url_fetch_card_lines(
+                        watch, [state.source]))
+                else:
+                    result = imp.install(state.source)
+            except Exception as exc:                # noqa: BLE001 - the import
+                result = {"ok": False, "installed": False,
+                          "error": f"{type(exc).__name__}: {exc}"}
+            out.set_status("thinking")
+            if result.get("asked"):
+                watch.cards += 1
+            say_step("tool_started", name)
+            say_step("tool_finished", name, ok=bool(result.get("ok")))
+            ran = bool(result.get("ok"))
         convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
                       "content": _tool_content(result)})
         steps.append({"tool": name, "ran": ran, "ok": bool(result.get("ok")),

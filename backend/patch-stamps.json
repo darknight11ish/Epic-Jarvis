@@ -561,6 +561,10 @@
    "band": "carries",
    "fingerprint": "bcdc31b3cbcc"
   },
+  "skill-header-nesting.patch": {
+   "band": "folded",
+   "fingerprint": "525d09aac2a1"
+  },
   "skill-install-note.patch": {
    "band": "folded",
    "fingerprint": "5e2760549ac5"

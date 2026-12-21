@@ -200,6 +200,7 @@ SUBSYSTEMS = (
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
+            "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
         ),
         "paths": ("backend/rebuilt/jarvis_memory.py", "backend/rebuilt/jarvis_recall.py"),
@@ -459,8 +460,9 @@ SUBSYSTEMS = (
                    "plugins, skills and outside tools over MCP, each scanned before it "
                    "is installed.",
         "modules": (
-            "jarvis_packs", "jarvis_plugins", "jarvis_skill_discovery",
+            "jarvis_packs", "jarvis_plugins", "jarvis_private_addons", "jarvis_skill_discovery",
             "jarvis_skill_hub", "jarvis_skill_menu", "jarvis_mcp",
+            "jarvis_skill_import",
         ),
         "paths": ("plugins/*", "skills/*"),
         "key_modules": ("jarvis_plugins", "jarvis_packs", "jarvis_mcp",

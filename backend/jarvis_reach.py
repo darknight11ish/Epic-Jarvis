@@ -1396,6 +1396,37 @@ def _plugins(ctx: Ctx) -> dict:
                   "permissions." + (f" Running now: {_join(running)}." if running else ""))
 
 
+def _skill_import(ctx: Ctx) -> dict:
+    """One skill from an outside skill market (jarvis_skill_import.py, the
+    owner's "Start all 5" of 2026-12-19): ClawHub or the official Hermes
+    skills. ONE card before each download; only the skill's name and version
+    are sent; nothing is installed, turned on or run by that card."""
+    name = "Skill markets (one skill at a time)"
+    try:
+        import jarvis_skill_import  # noqa: F401
+    except Exception:
+        return _row("skill_import", name, "not_set_up", "", ASK_NA,
+                    "Not set up: this PC's Atlas cannot import skills from a market yet - "
+                    "run apply-patches.ps1.")
+    tier = "ask"
+    try:
+        tier = str(ctx.tier("skill_market_fetch"))
+    except Exception:
+        pass
+    if tier == "never":
+        return _row("skill_import", name, "blocked", "", ASK_NEVER,
+                    "Your settings say never, so Atlas never downloads a skill from a market.")
+    if "pack_inspect" not in ctx.enabled:
+        return _row("skill_import", name, "off", "", ASK_NA,
+                    "Off: the AI model is not offered the pack tools, so it cannot ask to "
+                    "download a skill.")
+    return _row("skill_import", name, "on",
+                "clawhub.ai, api.github.com and raw.githubusercontent.com", ASK_EVERY,
+                "Downloads ONE skill you name from ClawHub or the official Hermes skills, "
+                "after one card each time, and sends only that skill's name and version. "
+                "The download is scanned and kept in a staging folder: installing it is "
+                "its own card, it is installed turned off, and nothing in it is ever run.")
+
 def _chatbot_status() -> dict:
     """jarvis_chatbot's own list of chatbots and whether it is routed. Opens
     nothing: each adapter's ready() only looks for Playwright and the
@@ -1722,6 +1753,7 @@ KINDS = (
     ("call_recording", _call_recording),
     ("shell", _shell),
     ("plugins", _plugins),
+    ("skill_import", _skill_import),
     ("second_card", _second_card),
     ("big_model", _big_model),
     ("screen_picture", _screen_picture),
