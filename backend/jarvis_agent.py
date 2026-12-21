@@ -19280,6 +19280,102 @@ def _cleaned_reader(words: Optional[dict]) -> Callable[[bytes], dict]:
                               "why": "the picture could not be checked."}
 
 
+def _model_pick_choice(messages: list, model: str, ollama_url: str,
+                       request: Optional[dict]) -> Optional["LaneChoice"]:
+    """Model auto-pick's lane for this turn (jarvis_model_pick, 2026-12-13), or None.
+
+    Two cases, and nothing else:
+      * the chat model was switched AFTER the caller read its name - the
+        "Switch to the 26B" answer to a suggestion switches inside the quick
+        path, so the name the HUD holds is the old one while the chat address
+        is already the new lane. The turn goes to the model really loaded
+        there, never to the old name on the new lane;
+      * auto-pick is ON and this message should move between the 9B and the
+        26B. The answer is PENDING: nothing is loaded here (this runs before
+        the app gets its header), and run_local_turn does the switch once its
+        keepalives are running. A Live turn is never moved.
+    Never raises; with auto-pick off and no switch, it reads two small files
+    and returns None."""
+    try:
+        import jarvis_model_pick as MP
+    except Exception:                                   # noqa: BLE001
+        return None
+    try:
+        here = MP.active_preset()
+        if here in MP.PAIR:
+            import jarvis_models
+            loaded = jarvis_models.current_model() or ""
+            if loaded and model and loaded != model and loaded == MP.preset_model(here):
+                import jarvis_presets
+                url = jarvis_presets.active_chat_url(ollama_url)
+                return LaneChoice(url, loaded, MP.preset_window(here) or 0, "model_pick",
+                                  "the model was switched for this message")
+        live = bool(_live_request(request))
+        got = MP.plan(_newest_user_text(messages), live=live)
+        if got is None:
+            return None
+        target_model = MP.preset_model(got.target)
+        if not target_model:
+            return None
+        choice = LaneChoice(ollama_url, target_model, MP.preset_window(got.target) or 0,
+                            "model_pick", got.why)
+        choice.pending = got.target
+        return choice
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _live_request(request: Optional[dict]) -> bool:
+    """A Jarvis Live turn: the newest user message carries `provenance:
+    "voice"` and `live: true` - the same reading jarvis_quick._live_body and
+    _TurnWatch make. Anything unreadable is not Live."""
+    msgs = (request or {}).get("messages") if isinstance(request, dict) else None
+    users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
+    return bool(users) and users[-1].get("provenance") == "voice" and users[-1].get("live") is True
+
+
+def _model_pick_switch(choice, cur: dict, *, announce=None, crisis: bool = False,
+                       live: bool = False, switch=None) -> None:
+    """Do auto-pick's pending switch, now that the app is being kept waiting
+    politely, and point `cur` at what really answers. On a refusal, a failure,
+    a crisis or a Live turn, `cur` goes back to the model that was loaded."""
+    target = getattr(choice, "pending", None)
+
+    def stay():
+        # `cur` was never moved for a pending switch (run_local_turn keeps
+        # the loaded model until the switch is done), so staying is nothing.
+        return None
+
+    if not target or crisis or live:
+        stay()
+        return
+    try:
+        import jarvis_model_pick as MP
+        if announce is not None:
+            wait = MP.load_words(target)
+            try:
+                announce(f"Switching to {MP.short_name(target)} for this task"
+                         + (f", which takes {wait}." if wait else "."))
+            except Exception:                           # noqa: BLE001
+                pass
+        ok, said = (switch or MP.switch)(target)
+        if not ok:
+            if announce is not None and said:
+                try:
+                    announce(said)
+                except Exception:                       # noqa: BLE001
+                    pass
+            stay()
+            return
+        import jarvis_models
+        import jarvis_presets
+        cur.update({"url": jarvis_presets.active_chat_url(cur["url"]),
+                    "model": jarvis_models.current_model() or cur["model"],
+                    "ctx": MP.preset_window(target) or None, "feature": "model_pick"})
+    except Exception:                                   # noqa: BLE001
+        stay()
+
+
 def _combined_choice(get_combined: Callable[[], object]) -> Optional["LaneChoice"]:
     """The `LaneChoice` for "One bigger model on both cards", or None - the
     fallback `choose_lane` reaches for once vision and long_context have
@@ -19336,6 +19432,10 @@ def choose_lane(messages: list, model: str, *, ollama_url: str,
             return LaneChoice(lane.url, lane.model, lane.num_ctx, "vision",
                               "the message carries a picture, and the second card's "
                               "picture model can see it")
+        # Model auto-pick (2026-12-13): off by default, and then None here.
+        picked = _model_pick_choice(messages, model, ollama_url, request)
+        if picked is not None:
+            return picked
         lane = lf("long_context")
         if lane is None:
             return _combined_choice(get_combined)
@@ -22590,6 +22690,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     see the paragraph above.
     """
     recorder = record_chain if record_chain is not None else _record_chain
+    # Model suggestions (jarvis_model_pick, 2026-12-13): when the owner has just
+    # answered "this looks like a job for the 26B, switch?", the model answers
+    # the message the question was about, not the "1" that answered it.
+    try:
+        import jarvis_model_pick as _MP
+        messages = _MP.take_replay(
+            messages, (request or {}).get("conversation_id") if isinstance(request, dict) else None)
+    except Exception:                                   # noqa: BLE001
+        pass
     if private:
         # private-chat.patch (H10, 2026-10-25): a private chat runs NO tool and
         # writes NOTHING. This is the one place every local turn goes through,
@@ -22716,10 +22825,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # Where each request goes. Only ever changed to a jarvis_second_card lane,
     # which is loopback by construction.
     cur = {"url": ollama_url, "model": model, "ctx": context_length, "feature": None}
-    if isinstance(lane_choice, LaneChoice):
+    if isinstance(lane_choice, LaneChoice) and getattr(lane_choice, "pending", None):
+        # Model auto-pick's PENDING move: the turn stays on the loaded model
+        # until the switch below has really happened.
+        pass
+    elif isinstance(lane_choice, LaneChoice):
         cur = {"url": lane_choice.url, "model": lane_choice.model,
                "ctx": lane_choice.context_length, "feature": lane_choice.feature}
-        if announce is not None:
+        if lane_choice.feature == "model_pick":
+            # Model auto-pick: not the second card, and its own words are said
+            # when the switch happens (below, after the keepalives start).
+            pass
+        elif announce is not None:
             try:
                 announce(f"answering on the second graphics card ({lane_choice.model}): "
                          f"{lane_choice.why}")
@@ -22866,6 +22983,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     beat = threading.Thread(target=_heartbeat, name="jarvis-keepalive", daemon=True,
                             args=(out, stop_beat, keepalive_seconds, status_delay))
     beat.start()
+    # Model auto-pick's switch (2026-12-13): HERE, once the keepalives run, so
+    # the app keeps its stream while the other model loads. Never on a crisis
+    # or a Live turn; a refusal or failure answers on the model already loaded.
+    if isinstance(lane_choice, LaneChoice) and getattr(lane_choice, "pending", None):
+        _model_pick_switch(lane_choice, cur, announce=announce,
+                           crisis=bool(watch.crisis), live=live_turn)
 
     answer: list = []
     # The model's own words this answer, without the lines Jarvis itself

@@ -380,6 +380,11 @@ class Limit:
     #: every older row. A failure here never undoes the write: the value is in
     #: the file and is read at the latest when Atlas restarts.
     after: Optional[Callable[[], None]] = None
+    #: When set, the ONE value whose choosing is the loosening, whatever
+    #: direction the change comes from (2026-12-19, the model-pick mode:
+    #: only "pick by itself" lets Atlas do more; the other choices only ask
+    #: or stay quiet). None on every other row.
+    loosens_at: object = None
 
     @property
     def loosen_up(self) -> bool:
@@ -407,6 +412,38 @@ def _ttl_says(v) -> str:
     return {1: "keep undo for an hour",
             24: "keep undo for a day",
             168: "keep undo for a week"}.get(int(v), f"keep undo for {int(v)} hours")
+
+
+def _pick_pin_says(v) -> str:
+    """Auto-pick's pin in the owner's words (jarvis_model_pick, 2026-12-13).
+    The sizes are the presets' own models now, so they follow a model change."""
+    import jarvis_model_pick as MP
+    return MP.pin_words(v)
+
+
+def _pick_mode_says(v) -> str:
+    """The model-pick mode in the owner's words (jarvis_model_pick, 2026-12-19)."""
+    import jarvis_model_pick as MP
+    return MP.mode_words(v)
+
+
+def _pick_every_says(v) -> str:
+    """Auto-pick's "switch every time" mode in the owner's words."""
+    import jarvis_model_pick as MP
+    return (f"back to {MP.quick_name()} on every quick request" if v
+            else f"back to {MP.quick_name()} after the return time")
+
+
+def _pick_move_up_says(v) -> str:
+    """What moves auto-pick up to the big model, in the owner's words."""
+    import jarvis_model_pick as MP
+    return MP.move_up_words(v)
+
+
+def _pick_idle_says(v) -> str:
+    """When auto-pick goes back to the quick model, in the owner's words."""
+    import jarvis_model_pick as MP
+    return MP.idle_words(v)
 
 
 def _wait_says(v) -> str:
@@ -823,6 +860,70 @@ LIMITS: tuple = (
           note="A few times a day Atlas looks for dated to-dos still open after "
                "their time and adds one quiet line to your daily list. No sound, "
                "no pop-up, at most 3 a day, each said once."),
+    # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
+    # Everyday preset's, the 9B when this was built) for quick requests, the
+    # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).
+    # The words below say "the quick model" and "the big model", and the `says`
+    # lines name the sizes from the presets' own models, so a model change in
+    # either preset (the owner picked Gemma 4 12B for Everyday) needs no edit.
+    # `[model_pick]`:
+    #   * `mode` is ONE setting (the owner's pick, 2026-12-19): 0 never ask or
+    #     switch, 1 always ask, 2 suggest only (the default), 3 pick by itself.
+    #     Only choosing 3 is a loosening (it moves the model without a card each
+    #     time), so only that asks ONE card under `raise_a_limit`; every other
+    #     change is at once. That card is the approval for the switches it
+    #     makes (jarvis_presets.apply_for_model_pick reads this row again
+    #     before each one).
+    #   * `pin` holds auto-pick on one model; `idle_minutes` says when it goes
+    #     back to the quick model (0 = on the next quick request). Neither loosens
+    #     anything: both only narrow or time what the approved switch does.
+    Limit("model_pick_mode", "model_pick", "mode",
+          "How Atlas picks between the quick model and the big model", "int", 2,
+          low=0, high=3, choices=(0, 1, 2, 3), loosening="up", loosens_at=3,
+          app="both",
+          note="One setting (the owner's pick, 2026-12-19). 2, suggest only (the "
+               "starting choice): before a multi-step task on the quick model Atlas "
+               "suggests the big model and switches only if you say so. 1, always "
+               "ask: it asks before every multi-step task. 3, pick by itself: "
+               "multi-step tasks move up to the big model (the General preset's) "
+               "and quick requests go back to the quick model (the Everyday "
+               "preset's) without a card each time; a switch reloads the model, "
+               "about 50 seconds for the 26B, and never during Atlas Live. 0: "
+               "Atlas never asks or switches, you pick by hand. Choosing 3 asks "
+               "one card.",
+          card_more="Atlas may then switch between the quick model and the big model by itself. "
+                    "Each switch pauses the answer while the model loads.",
+          says=_pick_mode_says),
+    Limit("model_pick_every_time", "model_pick", "every_time",
+          "Auto-pick: switch every time", "bool", False, app="both",
+          note="Off by default: the big model stays until the return time below has "
+               "passed. On: every quick request goes straight back to the quick model, so "
+               "each message gets its model but each change pauses the answer "
+               "while the model loads. Only one model is ever loaded at a time.",
+          says=_pick_every_says),
+    Limit("model_pick_pin", "model_pick", "pin",
+          "Auto-pick: pin a model", "int", 0, low=0, high=26,
+          choices=(0, 9, 26), app="both",
+          note="Let Atlas choose, or keep auto-pick on the quick model or the big model.",
+          says=_pick_pin_says),
+    Limit("model_pick_idle_minutes", "model_pick", "idle_minutes",
+          "Auto-pick: back to the quick model after", "int", 10, low=0, high=120,
+          choices=(0, 5, 10, 30, 60), app="both", unit="minutes",
+          note="How long the big model stays after your last request before a quick "
+               "request goes back to the quick model. 0 switches back on the very next "
+               "quick request.",
+          says=_pick_idle_says),
+    # What counts as hard enough to move up (the owner's "with flexibility and
+    # preferences I can choose", 2026-12-14). It only changes which messages
+    # the approved switch is used for, so neither direction asks.
+    Limit("model_pick_move_up", "model_pick", "move_up",
+          "Auto-pick: what moves up to the big model", "int", 2, low=1, high=3,
+          choices=(1, 2, 3), app="both",
+          note="2, the usual: two or more asks in one message, a plan, research "
+               "or a comparison, or a message over 60 words. 1: only tasks that "
+               "are plainly several steps. 3: also longer writing, summaries and "
+               "reviews, and messages over 30 words. Suggestions use the same rule.",
+          says=_pick_move_up_says),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",
@@ -1037,6 +1138,8 @@ def _is_loosening(limit: Limit, now, want) -> bool:
     number IN FORCE, never from anything the caller sends."""
     if limit.loosening == "none":
         return False
+    if limit.loosens_at is not None:
+        return want == limit.loosens_at and now != limit.loosens_at
     if limit.kind == KIND_TIME:
         # Neither direction loosens anything: which hours the PC is quiet in
         # does not let Jarvis do more, spend more or reach further. `none`
