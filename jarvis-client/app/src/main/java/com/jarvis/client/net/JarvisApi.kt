@@ -3036,6 +3036,32 @@ class JarvisApi(
         postWrite(AsksFirst.TIER_PATH, AsksFirst.lockdownBody())
 
     /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode": "ask"}`
+     * - "Reading a website you named" back to "Always ask" (2026-12-12). At
+     * once, no card. The phone never sends a looser choice ([AsksFirst]).
+     */
+    suspend fun browserAlwaysAsk(): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, AsksFirst.browserAskBody())
+
+    /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}` -
+     * one of the two looser choices (2026-12-20): the PC raises ONE
+     * always-checked card, approved here with the phone's own fingerprint or
+     * PIN. Only a body [AsksFirst.browserModeBody] made is sent.
+     */
+    suspend fun browserMode(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
+     * `POST /api/asks_first/tier {"action": "app_notes", "mode" | "forget"}`
+     * (2026-12-13). "offer", "off" and Forget are at once, no card; "auto"
+     * raises ONE always-checked card (2026-12-20). Only a body
+     * [AsksFirst.appNotesModeBody] or [AsksFirst.appNotesForgetBody] made is sent.
+     */
+    suspend fun appNotesWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
      * `POST /api/asks_first/tools {"tool": "github_mode", "enabled": false}` -
      * FULL GITHUB MODE OFF (2026-11-25), the same route the desktop's own tool
      * switches use. The phone sends ONLY this direction: turning the mode on is
@@ -3451,6 +3477,13 @@ class JarvisApi(
     /** ONE Teaching choice: a body [TutorSettings.body] made, never anything else. */
     suspend fun setTutorSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TutorSettings.PATH, body)
+
+    /** `GET /api/answer-buttons` (the answer button choices). A read. */
+    suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
+
+    /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
+    suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AnswerButtonsSettings.PATH, body)
 
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval

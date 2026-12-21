@@ -2317,6 +2317,31 @@ PR_WORKER_NO_RULE = Repair(
 )
 
 
+#: PR #2240 (trust levels, 2026-12-12): four [autonomy.tiers] lines the agent
+#: reads before a harmless phone, PC-window or website read. Two ship "auto",
+#: so the missing-row rule needs a `_RISK` row for each; the base carries them
+#: in an end-of-file `_RISK.update` block. Copied byte for byte.
+TRUST_LEVEL_RISK = Repair(
+    name="trust-level-risk",
+    filename="jarvis_gate.py",
+    probes=('"phone_everyday": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-20, PR #2240): the trust\n"
+        "    # levels' four tier lines and the app-notes choice. Copied from\n"
+        "    # jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "phone_everyday": ("yes", "local", "opens an app on your phone\'s app list that you named, searches inside it, or presses a media or volume key, on your own phone; nothing is typed, sent or bought, and the app can simply be closed again"),\n'
+        '    "phone_screen_read": ("yes", "local", "reads the screen of a phone app you named, only while that app is in front and never a bank, wallet, password, messages or Settings app; the words stay on this PC and nothing on the phone is changed"),\n'
+        '    "computer_read_named": ("yes", "local", "reads one window on this PC that you named, never a money, password, mail or messages window; nothing is typed, clicked or sent"),\n'
+        '    "browser_read_named": ("yes", "internet", "opens and reads a website you named yourself, never a bank, password manager, webmail or health site; nothing is typed, clicked or submitted, but the site sees the visit"),\n'
+        '    "app_notes": ("yes", "local", "keeps a short note on how to use an app on your phone\'s app list - where its search is, which tab holds your albums; never an address, code or password, and every saved note is listed with a Forget"),\n'
+    ),
+    why="phone_everyday and phone_screen_read ship 'auto', and an 'auto' line with "
+        "no row is the gap the missing-row rule refuses",
+)
+
+
 #: Importing ONE skill from an outside market (jarvis_skill_import.py,
 #: 2026-12-19). The base carries the `skill_market_fetch` action's `_RISK` row
 #: and its `_NO_RULE_FROM_DENIAL` entry at the end of jarvis_gate.py; a live
@@ -2370,6 +2395,7 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COM
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,
                               TRASH_SHORTER_RISK, TRASH_SHORTER_NO_RULE,
                               PR_WORKER_RISK, PR_WORKER_NO_RULE,
+                              TRUST_LEVEL_RISK,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
