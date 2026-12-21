@@ -221,7 +221,7 @@ ROWS = [
      "measured": {"capabilities": ["completion", "tools"]}},
     {"id": "general_uncensored", "title": "General Uncensored", "model": "qwen3:30b",
      "measured": {"capabilities": ["completion", "tools"]}},
-    {"id": "fast", "title": "Fast", "model": "qwen3.5:4b", "measured": {}},
+    {"id": "tasks_documents", "title": "Tasks & Documents", "model": "qwen3.5:9b", "measured": {}},
     {"id": "medical", "title": "Medical Expert", "model": "medgemma:27b",
      "measured": {"tools": 0}},
 ]
@@ -417,13 +417,13 @@ check("an ordinary chat line asks the advisor nothing at all",
                             advisor=FakeAdvisor, quick=FakeQuick) == ""
       and FakeAdvisor.asked == [], FakeAdvisor.asked)
 
-TROWS = ROWS + [{"id": "agentic_vision", "title": "Agentic + Vision", "model": "qwen3.5:9b",
+TROWS = ROWS + [{"id": "extra_tools", "title": "Extra", "model": "qwen3.5:9b",
                  "measured": {}}]
 TROWS[1] = dict(TROWS[1], measured={"capabilities": ["completion", "tools"],
                                     "tool_calls": "22/22 emitted (100%) and 22/22 fully correct (15/15 repo bench)"})
 PA.forget_session()
 got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=TROWS,
-                     active_id="fast", installed=False)
+                     active_id="tasks_documents", installed=False)
 check("after trouble, the preset with a RECORDED tool test is offered, with its score",
       got.get("target") == "general_uncensored" and "22/22 emitted" in got["line"], got)
 PA.forget_session()
@@ -433,7 +433,7 @@ check("on the preset that holds the best record, trouble offers nothing unrecord
       got.get("offered") is False, got)
 PA.forget_session()
 got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=ROWS,
-                     active_id="fast", installed=False)
+                     active_id="tasks_documents", installed=False)
 check("with no recorded tool test, a small preset is offered General, said honestly",
       got.get("target") == "general" and "bigger one" in got["line"]
       and "better" not in got["line"], got)
@@ -444,8 +444,7 @@ check("a recorded score is quoted in its own words, never invented",
 # ---- PR 8: a shorter tool list for a small model (the Fast preset) ---------
 import jarvis_agent as AG8  # noqa: E402
 import jarvis_presets as PR8  # noqa: E402
-fast_model = next(p.model for p in PR8.PRESETS if p.id == "fast")
-check("the Fast preset's model is small", AG8.small_model(fast_model), fast_model)
+check("the 4B model is still small", AG8.small_model("qwen3.5:4b"))
 for model in ("llama3.2:3b", "gemma3:1b-it-qat"):
     check("a model tagged 4B or fewer is small: %s" % model, AG8.small_model(model))
 for model in ("qwen3.5:9b", "gemma4:26b-a4b-it-qat", "qwen3-coder-30b-a3b-ud-q3-k-xl",

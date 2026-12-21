@@ -785,11 +785,6 @@ def t_the_real_preset_rows_are_what_is_read():
     check("the real table is read, and its ids are what comes back",
           recs and all(r["preset"] in P.PRESET_IDS for r in recs),
           [r["preset"] for r in recs])
-    fast = next((r for r in recs if r["preset"] == "fast"), None)
-    check("... and it is the only Fast change proposed here",
-          fast is not None
-          and fast["changes"][0]["row"] == "model"
-          and fast["changes"][0]["to"] == "qwen3.5:9b", fast)
 
 
 # --------------------------------------------------------------------------
