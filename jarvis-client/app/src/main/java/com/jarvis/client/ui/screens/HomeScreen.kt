@@ -6271,9 +6271,8 @@ private fun VoiceBar(
     fun sendTyped() {
         // "update my phone": this phone's own updater; the chat shows progress.
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
-            askLine = null
+            askLine = "Checking for a newer version. Progress shows in the chat."
             actions.onDraftChange("")
-            onTypedSend()
             return
         }
         // The phone's own remembered-answers switch (2026-11-07): answered
