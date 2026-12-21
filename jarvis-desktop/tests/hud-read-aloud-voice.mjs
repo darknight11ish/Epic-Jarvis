@@ -108,8 +108,9 @@ check("the one voice is the PC's own, through the bar's speak_reply command", ()
     "the browser half does not ask the PC's own voice route");
   // The command still is that route: `speak_reply` -> POST /api/voice/say.
   assert.match(voiceRs, /pub async fn speak_reply/);
-  assert.match(voiceRs, /\.post\(format!\("\{\}\/api\/voice\/say", jarvis_base\(&app\)\)\)/,
-    "speak_reply no longer asks the PC's voice route");
+  assert.match(voiceRs, /None => Ok\("\/api\/voice\/say"\)/,
+    "speak_reply no longer asks the PC's voice route for an answer");
+  assert.match(voiceRs, /\.post\(format!\("\{\}\{route\}", jarvis_base\(&app\)\)\)/);
 });
 
 check("Pause, Resume and Stop are the page's own functions, with one door to them", () => {
@@ -121,7 +122,7 @@ check("Pause, Resume and Stop are the page's own functions, with one door to the
   assert.match(page, /pause: pauseSpeechPlayback,/);
   assert.match(page, /resume: resumeSpeechPlayback,/);
   assert.match(page, /stop: stopSpeechPlayback,/);
-  assert.match(page, /function readAnswerAloud\(text, bubble\)/);
+  assert.match(page, /function readAnswerAloud\(text, bubble, mine\)/);
 });
 
 check("the answer menu draws Pause / Resume and Stop reading beside Read out loud", () => {

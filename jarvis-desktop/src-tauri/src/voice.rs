@@ -3580,8 +3580,10 @@ pub async fn speak_reply(
         return Err("nothing to speak".to_string());
     }
     // The masked-words ask sends the whole message; only sound is length-bound.
-    if let Some(problem) = say_length_problem(text).filter(|_| mine.as_deref() != Some("words")) {
-        return Err(problem.to_string());
+    if let Some(problem) = say_length_problem(text) {
+        if mine.as_deref() != Some("words") {
+            return Err(problem.to_string());
+        }
     }
 
     let response = jarvis_client(Some(SAY_TIMEOUT))?

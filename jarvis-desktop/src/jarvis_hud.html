@@ -7582,14 +7582,15 @@ function speechRequest(piece, mine){
     // Spelled `__TAURI__.core.invoke(` on purpose: tools/check_invoke_grants.py
     // reads exactly this spelling, so the page's one command here is held to
     // capabilities/hud.json's `hud-speech` set instead of slipping past it.
-    return window.__TAURI__.core.invoke("speak_reply",
-      mine ? { text: piece, mine: "say" } : { text: piece });
+    if(mine) return window.__TAURI__.core.invoke("speak_reply", { text: piece, mine: "say" });
+    return window.__TAURI__.core.invoke("speak_reply", { text: piece });
   }
-  return jfetch(mine ? "/api/read-aloud/mine/say" : "/api/voice/say", {
+  const ask = {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({ text: piece }),
-  }).then((res) => {
+  };
+  return (mine ? jfetch("/api/read-aloud/mine/say", ask) : jfetch("/api/voice/say", ask)).then((res) => {
     if(!res.ok) throw new Error("the PC answered HTTP " + res.status);
     return res.blob();
   }).then((blob) => new Promise((resolve, reject) => {
