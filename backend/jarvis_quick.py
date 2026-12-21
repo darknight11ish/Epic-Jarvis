@@ -612,6 +612,11 @@ def normalize_spoken_command(text) -> str:
         first, _sep, rest = t.partition(" ")
         if first in _GERUND_VERB:
             t = _GERUND_VERB[first] + (" " + rest if rest else "")
+    # "poll requests" / "pole requests" is how speech-to-text hears "pull
+    # requests" (the owner's chat, 2026-12-21). The words are only tidied for
+    # matching; nobody is asking about a poll on this PC.
+    t = re.sub(r"\b(?:poll|pole)[\s-]+requests?\b",
+               lambda m: "pull requests" if m.group(0).endswith("s") else "pull request", t)
     return _spoken_numbers(t)
 
 
@@ -5952,6 +5957,20 @@ _NOTE_UNDO = re.compile(
     r"(?:\s+(?:please|now))?")
 
 
+#: Whole sentences that only mean "drop what I just said" (the owner's chat,
+#: 2026-12-21: "never mind, ignore this" got the old answer again). Never
+#: "forget that": that is memory's word.
+_DISMISS_ATOM = (r"(?:never\s*mind(?:\s+(?:that|this|it))?"
+                 r"|(?:ignore|disregard)(?:\s+(?:this|that|it|me|my\s+last\s+"
+                 r"(?:message|question)|what\s+i\s+(?:just\s+)?said))?"
+                 r"|cancel|forget\s+(?:it|i\s+(?:asked|said\s+(?:that|anything)))"
+                 r"|drop\s+it)")
+_DISMISS = re.compile(r"(?:(?:no|oh|actually|sorry|wait|oops|hmm|ah|ok|okay)\b[\s,.]*)*"
+                      + _DISMISS_ATOM + r"(?:[\s,.;!-]+" + _DISMISS_ATOM + r")*"
+                      r"(?:[\s,]+(?:please|thanks|sorry))?[.!]*")
+DISMISSED = "Okay, never mind. I did nothing."
+
+
 def _undo(s: str) -> Optional[Intent]:
     """"cancel that", "never mind", "undo", "delete that reminder" - the
     last thing this fast path set in this conversation. Never "forget
@@ -5959,9 +5978,10 @@ def _undo(s: str) -> Optional[Intent]:
     t = re.sub(r"^(?:(?:no|oh|actually|sorry|wait|oops|hmm|ah)\b[\s,]*)+", "", s).strip()
     if _NOTE_UNDO.fullmatch(t):
         return Intent("note_undo", {})
-    if re.fullmatch(r"never\s*mind(?:\s+that)?", t):
-        # Soft: with nothing just set here, or set too long ago, it is not
-        # about a reminder at all - the model answers, as before.
+    if _DISMISS.fullmatch(t):
+        # Soft: takes back something just set here; with nothing to take back
+        # it says it is dropping it (2026-12-21) - never the model, which
+        # repeated its last answer.
         return Intent("undo", {"noun": None, "soft": True})
     if re.fullmatch(r"undo(?:\s+that)?", t):
         return Intent("undo", {"noun": None, "soft": False})
@@ -9728,7 +9748,8 @@ def _run_screen_hiding(f: dict) -> Result:
 
 
 _SHOT = r"(?:screen ?shots?|screen captures?|screen recordings?|screen ?capture)"
-_ATLAS = r"(?:(?:of|in|on|from) )?(?:the |my )?(?:atlas|jarvis)(?: app| apps)?"
+_ATLAS = (r"(?:(?:of|in|on|from|inside) )?(?:(?:the|my|this) )?"
+          r"(?:(?:atlas|jarvis)(?: apps?)?|apps?)")
 _SCREENSHOT_BLOCK = re.compile(
     r"(?:why (?:can't|cant|can not|cannot|won't|wont|doesn't|doesnt|am i unable to|is it not possible to) "
     r"(?:i |it |you |the phone |my phone )?(?:take |make |capture |grab |record |work )?(?:a |any )?" + _SHOT
@@ -9741,11 +9762,12 @@ _SCREENSHOT_BLOCK = re.compile(
 
 
 _SCREENSHOT_ALLOW = re.compile(
-    r"(?:(?:please )?(?:allow|enable|permit|unblock) " + _SHOT + r"(?: " + _ATLAS + r")?"
-    r"|(?:please )?let me (?:take |make |capture )?" + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"(?:(?:please )?(?:(?:can|could|will|would) you (?:please )?)?"
+    r"(?:allow|enable|permit|unblock|let) (?:me )?(?:to )?(?:take |taking |make |capture |record )?"
+    r"(?:a |the )?" + _SHOT + r"(?: " + _ATLAS + r")?"
     r"|(?:please )?(?:turn off|disable|stop|remove|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection)"
     r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
-    r"(?: please)?")
+    r"(?: please)?\??")
 _SCREENSHOT_REBLOCK = re.compile(
     r"(?:please )?(?:(?:block|stop) " + _SHOT + r"(?: " + _ATLAS + r")?(?: again)?"
     r"|(?:turn on|enable|switch on) (?:the )?" + _SHOT + r" (?:block|blocking|protection)(?: again)?"
@@ -9794,9 +9816,11 @@ def _run_screenshot_set(f: dict) -> Result:
     phone's state, so the words say what will be asked, never "done"."""
     allow = bool(f["allow"])
     if allow:
-        words = ("On your phone, Atlas is asking for your fingerprint or PIN to "
-                 "let screenshots through while App lock or hidden lists are on. "
-                 "Nothing changes unless you confirm there. A pairing code, a "
+        words = ("On your phone, Atlas is turning on its own \"Allow screenshots "
+                 "while locked\" setting (Settings, Security). It asks for your "
+                 "fingerprint or PIN first. "
+                 "Nothing changes unless you confirm there - no Android "
+                 "settings are needed. A pairing code, a "
                  "recovery code or a \"Solve it here\" window still can't be "
                  "captured. Say \"block screenshots again\" to undo it. On the "
                  "PC, say \"turn off screen hiding\" instead.")
@@ -24355,6 +24379,29 @@ _GITHUB_UNMERGED = re.compile(
     r"(?:(?:which|what|are\s+there)\s+branches?\b.*\b(?:unmerged|not\s+merged|"
     r"open|unpushed|unfinished)\b.*"
     r"|(?:unmerged|not\s+merged)\s+(?:work|branches?)\b.*)\s*\??")
+#: "Are the PRs ready?", "how are my pull requests", "check the poll
+#: requests" (2026-12-21): the whole list with ages and checks, never asking
+#: which repository - the owner's Atlas looks after its own.
+_PRS = r"(?:pull\s*requests?|prs?)"
+_REPO_TAIL = (r"(?:\s+(?:on|in|for)\s+(?:epic[\s-]?jarvis|my\s+(?:own\s+)?repo(?:sitory)?|"
+              r"(?:the|this)\s+(?:repo(?:sitory)?|project)|github))?")
+_GITHUB_OVERVIEW = re.compile(
+    r"(?:(?:are|is)\s+(?:(?:the|my|all|our|those|these)\s+)*(?:open\s+)?" + _PRS +
+    r"\s+(?:all\s+)?(?:ready(?:\s+(?:to\s+merge|yet))?|green|passing|mergeable)"
+    r"|how\s+(?:are|is)\s+(?:(?:the|my|all)\s+)+(?:open\s+)?" + _PRS + r"(?:\s+doing)?"
+    r"|(?:check|show(?:\s+me)?|list|get|read)\s+(?:on\s+)?(?:(?:the|my|all|any|of)\s+)*"
+    r"(?:(?:open|active)\s+)?" + _PRS +
+    r"|(?:(?:are|is)\s+there|do\s+(?:i|we)\s+have|any)\s+(?:any\s+)?(?:(?:open|active)\s+)?"
+    + _PRS + r"(?:\s+(?:open|waiting|left))?"
+    r"|what(?:'s|\s+is)\s+(?:the\s+status\s+of|up\s+with|happening\s+with)\s+"
+    r"(?:(?:the|my|all)\s+)*(?:open\s+)?" + _PRS + r")"
+    + _REPO_TAIL + r"(?:\s+(?:please|now|right\s+now|today))?\s*\??")
+_GITHUB_FIX_PRS = re.compile(
+    r"(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?(?:go\s+)?fix\s+"
+    r"(?:(?:the|my|any|all|those|these)\s+)*(?:(?:failing|failed|broken|red)\s+"
+    r"(?:tests?|checks?|ci|" + _PRS + r")(?:\s+(?:on|in)\s+(?:(?:the|my)\s+)?" + _PRS + r")?"
+    r"|(?:tests?|checks?)\s+(?:on|in)\s+(?:(?:the|my)\s+)?" + _PRS + r")"
+    + _REPO_TAIL + r"(?:\s+(?:please|now))?\s*\??")
 #: "Which pull requests on Epic-Jarvis are ready to merge?" is a READINESS
 #: question, not the plain list: the open list does not say which of them can
 #: merge. It is answered by `jarvis_github`'s read-only PR cockpit
@@ -24396,6 +24443,8 @@ def _self_github_reads(s: str) -> Optional[Intent]:
     safely: no module, no token, or the read card switched back on - then the
     sentence keeps its old path (the model, whose tool raises the card).
     """
+    if _GITHUB_FIX_PRS.fullmatch(s):
+        return Intent("pr_fix", {})
     GH = _github_module()
     if GH is None:
         return None
@@ -24411,7 +24460,7 @@ def _self_github_reads(s: str) -> Optional[Intent]:
         shape = "unmerged"
     if shape is None and _GITHUB_READY.search(s):
         shape = "ready"
-    if shape is None and _GITHUB_MY_PRS.search(s):
+    if shape is None and (_GITHUB_MY_PRS.search(s) or _GITHUB_OVERVIEW.fullmatch(s)):
         shape = "pulls"
     if shape is None:
         return None
@@ -24446,14 +24495,14 @@ def _run_github_own_read(f: dict, peer=None, local=None) -> Result:
             # The read Jarvis HAS that names a commit on a branch: the newest
             # CI run on it, which carries its head commit.
             plan = GH.plan_ci({"repo": repo, "branch": "main"})
-        elif shape == "ready":
-            # Readiness is a per-pull-request fact, not the open list: this is
-            # the read-only PR cockpit the model would have used, so the answer
-            # is GitHub's own merge state for each one (2026-11-18).
-            plan = GH.plan_scan_prs({"repo": repo})
-        else:                                # pulls, and unmerged's own list
-            plan = GH.plan_list({"scope": "pulls", "repo": repo})
-        out = GH.run(plan, approved=True)
+        else:
+            # pulls, ready and unmerged: the PR worker's read of EVERY open
+            # pull request, with its age and checks (2026-12-21; the old
+            # list stopped at 20 and said neither).
+            import jarvis_pr_worker as W
+            out = W.overview(repo=repo)     # the ready ones are listed first
+        if shape in ("pr", "main"):
+            out = GH.run(plan, approved=True)
     except Exception as exc:                 # noqa: BLE001 - said, never guessed
         return Result(f"I tried to read your GitHub ({type(exc).__name__}) and it "
                       f"did not answer, so I will not guess. Nothing was changed.",
@@ -24470,10 +24519,36 @@ def _run_github_own_read(f: dict, peer=None, local=None) -> Result:
         text = (f"The unmerged work on {repo} is in these open pull requests; a "
                 f"branch with no pull request is not something this read can see. "
                 + text)
-    elif shape != "ready":
-        # The cockpit's own first line already names the repository.
+    elif shape == "pr":
         text = text + f" (read from {repo})"
     return Result(text, name)
+
+
+def _run_pr_fix() -> Result:
+    """"Fix failing tests": the PR worker's own job. With it on, one look now;
+    with it off, say so (turning it on raises its own card)."""
+    n = "pr_fix"
+    try:
+        import jarvis_pr_worker as W
+    except Exception:                        # noqa: BLE001 - older backend
+        return Result(GITHUB_MISSING, n)
+    on = W.enabled()
+    if on:
+        W._start_sweep()
+        said = ("Starting a look at every open pull request now. It merges the ready "
+                "ones and tries to fix the failing ones on the local model. Ask "
+                "\"what is the pr worker doing\" for progress.")
+    else:
+        said = ("The pull request worker is off, so I am not fixing anything. Say "
+                "\"turn on the pull request worker\" - it asks you to approve "
+                "that once.")
+    if _github_reads_are_free():
+        try:
+            got = W.overview(only="failing")
+            said += "\n\n" + (got.get("text") if got.get("ok") else str(got.get("error")))
+        except Exception:                    # noqa: BLE001 - the words stand alone
+            pass
+    return Result(said, n)
 
 
 #: The account-shaped questions, answered from jarvis_accounts - the same
@@ -25222,7 +25297,10 @@ _SELF_CODE_REPO = re.compile(
     r"|where\s+(?:is|are)\s+your\s+(?:code|source|repository|repo)\s+"
     r"(?:on|at)\s+github\s*\??"
     r"|where\s+do\s+you\s+live\s+on\s+github\s*\??"
-    r"|where\s+(?:is|are)\s+you\s+on\s+github\s*\??")
+    r"|where\s+(?:is|are)\s+you\s+on\s+github\s*\??"
+    r"|(?:which|what)\s+(?:github\s+)?(?:repo|repository)\s+(?:is\s+yours|is\s+your\s+code\s+in|"
+    r"do\s+you\s+(?:live|use)\s+(?:in|on))\s*\??"
+    r"|where\s+is\s+your\s+(?:source\s+)?code\s*\??")
 
 #: The one- and two-word tail a code question may carry and not mean: "the
 #: memory SUBSYSTEM", "the gate MODULE". Stripped from the subject, so the
@@ -47343,6 +47421,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # says GitHub's own answer rather than letting the model paraphrase it.
     if n == "github_own_read":
         return _run_github_own_read(f)
+    if n == "pr_fix":
+        return _run_pr_fix()
     # The turn after a connect-card save (2026-11-08, the owner's GitHub-token
     # honesty report): answered ONLY from the host's recorded test receipt and
     # the feature guide's own capability words - no model, no network, no card.
@@ -48870,7 +48950,7 @@ def _run_undo(f: dict, sched, now: float, conversation, peer=None,
         # answers it with UNDO_NOTHING_SAID would read as a machine that did not
         # listen.
         if f.get("soft"):
-            return None
+            return Result(DISMISSED, n)
         again = _settings_undone_recently(conversation, now)
         if again is not None:
             return again
@@ -48878,7 +48958,7 @@ def _run_undo(f: dict, sched, now: float, conversation, peer=None,
     minutes = int(S.UNDO_WINDOW // 60)
     if rec["age"] > S.UNDO_WINDOW:
         if f.get("soft"):
-            return None
+            return Result(DISMISSED, n)
         sched.forget_set(conversation)
         return Result(f"That was more than {minutes} minutes ago, so nothing was cancelled - "
                       f"delete it under Coming up.", n)

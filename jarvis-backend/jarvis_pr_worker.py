@@ -109,6 +109,8 @@ phrase, the Settings row and the route all reach `request_enabled`.
 """
 from __future__ import annotations
 
+import calendar
+import concurrent.futures
 import json
 import os
 import re
@@ -3007,6 +3009,117 @@ def _watch_locked(cfg, repo, fetch, token, fixer, merger, rerunner, now,
     return {"ok": True, "rows": record["rows"], "skipped": skipped,
             "watch": watch_info, "actions": actions,
             "priority": record["priority"], "queue": plan}
+
+
+# --------------------------------------------------------------------------
+#   "Are my PRs ready?" - every open pull request, its age and its checks
+# --------------------------------------------------------------------------
+
+#: A record this young is trusted for a row whose head commit has not moved.
+OVERVIEW_FRESH_S = 10 * 60
+OVERVIEW_THREADS = 8
+_OVERVIEW_ORDER = ("ready", "fixing", "failing", "needs you", "running", "stalled",
+                   "waiting", "conflict", "blocked", "held", "draft", "fix tried")
+
+
+def _age_words(created: str, at: float) -> str:
+    """"3 h" / "2 days" from GitHub's `created_at`, or "" when unreadable."""
+    try:
+        then = calendar.timegm(time.strptime(str(created), "%Y-%m-%dT%H:%M:%SZ"))
+    except (ValueError, OverflowError):
+        return ""
+    s = max(0, int(at - then))
+    if s < 3600:
+        return f"{max(1, s // 60)} min old"
+    if s < 2 * 86400:
+        return f"{s // 3600} h old"
+    return f"{s // 86400} days old"
+
+
+def overview(*, fetch: Optional[Callable] = None, token: Optional[str] = None,
+             repo: Optional[str] = None, only: str = "",
+             now: Callable[[], float] = time.time) -> dict:
+    """READ ONLY: every open pull request (no cap), oldest first inside each
+    group, with its age and its check status. Never merges, reruns or fixes.
+
+    `only` = "ready" or "failing" still counts every one but lists that group
+    first and in full, and summarises the rest. Works with the worker off."""
+    GH = _gh()
+    repo = repo or GH.OWN_REPO
+    fetch = fetch or (lambda *a, **k: GH._default_fetch_full(*a, **k)[:2])
+    if token is None:
+        try:
+            token = GH._token()
+        except Exception:                                # noqa: BLE001
+            token = ""
+    if not token:
+        return {"ok": False, "error": "No GitHub token is saved on this PC."}
+    prs, err = list_open_prs(repo, fetch=fetch, token=token)
+    if err:
+        return {"ok": False, "error": err}
+    at = now()
+    data = _load()
+    cfg = config()
+    fresh: dict = {}
+    finished = data.get("finished_at")
+    if (isinstance(finished, (int, float)) and at - finished < OVERVIEW_FRESH_S
+            and data.get("repo") == repo):
+        fresh = {int(r.get("number") or 0): r for r in data.get("rows") or []
+                 if isinstance(r, dict)}
+
+    def one(pr: dict) -> dict:
+        number = int(pr.get("number") or 0)
+        sha = str((pr.get("head") or {}).get("sha") or "")
+        known = fresh.get(number)
+        row = {"number": number, "title": str(pr.get("title") or "")[:90],
+               "age": _age_words(pr.get("created_at"), at),
+               "created": str(pr.get("created_at") or "")}
+        if known and sha and str(known.get("sha") or "") == sha[:40]:
+            row.update(word=str(known.get("word") or ""), why=str(known.get("why") or ""))
+            return row
+        try:
+            doc, checks, detail, read_err = read_pr_detail(repo, number, fetch=fetch,
+                                                           token=token)
+            if read_err:
+                row.update(word="blocked", why=f"could not be read: {read_err}")
+            else:
+                word, why = verdict(doc, checks, cfg,
+                                    runs_count=detail.get("runs_count"))
+                row.update(word=word, why=why)
+        except Exception as exc:                         # noqa: BLE001 - said
+            row.update(word="blocked", why=f"could not be read ({type(exc).__name__})")
+        return row
+
+    with concurrent.futures.ThreadPoolExecutor(OVERVIEW_THREADS) as pool:
+        rows = list(pool.map(one, prs))
+    order = {w: i for i, w in enumerate(_OVERVIEW_ORDER)}
+    rows.sort(key=lambda r: (order.get(r["word"], len(order)), r["created"]))
+    return {"ok": True, "rows": rows, "text": _overview_words(repo, rows, only)}
+
+
+def _overview_words(repo: str, rows: list, only: str = "") -> str:
+    if not rows:
+        return f"There are no open pull requests on {repo}."
+    counts: dict = {}
+    for r in rows:
+        counts[r["word"]] = counts.get(r["word"], 0) + 1
+    order = {w: i for i, w in enumerate(_OVERVIEW_ORDER)}
+    head = ", ".join(f"{n} {w}" for w, n in
+                     sorted(counts.items(), key=lambda kv: order.get(kv[0], 99)))
+    lines = [f"{len(rows)} open pull request{'s' if len(rows) != 1 else ''} on "
+             f"{repo}: {head}."]
+    shown = rows
+    if only:
+        shown = [r for r in rows if r["word"] == only]
+        if not shown:
+            lines.append(f"None is {only} right now.")
+    for r in shown:
+        age = f" ({r['age']})" if r.get("age") else ""
+        extra = ""
+        if r["word"] not in ("ready", "draft", "held") and r.get("why"):
+            extra = f" - {r['why']}"
+        lines.append(f"#{r['number']} {r['word']}{age}: {r['title']}{extra}")
+    return "\n".join(lines)
 
 
 def _public(row: dict) -> dict:
