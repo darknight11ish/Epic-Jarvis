@@ -136,6 +136,7 @@ CONSUMED_WITHOUT_A_PAGE = {
     "appearance": "stream.rs itself: appearance.rs re-reads the document and emits appearance-changed.",
     "screen_watch": "look.rs's `on_event`, which emits screen-status to the badges and the bar.",
     "handoff": "stream.rs itself: shows a Windows toast naming the site that needs the owner.",
+    "meeting_record": "meeting.rs's `on_event` (2026-12-20): starts or stops the PC's own meeting recorder, which emits meeting-recording to the bar.",
     "persona": "no reader in this tree; fanned out because the backend publishes it. The HUD's galaxy draws a `persona` node, and its stream handler is this script's first finding.",
     "jarvis-lane": "hud_bootstrap.js's own `tellLane()`: it hands the page the SHELL's live-stream verdict - is the PC answering at all - on every change and on the page's beat. `jarvis_hud.html` listens for it (window.addEventListener(\"jarvis-lane\", ...), which this script's page regex does not read: a name with a hyphen is not a bus KIND, and the check beside this one is about kinds). The page needs it because its own /api/status read cannot tell 'the PC is answering, its model is not' from 'nothing is answering', and the standing model line says which of the two it is (2026-10-13).",
 }

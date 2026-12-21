@@ -13563,6 +13563,8 @@ and nothing is applied - this stays a report.
 
 ### 53.6 Updating (added 2026-12-11) - one card per update
 
+**Added 2026-12-20.** The report also carries `not_checked`: `[{"name", "kind"}]` (skills, plug-in programs, credited GitHub projects, desktop and phone libraries). A Rust row that `cargo update` cannot move has `command: null` and `needs_code_change: true`. The deploy now carries `rust-crates.lock`.
+
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
 `POST /api/tool_updates/check` `{"models": true}` checks the installed Ollama models against `registry.ollama.ai` (a fourth website, so it has its own one-time card; flag `models_approved` in `tool_updates.json`) and adds an "Ollama models" group to the report. `GET /api/tool_updates` now also carries `apply` (`running`, `queue`, `results`) and `models_approved`. Chat: "update my tools / models / packages" starts the cards; it is the same on the phone and the desktop because both talk to the same chat.
@@ -40004,6 +40006,30 @@ The `.zip`'s own claim is a claim, which is why that tier is called *imported*
 and its sentence says Jarvis cannot prove who wrote it. A hash proves the
 bytes, never an author.
 
+### 197.12 One skill from an outside market: ClawHub or the official Hermes skills (added 2026-12-19)
+
+The owner's choice of 2026-12-19 ("Start all 5", item 3: *"bring in one skill at a time from OpenClaw's or Hermes's markets, scanned for problems, locked to the checked version, and off until you turn it on"*). This lifts the "no URL or marketplace source" line of §197.7 for ONE kind of source, and nothing else in §197 changes. `backend/jarvis_skill_import.py` ships whole; there is no route and no patch. The two doors are the existing pack tools:
+
+| tool, with a market source | what happens | card |
+|---|---|---|
+| `pack_inspect` `clawhub:<name>[@1.2.0]`, `clawhub:<owner>/<name>`, `https://clawhub.ai/<owner>/<name>`, `hermes:<category>/<name>[@<commit>]`, `hermes:<name>` or the skill's folder address on GitHub | ONE card, then this PC downloads that one skill, keeps it in `skill-imports/` beside the settings, scans it with `jarvis_packs.scan_source` and pins it | `skill_market_fetch` (tier `ask`; the module refuses any other tier) |
+| `pack_install` with the same name | only the archive that was checked, re-hashed against the pin first; then `jarvis_packs.install_pack()` as for any `.zip`, with a "From ClawHub ... version ..." line at the top of the card, and the pack is moved to `skills-off` | the existing `modify_own_code` card |
+| turning it on | the existing ON card in the Skills menu, which re-scans it | unchanged |
+
+**What is sent.** Only the skill's name and version (or commit) and a plain `User-Agent: Atlas-skill-import/1`. No key, no token (not even the GitHub one Atlas may hold), no cookie, no memory, no file. Only three hosts are ever contacted - `clawhub.ai`, `api.github.com`, `raw.githubusercontent.com` - over https, and a redirect to any other host is refused. Lockdown stops it (`skill_market_fetch` is in `LOCKDOWN_ACTIONS`).
+
+**ClawHub.** `GET /api/v1/skills/<name>` first: a skill ClawHub itself marks `isMalwareBlocked` or `isSuspicious` is refused before anything else is asked. "Newest" is turned into the exact `latestVersion.version`, and `GET /api/v1/skills/<name>/scan?version=<v>` is read; a verdict of malicious or suspicious is refused before the archive is requested. Then `GET /api/v1/download?slug=<name>&version=<v>` - always an exact version, never a tag. A skill ClawHub keeps on GitHub instead (its download answers with JSON) is refused in words for now. ClawHub's scan is reported as ClawHub's opinion, and a missing scan is said to be missing, not a pass.
+
+**Hermes.** The official repository `NousResearch/hermes-agent`, at ONE exact commit (`commits/main` when none is named), from `optional-skills/` first and then `skills/`. Each file is fetched from `raw.githubusercontent.com/<repo>/<commit>/...` and must match the git blob hash GitHub's contents listing gives for it at that commit, or the whole skill is refused. A bare name is looked for in at most 40 category folders.
+
+**The pin.** `skill-imports.json` records, per check: the market, the skill, the exact version or commit, every address fetched, the time, ClawHub's own verdict line, the scan verdict, the SHA-256 of the archive as ClawHub served it (`market_sha256`) and the SHA-256 of the staged `.zip` the scan read (`archive_sha256`). The staged `.zip` is rebuilt deterministically (sorted members, fixed timestamps, one top folder named by the skill's own `name:`), so a second check of the same commit gives byte-identical bytes. `pack_install` refuses when the staged file no longer hashes to `archive_sha256`. After an install, the pack ledger row (`jarvis-packs.json`) carries an `origin` block with the same fields, and `pack_list` shows it.
+
+**Bounds, all refusals:** 2 MB per ClawHub archive, 512 KB per API answer, 256 KB per file, 40 files, 3 folder levels, 20 seconds per request. One request is one skill; there is no search, catalogue, bulk import, update check or background fetch - a newer version is a new check with its own card.
+
+**What it still refuses.** Everything §197.7 refuses: a skill with a script, a program or a binary is refused by the scan (measured on 2026-12-19: 96 of the 140 Hermes optional skills hold no code file; the other 44 are refused), and its download is deleted. Nothing downloaded is ever run.
+
+**Not measured.** This container cannot reach `clawhub.ai`, so the ClawHub half is proven against a fake network only (`backend/test_skill_import.py`); the Hermes half was also run once against the real `raw.githubusercontent.com` (with the folder listing read from a local clone), and `hermes:productivity/decision-questionnaire` checked clean and installed OFF. Nothing was run on the owner's PC.
+
 ## 198. Chat can read a note: one note's text, a which-one list, or the honest no (added 2026-11-05)
 
 *Numbering note, 2026-11-05: this section was written as 188; the call-recording section (2026-11-04) already held 188 when this branch merged main, so this one is 198, leaving 196 and 197 to the sections landing ahead of it in the merge train. The words below are unchanged.*
@@ -44818,3 +44844,27 @@ an event with no end time counts as one minute long; a repeating event is checke
 over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
 Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
 answers. Both apps already show `said` and hide it whole while titles are hidden.
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**

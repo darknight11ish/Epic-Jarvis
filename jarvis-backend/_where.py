@@ -1202,6 +1202,14 @@ SHIPPED = (
     # scanner, the ONE card and the skills-off move - it re-implements neither.
     # Standard library only, no network, no child process, imports no pack.
     "jarvis_packs.py",
+    # One skill from an outside skill market (2026-12-19, shipped whole; the
+    # owner's "Start all 5", item 3): ClawHub or the official Hermes skills.
+    # ONE card before each download (skill_market_fetch), the same pack scan,
+    # the exact version and the archive's SHA-256 pinned, installed only
+    # through jarvis_packs.install_pack's existing card and turned OFF. Never
+    # runs, updates or bulk-imports anything. No route and no patch: the doors
+    # are the pack_inspect / pack_install chat tools.
+    "jarvis_skill_import.py",
     # The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5):
     # ONE clearly-labelled opt-in for fiction and role-play that is never the
     # everyday assistant and never a default, AND the abliterated models
@@ -2282,8 +2290,8 @@ BESIDE_SHIPPED = (
      "jarvis_self_code.py reads it beside itself",
      BESIDE_ROUTE_SHIPPED),
     ("rust-crates.lock", "{repo}/jarvis-desktop/src-tauri/Cargo.lock",
-     "jarvis_tool_updates.py reads it",
-     BESIDE_ROUTE_NEVER),
+     "jarvis_tool_updates.py reads it, and a stale copy reports old Rust versions",
+     BESIDE_ROUTE_DEPLOY),
     ("jarvis-visual-spec.json", "{source}/jarvis-visual-spec.json",
      "the owner's own copy, which is what /api/visual-spec reads",
      BESIDE_ROUTE_NEVER),
