@@ -8948,7 +8948,7 @@ Every route needs the pairing token and passes the origin check.
 | Route | Body | Answers | Notes |
 |---|---|---|---|
 | `GET /api/search` | - | 200 view (below); 503 `{"available": false, "error": <exception name>}` without `jarvis_search.py` | A read. |
-| `POST /api/search/settings` | exactly ONE of `{"provider": id}`, `{"searxng_url": address}` (`""` = the default), `{"ask_every_time": bool}`, `{"enabled": bool}` (the on/off switch, 23.6) | 200 `{"ok": true, "said", ...view}`; **202** `{"ok": true, "waiting": true, "said"}` for `ask_every_time: false` (ONE card, `stop_asking_before_every_web_search`) and for `enabled: true` after it was switched off (ONE card, `web_search_enable`); 400 `{"ok": false, "error"}` (two fields, an unknown provider, an address outside the owner's networks); 503 when `stop_asking_before_every_web_search` is not tier `ask` | Held on a stale link in both apps. There is **no field and no route for a key**. `{"provider": id}` is tested first with one real search for `wikipedia`, and on failure nothing changes: 200 `{"ok": false, "state", "said", "offer", ...view}` with `provider` still the old one. Only a provider that could work at all is tested - a missing key is not a test. |
+| `POST /api/search/settings` | exactly ONE of `{"provider": id}`, `{"searxng_url": address}` (`""` = the default), `{"ask_every_time": bool}`, `{"enabled": bool}` (the on/off switch, 23.6), `{"archive": bool}` (the web-archive switch: at once both ways, no card; the view carries `archive`, `archive_label`, `archive_detail`) | 200 `{"ok": true, "said", ...view}`; **202** `{"ok": true, "waiting": true, "said"}` for `ask_every_time: false` (ONE card, `stop_asking_before_every_web_search`) and for `enabled: true` after it was switched off (ONE card, `web_search_enable`); 400 `{"ok": false, "error"}` (two fields, an unknown provider, an address outside the owner's networks); 503 when `stop_asking_before_every_web_search` is not tier `ask` | Held on a stale link in both apps. There is **no field and no route for a key**. `{"provider": id}` is tested first with one real search for `wikipedia`, and on failure nothing changes: 200 `{"ok": false, "state", "said", "offer", ...view}` with `provider` still the old one. Only a provider that could work at all is tested - a missing key is not a test. |
 | `POST /api/search/test` | `{}` | 200 `{"ok", "state", "said", "provider", "offer"?, "results"?: n}` | ONE search for the fixed word `wikipedia` through the chosen provider; no card (fixed words, the owner pressed the button). A real search: one Tavily credit, a little of Exa's free credit, or one billed DeepSeek search ($0.75 per 1,000). Held on a stale link in both apps. |
 
 The view:
@@ -45150,3 +45150,15 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## Old and deleted pages from the web archive (added 2026-12-21)
+
+`jarvis_webarchive.py`. A model tool, `web_archive` (`url`, optional `date` as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, optional `offset`), and the chat phrases "show the old version of <address> [from <date>]", "what did this page say before", answered without the model. No route of its own.
+
+- **One card per lookup** (action `web_archive`, tier `ask`), naming the address and the date and saying archive.org is told it. Nothing is sent before a yes.
+- **Never sent:** this PC or a private or local network name or address, an address with a name and password, an unusual port, an email address, a sign-in or personal query string, or a key-shaped piece. Such an address is refused with no card. A site whose name no longer resolves is allowed if it is an ordinary public name.
+- **Requests:** `archive.org/wayback/available`, then `web.archive.org/cdx/search/cdx` if that has nothing, then the saved copy `web.archive.org/web/<time>id_/<address>`. A redirect off archive.org is refused.
+- **The answer** says it is an archived copy and its capture date. The words are outside text, like any web page.
+- **A gone page** (404, 410, or a site that cannot be reached) makes `read_web_page` add `gone: true` and an offer in words. That offer sends nothing.
+- **Switch:** Settings, Web search, "Look up old pages in the web archive" (both apps, and "turn off the web archive" in chat). On by default. Off: no tool, no offer, no lookup.
+- **Tests:** `backend/test_webarchive.py`, with every fetch replaced. **Not field-tested: archive.org has not been contacted from this code.**
