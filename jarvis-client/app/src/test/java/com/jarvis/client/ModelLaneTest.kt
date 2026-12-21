@@ -273,6 +273,10 @@ class ModelLaneTest {
         )
         assertTrue(ModelLane.detail(lane(state = ModelLane.STARTING, canStart = false, elapsedS = 6.0)).contains("6 seconds"))
         assertEquals(ModelLane.STARTING_DETAIL, ModelLane.detail(lane(state = ModelLane.STARTING, canStart = false)))
+        assertEquals(
+            ModelLane.STARTING_DETAIL,
+            ModelLane.detail(lane(state = ModelLane.STARTING, canStart = false, elapsedS = 11571.0)),
+        )
         assertEquals("", ModelLane.detail(lane()))
         assertEquals("", ModelLane.detail(null))
     }

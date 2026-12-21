@@ -1,0 +1,1 @@
+- **No more "It has been 11571 seconds":** when the PC stops answering while a model is starting, both apps now leave out the count after two minutes instead of showing an old, meaningless number. A wording slip on the desktop ("A Atlas") is fixed too.
