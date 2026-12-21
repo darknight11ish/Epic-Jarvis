@@ -963,6 +963,21 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(glass = it)) },
                                 )
                             }
+                            // The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt).
+                            Setting(
+                                title = "Floating needs-you card",
+                                caption = "A small card in the corner of every screen but Home while approval " +
+                                    "cards wait: a preview you can scroll and swipe through, and Answer to " +
+                                    "open one. It never approves anything. It takes the place of the " +
+                                    "\"Open the card\" line.",
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.needsYouCard },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(needsYouCard = it)) },
+                                )
+                            }
                             Setting(
                                 title = "Screen transitions",
                                 caption = "Always off when the phone asks for less animation.",
