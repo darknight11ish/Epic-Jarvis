@@ -1699,6 +1699,13 @@ class _Owners:
         self.state["live_phone_open_apps"] = value
         return {"ok": True, "changed": changed, "on": value, "message": "Done."}
 
+    def _hands_off_after(self, choice):
+        self.calls.append(("hands_off_after", choice))
+        if choice not in ("ask", "resume"):
+            raise ValueError('Say "ask me first" or "carry on by itself".')
+        self.state["hands_off_after"] = choice
+        return {"ok": True, "enabled": False, "after": choice, "said": f"After: {choice}."}
+
     def _todo_get(self):
         owner = self
 
@@ -1815,6 +1822,13 @@ class _Owners:
         lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
         lv.set_open_apps_on = self._set_open_apps
         out["jarvis_live"] = lv
+
+        # Hands off (2026-12-19): read through `after()` and written through
+        # `set_after()`, the two functions the registry's row and setter call.
+        ho = types.ModuleType("jarvis_hands_off")
+        ho.after = lambda: self.state["hands_off_after"]
+        ho.set_after = self._hands_off_after
+        out["jarvis_hands_off"] = ho
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage

@@ -843,6 +843,7 @@ CORE_OWNER_WORDED = (
     ('What is Open a program or Windows panel by name?', 'open-programs'),
     ('What is Find and grade a library on GitHub?', 'github-research'),
     ('What is Click and type in another program?', 'computer-control'),
+    ('What is Hands off, you take over?', 'hands-off'),
     ('What is Drive one browser tab?', 'browser-control'),
     ('What is Run one shell command?', 'shell-commands'),
     ('What is Read one web page out loud?', 'read-web-page'),

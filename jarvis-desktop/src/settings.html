@@ -185,6 +185,7 @@
             <a href="#manner">How Jarvis talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
+            <a href="#hands-off">Hands off, you take over</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
@@ -1724,6 +1725,30 @@
           <div id="coach-groups" hidden></div>
           <div class="row">
             <span class="status" id="coach-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Hands off, you take over ──────────────────────────────────────
+           (2026-12-19; hands-off-settings.js, src-tauri/src/hands_off.rs
+           get_hands_off / set_hands_off; backend jarvis_hands_off.py,
+           GET/POST /api/hands-off). While Atlas clicks and types in another
+           program, the owner's own mouse or key stops it before its next step,
+           and Esc twice ends the job. OFF by default. Both controls move AT
+           ONCE with no card and are never held on a stale link: ON only adds a
+           way to stop Atlas. Drawn by the JS from the PC's own answer. -->
+      <section class="card" id="hands-off" aria-label="Hands off, you take over settings">
+        <h2>Hands off, you take over</h2>
+        <p class="note">While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say "stop", to end the job. Atlas listens to the mouse and keyboard only while a job runs, and keeps nothing it hears.</p>
+        <p class="state" id="hof-state" role="status">Asking Atlas…</p>
+        <div id="hof-body" hidden>
+          <div id="hof-switch"></div>
+          <div class="field">
+            <span class="label" id="hof-after-label">After you take over</span>
+            <div class="choices" id="hof-after" role="group" aria-labelledby="hof-after-label"></div>
+          </div>
+          <div class="row">
+            <span class="status" id="hof-status" role="status"></span>
           </div>
         </div>
       </section>
@@ -4649,6 +4674,7 @@
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
     <script type="module" src="search-everywhere-settings.js"></script>
+    <script type="module" src="hands-off-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>

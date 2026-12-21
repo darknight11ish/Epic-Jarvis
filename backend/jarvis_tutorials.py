@@ -1767,7 +1767,7 @@ CATALOGUE = (
     },
     {
         "id": "computer-control",
-        "version": 1,
+        "version": 2,
         "section": "both",
         "title": "Click and type in another program",
         "why": "Operate another Windows program through the controls it exposes, once switched on.",
@@ -1776,6 +1776,7 @@ CATALOGUE = (
             {"title": "Switch it on", "body": "In Settings, What asks first, under \"Let the AI use this\", switch on Computer control; it asks for one approval card and Windows Hello, then ask it to click or type.", "where": "Settings, What asks first"},
             {"title": "Name the control", "body": "Ask Jarvis to click or type in the program's own control names.", "where": "Chat"},
             {"title": "What it will not do", "body": "It cannot use a control the accessibility tree does not expose and never types a password.", "where": "The settings file"},
+            {"title": "Take over at any time", "body": "Switch on Hands off, you take over, and while Atlas is working in another program, touch the mouse or a key to stop it before its next step. Press Esc twice quickly to end the job. You choose whether it then asks you first or carries on by itself.", "where": "Settings, Hands off, you take over"},
         ),
     },
     {

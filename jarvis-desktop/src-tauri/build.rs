@@ -653,6 +653,11 @@ fn main() {
             // link. Settings window only.
             "get_search_everywhere",
             "set_search_everywhere",
+            // Settings' "Hands off, you take over" (2026-12-19; backend
+            // jarvis_hands_off.py): the switch and the after-takeover choice -
+            // at once, no card, never held on a stale link. Settings only.
+            "get_hands_off",
+            "set_hands_off",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After

@@ -121,7 +121,8 @@ def t_the_core_has_its_counts():
              + len(CAP.CORE_KNOWN_LOST))
     check("the routed total is 241 cases (~230: the review's estimate; 237 + 1"
           " for the workout coach row, 2026-12-12, + 1 for the smart-memory"
-          " row, 2026-12-13, + 1 for trackers, 2026-12-15, + 1 for search everywhere at once, 2026-12-13)",
+          " row, 2026-12-13, + 1 for trackers, 2026-12-15, + 1 for search everywhere at once, 2026-12-13,"
+          " + 1 for hands off, 2026-12-19)",
           total == 241, str(total))
     check("no question appears twice across the pinned lists",
           len({q for q, _ in CAP.CORE_OWNER_WORDED}
@@ -143,10 +144,12 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # id words add 65.
     # 5,585 -> 5,605 (2026-12-19): the phone notifications row's two digest
     # aliases. Measured.
-    # 5,605 -> 5,620 (2026-12-13): the search everywhere at once row's aliases, title and id words add 15.
-    check("the full sweep really is the 5,620 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5620,
-          "not 5620")
+    # 5,605 -> 5,620 (2026-12-13): the search everywhere at once row adds 15.
+    # 5,620 -> 5,665 (2026-12-19): the hands off row's 3 aliases, title and id
+    # words add 45. Measured.
+    check("the full sweep really is the 5,665 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5665,
+          "not 5665")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

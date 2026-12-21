@@ -2582,6 +2582,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "hands-off",
+      "title": "Hands off, you take over",
+      "group": "The PC itself",
+      "surface": "desktop",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on hands off",
+      "example_ok": true,
+      "where": "desktop Settings: hands off, you take over; phone: by asking only (PC mouse and keyboard)",
+      "where_desktop": "hands off, you take over",
+      "where_phone": "by asking only (PC mouse and keyboard)",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "browser-control",
       "title": "Drive one browser tab",
       "group": "The PC itself",

@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 188 rows from features/features.json.
+The owner's feature list, as data: 189 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 5b02e2a42e788c374b4e3d90536882c188ebc847a2f16e0b10a5400989246fd1); the apps' Features pages read their own
+`features/features.json` (sha256 1354fa72ddf7bb783356da073146409dcec17b5d6278a324e74054caeb23ad60); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "5b02e2a42e788c374b4e3d90536882c188ebc847a2f16e0b10a5400989246fd1"
+SOURCE_SHA256 = "1354fa72ddf7bb783356da073146409dcec17b5d6278a324e74054caeb23ad60"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1923,6 +1923,19 @@ FEATURES = (
         "surface": "both",
         "aliases": ["computer control"],
         "covers": ["computer-control"],
+    },
+    {
+        "id": "hands-off",
+        "group": "The PC itself",
+        "title": "Hands off, you take over",
+        "what": "While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say stop, to end the job.",
+        "where": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+        "asks": "No card: the switch goes on or off at once, because it only adds a way to stop Atlas. Carrying on after a takeover never starts anything new - it is the same job you approved, and each step looks at the window again first.",
+        "limit": "PC only. It listens to the mouse and keyboard only while a job runs, and keeps nothing it hears. A step already running (one click, or typing one box) finishes before it stops. Your Esc also reaches the program in front.",
+        "surface": "desktop",
+        "surface_reason": "It listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen; the phone can still turn the switch on or off by asking.",
+        "aliases": ["hands off", "you take over", "take over from atlas"],
+        "covers": ["settings.hands-off", "computer-control"],
     },
     {
         "id": "browser-control",
