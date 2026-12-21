@@ -1358,6 +1358,9 @@ fn main() {
             // read the switch and counts, turn it off at once, ask to turn it
             // back on (ONE card on the PC), and the one Delete. Settings only.
             "media_index",
+            // Meetings on this PC (meeting.rs, 2026-12-20): the bar's Stop
+            // button and the running read.
+            "meeting_record",
             // The skills menu (2026-11-02, JARVIS-API section 178): ONE
             // command, nine actions - read the list, pick a folder or a .zip,
             // scan it, install it behind ONE card, scan the Hermes folder

@@ -155,6 +155,13 @@ PHONE_TEXT_ONLY = {
 #                  API on loopback under the same /api/ prefix
 # "planned"      - on the backend, for both apps, and neither calls it yet
 CLASSIFICATION = {
+    # The call recorder's routes (2026-11-04) are posted by BOTH apps since
+    # 2026-12-20: the phone records a call, and Atlas on the PC records a
+    # meeting (meeting.rs, device "pc", accepted from this PC only).
+    "/api/call/recording/start": ("ported", "Opens one recording and answers its session id (16 kHz, mono, s16le). The phone starts a call (device \"phone\", net/CallRecordWire.kt); since 2026-12-20 the desktop starts a meeting (device \"pc\", meeting.rs), which the PC accepts from this PC only. Both are behind the same record_call card (JARVIS-API section 188 and \"Meetings recorded on the PC\")."),
+    "/api/call/recording/chunk": ("ported", "One base64 PCM piece at its sequence number, appended in seq order. The phone sends a call's pieces and the desktop a meeting's (meeting.rs), each into its own session."),
+    "/api/call/recording/finish": ("ported", "Ends one recording with the consent flag; the PC transcribes it and writes ONE note. The phone finishes a call, the desktop a meeting (meeting.rs), whose red Transcribing sign is what consent_notice \"on\" vouches for."),
+    "/api/call/recording": ("deliberate", "Read-only and PC-ONLY: the desktop's meeting recorder reads its own session's state here (?session=) while the record_call card waits, and opens the microphone only once it says recording. The phone has no use for the list - its own recorder learns the state from the start route - and the route refuses any other device (ARCHITECTURE section 8)."),
     # DEF-047 (2026-11-15) the phone, 2026-12-08 the desktop.
     "/api/conversations/clear": ("ported", "Deleting ONE conversation from this PC, two-phase and carded (docs/JARVIS-API.md 184.6; jarvis_self_portrait.clear_request): exactly {\"id\"}, ONE `conversation_clear` approval card (tier ask), 202 `waiting: true`. BOTH apps post it since 2026-12-08: the phone's History Delete (net/ChatLog.kt CLEAR_PATH) and the desktop's (brain/history.rs brain_history_delete and hud_history_act, hud-history.js), which keep the row and say the card is waiting instead of claiming a delete."),
 
@@ -1205,9 +1212,6 @@ PHONE_ONLY = {
     # the upload), net/CallRecordWire.kt (the three bodies),
     # ui/screens/CallRecordPlate.kt (Arm / Stop / Send it now).
     # docs/ARCHITECTURE.md section 8 has the one-sided reasoning.
-    "/api/call/recording/start": ("phone-only", "Opens one call recording on the PC and answers its session id, from the date the call began and the audio's shape (16 kHz, mono, s16le, device \"phone\") - the frozen contract of 2026-11-04. Only the phone can start one: the audio is the phone's microphone. docs/ARCHITECTURE.md section 8."),
-    "/api/call/recording/chunk": ("phone-only", "One base64 PCM piece at its sequence number; the PC appends in seq order, and a failed send is retried with the SAME number. Nothing on the desktop produces PCM, and a second copy of a recording is the last thing the PC needs. docs/ARCHITECTURE.md section 8."),
-    "/api/call/recording/finish": ("phone-only", "The recording's whole length, an optional title and the consent flag; the PC transcribes it, dates it, works out who was speaking and writes ONE note in the owner's vault. The phone cannot do any of that (no speech-to-text on a client, and no access to the vault), and the desktop already reads and opens notes through its own surface. docs/ARCHITECTURE.md section 8."),
 
     # The superseded work setups' ONE write (the parity audit's F6, 2026-11-05):
     # it belongs to the contract the nine focus presets REPLACED on 2026-10-18
@@ -1452,7 +1456,6 @@ BACKEND_ONLY = {
     # in the phone lane's own pull request, because the phone holds the
     # microphone; this one is the PC's, and this module refuses any other
     # device through jarvis_owner_check.from_this_pc before it answers.
-    "/api/call/recording": "The list of recorded calls - date, duration, note path, status and speaker list, never the transcript text (JARVIS-API section 188; jarvis_call_notes.py). Read-only AND PC-ONLY: it names the owner's recordings and the vault paths they were filed to, which is a PC surface, and the phone has no use for it (the audio comes FROM the phone). No app calls it yet - there is no recordings screen on either app - so the PC's own list is the only reader; ARCHITECTURE section 8 and docs/CALL-RECORDING.md say why.",
     # Call recording's DELETE route (added 2026-11-05, the privacy audit's D4;
     # JARVIS-API section 188.1; jarvis_call_notes.py). Post, not DELETE, for
     # the reason section 112 records about the goals store. PC-ONLY, and it

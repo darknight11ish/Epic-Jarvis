@@ -2181,6 +2181,21 @@ $PATCHES = @(
     # touch different files (jarvis_hud.py against jarvis_skills.py), so their
     # order relative to each other changes no context.
     'skill-scan-wiring.patch'
+    # skill-header-nesting.patch (2026-12-15) - a SKILL.md header from Hermes
+    # or OpenClaw is read the way it is written. `_parse_frontmatter` took
+    # every `key: value` line as a top-level field wherever it stood, so an
+    # OpenClaw `envVars` item's `description: ...` replaced the skill's own
+    # description on the install card, and a nested `name:` broke the
+    # folder-name check. Now only an unindented line names a field; an
+    # indented block stays nested data under its key, and `vet()` scans the
+    # description too (the one header field the model reads every turn). SIX
+    # hunks, all in jarvis_skills.py (the parser, the field reads in
+    # `parse_skill`, one line in `vet()`); its `+` lines are the published
+    # base's own bytes. It sits immediately after
+    # skill-scan-wiring.patch because it is now the LAST writer of
+    # jarvis_skills.py, and before activity-turn-guard.patch, which touches a
+    # different file. No scan rule is loosened.
+    'skill-header-nesting.patch'
     # activity-turn-guard.patch (2026-11-06) - a finished chat turn can no
     # longer leave the event bus saying Jarvis is still "thinking". FOUR hunks,
     # all in jarvis_hud.py: the one wrapper do_POST every /api/chat request
@@ -2323,6 +2338,7 @@ $SHIPPED = @(
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
     'jarvis_playbook.py'         # the Trigger, Instruction, Pitfall playbook (2026-12-12): proposed by the overnight tidy, off unless [learning] playbook is on; live only after the owner keeps a note and a regression run passes
+    'jarvis_private_addons.py'   # private add-ons (2026-12-15): where the owner's own skills, plug-ins and files live, backed up and never on GitHub; a read-only listing and the chat answer; jarvis_plugins.py and jarvis_backup.py ask it, so no patch
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
     'jarvis_tutor_prefs.py'      # the teaching choices (2026-12-09): piece size, hints, depth in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(), called by plugins/ready/tutor-settings, so no patch. Shipped whole and in backend/_where.SHIPPED
     'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
@@ -2763,6 +2779,7 @@ $SHIPPED = @(
     # --- Drop-in modules (feat/plug-and-play-modules) ---
     'jarvis_plugins.py'          # plugin-loader.patch adds the ONE startup call; after that a feature whose only wiring was such a call is a folder in jarvis_plugins\ beside jarvis_hud.py - added, removed or switched off without touching the core. Calls each module's own install(); approves nothing, reaches nothing, writes nothing. plugins/README.md has the list
     'jarvis_packs.py'            # The pack manager (2026-11-05): add a prompt-only skill from a local folder or a local .zip after a FULL pre-install scan report (safety, compatibility, effectiveness), and remove exactly the files it wrote. The ledger beside the config records every file and its hash; a receipt is saved on every install. Adds no patch and no route: the four doors are chat tools in jarvis_agent.py (pack_list, pack_inspect, pack_install, pack_remove), and it reuses jarvis_skills.install() and jarvis_skill_menu rather than re-implementing the scanner, the ONE card or the skills-off move. Standard library only, no network, no child process, imports no pack
+    'jarvis_skill_import.py'     # one skill from an outside skill market (2026-12-19): ClawHub or the official Hermes skills, ONE card before each download (skill_market_fetch), scanned by jarvis_packs, pinned to the exact version and the archive's SHA-256, installed only through install_pack's existing card and turned OFF; never runs, updates or bulk-imports anything; no route, no patch
     # --- The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5) ---
     'jarvis_optin_models.py'     # The owner chose BOTH halves: one clearly-labelled opt-in for fiction/role-play, never the everyday assistant and never a default, AND the abliterated models already on disk made usable as opt-in choices with no new download. TWO switches, each off on a machine that has never run it, in their own optin-models.json beside hardware-choice.json; the labelled list carries the measured cost in plain words (TruthfulQA -5.8 to -6.9 points on this family, MMLU about noise, the only fitting build 7 months old against a 5-day-old official one). Uses Ollama's own import - a local .gguf PATH, so nothing is downloaded - and the EXISTING switch the model screen already calls; adds no route, no tool, and never writes jarvis-framework.toml - no patch
     # --- What this machine can hold (2026-10-10, the owner's Decision 6) ---
@@ -3464,6 +3481,7 @@ $SHIPPED = @(
     'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     'jarvis_big_ask.py'          # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
     'jarvis_first_use.py'        # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
+    'jarvis_chat_tidy.py'        # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks

@@ -995,12 +995,15 @@ def the_two_settings_numbers_reconcile():
     # 2026-12-13: the five smart memory switches joined, 77 -> 82.
     # 2026-12-16: the checks between briefings joined, 82 -> 83.
     # 2026-12-15: the pull request worker's switch joined, 83 -> 84.
+    # 2026-12-19: the one total cap on remembered text joined, 84 -> 85.
+    # 2026-12-15: the two chat-tidy suggestion switches joined, 85 -> 87.
     # 2026-12-15: the last fourteen Limits rows joined the number rows, 84 -> 98.
     # 2026-12-19: the one total cap on remembered text joined, 98 -> 99.
     # 2026-12-15: the eight answer-button choices joined, 99 -> 107.
     # 2026-12-12: "Match my style" and the other four personal touches joined BOOL_SETTINGS, 107 -> 112.
     # 2026-12-16: "Show me where to click" joined, 112 -> 113.
-    check("the registry's own row count is 113", registry_rows == 113,
+    # The two chat-tidy switches (merged from main), 113 -> 115.
+    check("the registry's own row count is 115", registry_rows == 115,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

@@ -828,7 +828,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 60: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 62: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
@@ -836,7 +836,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
           " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the five smart memory switches, the full tool list switch, the checks between briefings and the pull request worker on 2026-12-13/15, and the five personal touches (match_style, read_moment, pick_up, learn_corrections, follow_through) on 2026-12-12, and show me where to click on 2026-12-16",
-          len(R.BOOL_SETTINGS) == 60, str(len(R.BOOL_SETTINGS)))
+          len(R.BOOL_SETTINGS) == 62, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
