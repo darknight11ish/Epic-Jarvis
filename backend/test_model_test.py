@@ -9,9 +9,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
-require_shipped("jarvis_model_test.py", "jarvis_model_quiz.py", "jarvis_bench.py")
+require_shipped("jarvis_model_test.py", "jarvis_model_quiz.py", "jarvis_model_talk.py", "jarvis_bench.py")
 import jarvis_bench as B  # noqa: E402
 import jarvis_model_quiz as Q  # noqa: E402
+import jarvis_model_talk as K  # noqa: E402
 import jarvis_model_test as T  # noqa: E402
 
 FAILED, PASSED = [], []
@@ -155,7 +156,8 @@ def fake_tools(url, model):
 T.current_model = lambda: ("cur:1", "general", 32768)
 f = Fake()
 smi = lambda: "0, GPU-aaaa, RTX 2060, 12288, 100, 0, 0, Disabled, 500.0\n"
-out = T.run("m:1", high=65536, post=f.post, get=f.get,
+rested = []
+out = T.run(T.make_plan(["m:1"], high=65536), rest=rested.append, post=f.post, get=f.get,
             show=lambda u, p: {"model_info": {"x.context_length": 131072}},
             smi=smi, spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name("r.jsonl")),
             tools=fake_tools)
@@ -266,19 +268,28 @@ check("the installer records where the repository is",
       "$out['repo']" in (HERE.parent / "scripts" / "apply-patches.ps1").read_text(encoding="utf-8"))
 
 
+check("each speed pass rests first", rested == [45] * 8, str(rested))
+
 # ---- one card, never automatic ------------------------------------------------
-asked, ran = [], []
+asked, ran, prompts = [], [], []
 T._STATE["run"] = None
-T.chat_start("m:1", gate=lambda a, d, p: asked.append(a) or {"allowed": False},
-             runner=lambda *a: ran.append(a), spawn=False)
+one = T.make_plan(["m:1"])
+T.chat_start(one, gate=lambda a, d, p: asked.append(a) or prompts.append(p) or {"allowed": False},
+             runner=ran.append, spawn=False)
 check("a no from the card runs nothing", asked == ["model_test_run"] and not ran
       and "not approved" in T.chat_progress())
-T.chat_start("m:1", gate=lambda a, d, p: {"allowed": True}, runner=lambda *a: ran.append(a),
-             spawn=False)
-check("a yes runs it once", ran == [("m:1", None, None)], str(ran))
-held = T.chat_start("m:1", gate=lambda *a: asked.append("x"), busy=lambda: "I am answering",
+check("the card says what will run and roughly how long",
+      "speed at 16k, 32k" in prompts[0] and "2 passes" in prompts[0] and "minutes" in prompts[0],
+      prompts[0])
+T.chat_start(one, gate=lambda a, d, p: {"allowed": True}, runner=ran.append, spawn=False)
+check("a yes runs it once", ran == [one], str(ran))
+held = T.chat_start(one, gate=lambda *a: asked.append("x"), busy=lambda: "I am answering",
                     spawn=False)
 check("a busy PC is refused before any card", "Nothing was started" in held and "x" not in asked, held)
+passes = iter([result(30, 30, 100), result(34, 40, 100), result(32, 36, 100)])
+got = T.measure_passes(lambda: next(passes), 3, rest=lambda s: None)
+check("passes give the middle value and the spread",
+      (got["long_decode_tps"], got["long_decode_low"], got["long_decode_high"]) == (36, 30, 40))
 
 
 # ---- the chat wording -----------------------------------------------------------
@@ -290,23 +301,94 @@ def a(text):
     return (i.name, i.f) if i else None
 
 
-check("test this model", a("test this model") == ("model_test", {"do": "run", "target": "", "name": ""}), str(a("test this model")))
+def plan(text):
+    return (a(text) or ("", {}))[1]
+
+
+check("test this model", plan("test this model")["models"] == [""] and plan("test this model")["tests"] == [])
 check("a named model and a range",
-      a("test qwen3.5:9b at 16k to 64k") == ("model_test", {"do": "run", "target": "",
-                                                          "name": "qwen3.5:9b", "lo": 16384, "hi": 65536}),
-      str(a("test qwen3.5:9b at 16k to 64k")))
-check("a preset's model", a("can you test the coding model")[1]["target"] == "coding")
+      (plan("test qwen3.5:9b at 16k to 64k")["models"], plan("test qwen3.5:9b at 16k to 64k")["low"],
+       plan("test qwen3.5:9b at 16k to 64k")["high"]) == (["qwen3.5:9b"], 16384, 65536))
+p = plan("compare qwen3.5:9b and gemma4:12b-it-qat at 32k, quiz only")
+check("two models, one size, one test",
+      p["models"] == ["qwen3.5:9b", "gemma4:12b-it-qat"] and p["low"] == p["high"] == 32768
+      and p["tests"] == ["quiz"], str(p))
+p = plan("test this model, speed and honesty, 3 times")
+check("tests and repeats", p["tests"] == ["speed", "honesty"] and p["passes"] == 3, str(p))
+check("my own questions", plan("test this model with my questions")["tests"] == ["own"])
+check("everything", plan("test this model, everything")["tests"] == list(K.TESTS))
+check("a preset's model", plan("can you test the coding model")["presets"] == ["coding"])
 check("progress, show and stop",
-      a("how is the model test going")[1] == {"do": "progress"}
-      and a("show the model test")[1] == {"do": "show"}
-      and a("stop the model test")[1] == {"do": "stop"})
+      plan("how is the model test going") == {"do": "progress"}
+      and plan("show the model test") == {"do": "show"} and plan("stop the model test") == {"do": "stop"})
+check("your questions, by chat",
+      plan("add a test question: What is our Wi-Fi called? answer: HomeNet")
+      == {"do": "add", "q": "What is our Wi-Fi called?", "a": "HomeNet"}
+      and plan("list my test questions") == {"do": "list"}
+      and plan("remove test question 2") == {"do": "remove", "id": 2})
+check("a long question is still caught here", plan("add a test question: " + "why " * 200)["do"] == "add")
+check("questions about results",
+      plan("why did it win the model test") == {"do": "why"}
+      and plan("what changed since the last model test") == {"do": "changed"}
+      and plan("which model do you suggest") == {"do": "suggest"})
+T._STATE["run"] = None
 check("other sentences are left alone",
       all((a(t) or ("", {}))[0] != "model_test" for t in
           ("test the models", "test the context size of my models", "run a benchmark",
-           "test my microphone", "test this")))
+           "test my microphone", "test this", "why did it win", "what do you suggest",
+           "what changed since last time", "compare this model", "test this model tomorrow",
+           "compare apples and pears")))
+
+
+# ---- the owner's own questions ------------------------------------------------------
+own = Path(tempfile.mkdtemp())
+K.own_path = lambda: own / "own.json"
+check("none yet refuses before a card",
+      "no test questions" in T.chat_start(T.make_plan(["m:1"], tests=["own"]),
+                                          gate=lambda *a: asked.append("y"), spawn=False)
+      and "y" not in asked)
+K.add_question("What is our Wi-Fi called?", "HomeNet")
+K.add_question("Write me a haiku.")
+got = K.run_own("m:1", lambda m: "It is homenet." if "Wi-Fi" in m[0]["content"] else "Leaves")
+check("scored only where an answer is expected",
+      got["score_pct"] == 100.0 and got["items"] == 1 and "1 without" in got["words"], str(got))
+check("answers can be read back, and a removed question takes them with it",
+      "Leaves" in K.show_answers() and "Removed" in K.remove_question(2)
+      and "Leaves" not in K.show_answers() and "Wi-Fi" in K.list_questions())
+(own / "own.json").write_text("{not json", encoding="utf-8")
+check("a damaged questions file is not overwritten",
+      "could not" in K.add_question("x") and (own / "own.json").read_text(encoding="utf-8") == "{not json")
+
+
+# ---- talking about saved results ------------------------------------------------------
+talk = B.ScoreLog(own / "talk.jsonl")
+
+
+def put(run, at, model, suite, **kw):
+    talk.append({"run": run, "at": at, "model": model, "suite": suite, "ok": True, "ctx": 32768, **kw})
+
+
+check("nothing saved, nothing claimed", "No model test" in K.why_won(store=talk))
+put("test-1", 100, "cur:1", "speed", long_decode_tps=30, on_card_percent=100)
+put("test-1", 100, "cur:1", "medical_quiz", score_pct=60)
+put("test-2", 200, "cur:1", "speed", long_decode_tps=30, on_card_percent=100)
+put("test-2", 200, "cur:1", "medical_quiz", score_pct=62)
+put("test-2", 200, "new:1", "speed", long_decode_tps=33, on_card_percent=100)
+put("test-2", 200, "new:1", "medical_quiz", score_pct=70)
+why = K.why_won(store=talk)
+check("why: the saved numbers, side by side",
+      "cur:1 62, new:1 70. new:1 did better" in why and "do not know why" in why, why)
+check("what changed: against the earlier test of the same model",
+      "60 then, 62 now" in K.what_changed(store=talk))
+check("suggest: from stored scores, and nothing switches by itself",
+      "new:1 did at least as well" in K.suggest(store=talk) and "unless you switch" in K.suggest(store=talk),
+      K.suggest(store=talk))
+
 
 # ---- the two copies and the card row ---------------------------------------------
 base = HERE.parent / "jarvis-backend"
+check("the talk module's copy is the same",
+      (base / "jarvis_model_talk.py").read_bytes() == (HERE / "jarvis_model_talk.py").read_bytes())
 check("the published copy is the same",
       (base / "jarvis_model_test.py").read_bytes() == (HERE / "jarvis_model_test.py").read_bytes()
       and (base / "jarvis_model_quiz.py").read_bytes() == (HERE / "jarvis_model_quiz.py").read_bytes())
