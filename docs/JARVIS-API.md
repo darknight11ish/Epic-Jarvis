@@ -974,6 +974,16 @@ glass look ("turn on the glass look", "set the glass look to lite"; "turn on" me
 its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
 only: no card, nothing leaves the device.
 
+**`needs_you_card`** (2026-12-19), on both apps: `"on"` or `"off"` - the optional
+floating "Atlas needs you" card ("turn on the floating card"). While approval cards
+wait it previews them one at a time in a corner (title and the PC's own notice words,
+never `detail`, `prompt` or a `raised` quote), with arrows or a swipe, a count, a close
+and Answer, which only OPENS the card (`openCardInBar` on the desktop, Home on the
+phone); it decides nothing. It takes the place of the "Open the card" line while on.
+Each app keeps its own: the desktop in localStorage `jarvis.needsYouCard`
+(`needs-you-card.js`, in Settings and the Brain), the phone in `Look.needsYouCard`
+(`NeedsYouCard.kt`, every screen but Home).
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow
@@ -18827,10 +18837,12 @@ tool: the model cannot call any of them, and nothing they return reaches it.
 |---|---|---|
 | `GET /api/widgets` | - | 200 `{"ok", "widgets": [row], "drafts": [row + "expires"], "no_card", "private_hidden", "sources", "actions", "look", "limits"}`; a row is `{"id": "w…"/"d…", "name", "layout", "accent", "shade", "contrast", "blocks", "created"?, "said", "parts": ["Arranged: …", "Heading: …", "List: …", "Button: …"]}` |
 | `GET /api/widgets/show?id=w…` (or `?id=d…`, added 2026-11-14) | - | 200 `{"ok": true, "id", "name", "layout", "accent", "shade", "contrast", "at", "blocks": [...]}` - a DRAFT id answers the same way from the unsaved preview, which is what lets the phone's preview draw the real blocks with real numbers; it reads, and it saves nothing; each block filled in NOW: a list adds `items: [{"text", "when"}]`, `more`, `empty`; a number `value`; a bar `fraction`, `value`; a button its fixed `label`; data blocks carry `private`, and `note` when a source could not be read ("No briefing yet today."). 404 unknown id |
-| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu; 503 no model |
+| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu, or nothing a widget can show (then also `"missing"`); 503 no model. Since 2026-12-20 a 200 also carries `"missing"` (what was asked that a widget cannot do, also said first in `"said"`), a button is kept only when the request asks for it, and the model gets 150 seconds |
 | `POST /api/widgets/add` | `{"draft": "d…", "accent"?, "shade"?, "contrast"?}` | 200 `{"ok", "widget", "said"}` - the draft EXACTLY as previewed, wearing the look the preview last showed (an absent key means the draft's own); 400 a look off its list; 404 expired or used; 409 twelve widgets already |
 | `POST /api/widgets/discard` | `{"draft"}` | 200 |
 | `POST /api/widgets/delete` | `{"id": "w…"}` | 200 at once; 404 not there |
+
+In chat (2026-12-20): "change my reminders widget to also show timers" makes a preview whose Add replaces that widget, keeping its id (so a placed home-screen widget follows); "suggest a widget" lists ideas. Neither adds anything by itself.
 
 A body over 16 KB is 413. Drafts live in the backend's memory only (at most
 5, 30 minutes each) and hold the checked description, never the owner's
@@ -35799,7 +35811,9 @@ What a Hermes skill does and does not get here: the format is the same
 usually installs as it is. Hermes-only metadata (`platforms`,
 `metadata.hermes.*` conditional activation, `required_environment_variables`) is
 kept in the parsed skill's `extra_fields` and **does nothing** in Jarvis, which
-has no OS gating and no toolset-conditional activation for skills. A skill that
+has no OS gating and no toolset-conditional activation for skills - except
+that, since 2026-12-15, the menu READS it to say on the card what the skill
+expects (178.7). A skill that
 relied on a bundled script for its behaviour loses that behaviour entirely -
 which is the point of the sentence above, not a bug to work around.
 
@@ -35834,6 +35848,53 @@ Hermes scan against a fake folder, the off/on round trip, the edit, the routes'
 origin and token checks - is driven against temp folders and a stub gate by
 `backend/test_skill_menu.py`, and the page and the Rust are read for their
 wiring by `jarvis-desktop/tests/skills-menu.mjs`.
+
+### 178.7 What a Hermes or OpenClaw skill says it needs (added 2026-12-15)
+
+**The header reader.** `jarvis_skills._parse_frontmatter` used to read every
+`key: value` line as a top-level field, indented or not, so an OpenClaw or
+Hermes header's nested block overwrote real fields - an `envVars` entry's
+`description:` became the skill's description, on the card and in the index.
+Now only unindented lines name a field; an indented block is kept as nested
+data (`dict`/`list`) and never overwrites. `parse_skill` reads `name`,
+`description`, `license` and `compatibility` only when they are plain text.
+`vet()` now also scans the `description` (the one header field the model reads
+every turn), where it used to scan only the body. Base change, shipped as
+`backend/skill-header-nesting.patch`.
+
+**New read-only fields.** Every row of `GET /api/skills/menu` (`skills` and
+`off`), the `dry_run` answer and every install answer of
+`POST /api/skills/install`, and every folder in `POST /api/skills/import/scan`
+carry:
+
+| Field | What it is |
+|---|---|
+| `requirements` | the parsed requirements: `programs`, `any_programs`, `keys`, `settings`, `systems`, `this_system`, `system_ok`, `missing_programs`, `install_steps`, `install_kinds`, `format` (`openclaw`, `hermes` or empty), `unreadable` (entries dropped because they were not plain names) |
+| `expects` | one sentence, "This skill expects: ...", or empty |
+| `wont_work` | one sentence, "Probably won't work here as it is: ...", or empty |
+
+(`requirements`, not `needs`: `needs` is already the install answer's
+`"accept_warnings"` signal.) Sources read: `metadata.openclaw` (or `clawdbot`,
+`clawdis`, as a nested block or one-line JSON) `requires.bins`, `anyBins`,
+`env`, `config`, plus `os`, `primaryEnv`, `envVars`, `install`; Hermes
+`platforms` and `required_environment_variables`. Names are kept only if they
+look like a program, key or setting name, at most eight of each, so a header
+cannot put its own sentences on the card. The only check made is
+`shutil.which` on this PC's PATH; nothing is run, installed or downloaded.
+
+The same two sentences go on the ONE install card through
+`install(..., note=...)`, after the inert-`scripts/` sentence. The desktop
+Settings page shows them under each row and under the picked skill; the phone
+shows them under each turned-off skill.
+
+**`skills.lock` gains four fields** on a menu install: `source_kind`
+(`folder`, `zip` or `hermes`), `source_path`, `version` (the header's, if it
+has one) and `format`. `sha256_hash` was already there. No network, no registry
+client, no update check.
+
+**Not done:** a lowercase `skill.md` is not looked for (Windows finds it anyway
+because its paths ignore case); the hub's and the packs' install doors do not
+show the two sentences yet.
 
 ## 179. The to-do list's own day: full daily rollover by default, and day by day as the other way (backend §21, both apps, added 2026-11-02)
 

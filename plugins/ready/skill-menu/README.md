@@ -70,8 +70,9 @@ One request raises at most ONE card. Three skills are three cards: there is no
 
 Hermes skills and Jarvis skills are the same format (agentskills.io), so a
 Hermes folder usually installs as it is. Hermes-only metadata (`platforms`,
-`metadata.hermes.*`, `required_environment_variables`) is kept and does
-nothing here, and **a skill's `scripts/` folder is never run** - Jarvis skills
+`metadata.hermes.*`, `required_environment_variables`) is kept, is read for
+the "This skill expects" line below (2026-12-15), and otherwise does nothing
+here, and **a skill's `scripts/` folder is never run** - Jarvis skills
 are instructions, full stop. Every card and every row for a skill that ships
 one says it in the owner's words:
 
@@ -83,3 +84,35 @@ the one additive change `backend/skill-install-note.patch` makes. The same
 patch makes the card a real card: `jarvis_gate.check` returns allowed=True on
 tiers `notify` and `auto`, where nobody was asked, so `install()` now re-checks
 the tier the way `jarvis_skills.refine()` already did.
+
+## Using Hermes or OpenClaw skills (2026-12-15)
+
+A Hermes or OpenClaw skill is a folder with a `SKILL.md`, the same format
+Atlas uses, so the menu installs one from a folder or a `.zip` on this PC
+behind the same scan and the same ONE card.
+
+- **Skills that are only instructions work.** If the body tells the model how
+  to do something with tools Atlas already has, it behaves the same here.
+- **Skills that wrap a program usually won't.** Many OpenClaw skills are a
+  thin layer over a command-line program (`uv`, `gh`, `ffmpeg`...), a key, or
+  OpenClaw's own settings. Atlas never runs a skill's `scripts/`, never runs
+  its install steps and never installs the program for it.
+- **The card and the row say which kind it is.** The menu reads the header's
+  requirements (OpenClaw's `metadata.openclaw` - also spelled `clawdbot` or
+  `clawdis` - `requires.bins`/`anyBins`/`env`/`config`, `os`, `primaryEnv`,
+  `envVars`, `install`; Hermes's `platforms` and
+  `required_environment_variables`) and shows two lines: "This skill expects:
+  ..." and, when something is plainly missing, "Probably won't work here as it
+  is: ..." (a program not on this PC's PATH, the wrong operating system,
+  OpenClaw settings, install steps, files in `scripts/`). It only reads: it
+  checks the PATH, runs nothing and installs nothing.
+- **Only install from a folder you have read.** ClawHub, OpenClaw's public
+  skill registry, had many malicious skills in 2026. Atlas has no registry
+  client and downloads nothing; copy a skill into a folder, read its
+  `SKILL.md` and `scripts/` yourself, then install it from the folder.
+- **What is recorded.** `skills.lock` keeps where the skill came from (the
+  folder or `.zip` path, or the Hermes folder), the header's `version` if it
+  has one, the sha256 the scanner hashed, and which header style it used. It
+  is a record, not an updater: nothing checks for a newer version.
+- **A lowercase `skill.md`** is found on Windows already (its paths ignore
+  case) and is not looked for anywhere else; rename it to `SKILL.md`.

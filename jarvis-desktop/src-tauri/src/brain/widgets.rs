@@ -52,9 +52,9 @@ use tauri::AppHandle;
 use super::{require_link_live, READ_TIMEOUT, WRITE_TIMEOUT};
 use crate::commands;
 
-/// The model gets 40 seconds on the PC (`jarvis_widgets.MODEL_TIMEOUT`);
+/// The model gets 150 seconds on the PC (`jarvis_widgets.MODEL_TIMEOUT`);
 /// this waits a little longer so its own sentence arrives.
-const DRAFT_TIMEOUT: Duration = Duration::from_secs(60);
+const DRAFT_TIMEOUT: Duration = Duration::from_secs(170);
 
 /// A PC without the routes (the phone says the same, `JarvisWidgets.MISSING`).
 pub(crate) const WIDGETS_MISSING: &str =

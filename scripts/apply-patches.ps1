@@ -2181,6 +2181,21 @@ $PATCHES = @(
     # touch different files (jarvis_hud.py against jarvis_skills.py), so their
     # order relative to each other changes no context.
     'skill-scan-wiring.patch'
+    # skill-header-nesting.patch (2026-12-15) - a SKILL.md header from Hermes
+    # or OpenClaw is read the way it is written. `_parse_frontmatter` took
+    # every `key: value` line as a top-level field wherever it stood, so an
+    # OpenClaw `envVars` item's `description: ...` replaced the skill's own
+    # description on the install card, and a nested `name:` broke the
+    # folder-name check. Now only an unindented line names a field; an
+    # indented block stays nested data under its key, and `vet()` scans the
+    # description too (the one header field the model reads every turn). SIX
+    # hunks, all in jarvis_skills.py (the parser, the field reads in
+    # `parse_skill`, one line in `vet()`); its `+` lines are the published
+    # base's own bytes. It sits immediately after
+    # skill-scan-wiring.patch because it is now the LAST writer of
+    # jarvis_skills.py, and before activity-turn-guard.patch, which touches a
+    # different file. No scan rule is loosened.
+    'skill-header-nesting.patch'
     # activity-turn-guard.patch (2026-11-06) - a finished chat turn can no
     # longer leave the event bus saying Jarvis is still "thinking". FOUR hunks,
     # all in jarvis_hud.py: the one wrapper do_POST every /api/chat request
