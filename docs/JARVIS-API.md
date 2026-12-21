@@ -967,6 +967,22 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
+glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
+`"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`
+(`glass-look.js`, painted as `data-glass` on every window that wears it), the phone in
+its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
+only: no card, nothing leaves the device.
+
+**`needs_you_card`** (2026-12-19), on both apps: `"on"` or `"off"` - the optional
+floating "Atlas needs you" card ("turn on the floating card"). While approval cards
+wait it previews them one at a time in a corner (title and the PC's own notice words,
+never `detail`, `prompt` or a `raised` quote), with arrows or a swipe, a count, a close
+and Answer, which only OPENS the card (`openCardInBar` on the desktop, Home on the
+phone); it decides nothing. It takes the place of the "Open the card" line while on.
+Each app keeps its own: the desktop in localStorage `jarvis.needsYouCard`
+(`needs-you-card.js`, in Settings and the Brain), the phone in `Look.needsYouCard`
+(`NeedsYouCard.kt`, every screen but Home).
 
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
@@ -1429,6 +1445,40 @@ here does **not** set it - it is recorded on the turn (`outside_flags` in
 `run_local_turn`'s summary, codes only) and shown on the card.
 
 ---
+
+
+**Side questions while a task runs (2026-12-15).** The PC stops a plan whose
+app went away in the middle of its answer, so a new question sent on the same
+stream - which both apps used to cancel first - would have stopped the task.
+While an answer is running a plan (a `now` item of kind `task`), a question
+typed in the desktop Jarvis bar or the phone's Home now goes as its own
+`POST /api/chat` with only that question in `messages` (desktop:
+`hud_proxy::side_chat`, its own stream slot beside the bar's and the HUD's,
+`"stream": false`, device `desktop`; phone: `ChatSession.askOnTheSide`, read
+to the end), and its answer is shown marked "Side question" and never added to
+the conversation that is re-sent. Both apps give each side question its own
+fresh `conversation_id`, so History keeps it, question and answer, as its own
+short chat (the owner's pick, 2026-12-16: "Save in History"). One at a time on
+each app. Nothing about the request is new to the PC: it is an ordinary
+chat question, answered with the same tools, cards and memory rules. Two
+things on the PC make that safe:
+
+- **One plan at a time** (`jarvis_agent._a_plan_is_running`): a
+  `control_computer`, `control_phone` or `browser_control` call made while
+  another of them is running is refused before any card is raised, with a
+  plain reason the model passes on (`ONE_PLAN_AT_A_TIME`) - two plans would
+  move the same mouse, phone or browser.
+- **Answers without the model** (§21.5), so the questions people ask during a
+  task are quick: "how far along are you" (`working_now`, now with "estimated
+  from the steps so far"), "what's in your work queue" / "task status"
+  (`work_queue`: what runs, then the waiting jobs numbered as "make job 2
+  urgent" reads them), "recent tasks" / "what did you just do"
+  (`recent_tasks`), "pause the task" / "stop the task" / "continue the task"
+  (`task_control`: the same `POST /api/task/pause|stop|resume` the buttons
+  call - resume still only asks, with its card), and "cancel job 2"
+  (`jobs_cancel`: `jarvis_jobs.cancel` on that position, echoing its label,
+  cardless because stopping only does less). A bare "stop" or "pause" is not
+  taken: those stay the timers', music's and focus's.
 
 ## 5. Voice
 
@@ -2580,7 +2630,7 @@ checks the origin and the token like every other private route.
 | `POST /api/task/resume` | `{}` | **202** `{"ok", "task", "asking": true, "message"}`; **409** nothing paused / a resume card already waiting | **Runs nothing.** Raises ONE approval card (same action, so the same tier, as the original task) listing every remaining step via the module's own `describe()`. Runs those steps only on an allowed verdict. |
 | `POST /api/task/note` | `{"note": "…"}` (≤ 1000 chars kept) | 200; **400** empty; **409** nothing to attach to | Kept with the running (else paused) task. Given to the model when the current step finishes; shown on a resume card. Changes no step. |
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
-| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock). **Since 2026-12-18 a turn's `answer` item carries optional `conversation_id` and `device`** (the same validated values as the activity event), and its `title` is the real task label ("GitHub: merging pull request #2191") when a tool has named one - the generic state words remain the fallback. The raw `detail` still never appears on this list: the floating "Atlas is working" box and the chat answer both read it. The box draws `device: "phone"` as "from Android" and turns an item with a `conversation_id` into an "Open conversation" button that opens that chat window through the desktop's existing `open_conversation_window` (navigation only; App lock applies) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job. Since 2026-12-13 a `job` item's title names the job in everyday words (`JOB_NAMES` in `jarvis_task_control.py`, or "A background job: <its code name in plain words>" for one it does not know), never the job's label; its `seconds` counts from the run's start (or, if a row somehow has none, its last sign of life, then when it was made); and once the job has been silent longer than `[jobs] stale_running_seconds` it also carries `"stuck": true` and a fixed `"note"` ("No word from it for N min, so it may be stuck. You can cancel it in Work."), which the floating box and chat both say (a row that never beat is judged from when it was made). Those two keys appear on a stuck job only. Since the same day `POST /api/jobs/cancel` ends a running job at once when it has been quiet past that limit (it used to only set the flag, which nobody was left to read), and the start-up clean-up judges a row by `COALESCE(heartbeat, started, created)`, so a row marked running that never beat - one from a 2026-11-16 test sat in the owner's box for four weeks - is failed as "never started" instead of kept forever; while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it; the new optional keys are ignored by its current parser. The screen-control widget line is desktop only (ARCHITECTURE §8). |
+| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent", "history"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock). **Since 2026-12-18 a turn's `answer` item carries optional `conversation_id` and `device`** (the same validated values as the activity event), and its `title` is the real task label ("GitHub: merging pull request #2191") when a tool has named one - the generic state words remain the fallback. The raw `detail` still never appears on this list: the floating "Atlas is working" box and the chat answer both read it. The box draws `device: "phone"` as "from Android" and turns an item with a `conversation_id` into an "Open conversation" button that opens that chat window through the desktop's existing `open_conversation_window` (navigation only; App lock applies) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job. Since 2026-12-13 a `job` item's title names the job in everyday words (`JOB_NAMES` in `jarvis_task_control.py`, or "A background job: <its code name in plain words>" for one it does not know), never the job's label; its `seconds` counts from the run's start (or, if a row somehow has none, its last sign of life, then when it was made); and once the job has been silent longer than `[jobs] stale_running_seconds` it also carries `"stuck": true` and a fixed `"note"` ("No word from it for N min, so it may be stuck. You can cancel it in Work."), which the floating box and chat both say (a row that never beat is judged from when it was made). Those two keys appear on a stuck job only. Since the same day `POST /api/jobs/cancel` ends a running job at once when it has been quiet past that limit (it used to only set the flag, which nobody was left to read), and the start-up clean-up judges a row by `COALESCE(heartbeat, started, created)`, so a row marked running that never beat - one from a 2026-11-16 test sat in the owner's box for four weeks - is failed as "never started" instead of kept forever; while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it; the new optional keys are ignored by its current parser. **Since 2026-12-15 (progress, time left and the Recent list):** a `task` item (a multi-step plan) has its `step` and `of` (the plan's length from the agent, the step from the module's own "Step i/n: <fixed word>" line - `observe()`), a `percent` from the step, and `seconds_left` with `estimated: true` when there is something to work it out from, plus two keys only a `task` item carries: `id` and `basis` (`"steps"` = the average of its finished steps times the steps left, less the time into this one; `"last_time"` = the middle of the last five finished runs of the same tool, less the time so far; `null` = no estimate). Neither is given when it would be under 1 s. The answer also carries **`history`**: up to 20 finished entries, newest first, `{"id", "kind", "tool", "title", "outcome": "done"\|"failed"\|"stopped"\|"paused"\|"ended", "started", "finished", "seconds", "step", "of", "steps_done", "lines": [{"step", "words", "seconds"}]}` - finished plans (in memory: a restart forgets them), busy runs that lasted 10 s or more, and finished background jobs read from the job queue (by their everyday name, never their label; only when the queue is already open in that process). A step line's `words` is kept only when it is exactly "Step i/n: <one of `STEP_WORDS`> <on the phone\|in another program's window\|in the browser>"; anything else keeps its numbers only. Each entry carries everything its "See more" shows, so opening one sends nothing. Both apps draw `history` and the time left: the desktop Jarvis bar's Tasks panel (`task-progress.js`, from the progress reader's beat in `progress_box.rs`, event `task-progress`) and the phone's Task progress card on Brain plus one line above Home's chat box (`TaskProgress.kt`, from the 4-second read it already made). An older PC sends no `history` and no `basis`; both apps then show less. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
@@ -5538,6 +5588,44 @@ both apps read the same generated fixtures):
 archiving, branching, editing and resending, wider chat-word search; larger
 re-send limits for two cards (the line above the thread tells the truth
 about today's limits).
+
+### 18.8 Fewer stray chats: "continue there?" and the weekly tidy (2026-12-15)
+
+`jarvis_chat_tidy.py`. **No new route**: both helpers speak through the chat
+reply both apps already show, and their switches are chat settings
+(`jarvis_settings_registry.BOOL_SETTINGS`: `chat_continue_suggestions`, on by
+default, and `chat_tidy_weekly`, off by default; at once both ways, no card).
+Atlas only suggests; nothing is merged, archived or deleted on its own.
+
+- **"Continue there?"** On the FIRST message of a new chat (one user message
+  in the request), when the owner's own typed or spoken words clearly match one
+  recent chat, one line follows the answer: *(This looks like your "<title>"
+  chat from 3 Dec. To carry on there instead, open it from History. Say "stop
+  suggesting old chats" to turn these off.)* Local answers add it through
+  `jarvis_agent.postscript_lines` (a `hint` line, like the Coding preset hint);
+  fast-path answers through `jarvis_quick.answer_turn`. A cloud answer adds
+  none (the relay passes no conversation). "Clearly" is code, no model: at
+  least 3 shared topic words, covering at least half the new message, and 2
+  more than the next best chat; words found in over a third of the recent
+  chats do not count. Read: the newest 40 ordinary, unarchived chats of the
+  last 30 days, their titles and first 3 own messages, in memory. Never in a
+  private, temporary or Live chat or on a crisis turn, and never toward a Live,
+  support, other-AI, comparison, hushed or "A difficult moment" chat, or one
+  with no message of the owner's own.
+- **The weekly tidy.** While `chat_tidy_weekly` is on, at most once a week
+  (looked at at most once a day), when 3 or more chats are small (one or two
+  questions), untouched for 14 days, not pinned, tagged, archived or in a
+  project, one line follows a reply: say "tidy my chats". That sentence works
+  any time, switch or not, and lists up to 10, oldest first. The owner answers
+  in words: "archive small chat 2", "archive small chats 1 and 3", "archive all
+  small chats", "keep small chat 2" (never suggested again), "undo the tidy"
+  (puts the last archived batch back, for 7 days). Archive is
+  `ChatLog.set_archived`, the same reversible put-away as History's Archive.
+- **"How many chats do I have"** keeps its answer and adds one sentence: how
+  many are in the list, how many of those are small, how many are archived.
+- **Stored**: `chat_tidy.json` beside the history file - the two switches, two
+  times, and chat ids (kept, the last list for one day, the last archived
+  batch). Never a title or a word.
 
 ---
 
@@ -12357,6 +12445,15 @@ One `.jbak` file: a zip archive, encrypted, holding -
   their key, so a `study.db` is never carried without it (and a backup
   never makes a key for decks nobody has). A restore writes the file and
   the key back together and the running store reopens with them.
+- **The owner's add-ons** (added 2026-12-15), under `addons/`: the private
+  add-ons folder (`<settings>\private`, the owner's own skills, plug-ins and
+  files that never go on GitHub), the installed skills (`skills\`, with
+  their index and trust records), the turned-off skills (`skills-off\`)
+  and the drop-in plug-in folders (`jarvis_plugins\`). Links are never
+  followed and bytecode is left out; each folder is bounded at 4,000 files
+  and 64 MiB, and anything cut is named in the manifest's `excluded_addons`
+  and in the sentence the apps show. A restore puts each back in its own
+  folder; a name that would leave it refuses the whole archive.
 - **The backend's own program files** (added 2026-10-05): every `*.py` file
   directly in the folder `jarvis_backup.py` is running from - the live
   backend folder, the one holding `jarvis_hud.py` - kept as
@@ -13570,6 +13667,8 @@ crates.io's crate answer already carry it. The advisory list is ONE extra
 and nothing is applied - this stays a report.
 
 ### 53.6 Updating (added 2026-12-11) - one card per update
+
+**Added 2026-12-20.** The report also carries `not_checked`: `[{"name", "kind"}]` (skills, plug-in programs, credited GitHub projects, desktop and phone libraries). A Rust row that `cargo update` cannot move has `command: null` and `needs_code_change: true`. The deploy now carries `rust-crates.lock`.
 
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
@@ -15588,6 +15687,61 @@ minutes" extends it. Everyday confirmations - a bare "that's it", "I'm
 done", "all done", "we're done" - do NOT end it (the review of 2026-09-28:
 "that's it, thanks" to a question ended the session). Plain "stop" still
 only stops Jarvis talking. Stop everything ends Live.
+
+### 63.2a Live errands: a job that keeps running after you stop talking (added 2026-12-19)
+
+The owner's pick 4 of "build all 5" (2026-12-19): ask for a job during Live
+and it carries on after he stops talking, with a clear "listening / working /
+waiting for you" status on both apps. `backend/jarvis_live_errands.py`; no
+patch - `jarvis_live.install` answers these four `do` values on the same
+route, after the same origin and token checks.
+
+**How one starts.** A Live sentence that asks for an errand in so many words
+- "in the background, research budget 4K monitors", "errand: find three
+Saturday dentists", "compare these two phones and tell me when you're done"
+- comes back from `/api/voice/utterance?source=live` with `live_errand: true`
+and `text` = the job with the phrase taken off (63.3). The phrase is found by
+plain code (`jarvis_live_errands.match`), never a model, and only on a clip
+that passed the owner check. A trailing "in the background" counts only after
+a job verb, so "what's that noise in the background" stays a question. The app
+then sends:
+
+| Body | What it does | Held on a stale link? |
+|---|---|---|
+| `{"do": "errand", "device", "text", "conversation_id"?}` | Starts it - **only while Live is on, on that device** (409 `not_live` otherwise). Returns at once with `{ok, id, say}`; `say` is the fixed line ("On it. I'll keep working on that while we talk, and tell you when it's done.") and the app LISTENS AGAIN. At most 2 at once (`busy` and its line). The PC asks its own `/api/chat` over 127.0.0.1 with the request's token, the device and the Live chat's `conversation_id`, the question marked `provenance: "voice"` and NOT `live` (an errand gets a whole written answer). So every tool goes through the ONE gate and every card is decided by tapping, and History keeps the turn in the Live session's chat | Yes |
+| `{"do": "errand_answer", "id"}` | `{ok, id, state, device, question, text?, say?}` - the finished answer for the app that asked (`text` only when `done`). Works with Live off | **Never** |
+| `{"do": "errand_heard", "id"}` | The app has shown it: it no longer counts as `ready` | **Never** |
+| `{"do": "errand_stop", "id"?}` | Stops one (or every working one). The PC stops waiting for it and drops its answer; a tool step it had already started may still finish. No card - stopping is the safe direction | **Never** |
+
+**The status.** `GET /api/voice/live` (and every `live` event) carries
+`errands: {working, waiting, ready, items: [{id, state, device, age_s,
+heard}], max}` - ids, states and counts, **never the question or the
+answer**. `waiting` is a working errand that a card raised since it started is
+waiting on (cards that cannot be read claim nothing). Both apps word it with
+ONE rule (`jarvis_live_errands.work`; desktop `live-errands.js liveWork`,
+phone `LiveErrands.work`), held to `live-errand-cases.json`
+(tools/gen_live_errand_cases.py): "Listening", "Listening - working on 1
+errand", "Waiting for you: an errand needs your tap on its card", "Your
+errand is done - the answer is in the chat", and once Live has ended "Atlas
+is still working on 1 errand from Live" - shown only where Live's own sign
+says nothing else, with a "Stop errand" button beside a working one.
+
+**When it ends.** One `live_errand` event: `{id, state, device}` (`working`
+when it starts; `done`, `failed` or `stopped` when it ends) - no words. The
+app that asked fetches the answer, puts it in its chat under the question
+(and in what the next question re-sends), and says the fixed "Your errand is
+done. The answer is in the chat." while Live is on there - the answer itself
+is NOT read aloud, so no private-answer rule is stepped round. When Live is
+not on there, the desktop shows a toast and the phone a notification, with
+fixed words only (`NOTICE`; App lock and hidden lists show the kind of thing
+only).
+
+**Honest limits.** Errands live in the PC's memory: a backend restart forgets
+them (History still keeps the chat turn). The PC's model answers one call at a
+time, so a Live question asked while an errand's model call runs waits its
+turn. An errand is given up after 10 minutes. Not measured on the owner's PC
+or phone yet. The phone's persistent stream (63.7, switched off) does not
+start errands.
 
 ### 63.3 `POST /api/voice/utterance?source=live`
 
@@ -18778,10 +18932,12 @@ tool: the model cannot call any of them, and nothing they return reaches it.
 |---|---|---|
 | `GET /api/widgets` | - | 200 `{"ok", "widgets": [row], "drafts": [row + "expires"], "no_card", "private_hidden", "sources", "actions", "look", "limits"}`; a row is `{"id": "w…"/"d…", "name", "layout", "accent", "shade", "contrast", "blocks", "created"?, "said", "parts": ["Arranged: …", "Heading: …", "List: …", "Button: …"]}` |
 | `GET /api/widgets/show?id=w…` (or `?id=d…`, added 2026-11-14) | - | 200 `{"ok": true, "id", "name", "layout", "accent", "shade", "contrast", "at", "blocks": [...]}` - a DRAFT id answers the same way from the unsaved preview, which is what lets the phone's preview draw the real blocks with real numbers; it reads, and it saves nothing; each block filled in NOW: a list adds `items: [{"text", "when"}]`, `more`, `empty`; a number `value`; a bar `fraction`, `value`; a button its fixed `label`; data blocks carry `private`, and `note` when a source could not be read ("No briefing yet today."). 404 unknown id |
-| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu; 503 no model |
+| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu, or nothing a widget can show (then also `"missing"`); 503 no model. Since 2026-12-20 a 200 also carries `"missing"` (what was asked that a widget cannot do, also said first in `"said"`), a button is kept only when the request asks for it, and the model gets 150 seconds |
 | `POST /api/widgets/add` | `{"draft": "d…", "accent"?, "shade"?, "contrast"?}` | 200 `{"ok", "widget", "said"}` - the draft EXACTLY as previewed, wearing the look the preview last showed (an absent key means the draft's own); 400 a look off its list; 404 expired or used; 409 twelve widgets already |
 | `POST /api/widgets/discard` | `{"draft"}` | 200 |
 | `POST /api/widgets/delete` | `{"id": "w…"}` | 200 at once; 404 not there |
+
+In chat (2026-12-20): "change my reminders widget to also show timers" makes a preview whose Add replaces that widget, keeping its id (so a placed home-screen widget follows); "suggest a widget" lists ideas. Neither adds anything by itself.
 
 A body over 16 KB is 413. Drafts live in the backend's memory only (at most
 5, 30 minutes each) and hold the checked description, never the owner's
@@ -35650,7 +35806,7 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 
 | Route | What it does | Card |
 |---|---|---|
-| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, and whether `%USERPROFILE%\.hermes\skills` exists | none |
+| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, whether `%USERPROFILE%\.hermes\skills` exists, and (2026-12-15) `private`: the owner's private skills folder (`<settings>\private\skills`), each skill folder in it by name with `installed` - names only, nothing scanned or installed by the read | none |
 | `GET /api/skills/menu?name=<skill>` | ONE skill, plus its own `SKILL.md` text so the owner can read and edit it | none |
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
@@ -35750,7 +35906,9 @@ What a Hermes skill does and does not get here: the format is the same
 usually installs as it is. Hermes-only metadata (`platforms`,
 `metadata.hermes.*` conditional activation, `required_environment_variables`) is
 kept in the parsed skill's `extra_fields` and **does nothing** in Jarvis, which
-has no OS gating and no toolset-conditional activation for skills. A skill that
+has no OS gating and no toolset-conditional activation for skills - except
+that, since 2026-12-15, the menu READS it to say on the card what the skill
+expects (178.7). A skill that
 relied on a bundled script for its behaviour loses that behaviour entirely -
 which is the point of the sentence above, not a bug to work around.
 
@@ -35785,6 +35943,53 @@ Hermes scan against a fake folder, the off/on round trip, the edit, the routes'
 origin and token checks - is driven against temp folders and a stub gate by
 `backend/test_skill_menu.py`, and the page and the Rust are read for their
 wiring by `jarvis-desktop/tests/skills-menu.mjs`.
+
+### 178.7 What a Hermes or OpenClaw skill says it needs (added 2026-12-15)
+
+**The header reader.** `jarvis_skills._parse_frontmatter` used to read every
+`key: value` line as a top-level field, indented or not, so an OpenClaw or
+Hermes header's nested block overwrote real fields - an `envVars` entry's
+`description:` became the skill's description, on the card and in the index.
+Now only unindented lines name a field; an indented block is kept as nested
+data (`dict`/`list`) and never overwrites. `parse_skill` reads `name`,
+`description`, `license` and `compatibility` only when they are plain text.
+`vet()` now also scans the `description` (the one header field the model reads
+every turn), where it used to scan only the body. Base change, shipped as
+`backend/skill-header-nesting.patch`.
+
+**New read-only fields.** Every row of `GET /api/skills/menu` (`skills` and
+`off`), the `dry_run` answer and every install answer of
+`POST /api/skills/install`, and every folder in `POST /api/skills/import/scan`
+carry:
+
+| Field | What it is |
+|---|---|
+| `requirements` | the parsed requirements: `programs`, `any_programs`, `keys`, `settings`, `systems`, `this_system`, `system_ok`, `missing_programs`, `install_steps`, `install_kinds`, `format` (`openclaw`, `hermes` or empty), `unreadable` (entries dropped because they were not plain names) |
+| `expects` | one sentence, "This skill expects: ...", or empty |
+| `wont_work` | one sentence, "Probably won't work here as it is: ...", or empty |
+
+(`requirements`, not `needs`: `needs` is already the install answer's
+`"accept_warnings"` signal.) Sources read: `metadata.openclaw` (or `clawdbot`,
+`clawdis`, as a nested block or one-line JSON) `requires.bins`, `anyBins`,
+`env`, `config`, plus `os`, `primaryEnv`, `envVars`, `install`; Hermes
+`platforms` and `required_environment_variables`. Names are kept only if they
+look like a program, key or setting name, at most eight of each, so a header
+cannot put its own sentences on the card. The only check made is
+`shutil.which` on this PC's PATH; nothing is run, installed or downloaded.
+
+The same two sentences go on the ONE install card through
+`install(..., note=...)`, after the inert-`scripts/` sentence. The desktop
+Settings page shows them under each row and under the picked skill; the phone
+shows them under each turned-off skill.
+
+**`skills.lock` gains four fields** on a menu install: `source_kind`
+(`folder`, `zip` or `hermes`), `source_path`, `version` (the header's, if it
+has one) and `format`. `sha256_hash` was already there. No network, no registry
+client, no update check.
+
+**Not done:** a lowercase `skill.md` is not looked for (Windows finds it anyway
+because its paths ignore case); the hub's and the packs' install doors do not
+show the two sentences yet.
 
 ## 179. The to-do list's own day: full daily rollover by default, and day by day as the other way (backend §21, both apps, added 2026-11-02)
 
@@ -39955,6 +40160,30 @@ The `.zip`'s own claim is a claim, which is why that tier is called *imported*
 and its sentence says Jarvis cannot prove who wrote it. A hash proves the
 bytes, never an author.
 
+### 197.12 One skill from an outside market: ClawHub or the official Hermes skills (added 2026-12-19)
+
+The owner's choice of 2026-12-19 ("Start all 5", item 3: *"bring in one skill at a time from OpenClaw's or Hermes's markets, scanned for problems, locked to the checked version, and off until you turn it on"*). This lifts the "no URL or marketplace source" line of §197.7 for ONE kind of source, and nothing else in §197 changes. `backend/jarvis_skill_import.py` ships whole; there is no route and no patch. The two doors are the existing pack tools:
+
+| tool, with a market source | what happens | card |
+|---|---|---|
+| `pack_inspect` `clawhub:<name>[@1.2.0]`, `clawhub:<owner>/<name>`, `https://clawhub.ai/<owner>/<name>`, `hermes:<category>/<name>[@<commit>]`, `hermes:<name>` or the skill's folder address on GitHub | ONE card, then this PC downloads that one skill, keeps it in `skill-imports/` beside the settings, scans it with `jarvis_packs.scan_source` and pins it | `skill_market_fetch` (tier `ask`; the module refuses any other tier) |
+| `pack_install` with the same name | only the archive that was checked, re-hashed against the pin first; then `jarvis_packs.install_pack()` as for any `.zip`, with a "From ClawHub ... version ..." line at the top of the card, and the pack is moved to `skills-off` | the existing `modify_own_code` card |
+| turning it on | the existing ON card in the Skills menu, which re-scans it | unchanged |
+
+**What is sent.** Only the skill's name and version (or commit) and a plain `User-Agent: Atlas-skill-import/1`. No key, no token (not even the GitHub one Atlas may hold), no cookie, no memory, no file. Only three hosts are ever contacted - `clawhub.ai`, `api.github.com`, `raw.githubusercontent.com` - over https, and a redirect to any other host is refused. Lockdown stops it (`skill_market_fetch` is in `LOCKDOWN_ACTIONS`).
+
+**ClawHub.** `GET /api/v1/skills/<name>` first: a skill ClawHub itself marks `isMalwareBlocked` or `isSuspicious` is refused before anything else is asked. "Newest" is turned into the exact `latestVersion.version`, and `GET /api/v1/skills/<name>/scan?version=<v>` is read; a verdict of malicious or suspicious is refused before the archive is requested. Then `GET /api/v1/download?slug=<name>&version=<v>` - always an exact version, never a tag. A skill ClawHub keeps on GitHub instead (its download answers with JSON) is refused in words for now. ClawHub's scan is reported as ClawHub's opinion, and a missing scan is said to be missing, not a pass.
+
+**Hermes.** The official repository `NousResearch/hermes-agent`, at ONE exact commit (`commits/main` when none is named), from `optional-skills/` first and then `skills/`. Each file is fetched from `raw.githubusercontent.com/<repo>/<commit>/...` and must match the git blob hash GitHub's contents listing gives for it at that commit, or the whole skill is refused. A bare name is looked for in at most 40 category folders.
+
+**The pin.** `skill-imports.json` records, per check: the market, the skill, the exact version or commit, every address fetched, the time, ClawHub's own verdict line, the scan verdict, the SHA-256 of the archive as ClawHub served it (`market_sha256`) and the SHA-256 of the staged `.zip` the scan read (`archive_sha256`). The staged `.zip` is rebuilt deterministically (sorted members, fixed timestamps, one top folder named by the skill's own `name:`), so a second check of the same commit gives byte-identical bytes. `pack_install` refuses when the staged file no longer hashes to `archive_sha256`. After an install, the pack ledger row (`jarvis-packs.json`) carries an `origin` block with the same fields, and `pack_list` shows it.
+
+**Bounds, all refusals:** 2 MB per ClawHub archive, 512 KB per API answer, 256 KB per file, 40 files, 3 folder levels, 20 seconds per request. One request is one skill; there is no search, catalogue, bulk import, update check or background fetch - a newer version is a new check with its own card.
+
+**What it still refuses.** Everything §197.7 refuses: a skill with a script, a program or a binary is refused by the scan (measured on 2026-12-19: 96 of the 140 Hermes optional skills hold no code file; the other 44 are refused), and its download is deleted. Nothing downloaded is ever run.
+
+**Not measured.** This container cannot reach `clawhub.ai`, so the ClawHub half is proven against a fake network only (`backend/test_skill_import.py`); the Hermes half was also run once against the real `raw.githubusercontent.com` (with the folder listing read from a local clone), and `hermes:productivity/decision-questionnaire` checked clean and installed OFF. Nothing was run on the owner's PC.
+
 ## 198. Chat can read a note: one note's text, a which-one list, or the honest no (added 2026-11-05)
 
 *Numbering note, 2026-11-05: this section was written as 188; the call-recording section (2026-11-04) already held 188 when this branch merged main, so this one is 198, leaving 196 and 197 to the sections landing ahead of it in the merge train. The words below are unchanged.*
@@ -43989,6 +44218,16 @@ Step 4 of 7, read from the same log. **Ideas only - the owner decides.** An idea
 - **Desktop:** an **Ideas for next time** part on the Workout coach card (`brain_workout_ideas` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** the same part on the phone's card (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both re-read it after a log entry is added or deleted, and neither can change anything from it.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, one more Rust unit test. **Not field-tested on the real PC or phone.**
 
+## Phone notification digest (2026-12-13)
+
+A phone-only count of the last day's notifications, by app. **No route**: the phone answers from what it already keeps (`data/CapturedNotifications.kt`), so nothing here reaches the PC.
+
+- **Chat, on the phone, with or without the PC:** "what did I miss on my phone", "show my notification digest" → "In the last day: 14 notifications from 4 apps. Mail 6, Slack 5, …". Counts and app names only, never a notification's words. Reading off → a line that says where to turn it on.
+- **Daily note:** "turn on/off the daily digest", "is the daily digest on", "send the daily digest in the morning/evening". Off by default; morning is 8 AM and evening 6 PM, phone time. One quiet note (channel `notification-digest`, low importance, never mirrored to a watch, lock screen shows the title only); no note when nothing came in.
+- **Settings:** Phone notifications → Notification digest: "Show the digest", the Daily digest switch, and When it comes.
+- **Not in v1:** Atlas Live (the spoken path is voice code). A spoken "what did I miss on my phone" goes to the PC as an ordinary question.
+- **Tests:** `NotificationDigestTest.kt`. **Not field-tested on a real phone.**
+
 ## Live activity panel on the phone (2026-12-14)
 
 The owner's request: a side panel on the phone, like the one in Claude's own app, to watch what Atlas is doing on his PC and phone while it drives them. His choices (2026-12-14): **inside Atlas, and also over other apps from the floating face**, and **the safe detail only** - the step, the tools used, whether each worked and how long it has run. File names and lines changed were offered and not chosen, because they would loosen security audit L4 (no screen or typed content leaves the PC in the activity sentence).
@@ -44709,6 +44948,20 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+
+## Reminder offers for a promise in chat (2026-12-13)
+
+The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready plug-in (`plugins/ready/promise-offer/`); no patch. When the owner types a line that promises something on a day ("I'll send Sam the file on Friday"), Atlas asks once, under the answer: "Want a reminder at 9am on Friday to send Sam the file?" with **Remind me** and **Not now**. Nothing is set up until the owner taps Remind me.
+
+- **`POST /api/promise`** `{"text": "<one typed line>"}` reads the line with plain code (no model call). **200** `{"ok": true, "offer": {"title", "at", "date": "YYYY-MM-DD", "time": "HH:MM", "when_words", "default_time", "question", "yes", "no"}}`, or `"offer": null` with `"why"`: `off` (the switch), `quiet` (after a Not now) or `damaged` (the state file cannot be read). No offer for a question, a command, a negation ("I won't"), a repeat ("every day"), a time that has passed, less than 30 minutes ahead, more than 60 days ahead, or a title under two words. "In N days" lands at 9am that day.
+- **`POST /api/promise`** `{"answer": "yes"|"no"}` is the tap. `yes` resets the quiet. `no` makes every promise offer quiet for 1, then 7, then 30 days, and answers `said` with until when.
+- **`POST /api/promise`** `{"on": true|false}` is the switch, "Offer a reminder when I promise something in chat", on by default. Immediate both ways and no approval card, because it only decides whether Atlas asks. Turning it on clears the quiet.
+- **`GET /api/promise`** `{"ok", "on", "quiet_until", "quiet_words"?, "switch", "why"?}`.
+- **The reminder itself** is ONE `POST /api/schedule/add` (section 22's neighbours, the same body as "Photo to reminder"), held on a stale link like it.
+- **Never asked about:** a pasted line, a voice turn, a picture or file caption, shared text, and any line in an Incognito or temporary chat. The apps only send a line the owner typed.
+- **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> Work -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
+- **Tests:** `backend/test_promise.py`, `jarvis-desktop/tests/promise-offer.mjs`, `PromiseOfferTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
+
 ## Add, move and cancel calendar events by chat (2026-12-12)
 
 No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
@@ -44732,3 +44985,40 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
+## Calendar clash warnings (2026-12-12)
+
+`POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
+answer two more keys on success: `clashes`, a list of at most three other timed
+events on the Atlas calendar that overlap the saved one (each `{id, title, date,
+time, end_date, end_time}`, the first clashing occurrence of each, soonest first),
+and `clashes_more`, how many more were left out. When the list is not empty,
+`said` ends with one more sentence: `Heads up: it overlaps "<title>" on <day> at
+<HH:MM> to <HH:MM>.` The event is saved either way. All-day events never clash;
+an event with no end time counts as one minute long; a repeating event is checked
+over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
+Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
+answers. Both apps already show `said` and hide it whole while titles are hidden.
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**

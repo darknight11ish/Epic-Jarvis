@@ -189,14 +189,15 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     (ruling Q4), whose reader is `_read_wifi_auto_reconnect` in this table.
     Forty on 2026-11-27: `price_radar`, the price and flight radar's ONE
     `price_radar_enable` card, whose reader is `_read_price_radar`."""
-    check("54 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker 2026-12-15)", len(R.BOOL_SETTINGS) == 54,
+    check("56 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11; the five smart memory switches, full_tool_list and gap_watch 2026-12-13; pr_worker and the two chat-tidy switches 2026-12-15)", len(R.BOOL_SETTINGS) == 56,
           len(R.BOOL_SETTINGS))
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
     check("32 CHOICE_SETTINGS (where Live opens apps, chat history and the memory cap joined 2026-12-13; eight answer-button rows 2026-12-15)", len(R.CHOICE_SETTINGS) == 32, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
-    check("7 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 7, len(R.NUMBER_SETTINGS))
+    # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
+    check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",
@@ -345,7 +346,10 @@ def t_every_printed_phrase_resolves_through_the_real_matcher():
                             and isinstance(got.f.get("seconds"), int))
                            or (got.name == "settings_limit"
                                and got.f.get("key") == n.key
-                               and isinstance(got.f.get("value"), (int, float)))),
+                               and (isinstance(got.f.get("value"), (int, float))
+                                    # a clock row (2026-12-15) takes "HH:MM"
+                                    or (n.limit() is not None and n.limit().kind == "time"
+                                        and re.fullmatch(r"\d\d:\d\d", str(got.f.get("value"))))))),
                       got)
     finally:
         _restore_server(previous)

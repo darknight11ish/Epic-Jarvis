@@ -159,6 +159,10 @@ check("buttons off: nothing reaches the model", AG.with_style_note(first) == fir
 import time  # noqa: E402
 import jarvis_quick as QK  # noqa: E402
 import jarvis_settings_registry as SR  # noqa: E402
+# A change asked for in chat shows a card first, both ways (the owner,
+# 2026-12-15; test_chat_change_card.py proves the card). The sentences below
+# check the wiring only, so the card is let through for them.
+SR.CHAT_CARD_GATE = lambda action, detail, prompt: None
 for key in B.KEYS:
     row = next((c for c in SR.CHOICE_SETTINGS if c.key == "answer_buttons_" + key), None)
     check(f"the {key} choice has its own chat row, saying the module's own labels",
@@ -196,6 +200,25 @@ for question in ("give me 3 options", "give me 3 options for dinner",
 check("the chat row reads the value back in the Settings words",
       "one under another" in str(SR.current_value(
           next(c for c in SR.CHOICE_SETTINGS if c.key == "answer_buttons_layout"))).lower())
+# And with the card itself in the way: refused, so nothing changes, both ways.
+_asked = []
+
+
+class _No:
+    outcome = "denied"
+
+
+SR.CHAT_CARD_GATE = lambda action, detail, prompt: (_asked.append(action), _No())[1]
+for sentence, before in (("turn off the answer buttons", "on"),
+                         ("turn the answer buttons back on", "off")):
+    B.handle_set({"show": before})
+    said = QK.run(QK.match(sentence), None, time.time())
+    check(f"chat: {sentence!r} asks on a card, and a no changes nothing",
+          B.current()["show"] == before and "nothing was changed" in str(said),
+          (said, B.current()))
+check("both directions raised the chat change card",
+      _asked == [SR.CHAT_CHANGE_ACTION] * 2, _asked)
+SR.CHAT_CARD_GATE = None
 (Path(_tmp) / B.FILE_NAME).unlink()
 
 # -- the hook -------------------------------------------------------------------

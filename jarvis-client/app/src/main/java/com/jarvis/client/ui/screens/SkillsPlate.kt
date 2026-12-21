@@ -127,6 +127,12 @@ internal fun SkillsSection(data: JsonObject?, menu: JsonObject? = null, fallback
                             s.description?.let {
                                 Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                             }
+                            s.expects?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                            }
+                            s.wontWork?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
+                            }
                             Quiet("Turn on", enabled = !busy, onClick = {
                                 busy = true
                                 scope.launch {

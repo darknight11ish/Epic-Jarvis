@@ -1397,6 +1397,27 @@ class ChatSession(
     }
 
     /**
+     * A Live errand's answer (2026-12-19, voice/LiveErrands.kt): a job the
+     * owner asked for in Live that the PC finished after Live had moved on.
+     * It is Atlas's own answer, made on the PC in this chat, so it joins the
+     * thread on screen AND what the next question re-sends - "tell me more
+     * about the second one" then has something to mean. Asked by voice.
+     */
+    fun showErrandAnswer(question: String, answer: String) {
+        if (question.isBlank() || answer.isBlank()) return
+        val asking = ChatHistory.asking(question, Provenance.VOICE, null)
+        _history.update { ChatHistory.commit(it, asking, answer) }
+        _thread.update {
+            ChatHistory.addToThread(
+                it,
+                ChatHistory.asking(com.jarvis.client.voice.LiveErrands.HEAD + question, Provenance.VOICE, null),
+                answer,
+            )
+        }
+        lastTurnAt = System.currentTimeMillis()
+    }
+
+    /**
      * A note change approved after its answer went out names its receipt on
      * the follow ([UndoChange.idFromJob]); [com.jarvis.client.JarvisRuntime]
      * hands it here so the Undo button shows under that same answer.
@@ -1583,6 +1604,124 @@ class ChatSession(
         _cloudCard.value = null
         send(message, provenance = provenance, shared = shared, cloudYes = true)
         return true
+    }
+
+    /**
+     * A SIDE QUESTION, asked while a plan task is running ([SideQuestions],
+     * the owner's ask of 2026-12-15).
+     *
+     * **It touches nothing that [send] uses.** No [cancel], no [call], no
+     * [reply], no [history], no thread, no error or notice flows: the answer
+     * that is streaming now - and the plan task riding inside it - carry on
+     * exactly as they were. That is the whole point: [send] begins by
+     * cancelling the running answer, and when the phone's stream goes away
+     * the PC stops the plan.
+     *
+     * What goes: ONLY this one user message - no earlier turns, so the task's
+     * conversation is not replayed to the model a second time - under a NEW
+     * conversation id, so the PC files it apart from the task's chat. A
+     * temporary or private chat stays temporary or private for the side
+     * question too (the same rules as [send]). No picture, file, screen look,
+     * project or "think" flag rides with it.
+     *
+     * The phone's chat requests always stream (`"stream": true` is fixed in
+     * [ChatHistory.requestBody]), so the stream is read here to its end,
+     * using the same line parser as [send] ([ChatChunkParser]).
+     *
+     * What the PC says in the answer's header - open a settings page, change a
+     * menu, offer a cloud model - is NOT acted on for a side question; only
+     * its words are shown. Cancelling the caller's coroutine cancels the
+     * request (the same `closer` shape [send] uses).
+     */
+    suspend fun askOnTheSide(
+        message: String,
+        provenance: String = Provenance.TYPED,
+        onDelta: ((String) -> Unit)? = null,
+    ): SideQuestions.Outcome {
+        val asTemporary = _temporary.value
+        val asPrivate = asTemporary && canPrivate()
+        if (asTemporary && !canTemporary()) return SideQuestions.Outcome.Failed(TemporaryChat.UNAVAILABLE)
+        val c = api.chatCall(
+            ChatHistory.asking(message, provenance),
+            history = emptyList(),
+            conversationId = ChatHistory.newConversationId(),
+            temporary = asTemporary && !asPrivate,
+            private = asPrivate,
+        ) ?: return SideQuestions.Outcome.Failed(
+            api.baseProblem()?.let { PlainErrors.forApiError(ApiError.Unreachable(it)).text }
+                ?: PlainErrors.forInput(PlainErrors.Input(notPaired = true)).text,
+        )
+        return withContext(Dispatchers.IO) {
+            // See the same block in [send]: the read below blocks and never
+            // suspends, so only a separate child can cancel the call.
+            val closer = launch {
+                try {
+                    awaitCancellation()
+                } finally {
+                    runCatching { c.cancel() }
+                }
+            }
+            val io = this
+            try {
+                c.execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        val detail = serverDetail(resp)
+                        return@use SideQuestions.Outcome.Failed(
+                            PlainErrors.forInput(PlainErrors.Input(http = resp.code, said = detail), detail.orEmpty()).text,
+                        )
+                    }
+                    // readLine splits on the same newlines [send]'s loop does,
+                    // and also returns a last line that has no newline after it.
+                    val reader = resp.body?.charStream()?.buffered()
+                        ?: return@use SideQuestions.Outcome.Failed(SideQuestions.EMPTY)
+                    val acc = StringBuilder()
+                    var shownAt = 0L
+                    while (true) {
+                        io.ensureActive()
+                        val line = reader.readLine() ?: break
+                        when (val r = ChatChunkParser.consume(line)) {
+                            is ChatChunkParser.Result.Text -> {
+                                acc.append(r.delta)
+                                // At most every PUBLISH_MS, like [send].
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - shownAt >= PUBLISH_MS) {
+                                    shownAt = now
+                                    onDelta?.invoke(acc.toString())
+                                }
+                                if (r.terminal) break
+                            }
+                            ChatChunkParser.Result.Terminal, ChatChunkParser.Result.CutShort -> break
+                            is ChatChunkParser.Result.Failed -> return@use SideQuestions.Outcome.Failed(
+                                PlainErrors.forInput(
+                                    PlainErrors.Input(code = r.code, said = r.message),
+                                    r.message,
+                                ).text,
+                            )
+                            // Status words, table ids and blank lines carry no words to show.
+                            else -> Unit
+                        }
+                    }
+                    val text = acc.toString()
+                    if (text.isBlank()) {
+                        SideQuestions.Outcome.Failed(SideQuestions.EMPTY)
+                    } else {
+                        SideQuestions.Outcome.Answered(text)
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Log.w(TAG, "side question failed")
+                SideQuestions.Outcome.Failed(
+                    PlainErrors.forInput(
+                        PlainErrors.Input(network = PlainErrors.networkKind(t)),
+                        PlainErrors.networkSays(t),
+                    ).text,
+                )
+            } finally {
+                closer.cancel()
+            }
+        }
     }
 
     /**

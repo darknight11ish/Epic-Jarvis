@@ -229,6 +229,7 @@ import { nextSpeechPiece } from "./speech-pieces.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
+import { createPromiseOffer } from "./promise-offer.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
@@ -275,6 +276,7 @@ import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
 import { saveOpenBarShown } from "./hud-window.js";
+import { askOnTheSide, planRunning, shouldAskOnTheSide, sideQuestionBusy } from "./task-progress.js";
 import {
   apply as applyMenuVisibility,
   isHidden,
@@ -308,6 +310,17 @@ import {
   SEEN,
   TITLE,
 } from "./live-rules.js";
+// Live errands (2026-12-19): a job asked for in Live keeps running on the PC
+// after the owner stops talking - the same rules as the phone's.
+import {
+  ERRAND_ENDED,
+  ERRAND_EVENT,
+  ERRAND_HEAD,
+  ERRAND_SAY,
+  errandsToFetch,
+  liveErrandAction,
+  liveWork,
+} from "./live-errands.js";
 // The approval clock's own second-level ticker (2026-10-08 cohesion audit,
 // finding 2: this file's `setInterval(..., 1000)` and widget.js's).
 import { clockTimer, IDLE_MS } from "./clock-timer.js";
@@ -413,6 +426,10 @@ const dom = {
   projectOfferLine: $("project-offer-line"),
   projectOfferYes: $("project-offer-yes"),
   projectOfferNo: $("project-offer-no"),
+  promiseOffer: $("promise-offer"),
+  promiseOfferLine: $("promise-offer-line"),
+  promiseOfferYes: $("promise-offer-yes"),
+  promiseOfferNo: $("promise-offer-no"),
   privateStrip: $("private-strip"),
   privateLine: $("private-line"),
   privateRefused: $("private-refused"),
@@ -459,6 +476,7 @@ const dom = {
   liveCarryOn: $("jarvis-live-carry-on"),
   liveResume: $("jarvis-live-resume"),
   liveStopTalking: $("jarvis-live-stop-talking"),
+  liveStopErrand: $("jarvis-live-stop-errand"),
   liveMute: $("jarvis-live-mute"),
   liveEnd: $("jarvis-live-end"),
   liveChips: $("jarvis-live-chips"),
@@ -957,6 +975,26 @@ const projectOffer =
     : { consider() {}, reset() {}, hide() {} };
 
 /**
+ * Atlas OFFERS a reminder when the owner promises something on a day
+ * (promise-offer.js): the PC reads the one typed line with plain code and
+ * proposes; only the owner's tap on Remind me sets the reminder up.
+ */
+const promiseOffer =
+  IS_TAURI && dom.promiseOffer && dom.promiseOfferYes && dom.promiseOfferNo
+    ? createPromiseOffer({
+        box: dom.promiseOffer,
+        line: dom.promiseOfferLine,
+        yes: dom.promiseOfferYes,
+        no: dom.promiseOfferNo,
+        ask: (text) => invokeStrict("promise_offer", { text }),
+        remind: (p) => invokeStrict("promise_remind", { date: p.date, time: p.time, title: p.title }),
+        notNow: () => invokeStrict("promise_not_now", {}),
+        say: (text) => announce(text),
+        onChange: () => syncWindowHeight(),
+      })
+    : { consider() {}, hide() {} };
+
+/**
  * "Used 2 memories" under the answer, and the temporary-chat notes. The
  * words of the facts are read from the PC only when the line is opened;
  * Forget and Erase are ONE fact each, asked about first, held on a stale
@@ -1187,6 +1225,12 @@ const live = {
   duckTimer: null,
   lastQuestion: "",
   pending: null,
+  // Live errands asked on this PC: id -> the owner's words, so a finished
+  // one is shown in this chat under its question. Memory only.
+  errands: new Map(),
+  // Finished errands already being fetched (an event and a status read can
+  // both name one).
+  errandsFetching: new Set(),
 };
 
 /** How many prompts `state.promptHistory` keeps. Older ones fall off the front. */
@@ -1399,6 +1443,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   // next one); a toggle's own restart passes resetPrivate=false so the mode
   // the owner just chose survives that restart.
   projectOffer.reset();
+  promiseOffer.hide();
   if (resetPrivate) {
     privateChat.offQuietly();
     projectChat.offQuietly();
@@ -1549,6 +1594,7 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   privateChat.offQuietly();
   projectChat.offQuietly();
   projectOffer.reset();
+  promiseOffer.hide();
   renderPreviousAnswer();
   syncNewConversation();
   hideCarryOn();
@@ -4779,6 +4825,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   privateChat.paint(false);
   // Offer a project if these words name one (never switches by itself).
   void projectOffer.consider(content);
+  // Offer a reminder if these typed words promise something on a day.
+  promiseOffer.hide();
+  void promiseOffer.consider(text, {
+    provenance: state.turnProvenance,
+    incognito: privateChat.on,
+    temporary: temporaryChat.on,
+  });
 
   if (IS_TAURI) {
     await streamViaBackend(payload);
@@ -5947,6 +6000,38 @@ function playFocusCallout(payload) {
 
 listen("focus-callout", (event) => playFocusCallout(event.payload));
 
+// A meeting recorded on this PC (meeting.rs, 2026-12-20). The recorder says
+// what it is doing; the bar shows it. Red "Transcribing" with Stop only while
+// audio is really captured, and the PC's own last sentence for a while after.
+const MEETING_SIGN_WORDS = {
+  waiting: "Waiting for the approval card",
+  recording: "Transcribing",
+  finishing: "Turning the meeting into words",
+};
+let meetingSignTimer = null;
+function showMeetingSign(payload) {
+  const sign = document.getElementById("meeting-sign");
+  const words = document.getElementById("meeting-sign-words");
+  const stop = document.getElementById("meeting-stop");
+  if (!sign || !words || !stop || !payload) return;
+  const state = String(payload.state || "");
+  clearTimeout(meetingSignTimer);
+  sign.dataset.state = state;
+  sign.hidden = false;
+  stop.hidden = state !== "recording" && state !== "waiting";
+  words.textContent = MEETING_SIGN_WORDS[state] || String(payload.message || "");
+  const said = document.getElementById("meeting-said");
+  if (said) said.textContent = words.textContent;
+  if (state === "recording") sign.title = String(payload.message || "");
+  if (!MEETING_SIGN_WORDS[state]) {
+    meetingSignTimer = setTimeout(() => { sign.hidden = true; }, 12000);
+  }
+}
+listen("meeting-recording", (event) => showMeetingSign(event.payload));
+document.getElementById("meeting-stop")?.addEventListener("click", () => {
+  invoke("meeting_record", { action: "stop" });
+});
+
 /** Whether Jarvis is talking: a clip is being made or played, or more are
  *  queued behind it. */
 function jarvisTalking() {
@@ -6432,6 +6517,27 @@ function submitCurrentPrompt() {
     dom.approvalHint.textContent = why;
     announce(why);
     clearConsumedPrompt();
+    return;
+  }
+  // An answer is still running (2026-12-15). send() would refuse this
+  // question without a word, and the box used to be emptied first, so the
+  // words were simply lost. While that answer is running a task with several
+  // steps, the question goes on its own stream instead (task-progress.js:
+  // asking on the bar's own stream would stop the task). Otherwise the words
+  // stay in the box and the bar says why.
+  if (state.abort || state.inFlight) {
+    const panel = document.getElementById("task-panel");
+    if (shouldAskOnTheSide(true, planRunning(), sideQuestionBusy()) && panel) {
+      pushPromptHistory(value.trim(), state.boxTag);
+      dom.prompt.value = "";
+      state.boxTag = boxTagAfter(state.boxTag, "clear");
+      autoGrowPrompt();
+      askOnTheSide(value.trim(), panel);
+      return;
+    }
+    showChatNote(sideQuestionBusy()
+      ? "Atlas is still answering your side question. Your words are kept in the box."
+      : "Atlas is still answering. Your words are kept in the box - press Enter once it is done.");
     return;
   }
   const tag = state.boxTag;
@@ -7323,7 +7429,14 @@ function paintLive() {
   });
   const offer = live.elsewhere && !sign.show;
   const notice = !on && live.notice ? live.notice : "";
-  const show = sign.show || Boolean(offer) || Boolean(notice);
+  // Live errands: "Listening", "Listening - working on 1 errand", "Waiting
+  // for you", and once Live has ended "Atlas is still working on ..." - only
+  // where the sign itself has nothing to say (live-errands.js).
+  const work = liveWork(live.status, LIVE_ME, {
+    thinking: flash && live.thinking,
+    cardShown: liveCardHolds(),
+  });
+  const show = sign.show || Boolean(offer) || Boolean(notice) || Boolean(work.words);
   dom.liveStrip.hidden = !show;
   if (show) {
     dom.liveTitle.textContent = sign.show ? sign.title : TITLE;
@@ -7335,11 +7448,13 @@ function paintLive() {
     if (!detail && sign.stop && now < live.sideTalkUntil) detail = SEEN.not_for_me;
     if (offer) detail = moveWords(live.elsewhere);
     if (notice && !sign.show) detail = notice;
+    const signSaysNothing = !detail;
+    if (!detail && work.words) detail = work.words;
     if (detail && detail !== dom.liveDetail.textContent) announce(detail);
     dom.liveDetail.textContent = detail;
     // The end hint (and, the first time, what Live is), under the sign.
     let hint = "";
-    if (on && !detail) hint = live.explaining ? LIVE_EXPLAINER : SEEN.end_hint;
+    if (on && signSaysNothing) hint = live.explaining ? LIVE_EXPLAINER : SEEN.end_hint;
     dom.liveHint.hidden = !hint;
     dom.liveHint.textContent = hint;
     // Temporary is on: this Live session is not kept in History (the owner,
@@ -7362,6 +7477,7 @@ function paintLive() {
     dom.liveFix.hidden = !(notice && live.noticeNeedsVoice);
     dom.liveStopTalking.hidden = !(on && jarvisTalking() && loadInterrupt() !== "off");
     dom.liveMove.hidden = !(sign.move || offer);
+    if (dom.liveStopErrand) dom.liveStopErrand.hidden = !work.stop;
   }
   // Typing in Live: the same hint the phone's text box gives.
   if (on && !dom.prompt.dataset.livePlaceholder) {
@@ -7667,6 +7783,11 @@ function liveHeard(heard) {
       }
       break;
     case "answer":
+      if (liveErrandAction(heard) === "errand") {
+        // "In the background, ..." - started on the PC; Live listens on.
+        liveErrandStart(String(heard.text || "").trim());
+        break;
+      }
       liveAsk(String(heard.text || "").trim(), heard);
       break;
     case "short":
@@ -7687,6 +7808,83 @@ function liveHeard(heard) {
   paintLive();
   return true;
 }
+
+/* Live errands (2026-12-19; live-errands.js, backend jarvis_live_errands.py).
+   The PC runs the job as an ordinary chat turn in this chat; this bar starts
+   it, says the PC's fixed line, and keeps listening. When it ends, the bar
+   puts the answer in its chat under the owner's question and says the PC's
+   fixed "done" line while Live is on here (the answer itself is on screen,
+   so no private-answer rule is stepped round by reading it aloud); when Live
+   is not on here, stream.rs shows the toast instead. */
+async function liveErrandStart(text) {
+  live.thinking = false;
+  if (!text) return;
+  try {
+    const out = await invokeStrict("live_act", {
+      action: "errand", text, conversationId: state.conversationId,
+    });
+    if (out && typeof out.id === "string") live.errands.set(out.id, text);
+    if (out && out.say) sayAside(out.say);
+  } catch (error) {
+    // Held on a stale link, or the PC refused it: said, never silent.
+    const words = String((error && error.message) || error || ERRAND_SAY.failed);
+    showChatNote(words);
+    sayAside(ERRAND_SAY.failed);
+  }
+  liveRefreshForErrands();
+}
+
+/** Reads Live's status once (it carries the errands' counts) - the watcher
+ *  stops reading when Live ends here, and an errand can outlive it. */
+async function liveRefreshForErrands() {
+  try {
+    const p = await invoke("live_status");
+    if (p && typeof p === "object") {
+      liveTake(p);
+      for (const id of errandsToFetch(live.status, LIVE_ME)) liveErrandEnded(id);
+    }
+  } catch {
+    /* the next event or the watcher reads it again */
+  }
+  paintLive();
+}
+
+/** One errand asked on this PC ended: fetch it, show it, say the line. */
+async function liveErrandEnded(id) {
+  if (live.errandsFetching.has(id)) return;
+  live.errandsFetching.add(id);
+  try {
+    const out = await invokeStrict("live_act", { action: "errand_answer", errand: id });
+    if (!out || out.ok !== true) return;
+    if (out.state === "done" && typeof out.text === "string" && out.text) {
+      const question = live.errands.get(id) || String(out.question || "");
+      // In the thread on screen, and in what the next question re-sends, so
+      // "tell me more about the second one" has something to mean.
+      state.conversation = commitExchange(state.conversation, question, out.text, "voice");
+      state.thread = addToThread(state.thread, `${ERRAND_HEAD}${question}`, out.text);
+      renderPreviousAnswer({ open: true });
+      if (liveOnHere() && out.say) sayAside(out.say);
+      await invoke("live_act", { action: "errand_heard", errand: id });
+    } else if (liveOnHere() && out.say && out.state !== "stopped") {
+      sayAside(out.say);
+    }
+    live.errands.delete(id);
+  } catch (error) {
+    console.info("[quickbar] could not fetch a finished errand:", error);
+  } finally {
+    live.errandsFetching.delete(id);
+  }
+}
+
+onEvent((frame) => {
+  if (!frame || frame.kind !== ERRAND_EVENT || !frame.data || typeof frame.data !== "object") return;
+  const d = frame.data;
+  if (d.device === LIVE_ME && ERRAND_ENDED.includes(d.state) && typeof d.id === "string") {
+    if (d.state === "stopped") live.errands.delete(d.id);
+    else liveErrandEnded(d.id);
+  }
+  liveRefreshForErrands();
+});
 
 /** A card is on screen (or gone): speech pauses and the microphone closes
  *  until it is decided - by tapping only. Only a card raised in THIS Live
@@ -8086,6 +8284,19 @@ if (dom.liveToggle) {
     liveDo("live_mute", { muted: !(live.status && live.status.muted) })
   );
   dom.liveCarryOn.addEventListener("click", () => liveDo("live_act", { action: "resume" }));
+  // Stop every errand that is working (the strip names how many). Stopping
+  // is the safe direction: never held, never a card.
+  if (dom.liveStopErrand) {
+    dom.liveStopErrand.addEventListener("click", async () => {
+      try {
+        const out = await invokeStrict("live_act", { action: "errand_stop" });
+        if (out && out.say) showChatNote(out.say);
+      } catch (error) {
+        showChatNote(String((error && error.message) || error));
+      }
+      liveRefreshForErrands();
+    });
+  }
   dom.liveResume.addEventListener("click", liveResume);
   dom.liveMore.addEventListener("click", () => liveDo("live_act", { action: "extend", minutes: 20 }));
   dom.liveShowCard.addEventListener("click", () => {
