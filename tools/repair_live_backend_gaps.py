@@ -2042,6 +2042,23 @@ MODEL_COMPARE_RISK = Repair(
 )
 
 
+#: "Test this model" (jarvis_model_test.py, 2026-12-21): the same shape as the
+#: comparison's row above, for the same reason. Row text is copied from
+#: jarvis-backend/jarvis_gate.py.
+MODEL_TEST_RISK = Repair(
+    name="model-test-risk",
+    filename="jarvis_gate.py",
+    probes=('"model_test_run": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-21): testing one model.\n"
+        '    "model_test_run": ("yes", "local", "unloads the model Atlas is using and measures one model at bigger and bigger window sizes on the graphics cards in this PC, so Atlas may not answer until it finishes; it puts the model back afterwards, never changes which model Atlas uses, and the results are saved on this PC only"),\n'
+    ),
+    why="without this row the model test's card is classified as an unclassified action",
+)
+
+
 LOCK_FILE_RISK = Repair(
     name="lock-file-risk",
     filename="jarvis_gate.py",
@@ -2334,7 +2351,7 @@ SKILL_IMPORT_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

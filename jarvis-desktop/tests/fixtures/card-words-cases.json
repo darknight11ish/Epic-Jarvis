@@ -391,6 +391,10 @@
       "title": "Atlas wants to compare your AI models on this PC"
     },
     {
+      "action": "model_test_run",
+      "title": "Atlas wants to test one AI model at bigger and bigger sizes"
+    },
+    {
       "action": "models_create",
       "title": "Atlas wants to make a tuned copy of an AI model"
     },
@@ -1829,6 +1833,18 @@
       "notice": {
         "title": "Atlas wants to compare your AI models on this PC",
         "summary": "Atlas wants to compare your AI models on this PC.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "model_test_run",
+      "notice": {
+        "title": "Atlas wants to test one AI model at bigger and bigger sizes",
+        "summary": "Atlas wants to test one AI model at bigger and bigger sizes.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

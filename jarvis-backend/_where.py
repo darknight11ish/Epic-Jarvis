@@ -417,6 +417,8 @@ SHIPPED = (
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
+    # "Test this model" (2026-12-21): the window sweep, chat wording, one card - no patch
+    "jarvis_model_test.py",
     # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
     # unless `[office] enabled` is "on"; nothing calls it yet - no patch
     "jarvis_office.py",
