@@ -1,0 +1,11 @@
+=== MODEL qwen3.5:4b 13:31:51
+FIT {"window": 16384, "load_s": 17.0, "size_gb": 3.4, "vram_gb": 3.4, "gpu_pct": 100, "cards_used_mib": "0, 11500 MiB; 1, 4967 MiB; 2, 5562 MiB", "runs": [{"tok_s": 64.4, "words_s": 53.5, "tokens": 160, "words": 133}, {"tok_s": 65.2, "words_s": 54.2, "tokens": 160, "words": 133}, {"tok_s": 64.7, "words_s": 53.8, "tokens": 160, "words": 133}]}
+FIT {"window": 196608, "load_s": 7.0, "size_gb": 14.1, "vram_gb": 14.1, "gpu_pct": 100, "cards_used_mib": "0, 11948 MiB; 1, 7866 MiB; 2, 7600 MiB", "runs": [{"tok_s": 62.5, "words_s": 48.4, "tokens": 160, "words": 124}, {"tok_s": 47.3, "words_s": 36.6, "tokens": 160, "words": 124}, {"tok_s": 36.0, "words_s": 27.9, "tokens": 160, "words": 124}]}
+QUALITY done 13:33:12
+TOOLS done 0 13:45:08
+=== MODEL qwen3.5:9b 13:45:08
+FIT {"window": 16384, "load_s": 18.6, "size_gb": 5.9, "vram_gb": 5.9, "gpu_pct": 100, "cards_used_mib": "0, 11860 MiB; 1, 3431 MiB; 2, 3228 MiB", "runs": [{"tok_s": 43.4, "words_s": 37.2, "tokens": 160, "words": 137}, {"tok_s": 43.5, "words_s": 37.3, "tokens": 160, "words": 137}, {"tok_s": 43.6, "words_s": 37.3, "tokens": 160, "words": 137}]}
+FIT {"window": 196608, "load_s": 6.6, "size_gb": 14.0, "vram_gb": 14.0, "gpu_pct": 100, "cards_used_mib": "0, 11238 MiB; 1, 7518 MiB; 2, 7645 MiB", "runs": [{"tok_s": 42.4, "words_s": 35.5, "tokens": 160, "words": 134}, {"tok_s": 31.5, "words_s": 26.4, "tokens": 160, "words": 134}, {"tok_s": 23.8, "words_s": 19.9, "tokens": 160, "words": 134}]}
+QUALITY done 13:46:46
+TOOLS done 0 14:15:21
+ALL DONE

@@ -1,0 +1,8 @@
+=== qwen4-35b-a3b-ud-iq4_xs 17:23:59
+done code 0 17:44:10
+=== orcarouter/Qwen4-35B-A3B-abliterated:mix-31g 17:44:11
+done code 0 18:09:35
+=== medgemma2:26b 18:09:35
+done code 0 18:26:06
+{"models":[{"name":"medgemma2:26b","model":"medgemma2:26b","size":19724133983,"digest":"7c9577954411d13ae9d9f489699b5b4fd516c767277222f25a1a57445feea42e","details":{"parent_model":"","format":"gguf","
+TOOLS2 DONE

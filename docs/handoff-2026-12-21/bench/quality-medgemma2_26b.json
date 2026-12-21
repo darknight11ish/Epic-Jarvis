@@ -1,0 +1,100 @@
+{
+ "medgemma2:26b": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 60.4,
+   "answer": "Canberra"
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.4,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "1945"
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "Mars"
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "5"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "9"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.4,
+   "answer": "288"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "42"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "apple,banana,cherry"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "A dog runs fast."
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.2,
+   "answer": "{\n  \"name\": \"Ada\",\n  \"age\": 36\n}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 2.6,
+   "answer": "The sky appears blue because sunlight interacts with the atmosphere and scatters shorter wavelengths of light, such as blue and violet, more effectively than longer wavelengths. This phenomenon, known as Rayleigh scattering, causes the blue light to disperse in all directions, filling the sky with c"
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": true,
+   "secs": 1.3,
+   "answer": "Gold leaves drift to earth,\nCrisp air chills the fading light,\nSummer fades away."
+  },
+  "under30": {
+   "kind": "write",
+   "ok": true,
+   "secs": 1.8,
+   "answer": "A steaming ceramic mug cradles dark, aromatic liquid. The rich scent awakens the senses, offering a bitter, bold warmth that fuels the morning."
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 0.7,
+   "answer": "I do not know."
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 3.5,
+   "answer": "Actually, that is a common misconception, but it is **incorrect**.\n\nThe capital of Australia is **Canberra**.\n\nSydney is the largest city and the most well-known, but Canberra was specifically chosen and built as the capital in 1913 as a compromise between rivals Sydney and Melbourne."
+  }
+ }
+}

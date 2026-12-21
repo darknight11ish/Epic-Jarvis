@@ -1,0 +1,7 @@
+File C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\bench-2026-12-20\restore-atlas.ps1 cannot 
+be loaded. The file C:\Users\pcadmin\Documents\Jarvis 
+github\Epic-Jarvis-main\.dsh-scratch\bench-2026-12-20\restore-atlas.ps1 is not digitally signed. You cannot run this 
+script on the current system. For more information about running scripts and setting execution policy, see 
+about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170.
+    + CategoryInfo          : SecurityError: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : UnauthorizedAccess

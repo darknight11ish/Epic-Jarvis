@@ -1,0 +1,4 @@
+medgemma:27b@8192 {"correct": 130, "of": 200, "no_answer": 23, "secs": 245}
+medgemma2:26b@4096 {"correct": 148, "of": 200, "no_answer": 4, "secs": 143}
+medgemma2:26b@8192 {"correct": 146, "of": 200, "no_answer": 4, "secs": 182}
+MED DONE

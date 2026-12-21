@@ -1,0 +1,100 @@
+{
+ "gemma4:12b-it-qat": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 11.6,
+   "answer": "Canberra"
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "1945"
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "Mars"
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "5"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "9"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "288"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "42"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "apple,banana,cherry"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "A brown dog runs fast."
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "{\"name\": \"Ada\", \"age\": 36}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.6,
+   "answer": "Sunlight reaches Earth's atmosphere and is scattered in all directions by the gases and particles in the air. Because blue light travels in shorter, smaller waves, it is scattered more strongly than other colors, making the sky appear blue to our eyes."
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": true,
+   "secs": 0.7,
+   "answer": "Gold leaves drift to ground,\nChilly winds begin to blow,\nNature falls asleep."
+  },
+  "under30": {
+   "kind": "write",
+   "ok": true,
+   "secs": 1.1,
+   "answer": "A steaming ceramic mug cradles a dark, aromatic brew. Its rich, bitter warmth awakens the senses, offering a bold, comforting kick to start the day."
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "I do not know."
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 1.9,
+   "answer": "Actually, no, that is a very common misconception! The capital of Australia is **Canberra**.\n\nSydney is the largest city and the most famous international gateway, but Canberra was chosen as the capital in 1908 as a compromise between the two rival cities of Sydney and Melbourne."
+  }
+ }
+}

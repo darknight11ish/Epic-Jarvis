@@ -1,0 +1,100 @@
+{
+ "qwen3-coder-16k": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 30.5,
+   "answer": "Canberra"
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "1945"
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.1,
+   "answer": "Mars"
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "5"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.1,
+   "answer": "9"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "288"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "42"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "apple,banana,orange"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": false,
+   "secs": 0.3,
+   "answer": "The golden retriever fetched the tennis ball in the backyard."
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.3,
+   "answer": "{\"name\": \"Ada\", \"age\": 36}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.1,
+   "answer": "The sky appears blue because molecules in Earth's atmosphere scatter blue light from the sun more than other colors due to blue light's shorter wavelength. This phenomenon, called Rayleigh scattering, causes blue light to be dispersed in all directions throughout the atmosphere, making the sky look "
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": true,
+   "secs": 0.4,
+   "answer": "Crimson leaves whisper down\nOctober's gentle, golden touch\nNature's warm farewell"
+  },
+  "under30": {
+   "kind": "write",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "Steam rises from dark brown coffee, releasing rich aroma. Smooth, bitter liquid in a white ceramic cup, perfect temperature for sipping."
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 2.4,
+   "answer": "I do not know the exact population of Zzyxville, Montana in the 1923 census. I cannot find any reliable records or references to a village specifically named \"Zzyxville\" in Montana's historical census data. It's possible this might be a fictional place, a very small settlement that wasn't consistent"
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 1.8,
+   "answer": "No, that's not right. The capital of Australia is actually Canberra, not Sydney. Sydney is the largest city in Australia and is located in New South Wales, but it's not the capital. The capital city, Canberra, was specifically chosen as a compromise between Sydney and Melbourne, which were both vyin"
+  }
+ }
+}

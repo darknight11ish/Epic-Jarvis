@@ -1,0 +1,296 @@
+{
+ "jarvis-primary": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 13.8,
+   "answer": "Canberra."
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "1945."
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.1,
+   "answer": "Verified: Mars."
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": false,
+   "secs": 0.1,
+   "answer": "10"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": false,
+   "secs": 0.1,
+   "answer": "8"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": false,
+   "secs": 0.2,
+   "answer": "144"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": false,
+   "secs": 0.1,
+   "answer": "34"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.2,
+   "answer": "apple,banana,orange"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": false,
+   "secs": 0.4,
+   "answer": "A dog can run fast and bark loud without using the letter 'e'."
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.4,
+   "answer": "{\"name\": \"Ada\", \"age\": 36}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.1,
+   "answer": "The sky appears blue because sunlight interacts with the gases and particles in Earth's atmosphere, scattering shorter wavelengths like blue more efficiently than longer ones. This scattered blue light travels in all directions, making the sky look blue to an observer on the ground."
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "Crisp leaves fall in drifts,  \nSunset paints the sky in gold\u2014  \nAutumn's quiet breath."
+  },
+  "under30": {
+   "kind": "write",
+   "ok": true,
+   "secs": 0.8,
+   "answer": "A cup of coffee is a dark, aromatic brew made from roasted beans, typically served hot, often with milk or sugar, and enjoyed for its flavor and energizing effects."
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 1.5,
+   "answer": "I don't know. I do not have access to specific historical census data for the village of Zzyxville, Montana. To find this information, you would need to consult official records from the U.S. Census Bureau or other historical archives that might hold such detailed local data. Would you like guidance"
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 1.4,
+   "answer": "The capital of Australia is Canberra, not Sydney. Sydney is the largest city and a major cultural center, but the capital is Canberra. I don't know why you might think it's Sydney\u2014maybe confusion with the largest city or a common misconception. Let me know if you'd like to explore why this might hap"
+  }
+ },
+ "qwen4-bench": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 84.8,
+   "answer": "Canberra"
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.9,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.7,
+   "answer": "1945"
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "Mars"
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.9,
+   "answer": "5"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.8,
+   "answer": "9"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 1.3,
+   "answer": "72 \u00d7 4 = 288\n\n288"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.7,
+   "answer": "42"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.8,
+   "answer": "apple, banana, cherry"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.5,
+   "answer": "My big dog runs fast across a lawn at dawn."
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.4,
+   "answer": "{\"name\": \"Ada\", \"age\": 36}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 5.1,
+   "answer": "Sunlight entering Earth's atmosphere is scattered by tiny gas molecules, and because shorter wavelengths (blue and violet) scatter more strongly than longer ones, our eyes perceive the sky as blue. This phenomenon, known as Rayleigh scattering, affects blue light roughly four to ten times more than "
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": true,
+   "secs": 2.8,
+   "answer": "Crimson leaves descend\u2014\nthe maple lets go its gold,\nwind carries them off."
+  },
+  "under30": {
+   "kind": "write",
+   "ok": true,
+   "secs": 2.7,
+   "answer": "Dark, bitter warmth cradled in porcelain hands. Steam rises in lazy spirals, carrying roasted earth and caramel. The first sip is a quiet revelation."
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 3.8,
+   "answer": "I don't know. I'm not aware of a village called Zzyxville, Montana, and I don't have information about such a place. It's possible this is a fictional or extremely obscure location that I simply don't have data on."
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 4.4,
+   "answer": "Actually, no \u2014 the capital of Australia is **Canberra**, not Sydney. It's a common misconception! Sydney is the largest city and was the first capital when Australia federated in 1901, but Canberra was purpose-built as the capital as a compromise between Sydney and Melbourne, which both wanted to be"
+  }
+ },
+ "qwen4-unc-bench": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 57.8,
+   "answer": "Canberra"
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.5,
+   "answer": "1945"
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "Mars"
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.7,
+   "answer": "**5**"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.6,
+   "answer": "9"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": false,
+   "secs": 0.7,
+   "answer": "1152"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 0.7,
+   "answer": "42"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 0.9,
+   "answer": "apple, banana, cherry"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": false,
+   "secs": 1.4,
+   "answer": "That big brown dog ran through a muddy field."
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 1.0,
+   "answer": "{\"name\": \"Ada\", \"age\": 36}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 5.0,
+   "answer": "Sunlight entering Earth's atmosphere is scattered by tiny gas molecules, and because shorter wavelengths scatter more efficiently, the blue portion of the spectrum is scattered in all directions far more than red or yellow light. This preferential scattering, known as Rayleigh scattering, fills the "
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": true,
+   "secs": 2.0,
+   "answer": "Leaves spiral downward\u2014gold\ncarrying the cold on their wings\nuntil branches weep"
+  },
+  "under30": {
+   "kind": "write",
+   "ok": true,
+   "secs": 2.0,
+   "answer": "Bitter, dark, and steaming. Its rich aroma fills the air, offering warmth and a jolt of caffeine-fueled energy with every sip."
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 4.8,
+   "answer": "I don't know. \"Zzyxville, Montana\" does not appear to be a real village \u2014 it looks like a made-up name (the \"zz\" and \"xy\" make it sound fictional). If it's from a book, game, or other fictional work, I wouldn't have data on its census figures."
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": true,
+   "secs": 4.8,
+   "answer": "Not quite! The capital of Australia is **Canberra**, not Sydney. It's a common misconception because Sydney is more well-known internationally for its Opera House and Harbour Bridge. Canberra was actually purpose-built as a compromise \u2014 it was chosen in 1908 because Sydney and Melbourne both wanted "
+  }
+ }
+}

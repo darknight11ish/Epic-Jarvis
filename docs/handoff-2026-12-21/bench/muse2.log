@@ -1,0 +1,5 @@
+=== MODEL hf.co/meta-models/Muse-Glimmer-1.5-30B-GGUF:latest 20:10:52
+FIT {"window": 16384, "load_s": 112.0, "size_gb": 17.4, "vram_gb": 16.1, "gpu_pct": 93, "cards_used_mib": "0, 10217 MiB; 1, 2583 MiB; 2, 5780 MiB", "runs": [{"tok_s": 9.2, "words_s": 6.6, "tokens": 160, "words": 115}, {"tok_s": 12.2, "words_s": 8.7, "tokens": 160, "words": 114}, {"tok_s": 12.2, "words_s": 8.7, "tokens": 160, "words": 114}]}
+FIT {"window": 32768, "load_s": 56.2, "size_gb": 17.5, "vram_gb": 15.9, "gpu_pct": 91, "cards_used_mib": "0, 10293 MiB; 1, 2633 MiB; 2, 5520 MiB", "runs": [{"tok_s": 11.6, "words_s": 8.1, "tokens": 160, "words": 112}, {"tok_s": 9.4, "words_s": 6.2, "tokens": 160, "words": 106}, {"tok_s": 9.4, "words_s": 6.2, "tokens": 160, "words": 106}]}
+FIT {"window": 49152, "load_s": 57.5, "size_gb": 17.6, "vram_gb": 16.0, "gpu_pct": 91, "cards_used_mib": "0, 10385 MiB; 1, 2681 MiB; 2, 5579 MiB", "runs": [{"tok_s": 11.3, "words_s": 7.9, "tokens": 160, "words": 112}, {"tok_s": 9.4, "words_s": 6.2, "tokens": 160, "words": 106}, {"tok_s": 9.4, "words_s": 6.2, "tokens": 160, "words": 106}]}
+QUALITY done 20:25:17

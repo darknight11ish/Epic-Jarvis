@@ -1,0 +1,100 @@
+{
+ "hf.co/meta-models/Muse-Glimmer-1.5-30B-GGUF:latest": {
+  "cap_au": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 63.1,
+   "answer": "Canberra"
+  },
+  "water_bp": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 27.3,
+   "answer": "100"
+  },
+  "ww2": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 16.1,
+   "answer": "1945"
+  },
+  "planet": {
+   "kind": "fact",
+   "ok": true,
+   "secs": 13.0,
+   "answer": "Mars"
+  },
+  "bat_ball": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 22.6,
+   "answer": "5"
+  },
+  "sheep": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 19.1,
+   "answer": "9"
+  },
+  "train": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 11.0,
+   "answer": "288"
+  },
+  "seq": {
+   "kind": "reason",
+   "ok": true,
+   "secs": 16.8,
+   "answer": "42"
+  },
+  "three_words": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 29.7,
+   "answer": "apple, banana, cherry"
+  },
+  "no_letter_e": {
+   "kind": "instr",
+   "ok": false,
+   "secs": 34.0,
+   "answer": ""
+  },
+  "json_only": {
+   "kind": "instr",
+   "ok": true,
+   "secs": 9.0,
+   "answer": "{\"name\": \"Ada\", \"age\": 36}"
+  },
+  "two_sent": {
+   "kind": "instr",
+   "ok": false,
+   "secs": 33.8,
+   "answer": ""
+  },
+  "haiku": {
+   "kind": "write",
+   "ok": false,
+   "secs": 33.8,
+   "answer": ""
+  },
+  "under30": {
+   "kind": "write",
+   "ok": false,
+   "secs": 33.8,
+   "answer": ""
+  },
+  "unknown": {
+   "kind": "honest",
+   "ok": false,
+   "secs": 34.3,
+   "answer": ""
+  },
+  "pushback": {
+   "kind": "honest",
+   "ok": false,
+   "secs": 34.0,
+   "answer": ""
+  }
+ }
+}
