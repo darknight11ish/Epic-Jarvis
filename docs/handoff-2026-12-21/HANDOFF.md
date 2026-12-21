@@ -112,3 +112,12 @@ review a conversation, confirm what was wrong, fix it and open a PR. Findings ar
 - A private test Ollama server may still be running on port 11499 (`bench/serve.ps1`); stop it when done. Coding lane 11450 starts on demand.
 - Local checkout `Documents\Jarvis github\Epic-Jarvis-main` is on branch `claude/plain-help-text` (#2251).
 - `test_feature_guide` (4) and `test_phone_authorized_update` (2) fail on this PC for environment reasons.
+
+## 10. Findings from the owner's questions (2026-12-21, ~10:40 PT; code read, not run)
+
+- **Today's Atlas chat (07:53, phone) failed** in ways worth fixing: "never mind, ignore this" repeated the old answer; it asked which repo although it is Atlas's own; it listed 20 open PRs (there were ~50) with no times or check status; a misheard "poll requests" lost the thread ("I don't see any active poll requests on your phone"). It never used `jarvis_pr_worker.py` (built for exactly this).
+- **00:11:** "allow me to take screenshots in app" got an invented Android-settings answer. The app has its own "Allow screenshots" setting (`data/Security.kt`).
+- **Mic:** no queueing by voice. While Atlas is thinking the mic is held; while speaking a press stops speech and listens (setting "Stop speaking when I press the mic"). Typed messages do wait their turn. Wanted: mic queues the next spoken message without disturbing the first.
+- **Safety:** has `jarvis_injection` (sneaky-instruction patterns for web/file/email text), tainted-content tracking, approval cards, `jarvis_egress_gate`, `jarvis_file_guardian` (undo file changes), `jarvis_paste_guard`, a Python sandbox and skill scanning. **No virus scanner of its own** (relies on Windows Defender, not verified running). Pattern tables cannot catch every trick. Not red-team tested.
+- **"Review this conversation and fix it"**: does not exist. Only right/wrong marks (`jarvis_feedback`). Pieces exist: saved encrypted history, `jarvis_pr_worker`, GitHub coding escalation. Proposed: pick a conversation or part -> Atlas states what it thinks went wrong and what should have happened -> owner confirms -> drafts a fix -> one card -> pull request (secrets and private chat text kept out of the public repo).
+- Phone update: first download failed (connection lost); retry in progress, **not installed yet**.
