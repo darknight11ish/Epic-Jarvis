@@ -290,6 +290,12 @@ UNCENSORED_MOE_MEASURED_WORDS = (
     "memory and a 55 s cold load; on 2026-12-21 it wrote about 26 tokens a "
     "second after a pause and 29 in a long chat")
 
+CODING_MEASURED_WORDS = (
+    "measured on this PC on 2026-12-20/21 on a private test server at 32,768 "
+    "tokens across all three cards: about 4% of Gemma 4 26B sits in system "
+    "memory, which the owner accepts, and it wrote about 40 tokens a second "
+    "after a pause")
+
 PRESETS = (
     Preset(
         id="general", title="General", focus="everyday questions, writing, life admin",
@@ -443,65 +449,53 @@ PRESETS = (
     Preset(
         id="coding", title="Coding", focus="code, files, debugging, multi-step work",
         what="For writing and fixing code, reading a project, and long tool-driven "
-             "coding jobs: the 30B coding model on ONE lane that sees all three cards, "
+             "coding jobs: Gemma 4 26B on ONE lane that sees all three cards, "
              "started on demand by this apply.",
-        cost="HEAVY MODE: it fills ALL THREE GPUs (16.17 GiB of video memory here, with the "
-             "same q8_0 cache the everyday lane uses, and nothing pushed into system "
-             "RAM) and pauses the everyday model while it works, for about 32 s on "
-             "a cold load. Measured 2026-11-07 at 49,152 tokens on all three cards: "
-             "83.8 tokens a second after a 900-word prompt, prompt ~1,644 tokens a "
-             "second, zero CPU spill. The same-night two-card control (same q8_0 cache) "
-             "at 32,768 tokens read 60.6 tokens a second with a 69.6 s cold load; the "
-             "2026-11-03 shipped record used the default f16 cache and read 80.4 at a "
-             "36.0 s load, so it is not a like-for-like baseline. Against the control "
-             "the three-card window is about 38% faster; against the older record the "
-             "gain is small - the real change is the 16,384-token wider window with "
-             "zero spill and no spill allowance. The older figures (76.2 tok/s at "
-             "28,672; 80.4 at 32,768 with 323.5 MiB spilled) are kept in "
-             "docs/MEASURED-2026-11-07-THREE-GPU.md.",
-        worse="Applying it makes it the model chat uses, so the everyday 26B is NOT "
-              "resident while it runs - it comes back when you apply another "
-              "preset, and that switch is the everyday lane's own 9B reload, not "
-              "an instant swap. It is "
-              "not a quick helper: it takes all three cards for as long as it is on, "
-              "and nothing else can be loaded beside it. The window slider offers only sizes measured "
-              "on this PC: 32K up to 128K (75 tokens a second at 128K).",
-        model="qwen3-coder-30b-a3b-ud-q3-k-xl", lane="pooled", context=49152,
-        prompt="coding", diet="coding", heavy_mode=True,
+        cost="HEAVY MODE: it fills ALL THREE GPUs and pauses the everyday model while "
+             "it works. Measured on this PC on 2026-12-20/21 on a private test server "
+             "at 32,768 tokens: about 4% of the model sits in system memory (the owner "
+             "accepts that) and the rest on the cards; about 40 tokens a second after "
+             "a pause, against about 60 for the Qwen3 Coder 30B it replaces; a window "
+             "of 32,768 tokens, where the old one had 49,152. The slider's other "
+             "stops are the readings taken on this same model for General.",
+        worse="Its coding score is one attempt at each of 24 small Python and "
+              "JavaScript tasks, with the code actually run: 15 passed, against 14 for "
+              "Qwen4 abliterated and 8 for Qwen3 Coder 30B (a 3-bit file). That is a "
+              "small single-attempt test, not a measure of a big project. It is "
+              "slower than the model it replaces and its window is smaller (32K, not "
+              "48K). Applying it makes it the model chat uses, so the everyday model "
+              "is NOT resident while it runs - it comes back when you apply another "
+              "preset, and that switch is the everyday lane's own 9B reload, not an "
+              "instant swap. It takes all three cards for as long as it is on.",
+        model="gemma4:26b-a4b-it-qat", lane="pooled", context=32768,
+        prompt="coding", diet="coding", heavy_mode=True, mode="coding-gemma4",
         heavy_words="This preset needs all three cards at once as one pooled lane. "
                     "While it runs, the everyday model is paused - it comes "
                     "back, proved from the model list, when you apply a preset that "
                     "is not heavy, and that reload is the everyday lane's own 9B "
-                    "load, not an instant swap. Loading it takes about half a "
-                    "minute.",
+                    "load, not an instant swap. Loading it takes about a minute.",
         tools=("code", "files"),
-        measured={"tok_s": 40.3, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "16.17 GiB, 0 spill, all three cards, 49,152 "
-                                "context; two runs read 40.3-51.2 tok/s, the low "
-                                "end is shown",
-                  "rubric": "6/6 coding rubric", "size_gib": 16.2,
-                  "gpu_use": "100% GPU across all three cards", "cold_load_s": 31.6,
-                  "spill_gib": 0.0, "context_zero_spill": 49152,
-                  "context_measured": 49152,
-                  "source": "measurement 2026-11-07 on all three cards with "
-                            "OLLAMA_SCHED_SPREAD=1: 49,152 tokens loaded at 16.2 GiB "
-                            "entirely in video memory, 83.8 tok/s warm generation "
-                            "after a 900-word prompt, prompt ~1,644 tok/s, cold load "
-                            "31.6 s, three cards used (nvidia-smi deltas). The same-night "
-                            "two-card control (q8_0, 32,768 tokens) measured 60.58 tok/s "
-                            "with a 69.611 s cold load and zero spill as well; the "
-                            "2026-11-03 shipped record used the default f16 cache and "
-                            "read 80.36 tok/s at a 36.0 s load, so the two baselines are "
-                            "not comparable. 65,536 tokens measured 59.06 tok/s and "
-                            "98,304 measured 88.69 tok/s, both with zero spill; 49,152 "
-                            "is the larger of the two windows the Q2 ruling named "
-                            "(49,152 and 65,536) that clears the 75 tok/s bar - 98,304 "
-                            "was outside those windows and is recorded, not chosen. "
-                            "The 6/6 coding rubric was measured "
-                            "2026-10-18 on two cards and was not re-run. Evidence: "
-                            "docs/MEASURED-2026-11-07-THREE-GPU.md and "
-                            ".dsh-scratch/GPU-3WAY-2026-11-06/bench/results3/."},
-        why_model="On our 2026-12-20 tests Atlas picked Qwen3 Coder 30B for code: about 63 tokens a second after a rest (11 in a long chat), 15 of 16 on our quiz, and 17.4 GB fully on the graphics cards. It picked the right tool 45 times in 65, but when a request was unclear it asked first only 4 times in 10.",
+        measured={"tok_s": 40, "tok_s_on": "2026-12-21",
+                  "tok_s_note": "about 4% in system memory, all three cards, "
+                                "32,768 context; about 40 tok/s after a rest on a "
+                                "private test server",
+                  "rubric": "24 coding tasks, code run: 15 passed (single attempt)",
+                  "size_gib": 15.5, "spill_gib": 0.68, "cold_load_s": 49.9,
+                  "context_measured": 32768,
+                  "gpu_use": "about 96% in video memory, the rest in system memory",
+                  "alternative": "qwen3-coder-30b-a3b-ud-q3-k-xl - the model this row "
+                                 "replaced on 2026-12-21, still on this PC: 16.17 GiB, "
+                                 "0 B spilled at 49,152, about 60 tok/s after a rest; "
+                                 "8 of 24 on the same coding test; still the model "
+                                 "of the Big coding model feature",
+                  "source": "measured 2026-12-20/21 on a private three-card test "
+                            "server, not the real pooled lane: 24 coding tasks "
+                            "executed once each (gemma4 15, Qwen4 abliterated 14, "
+                            "qwen3-coder-30b Q3 8); speeds reported by the benchmark "
+                            "session. Size and cold load are General's 2026-11-17 live "
+                            "run of the same model and window (15.50 GiB, 0.681 GiB "
+                            "spilled, 49.9 s)."},
+        why_model="On our 2026-12-20 tests Atlas picked Gemma 4 26B for code: it passed 15 of 24 small coding tasks whose code we actually ran, against 14 for Qwen4 and 8 for the Qwen3 Coder 30B it replaces. It writes about 40 tokens a second after a rest (the old one about 60), with a 32K window instead of 48K, and about 4% sits in system memory. It was one attempt at small Python and JavaScript tasks, so it says little about a big project.",
         words=("code", "coding", "program", "android", "app", "debug", "bug",
                "kotlin", "python", "script", "compile", "repository", "git"),
         strong=("writing code", "fix a bug", "build an app", "app development",
@@ -773,6 +767,15 @@ def pooled_modes() -> tuple:
                      "measured_words": UNCENSORED_MOE_MEASURED_WORDS,
                      "spill_allowance": window_spill_allowance(u.id),
                      "needs_cards": 3})
+    # The Coding row (since 2026-12-21 Gemma 4 26B, window from its own slider).
+    c = _BY_ID.get("coding")
+    if c is not None and c.mode and c.lane == "pooled":
+        rows.append({"key": c.mode, "label": "Coding", "model": c.model,
+                     "num_ctx": chosen_window("coding") or c.context,
+                     "measured_words": CODING_MEASURED_WORDS,
+                     "spill_allowance": (window_spill_allowance("coding")
+                                         or round(0.681 * 1024 ** 3)),
+                     "needs_cards": 3})
     return tuple(rows)
 
 
@@ -902,34 +905,25 @@ WINDOW_RUNGS = {
                       "word."},
         ),
     },
+    # Coding runs Gemma 4 26B since 2026-12-21, the same model, lane and
+    # cards General runs, so its stops are the readings taken on that model.
     "coding": {
-        "default": 49152,
+        "default": 32768,
         "rungs": (
-            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 58.1,
-             "read_tps": 1932, "first_word_s": 10.1, "recall": "PASS",
-             "words": "The smallest window. Starts quickest. (Spill was not "
-                      "read at this size; it was 0.0 GiB at 48K and 128K.)"},
-            {"ctx": 49152, "label": "48K", "spill_gib": 0.0, "write_tps": 70.4,
-             "read_tps": 1580, "first_word_s": 18.7, "recall": "PASS",
-             "words": "The size Coding has always used. Nothing spills out of "
-                      "the cards' memory (the earlier measurement) and writing "
-                      "is fast."},
-            {"ctx": 65536, "label": "64K", "spill_gib": 0.0, "write_tps": 70.3,
-             "read_tps": 1312, "first_word_s": 30.2, "recall": "PASS",
-             "words": "A third more room at the same writing speed. (Spill was "
-                      "not read at this size.)"},
-            {"ctx": 98304, "label": "96K", "spill_gib": 0.0, "write_tps": 76.1,
-             "read_tps": 965, "first_word_s": 61.8, "recall": "PASS",
-             "words": "Double the room for a big project, still fast to write. "
-                      "A very full window waits about a minute for the first "
-                      "word. (Spill was not read at this size.)"},
-            {"ctx": 131072, "label": "128K", "spill_gib": 0.0, "write_tps": 75.4,
-             "read_tps": 811, "first_word_s": 98.3, "recall": "PASS",
-             "words": "The most that is still fast: 75 tokens a second and "
-                      "nothing spills. Past this the cards run out: at 192K "
-                      "2.8 GiB spills and writing falls to about 23. A very "
-                      "full window waits about a minute and a half for the "
-                      "first word."},
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.681, "write_tps": 56.2,
+             "read_tps": 2165, "first_word_s": 9.5, "recall": "PASS",
+             "words": "Fastest to start. Fits almost entirely on the graphics "
+                      "cards."},
+            {"ctx": 65536, "label": "64K", "spill_gib": 0.743, "write_tps": 49.2,
+             "read_tps": 1872, "first_word_s": 22.1, "recall": "PASS",
+             "words": "Twice the memory of 32K for about 12% slower writing. "
+                      "The balanced choice."},
+            {"ctx": 131072, "label": "128K", "spill_gib": 1.674, "write_tps": 42.2,
+             "read_tps": 388, "first_word_s": 214.8, "recall": "PASS",
+             "words": "Slower: more of the model no longer fits on the "
+                      "graphics cards, and a conversation that fills the window "
+                      "waits about three and a half minutes before the first "
+                      "word."},
         ),
     },
     "pictures": {
@@ -3195,7 +3189,7 @@ def _preset_spill_allowance(p) -> int:
 
     A HEAVY preset runs on the pooled lane, and a pooled mode's row carries the
     spill that mode was measured with (`pooled_modes()` -> `spill_allowance`:
-    General 0.68 GiB, Medical about 1.9 GB; Coding, Pictures & Screens and
+    General and Coding 0.68 GiB, Medical about 1.9 GB; Pictures & Screens and
     General Uncensored 0).
     The apply's lane read-back is the only place that number has a say, and it is
     read from the ONE mode row rather than typed again here.
@@ -4587,7 +4581,7 @@ def recommendations() -> dict:
                                  f"model and loads ONE model on the pooled lane on "
                                  f"port {POOLED_PLAN_PORT} across all the cards: "
                                  f"General (gemma4:26b-a4b-it-qat at 32,768), Coding "
-                                 f"(qwen3-coder-30b-a3b-ud-q3-k-xl at 49,152 tokens), "
+                                 f"(gemma4:26b-a4b-it-qat at 32,768 tokens), "
                                  f"Medical (medgemma2:26b at 32,768), Pictures & "
                                  f"Screens (gemma4:12b-it-qat at 32,768) and "
                                  f"General Uncensored "

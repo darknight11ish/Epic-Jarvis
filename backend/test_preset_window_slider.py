@@ -179,22 +179,24 @@ def main() -> int:
     # 49,152 it always used, reached through both mode lookups.
     import jarvis_big_coder as B
     import jarvis_model_lanes as L
-    check("Coding has the measured stops 32K / 48K / 64K / 96K / 128K, default 48K",
-          [r["ctx"] for r in P.window_rungs("coding")] == [32768, 49152, 65536, 98304, 131072]
-          and P.chosen_window("coding") == 49152)
-    check("with no file, both mode lookups still answer 49,152",
-          B.mode_profile("coding").num_ctx == 49152 and L.pooled_profile("coding")["num_ctx"] == 49152)
+    check("Coding (Gemma 4 26B since 2026-12-21) has General's stops 32K / 64K / 128K, default 32K",
+          [r["ctx"] for r in P.window_rungs("coding")] == [32768, 65536, 131072]
+          and P.chosen_window("coding") == 32768)
+    check("with no file, the coder's own mode lookups still answer 49,152 and the preset's row 32,768",
+          B.mode_profile("coding").num_ctx == 49152 and L.pooled_profile("coding")["num_ctx"] == 49152
+          and L.pooled_profile("coding-gemma4")["num_ctx"] == 32768)
     code, body = P.set_window("coding", 131072)
     check("Coding 128K is saved", code == 200 and body["context"] == 131072, body)
-    check("the big-coder and the lane both follow the chosen Coding window",
-          B.mode_profile("coding").num_ctx == 131072 and L.pooled_profile("coding")["num_ctx"] == 131072)
+    check("the Coding preset's lane row follows the chosen window; the coder's own mode does not move",
+          L.pooled_profile("coding-gemma4")["num_ctx"] == 131072
+          and B.mode_profile("coding").num_ctx == 49152 and L.pooled_profile("coding")["num_ctx"] == 49152)
     check("the other big-coder modes do not move",
           B.mode_profile("deep_think").num_ctx == 32768 and B.mode_profile("creative").num_ctx == 32768)
     code, body = P.set_window("coding", 196608)
-    check("Coding 192K (spilled 2.8 GiB when measured) is not a stop and is refused", code == 400, body)
+    check("Coding 192K is not a stop and is refused", code == 400, body)
     check("a hand-edited unmeasured Coding size is ignored",
           (tmp / P.WINDOW_FILE).write_text(json.dumps({"coding": 150000}), encoding="utf-8") is not None
-          and P.chosen_window("coding") == 49152 and B.mode_profile("coding").num_ctx == 49152)
+          and P.chosen_window("coding") == 32768 and B.mode_profile("coding").num_ctx == 49152)
     (tmp / P.WINDOW_FILE).unlink()
 
     print("\n%d failure(s)" % len(FAILS))
