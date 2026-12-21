@@ -596,7 +596,7 @@ PRESETS = (
               "eight-task battery's 21/24 (2026-11-17), one below the 26B's 22/24. It "
               "pauses the everyday model for about 20 seconds while it loads. Live "
               "phone-camera frames are explicitly unmeasured.",
-        model="gemma4:12b-it-qat", lane="pooled", context=32768,
+        model="gemma4:12b-it-qat", lane="pooled", context=49152,
         heavy_mode=True, mode="gemma4-12b",
         prompt="balanced", diet="balanced",
         tools=("pictures",),
@@ -605,7 +605,14 @@ PRESETS = (
                                 "context; one run on the real pooled lane read "
                                 "28.08 tok/s",
                   "size_gib": 8.696, "vram_gib": 8.696, "spill_gib": 0.0,
-                  "cold_load_s": 20.3, "context_measured": 32768,
+                  "cold_load_s": 20.3, "context_measured": 49152,
+                  "context_48k": "2026-12-20 on a private test server: at 49,152 "
+                                 "the 12B model uses 7.5 GB, 100% on the cards, "
+                                 "about 25 words a second in an empty chat and "
+                                 "about 22 with the chat ~92% full (45,135 "
+                                 "tokens), first word after about 75 s. At 65,536 "
+                                 "it uses 13.1 GB and falls to 12-18 words a "
+                                 "second, so 48K is the chosen size",
                   "picture_test": "read 'ATLAS 42' and the two shapes from a "
                                   "generated picture, then named the Save button, "
                                   "the server address and the red banner from a "
@@ -768,7 +775,7 @@ def pooled_modes() -> tuple:
                              or round(0.681 * 1024 ** 3)), "needs_cards": 3},
         {"key": "gemma4-12b", "label": "Gemma 4 12B",
          "model": "gemma4:12b-it-qat",
-         "num_ctx": chosen_window("pictures") or 32768,
+         "num_ctx": chosen_window("pictures") or 49152,
          "measured_words": GEMMA4_12B_MEASURED_WORDS,
          "spill_allowance": window_spill_allowance("pictures"),
          "needs_cards": 3},
@@ -945,12 +952,18 @@ WINDOW_RUNGS = {
         ),
     },
     "pictures": {
-        "default": 32768,
+        "default": 49152,
         "rungs": (
             {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 26.3,
              "read_tps": 1491, "first_word_s": 13.7, "recall": "PASS",
-             "words": "The standard size. Nothing spills out of the graphics "
+             "words": "The smaller size. Nothing spills out of the graphics "
                       "cards' memory."},
+            {"ctx": 49152, "label": "48K", "spill_gib": 0.0, "write_tps": 25.0,
+             "read_tps": 600, "first_word_s": 75.0, "recall": "PASS",
+             "words": "The standard size: half again the room of 32K, 7.5 GB "
+                      "all on the cards, and writing stays at about 22 to 25 "
+                      "words a second. A nearly full window waits about a "
+                      "minute and a quarter for the first word."},
             {"ctx": 65536, "label": "64K", "spill_gib": 0.0, "write_tps": 29.8,
              "read_tps": 1219, "first_word_s": 33.9, "recall": "PASS",
              "words": "Twice the room for the same writing speed. Nothing "
