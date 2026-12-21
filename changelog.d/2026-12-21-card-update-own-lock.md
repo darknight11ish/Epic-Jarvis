@@ -1,0 +1,1 @@
+- **An update approved from a card no longer refuses itself:** the helper that runs it holds the PC's update lock, and the tool it starts was told to wait for that lock, so every card update stopped with "already running". The tool now recognises the update that started it. A lock held by any other update still refuses.
