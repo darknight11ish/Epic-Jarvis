@@ -535,9 +535,8 @@ export function modelApplyBody(id, provider, context) {
  *  button and this is what it tells the owner before they press it. The PC's
  *  own `heavy_words` wins when it sends one; this is the fallback for an older
  *  PC. The phone carries the same sentence (`FocusPresets.kt` HEAVY_COST). */
-export const HEAVY_PRESET_WORDS = "This preset needs all three cards at once as one "
-  + "pooled lane. While it runs, the other two models are paused - they "
-  + "come back when you apply another preset. Loading it takes about half a minute.";
+export const HEAVY_PRESET_WORDS = "Uses all three cards. The everyday model is paused until you pick another " +
+  "preset.";
 
 const cloudText = (value) => (typeof value === "string" ? value.trim() : "");
 
