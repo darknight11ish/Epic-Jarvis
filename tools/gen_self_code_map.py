@@ -459,8 +459,9 @@ SUBSYSTEMS = (
                    "plugins, skills and outside tools over MCP, each scanned before it "
                    "is installed.",
         "modules": (
-            "jarvis_packs", "jarvis_plugins", "jarvis_skill_discovery",
+            "jarvis_packs", "jarvis_plugins", "jarvis_private_addons", "jarvis_skill_discovery",
             "jarvis_skill_hub", "jarvis_skill_menu", "jarvis_mcp",
+            "jarvis_skill_import",
         ),
         "paths": ("plugins/*", "skills/*"),
         "key_modules": ("jarvis_plugins", "jarvis_packs", "jarvis_mcp",

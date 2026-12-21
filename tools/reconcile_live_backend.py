@@ -414,10 +414,9 @@ BESIDE_SHIPPED = _BESIDE_WHERE.BESIDE_SHIPPED
 #: the canonical rows in both directions.
 #:
 #: `quotes_corpus.json` and `jarvis-self-code.json` are correctly absent: they
-#: are IN `$SHIPPED`, so step 1 already carries them. The three rows whose route
-#: is `BESIDE_ROUTE_NEVER` - the owner's `jarvis-framework.toml`, the live-only
-#: `jarvis-visual-spec.json` and the desktop's `Cargo.lock` (which lands in the
-#: base as `rust-crates.lock`) - are excluded on purpose, and
+#: are IN `$SHIPPED`, so step 1 already carries them. The rows whose route
+#: is `BESIDE_ROUTE_NEVER` - the owner's `jarvis-framework.toml` and the live-only
+#: `jarvis-visual-spec.json` - are excluded on purpose, and
 #: `plan_release_files` says why for each.
 #:
 #: `privacy_broker_registry.json` JOINED THE DEPLOY LIST on 2026-11-28, and only
@@ -431,6 +430,13 @@ BESIDE_SHIPPED = _BESIDE_WHERE.BESIDE_SHIPPED
 #: it. That is why the two lists are one table now.
 BESIDE_DEPLOY_FILES = tuple(name for name, _source, _why, route in BESIDE_SHIPPED
                             if route == _BESIDE_WHERE.BESIDE_ROUTE_DEPLOY)
+
+#: Deploy rows that live outside `backend/` in the repository (the desktop's
+#: Cargo.lock, carried as rust-crates.lock), for `git_show`.
+BESIDE_ELSEWHERE = {name: source[len("{repo}/"):]
+                    for name, source, _why, route in BESIDE_SHIPPED
+                    if route == _BESIDE_WHERE.BESIDE_ROUTE_DEPLOY
+                    and source != f"{{repo}}/backend/{name}"}
 
 #: The commit record written BESIDE `VERSION` (Gemini's ruling Q8, 2026-11-15).
 #: It says which commit the bytes this run deployed came from, so the owner's
@@ -2601,7 +2607,7 @@ def git_show_path(repo: Path, ref: str, path: str) -> bytes:
 
 def git_show(repo: Path, ref: str, repo_path: str) -> bytes:
     """`git show <ref>:backend/<repo_path>` as bytes - the exact blob, no checkout."""
-    return git_show_path(repo, ref, f"backend/{repo_path}")
+    return git_show_path(repo, ref, BESIDE_ELSEWHERE.get(repo_path, f"backend/{repo_path}"))
 
 
 def git_rev_parse(repo: Path, revision: str) -> str:
@@ -4515,8 +4521,7 @@ def plan_release_files(repo: Path, ref: str, live: Path, *, desktop_exe=None,
         folder when it is absent, so copying it here would only drop the trailer.
       * `jarvis-visual-spec.json` - re-taken from the owner's live folder, so this
         repository holds no copy to compare against.
-      * `jarvis-desktop/src-tauri/Cargo.lock` - the desktop's lockfile, not the
-        backend's; this tool deploys a backend folder."""
+"""
     show = show or git_show
     read_version = version_reader or read_desktop_version
     actions = []

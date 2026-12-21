@@ -508,7 +508,7 @@
     },
     {
       "action": "record_call",
-      "title": "Atlas wants to record a call"
+      "title": "Atlas wants to record a call or a meeting"
     },
     {
       "action": "recording_transcript_write",
@@ -601,6 +601,10 @@
     {
       "action": "send_text_message",
       "title": "Atlas wants to send a text message from your phone"
+    },
+    {
+      "action": "skill_market_fetch",
+      "title": "Atlas wants to download one skill from an outside market to check it"
     },
     {
       "action": "spend_money",
@@ -2183,8 +2187,8 @@
     {
       "action": "record_call",
       "notice": {
-        "title": "Atlas wants to record a call",
-        "summary": "Atlas wants to record a call.",
+        "title": "Atlas wants to record a call or a meeting",
+        "summary": "Atlas wants to record a call or a meeting.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2463,6 +2467,18 @@
         "summary": "Atlas wants to send a text message from your phone.",
         "full": "sends one text message from your phone to the contact named on the card, word for word as the card shows it; a sent text cannot be unsent or edited, and your phone's own contacts decide who that name is. nothing has happened yet.",
         "body": "sends one text message from your phone to the contact named on the card, word for word as the card shows it; a sent text cannot be unsent or edited, and your phone's own contacts decide who that name is. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "skill_market_fetch",
+      "notice": {
+        "title": "Atlas wants to download one skill from an outside market to check it",
+        "summary": "Atlas wants to download a skill to check it.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
