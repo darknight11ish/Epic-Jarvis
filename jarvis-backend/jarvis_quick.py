@@ -3678,6 +3678,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _forget_range(s, now)
     if got is not None:
         return got
+    # "what's new in AI", "turn on AI news" (jarvis_ai_news.py, 2026-12-21):
+    # whole sentences that name AI news, so "read me the news" stays the feeds'.
+    got = _ai_news(s, text)
+    if got is not None:
+        return got
     # "what did you learn about me this week" (jarvis_learned_week.py,
     # 2026-12-14): one list of what is new, each fact with a Forget that goes
     # through the same one-fact card as "forget that I like jazz" below.
@@ -42555,6 +42560,28 @@ def _forget_fact_raise(fid: int, text: str) -> Result:
                   private=True, facts=[int(fid)])
 
 
+def _ai_news(s: str, original: str) -> Optional[Intent]:
+    try:
+        import jarvis_ai_news as AN
+        got = AN.parse(s, original)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return Intent("ai_news", dict(got)) if got else None
+
+
+def _run_ai_news(f: dict, now: float) -> Result:
+    try:
+        import jarvis_ai_news as AN
+    except Exception:                       # noqa: BLE001
+        return Result("This PC's Atlas cannot show AI news yet - run apply-patches.ps1 on the PC.",
+                      "ai_news")
+    try:
+        got = AN.run(f, now)
+    except Exception as exc:                # noqa: BLE001
+        return Result(f"AI news could not run ({type(exc).__name__}).", "ai_news")
+    return Result(str(got.get("said") or ""), "ai_news", read=list(got.get("read") or []))
+
+
 def _learned_week(s: str) -> Optional[Intent]:
     """"What did you learn about me this week" and the weekly review's switch
     (jarvis_learned_week.py). Whole sentences only."""
@@ -47285,6 +47312,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_day_counter(intent)
     if n == "weather_now":
         return _run_weather(now)
+    if n == "ai_news":
+        return _run_ai_news(f, now)
     if n == "news_read":
         return _run_news()
     if n == "news_add":
@@ -48585,7 +48614,7 @@ READ_ONLY_INTENTS = frozenset({
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
     "lists_which", "lockdown_status", "media_next", "media_now", "media_pause",
-    "media_play", "media_previous", "missed", "news_list", "news_read", "note_read", "note_search", "note_open",
+    "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what
     # "cancel that" would undo. The pin/favourite CHANGES (`note_customize`) are

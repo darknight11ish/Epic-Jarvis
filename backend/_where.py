@@ -2196,6 +2196,7 @@ SHIPPED = (
     "jarvis_first_use.py",  # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
     "jarvis_chat_tidy.py",  # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     "jarvis_habit_offers.py",  # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
+    "jarvis_ai_news.py",  # AI news from sources the owner trusts: a weekly round-up and big stories, off by default (2026-12-21)
     "jarvis_learned_week.py",  # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     "jarvis_homework.py",
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)

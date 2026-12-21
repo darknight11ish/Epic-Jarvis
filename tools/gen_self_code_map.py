@@ -283,6 +283,7 @@ SUBSYSTEMS = (
             "jarvis_habit_offers",
             "jarvis_first_use",
             "jarvis_big_ask",
+            "jarvis_ai_news",
             "jarvis_learned_week",
         ),
         "paths": ("backend/quotes_corpus.json",),
