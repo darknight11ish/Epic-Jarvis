@@ -23,6 +23,8 @@ ROUTES (install(), from plugins/ready/self-review):
     GET  /api/self_review
     POST /api/self_review {"do": "run"} | {"do": "stop"}
                         | {"do": "mark", "id": "...", "mark": "want"|"no"|"new"}
+                        | {"do": "mode", "mode": "quiet_idle"|"any_idle", "on": bool}
+                        | {"do": "mode", "mode": "asked"}   (turns both automatic ones off)
 Both apps and chat use these. No card: a run reads, writes its own file, and
 changes nothing else.
 """
@@ -305,9 +307,33 @@ def open_findings(doc: Optional[dict] = None) -> list:
                                        r.get("step", ""), r.get("title", "")))
 
 
+def _modes_view() -> dict:
+    try:
+        import jarvis_review_modes as M
+        return M.view()
+    except Exception:                                   # noqa: BLE001 - older PC
+        return {}
+
+
+def last_line(last: dict) -> str:
+    """One sentence about the last run, the same on both apps."""
+    if not last:
+        return "No self-review has run yet."
+    ran, new = len(last.get("ran") or []), int(last.get("new") or 0)
+    said = f"Last run: {ran} step{'s' if ran != 1 else ''}, {new} new suggestion" \
+           f"{'s' if new != 1 else ''}."
+    if last.get("stopped"):
+        said += f" It stopped because {last['stopped']}."
+    skipped = last.get("skipped") or {}
+    if skipped:
+        said += " Skipped: " + "; ".join(f"{k} ({v})" for k, v in skipped.items()) + "."
+    return said
+
+
 def view() -> dict:
     doc = load()
-    return {"ok": True, "running": running(), "last": doc["last"],
+    return {"ok": True, "running": running(), "last": doc["last"], "line": last_line(doc["last"]),
+            "auto": _modes_view(),
             "steps": [{"id": s.id, "title": s.title} for s in steps()],
             "findings": open_findings(doc)}
 
@@ -377,7 +403,17 @@ def handle_post(body) -> tuple:
         if not done:
             return 404, {"ok": False, "error": "That suggestion is no longer on the list."}
         return 200, view()
-    return 400, {"ok": False, "error": 'need {"do": "run"|"stop"|"mark"}'}
+    if do == "mode":
+        try:
+            import jarvis_review_modes as M
+            if body.get("mode") == "asked":
+                M.set_only_when_asked()
+            else:
+                M.set_mode(str(body.get("mode") or ""), body.get("on") is True)
+        except ValueError as exc:
+            return 400, {"ok": False, "error": str(exc)}
+        return 200, view()
+    return 400, {"ok": False, "error": 'need {"do": "run"|"stop"|"mark"|"mode"}'}
 
 
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:

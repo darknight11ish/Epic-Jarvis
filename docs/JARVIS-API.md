@@ -45174,3 +45174,24 @@ apply**: nothing it suggests is changed by it, so no route needs a card.
   features new since the last review.
 - A step that needs the model is skipped on standby. The list is in
   `self-review.json` in the settings folder.
+
+### 200.1 When the self-review may start by itself
+
+`jarvis_review_modes.py`. Three ways, combinable: **only when asked** (always
+on, the default), **in quiet hours when the PC is idle**, **whenever the PC is
+idle**. `POST /api/self_review {"do": "mode", "mode": "quiet_idle"|"any_idle",
+"on": bool}` or `{"do": "mode", "mode": "asked"}` (both off). The view carries
+`auto: {modes, words, switches: [{id,title,detail,on}], keyboard_seen,
+quiet_window, would_start_now, why_not}` and `line` (the last run in one
+sentence). Chat: "turn on the self-review in quiet hours", "turn on the
+self-review whenever the PC is idle", "only run the self-review when I ask",
+"when does the self-review run?". Both apps draw it under Settings -> Learning.
+
+- It starts only when Atlas is Active, nobody is chatting or running a task, and
+  Windows says the keyboard and mouse have been still for 5 minutes
+  (GetLastInputInfo - never `jarvis_power.idle_seconds`, which only counts chats).
+  If Windows cannot say, it does not start. The quiet-hours times are
+  `[notifications] quiet_start/quiet_end` whether or not that switch is on
+  (`[power] schedule_enabled` is off by default). A run stops the moment input,
+  a chat, or standby arrives and the next look carries on. One hourly look, a
+  scheduler job of kind `self_review` that exists only while a mode is on.

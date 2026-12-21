@@ -5972,6 +5972,13 @@ _SR_MARK = re.compile(r"(?P<want>i\s+want|keep|yes\s+to)\s+suggestion\s+(?:numbe
 
 
 def _atlas_review(s: str) -> Optional[Intent]:
+    try:
+        import jarvis_review_modes as _RM
+        wanted = _RM.parse(s)
+    except Exception:                        # noqa: BLE001 - not on this PC
+        wanted = None
+    if wanted:
+        return Intent("atlas_review", {"act": "mode", "mode_act": wanted["act"]})
     if _SR_RUN.fullmatch(s):
         return Intent("atlas_review", {"act": "run"})
     if _SR_STOP.fullmatch(s):
@@ -5988,6 +5995,9 @@ def _atlas_review(s: str) -> Optional[Intent]:
 def _run_atlas_review(f: dict) -> Result:
     n = "atlas_review"
     try:
+        if f.get("act") == "mode":
+            import jarvis_review_modes as RM
+            return Result(RM.handle(f.get("mode_act") or "state"), n)
         import jarvis_review_runner as SR
         return Result(SR.chat(f.get("act") or "show", f.get("number")), n)
     except Exception:                        # noqa: BLE001 - not on this PC
