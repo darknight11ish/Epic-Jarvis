@@ -416,8 +416,12 @@ SUBSYSTEMS = (
             # the owner does here - they read a checkout on this PC, never the
             # network, and write nothing.
             "jarvis_review",
+            # "Review this conversation" (2026-12-21): its report goes out as a
+            # pull request, so it sits with the GitHub work; reviews/ holds
+            # the reports those pull requests add.
+            "jarvis_conversation_review",
         ),
-        "paths": (),
+        "paths": ("reviews/*",),
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
