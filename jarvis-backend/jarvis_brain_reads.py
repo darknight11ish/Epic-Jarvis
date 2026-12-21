@@ -796,6 +796,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     widgets = _install_widgets(handler_cls, origin_ok, token_ok, read_body)
     styles = _install_styles(handler_cls, origin_ok, token_ok, read_body)
     styles += _install_show_where(handler_cls, origin_ok, token_ok, read_body)
+    styles += _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body)
     if (getattr(handler_cls.do_GET, "_jarvis_brain_reads", False)
             or handler_cls.__dict__.get("_jarvis_brain_reads_on")):
         return ("  brain      Search old chats, fact history, a chat's facts, PC help, "
@@ -919,6 +920,17 @@ def _install_show_where(handler_cls, origin_ok, token_ok, read_body) -> str:
     except Exception as exc:
         return (f"\n  showwhere  NOT ON ({type(exc).__name__}) - Show me where to click is off "
                 "until jarvis_show_where.py is back: run apply-patches.ps1 again")
+def _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """How full is this chat (jarvis_chat_fullness.py, 2026-12-13): GET and POST
+    /api/chat-fullness (the switch only), wrapped round the same Handler, exactly
+    as the widget routes are. Never raises."""
+    try:
+        import jarvis_chat_fullness
+        return "\n" + jarvis_chat_fullness.install(handler_cls, origin_ok=origin_ok,
+                                                    token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  chatfull   NOT ON ({type(exc).__name__}) - the chat fullness line is off "
+                "until jarvis_chat_fullness.py is back: run apply-patches.ps1 again")
 
 
 def _install_styles(handler_cls, origin_ok, token_ok, read_body) -> str:

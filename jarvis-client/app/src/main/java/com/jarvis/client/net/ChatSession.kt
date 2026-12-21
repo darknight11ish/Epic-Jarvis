@@ -685,6 +685,35 @@ class ChatSession(
         return said.also { _chatNote.value = it }
     }
 
+    /**
+     * "Start fresh with a summary" (2026-12-13, [ChatFullness]): asks for a
+     * short summary of this chat as an ordinary turn with NO provenance tag
+     * (the PC never reads it as the owner's own words), then starts a new
+     * conversation seeded with that answer as one pair. The summary stays on
+     * screen; the old chat stays in History. Nothing happens for an answer
+     * that did not finish and join the chat.
+     *
+     * @return true when the new chat started.
+     */
+    suspend fun startFreshWithSummary(): Boolean {
+        if (_history.value.isEmpty() || _streaming.value) return false
+        val summary = send(ChatFullness.SUMMARY_ASK, provenance = ChatFullness.NO_TAG)
+        val joined = _history.value.lastOrNull()
+        if (summary.isNullOrBlank() || joined == null ||
+            joined.question != ChatFullness.SUMMARY_ASK || joined.answer != summary
+        ) {
+            return false
+        }
+        val seeded = ChatFullness.seeded(summary)
+        if (seeded.isEmpty()) return false
+        newConversation()
+        _history.value = seeded
+        _question.value = ChatFullness.SUMMARY_ASK
+        _reply.value = summary
+        _chatNote.value = ChatFullness.CARRIED
+        return true
+    }
+
     /** "New conversation", pressed by the owner: [newConversation], and Home
      *  says so (read out by TalkBack - the chat audit, 2026-09-28). */
     fun newConversationSaid() {

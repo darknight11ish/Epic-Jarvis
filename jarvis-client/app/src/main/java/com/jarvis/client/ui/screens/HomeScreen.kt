@@ -576,6 +576,12 @@ data class HomeState(
      * a tap reopens it ([com.jarvis.client.net.PickUp]).
      */
     val pickUp: com.jarvis.client.net.PickUp.Offer? = null,
+     * "How full is this chat" (2026-12-13, [com.jarvis.client.net.ChatFullness]):
+     * one line once the chat is half full, or null; [freshSummary] once it is
+     * nearly full, for "Start fresh with a summary".
+     */
+    val chatFullness: String? = null,
+    val freshSummary: Boolean = false,
     /**
      * This conversation read outside text (a chat carried on that did, or one
      * that read a page or an email since): a line under the reply says so for
@@ -1178,6 +1184,8 @@ data class HomeActions(
     val onPickUp: (String) -> Unit = {},
     /** "Not now": hide the offer for that chat. */
     val onDismissPickUp: () -> Unit = {},
+    /** "Start fresh with a summary" ([com.jarvis.client.net.ChatSession.startFreshWithSummary]). */
+    val onFreshSummary: () -> Unit = {},
     /**
      * File the owner's own words in Logseq ("logseq"), Joplin ("joplin") or
      * Obsidian ("obsidian") through the desktop -
@@ -5913,6 +5921,22 @@ private fun Composer(
                 modifier = Modifier.semantics { contentDescription = "Dismiss this note about the chat" },
                 onClick = actions.onDismissChatNote,
             )
+        }
+    }
+    // "How full is this chat" (2026-12-13, net/ChatFullness.kt): one quiet
+    // line, counted from this phone's own history, and near the end a way to
+    // start fresh carrying a short summary.
+    state.chatFullness?.let { line ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                line,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.freshSummary) {
+                Quiet(com.jarvis.client.net.ChatFullness.BUTTON, color = chrome.textMid, onClick = actions.onFreshSummary)
+            }
         }
     }
     // A temporary chat still says so while it is on - the marker for the

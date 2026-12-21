@@ -71,6 +71,9 @@ object OpenPlace {
         // "Animal options" is a card of its own on the desktop; on the phone it
         // is inside Appearance, so the same row is where it opens.
         "animal-options" to Where.Go(Screen.SETTINGS, "appearance-card"),
+        // "How full is this chat" (2026-12-13): a switch inside the "A new
+        // conversation starts after" item, so that row is where it opens.
+        "chat-fullness" to Where.Go(Screen.SETTINGS, "idle-new"),
         // "Approval cards" (the owner's request of 2026-10-09): its own row on
         // Settings, right under Appearance, and the setting itself is the PC's
         // (GET/POST /api/card-prefs) - so "open approval cards" lands on the

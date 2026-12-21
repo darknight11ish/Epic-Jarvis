@@ -296,6 +296,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "chat-fullness",
+      "title": "How full is this chat",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the chat fullness line",
+      "example_ok": true,
+      "where": "desktop Settings: a new conversation starts after; phone: a new conversation starts after",
+      "where_desktop": "a new conversation starts after",
+      "where_phone": "a new conversation starts after",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "temporary-chat",
       "title": "Incognito chat",
       "group": "Talking",

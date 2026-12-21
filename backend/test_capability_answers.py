@@ -655,10 +655,10 @@ def _ordinary_shapes(row):
 # asks, so "the core is a subset of the full sweep" is a fact this file can
 # prove (and `backend/test_capability_core_subset.py` does prove).
 #
-# CORE_OWNER_WORDED (187): one ordinary question naming each catalogue row's
+# CORE_OWNER_WORDED (188): one ordinary question naming each catalogue row's
 # own title - the words the owner reads on the Features pages. It is the
 # per-row ratchet, one question per row, so a row that loses its own words
-# fails on every PR. 187 is the catalogue's own length; the review's "180" was
+# fails on every PR. 188 is the catalogue's own length; the review's "180" was
 # the live audit's measured-row count, and a row added without a reachable
 # title question fails here the same way.
 #
@@ -698,6 +698,7 @@ CORE_OWNER_WORDED = (
     ('What is The extras around Live?', 'live-extras'),
     ('What is Talk-to-type?', 'talk-to-type'),
     ('What is The whole conversation, and carrying it on?', 'chat-thread'),
+    ('What is How full is this chat?', 'chat-fullness'),
     ('What is Incognito chat?', 'temporary-chat'),
     ('What is Private chat?', 'private-chat'),
     ('What is Search what was said?', 'history-search'),

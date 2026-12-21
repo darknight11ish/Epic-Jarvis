@@ -2183,6 +2183,7 @@ SHIPPED = (
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
     "jarvis_show_where.py",   # show me where to click: outline one control in another program, never click it (2026-12-13)
+    "jarvis_chat_fullness.py",   # how full is this chat: the line under the chat, its switch and the question (2026-12-13)
     "jarvis_ui_layout.py",
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)

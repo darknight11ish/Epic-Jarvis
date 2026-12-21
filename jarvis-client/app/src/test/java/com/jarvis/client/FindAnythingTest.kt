@@ -306,6 +306,7 @@ class FindAnythingTest {
             // 139 -> 138 (2026-12-13): `brain.work.undo`, the Undo shelf, was
             // retired; Undo now sits under the answer that made the change.
             // 138 -> 139 (2026-12-16): `settings.show-where`, a new settings place.
+            // 138 -> 139 (2026-12-13): `settings.chat-fullness`, a new settings place.
             "the catalogue must still carry the names at all",
             139,
             MenuCatalog.MENUS.size,

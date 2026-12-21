@@ -2423,6 +2423,35 @@ def _run_show_where(intent: Intent, peer=None, local=None) -> Result:
     if not here:
         return Result(SW.PHONE_WORDS, intent.name)
     return Result(SW.find(intent.f.get("what") or "")["words"], intent.name)
+# --- how full is this chat (2026-12-13, jarvis_chat_fullness.py) ------------
+# Answered from the `messages` the request carries: the history the app
+# re-sends, at most 10 questions and answers. Whole sentences only.
+_CF_CHAT = r"(?:this|the|our|my)\s+(?:chat|conversation)"
+_CF_ASK = re.compile(
+    r"(?:atlas\s*,?\s*)?(?:"
+    r"how\s+(?:full|long)\s+is\s+" + _CF_CHAT + r"(?:\s+(?:now|getting))?"
+    r"|how\s+much\s+(?:room|space)\s+(?:is\s+)?(?:there\s+)?(?:left\s+)?in\s+" + _CF_CHAT
+    + r"(?:\s+left)?"
+    r"|how\s+much\s+(?:room|space)\s+(?:is\s+)?left\s+in\s+" + _CF_CHAT
+    + r"|is\s+" + _CF_CHAT + r"\s+(?:getting\s+)?(?:full|too\s+long)(?:\s+yet)?"
+    r"|how\s+much\s+of\s+" + _CF_CHAT + r"\s+(?:do|can)\s+you\s+(?:still\s+)?remember"
+    r")", re.I)
+
+
+def _chat_fullness_phrase(s: str) -> Optional[Intent]:
+    head = str(s or "").strip(" .!?")
+    if head and len(head) <= 120 and _CF_ASK.fullmatch(head):
+        return Intent("chat_fullness")
+    return None
+
+
+def _run_chat_fullness(messages) -> Result:
+    try:
+        import jarvis_chat_fullness as CF
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("I can't say how full this chat is yet: run apply-patches.ps1 again.",
+                      "chat_fullness")
+    return Result(CF.answer(messages), "chat_fullness")
 
 
 def _calm_exercise(s: str) -> Optional[Intent]:
@@ -3590,6 +3619,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # later lane before it could reach the tool-update sentences.
     if _TOOL_LIST_ASK.match(s):
         return Intent("tool_updates_list", {})
+    # --- "how full is this chat?" (2026-12-13, jarvis_chat_fullness.py) ------
+    got = _chat_fullness_phrase(s)
+    if got is not None:
+        return got
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -22121,6 +22154,8 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
 #: direction must ask, that card is the module's - `_run_feature_change_apply`
 #: never reports "waiting" as done.
 CHANGE_BY_ASKING = frozenset({
+    # How full is this chat (2026-12-13, jarvis_chat_fullness.py).
+    "chat_fullness_line",
     # Immediate either way, and cosmetic or local: each one's own setter says
     # so in its docstring (jarvis_settings_registry.set_prompt_coach,
     # set_humor, set_voice_follows_face, set_pictures).
@@ -46872,6 +46907,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # nothing is asked. `messages` is this turn's own history, which is where
     # "do homework on that" finds the exchange in the conversation in front of
     # him; an older one is read from the encrypted log.
+    # How full is this chat (2026-12-13): read from the request's own messages.
+    if n == "chat_fullness":
+        return _run_chat_fullness(messages)
     if n == "homework_loop":
         return _run_homework(intent, messages=messages, live=live)
     # The measured self-facts and the six hard safety sentences (2026-11-06).
@@ -48681,6 +48719,8 @@ READ_ONLY_INTENTS = frozenset({
     "reminder_list",
     # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
     "ai_job_list", "ai_job_last",
+    # How full is this chat (2026-12-13): counts the request's own messages.
+    "chat_fullness",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset

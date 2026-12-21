@@ -13,7 +13,7 @@ pinned cases), and the full sweep only when `features/features.json` or
 `backend/jarvis_feature_catalogue.py` (or its twin) changed.
 
 WHAT THIS PROVES, and each check bites:
-1. THE COUNTS. The core is exactly 240 cases: 187 owner-worded (one question
+1. THE COUNTS. The core is exactly 241 cases: 188 owner-worded (one question
    naming each catalogue row's own title) + 53 regression-sensitive (every
    answer the 2026-11-18 capability fix changed). The dated known-loss list is
    EMPTY today - its two cloud-escalation entries were fixed on 2026-11-18 and

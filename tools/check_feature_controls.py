@@ -800,6 +800,12 @@ def main(argv=None):
     expected_label_counts = {
         LAB_SWITCH: 54, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
+    # 2026-12-13 (how full is this chat): its row joined as Switchable/
+    # Adjustable - one switch in both apps' "A new conversation starts after"
+    # card. 49 + 1 -> 50 Switchable, 187 + 1 -> 188 features. Measured.
+    expected_label_counts = {
+        LAB_SWITCH: 50, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_COMMAND: 106, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

@@ -183,7 +183,7 @@ class SettingsJumpTest {
         val real = rows("SettingsScreen.kt")
         assertTrue(declared.isNotEmpty())
         for ((key, index) in declared) {
-            val row = if (key == "appearance-card" || key == "animal-options") "appearance" else key
+            val row = MenuPlaces.SETTINGS_ALIAS[key] ?: key
             assertEquals("$key", real.indexOf(row), index)
         }
     }
