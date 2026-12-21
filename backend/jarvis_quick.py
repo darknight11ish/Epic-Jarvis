@@ -3660,6 +3660,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- "how full is this chat?" (2026-12-13, jarvis_chat_fullness.py) ------
     got = _chat_fullness_phrase(s)
+    if got is not None:
+        return got
 
     # --- "show me where to click to save" (2026-12-13, jarvis_show_where.py) --
     # Early, because "where do I click to ..." and "highlight the ... button"
@@ -4646,6 +4648,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "turn off answer buttons", "give me 3 options", "include pros and cons":
     # the plain sentences for the eight rows "set ... to ..." already reaches.
     got = _answer_buttons_cmd(s)
+    if got is not None:
+        return got
+
     # --- the coaching dial and pause (jarvis_coaching.py, 2026-12-12) ----------
     # "pause coaching for a week", "resume coaching", "set coaching to firm",
     # "how hard are you pushing me?". Whole sentences only, and every one names
