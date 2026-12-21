@@ -55,6 +55,16 @@
     },
     {
      "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "calendar",
      "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Calendar (reading)",
@@ -116,11 +126,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "off",
-     "state_words": "Off",
+     "state": "not_set_up",
+     "state_words": "Not set up",
      "where": ""
     },
     {
@@ -265,6 +275,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -382,6 +402,16 @@
     },
     {
      "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "calendar",
      "line": "No calendar is set up on this PC.",
      "name": "Calendar (reading)",
@@ -443,11 +473,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "off",
-     "state_words": "Off",
+     "state": "not_set_up",
+     "state_words": "Not set up",
      "where": ""
     },
     {
@@ -592,6 +622,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -704,6 +744,16 @@
      "where": ""
     },
     {
+     "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
      "asks": "No",
      "id": "calendar",
      "line": "Reads your Google Calendar through its private link: events in the days asked for. It never changes an event. The morning briefing reads it too, when one is set up.",
@@ -766,11 +816,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "off",
-     "state_words": "Off",
+     "state": "not_set_up",
+     "state_words": "Not set up",
      "where": ""
     },
     {
@@ -915,6 +965,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -1012,7 +1072,7 @@
     "wired": true
    },
    "everything_else": "Anything not on this list stays on this PC.",
-   "on": 26,
+   "on": 28,
    "rows": [
     {
      "asks": "Yes, every question",
@@ -1053,6 +1113,16 @@
      "state": "on",
      "state_words": "On",
      "where": "the addresses the card lists"
+    },
+    {
+     "asks": "Yes, every time",
+     "id": "web_archive",
+     "line": "Tells the Internet Archive the one address the card shows and reads its saved copy back as outside text. Private network addresses and ones carrying a key are never sent. It never follows a link on the page.",
+     "name": "Look up old pages in the web archive",
+     "on": true,
+     "state": "on",
+     "state_words": "On",
+     "where": "archive.org, with the one address the card shows"
     },
     {
      "asks": "No",
@@ -1122,7 +1192,7 @@
      "on": true,
      "state": "on",
      "state_words": "On",
-     "where": "this PC (your Obsidian vault folder), this PC (Joplin)"
+     "where": "this PC (Joplin)"
     },
     {
      "asks": "No - but yes after Jarvis has read an email, a web page, a file or other outside text",
@@ -1263,6 +1333,16 @@
      "state": "on",
      "state_words": "On",
      "where": "programs on this PC: repo"
+    },
+    {
+     "asks": "Yes, every time",
+     "id": "skill_import",
+     "line": "Downloads ONE skill you name from ClawHub or the official Hermes skills, after one card each time, and sends only that skill's name and version. The download is scanned and kept in a staging folder: installing it is its own card, it is installed turned off, and nothing in it is ever run.",
+     "name": "Skill markets (one skill at a time)",
+     "on": true,
+     "state": "on",
+     "state_words": "On",
+     "where": "clawhub.ai, api.github.com and raw.githubusercontent.com"
     },
     {
      "asks": "-",
@@ -1446,6 +1526,10 @@
     {
      "id": "read_web_page",
      "name": "Reading one web page out loud (one card each)"
+    },
+    {
+     "id": "web_archive",
+     "name": "Looking up old pages in the web archive (one card each)"
     },
     {
      "id": "read_web_pages",
@@ -1767,6 +1851,16 @@
     },
     {
      "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "calendar",
      "line": "No calendar is set up on this PC.",
      "name": "Calendar (reading)",
@@ -1828,11 +1922,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "off",
-     "state_words": "Off",
+     "state": "not_set_up",
+     "state_words": "Not set up",
      "where": ""
     },
     {
@@ -1977,6 +2071,16 @@
     },
     {
      "asks": "-",
+     "id": "skill_import",
+     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
+     "name": "Skill markets (one skill at a time)",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -2031,6 +2135,7 @@
   "web_search",
   "read_web_page",
   "read_web_pages",
+  "web_archive",
   "calendar",
   "email_read",
   "email_send",
@@ -2052,6 +2157,7 @@
   "call_recording",
   "shell",
   "plugins",
+  "skill_import",
   "second_card",
   "big_model",
   "screen_picture",

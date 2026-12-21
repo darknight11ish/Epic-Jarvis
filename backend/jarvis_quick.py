@@ -21961,7 +21961,7 @@ CHANGE_BY_ASKING = frozenset({
     # the feature guide) answers a real True/False, so the receipt below is a
     # read and not a claim.
     "wifi_auto_reconnect",
-    "web_search", "smartwatch_notifications", "phone_notifications",
+    "web_search", "web_archive", "smartwatch_notifications", "phone_notifications",
     "screen_picture", "headless_browser", "sandbox_exec", "media_index",
     "briefing_senders", "big_coder", "better_voice", "chat_history",
     "write_like_me", "big_model", "big_model_wiki",
