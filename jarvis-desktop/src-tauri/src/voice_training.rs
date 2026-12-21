@@ -1214,6 +1214,34 @@ pub async fn set_voice_speaker(app: AppHandle, speaker: String) -> Result<Value,
     voices_answer(status, &text)
 }
 
+/// "Voice for my messages": which voice reads the owner's own messages aloud
+/// (`GET /api/voice/voices` `mine`; `POST /api/read-aloud/mine`). `same` is
+/// Atlas's own voice. Same shape as [`set_voice_speaker`]: no card either way,
+/// held on a stale link (rule 4). The PC checks the id against its list.
+#[tauri::command]
+pub async fn set_voice_mine(app: AppHandle, voice: String) -> Result<Value, String> {
+    let voice = voice.trim().to_string();
+    let shape = !voice.is_empty()
+        && voice.len() <= 64
+        && voice
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-');
+    if !shape {
+        return Err("Choose one of the listed voices.".to_string());
+    }
+    if stale(&app) {
+        return Err(HELD_STALE.to_string());
+    }
+    let (status, text) = post(
+        &app,
+        "/api/read-aloud/mine",
+        &json!({ "voice": voice }),
+        VOICES_TIMEOUT,
+    )
+    .await?;
+    voices_answer(status, &text)
+}
+
 /// "Voice follows the face": with an animal face showing, the built-in
 /// voice becomes that animal's (`GET /api/voice/voices` `face_voice`). Same
 /// shape as [`set_voice_speaker`]: no card either way, held on a stale link

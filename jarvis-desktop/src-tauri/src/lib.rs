@@ -2013,6 +2013,7 @@ pub fn run() {
             voice_training::set_better_voice,
             voice_training::set_voice_speed,
             voice_training::set_voice_speaker,
+            voice_training::set_voice_mine,
             voice_training::set_voice_face,
             voice_training::set_voice_animal,
             voice_training::reset_voice_animal,

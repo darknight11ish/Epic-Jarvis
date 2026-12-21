@@ -1310,6 +1310,7 @@ function paintVoices() {
   $("cv-timings-none").hidden = timings.length > 0;
   paintSpeed();
   paintSpeaker();
+  paintMine();
   paintFace();
   paintAnimals();
 }
@@ -1323,6 +1324,11 @@ function paintSpeed() {
  * as speed, right next to it. */
 function paintSpeaker() {
   paintChoiceRow(CV.speakerView(cv.status), "cv-speaker", setSpeaker, hearVoice);
+}
+
+/** "Voice for my messages": the voice that reads the owner's own messages. */
+function paintMine() {
+  paintChoiceRow(CV.mineView(cv.status), "cv-mine", setMine);
 }
 
 /** The row both speed and the built-in-voice choice use: a title, a
@@ -1778,6 +1784,10 @@ async function setSpeed(speed) {
 
 async function setSpeaker(speaker) {
   await sendChoice("cv-speaker-status", "set_voice_speaker", { speaker }, [paintSpeaker]);
+}
+
+async function setMine(voice) {
+  await sendChoice("cv-mine-status", "set_voice_mine", { voice }, [paintMine]);
 }
 
 async function setFaceVoice(enabled) {

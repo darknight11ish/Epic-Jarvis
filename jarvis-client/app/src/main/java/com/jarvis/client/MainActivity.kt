@@ -3660,6 +3660,7 @@ class MainActivity : FragmentActivity() {
                             setBetter = { on -> JarvisRuntime.setBetterVoice(on) },
                             setSpeed = { id -> JarvisRuntime.setVoiceSpeed(id) },
                             setSpeaker = { id -> JarvisRuntime.setVoiceSpeaker(id) },
+                            setMine = { id -> JarvisRuntime.setMyVoice(id) },
                             setFace = { on -> JarvisRuntime.setVoiceFace(on) },
                             answerFaceOffer = { f, use -> JarvisRuntime.answerFaceVoiceOffer(f, use) },
                             setAnimal = { json -> JarvisRuntime.setVoiceAnimal(json) },

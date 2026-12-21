@@ -225,6 +225,7 @@ import {
 } from "./note-capture.js";
 // Where a spoken answer is cut into pieces - the same rule as the phone.
 import { nextSpeechPiece } from "./speech-pieces.js";
+import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
@@ -1488,6 +1489,9 @@ function renderPreviousAnswer({ open = false } = {}) {
       escapeHtml(truncateForSummary(p.question, 400))}</p><div class="thread-a">${
       renderMarkdown(p.answer)}</div></section>`).join("")
     + (above > 0 && above >= pairs.length ? line : "");
+  dom.previousAnswerBody.querySelectorAll(".thread-q").forEach((p, i) => {
+    p.append(" ", mineButton(pairs[i].question, `thread:${i}`));
+  });
   if (open) scrollThreadToNewest();
 }
 
@@ -1526,6 +1530,25 @@ async function refreshThreadHidden() {
 
 /** "You: ..." above the answer: the question this answer is for. On screen
  *  only; the bar showed it only after the NEXT question (desktop audit). */
+/** "Read aloud" on the owner's own words, in the voice for their messages. A
+ *  button under the "You:" line and each earlier question (read-mine.js). */
+const mineReader = createMineReader({
+  invoke: (command, args) => invokeStrict(command, args),
+  beforeStart: () => stopSpeaking(),
+  onFail: (why) => showChatNote(why),
+});
+stopOnStopEverything(mineReader);
+
+function mineButton(question, key) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "read-mine";
+  btn.textContent = READ_MINE;
+  btn.addEventListener("click", () => mineReader.press(question, btn, key));
+  mineReader.adopt(btn, key);
+  return btn;
+}
+
 function paintYouLine(question) {
   if (!dom.youLine) return;
   const q = String(question || "").replace(/\s+/g, " ").trim();
@@ -1536,6 +1559,7 @@ function paintYouLine(question) {
   who.className = "thread-who";
   who.textContent = "You:";
   dom.youLine.append(who, document.createTextNode(` ${q.length > 240 ? `${q.slice(0, 239)}…` : q}`));
+  dom.youLine.append(" ", mineButton(String(question), "you"));
 }
 
 /** "Carry on the last chat": shown with the note that the owner's own quiet
@@ -5924,6 +5948,7 @@ async function playClip(dataUri, generation, text = "") {
  *  closes. The next `send()` lets Jarvis speak again. */
 function stopSpeaking() {
   stopFocusCallout();
+  mineReader.stop();
   speechMuted = true;
   speechGeneration += 1;
   interrupt.replyEnded();

@@ -4861,10 +4861,10 @@ class JarvisApi(
      * the voice path that is allowed to be missing. Null means "use your own
      * voice", and the caller does.
      */
-    suspend fun say(text: String): ApiResult<SaidAloud> = withContext(Dispatchers.IO) {
-        val target = url("/api/voice/say") ?: return@withContext ApiResult.Failed(
-            noAddress(),
-        )
+    suspend fun say(text: String, mine: Boolean = false): ApiResult<SaidAloud> = withContext(Dispatchers.IO) {
+        // `mine`: one of the owner's own messages, in the voice for them.
+        val target = (if (mine) url("/api/read-aloud/mine/say") else url("/api/voice/say"))
+            ?: return@withContext ApiResult.Failed(noAddress())
         val body = """{"text":${quote(text)}}""".toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed()
             .header("Accept", "audio/wav")
@@ -4902,6 +4902,33 @@ class JarvisApi(
                 }
             }
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
+    /**
+     * One of the owner's own messages with any password or code hidden, asked
+     * of the PC BEFORE it is cut into pieces (`/api/read-aloud/mine/words`).
+     * Without the PC there is no check, so there is no reading either.
+     */
+    suspend fun mineWords(text: String): ApiResult<String> {
+        val target = url("/api/read-aloud/mine/words") ?: return ApiResult.Failed(noAddress())
+        return postVoice("/api/read-aloud/mine/words", """{"text":${quote(text)}}""").let { r ->
+            when (r) {
+                is ApiResult.Failed -> r
+                is ApiResult.Ok -> {
+                    val (code, body) = r.value
+                    val words = if (code == 200) {
+                        (body?.get("text") as? JsonPrimitive)?.contentOrNull
+                    } else {
+                        null
+                    }
+                    if (words == null) {
+                        ApiResult.Failed(ApiError.NotFound)
+                    } else {
+                        ApiResult.Ok(words)
+                    }
+                }
+            }
+        }
     }
 
     /**

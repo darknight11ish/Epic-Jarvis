@@ -4500,6 +4500,42 @@ def set_voice_speaker(value: str, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def _my_voice_choices() -> dict:
+    """The same voice list, plus "same as Atlas" (jarvis_voices.mine_rows)."""
+    try:
+        import jarvis_voices as JV
+        rows = JV.mine_rows()
+    except Exception:
+        return {}
+    out = {"same as yours": "same", "same as jarvis": "same", "same as": "same"}
+    for row in rows:
+        pid = str(row.get("id") or "").strip()
+        label = str(row.get("label") or "").strip()
+        if pid:
+            out[pid] = pid
+            if label:
+                out[_bare(label)] = pid
+    try:
+        import jarvis_kokoro as K
+        for row in rows:
+            name = str((K.MIX.get(row.get("id")) or {}).get("name") or "")
+            if name:
+                out.setdefault(_bare(name), row["id"])
+    except Exception:
+        pass
+    return out
+
+
+def set_my_voice(value: str, *, peer=None, local=None) -> Outcome:
+    """The same `jarvis_voices.set_mine` POST /api/read-aloud/mine calls."""
+    try:
+        import jarvis_voices as JV
+        code, out = JV.set_mine({"voice": str(value)})
+    except Exception:
+        return _missing("the voice for your messages")
+    return _say(code, out)
+
+
 def set_face(value: str, *, peer=None, local=None) -> Outcome:
     """ONE face, at once, from either app or by asking - cosmetic, no card.
 
@@ -5375,6 +5411,13 @@ CHOICE_SETTINGS: tuple = (
         "voices", _voice_speaker_choices, set_voice_speaker,
         "which built-in voice Jarvis speaks with"),
     ChoiceSetting(
+        "voice_mine",
+        ("the voice for my messages", "voice for my messages",
+         "the voice that reads my messages", "my message voice",
+         "the voice for reading my messages"),
+        "voices", _my_voice_choices, set_my_voice,
+        "which voice reads your own messages aloud (Same as Atlas until changed)"),
+    ChoiceSetting(
         "personality",
         ("the personality", "the persona", "jarvis's personality",
          "the character", "which personality"),
@@ -5714,6 +5757,10 @@ def find_control(words: str):
     "voicemail ..." no), and the longest alias wins. None when no control is
     named - the caller then falls through exactly as before."""
     text = _norm_control(words)
+    # "the voice for my messages" is its own setting (voice_mine), not a field
+    # of Atlas's voice: let the named-choice rows answer it.
+    if "message" in text and "voice" in text:
+        return None
     for alias, control in _CONTROL_ALIASES:
         if text == alias:
             return control, ""
@@ -6155,6 +6202,15 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # name is the fallback when the pack offers no label for it.
             import jarvis_voices as JV
             view = JV.speaker_view() or {}
+            choice = str(view.get("choice") or "")
+            label = next((str(row.get("label") or "")
+                          for row in view.get("choices") or ()
+                          if isinstance(row, dict)
+                          and str(row.get("id") or "") == choice), "")
+            return label or choice or None
+        if key == "voice_mine":
+            import jarvis_voices as JV
+            view = JV.mine_view() or {}
             choice = str(view.get("choice") or "")
             label = next((str(row.get("label") or "")
                           for row in view.get("choices") or ()

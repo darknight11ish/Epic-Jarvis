@@ -28443,6 +28443,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -28756,6 +28804,54 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -29075,6 +29171,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -29389,6 +29533,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -29702,6 +29894,58 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            },
+            {
+              "id": "grandpa",
+              "label": "Grandpa"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -30028,6 +30272,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -30328,6 +30620,58 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            },
+            {
+              "id": "grandpa",
+              "label": "Grandpa"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": {
           "expires_in": 170,
@@ -30652,6 +30996,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -30962,6 +31354,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -31270,6 +31710,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -31574,6 +32062,54 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -31883,6 +32419,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -32183,6 +32767,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -32477,6 +33109,54 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -32782,6 +33462,54 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -33096,6 +33824,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -33396,6 +34172,58 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            },
+            {
+              "id": "grandpa",
+              "label": "Grandpa"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -33721,6 +34549,58 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            },
+            {
+              "id": "grandpa",
+              "label": "Grandpa"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -34045,6 +34925,58 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            },
+            {
+              "id": "grandpa",
+              "label": "Grandpa"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -34350,6 +35282,54 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -34652,6 +35632,62 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af_heart",
+              "label": "American (female) - Heart"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "am_fenrir",
+              "label": "American (male) - Fenrir"
+            },
+            {
+              "id": "am_puck",
+              "label": "American (male) - Puck"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -34963,6 +35999,70 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "mix_ashby",
+              "label": "Ashby (made for Jarvis)"
+            },
+            {
+              "id": "mix_clara",
+              "label": "Clara (made for Jarvis)"
+            },
+            {
+              "id": "af_heart",
+              "label": "American (female) - Heart"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "am_fenrir",
+              "label": "American (male) - Fenrir"
+            },
+            {
+              "id": "am_puck",
+              "label": "American (male) - Puck"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -35285,6 +36385,66 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "mix_clara",
+              "label": "Clara (made for Jarvis)"
+            },
+            {
+              "id": "af_heart",
+              "label": "American (female) - Heart"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "am_fenrir",
+              "label": "American (male) - Fenrir"
+            },
+            {
+              "id": "am_puck",
+              "label": "American (male) - Puck"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -35600,6 +36760,70 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "mix_ashby",
+              "label": "Ashby (made for Jarvis)"
+            },
+            {
+              "id": "mix_clara",
+              "label": "Clara (made for Jarvis)"
+            },
+            {
+              "id": "af_heart",
+              "label": "American (female) - Heart"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "am_fenrir",
+              "label": "American (male) - Fenrir"
+            },
+            {
+              "id": "am_puck",
+              "label": "American (male) - Puck"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -35922,6 +37146,62 @@
           "max_voices": 20,
           "min_seconds": 3.0
         },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af_heart",
+              "label": "American (female) - Heart"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "am_fenrir",
+              "label": "American (male) - Fenrir"
+            },
+            {
+              "id": "am_puck",
+              "label": "American (male) - Puck"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
+        },
         "pending": null,
         "sentences": [
           "Good morning. I checked your calendar, and you have two meetings this afternoon.",
@@ -36234,6 +37514,54 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -36548,6 +37876,58 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            },
+            {
+              "id": "grandpa",
+              "label": "Grandpa"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [
@@ -36876,6 +38256,54 @@
           "max_transcript_chars": 300,
           "max_voices": 20,
           "min_seconds": 3.0
+        },
+        "mine": {
+          "choice": "same",
+          "choices": [
+            {
+              "id": "same",
+              "label": "Same as Atlas"
+            },
+            {
+              "id": "af",
+              "label": "American (female) - Default"
+            },
+            {
+              "id": "af_bella",
+              "label": "American (female) - Bella"
+            },
+            {
+              "id": "af_nicole",
+              "label": "American (female) - Nicole"
+            },
+            {
+              "id": "af_sarah",
+              "label": "American (female) - Sarah"
+            },
+            {
+              "id": "am_michael",
+              "label": "American (male) - Michael"
+            },
+            {
+              "id": "bf_emma",
+              "label": "British (female) - Emma"
+            },
+            {
+              "id": "bf_isabella",
+              "label": "British (female) - Isabella"
+            },
+            {
+              "id": "bm_george",
+              "label": "British (male) - George"
+            },
+            {
+              "id": "bm_lewis",
+              "label": "British (male) - Lewis"
+            }
+          ],
+          "detail": "Which voice reads your own messages aloud when you tap Read aloud on one. \"Same as Atlas\" follows Atlas's voice.",
+          "note": "",
+          "title": "Voice for my messages"
         },
         "pending": null,
         "sentences": [

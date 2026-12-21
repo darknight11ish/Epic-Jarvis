@@ -2525,6 +2525,23 @@
             </div>
           </div>
 
+          <!-- "Voice for my messages": which voice reads the owner's own
+               messages aloud ("Read aloud" under a message you sent). The
+               PC's `mine` block (custom-voices.js mineView); "Same as Atlas"
+               until changed. No card either way. -->
+          <div id="cv-mine" hidden>
+            <h3 class="subhead" id="cv-mine-title">Voice for my messages</h3>
+            <p class="note" id="cv-mine-detail"></p>
+            <fieldset class="theme-list" id="cv-mine-list">
+              <legend class="label">Voice</legend>
+              <div id="cv-mine-choices"></div>
+            </fieldset>
+            <p class="note" id="cv-mine-note" hidden></p>
+            <div class="row">
+              <span class="status" id="cv-mine-status" role="status"></span>
+            </div>
+          </div>
+
           <!-- "Voice follows the face": with an animal face showing, the
                built-in voice becomes that animal's. The PC's `face_voice`
                block, words its own (custom-voices.js faceVoiceView) - an

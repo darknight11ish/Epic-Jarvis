@@ -4366,14 +4366,17 @@ private fun Reply(
             if (question != null) {
                 Kicker("You")
                 Gap(4)
-                Text(
-                    question,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = chrome.textMid,
-                    // A reminder of the question, not a transcript of it.
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                com.jarvis.client.ui.parts.ReadMineHold(question) { hold ->
+                    Text(
+                        question,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = chrome.textMid,
+                        // A reminder of the question, not a transcript of it.
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = hold,
+                    )
+                }
                 if (streaming || text.isNotBlank()) Gap(12)
             }
             if (streaming || (question != null && text.isNotBlank())) {
@@ -4877,7 +4880,14 @@ private fun ThreadFold(
             }
             Kicker("You")
             Gap(2)
-            Text(pair.question, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            com.jarvis.client.ui.parts.ReadMineHold(pair.question) { hold ->
+                Text(
+                    pair.question,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textMid,
+                    modifier = hold,
+                )
+            }
             Gap(6)
             // Each folded answer has its own chevron too (the owner's request
             // of 2026-10-27: a menu "on each chat that has this"), so a pin can

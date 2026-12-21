@@ -54,6 +54,18 @@ STATE_NAME = "read_aloud.json"
 #: The one route this module installs (GET the state, POST one change).
 STATE_PATH = "/api/read-aloud"
 
+#: "Read aloud" on the owner's own messages: the voice choice (POST; it is read
+#: in GET /api/voice/voices `mine`) and the sound (POST -> one WAV).
+MINE_PATH = "/api/read-aloud/mine"
+MINE_SAY_PATH = "/api/read-aloud/mine/say"
+#: The message's words with secrets hidden, asked for BEFORE an app cuts them
+#: into pieces - a cut between "password is" and the password would otherwise
+#: get the password past the guard.
+MINE_WORDS_PATH = "/api/read-aloud/mine/words"
+MINE_WORDS_MAX = 100_000
+#: The same limit the desktop puts on one read-aloud request.
+MINE_MAX_CHARS = 4000
+
 _LOCK = threading.Lock()
 
 #: The chat/Live STATE answer. Two sentences: what the switch is, and what it
@@ -254,6 +266,50 @@ def handle_post(route: str, body: object) -> tuple:
     return 200, out
 
 
+def handle_mine(body: object) -> tuple:
+    """POST /api/read-aloud/mine {"voice": ...} -> the voice for my messages."""
+    try:
+        import jarvis_voices
+        return jarvis_voices.set_mine(body)
+    except ImportError:
+        return 503, {"ok": False, "error": "this PC's voice files are older than this "
+                                           "choice - run apply-patches.ps1"}
+
+
+def handle_mine_words(body: object) -> tuple:
+    """POST /api/read-aloud/mine/words {"text": ...} -> {"ok", "text"} with any
+    password or code hidden. Nothing is kept."""
+    text = body.get("text") if isinstance(body, dict) else None
+    if not isinstance(text, str) or len(text) > MINE_WORDS_MAX:
+        return 400, {"ok": False, "error": "send the message's words"}
+    try:
+        import jarvis_paste_guard
+        masked = jarvis_paste_guard.guard(text)[0]
+    except Exception:                             # noqa: BLE001 - fail closed
+        return 503, {"ok": False, "error": "this PC cannot check the words for "
+                                           "secrets, so it will not read them"}
+    return 200, {"ok": True, "text": masked}
+
+
+def handle_mine_say(body: object, speech_module=None) -> tuple:
+    """POST /api/read-aloud/mine/say {"text": ...} -> (200, WAV bytes) or an
+    error dict. Secrets are hidden before anything is spoken (say_mine)."""
+    text = body.get("text") if isinstance(body, dict) else None
+    if not isinstance(text, str) or not text.strip() or len(text) > MINE_MAX_CHARS:
+        return 400, {"ok": False, "error": "send the message's words, up to "
+                                           f"{MINE_MAX_CHARS} characters"}
+    try:
+        S = speech_module
+        if S is None:
+            import jarvis_speech as S
+        wav = S.say_mine(text)
+    except Exception as exc:                      # noqa: BLE001 - said, not swallowed
+        return 503, {"ok": False, "error": type(exc).__name__}
+    if not wav:
+        return 503, {"ok": False, "error": "this PC has no voice that can read that"}
+    return 200, wav
+
+
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """Wrap `handler_cls.do_GET`/`do_POST` so this module answers its own route.
 
@@ -297,6 +353,25 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
+        if route in (MINE_PATH, MINE_WORDS_PATH, MINE_SAY_PATH):
+            if not _allowed(self):
+                return None
+            try:
+                body = json.loads(read_body(self) or b"{}")
+            except Exception:
+                body = None
+            fn = {MINE_PATH: handle_mine, MINE_WORDS_PATH: handle_mine_words,
+                  MINE_SAY_PATH: handle_mine_say}[route]
+            code, out = fn(body)
+            if isinstance(out, (bytes, bytearray)):
+                self.send_response(code)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(out)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(out)
+                return None
+            return self._send(code, out)
         if route != STATE_PATH:
             return post0(self)
         if not _allowed(self):
@@ -315,4 +390,4 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_read_aloud = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
-    return "read-aloud   the automatic read-aloud switch (GET/POST /api/read-aloud)"
+    return "read-aloud   the automatic read-aloud switch (GET/POST /api/read-aloud; your messages' voice under /api/read-aloud/mine)"

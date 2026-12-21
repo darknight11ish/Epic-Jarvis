@@ -2570,23 +2570,26 @@ private fun Conversation(
                 val plain = remember(turn.text) {
                     if (answer || chatbot) ChatLog.plainAnswer(turn.text) else turn.text
                 }
-                Text(
-                    if (here.isEmpty()) {
-                        // Jarvis's answers (and a chatbot record's lines)
-                        // without their markdown marks - no "**" or "#" (the
-                        // chat audit, 2026-09-28). While "Find in this chat"
-                        // has words, the words are shown exactly as kept, so
-                        // the marks land on the right letters.
-                        AnnotatedString(if ((answer || chatbot) && find.isBlank()) plain else turn.text)
-                    } else {
-                        buildAnnotatedString {
-                            append(turn.text)
-                            for (m in here) addStyle(if (m == now) markedNow else marked, m.start, m.end)
-                        }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (mine) chrome.textHi else chrome.textMid,
-                )
+                com.jarvis.client.ui.parts.ReadMineHold(turn.text, enabled = mine) { hold ->
+                    Text(
+                        if (here.isEmpty()) {
+                            // Jarvis's answers (and a chatbot record's lines)
+                            // without their markdown marks - no "**" or "#" (the
+                            // chat audit, 2026-09-28). While "Find in this chat"
+                            // has words, the words are shown exactly as kept, so
+                            // the marks land on the right letters.
+                            AnnotatedString(if ((answer || chatbot) && find.isBlank()) plain else turn.text)
+                        } else {
+                            buildAnnotatedString {
+                                append(turn.text)
+                                for (m in here) addStyle(if (m == now) markedNow else marked, m.start, m.end)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (mine) chrome.textHi else chrome.textMid,
+                        modifier = hold,
+                    )
+                }
                 turn.at?.let {
                     Text(
                         ChatLog.whenLine(it, zone, today),

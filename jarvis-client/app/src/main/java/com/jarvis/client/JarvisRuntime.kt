@@ -6052,6 +6052,12 @@ object JarvisRuntime {
         return postCustomVoice(CustomVoices.SPEAKER_PATH, CustomVoices.speakerBody(id))
     }
 
+    /** "Voice for my messages" - the same shape as [setVoiceSpeaker]. */
+    suspend fun setMyVoice(id: String): CustomVoices.Answer? {
+        actionBlocker()?.let { _customVoiceNote.value = it; return null }
+        return postCustomVoice(CustomVoices.MINE_PATH, CustomVoices.mineBody(id))
+    }
+
     /**
      * "Hear it" for one built-in voice (2026-09-29): the PC says one fixed
      * line in the voice named [id] and it plays here ([VoiceSession.hearVoiceSample]).
@@ -12436,6 +12442,43 @@ object JarvisRuntime {
         return answer
     }
 
+    /** The owner's own message being read now (its words), or null. */
+    private val _readingMine = MutableStateFlow<String?>(null)
+    val readingMine: StateFlow<String?> = _readingMine.asStateFlow()
+
+    /**
+     * "Read aloud" on a long-pressed message of the owner's own, in the voice
+     * for their messages. A second press stops. Needs the PC: it hides any
+     * password or code first and makes the sound, so with the PC unreachable
+     * nothing is read and nothing is sent anywhere else. Returns the sentence
+     * to show when it did not read, "" when it did or was stopped.
+     */
+    suspend fun readMineAloud(text: String): String {
+        if (_readingMine.value == text) {
+            stopReadingAloud()
+            return ""
+        }
+        if (readAloudLockedNow()) return com.jarvis.client.voice.ReadAloud.LOCKED
+        if (readAloudStaleNow()) return com.jarvis.client.voice.ReadAloud.OFFLINE
+        if (_readingAloud.value) stopReadingAloud()
+        if (voice.speakerBusy()) return com.jarvis.client.voice.ReadAloud.BUSY
+        _readingMine.value = text
+        try {
+            val words = when (val r = api.mineWords(text)) {
+                is com.jarvis.client.net.ApiResult.Ok -> r.value
+                is com.jarvis.client.net.ApiResult.Failed ->
+                    return com.jarvis.client.voice.ReadAloud.CANNOT
+            }
+            if (_readingMine.value != text) return ""
+            val sentences = com.jarvis.client.voice.ReadAloud.sentences(words)
+            if (sentences.isEmpty()) return com.jarvis.client.voice.ReadAloud.NOTHING
+            _readingAloud.value = true
+            return speakAloud(sentences, mine = true)
+        } finally {
+            if (_readingMine.value == text) _readingMine.value = null
+        }
+    }
+
     /**
      * "Read aloud" on the last finished typed answer: the PC synthesises the
      * answer in Jarvis's chosen voice ([com.jarvis.client.net.JarvisApi.say],
@@ -12502,7 +12545,7 @@ object JarvisRuntime {
      * skipping half the answer. NoEngine still stops at once: there is nothing to
      * fall back to that would not send the words off this phone.
      */
-    private suspend fun speakAloud(pieces: List<String>): String {
+    private suspend fun speakAloud(pieces: List<String>, mine: Boolean = false): String {
         _readingAloud.value = true
         // Keep it going once this screen is gone (2026-11-15, the owner: "it
         // should continue the read outloud" when he leaves the app, and his
@@ -12518,9 +12561,9 @@ object JarvisRuntime {
             var failures = 0
             for ((index, piece) in pieces.withIndex()) {
                 if (!_readingAloud.value) return ""
-                val asked = pending ?: scope.async { api.say(piece) }
+                val asked = pending ?: scope.async { if (mine) api.say(piece, true) else api.say(piece) }
                 pending = if (index + 1 < pieces.size) {
-                    scope.async { api.say(pieces[index + 1]) }
+                    scope.async { api.say(pieces[index + 1], mine) }
                 } else {
                     null
                 }
@@ -12554,6 +12597,7 @@ object JarvisRuntime {
 
     /** Stop a read-aloud in progress (the control says Stop while speaking). */
     fun stopReadingAloud() {
+        _readingMine.value = null
         _readingAloud.value = false
         voice.speaker.stop()
         // ...and with it the service that was keeping the process awake, so no
