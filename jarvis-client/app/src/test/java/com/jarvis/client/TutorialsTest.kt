@@ -397,4 +397,24 @@ class TutorialsTest {
         }
         assertTrue(Tutorials.CONTROL_POINTS.isNotEmpty())
     }
+
+    @Test
+    fun `a tutorial the PC left part-read is offered here, and says who wrote it`() {
+        val parsed = Tutorials.parseTutorial(
+            json(
+                """{"id":"memory","section":"pc","title":"Memory","why":"w","minutes":2,
+                    "steps":[{"title":"a"},{"title":"b"},{"title":"c"}],"state":"in_progress",
+                    "step":1,"steps_total":3,"done":false,"resume_at":1,"due":false,"device":"pc"}""",
+            ),
+        )!!
+        assertTrue(parsed.pickUpHere)
+        assertEquals("Started on the PC: Memory, step 2 of 3.", parsed.pickUpWords)
+        assertTrue(parsed.followAlong.contains("your PC"))
+        val own = Tutorials.parseTutorial(
+            json("""{"id":"x","section":"phone","title":"T","steps":[],"state":"in_progress","resume_at":1,"device":"phone"}"""),
+        )!!
+        assertFalse(own.pickUpHere)
+        assertEquals("", own.followAlong)
+        assertEquals("phone", Tutorials.progressBody("memory", 2)["from"].toString().trim('"'))
+    }
 }
