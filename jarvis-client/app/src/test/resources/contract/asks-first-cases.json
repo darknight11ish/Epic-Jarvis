@@ -1661,6 +1661,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -5023,6 +5034,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -8378,6 +8400,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -11752,6 +11785,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -15123,6 +15167,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -18489,6 +18544,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -21847,6 +21913,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -25213,6 +25290,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -28593,6 +28681,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -31957,6 +32056,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -35335,6 +35445,17 @@
        "windows_hello": false
       },
       {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
+       "windows_hello": false
+      },
+      {
        "action": "uncensored_models_enable",
        "confirmations": 1,
        "fixed": false,
@@ -38698,6 +38819,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {

@@ -2769,7 +2769,7 @@ _SCORE_NUMBER = {
     "items_passed", "repeats", "seconds", "answer_tokens",
     "long_prompt_tokens", "long_prompt_tps", "long_decode_tps",
 }
-_SCORE_BOOL = {"ok", "passed", "skipped", "promotion_grade", "spilled"}
+_SCORE_BOOL = {"ok", "passed", "skipped", "promotion_grade", "spilled", "sweep"}
 _SCORE_NAME = {
     "run": 60, "model": 120, "digest": 80, "quant": 40, "family": 40,
     "parameter_size": 40, "cards_used": 80, "ollama_version": 40,
@@ -2897,6 +2897,8 @@ def latest_scorecards(*, store: Optional[ScoreLog] = None) -> dict:
     """
     out: dict = {}
     for row in score_history(limit=100000, store=store):
+        if row.get("sweep"):
+            continue        # another window size of a "test this model" sweep
         key = (_bare(str(row.get("model") or "")), str(row.get("suite") or ""))
         if key[0] and key[1] and key not in out:
             out[key] = row
@@ -3418,7 +3420,8 @@ def run_speed_suite(base: str, model: str, ctx: Optional[int], *,
                     smi: Optional[Callable[[], str]] = None,
                     clock: Optional[Callable[[], float]] = None,
                     repeats: int = 3, prefill_tokens: int = 512,
-                    num_predict: int = 128, long_prompts: bool = True) -> dict:
+                    num_predict: int = 128, long_prompts: bool = True,
+                    long_full_only: bool = False) -> dict:
     """The Speed suite: what the model does on ONE card at ONE window.
 
     Three repeats, a FRESH prompt each time (so prompt speed is measured, not
@@ -3473,7 +3476,7 @@ def run_speed_suite(base: str, model: str, ctx: Optional[int], *,
         depths, long_ps = _speed_long_depths(
             base, model, ctx, replies, int(prefill_tokens), post=post, get=get,
             smi=smi, samples=samples, clock=clock, repeats=max(1, int(repeats)),
-            num_predict=num_predict)
+            num_predict=num_predict, full_only=long_full_only)
         last_ps = long_ps or last_ps
     seconds = round((clock or time.monotonic)() - started, 1)
     peaks = peak_cards(samples)
@@ -3534,9 +3537,12 @@ def speed_long_targets(ctx: Optional[int], num_predict: int = 128) -> list:
 
 
 def _speed_long_depths(base, model, ctx, replies, short_words, *, post, get, smi,
-                       samples, clock, repeats, num_predict) -> tuple:
-    """([row per depth], the last /api/ps row) for the long-prompt part."""
+                       samples, clock, repeats, num_predict, full_only=False) -> tuple:
+    """([row per depth], the last /api/ps row) for the long-prompt part.
+    `full_only` times just the near-full fill (the window sweep's need)."""
     targets = speed_long_targets(ctx, num_predict)
+    if full_only:
+        targets = targets[-1:]
     if not targets:
         return [], None
     # Tokens per word of OUR filler for THIS model, from the short repeats
