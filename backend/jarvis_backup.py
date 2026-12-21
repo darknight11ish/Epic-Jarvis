@@ -126,6 +126,11 @@ real file, made by jarvis_chat_log.py, is "chat-history.db")
   * jarvis-framework.toml, wherever `jarvis_framework.config_path()` finds
     the owner's real copy.
   * The notes folder (`notes/`), copied whole, recursively.
+  * The owner's add-ons (2026-12-15, under `addons/`): the private add-ons
+    folder (`<settings>/private`, the owner's own skills, plug-ins and files
+    that never go on GitHub), the installed skills, the turned-off skills and
+    the drop-in plug-in folders. Bounded, links never followed, and anything
+    cut for size is named; see ADDON_TREES.
   * **NOT the voice enrolment folder (`voice/`)** (2026-10-23, Backup-Gap 1):
     the owner's own voice-print is sealed with a key in Windows Credential
     Manager on THIS PC, so after a bare-metal restore it could not be opened on
@@ -914,6 +919,30 @@ def not_backed_up_reason(path) -> str:
 SOURCE_PREFIX = "source/"
 SOURCE_GLOB = "*.py"
 
+#: The owner's add-ons, inside the archive (2026-12-15, "Private add-ons"). Four
+#: folders no backup carried until then, each under its own name:
+#:   private     <settings>/private - the owner's own skills, plug-ins and other
+#:               files that never go on GitHub (jarvis_private_addons.py)
+#:   skills      the installed skills (jarvis_skills.SKILLS_DIR), with their
+#:               index and trust records, so a restore needs no new approval
+#:   skills-off  the skills the menu turned off (jarvis_skill_menu.off_root)
+#:   plugins     the drop-in plug-in folders beside the program
+#:               (jarvis_plugins.plugins_dir) - their plugin.json files; the
+#:               modules they name are the top-level *.py already under source/
+#: Each is walked whole, links never followed, bytecode left out, and BOUNDED:
+#: a folder past ADDON_MAX_FILES or ADDON_MAX_BYTES carries what fits and names
+#: the rest in `excluded_addons`, so an archive can never balloon and a gap is
+#: never silent. Skills-quarantine (refused content) and skills-incoming (a
+#: throwaway) are deliberately not carried; neither is a project's own
+#: .jarvis/skills, which lives in, and travels with, that project's folder.
+ADDON_PREFIX = "addons/"
+ADDON_TREES = ("private", "skills", "skills-off", "plugins")
+ADDON_MAX_FILES = 4000
+ADDON_MAX_BYTES = 64 * 1024 * 1024
+ADDON_SKIP_DIRS = ("__pycache__",)
+ADDON_SKIP_SUFFIXES = (".pyc", ".pyo")
+ADDON_TOO_BIG = "left out: past the size limit for one backup"
+
 MISSING = "backup.py could not be reached - run apply-patches.ps1 on this PC"
 NO_CRYPTO = ("Backing up needs the `cryptography` package, which is not installed on this "
              "PC - without it nothing is ever written unencrypted, so backups are off "
@@ -1551,6 +1580,75 @@ def _walk_files(root: Path):
             yield p
 
 
+def _addon_roots() -> dict:
+    """tree name -> the live folder it is carried from and restored to.
+
+    Asked at call time, never captured, and each by the rule its own module
+    keeps (the env overrides included), so a backup reads exactly the folders
+    the running program reads. `_config_dir()` and `_source_dir()` are the two
+    places a test points at scratch, and every root below follows them."""
+    conf = _config_dir()
+    try:
+        import jarvis_private_addons as _pa
+        private = Path(_pa.private_root(conf))
+    except Exception:                                   # noqa: BLE001
+        private = conf / "private"
+    skills = Path(os.environ.get("JARVIS_SKILLS_DIR") or (conf / "skills"))
+    off_env = str(os.environ.get("JARVIS_SKILLS_OFF") or "").strip()
+    skills_off = Path(off_env) if off_env else skills.parent / "skills-off"
+    try:
+        import jarvis_plugins as _pl
+        plugins = Path(_pl.plugins_dir(here=_source_dir()))
+    except Exception:                                   # noqa: BLE001
+        plugins = _source_dir() / "jarvis_plugins"
+    return {"private": private, "skills": skills, "skills-off": skills_off,
+            "plugins": plugins}
+
+
+def _addon_files(root: Path):
+    """Every file to carry under `root`, as (path, posix relative name), in
+    a fixed order. Links are never followed or carried: a link could point the
+    walk anywhere on the PC."""
+    if not root.is_dir():
+        return
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        here = Path(dirpath)
+        dirnames[:] = sorted(d for d in dirnames
+                             if d not in ADDON_SKIP_DIRS and not (here / d).is_symlink())
+        for name in sorted(filenames):
+            f = here / name
+            if name.endswith(ADDON_SKIP_SUFFIXES) or f.is_symlink() or not f.is_file():
+                continue
+            yield f, f.relative_to(root).as_posix()
+
+
+def _archive_addons(zf: zipfile.ZipFile, manifest: dict) -> None:
+    """The owner's add-on folders, under `addons/<tree>/` (see ADDON_TREES)."""
+    counts = {}
+    for tree, root in _addon_roots().items():
+        n, size, left_out = 0, 0, 0
+        for f, rel in _addon_files(root):
+            try:
+                st = f.stat().st_size
+            except OSError:
+                continue
+            if n >= ADDON_MAX_FILES or size + st > ADDON_MAX_BYTES:
+                left_out += 1
+                continue
+            try:
+                zf.write(f, arcname=f"{ADDON_PREFIX}{tree}/{rel}")
+            except OSError:
+                continue
+            n += 1
+            size += st
+        counts[tree] = n
+        if left_out:
+            manifest.setdefault("excluded_addons", []).append(
+                f"{left_out} file{'' if left_out == 1 else 's'} in your {tree} "
+                f"folder ({ADDON_TOO_BIG})")
+    manifest["addon_files"] = counts
+
+
 def _archive_settings_names(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> None:
     """The settings files the `*.json` glob cannot match, because their
     extension is not `.json`: `SETTINGS_NAMES` (2026-10-13 - config.toml, the
@@ -1884,6 +1982,9 @@ def build_archive() -> tuple:
                     manifest["source_files"] += 1
                 except OSError:
                     continue
+            # The owner's skills, plug-in folders and private add-ons
+            # (2026-12-15). Bounded and named when cut; see ADDON_TREES.
+            _archive_addons(zf, manifest)
             # The chat-history key is written in the database loop above, and
             # only after it PROVES it opens the archived database (F1,
             # 2026-10-28). It used to be written here unconditionally, after
@@ -2334,10 +2435,13 @@ def manifest_warnings(manifest) -> list:
     field for its own sentence, so the two cannot disagree."""
     manifest = manifest if isinstance(manifest, dict) else {}
     excluded = [str(n) for n in (manifest.get("excluded_dbs") or []) if n]
-    if not excluded:
-        return []
-    return [f"{_name_list(excluded)} "
-            f"{'is' if len(excluded) == 1 else 'are'} NOT in this backup"]
+    out = []
+    if excluded:
+        out.append(f"{_name_list(excluded)} "
+                   f"{'is' if len(excluded) == 1 else 'are'} NOT in this backup")
+    # Add-on files past the size limit (2026-12-15) are named the same way.
+    out += [str(n) for n in (manifest.get("excluded_addons") or []) if n]
+    return out
 
 
 def backup_message(manifest) -> str:
@@ -2353,12 +2457,15 @@ def backup_message(manifest) -> str:
     (...), left out to prevent an unreadable backup."."""
     manifest = manifest if isinstance(manifest, dict) else {}
     excluded = [str(n) for n in (manifest.get("excluded_dbs") or []) if n]
+    addons = [str(n) for n in (manifest.get("excluded_addons") or []) if n]
+    # Add-on files cut for size (2026-12-15) are said too, never dropped quietly.
+    cut = (f" Not carried: {_name_list(addons)}." if addons else "")
     if not excluded:
-        return f"Backed up. {LOST_CODE}"
+        return f"Backed up.{cut} {LOST_CODE}"
     kept = manifest.get("databases")
     n = len(kept) if isinstance(kept, dict) else 0
     return (f"Backed up {n} database{'' if n == 1 else 's'}, except "
-            f"{_name_list(excluded)}, left out to prevent an unreadable backup. "
+            f"{_name_list(excluded)}, left out to prevent an unreadable backup.{cut} "
             f"{LOST_CODE}")
 
 
@@ -2955,7 +3062,7 @@ def restore_card(name: str, manifest: dict) -> str:
         f"Made: {when_text}",
         "",
         "This REPLACES your memory and chat files, your knowledge and trace stores, review "
-        "decks, settings and notes with that day's "
+        "decks, settings, notes, skills, plug-in folders and private add-ons with that day's "
         "copies, and puts that day's copy of Jarvis's own program files (the .py files in the "
         "folder Jarvis runs from) back into it. Anything you added or changed in "
         "them since is lost - unless it is in the safety backup Jarvis makes first. Only files "
@@ -2994,7 +3101,7 @@ def _restored_names(applied) -> dict:
     if not isinstance(restored, dict):
         return out
     for group in ("databases", "settings_files", "notes_files", "voice_files",
-                  "source_files", "framework_toml", "keys"):
+                  "source_files", "framework_toml", "addon_files", "keys"):
         names = [str(n) for n in (restored.get(group) or []) if n]
         if names:
             out[group] = sorted(names)
@@ -3270,7 +3377,7 @@ SQLITE_MAGIC_HEADER = b"SQLite format 3\x00"
 #: and the archive's own manifest.
 _ARCHIVE_ALLOWED_EXACT = ("manifest.json", "jarvis-framework.toml")
 _ARCHIVE_ALLOWED_PREFIXES = ("db/", "settings/", "notes/", "voice/",
-                             SOURCE_PREFIX, "secrets/")
+                             SOURCE_PREFIX, "secrets/", ADDON_PREFIX)
 
 
 def _member_is_link(info: zipfile.ZipInfo) -> bool:
@@ -3421,7 +3528,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     applied = {"databases": 0, "settings_files": 0, "notes_files": 0, "voice_files": 0,
                "framework_toml": False, "chat_history_key": False, "study_decks_key": False,
                "medical_key": False, "job_files_key": False, "job_files_key_failed": False,
-               "source_files": 0,
+               "source_files": 0, "addon_files": 0,
                # Backup-Gap 1 (2026-10-23): an OLDER archive may still carry
                # sealed voice files. They are counted here only when they could
                # NOT be opened on this PC, and the note says re-enrol.
@@ -3438,7 +3545,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                # Filled below and handed to the audit record and the receipt.
                "restored": {"databases": [], "settings_files": [], "notes_files": [],
                             "voice_files": [], "source_files": [], "framework_toml": [],
-                            "keys": []}}
+                            "addon_files": [], "keys": []}}
     plan: list = []              # (dest, data, is_database)
     key_data = None
     study_key_data = None
@@ -3543,6 +3650,16 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                 # under "skipped" like any other bad name.
                 shown = name[len(SOURCE_PREFIX):]
                 where = ("source_files", _inside(_source_dir(), shown, flat=True))
+            elif name.startswith(ADDON_PREFIX):
+                # The owner's add-ons (2026-12-15): `addons/<tree>/<path>` goes
+                # back into that tree's own live folder, asked the same way the
+                # backup asked. An unknown tree, or a path that would leave its
+                # folder, is counted as skipped and written nowhere.
+                shown = name[len(ADDON_PREFIX):]
+                tree, _sep, rel = shown.partition("/")
+                root = _addon_roots().get(tree)
+                where = ("addon_files", _inside(root, rel) if root is not None and rel
+                         else None)
             if where is not None and where[1] is None:
                 applied["skipped"] += 1
                 continue

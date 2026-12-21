@@ -214,6 +214,23 @@ def t_no_expiry_says_nothing():
         _restore(old)
 
 
+def t_a_spoken_turn_does_not_say_it_and_the_answer_starts_a_new_paragraph():
+    """The field test of 2026-12-12: a stale "Timed out: ..." was glued with no
+    space onto a fresh Atlas Live answer and read aloud. run_local_turn now
+    asks for the owed line only in a typed turn, and starts the model's own
+    words on a new paragraph after it. A source pin: the turn itself needs a
+    model to run."""
+    import inspect
+    src = inspect.getsource(AG.run_local_turn)
+    check("run_local_turn asks for the owed line only when the turn is not spoken",
+          "if not watch.spoken and say_owed_expired_notice(tell_owner):" in src)
+    at = src.find("if not watch.spoken and say_owed_expired_notice(tell_owner):")
+    check("... and the words after it start a new paragraph",
+          at >= 0 and 'said["gap"] = True' in src[at:at + 200])
+    check("... and nothing else calls it unguarded",
+          src.count("say_owed_expired_notice(") == 1)
+
+
 def main():
     t_one_expiry_is_owed_once_to_the_next_answer()
     t_an_expiry_from_before_this_process_is_not_announced()
@@ -223,6 +240,7 @@ def main():
     t_the_owed_line_is_the_one_seam_run_local_turn_calls()
     t_two_expired_cards_are_one_sentence_not_two()
     t_no_expiry_says_nothing()
+    t_a_spoken_turn_does_not_say_it_and_the_answer_starts_a_new_paragraph()
     print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + ", ".join(FAILED))

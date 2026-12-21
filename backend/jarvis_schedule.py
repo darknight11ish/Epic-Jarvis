@@ -437,7 +437,7 @@ _JOB_CARDLESS = frozenset({
     "snooze", "template_list", "thinking_from_now_on", "thinking_set",
     "timer_add", "timer_cancel", "timer_pause", "timer_resume", "timer_set",
     "today_remove", "today_set", "todo_add", "todo_done", "todo_remove",
-    "voice_speed", "widget_make",
+    "voice_speed", "widget_change", "widget_ideas", "widget_make",
 })
 
 #: What the phrase matched, in the owner's words (never a code token).

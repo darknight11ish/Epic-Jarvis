@@ -2912,6 +2912,28 @@ def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
                                   if on else "Done - no checks between briefings."))
 
 
+# --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) ---------------------
+
+def _set_chat_tidy(which: str, on: bool) -> Outcome:
+    """Either of the two chat-tidy suggestion switches, through the module's
+    own setter - at once both ways, no card: each only adds or removes a
+    suggestion line, and every archive is still the owner's own words."""
+    try:
+        import jarvis_chat_tidy as CT
+    except Exception:
+        return _missing("the chat tidy suggestions")
+    said = (CT.set_continue if which == "continue" else CT.set_tidy)(bool(on))
+    return Outcome(ok=True, said=said)
+
+
+def set_chat_continue(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_chat_tidy("continue", on)
+
+
+def set_chat_tidy_weekly(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_chat_tidy("weekly", on)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3316,6 +3338,17 @@ BOOL_SETTINGS: tuple = (
                 "the late to-do check", "late to-do checks",
                 "check for things running late", "the gap watch"),
                None, set_gap_watch),
+    # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): "continue there?"
+    # (on by default) and the weekly tidy line (off by default). Both at once,
+    # no card. `section` is None: neither Settings page draws a card for them.
+    BoolSetting("chat_continue_suggestions",
+               ("continue there suggestions", "suggestions to continue an old chat",
+                "old chat suggestions", "the continue there line"),
+               None, set_chat_continue),
+    BoolSetting("chat_tidy_weekly",
+               ("the weekly chat tidy", "weekly chat tidy", "chat tidy suggestions",
+                "the small chats suggestion"),
+               None, set_chat_tidy_weekly),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -3842,6 +3875,40 @@ APP_SETTINGS: tuple = (
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
                choices=_THEME_CHOICES),
+    # The glass look (2026-12-19, the owner: "I really like the glass widgets
+    # on ios. Can we integrate the full glass widgets as an option into
+    # atlas"). Off by default. Full is see-through panels with a soft blur
+    # and a light edge; Lite keeps the see-through panels and the edge and
+    # drops the blur, for a phone or PC where blur is slow. Each app keeps its
+    # own (desktop: glass-look.js; phone: Look.glass), and on the phone it
+    # also dresses the home screen widgets. Paint only: it changes no
+    # permission, reaches nothing and approves nothing, so no card.
+    AppSetting("glass", "Glass look", (APP_PC, APP_PHONE),
+               ("the glass look", "glass look", "glass", "the glass style",
+                "glass style", "the glass effect", "glass effect", "glass mode",
+                "the frosted glass look", "frosted glass", "the frosted look",
+                "frosted look", "liquid glass", "the liquid glass look"),
+               choices=(("off", "off"), ("none", "off"), ("full", "full"),
+                        ("full glass", "full"), ("on", "full"), ("lite", "lite"),
+                        ("lite glass", "lite"), ("lighter", "lite"),
+                        ("the lite version", "lite"), ("no blur", "lite"),
+                        ("without blur", "lite")),
+               on_value="full", off_value="off",
+               noun="the glass look"),
+    # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
+    # Duet's floating "Claude needs you" card: "I like this mini screen
+    # preview that's interactive ... Can you integrate it into atlas for
+    # android and the desktop app?"). Off by default; each app keeps its own
+    # (phone: Look.needsYouCard; desktop: needs-you-card.js). It previews
+    # waiting approval cards and only OPENS one - it decides nothing - so no
+    # card is needed to turn it on or off.
+    AppSetting("needs_you_card", "Floating needs-you card", (APP_PC, APP_PHONE),
+               ("the floating needs you card", "floating needs you card",
+                "the needs you card", "needs you card", "the floating card",
+                "floating card", "the floating preview card", "floating preview card",
+                "the preview card", "preview card", "the mini preview", "mini preview",
+                "the mini preview card", "mini preview card"),
+               noun="the floating needs-you card"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
@@ -3947,6 +4014,12 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "or PIN first - nothing changes unless you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
+    if setting.key == "needs_you_card" and value:
+        lead += (" It shows while an approval card waits, on every screen but the "
+                 "main one, and only opens the card - Approve and Deny stay on the card.")
+    if setting.key == "glass" and value == "full":
+        lead += (" If it feels slow, say \"set the glass look to lite\" - it keeps the "
+                 "see-through panels and drops the blur.")
     if setting.key == "floating_icon" and value:
         lead += (" If the phone has not been allowed to draw over other apps yet, it "
                  "says so and shows you where to allow it - Android asks you that once.")

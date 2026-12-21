@@ -143,6 +143,9 @@ TITLES = {
     # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
     # a complex or risky change; the card shows every byte sent, findings only.
     "cloud_review": "send a redacted change to DeepSeek for one review",
+    # jarvis_skill_import.py (2026-12-19): ONE card before this PC downloads ONE
+    # named skill from ClawHub or the official Hermes skills to scan it.
+    "skill_market_fetch": "download one skill from an outside market to check it",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -407,7 +410,7 @@ TITLES = {
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
     # say only that kind of thing - never a transcript, a name or a path.
-    "record_call": "record a call",
+    "record_call": "record a call or a meeting",
     # --- deleting one recorded call (jarvis_call_notes.py, 2026-11-05; the
     # privacy audit's D4). ONE card, ON THE PC, for removing that recording's
     # audio, transcript and receipt; its full words say the Obsidian note stays
@@ -519,6 +522,7 @@ SUMMARY = {
     "youtube_captions_read": "read a YouTube video's captions",
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
+    "skill_market_fetch": "download a skill to check it",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -704,7 +708,7 @@ SUMMARY = {
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
     # say only that kind of thing - never a transcript, a name or a path.
-    "record_call": "record a call",
+    "record_call": "record a call or a meeting",
     # --- deleting one recorded call (jarvis_call_notes.py, 2026-11-05; the
     # privacy audit's D4). ONE card, ON THE PC, for removing that recording's
     # audio, transcript and receipt; its full words say the Obsidian note stays
