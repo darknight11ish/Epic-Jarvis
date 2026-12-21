@@ -4574,6 +4574,19 @@ class JarvisApi(
 
     // ------------------------------------------------------------ voice ----
 
+    /** The PC's "Mic button while Atlas is busy" choice (`GET /api/mic-press`). */
+    suspend fun micPress(): ApiResult<String> =
+        when (val r = probe("/api/mic-press")) {
+            is ApiResult.Ok -> ApiResult.Ok(
+                (r.value["mode"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(),
+            )
+            is ApiResult.Failed -> r
+        }
+
+    /** A tap on the phone's own Settings: no card (`POST /api/mic-press`). */
+    suspend fun setMicPress(mode: String): ApiResult<Unit> =
+        postJson("/api/mic-press", "{\"mode\":\"$mode\"}")
+
     /**
      * Call before offering a microphone button. §4.1.
      *

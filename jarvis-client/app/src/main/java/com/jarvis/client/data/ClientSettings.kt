@@ -6,7 +6,7 @@ import androidx.core.content.edit
 import com.jarvis.client.net.ChatHistory
 import com.jarvis.client.net.HostSource
 import com.jarvis.client.voice.LiveRules
-import com.jarvis.client.voice.MicBargeIn
+import com.jarvis.client.voice.MicPress
 import com.jarvis.client.voice.PrivateAloud
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,28 +138,17 @@ class ClientSettings(context: Context) : HostSource {
         _heardSound.value = value
     }
 
-    private val _micBargeIn = MutableStateFlow(prefs.getBoolean(KEY_MIC_BARGE_IN, MicBargeIn.DEFAULT))
+    private val _micPress = MutableStateFlow(MicPress.of(prefs.getString(KEY_MIC_PRESS, null)))
 
     /**
-     * "Stop speaking when I press the mic" ([MicBargeIn]): THIS PHONE'S OWN,
-     * **ON by default** - the owner's ask of 2026-11-13, *"when I use the top
-     * mic button ... and jarvis is still speaking out from a previous response,
-     * I want it to interrupt its response and process the new thing I said. also
-     * add this to the settings as a changeable Default"*.
-     *
-     * On, a press of the microphone while Atlas is speaking stops the reply at
-     * once (the stop word's own [com.jarvis.client.voice.VoiceSession.stopSpeaking])
-     * and starts listening for the next thing - the desktop's talk button
-     * behaviour. Off is the old behaviour: the press waits for the reply to
-     * finish. Nothing about it reaches the PC; the new words still go to the
-     * PC's own voice route exactly as before, and the phone transcribes
-     * nothing. A neighbouring phone-only switch, stored the same way.
+     * What a press of the mic does while Atlas is busy ([MicPress]) - THE PC'S
+     * ONE VALUE as this phone last heard it, so it is right while the PC is away.
      */
-    val micBargeIn: StateFlow<Boolean> = _micBargeIn.asStateFlow()
+    val micPress: StateFlow<MicPress.Mode> = _micPress.asStateFlow()
 
-    fun setMicBargeIn(value: Boolean) {
-        prefs.edit { putBoolean(KEY_MIC_BARGE_IN, value) }
-        _micBargeIn.value = value
+    fun setMicPress(value: MicPress.Mode) {
+        prefs.edit().putString(KEY_MIC_PRESS, value.id).apply()
+        _micPress.value = value
     }
 
     private val _readMemoriesAloud =
@@ -604,8 +593,8 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_HEARD_SOUND = "heard_sound"
         const val KEY_HAPTIC_LEVEL = "haptic_level"
 
-        /** "Stop speaking when I press the mic" - NOT the retired `barge_in` key above. */
-        const val KEY_MIC_BARGE_IN = "mic_barge_in"
+        /** The last "Mic button while Atlas is busy" choice the PC told us. */
+        const val KEY_MIC_PRESS = "mic_press_mode"
 
         /** The owner's 2026-11-05 setting: off unless he turned it on. */
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"

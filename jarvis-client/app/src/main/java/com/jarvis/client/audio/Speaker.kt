@@ -306,6 +306,18 @@ class Speaker(private val context: Context) {
         runCatching { track?.setVolume(if (on) com.jarvis.client.voice.LiveRules.DUCK_VOLUME else 1f) }
     }
 
+    /**
+     * The owner is recording a queued message: nothing is played while the
+     * microphone is open, so Atlas's own voice is not on the clip. Separate
+     * from [paused] on purpose - [arm] must not clear it, and it is not bounded
+     * by [PAUSE_HOLD_MAX_MS] (the recorder's own cap ends it).
+     */
+    @Volatile private var recordingHeld = false
+
+    fun holdForRecording(on: Boolean) {
+        recordingHeld = on
+    }
+
     /** Holds the reply where it is (see [paused]). */
     fun pause() {
         paused = true
@@ -424,7 +436,7 @@ class Speaker(private val context: Context) {
             while (i < pcm.size && !cancelled) {
                 // Held while the PC checks an interruption: the track too, so
                 // what is already queued in it stops sounding at once.
-                if (paused) holdWhilePaused(out, playback)
+                if (paused || recordingHeld) holdWhilePaused(out, playback)
                 if (cancelled) break
                 val n = minOf(chunk, pcm.size - i)
                 // write() returns a NEGATIVE error code rather than throwing, so
@@ -472,7 +484,9 @@ class Speaker(private val context: Context) {
         // stops within VoiceFlow.WAIT_MAX_MS; if neither comes, the reply
         // carries on rather than holding the microphone shut for ever.
         val holdUntil = System.currentTimeMillis() + PAUSE_HOLD_MAX_MS
-        while (paused && !cancelled && System.currentTimeMillis() < holdUntil) delay(PAUSE_POLL_MS)
+        while (!cancelled && (recordingHeld || (paused && System.currentTimeMillis() < holdUntil))) {
+            delay(PAUSE_POLL_MS)
+        }
         paused = false
         if (!cancelled) {
             runCatching { out.play() }
@@ -485,7 +499,7 @@ class Speaker(private val context: Context) {
     private suspend fun drain(out: AudioTrack, frames: Int, playback: Playback) {
         var deadline = System.currentTimeMillis() + DRAIN_MAX_MS
         while (!cancelled && System.currentTimeMillis() < deadline) {
-            if (paused) {
+            if (paused || recordingHeld) {
                 // A pause during the tail: held, and the wait starts again after.
                 holdWhilePaused(out, playback)
                 deadline = System.currentTimeMillis() + DRAIN_MAX_MS
@@ -551,6 +565,7 @@ class Speaker(private val context: Context) {
      * the voice is unavailable, NOT fall back to the default engine.
      */
     suspend fun speakOnDevice(text: String): Boolean {
+        while (recordingHeld && !cancelled) delay(PAUSE_POLL_MS)
         if (text.isBlank()) return true
         // Refused rather than cleared, for the reason in [arm]: a cancel that
         // arrived while the previous sentence was playing must survive into

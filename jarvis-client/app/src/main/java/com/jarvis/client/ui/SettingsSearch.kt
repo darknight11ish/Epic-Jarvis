@@ -157,7 +157,7 @@ object SettingsSearch {
             // typing them finds Voice - the 2026-10-13 rule that a switch is
             // findable by the words on it.
             label = "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
-                "Stop speaking when I press the mic; interrupt Atlas; barge in; " +
+                "Mic button while Atlas is busy; queue my message; stop speaking; interrupt Atlas; barge in; " +
                 "When you talk over Atlas in Live; Pause at once; Lower its voice first",
             quotes = listOf(
                 "Whether Atlas knows your voice, how strict that check is, and ",

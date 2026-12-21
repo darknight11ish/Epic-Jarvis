@@ -27,6 +27,7 @@ pub mod appearance;
 pub mod asks_first;
 pub mod attention;
 pub mod autostart;
+pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
 // /api/answer-style): bullet points when an answer has several parts, always
@@ -1662,6 +1663,8 @@ pub fn run() {
             // Settings window only.
             antislop::get_antislop,
             antislop::set_antislop,
+            mic_press::get_mic_press,
+            mic_press::set_mic_press,
             read_aloud::get_read_aloud,
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,

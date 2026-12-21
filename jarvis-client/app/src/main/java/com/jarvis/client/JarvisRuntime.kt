@@ -1673,13 +1673,12 @@ object JarvisRuntime {
             // "Play a short sound when I finish speaking" (Checks), read
             // each time the "I heard you" sound would play.
             heardSoundOn = { clientSettings.heardSound.value },
-            // "Stop speaking when I press the mic" ([MicBargeIn]) - this
-            // phone's own switch, ON by default (the owner's ask of
-            // 2026-11-13): a press while Jarvis talks stops the reply at once
-            // and starts listening for the next thing, as the desktop's own
-            // talk button always has. Read at the press, so a change applies to
-            // the very next one.
-            micBargeInOn = { clientSettings.micBargeIn.value },
+            // "Mic button while Atlas is busy" ([MicPress]), the PC's value.
+            micPress = { clientSettings.micPress.value },
+            chatBusy = { chat.streaming.value || followUps.state.value.running },
+            onQueued = { words, spoken, stopsBefore -> addSpokenFollowUp(words, spoken, stopsBefore) },
+            stopCount = { followUps.stops },
+            onTurnEnded = { missing -> afterVoiceTurn(missing) },
             // "Read out answers that use what Jarvis remembers" (Settings,
             // Voice) - the owner's setting of 2026-11-05, this phone's own
             // and OFF by default. Read per sentence, so a switch changed
@@ -2646,6 +2645,7 @@ object JarvisRuntime {
     @Volatile private var replayUpTo = -1L
 
     private suspend fun onOpen(hello: com.jarvis.client.net.HelloPayload?) {
+        refreshMicPress()
         // The connect (no hello yet) forgets the last connection's replay
         // point; the hello, the first frame, brings this one's.
         replayUpTo = hello?.latest ?: -1L
@@ -2827,6 +2827,7 @@ object JarvisRuntime {
                 }
                 refreshStatus()
             }
+            "mic_press" -> refreshMicPress()
             "power", "persona" -> {
                 refreshStatus()
                 // Who put the PC in this mode can change while the mode
@@ -12111,6 +12112,59 @@ object JarvisRuntime {
     /** The voice draft being recorded in pieces (phone memory only; [com.jarvis.client.voice.VoiceDraft]). */
     val voiceDraft = com.jarvis.client.voice.VoiceDraft()
 
+    /** A queued clip was heard: it joins the list, in the order spoken. */
+    private fun addSpokenFollowUp(
+        words: String,
+        spoken: com.jarvis.client.net.FollowUpQueue.Spoken,
+        stopsBefore: Int,
+    ) {
+        when (followUps.add(words, com.jarvis.client.net.Provenance.VOICE, spoken)) {
+            com.jarvis.client.net.FollowUpQueue.Add.ADDED -> {
+                // Stop pressed while it was being heard: it waits, as the others do.
+                if (followUps.stops != stopsBefore) {
+                    followUps.pause(com.jarvis.client.net.FollowUpQueue.Pause.STOPPED)
+                } else {
+                    kickFollowUps()
+                }
+            }
+            com.jarvis.client.net.FollowUpQueue.Add.FULL ->
+                setNotice(com.jarvis.client.net.FollowUpQueue.FULL)
+            com.jarvis.client.net.FollowUpQueue.Add.TOO_LONG ->
+                setNotice(com.jarvis.client.net.FollowUpQueue.TOO_LONG)
+            com.jarvis.client.net.FollowUpQueue.Add.EMPTY -> Unit
+        }
+    }
+
+    /** A spoken turn ended: send the next waiting message, or hold the list. */
+    private fun afterVoiceTurn(answerMissing: Boolean) {
+        if (answerMissing) {
+            followUps.pause(
+                if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
+                else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
+            )
+        } else {
+            kickFollowUps()
+        }
+    }
+
+    /** The mic-button choice, re-read from the PC and remembered here. */
+    fun refreshMicPress() {
+        if (!::settings.isInitialized) return
+        scope.launch {
+            api.micPress().onOk {
+                settings.setMicPress(com.jarvis.client.voice.MicPress.of(it))
+            }
+        }
+    }
+
+    /** The owner's tap in this phone's Settings. */
+    fun setMicPress(mode: com.jarvis.client.voice.MicPress.Mode) {
+        scope.launch {
+            api.setMicPress(mode.id).onOk { settings.setMicPress(mode) }
+            refreshMicPress()
+        }
+    }
+
     /** A typed answer just ended: hold the list if it did not end well, else start handing messages over. */
     private fun afterTypedAnswer(answer: String?) {
         if (answer.isNullOrBlank()) {
@@ -12151,6 +12205,8 @@ object JarvisRuntime {
 
     fun sendFollowUpNow(id: Long) {
         if (!followUps.jumpTo(id)) return
+        // A reply still being spoken is cut off too: the picked message goes now.
+        voice.stopSpeaking()
         if (!chat.streaming.value) {
             kickFollowUps()
             return
@@ -12175,13 +12231,20 @@ object JarvisRuntime {
     private suspend fun drainFollowUps() {
         try {
             while (true) {
+                // A spoken turn still talking finishes first.
+                voice.awaitIdle()
                 if (_link.value != LinkState.CONNECTED || _stale.value) {
                     followUps.pause(com.jarvis.client.net.FollowUpQueue.Pause.OFFLINE)
                     return
                 }
                 val next = followUps.takeNext() ?: return
-                val answer = sendTypedChatNow(next.text, provenance = next.provenance)
-                if (answer.isNullOrBlank()) {
+                val spoken = next.voice
+                val failed = if (spoken != null && !liveOnHere()) {
+                    !voice.runQueued(next.text, spoken)
+                } else {
+                    sendTypedChatNow(next.text, provenance = next.provenance).isNullOrBlank()
+                }
+                if (failed) {
                     // "Send now" cut this answer off: the picked message goes straight away.
                     if (followUps.state.value.jump && chat.error.value == null) continue
                     followUps.pause(
