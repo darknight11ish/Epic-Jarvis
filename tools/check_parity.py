@@ -204,6 +204,11 @@ CLASSIFICATION = {
     # A phone-side picker is the remaining screen slice; the reason the route is
     # the desktop's own is recorded in ARCHITECTURE section 8.
     "/api/tutor-settings": ("ported", "The teaching choices (piece size, hints before the answer, depth, and how much to cover: Quick, Normal or Deep) are one PC-wide setting, cardless, one key per tap. Desktop: Settings, How Jarvis talks, Teaching (tutor_settings.rs get_tutor_settings/set_tutor_settings, tutor-settings.js). Phone: the same four choices under How Jarvis talks (net/TutorSettings.kt, TeachingPlate.kt, from 2026-12-11), held on a stale link."),
+    # The answer buttons' eight choices (2026-12-15; the owner's "a lot of
+    # customization that I can change through talking to atlas chat or in the
+    # settings"). Backend: jarvis_answer_buttons.py, its routes installed with
+    # jarvis_answer_style's (the answer-style ready plug-in).
+    "/api/answer-buttons": ("ported", "The answer button choices (on or off, how many options, how much each says, Atlas's starred pick, how often, Something else, which questions, layout) are one PC-wide setting, cardless, one key per tap, and every one also changes by chat. Desktop: Settings, How Jarvis talks, Answer buttons (answer_buttons_settings.rs get_answer_buttons/set_answer_buttons, answer-buttons-settings.js). Phone: the same eight choices under How Jarvis talks (net/AnswerButtonsSettings.kt, AnswerButtonsPlate.kt), held on a stale link."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on

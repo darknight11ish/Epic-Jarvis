@@ -88,6 +88,14 @@ bool-no-toggle voice_check_locked
 bool-no-toggle wifi_auto_reconnect
 bool-no-toggle worth_cards
 bool-no-toggle write_like_me
+choice answer_buttons_count
+choice answer_buttons_detail
+choice answer_buttons_kinds
+choice answer_buttons_layout
+choice answer_buttons_often
+choice answer_buttons_other
+choice answer_buttons_pick
+choice answer_buttons_show
 choice answer_style
 choice antislop_mode
 choice chat_history_exchanges

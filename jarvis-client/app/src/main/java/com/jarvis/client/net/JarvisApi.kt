@@ -3478,6 +3478,13 @@ class JarvisApi(
     suspend fun setTutorSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TutorSettings.PATH, body)
 
+    /** `GET /api/answer-buttons` (the answer button choices). A read. */
+    suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
+
+    /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
+    suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AnswerButtonsSettings.PATH, body)
+
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval
      * card is up; "Stop early" is immediate, and withdraws a card still

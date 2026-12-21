@@ -50,6 +50,7 @@ def main() -> int:
     ok = bool(got) and not bad and got == sorted(set(got))
     print(("PASS " if ok else "FAIL ") + f"{PATH.name} is sorted, unique and "
           f"well-formed" + (f": {bad}" if bad else ""))
+    print(f"{int(ok)} passed, {int(not ok)} failed")
     return 0 if ok else 1
 
 

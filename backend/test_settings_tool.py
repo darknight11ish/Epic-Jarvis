@@ -1523,6 +1523,16 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-15: the eight answer-button choices. Keyed by the
+            # REGISTRY key; the stand-in keeps the module's own defaults.
+            "answer_buttons_show": "on",
+            "answer_buttons_count": "auto",
+            "answer_buttons_detail": "auto",
+            "answer_buttons_pick": "auto",
+            "answer_buttons_often": "auto",
+            "answer_buttons_other": "on",
+            "answer_buttons_kinds": "all",
+            "answer_buttons_layout": "auto",
             # 2026-12-13: how many earlier questions Atlas re-reads, a
             # `jarvis_limits` row; the stand-in keeps the row's own number.
             "chat_history_exchanges": 30,
@@ -1589,6 +1599,16 @@ class _Owners:
             raise ValueError('The Anti-Slop mode is "during" or "after".')
         self.state["antislop_mode"] = mode
         return {"ok": True, "said": f"Anti-Slop mode: {mode}."}
+
+    def _answer_buttons(self, body):
+        """`jarvis_answer_buttons.handle_set`'s own contract: (ok, said)."""
+        import jarvis_answer_buttons as _real_jab
+        (key, value), = body.items()
+        self.calls.append(("answer_buttons_" + key, value))
+        if value not in _real_jab.CHOICES.get(key, ()):
+            return False, "That isn't one of the choices."
+        self.state["answer_buttons_" + key] = value
+        return True, "Done."
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1748,6 +1768,18 @@ class _Owners:
         asty.current = lambda: self.state["answer_style"]
         asty.handle_set = self._answer_style
         out["jarvis_answer_style"] = asty
+
+        # The answer buttons' eight choices (2026-12-15): the module's own
+        # value lists and labels, stored here so the round trip is measured.
+        import jarvis_answer_buttons as _real_jab
+        jab = types.ModuleType("jarvis_answer_buttons")
+        jab.CHOICES = _real_jab.CHOICES
+        jab.LABELS = _real_jab.LABELS
+        jab._ALIASES = _real_jab._ALIASES
+        jab.current = lambda: {k: self.state["answer_buttons_" + k]
+                               for k in _real_jab.CHOICES}
+        jab.handle_set = self._answer_buttons
+        out["jarvis_answer_buttons"] = jab
 
         oc = types.ModuleType("jarvis_owner_check")
         oc.MODE_SMALL, oc.MODE_RISKY, oc.MODE_EVERY = "small", "risky", "every"

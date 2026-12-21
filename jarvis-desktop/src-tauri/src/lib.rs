@@ -39,6 +39,9 @@ pub mod smart_memory;
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
 pub mod tutor_settings;
+// The answer-button choices (2026-12-14; jarvis_answer_buttons.py, GET/POST
+// /api/answer-buttons). Settings window only; cardless both ways.
+pub mod answer_buttons_settings;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
@@ -1667,6 +1670,8 @@ pub fn run() {
             smart_memory::set_smart_memory,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
+            answer_buttons_settings::get_answer_buttons,
+            answer_buttons_settings::set_answer_buttons,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
             quotes_settings::get_quotes,
