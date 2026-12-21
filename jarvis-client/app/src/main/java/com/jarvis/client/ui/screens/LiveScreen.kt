@@ -1,6 +1,11 @@
 package com.jarvis.client.ui.screens
 
 import com.jarvis.client.ui.theme.glassPage
+import com.jarvis.client.ui.theme.GlassMode
+import com.jarvis.client.ui.theme.LocalGlass
+import com.jarvis.client.ui.theme.glassActive
+import com.jarvis.client.ui.theme.glassEdge
+import com.jarvis.client.ui.theme.glassSheen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +55,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.FaceState
 import com.jarvis.client.JarvisRuntime
@@ -227,6 +233,12 @@ fun LiveScreen(
      * this, Live's own settings were three taps and a long scroll away.
      */
     onOpenLiveSettings: () -> Unit = {},
+    /**
+     * Room to keep clear at the bottom while the "Open the card" line (or the
+     * floating needs-you card) is drawn over the screen ([BottomReserve]), so
+     * it never sits on End Live, the microphone or More.
+     */
+    bottomReserve: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -392,6 +404,9 @@ fun LiveScreen(
                 carryOn = sign.carryOn,
                 moreTime = sign.moreTime,
                 showCard = sign.showCard,
+                errandStop = work.stop,
+                timingLine = timingLine,
+                bottomReserve = bottomReserve,
                 canStopTalking = phase == VoiceSession.Phase.SPEAKING && interrupt != LiveRules.INTERRUPT_OFF,
                 more = more,
                 onMore = { more = !more },
@@ -400,6 +415,7 @@ fun LiveScreen(
                 onStopTalking = { JarvisRuntime.voice.stopSpeaking() },
                 onCarryOn = { act { JarvisRuntime.liveCarryOn() } },
                 onMoreTime = { act { JarvisRuntime.liveExtend(20) } },
+                onStopErrand = { act { JarvisRuntime.liveErrandStop() } },
                 onOpenCards = onOpenCards,
                 onTrainVoice = onTrainVoice,
                 onDropShared = onDropShared,
@@ -708,6 +724,8 @@ fun LiveScreen(
                     }
                 }
                 Gap(24)
+                // So the last panel can be scrolled clear of the card line.
+                Spacer(Modifier.height(bottomReserve))
             }
         }
     }
@@ -754,6 +772,9 @@ private fun LiveFullStage(
     carryOn: Boolean,
     moreTime: Boolean,
     showCard: Boolean,
+    errandStop: Boolean,
+    timingLine: String?,
+    bottomReserve: Dp,
     canStopTalking: Boolean,
     more: Boolean,
     onMore: () -> Unit,
@@ -762,6 +783,7 @@ private fun LiveFullStage(
     onStopTalking: () -> Unit,
     onCarryOn: () -> Unit,
     onMoreTime: () -> Unit,
+    onStopErrand: () -> Unit,
     onOpenCards: () -> Unit,
     onTrainVoice: () -> Unit,
     onDropShared: () -> Unit,
@@ -772,6 +794,17 @@ private fun LiveFullStage(
     val accent = LocalAccent.current
     val reduced = LocalMotion.current.reduced
     val glass = chrome.surface0.copy(alpha = GLASS_ALPHA)
+    // The "glass look" setting (Glass.kt): the same lighter edge and sheen the
+    // other screens' panels get. The panels stay as solid as before, so words
+    // over the face are as readable.
+    val glassMode = LocalGlass.current
+    val glassOn = glassActive(chrome, glassMode)
+    val panelEdge = if (glassOn) glassEdge(chrome) else chrome.hairline
+    val panelSheen = if (glassOn && glassMode == GlassMode.FULL) {
+        Modifier.background(glassSheen(chrome))
+    } else {
+        Modifier
+    }
     val panel = RoundedCornerShape(18.dp)
     // The owner's colour and Atlas's: Atlas talks in the face's own colour.
     val ownerColour = chrome.okInk
@@ -842,7 +875,7 @@ private fun LiveFullStage(
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
@@ -886,7 +919,10 @@ private fun LiveFullStage(
 
         // The captions, the prompts and the buttons, at the bottom.
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                // Above the "Open the card" line, which is drawn over the screen.
+                .padding(bottom = bottomReserve)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // This session's question and answer, as in the classic layout.
@@ -896,10 +932,10 @@ private fun LiveFullStage(
                 else -> reply
             }
             val asked = question?.takeIf { it.isNotBlank() }
-            if (asked != null || shown.isNotBlank() || chips.isNotEmpty()) {
+            if (asked != null || shown.isNotBlank() || chips.isNotEmpty() || timingLine != null) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = CAPTIONS_MAX.dp)
-                        .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
@@ -921,6 +957,10 @@ private fun LiveFullStage(
                             }
                         }
                     }
+                    timingLine?.let { line ->
+                        Gap(8)
+                        Text(line, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                    }
                 }
             }
 
@@ -928,7 +968,7 @@ private fun LiveFullStage(
             // here, so it is shown, never folded under More.
             if (shared != null) {
                 Column(
-                    Modifier.fillMaxWidth().clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                    Modifier.fillMaxWidth().clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -936,6 +976,13 @@ private fun LiveFullStage(
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textHi,
                         maxLines = 3,
+                    )
+                    Gap(4)
+                    Text(
+                        "Shared from another app: outside text. It goes to Atlas when you tap " +
+                            "Send, then you can talk about it.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textMid,
                     )
                     Gap(6)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -950,7 +997,7 @@ private fun LiveFullStage(
 
             // What needs the owner now. These come and go, so they are
             // ordinary buttons above the round ones and never under More.
-            if (showCard || carryOn || moreTime) {
+            if (showCard || carryOn || moreTime || errandStop) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -958,6 +1005,9 @@ private fun LiveFullStage(
                     if (showCard) Secondary("Show the card", onClick = onOpenCards)
                     if (carryOn) Secondary("Carry on", onClick = onCarryOn)
                     if (moreTime) Quiet(LiveRules.MORE_TIME, onClick = onMoreTime)
+                    // Stops every errand still working on the PC, as in the
+                    // classic layout. Never held: stopping is the safe direction.
+                    if (errandStop) Secondary(com.jarvis.client.voice.LiveErrands.STOP, onClick = onStopErrand)
                 }
             }
 
@@ -977,7 +1027,7 @@ private fun LiveFullStage(
             if (more) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = MORE_MAX.dp)
-                        .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {

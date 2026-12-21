@@ -4243,6 +4243,8 @@ class MainActivity : FragmentActivity() {
                         // "Talk about this in Live": held here until Send.
                         shared = liveSharedHeld,
                         onDropShared = { liveSharedHeld = null },
+                        // Keeps Live's buttons above the "Open the card" line.
+                        bottomReserve = settingsBottomReserve,
                         // LM-3A: the microphone is checked every time the card
                         // opens and on return from Android's settings; the card
                         // draws the sentence and its two buttons, and never
