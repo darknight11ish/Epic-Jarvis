@@ -447,6 +447,10 @@
       "title": "Atlas wants to connect a new device"
     },
     {
+      "action": "payments_enable",
+      "title": "Atlas wants to allow a way to pay, or raise the cap"
+    },
+    {
       "action": "phone_everyday",
       "title": "Atlas wants to open an app you named, or press a media key, on your phone"
     },
@@ -485,6 +489,14 @@
     {
       "action": "protect_item",
       "title": "Atlas wants to protect a folder, file or program from Atlas"
+    },
+    {
+      "action": "purchase_approve",
+      "title": "Atlas wants to approve one purchase"
+    },
+    {
+      "action": "purchase_page_read",
+      "title": "Atlas wants to read a shop page to get a purchase ready"
     },
     {
       "action": "quiz_cloud_grade",
@@ -585,6 +597,10 @@
     {
       "action": "schedule_repeat",
       "title": "Atlas wants to set up something that repeats"
+    },
+    {
+      "action": "screen_history_on",
+      "title": "Atlas wants to keep a searchable history of the words on your screen"
     },
     {
       "action": "screen_picture_enable",
@@ -2029,6 +2045,18 @@
       }
     },
     {
+      "action": "payments_enable",
+      "notice": {
+        "title": "Atlas wants to allow a way to pay, or raise the cap",
+        "summary": "Atlas wants to allow a way to pay, or raise the cap.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "phone_everyday",
       "notice": {
         "title": "Atlas wants to open an app you named, or press a media key, on your phone",
@@ -2141,6 +2169,30 @@
       "notice": {
         "title": "Atlas wants to protect a folder, file or program from Atlas",
         "summary": "Atlas wants to protect a folder, file or program from Atlas.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "purchase_approve",
+      "notice": {
+        "title": "Atlas wants to approve one purchase",
+        "summary": "Atlas wants to approve one purchase.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "purchase_page_read",
+      "notice": {
+        "title": "Atlas wants to read a shop page to get a purchase ready",
+        "summary": "Atlas wants to read a shop page to get a purchase ready.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2444,6 +2496,18 @@
         "full": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "body": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "screen_history_on",
+      "notice": {
+        "title": "Atlas wants to keep a searchable history of the words on your screen",
+        "summary": "Atlas wants to keep the words on your screen, searchable.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

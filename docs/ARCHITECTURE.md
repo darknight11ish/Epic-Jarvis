@@ -3229,6 +3229,84 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Photo search is a chat phrase, and has no screen in either app yet** (2026-12-12). "Find
+  photos of <words>", "index my photos", "how is the photo index going?" and "forget the photo
+  index" reach `jarvis_photo_search.py` the same way from the phone and the desktop. It is off
+  until `[photo_search] enabled` is "on" and `folder` names one folder on this PC. Indexing
+  shrinks each photo, sends it through `jarvis_screen.clean_picture` (the screen-safety door, so
+  a picture model never sees an unchecked photo), and asks only the Pictures graphics-card lane
+  on this PC for a description of at most 60 words that names nobody. The descriptions live in
+  `photo-search-index.json` in the settings folder, which the memory lock does not cover yet;
+  the photos are never moved, copied or changed. Answers list file names and dates, so seeing
+  the photo itself in either app is the next step, for both apps together.
+- **Audio episodes are a chat phrase, and are listened to on the PC for now** (2026-12-12).
+  "Make an audio episode about <topic>", "make an episode from my research report", "how is my
+  episode going?", "list my episodes" and "stop making my episode" reach
+  `jarvis_audio_episode.py` the same way from the phone and the desktop. The everyday model on
+  this PC writes the script and Atlas's own voice (`jarvis_speech._synthesise`) reads it into one
+  .wav, saved with its .txt script in the settings folder's `episodes` folder. Neither app plays
+  the file yet: there is no route that hands a saved sound file to an app, and adding one is the
+  next step, for both apps together. Until then the answer names the file and the owner opens it
+  in any music player on the PC.
+- **Wake my PC is on the phone only** (2026-12-12). A sleeping PC cannot run Atlas, so the
+  button that wakes it can only live on the phone (Brain, PC help, Wake my PC; `WakePc.kt`).
+  The desktop app runs ON the PC it would wake, so it has no such button, on purpose. The PC's
+  half is a chat answer both apps reach the same way: "what is my PC's wake address?" and "how do
+  I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
+  repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
+  not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **House speakers are spare phones, and the PC only says how** (2026-12-12). A room that should
+  hear "Hey Atlas" gets a spare Android phone running the same app, paired like any phone, with
+  its wake phrase on; nothing new was built for it. Asked by chat ("speakers around the house",
+  "use an old phone as a speaker"), the PC gives the fixed steps (`HOUSE_SPEAKER_WORDS` in
+  `jarvis_quick.py`) and changes nothing. Speakers that are not phones (a voice kit on the Wi-Fi)
+  would need a new listening path into the PC and are not built.
+- **Screen history is a chat phrase on the PC for now, and has no Settings screen in either app
+  yet** (2026-12-12). It keeps the words of the PC's window in front once a minute, only while
+  turned on (`jarvis_screen_history.py`; off by default, ON is one `screen_history_on` card).
+  Both apps reach it the same way, by chat: "turn on screen history", "pause screen history for
+  an hour", "search my screen history for ...", "delete my screen history". The phone's own
+  screen is not kept: Android's rules make that a separate feature, not built.
+- **Unknown callers are on the phone only** (2026-12-12). The calls ring on the phone, and only
+  Android can hand an app the calls from numbers outside the contacts, so the PC has nothing to
+  show (Settings, under Call recording; `UnknownCallersPlate.kt`, `AtlasCallScreener.kt`). Off by
+  default. Choosing "Just list them" or "Silence them" asks for Android's "Caller ID and spam"
+  role on Android's own screen. Atlas never answers, rejects, records or transcribes a call, so
+  Washington's all-party consent rule is not touched, and the list of numbers stays on the phone.
+- **The meeting prep facts are in both apps, through the morning brief** (2026-12-12). The
+  brief's "2-minute prep" cards now carry saved facts about the people and topics a meeting
+  names (`jarvis_prep_facts.py`, wired in `jarvis_briefing.live_deps()`), and both apps already
+  show the brief, so neither app needed a change. Facts marked sensitive are never shown, and
+  App lock or hidden lists withhold the cards whole, as before. Nothing is learned or sent.
+- **"Rewrite with Atlas" is in the phone's text menu only** (2026-12-12). Android lets an app add
+  an entry to every other app's text-selection menu (`PROCESS_TEXT`); the phone's alias
+  `.RewriteWithAtlas` holds the selected words as a Shared text chip, with a suggested question
+  in the box, and sends nothing until the owner taps Send (`RewriteText.kt`). The words are
+  outside text, tagged "shared" and never learned from, exactly like the Share sheet. Windows
+  has no shared text-selection menu an app can join, so the desktop has no such entry, on
+  purpose: there, the owner pastes the words into the chat. The new words come back in the
+  chat with its Copy button; they are not written into the other app by themselves.
+
+- **Place reminders are on the phone only** (2026-12-12). "Remind me to buy milk when I get to
+  the store" needs to know where the owner is, and only the phone knows that. The phone keeps
+  and watches them itself (Reminders, Place reminders; `PlaceAlerts.kt`), with Android's own
+  proximity alert, which needs no Google service, so it works on GrapheneOS. Nothing about
+  where the owner is goes to the PC or anywhere else: not a spot, and not an "arrived" ping.
+  The desktop app has no such plate, on purpose, because a PC does not move. Said to either
+  app's chat, the sentence gets fixed words saying where to set one, and nothing is set.
+  Location is asked for only from the owner's tap on Save, and "Allow all the time" only from
+  its own button, with the reason beside it.
+
+- **Booking and buying is a chat phrase for now, and has no Settings screen in either app yet**
+  (2026-12-12). Both apps reach it the same way, through the chat door (`jarvis_payments.py`):
+  "how can Atlas pay?", "turn on one-time cards", "set my purchase cap to $50", "get this ready
+  to buy: <link>". Live reaches it the same way, because Live's words go through the same chat.
+  The Settings plates in both apps are the next step, built together. Four ways to pay are
+  switches; only "Atlas gets it ready, you pay on the shop's own page" is on at first, and
+  turning any of the other three on raises a card. Part 1 never pays: every purchase ends with
+  the shop's own page handed back for the owner to pay. Filling a checkout with a one-time or
+  saved card, and checking the phone for Google Pay, are not built yet; the answers say so.
+
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that

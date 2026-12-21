@@ -45154,3 +45154,82 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 ## 248. Testing one model at bigger windows ("test this model", 2026-12-21)
 
 No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
+## Photo search by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_photo_search.py`, reached by the chat door in `jarvis_quick.py` (`quick: "photo_search"`). No approval card: nothing leaves the PC, and the photos are only read.
+
+- **Switch:** `[photo_search] enabled = "on"` and `folder = "<full path>"` in the settings file. Off by default. A network share or a relative path is refused.
+- **Index:** "index my photos" (also "start the photo index"). A background pass, one photo at a time: shrunk to 768 pixels, then `jarvis_screen.clean_picture(..., want_png=True)`; a photo that cannot be checked is skipped and counted. Only the Pictures graphics-card lane (`jarvis_screen_picture.pictures_lane()`, loopback only) describes it, in at most 60 words, naming nobody. Unchanged photos are not described again. "Stop indexing my photos" stops after the current photo; "how is the photo index going?" gives the counts.
+- **Find:** "find photos of <words>", "show me pictures from <words>", "search my photos for <words>", "any photos of <words>". Up to 8 matches, best first, each with its path inside the folder, its date (the photo's own date when Pillow can read it, else the file's time) and the description. Every answer says the descriptions can be wrong.
+- **Forget:** "forget the photo index" deletes `photo-search-index.json`. The photos themselves are untouched.
+- **Tests:** `backend/test_photo_search.py`. **Not field-tested on a real PC or phone.**
+
+## Audio episodes by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_audio_episode.py`, reached by the chat door in `jarvis_quick.py` (`quick: "audio_episode"`). No approval card: the model and the voice are both on this PC, nothing is searched or read from the web, and each episode is a new file that never overwrites another.
+
+- **Switch:** `[audio_episodes] enabled` (on by default; "off" turns it off) and `folder` (empty means `episodes` in the settings folder; a network share or a relative path is ignored).
+- **Make:** "make an audio episode about <topic>", "make a podcast about <topic>", "create an audio overview on <topic>". A bare "episode" does not start one, because it may be a story. The everyday model writes a title and 3 to 12 spoken paragraphs (at most 6,000 characters); addresses and markdown are removed. The first spoken paragraph says it was written from what the model knows and may be wrong.
+- **From a report:** "make an episode from my research report", "turn my research report into an audio episode". Uses the last finished deep research report, which is kept in memory only; with none, the answer says how to make one.
+- **Speak and save:** each paragraph through `jarvis_speech._synthesise` (a custom voice, else Kokoro), joined with 0.6 s pauses into one 16-bit WAV, written as `YYYY-MM-DD-HHMM-<title>.wav` with a `.txt` beside it, each through a temporary file.
+- **Check, list, stop:** "how is my episode going?" says the step, or the file and its length; "list my episodes" names the newest five; "stop making my episode" and Stop everything stop it between paragraphs, and nothing half-made is saved.
+- **Tests:** `backend/test_audio_episode.py`. **Not field-tested on a real PC or phone.**
+
+## Wake my PC (added 2026-12-12)
+
+No new route, and no new field in any answer. Two halves:
+
+- **The PC's half, by chat:** `jarvis_wake_pc.py`, reached by the chat door in `jarvis_quick.py` (`quick: "wake_pc"`). "What is my PC's wake address?" reads Windows' own list of network cards (`getmac /fo csv /nh /v`, no shell), skips virtual cards (Tailscale, NordVPN, Hyper-V and the like), and names the connected wired card first, warning when the best one is Wi-Fi. "How do I set up waking my PC?" gives the Device Manager and start-up settings steps. Nothing is changed and nothing is sent. No approval card.
+- **The phone's half:** Brain, PC help, **Wake my PC** (`WakePc.kt`, `WakePcPrefs`). The owner types the address once; it is kept on the phone only. The button sends the standard 102-byte wake-up signal (six `0xFF` bytes, then the address sixteen times) to `255.255.255.255` on ports 9 and 7, which reaches only the phone's current Wi-Fi network. The words after a send never claim the PC woke.
+- **Tests:** `backend/test_wake_pc.py`, `jarvis-client/.../WakePcTest.kt`. **Not field-tested on a real PC or phone.**
+
+## Booking and buying by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_payments.py`, reached by the chat door in `jarvis_quick.py` (`quick: "payments"`). Settings live in `payments.json` in the config folder; the saved card and the card service key live in Windows Credential Manager only.
+
+- **Four ways to pay:** `checkout_link` (Atlas gets it ready, you pay on the shop's page; **on** at first), `phone_pay` (the phone's payment sheet with a fingerprint; needs Google Pay, so not on GrapheneOS), `one_time_card` (one-time cards from a card service you set up yourself), `saved_card` (your card saved on this PC, with the purchase cap). The last three are off at first.
+- **Switches:** "how can Atlas pay?" reads them. "Turn on one-time cards" raises one card (`payments_enable`, tier ask); "turn off my saved card" is immediate. "Set my purchase cap to $50": lowering is immediate, raising raises the same card. The cap starts at $100, at most $2,000 for one purchase.
+- **Get it ready:** "get this ready to buy: <https link>" (also "buy this", "book this", optionally "2 times"). One card to read the one page (`purchase_page_read`), the local model finds the item name and the price in the page's own words (a price not on the page is refused), then one card with the shop, every item and the exact total (`purchase_approve`). An approval is tied to that exact purchase for 15 minutes; any change needs a new card. Over the cap, off the shop's own site, not dollars, Lockdown or a private chat: refused before any card.
+- **Never pays in part 1.** After the yes, the answer hands back the shop's own page to pay on. Card numbers are never sent to a model, written to a file or log, or said back (only the brand and last four).
+- **Saving a card or a card service key** is a command on the PC, so the number is never typed into a chat: `py -3 jarvis_payments.py add-card`, `forget-card`, `connect-card-service`, `forget-card-service`. "Forget my saved card" works by chat too.
+- **Tests:** `backend/test_payments.py`. **Not field-tested on a real PC or phone.**
+
+## Place reminders (added 2026-12-12)
+
+No new route, and no new field in any answer. Phone only:
+
+- **The phone:** Reminders, **Place reminders** (`PlaceReminders`, `PlaceReminderStore`, `PlaceAlerts`, `PlaceAlertReceiver`). The owner types what to remind them of and a name for the place, picks "When I get there" or "When I leave", a distance (100, 250 or 500 m) and once or every time, then taps Save while standing there. The phone reads where it is once, keeps the reminder in its own preferences (backup is off), and hands it to Android's `LocationManager.addProximityAlert`. The reminder is a notification on the reminders channel; a locked phone shows only "A place reminder", and it is never shown on a watch. A one-time reminder is removed after it goes off. At most 20. Android forgets the alerts at a restart and an app update, so they are handed back at every app start and at boot.
+- **Permissions:** `ACCESS_FINE_LOCATION` (and coarse) asked on the first Save; `ACCESS_BACKGROUND_LOCATION` only from the "Allow all the time" button. Without it, places are noticed only while Atlas is open, and the plate says so.
+- **The PC:** "remind me to ... when I get to/leave ..." and "set a location reminder" reach the chat door (`quick: "place_reminder"`), which answers in fixed words where to set one. Nothing is set and nothing is sent.
+- **Tests:** `jarvis-client/.../PlaceRemindersTest.kt`, `backend/test_place_reminder_words.py`. **Not field-tested on a real phone.**
+
+## Rewrite with Atlas (added 2026-12-12)
+
+No new route. Phone only: an `activity-alias` named `.RewriteWithAtlas` answers Android's `PROCESS_TEXT` (the text-selection menu in any app, labelled "Rewrite with Atlas"). `MainActivity` reads `EXTRA_PROCESS_TEXT` (`RewriteText.take`: trimmed, at most 4,000 characters), holds it as the Shared text chip (`Provenance.joinShared`, the same chip as the Share sheet), and, only when the box is empty, puts "Rewrite the shared text so it reads clearly, in my own voice. Give me only the new text." in it. Nothing is sent until the owner taps Send; the question then goes through `POST /api/chat` with the words as `shared` outside text, answered by the PC's own model. The new words are not written back into the other app. **Tests:** `RewriteTextTest.kt`, `ManifestGuardTest.kt`. **Not field-tested on a real phone.**
+
+## The right fact at the right moment (added 2026-12-12)
+
+No new route and no new field: the morning brief's existing "2-minute prep" cards (`prep_cards`, built by `jarvis_briefing.build_meeting_prep_cards` for each meeting with a place) now have their two looks filled by `jarvis_prep_facts.providers()`, wired in `jarvis_briefing.live_deps()`. Before this, nothing filled them and every card said "missing: notes, people".
+
+- **people:** each person Atlas knows (the memory's people list) named in the event's title or place, with up to two of their newest saved facts, as "Name: fact"; a known person with no saved facts is still named.
+- **notes:** up to three other saved facts that share a telling word (four letters or more, not a common word like "meeting" or "weekly") with the event's title or place.
+- **What is read:** saved facts only, through the store's public read, opened light (no meaning model). A fact marked sensitive is never shown. The event's words only choose which facts to show. No model, no card, no write, nothing sent anywhere.
+- **Privacy:** the cards are still withheld whole while App lock or "Hide memory lists and chat history" is on, checked first and failing closed.
+- **Tests:** `backend/test_prep_facts.py`. **Not field-tested on a real PC.**
+
+## Screen history by chat (added 2026-12-12)
+
+No route. `jarvis_screen_history.py`, reached through `jarvis_quick` (intent `screen_history`), keeps the words of the PC's window in front once a minute, **only while the owner has turned it on** (off by default).
+
+- **Phrases:** "turn on / turn off screen history", "pause screen history [for 20 minutes / 2 hours / half an hour]" (an hour by default, a day at most), "resume screen history", "is screen history on?", "keep screen history for N days" (1 to 30, 7 by default), "search my screen history for ...", "what was on my screen about ...?", "when did I see ... on my screen?", "delete my screen history" (asks first) and "yes, delete my screen history".
+- **Turning on** raises ONE `screen_history_on` card; the module refuses any tier but "ask", and a denial never becomes a standing rule. Off, pause, resume and the keep time need no card.
+- **What a look keeps:** the program, the window's title and its words, read the way "Look at this" reads them (password boxes skipped, secrets hidden, nothing kept when that check cannot run). Every "Look at this" pause rule runs before and after the read. **No picture is taken.** A moment whose words match the one before is not kept twice.
+- **Where:** `screen-history.db` in Atlas's settings folder. The title and words are sealed with AES-GCM under the Credential Manager entry `Jarvis Backend/screen history key`; moments past the keep time are deleted.
+- **Search** runs as plain code on this PC; no model reads the history, nothing is sent anywhere, and a search answer is recorded as a screen read (outside text).
+- **Starts with the PC:** `jarvis_schedule.KIND_MODULES` imports it, and it starts its once-a-minute look after the scheduler starts, only when it is on. Stop everything pauses it for an hour.
+- **Tests:** `backend/test_screen_history.py`. **Not field-tested on a real PC.**
+
+## House speakers (added 2026-12-12)
+
+No route and no new setting. `jarvis_quick` intent `house_speaker` answers "how do I set up speakers around the house?", "use an old phone as a speaker" and similar with fixed steps: install the app on a spare Android phone, pair it from the PC's Settings, Devices, Pair a phone, turn on its wake phrase in its Settings, Voice, and leave it on its charger. Private answers stay on the screen by the existing Voice check rules. Nothing is changed or sent. Test: `backend/test_house_speaker_words.py`.
+

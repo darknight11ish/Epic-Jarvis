@@ -3298,6 +3298,17 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # through the door that setting already has, so this adds no route and no
     # write of its own. Read only: `_run_cloud_settings` reads the three files;
     # the change intent raises the setting's own card.
+    # Booking and buying (2026-12-12): the payment switches, the purchase cap and
+    # "get this ready to buy". Strict phrases, read BEFORE the cloud settings,
+    # because "set my purchase cap to $50" is not the cloud's monthly cap.
+    got = _payments_phrase(text)
+    if got is not None:
+        return got
+    # Screen history (2026-12-12): off by default, words only, encrypted; turning it
+    # on raises its own card inside jarvis_screen_history, and delete asks first.
+    got = _screen_history_phrase(text)
+    if got is not None:
+        return got
     got = _cloud_settings_prompt(s, text)
     if got is not None:
         return got
@@ -3481,6 +3492,26 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Reading ONE job page behind ONE approval card (2026-12-11): explicit phrases that carry an
     # https address. A bare "check this job: <link>" keeps its older, pasted-words-only answer.
     got = _job_page_phrase(text)
+    if got is not None:
+        return got
+    # Place reminders (2026-12-12) live on the phone; the PC says where, and sets nothing.
+    got = _place_reminder_phrase(text)
+    if got is not None:
+        return got
+    # House speakers (2026-12-12): a spare phone in another room is the speaker; fixed steps.
+    got = _house_speaker_phrase(text)
+    if got is not None:
+        return got
+    # Wake my PC (2026-12-12): the PC's own network card address and the setup steps, read here.
+    got = _wake_pc_phrase(text)
+    if got is not None:
+        return got
+    # Audio episodes (2026-12-12): strict phrases; written and spoken on this PC.
+    got = _audio_episode_phrase(text)
+    if got is not None:
+        return got
+    # Photo search (2026-12-12): strict phrases; everything stays on this PC.
+    got = _photo_search_phrase(text)
     if got is not None:
         return got
     # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
@@ -47031,6 +47062,20 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_phone_updates(intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
+    if n == "photo_search":
+        return _run_photo_search(intent.f)
+    if n == "audio_episode":
+        return _run_audio_episode(intent.f)
+    if n == "place_reminder":
+        return _run_place_reminder(intent.f)
+    if n == "wake_pc":
+        return _run_wake_pc(intent.f)
+    if n == "house_speaker":
+        return Result(HOUSE_SPEAKER_WORDS, "house_speaker")
+    if n == "payments":
+        return _run_payments(intent.f)
+    if n == "screen_history":
+        return _run_screen_history(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -48633,6 +48678,26 @@ READ_ONLY_INTENTS = frozenset({
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
+    # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
+    # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
+    "photo_search",
+    # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
+    # file that is never overwritten; nothing leaves the PC.
+    "audio_episode",
+    # Wake my PC (2026-12-12): reads this PC's network card address and says the setup steps;
+    # changes no setting and sends nothing.
+    "wake_pc",
+    "place_reminder",
+    # House speakers (2026-12-12): fixed steps; nothing is changed or sent.
+    "house_speaker",
+    # Booking and buying (2026-12-12): every change waits on its own card inside jarvis_payments
+    # (turning a way of paying on, raising the cap, reading a page, approving a purchase); turning
+    # one off is immediate. Nothing here is paid by Atlas, so nothing to take back.
+    "payments",
+    # Screen history (2026-12-12): turning it on waits on its own card inside
+    # jarvis_screen_history; off, pause and resume are immediate and say how to undo
+    # themselves, and delete asks "are you sure?" first, so nothing for "cancel that".
+    "screen_history",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -53504,6 +53569,197 @@ def _run_phone_updates(f: dict) -> Result:
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
 
 
+# Booking and buying (2026-12-12): jarvis_payments. Strict phrases; the link must be typed by the owner.
+_PAY_METHOD_WORDS = (
+    (r"(?:atlas\s+gets\s+it\s+ready|checkout\s+links?|the\s+checkout\s+link)", "checkout_link"),
+    (r"(?:phone\s+pay(?:ments?)?|paying\s+(?:on|with)\s+(?:the|my)\s+phone|fingerprint\s+pay(?:ments?)?)", "phone_pay"),
+    (r"(?:one[\s-]time\s+cards?|virtual\s+cards?|privacy\s+cards?)", "one_time_card"),
+    (r"(?:(?:my\s+)?saved\s+cards?|the\s+saved\s+card)", "saved_card"),
+)
+_PAY_STATUS = re.compile(
+    r"^\W*(?:how\s+(?:can|do(?:es)?|may)\s+(?:atlas|you)\s+pay(?:\s+for\s+things)?"
+    r"|(?:show\s+(?:me\s+)?)?(?:my\s+)?payment\s+(?:settings|options|methods)"
+    r"|what\s+(?:are\s+)?my\s+payment\s+(?:settings|options))\s*[.!?]*$", re.I)
+_PAY_TOGGLE = re.compile(r"^\W*(?:please\s+)?turn\s+(on|off)\s+(.{3,60}?)\s*[.!]*$", re.I)
+_PAY_CAP = re.compile(
+    r"^\W*(?:please\s+)?(?:set|change|make)\s+(?:my\s+|the\s+)?(?:purchase|buying|shopping)\s+cap\s+(?:to\s+)?"
+    r"\$\s?(\d{1,4}(?:,\d{3})?)(?:\.(\d{2}))?\s*[.!]*$", re.I)
+_PAY_READY = re.compile(
+    r"^\W*(?:please\s+)?(?:get\s+(?:this|it)\s+ready\s+to\s+buy|(?:help\s+me\s+)?buy\s+this|book\s+this)"
+    r"(?:\s+(\d{1,2})\s+times)?\s*[:\-]?\s+(https://\S{4,400})\s*$", re.I)
+_PAY_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove)\s+my\s+saved\s+card\s*[.!]*$", re.I)
+
+
+def _payments_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 460:
+            return None
+        if _PAY_STATUS.match(head):
+            return Intent("payments", {"do": "status"})
+        if _PAY_FORGET.match(head):
+            return Intent("payments", {"do": "forget_card"})
+        m = _PAY_TOGGLE.match(head)
+        if m:
+            what = m.group(2).strip()
+            for rx, method in _PAY_METHOD_WORDS:
+                if re.fullmatch(rx + r"(?:\s+payments?)?", what, re.I):
+                    return Intent("payments", {"do": m.group(1).lower(), "method": method})
+            return None
+        m = _PAY_CAP.match(head)
+        if m:
+            cents = int(m.group(1).replace(",", "")) * 100 + int(m.group(2) or 0)
+            return Intent("payments", {"do": "cap", "cents": cents})
+        m = _PAY_READY.match(head)
+        if m:
+            return Intent("payments", {"do": "ready", "url": m.group(2), "qty": int(m.group(1) or 1)})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_payments(f: dict) -> Result:
+    """Booking and buying: switches, cap, and one purchase card at a time. Atlas pays nothing itself."""
+    try:
+        import jarvis_payments as PAY
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Booking and buying is not on this backend yet.", "payments", private=True)
+    f = dict(f or {})
+    do = f.pop("do", "status")
+    return Result(PAY.chat(do, **f), "payments", private=True)
+
+
+# Wake my PC (2026-12-12): the phone wakes a sleeping PC on the home Wi-Fi; the PC says its address.
+_WK_PC = r"(?:my\s+|this\s+|the\s+)?(?:pc|computer|desktop)(?:'s)?"
+_WK_ADDRESS = re.compile(
+    r"^\W*(?:what(?:'s|\s+is)|tell\s+me|show\s+me|give\s+me)\s+" + _WK_PC +
+    r"\s+(?:wake(?:-?up)?|network\s+card|mac)\s+address\s*[.!?]*$", re.I)
+_WK_SETUP = re.compile(
+    r"^\W*(?:how\s+(?:do|can)\s+i\s+(?:set\s+up\s+)?(?:waking|wake)\s+" + _WK_PC +
+    r"(?:\s+(?:up\s+)?from\s+(?:my|the)\s+phone)?"
+    r"|(?:set\s+up|turn\s+on)\s+wake[\s-]+on[\s-]+lan"
+    r"|how\s+do\s+i\s+set\s+up\s+wake[\s-]+on[\s-]+lan)\s*[.!?]*$", re.I)
+
+
+def _wake_pc_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 120:
+            return None
+        if _WK_ADDRESS.match(head):
+            return Intent("wake_pc", {"do": "address"})
+        if _WK_SETUP.match(head):
+            return Intent("wake_pc", {"do": "setup"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_wake_pc(f: dict) -> Result:
+    """This PC's network card address, or the steps that let the phone wake it."""
+    try:
+        import jarvis_wake_pc as WK
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Waking this PC from the phone is not on this backend yet.", "wake_pc", private=True)
+    return Result(WK.chat((f or {}).get("do") or "address"), "wake_pc", private=True)
+
+
+# Audio episodes (2026-12-12): "make an audio episode about how bees make honey". Strict phrases.
+# The script and the sound are both made on this PC (jarvis_audio_episode).
+_AE_NOUN = r"(?:audio\s+episode|episode|podcast(?:\s+episode)?|audio\s+overview)"
+# Making one needs "audio episode", "podcast" or "audio overview": a bare "episode" may be a story.
+_AE_MAKE_NOUN = r"(?:audio\s+episode|podcast(?:\s+episode)?|audio\s+overview)"
+_AE_MAKE = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:make|create|record|produce)\s+"
+    r"(?:me\s+)?(?:an?\s+|a\s+short\s+)?(?:short\s+)?" + _AE_MAKE_NOUN + r"\s+(?:about|on)\s+(.{3,300}?)\s*[.!?]*$",
+    re.I | re.S)
+_AE_REPORT = re.compile(
+    r"^\W*(?:please\s+)?(?:(?:turn|make)\s+(?:my|the)\s+(?:last\s+)?(?:deep\s+)?research(?:\s+report)?\s+into\s+"
+    r"(?:an?\s+)?" + _AE_NOUN +
+    r"|(?:make|create)\s+(?:me\s+)?(?:an?\s+)?" + _AE_NOUN + r"\s+(?:from|of|out\s+of)\s+(?:my|the)\s+"
+    r"(?:last\s+)?(?:deep\s+)?research(?:\s+report)?)\s*[.!?]*$", re.I)
+_AE_STATUS = re.compile(
+    r"^\W*(?:how(?:'s|\s+is)\s+(?:my|the)\s+" + _AE_NOUN + r"\s+(?:going|coming\s+along|doing)"
+    r"|is\s+(?:my|the)\s+" + _AE_NOUN + r"\s+(?:ready|done))\s*[.!?]*$", re.I)
+_AE_LIST = re.compile(
+    r"^\W*(?:(?:list|show)\s+(?:me\s+)?my\s+(?:audio\s+episodes|episodes|podcasts)"
+    r"|where\s+are\s+my\s+(?:audio\s+episodes|episodes|podcasts))\s*[.!?]*$", re.I)
+_AE_STOP = re.compile(r"^\W*(?:stop|cancel)\s+(?:making\s+)?(?:my|the)\s+" + _AE_NOUN + r"\s*[.!]*$", re.I)
+
+
+def _audio_episode_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 360:
+            return None
+        for rx, do in ((_AE_REPORT, "report"), (_AE_STATUS, "status"), (_AE_LIST, "list"), (_AE_STOP, "stop")):
+            if rx.match(head):
+                return Intent("audio_episode", {"do": do})
+        m = _AE_MAKE.match(head)
+        if m and m.group(1).strip():
+            return Intent("audio_episode", {"do": "make", "topic": m.group(1).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_audio_episode(f: dict) -> Result:
+    """Make, check, list or stop an audio episode. All on this PC."""
+    try:
+        import jarvis_audio_episode as AE
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Audio episodes are not on this backend yet.", "audio_episode", private=True)
+    f = f or {}
+    return Result(AE.chat(f.get("do") or "status", f.get("topic") or ""), "audio_episode", private=True)
+
+
+# Photo search (2026-12-12): "find photos of the dog at the lake". Strict phrases. The search runs
+# over descriptions the local picture model wrote, on this PC (jarvis_photo_search).
+_PS_NOUN = r"(?:photos?|pictures?|pics|snaps)"
+_PS_FIND = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:find|show|get|pull\s+up)\s+(?:me\s+)?(?:my\s+|the\s+|some\s+|any\s+|all\s+(?:my\s+|the\s+)?)?" + _PS_NOUN + r"\s+(?:of|from|with|showing)\s+(.{2,200}?)"
+    r"|search\s+(?:through\s+)?my\s+" + _PS_NOUN + r"\s+for\s+(.{2,200}?)"
+    r"|(?:do\s+i\s+have\s+)?any\s+" + _PS_NOUN + r"\s+of\s+(.{2,200}?)"
+    r")\s*[?.!]*$", re.I)
+_PS_INDEX = re.compile(r"^\W*(?:please\s+)?(?:index|scan|describe)\s+(?:all\s+)?my\s+" + _PS_NOUN +
+                       r"(?:\s+folder)?(?:\s+(?:for\s+(?:photo\s+)?search(?:ing)?|again))?\s*[.!]*$"
+                       r"|^\W*(?:start|build|rebuild|update)\s+(?:the\s+|my\s+)?photo\s+index\s*[.!]*$", re.I)
+_PS_STOP = re.compile(r"^\W*(?:stop|pause)\s+(?:indexing|scanning|describing)\s+my\s+" + _PS_NOUN +
+                      r"\s*[.!]*$|^\W*stop\s+the\s+photo\s+index(?:ing)?\s*[.!]*$", re.I)
+_PS_STATUS = re.compile(r"^\W*(?:how(?:'s|\s+is)\s+(?:the\s+|my\s+)?photo\s+index(?:ing)?\s+(?:going|doing|coming\s+along)"
+                        r"|(?:the\s+)?photo\s+(?:index|search)\s+status|is\s+(?:the\s+|my\s+)?photo\s+index\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+_PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?photo\s+(?:index|search\s+index|descriptions)\s*[.!]*$", re.I)
+
+
+def _photo_search_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300:
+            return None
+        for rx, do in ((_PS_INDEX, "index"), (_PS_STOP, "stop"), (_PS_STATUS, "status"), (_PS_FORGET, "forget")):
+            if rx.match(head):
+                return Intent("photo_search", {"do": do})
+        m = _PS_FIND.match(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip()
+            if q:
+                return Intent("photo_search", {"do": "find", "query": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_photo_search(f: dict) -> Result:
+    """Search, index, stop, status or forget the photo index. All on this PC."""
+    try:
+        import jarvis_photo_search as PS
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Photo search is not on this backend yet.", "photo_search", private=True)
+    f = f or {}
+    return Result(PS.chat(f.get("do") or "status", f.get("query") or ""), "photo_search", private=True)
+
+
 # Deep research (2026-12-12): a report with sources, behind TWO approval cards (search words, then
 # pages). Strict, whole-sentence phrases; the question is carried to jarvis_deep_research as typed.
 _DR_Q = r"(.{3,300}?)"
@@ -53991,3 +54247,160 @@ def _run_chat_picture_save(messages) -> Result:
         return Result(U.CHAT_NOT_A_PICTURE, "chat_picture_save")
     _code, out = U.save_chat_picture(name, pics[0])
     return Result(str(out.get("said") or U.CHAT_NOT_A_PICTURE), "chat_picture_save")
+
+
+# --- place reminders (2026-12-12) ---------------------------------------------
+# "Remind me to buy milk when I get to the store" needs to know where the owner
+# is, and only the phone knows that. The phone keeps and watches place reminders
+# itself (Reminders, Place reminders; PlaceAlerts.kt) and sends the PC nothing
+# about where the owner is. So the PC answers with where to set one, in fixed
+# words, rather than leaving the sentence to a model that might claim it set it.
+_PR_WHEN = re.compile(
+    r"\bremind\s+me\b.{0,120}?\bwhen\s+i(?:'m|\s+am)?\s+"
+    r"(?:get\s+(?:to|home|back\s+home|there)|arrive|reach|leave|at|near)\b", re.I)
+_PR_WHEN_FIRST = re.compile(
+    r"^\W*when\s+i\s+(?:get\s+(?:to|home|back\s+home)|arrive\s+at|leave)\b.{0,120}?\bremind\s+me\b", re.I)
+_PR_NAMED = re.compile(r"\b(?:location|place|geofenced?)[\s-]+(?:based\s+)?reminders?\b", re.I)
+
+PLACE_REMINDER_WORDS = (
+    "Place reminders are set on your phone, because only your phone knows where you are, "
+    "and it never tells this PC. In the phone app, open Reminders and use Place reminders: "
+    "stand at the place, type what to remind you of, and save. I have not set anything."
+)
+
+
+def _place_reminder_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 240:
+            return None
+        if _PR_WHEN.search(head) or _PR_WHEN_FIRST.search(head) or _PR_NAMED.search(head):
+            return Intent("place_reminder", {})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_place_reminder(f: dict) -> Result:
+    """Where place reminders are set. Fixed words; nothing is set or sent."""
+    return Result(PLACE_REMINDER_WORDS, "place_reminder")
+
+
+# Screen history (2026-12-12): searchable words of the window in front, off by default.
+_SH = r"(?:my\s+|the\s+)?screen\s+history"
+_SH_ON = re.compile(r"^\s*(?:please\s+)?(?:turn\s+on|switch\s+on|start|enable)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_OFF = re.compile(r"^\s*(?:please\s+)?(?:turn\s+off|switch\s+off|stop|disable)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_PAUSE = re.compile(r"^\s*(?:please\s+)?pause\s+" + _SH
+                       + r"(?:\s+for\s+(?:(an?|one|\d{1,4})\s+(minutes?|mins?|hours?|hrs?)|half\s+an\s+hour))?\s*[.!]?\s*$", re.I)
+_SH_RESUME = re.compile(r"^\s*(?:please\s+)?(?:resume|unpause|restart)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_STATUS = re.compile(r"^\s*(?:is\s+" + _SH + r"\s+on|(?:what\s+is\s+)?" + _SH
+                        + r"(?:\s+status)?|how\s+much\s+screen\s+history\s+(?:is\s+kept|do\s+you\s+have))\s*\??\s*$", re.I)
+_SH_KEEP = re.compile(r"^\s*keep\s+" + _SH + r"\s+(?:for\s+)?(\d{1,3})\s+days?\s*[.!]?\s*$", re.I)
+_SH_DELETE = re.compile(r"^\s*(?:please\s+)?(?:delete|clear|erase|wipe)\s+(?:all\s+(?:of\s+)?)?" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_DELETE_YES = re.compile(r"^\s*yes,?\s+(?:delete|clear|erase|wipe)\s+(?:all\s+(?:of\s+)?)?" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_SEARCH = re.compile(r"^\s*(?:search|look\s+through|check)\s+" + _SH + r"\s+for\s+(.{2,120}?)\s*[.?!]?\s*$"
+                        r"|^\s*(?:what\s+was\s+on\s+my\s+screen\s+about|when\s+did\s+i\s+see)\s+(.{2,120}?)"
+                        r"(?:\s+on\s+my\s+screen)?\s*\??\s*$", re.I)
+SCREEN_HISTORY_DELETE_ASK = (
+    "Are you sure? This deletes everything screen history kept, and it cannot be undone. "
+    "Say \"yes, delete my screen history\" to do it.")
+
+
+def _screen_history_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _SH_DELETE_YES.match(head):
+            return Intent("screen_history", {"do": "delete"})
+        if _SH_DELETE.match(head):
+            return Intent("screen_history", {"do": "delete_ask"})
+        if _SH_ON.match(head):
+            return Intent("screen_history", {"do": "on"})
+        if _SH_OFF.match(head):
+            return Intent("screen_history", {"do": "off"})
+        m = _SH_PAUSE.match(head)
+        if m:
+            minutes = 60
+            if m.group(1):
+                n = 1 if m.group(1).lower() in ("a", "an", "one") else int(m.group(1))
+                minutes = n * 60 if m.group(2).lower().startswith("h") else n
+            elif "half" in head.lower():
+                minutes = 30
+            return Intent("screen_history", {"do": "pause", "minutes": minutes})
+        if _SH_RESUME.match(head):
+            return Intent("screen_history", {"do": "resume"})
+        m = _SH_KEEP.match(head)
+        if m:
+            return Intent("screen_history", {"do": "keep", "days": int(m.group(1))})
+        if _SH_STATUS.match(head):
+            return Intent("screen_history", {"do": "status"})
+        m = _SH_SEARCH.match(head)
+        if m:
+            return Intent("screen_history", {"do": "search", "query": (m.group(1) or m.group(2)).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_screen_history(f: dict) -> Result:
+    """Screen history: words only, encrypted on this PC; on asks with a card, delete asks first."""
+    try:
+        import jarvis_screen_history as SH
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Screen history is not on this backend yet.", "screen_history", private=True)
+    do = (f or {}).get("do", "status")
+    if do == "on":
+        said = SH.turn_on()
+    elif do == "off":
+        said = SH.turn_off()
+    elif do == "pause":
+        said = SH.pause(int((f or {}).get("minutes") or 60))
+    elif do == "resume":
+        said = SH.resume()
+    elif do == "keep":
+        said = SH.set_keep_days(int((f or {}).get("days") or 0))
+    elif do == "search":
+        # The words are what was on the screen: outside text, recorded as a screen read.
+        return Result(SH.search_answer(str((f or {}).get("query") or "")), "screen_history",
+                      private=True, read=["read_screen"])
+    elif do == "delete_ask":
+        said = SCREEN_HISTORY_DELETE_ASK
+    elif do == "delete":
+        said = SH.delete_all()
+    else:
+        said = SH.status()
+    return Result(said, "screen_history", private=True)
+
+
+# House speakers (2026-12-12): "Hey Atlas" in other rooms, through a spare phone.
+_HS = re.compile(
+    r"\b(?:speakers?|smart\s+speakers?|satellites?)\s+(?:around|in\s+(?:every|each|other)\s+rooms?|"
+    r"(?:all\s+)?(?:around|throughout)\s+(?:the|my)\s+(?:house|home|apartment))"
+    r"|\b(?:use|set\s+up|turn)\s+(?:an?\s+)?(?:old|spare|second|extra)\s+(?:android\s+)?phone\s+"
+    r"(?:as|into)\s+(?:an?\s+)?(?:atlas\s+)?(?:house\s+|home\s+|room\s+|smart\s+)?speaker"
+    r"|\bhear\s+(?:me\s+)?(?:say\s+)?\W?hey\s+atlas\W?\s+in\s+(?:every|each|other|another|the\s+other)\s+rooms?"
+    r"|\b(?:house|home)\s+speakers?\b", re.I)
+
+HOUSE_SPEAKER_WORDS = (
+    "A spare Android phone can be a speaker that hears \"Hey Atlas\" in another room:\n"
+    "1. Install the Atlas app on the spare phone, the same way you installed it on yours.\n"
+    "2. On the PC, open Settings, Devices, press Pair a phone, and scan the code with the spare phone.\n"
+    "3. On the spare phone, open Settings, Voice, and turn on the wake phrase \"Hey Atlas\". It asks you once on a card.\n"
+    "4. Leave it on its charger in that room.\n"
+    "Anyone in the room hears the answers, so answers about your email, calendar, notes or what I "
+    "remember stay on the screen unless you have changed that in Voice check. Speakers that are not "
+    "phones, like a small voice kit on your Wi-Fi, are not supported yet. I have not changed anything."
+)
+
+
+def _house_speaker_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 240:
+            return None
+        if _HS.search(head):
+            return Intent("house_speaker", {})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None

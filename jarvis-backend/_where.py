@@ -414,6 +414,23 @@ SHIPPED = (
     # Deep research (2026-12-12): a report with sources behind TWO approval cards (search words, then
     # pages); the local model writes it and every quote is checked; reached by the chat door - no patch
     "jarvis_deep_research.py",
+    # Photo search (2026-12-12): descriptions of the owner's own photos folder, written by the Pictures
+    # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
+    "jarvis_photo_search.py",
+    # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
+    # voice, saved as a new .wav and .txt on this PC; chat door - no patch
+    "jarvis_audio_episode.py",
+    # Wake my PC (2026-12-12): reads this PC's own network card address for the phone's wake-up
+    # signal and says the setup steps; changes nothing; chat door - no patch
+    "jarvis_wake_pc.py",
+    # Booking and buying (2026-12-12): four ways of paying, each with its own switch; one card per
+    # purchase; Atlas hands over the shop's link and pays nothing itself yet; chat door - no patch
+    "jarvis_payments.py",
+    # The right fact at the right moment (2026-12-12): saved facts on the morning brief's 2-minute
+    # prep cards; reads saved facts only, no model, no write; jarvis_briefing.live_deps - no patch
+    "jarvis_prep_facts.py",
+    # Screen history (2026-12-12): off by default, words only, encrypted on this PC.
+    "jarvis_screen_history.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
