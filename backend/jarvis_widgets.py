@@ -156,7 +156,7 @@ MAX_WORDS = 300
 MAX_WIDGETS = 12
 MAX_DRAFTS = 5
 DRAFT_TTL = 30 * 60.0
-MODEL_TIMEOUT = 40.0
+MODEL_TIMEOUT = 150.0        # a big local model has taken this long
 
 BLOCK_TYPES = ("title", "number", "list", "progress", "button")
 
@@ -355,6 +355,43 @@ NO_SUCH = "That widget is not there any more."
 PREVIEW_HINT = ("See the preview under Brain, Widgets and tap Add - nothing is added until "
                 "you do.")
 PRIVATE_HIDDEN = "Hidden - open Jarvis to see it."
+CANNOT = "I can't do that in a widget yet."
+CAN_SHOW = ("A widget can show reminders, timers, to-dos, today's cards, habits, counts, disk "
+            "space, graphics memory and what is playing, with buttons for a timer, focus, Brief "
+            "me, play/pause and Stop everything.")
+MAX_MISSING = 4
+
+#: "Suggest a widget": fixed sentences, each checked against what a widget can
+#: show. No model writes these.
+IDEAS = (
+    ("Simple", ("my next 3 reminders", "my to-do list", "a 10-minute timer button")),
+    ("Fuller", ("a morning dashboard: today's cards, how many events and unread emails, and a "
+                "Brief me button",
+                "what's playing on my PC with a play and pause button")),
+    ("Focus on one thing", ("how many approval cards are waiting, big",
+                            "disk space free and graphics memory as bars",
+                            "my habits for today, see-through")),
+)
+
+
+def ideas() -> str:
+    lines = [f"{kind}: " + "; ".join(f'"make me a widget showing {x}"' if not x.startswith("a morning")
+                                     else f'"make me a widget for {x}"' for x in rows)
+             for kind, rows in IDEAS]
+    return ("Some widgets you can ask me for.\n" + "\n".join(lines) +
+            '\nYou can also say "change my reminders widget to also show timers".')
+NO_SUCH_BUTTON = "that button"
+
+#: A button is only kept when the request asks for it. A model that cannot do
+#: what was asked has put "Stop everything" there instead (field test,
+#: 2026-12-20: "approve all waiting cards", "turn off the kitchen light").
+BUTTON_ASKS = {
+    "focus": r"focus|concentrat|pomodoro",
+    "timer": r"timer|countdown|\bmin",
+    "brief_me": r"brief",
+    "stop_everything": r"\bstop|\bhalt|emergency|\bkill|panic",
+    "pc_play_pause": r"play|pause|music|media|song",
+}
 
 # --------------------------------------------------------------------------
 #   Cleaning text: plain words only
@@ -523,6 +560,49 @@ def validate(obj) -> dict:
     return {"name": name, "layout": layout, **look, "blocks": out}
 
 
+def honest(obj, words: str, keep: tuple = ()) -> tuple:
+    """(the model's answer without what it made up, what it could not do).
+    Plain code: only drops parts, never adds one."""
+    if not isinstance(obj, dict):
+        return obj, []
+    obj = dict(obj)
+    said = obj.pop("missing", None)
+    missing = []
+    for item in said if isinstance(said, list) else []:
+        try:
+            text = clean_text(item, MAX_LABEL, "what is missing")
+        except Refused:
+            continue
+        if text and text not in missing:
+            missing.append(text)
+    blocks = obj.get("blocks")
+    if isinstance(blocks, list):
+        kept = []
+        for b in blocks:
+            action = b.get("action") if isinstance(b, dict) and b.get("type") == "button" else None
+            asks = BUTTON_ASKS.get(action) if isinstance(action, str) else None
+            if asks and action not in keep and not re.search(asks, words, re.IGNORECASE):
+                if not missing and NO_SUCH_BUTTON not in missing:
+                    missing.append(NO_SUCH_BUTTON)
+                continue
+            kept.append(b)
+        obj["blocks"] = kept
+        # A button was asked for and there is none: say so, even when the
+        # model quietly showed a number in its place.
+        has = any(isinstance(x, dict) and x.get("type") == "button" for x in kept)
+        if not missing and not has and re.search(r"\bbutton", words, re.IGNORECASE):
+            missing.append(NO_SUCH_BUTTON)
+    return obj, missing[:MAX_MISSING]
+
+
+def shows_something(obj) -> bool:
+    """False for a widget that would be empty, or a heading and nothing else."""
+    blocks = obj.get("blocks") if isinstance(obj, dict) else None
+    if not isinstance(blocks, list):
+        return True             # not a widget at all: validate says why
+    return any(not (isinstance(b, dict) and b.get("type") == "title") for b in blocks)
+
+
 def parse_model(raw) -> dict:
     """The model's answer -> a checked widget, or Refused."""
     return validate(loads(raw))
@@ -634,8 +714,11 @@ SCHEMA = {
         "accent": {"type": "string", "enum": list(ACCENTS)},
         "shade": {"type": "string", "enum": list(SHADES)},
         "contrast": {"type": "string", "enum": list(CONTRASTS)},
+        # What was asked for that no part can do. `honest` takes it out again.
+        "missing": {"type": "array", "maxItems": MAX_MISSING,
+                    "items": {"type": "string", "maxLength": MAX_LABEL}},
         "blocks": {
-            "type": "array", "minItems": 1, "maxItems": MAX_BLOCKS,
+            "type": "array", "minItems": 0, "maxItems": MAX_BLOCKS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -674,7 +757,9 @@ def prompt(words: str) -> str:
         f"Arrangements (pick exactly one; \"stack\" unless the request asks for another):\n"
         f"{layouts}\n"
         f"At most {MAX_BLOCKS} blocks and {MAX_BUTTONS} buttons. Give the widget a short "
-        "name. If the request asks for something not on these lists, leave it out.\n"
+        "name. If the request asks for something not on these lists, name it in a few "
+        'words in "missing". Never put a different button or source in its place; '
+        "\"blocks\" may be empty. Always include every part that CAN be done.\n"
         "If - and ONLY if - the request asks for a colour, for how see-through it is, or "
         "for high contrast, also give:\n"
         f"  - \"accent\", one of: {', '.join(f'{k} ({v[0]})' for k, v in ACCENTS.items())}\n"
@@ -891,14 +976,15 @@ class Store:
             if d is None:
                 return None, DRAFT_GONE
             rows = self._read()
-            if len(rows) >= MAX_WIDGETS:
+            old = next((r for r in rows if r["id"] == d.get("replaces")), None)
+            if old is None and len(rows) >= MAX_WIDGETS:
                 return None, TOO_MANY
-            w = {"id": "w" + secrets.token_hex(5), "name": d["name"],
+            w = {"id": old["id"] if old else "w" + secrets.token_hex(5), "name": d["name"],
                  "layout": d.get("layout") or DEFAULT_LAYOUT, "blocks": d["blocks"],
                  **{key: d.get(key) or default for key, _t, default in LOOK_KEYS},
                  "created": self.clock()}
             w.update(look or {})
-            self._write(rows + [w])
+            self._write([w if r is old else r for r in rows] if old else rows + [w])
             del self._drafts[did]
             return w, None
 
@@ -922,8 +1008,25 @@ def store() -> Store:
 OWN_WORDS = ("typed", "voice")
 
 
+def change_prompt(words: str, base: dict) -> str:
+    now = {k: base[k] for k in TOP_KEYS if k in base}
+    return (prompt(words) + "\n\nThe owner is CHANGING a widget they already have. Answer with "
+            "the whole widget after the change, keeping every part they did not ask to change.\n"
+            f"The widget now: {json.dumps(now, ensure_ascii=False)}")
+
+
+def find_widget(name: str, st: "Store") -> Optional[dict]:
+    """The one saved widget called `name` (case and "my"/"the" aside), or None."""
+    want = " ".join(str(name).lower().split())
+    rows = st.widgets()
+    hit = [w for w in rows if w["name"].lower() == want]
+    if not hit:
+        hit = [w for w in rows if want and want in w["name"].lower()]
+    return hit[0] if len(hit) == 1 else None
+
+
 def draft(words, *, provenance, tainted: bool = False, ask: Optional[Callable] = None,
-          st: Optional[Store] = None) -> tuple:
+          st: Optional[Store] = None, base: Optional[dict] = None) -> tuple:
     """(http status, answer). The owner's words -> a checked draft, held in
     memory for the preview. Nothing is saved here."""
     if provenance not in OWN_WORDS:
@@ -940,17 +1043,29 @@ def draft(words, *, provenance, tainted: bool = False, ask: Optional[Callable] =
         if ask is None:
             return 503, {"ok": False, "error": NO_MODEL}
     try:
-        raw = ask(prompt(words))
+        raw = ask(change_prompt(words, base) if base else prompt(words))
     except Exception:
         raw = None
     if raw is None:
         return 503, {"ok": False, "error": NO_MODEL}
     try:
-        widget = parse_model(raw)
+        had = tuple(b["action"] for b in (base or {}).get("blocks", ()) if b["type"] == "button")
+        obj, missing = honest(loads(raw), words, had)
+        cannot = f"I can't do this in a widget yet: {', '.join(missing)}." if missing else ""
+        if not shows_something(obj):
+            return 422, {"ok": False, "error": f"{cannot or CANNOT} {CAN_SHOW}",
+                         "why": "nothing to show", "missing": missing}
+        widget = validate(obj)
     except Refused as exc:
         return 422, {"ok": False, "error": COULD_NOT, "why": str(exc)}
+    hint = PREVIEW_HINT
+    if base:
+        widget["replaces"] = base["id"]
+        hint = (f"See the preview under Brain, Widgets and tap Add to replace “{base['name']}” - "
+                "nothing changes until you do.")
     d = (st or store()).add_draft(widget)
-    return 200, {"ok": True, "draft": with_words(d), "said": describe(widget) + " " + PREVIEW_HINT,
+    said = " ".join(x for x in (cannot, describe(widget), hint) if x)
+    return 200, {"ok": True, "draft": with_words(d), "said": said, "missing": missing,
                  "card": False, "no_card": NO_CARD}
 
 
@@ -1386,7 +1501,7 @@ def handle_post(path: str, body, *, st: Optional[Store] = None,
         if w is None:
             return (409 if why == TOO_MANY else 404), {"ok": False, "error": why}
         return 200, {"ok": True, "widget": with_words(w),
-                     "said": f"Added “{w['name']}”."}
+                     "said": f"Saved “{w['name']}”."}
     if path == DISCARD_PATH:
         st.discard(body.get("draft"))
         return 200, {"ok": True}
@@ -1477,6 +1592,22 @@ def chat_tainted(conversation, messages) -> bool:
         turns = [m for m in messages if isinstance(m, dict)
                  and m.get("role") in ("user", "assistant", "tool")]
         return len(turns) > 1 or any(m.get("role") != "user" for m in turns)
+
+
+def change_from_chat(name: str, words: str, *, conversation=None, messages=None,
+                     ask: Optional[Callable] = None, st: Optional[Store] = None) -> str:
+    """jarvis_quick's reply for "change my ... widget to ..."."""
+    st = st or store()
+    base = find_widget(name, st)
+    if base is None:
+        have = ", ".join(f"“{w['name']}”" for w in st.widgets())
+        return (f"I don't know which widget you mean. Your widgets: {have}." if have
+                else "You have no widgets yet. Ask me to make one first.")
+    code, out = draft(words, provenance="typed", tainted=chat_tainted(conversation, messages),
+                      ask=ask, st=st, base=base)
+    if code == 200:
+        return "Made a preview of the change. " + out["said"]
+    return str(out.get("error") or COULD_NOT)
 
 
 def from_chat(words: str, *, conversation=None, messages=None, ask: Optional[Callable] = None,
