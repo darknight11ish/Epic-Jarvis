@@ -241,6 +241,49 @@ def stop_reason(*, idle: Optional[Callable] = None, power: Callable = _power_mod
 
 
 # --------------------------------------------------------------------------
+#   The memory tidy's gates (2026-12-21)
+# --------------------------------------------------------------------------
+# The overnight memory tidy (jarvis_tidy.py) has its own switch and its own
+# once-a-day look; it only ever raises cards. These two functions add the same
+# idle rules to it. They are registered on jarvis_tidy.HOLDS / STOPS and only
+# ever make the tidy WAIT:
+#   hold  - Windows says there was keyboard or mouse input in the last 5
+#           minutes: try again next hour. If Windows cannot say, the tidy is NOT
+#           held (it ran before this existed, and it only raises cards - the
+#           review itself fails the other way because it is new).
+#   stop  - input in the last 10 seconds ends the look between its parts; what
+#           was done is kept and the day is not counted, so it carries on later.
+
+def tidy_hold() -> str:
+    secs = keyboard_idle_seconds()
+    if secs is not None and secs < IDLE_TO_START_S:
+        return "the PC is in use"
+    return ""
+
+
+def tidy_stop() -> str:
+    secs = keyboard_idle_seconds()
+    if secs is not None and secs < PAUSE_IF_INPUT_WITHIN_S:
+        return "you started using the PC"
+    return ""
+
+
+def register_tidy_gates() -> bool:
+    try:
+        import jarvis_tidy as T
+    except Exception:                                   # noqa: BLE001 - not on this PC
+        return False
+    if tidy_hold not in T.HOLDS:
+        T.HOLDS.append(tidy_hold)
+    if tidy_stop not in T.STOPS:
+        T.STOPS.append(tidy_stop)
+    return True
+
+
+register_tidy_gates()
+
+
+# --------------------------------------------------------------------------
 #   The scheduler job (one hourly look, only while a mode is on)
 # --------------------------------------------------------------------------
 

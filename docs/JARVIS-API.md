@@ -45207,3 +45207,17 @@ something 3 times this week". A finding never quotes or names a chat, because
 both apps hide chat history while locked and the suggestions list is not hidden
 by that. With history off or locked the step finds nothing. The deep look at one
 chat is still the owner's own ask, "review this conversation".
+
+### 200.3 Step `tidy`, and the memory tidy's idle gates
+
+`jarvis_tidy.run_night` gained `asked=True` (the owner pressed Run now: look
+again today, skip the back-off and idle gates, still needs the owner's
+"Overnight memory tidying" switch and the five-card budget) and two lists,
+`HOLDS` and `STOPS`: `fn() -> reason | ""`, only ever making the tidy wait. A
+hold keeps the night for the next hourly try, a stop ends it between its parts
+without counting the day. `jarvis_review_modes` registers one of each: held when
+Windows reports input in the last 5 minutes, stopped on input in the last 10
+seconds; if Windows cannot say, the tidy is NOT held (it ran before this, and it
+only raises cards). The review's `tidy` step runs it, is skipped on standby (it
+needs the model) and reports the number of questions raised; a switched-off tidy
+shows once as a suggestion to turn it on. Still cards only, and no fact changes.

@@ -85,8 +85,9 @@ class Context:
     """What a step is given. `stop()` says why to stop now ("" = carry on);
     a long step asks it between its own parts."""
     stop: Callable[[], str]
-    seen: dict          # what this step kept last time (set "keep" to change it)
-    keep: dict
+    seen: dict          # what this step kept last time
+    keep: dict          # fill this to have the runner remember it for next time
+    trigger: str = "auto"       # "asked" when the owner pressed Run now
 
 
 # --------------------------------------------------------------------------
@@ -235,7 +236,7 @@ def run(trigger: str = "asked", *, gate: Optional[Callable[[], str]] = None,
                 out["skipped"][step.id] = "on standby, so the model is not loaded"
                 queue.pop(0)
                 continue
-            ctx = Context(why, dict(doc["memo"].get(step.id) or {}), {})
+            ctx = Context(why, dict(doc["memo"].get(step.id) or {}), {}, trigger)
             try:
                 got = list(step.run(ctx) or [])
             except Exception as exc:                    # noqa: BLE001 - one step, not all

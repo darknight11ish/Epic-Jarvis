@@ -74,6 +74,28 @@ R.STEPS.clear()
 R.register_step("chats", "Chats", lambda c: S.chats(c, log=log, now=NOW))
 out = R.run("asked", standby=lambda: True)
 check("it needs no model, so standby does not skip it", out["ran"] == ["chats"] and not out["skipped"])
+# The tidy step: the memory tidy as one step, never waking a model.
+import jarvis_tidy as T  # noqa: E402
+import jarvis_review_modes as RM  # noqa: E402
+
+check("the tidy's idle gates are registered", RM.tidy_hold in T.HOLDS and RM.tidy_stop in T.STOPS)
+saved = T.enabled
+T.enabled = lambda: False
+rows = S.tidy(R.Context(lambda: "", {}, {}))
+check("a switched-off tidy is said once, as a suggestion", rows and rows[0]["key"] == "tidy-off")
+T.enabled = lambda: True
+seen = []
+night = lambda asked=False: seen.append(asked) or {"ran": True, "until_cards": 1, "conflict_cards": 2}
+rows = S.tidy(R.Context(lambda: "", {}, {}, "asked"), night=night)
+check("Run now asks the tidy to look again", seen == [True])
+check("the cards it raised are counted", rows and "3 questions" in rows[0]["title"])
+night2 = lambda asked=False: {"ran": False, "why": "the PC is in use"}
+check("a held night says nothing", S.tidy(R.Context(lambda: "", {}, {}, "auto"), night=night2) == [])
+T.enabled = saved
+R.STEPS.clear()
+R.register_step("tidy", "Tidy", lambda c: S.tidy(c, night=night2), needs_model=True)
+out = R.run("asked", standby=lambda: True)
+check("on standby the tidy step is skipped, so no model is loaded", "tidy" in out["skipped"] and not out["ran"])
 print()
 print(f"{len(FAILS)} failed" if FAILS else "all passed")
 sys.exit(1 if FAILS else 0)

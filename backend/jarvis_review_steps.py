@@ -216,3 +216,35 @@ def chats(ctx: R.Context, *, log=None, now=None) -> list:
 
 
 R.register_step("chats", "Recent chats and failures (counts only)", chats, order=20)
+
+
+# --------------------------------------------------------------------------
+#   STEP "tidy": the overnight memory tidy, as one step of the review.
+# --------------------------------------------------------------------------
+# It needs the model (the conflict and double-check halves), so on standby it is
+# skipped by the runner and never wakes a model. Pressed from "Run now" it looks
+# again today; run by itself it keeps the tidy's own once-a-day, back-off and idle
+# rules. Either way it only raises the tidy's cards and changes no fact.
+
+_TIDY_CARDS = ("until_cards", "conflict_cards", "words_cards", "duplicate_cards",
+               "worth_cards", "unused_cards")
+
+
+def tidy(ctx: R.Context, *, night=None) -> list:
+    import jarvis_tidy
+    if not jarvis_tidy.enabled():
+        return [{"key": "tidy-off", "title": "Overnight memory tidying is off",
+                 "detail": "While it is off, Atlas never asks whether an old or repeated fact "
+                           "should stay.",
+                 "suggestion": "Say \"turn on overnight memory tidying\" if you want it."}]
+    out = (night or jarvis_tidy.run_night)(asked=ctx.trigger == "asked")
+    cards = sum(int(out.get(k) or 0) for k in _TIDY_CARDS)
+    if cards:
+        return [{"key": "tidy-last", "title": f"Memory tidy asked {cards} "
+                 f"question{'s' if cards != 1 else ''}",
+                 "detail": "They are waiting with your other cards. Nothing was changed.",
+                 "suggestion": "Open your cards to answer them."}]
+    return []
+
+
+R.register_step("tidy", "Memory tidy questions", tidy, needs_model=True, order=30)
