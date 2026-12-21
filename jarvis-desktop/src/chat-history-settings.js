@@ -28,11 +28,18 @@
  * held on a stale link (rule 4) - turning history OFF is never held. This page
  * does not pretend the retention choice raises a card the route does not have.
  *
+ * THE UNDO WINDOW (2026-12-13, the owner: "Undo window for deleting a chat: a
+ * setting"). `{"undo_minutes": 10|60|0}`, one field, no card: a deleted chat
+ * waits in Recently deleted for that long. Making it shorter or off deletes
+ * for good the chats already waiting, so it is held on a stale link like the
+ * retention choice. A PC that does not say `undo_minutes` gets no choice.
+ *
  * @module chat-history-settings
  */
 
 import { currentLink, linkWords } from "./jarvis-link.js";
 import { liveRow } from "./settings-live.js";
+import { UNDO_CHOICES, undoMinutes } from "./history-actions.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -44,6 +51,8 @@ const el = {
   reading: $("ch-state"),
   sw: $("ch-switch"),
   keep: $("ch-keep"),
+  undo: $("ch-undo"),
+  undoField: $("ch-undo-field"),
   note: $("ch-note"),
   line: $("ch-line"),
   linkNote: $("ch-link-note"),
@@ -93,6 +102,21 @@ function paintKeep() {
   if (view) el.keep.value = String(view.keep_days ?? 0);
 }
 
+function paintUndo() {
+  if (!el.undo) return;
+  el.undo.textContent = "";
+  for (const choice of UNDO_CHOICES) {
+    const option = document.createElement("option");
+    option.value = String(choice.minutes);
+    option.textContent = choice.label;
+    el.undo.append(option);
+  }
+}
+
+function hasUndo() {
+  return Boolean(view) && [0, 10, 60].includes(view.undo_minutes);
+}
+
 function lineWords() {
   if (!view) return "";
   if (!view.enabled) {
@@ -112,6 +136,7 @@ function paint() {
   if (!view) {
     if (el.sw) el.sw.disabled = true;
     if (el.keep) el.keep.disabled = true;
+    if (el.undo) el.undo.disabled = true;
     return;
   }
   // Turning it ON, or deleting older conversations by choosing a retention,
@@ -129,6 +154,11 @@ function paint() {
   if (el.keep) {
     el.keep.disabled = busy || keepHeld;
     el.keep.value = String(view.keep_days ?? 0);
+  }
+  if (el.undoField) el.undoField.hidden = !hasUndo();
+  if (el.undo && hasUndo()) {
+    el.undo.disabled = busy || keepHeld;
+    el.undo.value = String(undoMinutes(view.undo_minutes));
   }
   if (el.linkNote) {
     el.linkNote.textContent = (held || keepHeld) ? WAITING_LINK : "";
@@ -240,8 +270,39 @@ async function setKeep(days) {
   }
 }
 
+async function setUndo(minutes) {
+  if (busy || !hasUndo()) return;
+  if (minutes === view.undo_minutes) return;
+  const shorter = minutes === 0 || (view.undo_minutes === 60 && minutes === 10);
+  if (shorter && !window.confirm(minutes === 0
+    ? "Turn off the undo window? Deleting a chat will be final at once, and any chat " +
+      "in Recently deleted now is deleted for good. This cannot be undone."
+    : "Make the undo window 10 minutes? A chat deleted more than 10 minutes ago is " +
+      "deleted for good now. This cannot be undone.")) {
+    el.undo.value = String(view.undo_minutes);
+    return;
+  }
+  busy = true;
+  say(ASKING);
+  paint();
+  try {
+    const out = await TAURI.core.invoke("history_settings",
+      { action: "undo", undoMinutes: minutes });
+    say((out && out.message) || "Saved.", "ok");
+    await read();
+  } catch (error) {
+    say(String((error && error.message) || error), "warn");
+    if (hasUndo()) el.undo.value = String(view.undo_minutes);
+  } finally {
+    busy = false;
+    paint();
+  }
+}
+
 if (el.body && IS_TAURI) {
   paintKeep();
+  paintUndo();
+  el.undo?.addEventListener("change", () => setUndo(Number(el.undo.value)));
   el.sw?.addEventListener("click", () => setSwitch(!(view && view.enabled === true)));
   el.keep?.addEventListener("change", () => setKeep(Number(el.keep.value)));
   // The ONE refresh rule: the switch can also be changed in Brain -> History

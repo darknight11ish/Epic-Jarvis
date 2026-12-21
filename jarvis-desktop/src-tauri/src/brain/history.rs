@@ -389,6 +389,7 @@ fn hud_list_path(query: &str) -> Option<String> {
 ///   the list, or the archived list.
 /// * `/api/history/conversation?id=` - one chat, for a click on a row.
 /// * `/api/history/tags` - the owner's tags with their counts (the groups).
+/// * `/api/conversations/deleted` - Recently deleted (titles and time left).
 ///
 /// Pinning, filing, archiving and deleting are NOT reads: they are
 /// `hud_history_act`, below.
@@ -406,6 +407,7 @@ pub(crate) fn history_read_path(path: &str) -> Option<String> {
     };
     match route {
         "/api/history/tags" => query.is_none().then(|| route.to_string()),
+        DELETED_ROUTE => query.is_none().then(|| route.to_string()),
         "/api/history/conversation" => {
             let id = checked_id(query?.strip_prefix("id=")?).ok()?;
             Some(format!("{route}?id={id}"))
@@ -493,6 +495,171 @@ pub(crate) fn hud_act_body(
 
 fn no_tag() -> String {
     "A chat is filed under one of the tags History already lists, or under none.".to_string()
+}
+
+/// The route a chat's new title is posted to (JARVIS-API.md section 18.9,
+/// 2026-12-12). It is answered by the PC's self-portrait door, not by the
+/// older `/api/history/*` routes, which a patch hard-codes.
+pub(crate) const RENAME_ROUTE: &str = "/api/conversations/rename";
+
+/// The most characters a chat title may have - the PC's own `TITLE_CHARS`.
+pub(crate) const TITLE_MAX_CHARS: usize = 80;
+
+/// What the HUD is told when a title is empty, too long or on two lines.
+pub(crate) const BAD_TITLE: &str = "A title is 1 to 80 characters on one line.";
+
+/// What an older PC, which has no rename route, is answered with.
+pub(crate) const RENAME_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and cannot rename \
+     chats yet. Update it, then try again.";
+
+/// The two routes that merge chats and undo a merge (JARVIS-API.md section
+/// 18.10, 2026-12-12), answered by the same self-portrait door as a rename.
+pub(crate) const MERGE_ROUTE: &str = "/api/conversations/merge";
+pub(crate) const UNMERGE_ROUTE: &str = "/api/conversations/unmerge";
+
+/// What an older PC, which has no merge route, is answered with.
+pub(crate) const MERGE_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and cannot merge \
+     chats yet. Update it, then try again.";
+
+/// Said when a merge names the same chat twice, or no second chat.
+pub(crate) const MERGE_NEEDS_TWO: &str = "A merge needs two different chats.";
+
+/// Recently deleted, and bringing one deleted chat back while the undo window
+/// is open (JARVIS-API.md section 18.11, 2026-12-13). The same door answers.
+pub(crate) const DELETED_ROUTE: &str = "/api/conversations/deleted";
+pub(crate) const RESTORE_ROUTE: &str = "/api/conversations/restore";
+
+/// What an older PC, which keeps no deleted chats, is answered with.
+pub(crate) const RESTORE_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and deletes a chat \
+     at once, so there is nothing to bring back. Update it to get Recently deleted.";
+
+/// [`hud_act_body`] plus the actions the older routes do not carry: `rename`,
+/// with its `title`, and `merge` (with the `other` chat) and `unmerge`. Pure, like `hud_act_body`, so every refusal is held by a test.
+/// A title sent with any other action - or a pin, tag or archive flag sent
+/// with a rename - is refused rather than ignored.
+pub(crate) fn hud_act_request(
+    action: &str,
+    id: &str,
+    pinned: Option<bool>,
+    tag: Option<&serde_json::Value>,
+    archived: Option<bool>,
+    title: Option<&str>,
+    other: Option<&str>,
+) -> Result<(&'static str, serde_json::Value), String> {
+    let mixed = || "That request mixed two History actions up, so nothing was sent.".to_string();
+    let flags = pinned.is_some() || tag.is_some() || archived.is_some();
+    if action == "rename" {
+        if flags || other.is_some() {
+            return Err(mixed());
+        }
+        return Ok((RENAME_ROUTE, rename_body(id, title.unwrap_or(""))?));
+    }
+    if action == "merge" {
+        if flags || title.is_some() {
+            return Err(mixed());
+        }
+        return Ok((MERGE_ROUTE, merge_body(id, other.unwrap_or(""))?));
+    }
+    if action == "unmerge" || action == "restore" {
+        if flags || title.is_some() || other.is_some() {
+            return Err(mixed());
+        }
+        let route = if action == "restore" {
+            RESTORE_ROUTE
+        } else {
+            UNMERGE_ROUTE
+        };
+        return Ok((route, serde_json::json!({ "id": checked_id(id)? })));
+    }
+    if title.is_some() || other.is_some() {
+        return Err(mixed());
+    }
+    hud_act_body(action, id, pinned, tag, archived)
+}
+
+/// The body for `POST /api/conversations/rename`: the id and the new title,
+/// trimmed, and nothing else. The PC checks the title again (and refuses the
+/// crisis title, App lock and a chat that is not there); this only stops a
+/// request that could never be right from leaving the window.
+pub(crate) fn rename_body(id: &str, title: &str) -> Result<serde_json::Value, String> {
+    let id = checked_id(id)?;
+    if title.contains(['\n', '\r']) {
+        return Err(BAD_TITLE.to_string());
+    }
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    if title.is_empty()
+        || title.chars().count() > TITLE_MAX_CHARS
+        || title.chars().any(char::is_control)
+    {
+        return Err(BAD_TITLE.to_string());
+    }
+    Ok(serde_json::json!({ "id": id, "title": title }))
+}
+
+/// The body for `POST /api/conversations/merge` from the HUD: this chat and
+/// ONE other, both real ids and not the same one. The PC checks both again
+/// (that they are kept, that neither is a crisis or support record).
+pub(crate) fn merge_body(id: &str, other: &str) -> Result<serde_json::Value, String> {
+    let id = checked_id(id)?;
+    let other = checked_id(other).map_err(|_| MERGE_NEEDS_TWO.to_string())?;
+    if id == other {
+        return Err(MERGE_NEEDS_TWO.to_string());
+    }
+    Ok(serde_json::json!({ "ids": [id, other] }))
+}
+
+/// A merge's or an undo's reading: a 2xx must say `ok` and name the chat
+/// (`id`); a refusal is the PC's own sentence; a bare 404 or 405 is an older
+/// PC with no such route.
+pub(crate) fn merge_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    door_answer(status, body, "id", MERGE_NOT_ON_THIS_PC)
+}
+
+/// A restore's reading: the same shape as a merge's, with its own words for
+/// an older PC that has no Recently deleted.
+pub(crate) fn restore_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    door_answer(status, body, "id", RESTORE_NOT_ON_THIS_PC)
+}
+
+/// The rename's reading. A 2xx must say `ok` and the `title` it now has.
+/// Anything else is the PC's own plain sentence when it sent one (a bad title,
+/// a chat that is not there, a crisis chat, App lock); a bare 404 or 405 with
+/// no sentence is an older PC that has no such route.
+pub(crate) fn rename_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    door_answer(status, body, "title", RENAME_NOT_ON_THIS_PC)
+}
+
+/// The self-portrait door's answers, read the same way for every route it
+/// carries: `ok` and the one string field that says it happened.
+fn door_answer(
+    status: u16,
+    body: &str,
+    needs: &str,
+    older: &str,
+) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| {
+                v.get("ok").and_then(|o| o.as_bool()) == Some(true)
+                    && v.get(needs).is_some_and(|a| a.is_string())
+            })
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if let Some(said) = parsed(body)
+        .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(false))
+        .and_then(|v| {
+            v.get("message")
+                .and_then(|m| m.as_str())
+                .map(str::to_string)
+        })
+        .filter(|m| !m.trim().is_empty())
+    {
+        return Err(said);
+    }
+    if status == 404 || status == 405 {
+        return Err(older.to_string());
+    }
+    Err(commands::backend_refusal(status, body))
 }
 
 /// [`chat_continue_open`]'s reading: the conversation, only when it is a
@@ -638,7 +805,7 @@ pub(crate) fn archive_answer(status: u16, body: &str) -> Result<serde_json::Valu
 
 /// The body for `POST /api/history/settings`: exactly ONE of the two, as
 /// the server takes them (anything else is a 400 there). `keep_days` only
-/// from [`KEEP_DAYS`].
+/// from [`KEEP_DAYS`]. (The undo window is Settings' own: history_settings.rs.)
 pub(crate) fn settings_body(
     enabled: Option<bool>,
     keep_days: Option<u32>,
@@ -1452,6 +1619,7 @@ pub async fn brain_history_archive(
 ///   and deleting ONE chat are the owner's own tidying, exactly what the
 ///   Brain's History tab does with the same routes.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn hud_history_act(
     app: AppHandle,
     action: String,
@@ -1459,13 +1627,42 @@ pub async fn hud_history_act(
     pinned: Option<bool>,
     tag: Option<serde_json::Value>,
     archived: Option<bool>,
+    title: Option<String>,
+    other: Option<String>,
 ) -> Result<serde_json::Value, String> {
     if crate::lock::private_hidden(&app) {
         return Err(HISTORY_STILL_HIDDEN.to_string());
     }
     require_link_live(&app)?;
-    let (path, body) = hud_act_body(&action, &id, pinned, tag.as_ref(), archived)?;
+    let (path, body) = hud_act_request(
+        &action,
+        &id,
+        pinned,
+        tag.as_ref(),
+        archived,
+        title.as_deref(),
+        other.as_deref(),
+    )?;
     let (status, text) = post(&app, path, body).await?;
+    if path == RENAME_ROUTE || path == MERGE_ROUTE || path == UNMERGE_ROUTE || path == RESTORE_ROUTE
+    {
+        let mut answer = if path == RENAME_ROUTE {
+            rename_answer(status, &text)?
+        } else if path == RESTORE_ROUTE {
+            restore_answer(status, &text)?
+        } else {
+            merge_answer(status, &text)?
+        };
+        // The lock may have come on while the request ran: the titles are the
+        // owner's words, so they do not leave Rust then.
+        if crate::lock::private_hidden(&app) {
+            if let Some(o) = answer.as_object_mut() {
+                o.remove("title");
+                o.remove("was");
+            }
+        }
+        return Ok(answer);
+    }
     if (200..300).contains(&status) {
         return parsed(&text).ok_or_else(|| UNREADABLE.to_string());
     }
@@ -2196,6 +2393,183 @@ mod tests {
         }
     }
 
+    /// A rename (2026-12-12) is the one History write that carries words: the
+    /// id and a trimmed title of at most 80 characters, to its own route, and
+    /// a title cannot ride along with any other action.
+    #[test]
+    fn a_rename_sends_one_id_and_one_trimmed_title() {
+        let (route, body) = hud_act_request(
+            "rename",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            Some("  Boiler   quotes "),
+            None,
+        )
+        .unwrap();
+        assert_eq!(route, "/api/conversations/rename");
+        assert_eq!(
+            body,
+            serde_json::json!({ "id": "conv-aaaa", "title": "Boiler quotes" })
+        );
+        let eighty = "x".repeat(80);
+        assert!(rename_body("conv-aaaa", &eighty).is_ok());
+        for bad in ["", "   ", "a\u{7}b", "two\nlines", &"y".repeat(81)] {
+            assert_eq!(
+                rename_body("conv-aaaa", bad).unwrap_err(),
+                BAD_TITLE,
+                "{bad:?}"
+            );
+        }
+        assert!(rename_body("../etc", "Fine").is_err());
+        // No title is no rename.
+        assert!(hud_act_request("rename", "conv-aaaa", None, None, None, None, None).is_err());
+        // Two actions in one request are refused, both ways round.
+        assert!(hud_act_request(
+            "rename",
+            "conv-aaaa",
+            Some(true),
+            None,
+            None,
+            Some("A"),
+            None
+        )
+        .is_err());
+        assert!(hud_act_request(
+            "rename",
+            "conv-aaaa",
+            None,
+            None,
+            Some(true),
+            Some("A"),
+            None
+        )
+        .is_err());
+        assert!(
+            hud_act_request("pin", "conv-aaaa", Some(true), None, None, Some("A"), None).is_err()
+        );
+        assert!(hud_act_request("delete", "conv-aaaa", None, None, None, Some("A"), None).is_err());
+        // Every other action is exactly what hud_act_body sends.
+        assert_eq!(
+            hud_act_request("pin", "conv-aaaa", Some(true), None, None, None, None).unwrap(),
+            hud_act_body("pin", "conv-aaaa", Some(true), None, None).unwrap()
+        );
+    }
+
+    /// A merge from the HUD is this chat and ONE other, never the same one;
+    /// an undo is one id; neither carries any other action's field.
+    #[test]
+    fn a_merge_sends_two_different_ids_and_an_undo_one() {
+        let (route, body) = hud_act_request(
+            "merge",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            None,
+            Some("conv-bbbb"),
+        )
+        .unwrap();
+        assert_eq!(route, "/api/conversations/merge");
+        assert_eq!(
+            body,
+            serde_json::json!({ "ids": ["conv-aaaa", "conv-bbbb"] })
+        );
+        for bad in ["", "conv-aaaa", "../x"] {
+            assert_eq!(
+                merge_body("conv-aaaa", bad).unwrap_err(),
+                MERGE_NEEDS_TWO,
+                "{bad:?}"
+            );
+        }
+        let (route, body) =
+            hud_act_request("unmerge", "merge-1234", None, None, None, None, None).unwrap();
+        assert_eq!(route, "/api/conversations/unmerge");
+        assert_eq!(body, serde_json::json!({ "id": "merge-1234" }));
+        // Nothing else rides along, and the other chat goes with no other action.
+        let pin = Some(true);
+        assert!(
+            hud_act_request("merge", "conv-aaaa", pin, None, None, None, Some("conv-b")).is_err()
+        );
+        assert!(hud_act_request(
+            "merge",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            Some("T"),
+            Some("c-b")
+        )
+        .is_err());
+        assert!(
+            hud_act_request("unmerge", "merge-1", None, None, None, None, Some("c-b")).is_err()
+        );
+        assert!(hud_act_request("pin", "conv-aaaa", pin, None, None, None, Some("c-b")).is_err());
+        assert!(hud_act_request(
+            "rename",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            Some("T"),
+            Some("c-b")
+        )
+        .is_err());
+        let ok = merge_answer(
+            200,
+            r#"{"ok": true, "id": "merge-1", "title": "Merged: x", "turns": 4}"#,
+        )
+        .unwrap();
+        assert_eq!(ok["id"], "merge-1");
+        assert_eq!(
+            merge_answer(200, r#"{"ok": true}"#).unwrap_err(),
+            UNREADABLE
+        );
+        assert_eq!(
+            merge_answer(
+                409,
+                r#"{"ok": false, "error": "changed", "message": "It has new messages."}"#
+            )
+            .unwrap_err(),
+            "It has new messages."
+        );
+        assert_eq!(merge_answer(405, "").unwrap_err(), MERGE_NOT_ON_THIS_PC);
+    }
+
+    /// The rename's answer: a 2xx must carry `ok` and the title; the PC's own
+    /// sentence is said as it is; a bare 404 is an older PC with no route.
+    #[test]
+    fn the_rename_answer_is_read_plainly() {
+        let ok = rename_answer(
+            200,
+            r#"{"ok": true, "id": "conv-aaaa", "title": "Boiler", "was": "how much", "changed": true}"#,
+        )
+        .unwrap();
+        assert_eq!(ok["title"], "Boiler");
+        assert_eq!(
+            rename_answer(200, r#"{"ok": true}"#).unwrap_err(),
+            UNREADABLE
+        );
+        assert_eq!(
+            rename_answer(
+                409,
+                r#"{"ok": false, "error": "crisis", "message": "This chat keeps its title."}"#
+            )
+            .unwrap_err(),
+            "This chat keeps its title."
+        );
+        assert_eq!(
+            rename_answer(
+                404,
+                r#"{"ok": false, "error": "not_found", "message": "That chat is not kept on this PC."}"#
+            )
+            .unwrap_err(),
+            "That chat is not kept on this PC."
+        );
+        assert_eq!(rename_answer(404, "").unwrap_err(), RENAME_NOT_ON_THIS_PC);
+    }
+
     /// One pin, one tag, one archive or one delete, and nothing else: the body
     /// is built from checked parts, so a page cannot turn this into another
     /// route, another chat, or a request that means two things.
@@ -2891,6 +3265,35 @@ mod tests {
         assert!(settings_body(None, Some(7)).is_err());
         assert!(settings_body(Some(true), Some(30)).is_err());
         assert!(settings_body(None, None).is_err());
+    }
+
+    #[test]
+    fn a_restore_sends_one_id_and_recently_deleted_is_a_read() {
+        let (route, body) =
+            hud_act_request("restore", "conv-aaaa", None, None, None, None, None).unwrap();
+        assert_eq!(route, RESTORE_ROUTE);
+        assert_eq!(body, serde_json::json!({ "id": "conv-aaaa" }));
+        assert!(hud_act_request("restore", "../x", None, None, None, None, None).is_err());
+        assert!(hud_act_request("restore", "conv-a", Some(true), None, None, None, None).is_err());
+        assert!(hud_act_request("restore", "conv-a", None, None, None, Some("t"), None).is_err());
+        assert_eq!(
+            history_read_path("/api/conversations/deleted").unwrap(),
+            "/api/conversations/deleted"
+        );
+        assert!(history_read_path("/api/conversations/deleted?x=1").is_none());
+        assert_eq!(
+            restore_answer(200, r#"{"ok": true, "id": "conv-a", "title": "T"}"#).unwrap()["id"],
+            "conv-a"
+        );
+        assert_eq!(restore_answer(405, "").unwrap_err(), RESTORE_NOT_ON_THIS_PC);
+        assert_eq!(
+            restore_answer(
+                404,
+                r#"{"ok": false, "error": "not_found", "message": "Gone for good."}"#
+            )
+            .unwrap_err(),
+            "Gone for good."
+        );
     }
 
     #[test]

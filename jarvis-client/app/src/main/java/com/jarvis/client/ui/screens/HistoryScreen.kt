@@ -25,10 +25,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.window.Dialog
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.ChatPins
@@ -180,6 +185,14 @@ private val PIN_ROLES = setOf("user", "assistant", "support", "chatbot")
  * stay visible: they say nothing about what was said.
  */
 @OptIn(ExperimentalLayoutApi::class)
+/**
+ * The PC's undo window for deleting a chat (2026-12-13), so every delete
+ * confirm on this screen says how long a deleted chat can be brought back.
+ * Null until the PC has said, and from an older PC: the confirm then keeps its
+ * old "cannot be undone" words.
+ */
+private val LocalUndoMinutes = compositionLocalOf<Int?> { null }
+
 @Composable
 fun HistoryScreen(
     /** The link is up and fresh. Only turning the switch ON waits for it. */
@@ -274,6 +287,12 @@ fun HistoryScreen(
     // word of a chat. The row an archive request is out for is separate.
     var archivedView by rememberSaveable { mutableStateOf(false) }
     var archiving by remember { mutableStateOf<String?>(null) }
+    // The chat whose Rename box is open (2026-12-12), and whether its request runs.
+    var renameFor by remember { mutableStateOf<ChatLog.Summary?>(null) }
+    var renaming by remember { mutableStateOf(false) }
+    // The chat whose Merge box is open (2026-12-12), and whether a merge runs.
+    var mergeFor by remember { mutableStateOf<ChatLog.Summary?>(null) }
+    var merging by remember { mutableStateOf(false) }
     // The one Filters sheet (the owner's choice of 2026-10-30): the
     // conversation kinds, the Archived view, the full tag list, the Tags editor
     // and "Forget a time frame…" all live behind this one button now. A view
@@ -339,6 +358,14 @@ fun HistoryScreen(
     // "History settings", folded until opened: the list comes first.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var status by remember { mutableStateOf<ChatLog.Status?>(null) }
+    // Recently deleted (2026-12-13, the undo window): folded until opened, and
+    // read only then. What it shows is the PC's own list; nothing is kept here.
+    var deletedOpen by rememberSaveable { mutableStateOf(false) }
+    var deletedRows by remember { mutableStateOf<List<ChatLog.Deleted>?>(null) }
+    var deletedSaid by remember { mutableStateOf<String?>(null) }
+    var deletedReads by remember { mutableIntStateOf(0) }
+    var restoring by remember { mutableStateOf<String?>(null) }
+    var undoToConfirm by remember { mutableStateOf<Int?>(null) }
     var rows by remember { mutableStateOf<List<ChatLog.Summary>?>(null) }
     // The DeepSeek list's view state: the sort order, the chat Home is in,
     // the sections opened with "Show N more", and the clock the ages are read
@@ -656,6 +683,68 @@ fun HistoryScreen(
         }
     }
 
+    // Rename ONE chat (2026-12-12): the box below sends the new name; the PC's
+    // answer is the only thing that changes the row, and its sentence says the
+    // old name so it can be put back. No confirm - only the name changes.
+    fun renameChat(row: ChatLog.Summary, title: String) {
+        if (renaming) return
+        renaming = true
+        listSaid = null
+        scope.launch {
+            try {
+                val w = JarvisRuntime.renameHistory(row.id, title)
+                val now = w.title
+                if (w.ok && now != null) {
+                    rows = rows?.map { if (it.id == row.id) it.copy(title = now) else it }
+                    found = found?.let { f ->
+                        f.copy(found = f.found.map { if (it.row.id == row.id) it.copy(row = it.row.copy(title = now)) else it })
+                    }
+                    listSaid = ChatLog.renameSaid(now, w.was)
+                    renameFor = null
+                } else {
+                    listSaid = w.said ?: ChatLog.RENAME_REFUSED
+                    renameFor = null
+                }
+            } finally {
+                renaming = false
+                menuFor = null
+            }
+        }
+    }
+
+    // Merge ONE chat with one other, or undo the merge that made it
+    // (2026-12-12). A merge archives both originals and makes one new chat, so
+    // the list is read again on a yes; a refusal says so and moves nothing.
+    // Undo needs no question: it only puts things back.
+    fun runMerge(row: ChatLog.Summary, other: ChatLog.Summary?) {
+        if (merging) return
+        merging = true
+        listSaid = null
+        scope.launch {
+            try {
+                val w = JarvisRuntime.mergeHistory(row.id, other?.id)
+                listSaid = if (w.ok) {
+                    if (other == null) ChatLog.UNMERGE_SAID else ChatLog.mergeSaid(w.title)
+                } else {
+                    w.said ?: if (other == null) ChatLog.UNMERGE_REFUSED else ChatLog.MERGE_REFUSED
+                }
+                if (w.ok) {
+                    found = null
+                    reads += 1
+                }
+            } finally {
+                merging = false
+                mergeFor = null
+                menuFor = null
+            }
+        }
+    }
+
+    fun mergeOrUndo(row: ChatLog.Summary) {
+        menuFor = null
+        if (row.merged) runMerge(row, null) else mergeFor = row
+    }
+
     // Delete ONE chat from a row's overflow menu, after the confirm shown at
     // the top of the list - and after the PC's own approval card (DEF-047: the
     // request goes to the carded `POST /api/conversations/clear`): the request
@@ -701,6 +790,7 @@ fun HistoryScreen(
         }
     }
 
+    CompositionLocalProvider(LocalUndoMinutes provides status?.undoMinutes) {
     Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
         TopBar(
             if (open != null) "Conversation" else if (editorOpen) ChatTags.EDITOR_TITLE else "History",
@@ -1070,6 +1160,11 @@ fun HistoryScreen(
                                     moveFor = null
                                 },
                                 onArchive = { archiveChat(hit.row) },
+                                onRename = {
+                                    renameFor = hit.row
+                                    menuFor = null
+                                },
+                                onMerge = { mergeOrUndo(hit.row) },
                                 onDelete = { deleteChat(hit.row) },
                                 onKeep = { deleteFor = null },
                                 onToggleMenu = {
@@ -1124,6 +1219,11 @@ fun HistoryScreen(
                                 moveFor = null
                             },
                             onArchive = { archiveChat(row) },
+                            onRename = {
+                                renameFor = row
+                                menuFor = null
+                            },
+                            onMerge = { mergeOrUndo(row) },
                             onDelete = { deleteChat(row) },
                             onKeep = { deleteFor = null },
                             onToggleMenu = {
@@ -1258,6 +1358,87 @@ fun HistoryScreen(
                 }
             }
 
+            // Recently deleted (2026-12-13, the undo window): the chats that can
+            // still be brought back. Folded until opened, hidden with the lists
+            // (a title is the owner's words), and read from the PC each time.
+            if (!privateHidden && status?.undoMinutes != null) item(key = "deleted") {
+                LaunchedEffect(deletedOpen, deletedReads, reads) {
+                    if (!deletedOpen) return@LaunchedEffect
+                    val r = JarvisRuntime.deletedHistory()
+                    deletedRows = r.rows
+                    if (r.rows == null) deletedSaid = r.said
+                }
+                Section(ChatLog.RECENTLY_DELETED) {
+                    Quiet(
+                        if (deletedOpen) "Hide" else "Show",
+                        color = chrome.textMid,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (deletedOpen) "Hide recently deleted chats"
+                            else "Show recently deleted chats"
+                        },
+                        onClick = { deletedOpen = !deletedOpen },
+                    )
+                    if (deletedOpen) Plate {
+                        val list = deletedRows
+                        when {
+                            list == null -> Text(
+                                deletedSaid ?: "Asking your PC…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                            list.isEmpty() -> Text(
+                                ChatLog.deletedEmpty(status?.undoMinutes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                            else -> list.forEach { gone ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(gone.title, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            ChatLog.timeLeft(gone.secondsLeft),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = chrome.textMid,
+                                        )
+                                    }
+                                    Quiet(
+                                        if (restoring == gone.id) "Restoring…" else ChatLog.RESTORE,
+                                        enabled = canAct && restoring == null,
+                                        onClick = {
+                                            restoring = gone.id
+                                            deletedSaid = null
+                                            scope.launch {
+                                                try {
+                                                    val r = JarvisRuntime.restoreHistory(gone.id)
+                                                    deletedSaid = r.said
+                                                    if (r.ok) reads += 1
+                                                } finally {
+                                                    restoring = null
+                                                    deletedReads += 1
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                                Gap(6)
+                            }
+                        }
+                        if (list != null) deletedSaid?.let {
+                            Gap(4)
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid,
+                                modifier = Modifier.liveStatus(),
+                            )
+                        }
+                    }
+                }
+            }
+
             // "History settings": after the list (the chat audit, 2026-09-28 -
             // History used to open on its settings), and shown even while the
             // list is hidden: they say nothing about what was said.
@@ -1373,12 +1554,75 @@ fun HistoryScreen(
                                 Quiet("Keep them", onClick = { keepToConfirm = null })
                             }
                         }
+                        // The undo window for deleting a chat (2026-12-13). Shown only
+                        // when the PC says it has one; a shorter window, or Off, asks first.
+                        val undo = status?.undoMinutes
+                        if (undo != null) {
+                            Gap(12)
+                            Setting(
+                                ChatLog.UNDO_TITLE,
+                                caption = "How long a deleted chat waits in Recently deleted before it " +
+                                    "is gone for good.",
+                            ) {
+                                Choices(
+                                    options = ChatLog.UNDO_MINUTES,
+                                    isSelected = { it == undo },
+                                    label = { ChatLog.undoLabel(it) },
+                                    enabled = !busy && canAct,
+                                    onPick = { minutes ->
+                                        if (minutes == undo) {
+                                            undoToConfirm = null
+                                        } else if (ChatLog.undoNeedsConfirm(undo, minutes)) {
+                                            undoToConfirm = minutes
+                                        } else {
+                                            undoToConfirm = null
+                                            busy = true
+                                            said = null
+                                            scope.launch {
+                                                try {
+                                                    said = JarvisRuntime.setHistoryUndoMinutes(minutes)
+                                                } finally {
+                                                    busy = false
+                                                    reads += 1
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                            undoToConfirm?.let { minutes ->
+                                Gap(6)
+                                Text(
+                                    ChatLog.undoConfirm(minutes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.warnInk,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Quiet("Yes, change it", color = chrome.badInk, enabled = !busy, onClick = {
+                                        undoToConfirm = null
+                                        busy = true
+                                        said = null
+                                        scope.launch {
+                                            try {
+                                                said = JarvisRuntime.setHistoryUndoMinutes(minutes)
+                                            } finally {
+                                                busy = false
+                                                reads += 1
+                                                deletedReads += 1
+                                            }
+                                        }
+                                    })
+                                    Quiet("Keep it", onClick = { undoToConfirm = null })
+                                }
+                            }
+                        }
                     }
                 }
             }
 
             item(key = "tail") { Gap(24) }
         }
+    }
     }
 
     // The one Filters sheet (the owner's choice of 2026-10-30). Drawn as the
@@ -1454,6 +1698,145 @@ fun HistoryScreen(
             tagsKnown = !privateHidden && tagView != null,
             onClose = { infoFor = null },
         )
+    }
+    // "Merge with…" (2026-12-12): pick one other chat, then one question.
+    mergeFor?.let { target ->
+        MergeChatCard(
+            row = target,
+            choices = ChatLog.mergeChoices(target, rows.orEmpty()),
+            busy = merging,
+            onMerge = { other -> runMerge(target, other) },
+            onClose = { if (!merging) mergeFor = null },
+        )
+    }
+    // "Rename" (2026-12-12): one line, filled with the chat's title.
+    renameFor?.let { target ->
+        RenameChatCard(
+            row = target,
+            busy = renaming,
+            onSave = { title -> renameChat(target, title) },
+            onClose = { if (!renaming) renameFor = null },
+        )
+    }
+}
+
+/**
+ * The Merge box (2026-12-12): the most recent other chats, one tap each, then
+ * the one question - both chats are archived, not deleted, and Undo merge puts
+ * them back.
+ */
+@Composable
+private fun MergeChatCard(
+    row: ChatLog.Summary,
+    choices: List<ChatLog.Summary>,
+    busy: Boolean,
+    onMerge: (ChatLog.Summary) -> Unit,
+    onClose: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var picked by remember(row.id) { mutableStateOf<ChatLog.Summary?>(null) }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(chrome.surface1)
+                .padding(16.dp),
+        ) {
+            Text(
+                ChatLog.MERGE_TITLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = chrome.textHi,
+                modifier = Modifier.semantics { heading() },
+            )
+            Gap(8)
+            val chosen = picked
+            if (chosen == null) {
+                if (choices.isEmpty()) {
+                    Text(ChatLog.MERGE_NONE, color = chrome.textMid)
+                }
+                choices.forEach { other ->
+                    MenuAction(other.title, color = chrome.textHi, enabled = !busy, onClick = { picked = other })
+                }
+            } else {
+                Text(ChatLog.mergeQuestion(row.title, chosen.title), color = chrome.textHi)
+            }
+            Gap(8)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Quiet("Cancel", color = chrome.textMid, enabled = !busy, onClick = onClose)
+                if (chosen != null) {
+                    Quiet(
+                        if (busy) "Merging…" else ChatLog.MERGE_GO,
+                        enabled = !busy,
+                        onClick = { onMerge(chosen) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The Rename box: one line, filled with the chat's own title, Save and Cancel
+ * (2026-12-12). A title the PC could never take - empty, over 80 characters -
+ * is said in the box and nothing is sent; the PC checks it again. Only the
+ * name changes, so there is no further question.
+ */
+@Composable
+private fun RenameChatCard(
+    row: ChatLog.Summary,
+    busy: Boolean,
+    onSave: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var text by remember(row.id) { mutableStateOf(row.title) }
+    var bad by remember(row.id) { mutableStateOf(false) }
+    val save = {
+        val clean = ChatLog.cleanTitle(text)
+        if (clean == null) {
+            bad = true
+        } else if (clean == row.title) {
+            onClose()
+        } else {
+            onSave(clean)
+        }
+    }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(chrome.surface1)
+                .padding(16.dp),
+        ) {
+            Text(
+                ChatLog.RENAME_TITLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = chrome.textHi,
+                modifier = Modifier.semantics { heading() },
+            )
+            Gap(8)
+            TextInput(
+                value = text,
+                onValueChange = {
+                    text = it.take(ChatLog.TITLE_MAX + 20)
+                    bad = false
+                },
+                label = ChatLog.RENAME_LABEL,
+                supportingText = if (bad) ChatLog.RENAME_BAD else null,
+                supportingColor = if (bad) chrome.warnInk else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (!busy) save() }),
+            )
+            Gap(8)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Quiet("Cancel", color = chrome.textMid, enabled = !busy, onClick = onClose)
+                Quiet(
+                    if (busy) "Saving…" else ChatLog.RENAME_SAVE,
+                    enabled = !busy,
+                    onClick = { save() },
+                )
+            }
+        }
     }
 }
 
@@ -1663,6 +2046,8 @@ private fun ConversationRow(
     onToggleMove: () -> Unit,
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
+    onMerge: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1687,6 +2072,8 @@ private fun ConversationRow(
         onToggleMove = onToggleMove,
         onMove = onMove,
         onArchive = onArchive,
+        onRename = onRename,
+        onMerge = onMerge,
         onAskDelete = onAskDelete,
         onDelete = onDelete,
         onKeep = onKeep,
@@ -1721,6 +2108,8 @@ private fun ChatRowCard(
     onToggleMove: () -> Unit,
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
+    onMerge: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1832,6 +2221,8 @@ private fun ChatRowCard(
                     onToggleMove()
                 },
                 onArchive = onArchive,
+                onRename = onRename,
+                onMerge = onMerge,
                 onDelete = onAskDelete,
             )
         }
@@ -1847,7 +2238,7 @@ private fun ChatRowCard(
         if (deleteOpen) {
             Gap(8)
             Text(
-                ChatLog.DELETE_CONFIRM,
+                ChatLog.deleteConfirmFor(LocalUndoMinutes.current),
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.warnInk,
             )
@@ -1880,11 +2271,13 @@ private fun ChatActions(
     onPin: () -> Unit,
     onMove: () -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
+    onMerge: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        HistoryView.menu(tags, filing = false).forEach { action ->
+        HistoryView.menu(tags, filing = false, row = row).forEach { action ->
             MenuAction(
                 HistoryView.actionLabel(action, row.pinned, archived = row.archived),
                 color = if (action == HistoryView.Action.DELETE) chrome.badInk else chrome.textHi,
@@ -1893,6 +2286,8 @@ private fun ChatActions(
                     when (action) {
                         HistoryView.Action.OPEN -> onOpen()
                         HistoryView.Action.PIN -> onPin()
+                        HistoryView.Action.RENAME -> onRename()
+                        HistoryView.Action.MERGE, HistoryView.Action.UNMERGE -> onMerge()
                         HistoryView.Action.MOVE -> onMove()
                         HistoryView.Action.ARCHIVE -> onArchive()
                         HistoryView.Action.DELETE -> onDelete()
@@ -1977,6 +2372,8 @@ private fun FoundRow(
     onToggleMove: () -> Unit,
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
+    onMerge: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -2014,6 +2411,8 @@ private fun FoundRow(
         onToggleMove = onToggleMove,
         onMove = onMove,
         onArchive = onArchive,
+        onRename = onRename,
+        onMerge = onMerge,
         onAskDelete = onAskDelete,
         onDelete = onDelete,
         onKeep = onKeep,
@@ -2356,7 +2755,7 @@ private fun Conversation(
                                 "Delete this conversation from your PC? This cannot be undone. " +
                                     ChatLog.chatFactsHiddenLine(t?.hiddenCount ?: 0)
                             } else {
-                                ChatLog.DELETE_CONFIRM
+                                ChatLog.deleteConfirmFor(LocalUndoMinutes.current)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.warnInk,

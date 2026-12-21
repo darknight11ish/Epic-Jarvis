@@ -2295,6 +2295,14 @@
             <label class="label" for="ch-keep">How long my chats are kept</label>
             <select id="ch-keep"></select>
           </div>
+          <!-- The undo window for deleting a chat (2026-12-13, the owner: "a
+               setting"). A deleted chat waits in Recently deleted for 10 minutes or
+               an hour, then is gone for good; Off deletes at once. Hidden for a PC
+               that does not say it has one. -->
+          <div class="field" id="ch-undo-field" hidden>
+            <label class="label" for="ch-undo">Undo window for deleting a chat</label>
+            <select id="ch-undo"></select>
+          </div>
           <p class="note" id="ch-line"></p>
           <p class="note" id="ch-note"></p>
           <p class="note" id="ch-link-note" hidden></p>

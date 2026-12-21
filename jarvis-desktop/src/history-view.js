@@ -544,6 +544,9 @@ export function readHistory(answer) {
     whyNot: text(a.why_not).trim(),
     waiting: a.waiting === true,
     keepDays: num(a.keep_days) ?? 0,
+    // The undo window for deleting a chat (section 18.11): 0, 10 or 60. A PC
+    // older than it does not say, and deletes at once, so 0 then.
+    undoMinutes: [0, 10, 60].includes(num(a.undo_minutes)) ? num(a.undo_minutes) : 0,
     encrypted: a.encrypted === true,
     hidden: a.hidden === true,
     hiddenCount: num(a.hidden_count) ?? 0,
@@ -781,8 +784,8 @@ export function notRecordingLine(v) {
  * cannot use `window.confirm`, and a second copy of these words is how the two
  * windows would come to say two things.
  */
-export function deleteQuestion(c, note = "") {
-  return deleteWords(c.title, note);
+export function deleteQuestion(c, note = "", minutes = 0) {
+  return deleteWords(c.title, note, minutes);
 }
 
 /**

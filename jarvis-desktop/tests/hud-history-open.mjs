@@ -47,7 +47,10 @@ function check(name, fn) {
 check("a row opens the EXISTING conversation read route - no new route", () => {
   assert.ok(HISTORY.includes('"/api/history/conversation?id=" + encodeURIComponent(row.id)'),
     "the History sidebar no longer reads the PC's own conversation route");
-  assert.ok(!/\/api\/history\/open|\/api\/chat\/resume|\/api\/conversations\/(?!clear)/.test(HISTORY),
+  // The sidebar's other conversation routes (delete's "clear", and since
+  // 2026-12-12/13 rename, merge, unmerge and Recently deleted's read and
+  // restore) change or list chats; none of them opens one.
+  assert.ok(!/\/api\/history\/open|\/api\/chat\/resume|\/api\/conversations\/(?!(?:clear|rename|merge|unmerge|deleted|restore)\b)/.test(HISTORY),
     "a new open/resume route was added instead of reusing the real one");
 });
 
