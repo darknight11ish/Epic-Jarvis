@@ -2193,6 +2193,9 @@ SHIPPED = (
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
+    # Model downloads survive a dropped connection (2026-12-21): arm() wraps
+    # jarvis_models._pull_lines; jarvis_tool_updates calls it at start-up.
+    "jarvis_download_retry.py",
     "jarvis_bench.py"
 )
 

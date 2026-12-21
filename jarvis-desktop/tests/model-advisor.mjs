@@ -783,6 +783,22 @@ await check("a benchmark the PC cannot do is shown as its reason, never as a mea
   assert.doesNotMatch(text, /Measured on this PC/, "an unavailable benchmark wore the measured label");
 });
 
+// A download's one line: reconnecting, stopped (with Continue), progress.
+{
+  const ref = "llama3.1:8b";
+  let line = A.downloadLine(null, { ref, status: "pulling", pct: 42.4, total: 100 });
+  assert.equal(line.text, "Downloading llama3.1:8b… 42%");
+  const why = "The connection dropped. Atlas is reconnecting.";
+  line = A.downloadLine(line, { ref, words: why, download: { state: "reconnecting" } });
+  assert.deepEqual([line.text, line.canContinue], [why, false]);
+  assert.equal(A.downloadLine(line, { ref, status: "reconnecting (try 2 of 8)", pct: 42, total: 100 }), line);
+  line = A.downloadLine(line, { ref, words: "Stopped.", download: { state: "stopped" } });
+  assert.equal(line.canContinue, true);
+  assert.equal(A.downloadLine(line, { ref, status: "stopped", pct: 42, total: 100 }), line);
+  assert.equal(A.downloadLine(line, { ref, status: "success", pct: 100, total: 100 }), null);
+  assert.equal(A.downloadLine(null, { ids: [1] }), null);
+}
+
 await browser.close();
 await close();
 

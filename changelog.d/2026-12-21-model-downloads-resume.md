@@ -1,0 +1,1 @@
+- **Model downloads carry on after a dropped connection (2026-12-21).** If the Wi-Fi drops, Atlas waits and tries again on its own, under the one approval you already gave, and keeps what it has downloaded. Both apps show a line with the percentage or "reconnecting". After 8 failures in a row it stops and offers Continue, which asks for your OK again.

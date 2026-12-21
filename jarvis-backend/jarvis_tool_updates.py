@@ -1402,6 +1402,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             code, out = 503, {"available": False, "error": type(exc).__name__}
         return self._send(code, out)
 
+    try:
+        import jarvis_download_retry
+        print(jarvis_download_retry.arm())
+    except Exception:                                        # noqa: BLE001
+        pass
     do_GET._jarvis_tool_updates = True
     do_POST._jarvis_tool_updates = True
     handler_cls.do_GET = do_GET

@@ -2853,14 +2853,15 @@ object JarvisRuntime {
             // The brief covers these; the Watches plate on Mind reads its
             // lists again, as the desktop's Brain does.
             "finding" -> _watchTick.update { it + 1 }
-            // A model download publishes progress here. The phone CAN start
-            // one - Install, by typed name, raises a card (the owner's
-            // 2026-09-20 amendment; see installModel) - but it cannot cancel
-            // or retry one, so no progress bar is drawn: it would invite a tap
-            // on a control that has to be on the desktop. The LIST is re-read,
-            // though: an install finishing, or a switch or rollback made on
-            // the desktop, should change what the phone's own picker shows.
-            "model" -> refreshModels()
+            // A model download publishes progress here: one line (percent,
+            // reconnecting, stopped) with Continue after it stopped, which is
+            // the same carded Install (net/ModelDownload.kt). The LIST is
+            // re-read too: an install finishing, or a switch or rollback made
+            // on the desktop, should change what the phone's own picker shows.
+            "model" -> {
+                _modelDownload.update { com.jarvis.client.net.ModelDownload.next(it, event.data) }
+                refreshModels()
+            }
             "voice" -> Unit
             // Announced as Signal.Open, and EventStream then falls through and
             // emits it as a generic event too - so this arrives on every
@@ -5032,6 +5033,11 @@ object JarvisRuntime {
      * a doorbell like every other kind ([onEvent]'s own rule): the plate owns
      * its read, so this re-runs the SAME [manner] GET it opens with.
      */
+    private val _modelDownload = MutableStateFlow<com.jarvis.client.net.ModelDownload.Line?>(null)
+
+    /** The line about a model download, or null when there is none. */
+    val modelDownload: StateFlow<com.jarvis.client.net.ModelDownload.Line?> = _modelDownload.asStateFlow()
+
     private val _mannerTick = MutableStateFlow(0)
 
     /** Read by `MannerSection`'s `LaunchedEffect` beside its own re-reads. */
