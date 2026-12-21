@@ -34948,8 +34948,100 @@ def _is_focus_setting_name(name: str) -> bool:
     return False
 
 
+#: MODEL DISK SPACE AND REMOVAL (jarvis_model_disk.py, 2026-12-21). "What models
+#: take the most space" only reads. "Remove X" raises ONE `remove_model` card;
+#: it is only ever a removal when X is an installed model or looks like a model
+#: tag, so "remove the data model" and a note called "model" are left alone.
+_MODEL_WORD = r"(?:local\s+|ai\s+|installed\s+)?models?"
+_K_MODEL_DISK = re.compile(
+    r"(?:what|which)\s+" + _MODEL_WORD + r"\s+(?:take|takes|use|uses|are\s+taking|are\s+using|is\s+taking|is\s+using)"
+    r"(?:\s+up)?\s+(?:the\s+)?(?:most\s+)?(?:disk\s+)?(?:space|room|storage)"
+    r"|how\s+much\s+(?:disk\s+)?(?:space|room|storage)\s+(?:do|does|are|is)\s+(?:my\s+|the\s+)?"
+    + _MODEL_WORD + r"\s+(?:take|takes|taking|use|uses|using)(?:\s+up)?"
+    r"|how\s+big\s+are\s+(?:my\s+|the\s+)?" + _MODEL_WORD +
+    r"|(?:what|which)\s+(?:is|are)\s+(?:my\s+|the\s+)?(?:biggest|largest)\s+" + _MODEL_WORD +
+    r"|(?:show\s+(?:me\s+)?)?(?:the\s+|my\s+)?model\s+(?:disk\s+)?(?:space|usage|sizes?)")
+_K_MODEL_REMOVE_ALL = re.compile(
+    r"(?:remove|delete|uninstall)\s+(?:all|every)\s+(?:one\s+)?(?:of\s+)?(?:the\s+|my\s+)?" + _MODEL_WORD)
+_K_MODEL_REMOVE = re.compile(
+    r"(?:remove|delete|uninstall)\s+(?:the\s+|my\s+)?(?:" + _MODEL_WORD + r"\s+(?P<a>.+?)"
+    r"|(?P<b>\S+)\s+model|(?P<c>(?:hf\.co/\S+|[\w./-]+:[\w.-]+)(?:(?:\s*,\s*|\s+and\s+)[\w./-]+:[\w.-]+)*))"
+    r"(?:\s+(?:from\s+(?:this|my|the)\s+(?:pc|computer)|to\s+free\s+(?:up\s+)?(?:some\s+)?(?:disk\s+)?space))?")
+
+
+def _model_remove_names(text: str) -> list:
+    """The installed tags `text` names, or [] when any part is not a model."""
+    parts = [p.strip(" ?.!\"'") for p in re.split(r"\s*,\s*|\s+and\s+", text or "")]
+    parts = [p for p in parts if p]
+    known = _model_known_refs()
+    names = []
+    for part in parts:
+        if part.lower() in known:
+            names.append(known[part.lower()])
+        elif " " not in part and (":" in part or part.lower().startswith("hf.co/")):
+            names.append(part)
+        else:
+            return []
+    return names
+
+
+def _model_disk_intent(s: str) -> Optional[Intent]:
+    if _K_MODEL_DISK.fullmatch(s):
+        return Intent("model_disk")
+    if _K_MODEL_REMOVE_ALL.fullmatch(s):
+        return Intent("model_remove", {"all": True})
+    m = _K_MODEL_REMOVE.fullmatch(s)
+    if m:
+        names = _model_remove_names(m.group("a") or m.group("b") or m.group("c") or "")
+        if names:
+            return Intent("model_remove", {"names": names})
+    return None
+
+
+def _run_model_disk() -> Result:
+    try:
+        import jarvis_model_disk as D
+        code, body = D.disk_view()
+    except Exception:
+        return Result("I could not read the model sizes on this PC.", "model_disk")
+    rows = body.get("models") or []
+    if code != 200 or not rows:
+        return Result(str(body.get("error") or MODELS_NOT_LISTED), "model_disk")
+    said = "%d model%s take %s of disk." % (
+        len(rows), "" if len(rows) == 1 else "s", body.get("total_words"))
+    said += " Biggest first: " + "; ".join(
+        f'{r["name"]} {r["size_words"]}'
+        + (f' (used by {", ".join(r["presets"])})' if r["presets"] else " (no preset uses it)")
+        for r in rows[:6]) + "."
+    if len(rows) > 6:
+        said += f" ({len(rows) - 6} smaller ones not listed.)"
+    if body.get("free_words"):
+        said += f' {body.get("drive") or "The model drive"} has {body["free_words"]} free.'
+    said += ' Say "remove the model <name>" to free space; a card asks first.'
+    return Result(said, "model_disk")
+
+
+def _run_model_remove(f: dict) -> Result:
+    if f.get("all"):
+        return Result("I will not remove every model at once. Name the ones to remove, "
+                      "and one approval card will list each of them.", "model_remove")
+    try:
+        import jarvis_model_disk as D
+        code, body = D.remove(f.get("names") or [])
+    except Exception:
+        return Result("The removal could not be asked for on this PC, so nothing was changed.",
+                      "model_remove")
+    if code != 202:
+        return Result(str(body.get("error") or "Nothing was removed."), "model_remove")
+    return Result("An approval card is up. Nothing is removed until you approve it.\n"
+                  + str(body.get("preview") or ""), "model_remove")
+
+
 def _model_chat(s: str) -> Optional[Intent]:
     """The model/preset question shapes. Never a switch unless the words name one."""
+    got = _model_disk_intent(s)
+    if got is not None:
+        return got
     # THE PRESET THAT LOADS WHEN ATLAS STARTS comes FIRST here (2026-11-22),
     # before every other preset shape: "load the General preset when you start"
     # is otherwise read by `_K_PRESET_SWITCH` as "use the General preset now" -
@@ -47344,6 +47436,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_model_recommend(intent.f.get("task") or "")
     if n == "model_switch":
         return _run_model_switch(intent.f.get("model") or "")
+    if n == "model_disk":
+        return _run_model_disk()
+    if n == "model_remove":
+        # Deliberately NOT in READ_ONLY_INTENTS: it raises one `remove_model` card.
+        return _run_model_remove(intent.f or {})
     if n == "open_app":
         # "open Notion", "open settings", "open Jarvis settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app
@@ -48165,6 +48262,9 @@ READ_ONLY_INTENTS = frozenset({
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
     "medical_status",
+    # The model sizes list reads Ollama and the model store; "model_remove"
+    # raises a card, so it is absent on purpose.
+    "model_disk",
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
     "cloud_lessons",

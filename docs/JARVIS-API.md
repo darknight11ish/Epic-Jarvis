@@ -44925,3 +44925,39 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## Model disk space and removal (added 2026-12-21)
+
+`jarvis_model_disk.py`, chained from `jarvis_model_recommendations.install()`
+(no new patch). Both routes take the usual origin and token checks; a paired
+phone may use both.
+
+`GET /api/models/disk` (read-only):
+
+```json
+{"ok": true, "count": 2, "total_words": "11.4 GB", "total_bytes": 12240000000,
+ "store": "D:\\Jarvis Models\\Ollama\\store", "drive": "D:",
+ "free_bytes": 3000000000000, "free_words": "2794.0 GB",
+ "pending": [], "last": null,
+ "models": [{"name": "qwen3:8b", "size_bytes": 5200000000, "size_words": "4.8 GB",
+   "downloaded": "2026-12-01", "loaded": false, "last_seen": 1797800000.0,
+   "presets": ["General"], "in_use": false, "previous": false,
+   "removable": true, "why_not": ""}]}
+```
+
+`last_seen` is when this PC last saw the model in memory while answering this
+route (Ollama does not record a last-used time); `null` means never seen.
+`total_words` ends in "at most" when the model store could not be read, so
+shared layers could not be counted once.
+
+`POST /api/models/remove` with `{"refs": ["qwen3:8b"]}` (or `{"ref": "..."}`,
+at most 10). Answers **202** `{"waiting": true, "preview": "<the card's words>"}`
+and raises ONE `remove_model` card (tier `ask`; the module refuses any other
+tier) naming every model, the space freed, the presets that lose their model,
+and that only a new download brings it back. **409** with `error`, and no card,
+for a model that is not installed, is loaded now, is the one chat uses, belongs
+to the chosen preset, when the PC cannot tell what is loaded, or while another
+removal card waits. The same checks run again after the yes. The result is read
+back in `last`.
+
+Chat: "what models take the most space" and "remove the model qwen3:8b".

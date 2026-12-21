@@ -7267,6 +7267,26 @@ object JarvisRuntime {
     /** `GET /api/models/resources` - what is loaded on the PC, in its own words. */
     suspend fun modelResources(): ApiResult<JsonObject> = api.modelResources()
 
+    /** `GET /api/models/disk` - what each installed model takes on the PC. */
+    suspend fun modelDisk(): ApiResult<JsonObject> = api.modelDisk()
+
+    /**
+     * Asks the PC to remove one installed model. A success means an approval
+     * card was raised. Held on a stale link, like switch and install.
+     */
+    suspend fun removeModel(ref: String): ApiResult<Unit> {
+        actionBlocker()?.let {
+            _notice.value = it
+            return ApiResult.Failed(ApiError.Unreachable(it))
+        }
+        val result = api.removeModel(ref)
+        when (result) {
+            is ApiResult.Ok -> refreshPending()
+            is ApiResult.Failed -> _notice.value = describeDraft(result.error)
+        }
+        return result
+    }
+
     /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
     suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 

@@ -1618,6 +1618,10 @@ SHIPPED = (
     # and never written (docs/JARVIS-API.md section 160.2). The same entry
     # follows the recommendations one in the script's $SHIPPED.
     "jarvis_model_resources.py",
+    # Model disk space and removal (2026-12-21): the list of installed models
+    # with their size, and ONE card to delete some. Served by chaining from the
+    # recommendation module's install(), so no new patch.
+    "jarvis_model_disk.py",
     # A real two-way Google Calendar (2026-10-28, the owner chose "both at
     # once"): the private iCal link (read-only) or a Google sign-in over a
     # LOOPBACK redirect with PKCE and a checked `state` (read/write), one

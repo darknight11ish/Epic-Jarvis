@@ -1499,6 +1499,8 @@ fun BrainScreen(
                                     request = brain.modelRequest,
                                     onOpenApprovals = onOpenApprovals,
                                 )
+                                Gap(12)
+                                ModelDiskSection(canAct = canAct)
                             }
                         }
                     }

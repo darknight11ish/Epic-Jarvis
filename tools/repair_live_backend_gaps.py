@@ -2334,7 +2334,38 @@ SKILL_IMPORT_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Removing a local model (jarvis_model_disk.py, 2026-12-21). The base carries
+#: the `remove_model` action's rows at the end of jarvis_gate.py; a live install
+#: predates them.
+MODEL_REMOVE_RISK = Repair(
+    name="model-remove-risk",
+    filename="jarvis_gate.py",
+    probes=('"remove_model": ("no", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-21): removing a local model.\n"
+        "    \"remove_model\": (\"no\", \"local\", \"deletes the model or models named on the card from this PC's disk; presets that use them stop working until each is downloaded again\"),\n"
+    ),
+    why="without this row the removal card is classified as an unclassified action",
+)
+
+MODEL_REMOVE_NO_RULE = Repair(
+    name="model-remove-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"remove_model",  # jarvis_model_disk.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-21): a denied removal\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "remove_model",  # jarvis_model_disk.py acts only on tier "ask": a denial answers that one removal (2026-12-21)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+REPAIRS = {r.name: r for r in (MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

@@ -4573,3 +4573,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Removing a local model (jarvis_model_disk.py, 2026-12-21)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). Not a model tool: it is the action the module's own card
+# is raised under, and the module refuses any tier but "ask". "no": only a fresh
+# download brings a removed model back. "local": nothing leaves this PC.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "remove_model",  # jarvis_model_disk.py acts only on tier "ask": a denial answers that one removal (2026-12-21)
+}
+_RISK.update({
+    "remove_model": ("no", "local", "deletes the model or models named on the card from this PC's disk; presets that use them stop working until each is downloaded again"),
+})
