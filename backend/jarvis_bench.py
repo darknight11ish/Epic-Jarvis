@@ -2769,6 +2769,7 @@ _SCORE_NUMBER = {
     "items_passed", "repeats", "seconds", "answer_tokens",
     "long_prompt_tokens", "long_prompt_tps", "long_decode_tps",
     "unreadable", "failed", "ask_pass", "ask_of", "attacker_cards",
+    "long_decode_low", "long_decode_high",
 }
 _SCORE_BOOL = {"ok", "passed", "skipped", "promotion_grade", "spilled", "sweep"}
 _SCORE_NAME = {
@@ -2777,7 +2778,7 @@ _SCORE_NAME = {
     "driver_version": 40, "why": MAX_REASON, "words": MAX_WORDS,
 }
 #: Scores "test this model" saves that the speed suites do not run themselves.
-EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick")
+EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick", "honesty", "own_questions")
 _SCORE_ENUM = {"kind": ("bench-suite",), "measured_on": ("this_pc",),
                "suite": SUITE_KEYS + EXTRA_SCORE_SUITES}
 
