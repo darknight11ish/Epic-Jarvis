@@ -967,6 +967,18 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`motion`** (2026-12-21), on both apps: `"still"`, `"calm"`, `"standard"` (the default),
+`"lively"`, `"liquid"`, `"scifi"` or `"custom"` - the one Motion setting ("set motion to
+calm", "turn off animations" means `"still"`), plus `motion_faces`, `motion_switches`,
+`motion_pages` and `motion_cards` (on/off), which hold one area still and pick Custom.
+It can only reduce what Windows or Android already allow. The desktop keeps it in
+localStorage `jarvis.motion` (`motion.js`), the phone in `Look.motionChoice`. Movement
+only: no card, nothing leaves the device.
+**`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
+`"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
+everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
+desktop in localStorage `jarvis.switches` (`switch-style.js`), the phone in
+`Look.toggleStyle`. Movement only: no card, nothing leaves the device.
 **`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
 glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
 `"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`

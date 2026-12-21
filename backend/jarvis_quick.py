@@ -9861,6 +9861,23 @@ _APP_DARK = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _AP
                        + r")) (?P<mode>dark|light) mode" + _APP_TAIL)
 
 
+#: "Make my switches plain", "use the sparks everywhere" (2026-12-20): the
+#: `toggle_style` app setting said the everyday way. Each sentence has to name
+#: a switch animation word or say "everywhere" about one, so "make the
+#: switches off" (a smart home's) never lands here.
+_SWITCH_LOOK = (r"(?P<value{n}>by importance|charge up|charge|sparks|sparky|liquid drop|liquid"
+                r"|plain|simple)")
+_APP_SWITCHES = re.compile(
+    r"(?:please )?(?:make|set) (?:all )?(?:my |the )?(?:switches|toggles) (?:to |into |use )?"
+    r"(?:the |a )?" + _SWITCH_LOOK.format(n="") + r"(?: everywhere)?" + _APP_TAIL
+    + r"|(?:please )?use (?:the )?" + _SWITCH_LOOK.format(n="2")
+    + r"(?: everywhere| (?:on|for) (?:all (?:of )?)?(?:my |the )?(?:switches|toggles)"
+    r"| (?:switches|toggles)(?: everywhere)?)" + _APP_TAIL)
+_SWITCH_VALUES = {"by importance": "importance", "charge up": "charge", "charge": "charge",
+                  "sparks": "charge", "sparky": "charge", "liquid drop": "drop",
+                  "liquid": "drop", "plain": "plain", "simple": "plain"}
+
+
 def _app_setting(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
@@ -9871,6 +9888,10 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("floating_size").options().get(_squash(m.group("value")))
         if value is not None:
             return Intent("app_setting", {"key": "floating_size", "value": value})
+    m = _APP_SWITCHES.fullmatch(s)
+    if m:
+        value = _SWITCH_VALUES[m.group("value") or m.group("value2")]
+        return Intent("app_setting", {"key": "toggle_style", "value": value})
     m = _APP_DARK.fullmatch(s)
     if m:
         dark = (m.group("mode") == "dark") == bool(m.group("on"))

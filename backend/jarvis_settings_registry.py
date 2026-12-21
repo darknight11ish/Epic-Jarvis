@@ -3956,6 +3956,61 @@ APP_SETTINGS: tuple = (
                 "the open the jarvis bar button", "the jarvis bar button"),
                pc_row="hud-open-bar-show",
                noun="the Open the Atlas bar button"),
+    # How switches move (2026-12-20, the owner: "All, by importance", and
+    # "customizable and flexible by chats and in the settings"). By importance
+    # (the default): big switches charge up when turned on, everyday ones move
+    # like a liquid drop. Each app keeps its own (desktop: switch-style.js;
+    # phone: Look.toggleStyle). Paint and movement only, so no card. The names
+    # all say "animation" or "style" on purpose: a bare "the switches" may mean
+    # the smart home's.
+    AppSetting("toggle_style", "Switch animation", (APP_PC, APP_PHONE),
+               ("the switch animation", "switch animation", "the switch animations",
+                "switch animations", "the toggle animation", "toggle animation",
+                "the toggle animations", "toggle animations", "the switch style",
+                "switch style", "the toggle style", "toggle style",
+                "the switch animation style", "toggle animation style"),
+               choices=(("by importance", "importance"), ("importance", "importance"),
+                        ("default", "importance"), ("charge up", "charge"),
+                        ("charge up everywhere", "charge"), ("charge", "charge"),
+                        ("sparks", "charge"), ("sparks everywhere", "charge"),
+                        ("liquid drop", "drop"), ("liquid drop everywhere", "drop"),
+                        ("liquid", "drop"), ("drop", "drop"), ("plain", "plain"),
+                        ("simple", "plain"), ("none", "plain"), ("off", "plain")),
+               on_value="importance", off_value="plain",
+               noun="the switch animation"),
+    # The one Motion setting (2026-12-21, the owner: "one Motion setting",
+    # "styles all of the above"). Still, Calm, Standard (the default), Lively,
+    # Liquid, Sci-fi, or Custom. It can only reduce what Windows or Android
+    # already allow, and Still keeps Stop and the working signs on screen. Each
+    # app keeps its own (desktop: motion.js; phone: Look.motionStyle). Movement
+    # only, so no card.
+    AppSetting("motion", "Motion", (APP_PC, APP_PHONE),
+               ("motion", "the motion", "the motion setting", "motion setting",
+                "motion style", "the motion style", "animations", "the animations",
+                "animation style", "the animation style"),
+               choices=(("still", "still"), ("none", "still"), ("calm", "calm"),
+                        ("standard", "standard"), ("normal", "standard"),
+                        ("default", "standard"), ("full", "standard"),
+                        ("lively", "lively"), ("bouncy", "lively"),
+                        ("liquid", "liquid"), ("sci-fi", "scifi"), ("sci fi", "scifi"),
+                        ("scifi", "scifi"), ("custom", "custom"), ("off", "still")),
+               on_value="standard", off_value="still",
+               noun="motion"),
+    # Custom's areas: turning one off (or on) picks Custom.
+    AppSetting("motion_faces", "Face animation", (APP_PC, APP_PHONE),
+               ("face animations", "the face animations", "face motion", "face movement",
+                "animated faces", "the animated faces"),
+               noun="face animation"),
+    AppSetting("motion_switches", "Switch movement", (APP_PC, APP_PHONE),
+               ("switch motion", "switch movement", "toggle motion", "toggle movement"),
+               noun="switch movement"),
+    AppSetting("motion_pages", "Page and tab animation", (APP_PC, APP_PHONE),
+               ("page animations", "the page animations", "tab animations",
+                "page and tab animations", "page motion"),
+               noun="page animation"),
+    AppSetting("motion_cards", "Card animation", (APP_PC, APP_PHONE),
+               ("card animations", "the card animations", "card motion"),
+               noun="card animation"),
     AppSetting("theme", "Theme", (APP_PC, APP_PHONE),
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
