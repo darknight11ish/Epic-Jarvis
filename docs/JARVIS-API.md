@@ -967,6 +967,12 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
+glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
+`"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`
+(`glass-look.js`, painted as `data-glass` on every window that wears it), the phone in
+its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
+only: no card, nothing leaves the device.
 
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
@@ -12334,6 +12340,15 @@ One `.jbak` file: a zip archive, encrypted, holding -
   their key, so a `study.db` is never carried without it (and a backup
   never makes a key for decks nobody has). A restore writes the file and
   the key back together and the running store reopens with them.
+- **The owner's add-ons** (added 2026-12-15), under `addons/`: the private
+  add-ons folder (`<settings>\private`, the owner's own skills, plug-ins and
+  files that never go on GitHub), the installed skills (`skills\`, with
+  their index and trust records), the turned-off skills (`skills-off\`)
+  and the drop-in plug-in folders (`jarvis_plugins\`). Links are never
+  followed and bytecode is left out; each folder is bounded at 4,000 files
+  and 64 MiB, and anything cut is named in the manifest's `excluded_addons`
+  and in the sentence the apps show. A restore puts each back in its own
+  folder; a name that would leave it refuses the whole archive.
 - **The backend's own program files** (added 2026-10-05): every `*.py` file
   directly in the folder `jarvis_backup.py` is running from - the live
   backend folder, the one holding `jarvis_hud.py` - kept as
@@ -13547,6 +13562,8 @@ crates.io's crate answer already carry it. The advisory list is ONE extra
 and nothing is applied - this stays a report.
 
 ### 53.6 Updating (added 2026-12-11) - one card per update
+
+**Added 2026-12-20.** The report also carries `not_checked`: `[{"name", "kind"}]` (skills, plug-in programs, credited GitHub projects, desktop and phone libraries). A Rust row that `cargo update` cannot move has `command: null` and `needs_code_change: true`. The deploy now carries `rust-crates.lock`.
 
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
@@ -15565,6 +15582,61 @@ minutes" extends it. Everyday confirmations - a bare "that's it", "I'm
 done", "all done", "we're done" - do NOT end it (the review of 2026-09-28:
 "that's it, thanks" to a question ended the session). Plain "stop" still
 only stops Jarvis talking. Stop everything ends Live.
+
+### 63.2a Live errands: a job that keeps running after you stop talking (added 2026-12-19)
+
+The owner's pick 4 of "build all 5" (2026-12-19): ask for a job during Live
+and it carries on after he stops talking, with a clear "listening / working /
+waiting for you" status on both apps. `backend/jarvis_live_errands.py`; no
+patch - `jarvis_live.install` answers these four `do` values on the same
+route, after the same origin and token checks.
+
+**How one starts.** A Live sentence that asks for an errand in so many words
+- "in the background, research budget 4K monitors", "errand: find three
+Saturday dentists", "compare these two phones and tell me when you're done"
+- comes back from `/api/voice/utterance?source=live` with `live_errand: true`
+and `text` = the job with the phrase taken off (63.3). The phrase is found by
+plain code (`jarvis_live_errands.match`), never a model, and only on a clip
+that passed the owner check. A trailing "in the background" counts only after
+a job verb, so "what's that noise in the background" stays a question. The app
+then sends:
+
+| Body | What it does | Held on a stale link? |
+|---|---|---|
+| `{"do": "errand", "device", "text", "conversation_id"?}` | Starts it - **only while Live is on, on that device** (409 `not_live` otherwise). Returns at once with `{ok, id, say}`; `say` is the fixed line ("On it. I'll keep working on that while we talk, and tell you when it's done.") and the app LISTENS AGAIN. At most 2 at once (`busy` and its line). The PC asks its own `/api/chat` over 127.0.0.1 with the request's token, the device and the Live chat's `conversation_id`, the question marked `provenance: "voice"` and NOT `live` (an errand gets a whole written answer). So every tool goes through the ONE gate and every card is decided by tapping, and History keeps the turn in the Live session's chat | Yes |
+| `{"do": "errand_answer", "id"}` | `{ok, id, state, device, question, text?, say?}` - the finished answer for the app that asked (`text` only when `done`). Works with Live off | **Never** |
+| `{"do": "errand_heard", "id"}` | The app has shown it: it no longer counts as `ready` | **Never** |
+| `{"do": "errand_stop", "id"?}` | Stops one (or every working one). The PC stops waiting for it and drops its answer; a tool step it had already started may still finish. No card - stopping is the safe direction | **Never** |
+
+**The status.** `GET /api/voice/live` (and every `live` event) carries
+`errands: {working, waiting, ready, items: [{id, state, device, age_s,
+heard}], max}` - ids, states and counts, **never the question or the
+answer**. `waiting` is a working errand that a card raised since it started is
+waiting on (cards that cannot be read claim nothing). Both apps word it with
+ONE rule (`jarvis_live_errands.work`; desktop `live-errands.js liveWork`,
+phone `LiveErrands.work`), held to `live-errand-cases.json`
+(tools/gen_live_errand_cases.py): "Listening", "Listening - working on 1
+errand", "Waiting for you: an errand needs your tap on its card", "Your
+errand is done - the answer is in the chat", and once Live has ended "Atlas
+is still working on 1 errand from Live" - shown only where Live's own sign
+says nothing else, with a "Stop errand" button beside a working one.
+
+**When it ends.** One `live_errand` event: `{id, state, device}` (`working`
+when it starts; `done`, `failed` or `stopped` when it ends) - no words. The
+app that asked fetches the answer, puts it in its chat under the question
+(and in what the next question re-sends), and says the fixed "Your errand is
+done. The answer is in the chat." while Live is on there - the answer itself
+is NOT read aloud, so no private-answer rule is stepped round. When Live is
+not on there, the desktop shows a toast and the phone a notification, with
+fixed words only (`NOTICE`; App lock and hidden lists show the kind of thing
+only).
+
+**Honest limits.** Errands live in the PC's memory: a backend restart forgets
+them (History still keeps the chat turn). The PC's model answers one call at a
+time, so a Live question asked while an errand's model call runs waits its
+turn. An errand is given up after 10 minutes. Not measured on the owner's PC
+or phone yet. The phone's persistent stream (63.7, switched off) does not
+start errands.
 
 ### 63.3 `POST /api/voice/utterance?source=live`
 
@@ -35627,7 +35699,7 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 
 | Route | What it does | Card |
 |---|---|---|
-| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, and whether `%USERPROFILE%\.hermes\skills` exists | none |
+| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, whether `%USERPROFILE%\.hermes\skills` exists, and (2026-12-15) `private`: the owner's private skills folder (`<settings>\private\skills`), each skill folder in it by name with `installed` - names only, nothing scanned or installed by the read | none |
 | `GET /api/skills/menu?name=<skill>` | ONE skill, plus its own `SKILL.md` text so the owner can read and edit it | none |
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
@@ -39931,6 +40003,30 @@ the pack came from - never by a trust score:
 The `.zip`'s own claim is a claim, which is why that tier is called *imported*
 and its sentence says Jarvis cannot prove who wrote it. A hash proves the
 bytes, never an author.
+
+### 197.12 One skill from an outside market: ClawHub or the official Hermes skills (added 2026-12-19)
+
+The owner's choice of 2026-12-19 ("Start all 5", item 3: *"bring in one skill at a time from OpenClaw's or Hermes's markets, scanned for problems, locked to the checked version, and off until you turn it on"*). This lifts the "no URL or marketplace source" line of §197.7 for ONE kind of source, and nothing else in §197 changes. `backend/jarvis_skill_import.py` ships whole; there is no route and no patch. The two doors are the existing pack tools:
+
+| tool, with a market source | what happens | card |
+|---|---|---|
+| `pack_inspect` `clawhub:<name>[@1.2.0]`, `clawhub:<owner>/<name>`, `https://clawhub.ai/<owner>/<name>`, `hermes:<category>/<name>[@<commit>]`, `hermes:<name>` or the skill's folder address on GitHub | ONE card, then this PC downloads that one skill, keeps it in `skill-imports/` beside the settings, scans it with `jarvis_packs.scan_source` and pins it | `skill_market_fetch` (tier `ask`; the module refuses any other tier) |
+| `pack_install` with the same name | only the archive that was checked, re-hashed against the pin first; then `jarvis_packs.install_pack()` as for any `.zip`, with a "From ClawHub ... version ..." line at the top of the card, and the pack is moved to `skills-off` | the existing `modify_own_code` card |
+| turning it on | the existing ON card in the Skills menu, which re-scans it | unchanged |
+
+**What is sent.** Only the skill's name and version (or commit) and a plain `User-Agent: Atlas-skill-import/1`. No key, no token (not even the GitHub one Atlas may hold), no cookie, no memory, no file. Only three hosts are ever contacted - `clawhub.ai`, `api.github.com`, `raw.githubusercontent.com` - over https, and a redirect to any other host is refused. Lockdown stops it (`skill_market_fetch` is in `LOCKDOWN_ACTIONS`).
+
+**ClawHub.** `GET /api/v1/skills/<name>` first: a skill ClawHub itself marks `isMalwareBlocked` or `isSuspicious` is refused before anything else is asked. "Newest" is turned into the exact `latestVersion.version`, and `GET /api/v1/skills/<name>/scan?version=<v>` is read; a verdict of malicious or suspicious is refused before the archive is requested. Then `GET /api/v1/download?slug=<name>&version=<v>` - always an exact version, never a tag. A skill ClawHub keeps on GitHub instead (its download answers with JSON) is refused in words for now. ClawHub's scan is reported as ClawHub's opinion, and a missing scan is said to be missing, not a pass.
+
+**Hermes.** The official repository `NousResearch/hermes-agent`, at ONE exact commit (`commits/main` when none is named), from `optional-skills/` first and then `skills/`. Each file is fetched from `raw.githubusercontent.com/<repo>/<commit>/...` and must match the git blob hash GitHub's contents listing gives for it at that commit, or the whole skill is refused. A bare name is looked for in at most 40 category folders.
+
+**The pin.** `skill-imports.json` records, per check: the market, the skill, the exact version or commit, every address fetched, the time, ClawHub's own verdict line, the scan verdict, the SHA-256 of the archive as ClawHub served it (`market_sha256`) and the SHA-256 of the staged `.zip` the scan read (`archive_sha256`). The staged `.zip` is rebuilt deterministically (sorted members, fixed timestamps, one top folder named by the skill's own `name:`), so a second check of the same commit gives byte-identical bytes. `pack_install` refuses when the staged file no longer hashes to `archive_sha256`. After an install, the pack ledger row (`jarvis-packs.json`) carries an `origin` block with the same fields, and `pack_list` shows it.
+
+**Bounds, all refusals:** 2 MB per ClawHub archive, 512 KB per API answer, 256 KB per file, 40 files, 3 folder levels, 20 seconds per request. One request is one skill; there is no search, catalogue, bulk import, update check or background fetch - a newer version is a new check with its own card.
+
+**What it still refuses.** Everything §197.7 refuses: a skill with a script, a program or a binary is refused by the scan (measured on 2026-12-19: 96 of the 140 Hermes optional skills hold no code file; the other 44 are refused), and its download is deleted. Nothing downloaded is ever run.
+
+**Not measured.** This container cannot reach `clawhub.ai`, so the ClawHub half is proven against a fake network only (`backend/test_skill_import.py`); the Hermes half was also run once against the real `raw.githubusercontent.com` (with the folder listing read from a local clone), and `hermes:productivity/decision-questionnaire` checked clean and installed OFF. Nothing was run on the owner's PC.
 
 ## 198. Chat can read a note: one note's text, a which-one list, or the honest no (added 2026-11-05)
 
@@ -44709,6 +44805,20 @@ silently (`setSilent`). It never silences a ringing alarm or a decision waiting 
 the owner's yes, the same promise the PC's own row makes. The rule lives in
 `jarvis-client`'s `net/PhoneQuiet.kt`, with `PhoneQuietTest`.
 
+
+## Reminder offers for a promise in chat (2026-12-13)
+
+The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready plug-in (`plugins/ready/promise-offer/`); no patch. When the owner types a line that promises something on a day ("I'll send Sam the file on Friday"), Atlas asks once, under the answer: "Want a reminder at 9am on Friday to send Sam the file?" with **Remind me** and **Not now**. Nothing is set up until the owner taps Remind me.
+
+- **`POST /api/promise`** `{"text": "<one typed line>"}` reads the line with plain code (no model call). **200** `{"ok": true, "offer": {"title", "at", "date": "YYYY-MM-DD", "time": "HH:MM", "when_words", "default_time", "question", "yes", "no"}}`, or `"offer": null` with `"why"`: `off` (the switch), `quiet` (after a Not now) or `damaged` (the state file cannot be read). No offer for a question, a command, a negation ("I won't"), a repeat ("every day"), a time that has passed, less than 30 minutes ahead, more than 60 days ahead, or a title under two words. "In N days" lands at 9am that day.
+- **`POST /api/promise`** `{"answer": "yes"|"no"}` is the tap. `yes` resets the quiet. `no` makes every promise offer quiet for 1, then 7, then 30 days, and answers `said` with until when.
+- **`POST /api/promise`** `{"on": true|false}` is the switch, "Offer a reminder when I promise something in chat", on by default. Immediate both ways and no approval card, because it only decides whether Atlas asks. Turning it on clears the quiet.
+- **`GET /api/promise`** `{"ok", "on", "quiet_until", "quiet_words"?, "switch", "why"?}`.
+- **The reminder itself** is ONE `POST /api/schedule/add` (section 22's neighbours, the same body as "Photo to reminder"), held on a stale link like it.
+- **Never asked about:** a pasted line, a voice turn, a picture or file caption, shared text, and any line in an Incognito or temporary chat. The apps only send a line the owner typed.
+- **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> Work -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
+- **Tests:** `backend/test_promise.py`, `jarvis-desktop/tests/promise-offer.mjs`, `PromiseOfferTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
+
 ## Add, move and cancel calendar events by chat (2026-12-12)
 
 No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
@@ -44732,3 +44842,40 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
+## Calendar clash warnings (2026-12-12)
+
+`POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
+answer two more keys on success: `clashes`, a list of at most three other timed
+events on the Atlas calendar that overlap the saved one (each `{id, title, date,
+time, end_date, end_time}`, the first clashing occurrence of each, soonest first),
+and `clashes_more`, how many more were left out. When the list is not empty,
+`said` ends with one more sentence: `Heads up: it overlaps "<title>" on <day> at
+<HH:MM> to <HH:MM>.` The event is saved either way. All-day events never clash;
+an event with no end time counts as one minute long; a repeating event is checked
+over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
+Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
+answers. Both apps already show `said` and hide it whole while titles are hidden.
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**

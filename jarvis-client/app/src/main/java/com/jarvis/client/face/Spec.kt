@@ -232,6 +232,16 @@ data class Params(
     val cold: Color? = null,
     val warm: Color? = null,
     val hot: Color? = null,
+    /**
+     * How approval's waiting clock moves (2026-12-14, the owner's "approval
+     * look" setting): `"tick"` steps round like a clock's second hand, and
+     * `"sweep"` is the smooth arc that closes once and holds. Read only from
+     * the approval binding; absent means [ApprovalLook.DEFAULT]'s clock. A
+     * string, not an enum, because it is the wire value in
+     * `/api/appearance`'s `params` and an unknown value must fall back rather
+     * than fail to parse.
+     */
+    val clock: String? = null,
 ) {
     /**
      * Rule 1, as `shell.html` writes it:
@@ -264,6 +274,7 @@ data class Params(
         cold = cold ?: base.cold,
         warm = warm ?: base.warm,
         hot = hot ?: base.hot,
+        clock = clock ?: base.clock,
     )
 }
 
