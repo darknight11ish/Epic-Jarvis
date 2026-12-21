@@ -1119,6 +1119,11 @@ cloud_review             = "ask"
 # The module refuses any other tier. "never" switches imports off.
 skill_market_fetch       = "ask"
 
+# Updating Ollama, the program that runs the local models (jarvis_ollama_update.py,
+# 2026-12-21): ONE card before the official installer is downloaded, checked and
+# run. The module refuses any other tier. "never" switches updating off.
+update_ollama            = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

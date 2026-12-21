@@ -4573,3 +4573,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Updating Ollama (jarvis_ollama_update.py, 2026-12-21)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (base + the repair tool, never a new patch).
+# Not a model tool: it is the action that module's own update card is raised
+# under, and "ask" in both shipped settings copies. "no" and "outbound": a
+# download from GitHub and a program replaced, with no undo button.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "update_ollama",  # one card per update; a "no" answers that one (2026-12-21)
+}
+_RISK.update({
+    "update_ollama": ("no", "outbound", "downloads Ollama's official installer from GitHub, checks it is signed by Ollama Inc. and is the version named, stops the local model servers, installs it and starts them again; the old version can be put back only by installing it again"),
+})

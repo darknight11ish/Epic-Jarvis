@@ -239,6 +239,12 @@ ALLOWED = {
         " backend/jarvis_secret_rules.py from gitleaks' public rules file; it is"
         " not part of Atlas and never runs on the owner's PC (found when"
         " raw.githubusercontent.com joined this census on 2026-12-19)",
+    "backend/jarvis_ollama_update.py":
+        "updating Ollama (2026-12-21): a GET to api.github.com for Ollama's newest"
+        " release only after the owner's card (or their own request), and the"
+        " installer download from GitHub only after the update_ollama card (tier"
+        " ask); nothing about the owner is sent; redirects are held to GitHub's"
+        " own hosts",
     "backend/jarvis_skill_import.py":
         "the outside skill-market reader (2026-12-19): every GET is made only after"
         " its OWN carded action, skill_market_fetch (tier ask, refused at any other"

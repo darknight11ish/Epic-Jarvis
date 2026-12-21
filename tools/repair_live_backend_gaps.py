@@ -2334,7 +2334,36 @@ SKILL_IMPORT_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Updating Ollama (jarvis_ollama_update.py, 2026-12-21): the base carries the
+#: rows at the end of jarvis_gate.py; a live install predates them.
+OLLAMA_UPDATE_RISK = Repair(
+    name="ollama-update-risk",
+    filename="jarvis_gate.py",
+    probes=('"update_ollama": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-21): updating Ollama.\n"
+        '    "update_ollama": ("no", "outbound", "downloads Ollama\'s official installer from GitHub, checks it is signed by Ollama Inc. and is the version named, stops the local model servers, installs it and starts them again; the old version can be put back only by installing it again"),\n'
+    ),
+    why="without this row the Ollama update card is classified as an unclassified action",
+)
+
+OLLAMA_UPDATE_NO_RULE = Repair(
+    name="ollama-update-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"update_ollama",  # one card per update',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-21)\n"
+        '    "update_ollama",  # one card per update; a "no" answers that one (2026-12-21)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

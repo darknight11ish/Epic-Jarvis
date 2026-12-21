@@ -146,6 +146,8 @@ TITLES = {
     # jarvis_skill_import.py (2026-12-19): ONE card before this PC downloads ONE
     # named skill from ClawHub or the official Hermes skills to scan it.
     "skill_market_fetch": "download one skill from an outside market to check it",
+    # jarvis_ollama_update.py (2026-12-21): ONE card per update.
+    "update_ollama": "update Ollama, the program that runs your local models",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -519,6 +521,7 @@ SUMMARY = {
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
+    "update_ollama": "update Ollama",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
