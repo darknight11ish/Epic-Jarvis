@@ -6208,6 +6208,15 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
                           if isinstance(row, dict)
                           and str(row.get("id") or "") == choice), "")
             return label or choice or None
+        if key == "voice_mine":
+            import jarvis_voices as JV
+            view = JV.mine_view() or {}
+            choice = str(view.get("choice") or "")
+            label = next((str(row.get("label") or "")
+                          for row in view.get("choices") or ()
+                          if isinstance(row, dict)
+                          and str(row.get("id") or "") == choice), "")
+            return label or choice or None
         if key == "face":
             # `_face_now` already distinguishes "cannot read" (None) from
             # "read, and no face is chosen" ("no face chosen").

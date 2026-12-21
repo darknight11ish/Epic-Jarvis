@@ -510,7 +510,8 @@
       "own_keys": [
         "better_voice",
         "voice_follows_face",
-        "voice_speaker"
+        "voice_speaker",
+        "voice_mine"
       ],
       "own_intents": [
         "settings_choice"
@@ -14777,6 +14778,27 @@
       "handler": "jarvis_settings_registry.set_voice_speaker",
       "status": "enforced",
       "proof": "backend/test_settings_registry.py (t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter): 'change your voice to Ashby', 'set your voice to Ashby', 'change his voice to Ashby', \"change jarvis's voice to Ashby\" and 'use the Clara voice' resolve through jarvis_quick.match() to voice_speaker with the voice pack's own blend ids (mix_ashby/mix_clara), dispatch calls jarvis_settings_registry.set_voice_speaker with that id, an unknown name is refused with the real voices, and the near misses ('change the voice on the phone', 'change the volume', 'use the passive voice') never reach this setter; backend/test_settings_tool.py (t_the_natural_words_name_the_builtin_voice_to_the_tool) proves the model's change_setting path resolves the same three aliases and refuses an unknown voice"
+    },
+    {
+      "key": "voice_mine",
+      "names": [
+        "the voice for my messages",
+        "voice for my messages",
+        "the voice that reads my messages",
+        "my message voice",
+        "the voice for reading my messages"
+      ],
+      "section": "voices",
+      "options": {
+        "same as atlas": "same",
+        "same": "same",
+        "same as": "same"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_my_voice",
+      "status": "enforced",
+      "proof": "backend/test_read_aloud_mine.py: 'change the voice for my messages to same as Atlas' and 'set my message voice to same' resolve through jarvis_quick.match() to settings_choice on voice_mine, the setter is the same jarvis_voices.set_mine POST /api/read-aloud/mine calls (cardless, one of the listed voices only), and the voice for 'the voice' / 'your voice' still goes to the built-in voice row; backend/test_settings_tool.py proves the model's change_setting path."
     },
     {
       "key": "focus_preset",

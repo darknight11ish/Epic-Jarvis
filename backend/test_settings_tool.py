@@ -1508,6 +1508,8 @@ class _Owners:
             "handoff_front": "bring_to_front",
             "voice_speed": "normal",
             "voice_speaker": "am_heart",
+            # 2026-12-21: the voice that reads the owner's own messages.
+            "voice_mine": "same",
             "personality": "warm_peer",
             "focus_preset": "coding",
             "face": "arc",
@@ -1733,6 +1735,11 @@ class _Owners:
             "choices": [{"id": pid, "label": label} for pid, label in self.VOICES.items()]}
         jv.set_speaker = lambda body: self._voice(
             body, "speaker", tuple(self.VOICES), "voice_speaker")
+        jv.mine_rows = lambda: [{"id": "same", "label": "Same as Atlas"}] + [
+            {"id": pid, "label": label} for pid, label in self.VOICES.items()]
+        jv.set_mine = lambda body: self._voice(
+            body, "voice", tuple(r["id"] for r in jv.mine_rows()), "voice_mine")
+        jv.mine_view = lambda: {"choice": self.state["voice_mine"], "choices": jv.mine_rows()}
         out["jarvis_voices"] = jv
 
         mn = types.ModuleType("jarvis_manner")
