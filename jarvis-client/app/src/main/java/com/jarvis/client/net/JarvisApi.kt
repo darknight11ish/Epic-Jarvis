@@ -4917,8 +4917,7 @@ class JarvisApi(
                 is ApiResult.Ok -> {
                     val (code, body) = r.value
                     val words = if (code == 200) {
-                        (runCatching { JarvisJson.parseToJsonElement(body) as? JsonObject }
-                            .getOrNull()?.get("text") as? JsonPrimitive)?.contentOrNull
+                        (body?.get("text") as? JsonPrimitive)?.contentOrNull
                     } else {
                         null
                     }
