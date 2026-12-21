@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 42,
-  "ready_count": 71,
+  "folder_count": 43,
+  "ready_count": 72,
   "folders": [
     {
       "name": "skill-hub",
@@ -344,6 +344,14 @@
       "install": "handler",
       "stack_order": 200,
       "summary": "day counters: count up from a day (\"no soda: 12 days\") or down to one (\"trip: 30 days to go\"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "warm-ahead",
+      "module": "jarvis_warm_ahead",
+      "install": "handler",
+      "stack_order": 201,
+      "summary": "\"Warm up while I type\": when the owner starts typing, the chat so far is read into this PC's own model so the graphics card is awake by the time they send; the words being typed are never sent. Off by default, changed from Settings or chat.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

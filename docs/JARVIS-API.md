@@ -45093,3 +45093,13 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## Warm up while I type (added 2026-12-21)
+
+`jarvis_warm_ahead.py`, installed by `plugins/ready/warm-ahead`. Off by default.
+
+- `GET /api/warm-ahead` -> `{"ok": true, "on": false, "title": "...", "detail": "..."}`
+- `POST /api/warm-ahead` `{"on": true|false}` -> the same, plus `said`. No card for a tap; a change asked for in chat shows one, both ways.
+- `POST /api/warm-ahead/typing` `{"messages": [{"role": "user"|"assistant", "content": "..."}], "conversation_id": "...", "temporary": false, "private": false}` -> `{"ok": true, "state": "started"|"skipped"|"off"}`
+
+Sent by both apps when the owner starts typing, once per pause (20 quiet seconds, or a new answer in the chat). `messages` is the chat **so far**; what is in the box is never sent. The PC runs it through the same functions a real turn uses and sends it to its own model with `max_tokens: 1`, thrown away. It only goes to a model on this PC that is **already loaded**, never while a question or task is running or on standby, one warm-up at least 10 seconds apart, and a real question cuts it off. Nothing is stored (no history, memory or learning); a private chat is sent with no tools. At most 200 messages and 400,000 letters.

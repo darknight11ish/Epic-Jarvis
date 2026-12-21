@@ -2767,6 +2767,18 @@ class BoolSetting:
     off_word: str = "off"
 
 
+def set_warm_ahead(on: bool, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_warm_ahead as WA
+    except Exception:
+        return _missing("\"warm up while I type\"")
+    try:
+        WA.set_on(bool(on))
+    except OSError as exc:
+        return Outcome(False, f"I could not save that: {exc}")
+    return Outcome(True, WA.said(bool(on)))
+
+
 # --- smart memory (jarvis_smart_memory.py, 2026-12-13) ---------------------
 
 def _set_smart(key: str, label: str, on: bool) -> Outcome:
@@ -3022,6 +3034,13 @@ BOOL_SETTINGS: tuple = (
     # the registry's own tolerant matcher (`find_bool_setting_words`), which
     # accepts words that CONTAIN one whole name; `backend/test_antislop.py`
     # pins both of them, so the shorter list costs no reach.
+    # "Warm up while I type" (2026-12-21, jarvis_warm_ahead.py): off by
+    # default. A tap in Settings changes it at once; asked for in chat it
+    # shows a card first, both ways (chat_change_card). Section None for the
+    # reason antislop gives above.
+    BoolSetting("warm_ahead",
+               ("warm up while i type", "warm up while typing", "typing warm up"),
+               None, set_warm_ahead),
     BoolSetting("antislop",
                ("anti-slop", "anti slop", "slop filter"),
                None, set_antislop),

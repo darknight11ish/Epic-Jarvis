@@ -706,6 +706,10 @@ fun SettingsScreen(
                     TeachingSection(canAct = canAct)
                     Gap(16)
                     ThinkingSection(canAct = canAct)
+                    // "Warm up while I type" (2026-12-21): the desktop keeps it
+                    // in this same card.
+                    Gap(16)
+                    WarmAheadPlate(canAct = canAct)
                     // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
                     AbilityTipsPlate()
                 }

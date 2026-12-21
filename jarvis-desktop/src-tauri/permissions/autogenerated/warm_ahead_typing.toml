@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-warm-ahead-typing"
+description = "Enables the warm_ahead_typing command without any pre-configured scope."
+commands.allow = ["warm_ahead_typing"]
+
+[[permission]]
+identifier = "deny-warm-ahead-typing"
+description = "Denies the warm_ahead_typing command without any pre-configured scope."
+commands.deny = ["warm_ahead_typing"]
