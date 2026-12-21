@@ -625,6 +625,10 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .msg.jarvis .speak-answer:focus-visible{outline:2px solid var(--ice); outline-offset:2px;
   color:var(--ice); border-color:var(--line-hot);}
 .msg.jarvis .speak-answer svg{width:14px; height:14px;}
+.msg.user .speak-mine{display:block; margin:6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
+  background:none; color:var(--muted, var(--text)); border:1px solid var(--line-hot); border-radius:6px; cursor:pointer;}
+.msg.user .speak-mine:hover{color:var(--text);}
+.msg.user .speak-mine:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
 .msg.system .body{
   background:none; border:1px dashed var(--line); color:var(--dim); font-size:13px;
 }
@@ -7512,6 +7516,8 @@ const readAloudState = {
   at: 0,
   audio: null,
   bubble: null,
+  /** True while reading one of the OWNER'S messages: the other voice. */
+  mine: false,
   state: "idle",   // idle | loading | playing | paused
   /** Settles the promise the player is waiting on, so a stop releases the
    *  read loop instead of leaving it waiting on a clip that will never end. */
@@ -7570,15 +7576,16 @@ function clearReadFailed(bubble){
  *  command holds the token and asks the PC; in a plain browser (the backend
  *  serves this page at "/") the same route is called directly, so the voice
  *  is the same one either way. Never a browser speech engine. */
-function speechRequest(piece){
+function speechRequest(piece, mine){
   const tauri = window.__TAURI__;
   if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
     // Spelled `__TAURI__.core.invoke(` on purpose: tools/check_invoke_grants.py
     // reads exactly this spelling, so the page's one command here is held to
     // capabilities/hud.json's `hud-speech` set instead of slipping past it.
-    return window.__TAURI__.core.invoke("speak_reply", { text: piece });
+    return window.__TAURI__.core.invoke("speak_reply",
+      mine ? { text: piece, mine: "say" } : { text: piece });
   }
-  return jfetch("/api/voice/say", {
+  return jfetch(mine ? "/api/read-aloud/mine/say" : "/api/voice/say", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({ text: piece }),
@@ -7657,7 +7664,7 @@ async function speechRun(token){
     let pending;
     // A synchronous failure is reported by the next turn of the loop, which
     // asks for that piece itself and takes the error path.
-    try{ pending = speechRequest(readAloudState.pieces[i + 1]); }catch(error){ return; }
+    try{ pending = speechRequest(readAloudState.pieces[i + 1], readAloudState.mine); }catch(error){ return; }
     // A stop can leave this request unawaited; its rejection is then nobody's
     // to hear, so it is marked handled here. An awaited caught promise still
     // rejects for the loop that asks it.
@@ -7669,7 +7676,7 @@ async function speechRun(token){
     readAloudState.at = i;
     let request;
     if(ahead){ request = ahead; ahead = null; }
-    else request = speechRequest(readAloudState.pieces[i]);
+    else request = speechRequest(readAloudState.pieces[i], readAloudState.mine);
     let uri = null;
     try{
       uri = await request;
@@ -7721,7 +7728,7 @@ function speechEnd(){
 /** Read ONE answer aloud, in Jarvis's voice. Returns `{ok, why}` at once -
  *  the menu's receipt says "Reading.", and a failure is said under the
  *  answer, not invented into the receipt. */
-function readAnswerAloud(text, bubble){
+function readAnswerAloud(text, bubble, mine){
   const pieces = speechPieces(text);
   if(!pieces.length) return Promise.resolve({ ok: false, why: "Nothing to read." });
   stopSpeechPlayback();
@@ -7730,6 +7737,7 @@ function readAnswerAloud(text, bubble){
   readAloudState.pieces = pieces;
   readAloudState.at = 0;
   readAloudState.bubble = bubble || null;
+  readAloudState.mine = Boolean(mine);
   clearReadFailed(readAloudState.bubble);
   speechSetState("loading");
   speechRun(token).catch(() => { /* speechRun reports its own failure */ });
@@ -8178,6 +8186,50 @@ function formatAnswer(node, text, tail){
   }).catch(() => {});
 }
 
+/** The PC's copy of one of the owner's messages with any password or code
+ *  hidden - asked BEFORE it is cut into pieces (jarvis_read_aloud.py). */
+function maskMine(text){
+  const tauri = window.__TAURI__;
+  if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+    return window.__TAURI__.core.invoke("speak_reply", { text: text, mine: "words" });
+  }
+  return jfetch("/api/read-aloud/mine/words", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ text: text }),
+  }).then((res) => {
+    if(!res.ok) throw new Error("the PC answered HTTP " + res.status);
+    return res.json();
+  }).then((out) => String((out && out.text) || ""));
+}
+
+/** "Read aloud" under a message the owner sent, in their own chosen voice
+ *  ("Voice for my messages"). A second press stops. */
+function addReadMineButton(el, text){
+  if(!String(text || "").trim()) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "speak-mine";
+  btn.textContent = "Read aloud";
+  btn.addEventListener("click", () => {
+    if(readAloudState.bubble === el && readAloudState.state !== "idle"){
+      stopSpeechPlayback();
+      return;
+    }
+    stopSpeechPlayback();
+    const token = readAloudState.token;
+    clearReadFailed(el);
+    maskMine(String(text)).then((words) => {
+      // Stopped, or something else started, while the PC was asked.
+      if(readAloudState.token === token) readAnswerAloud(words, el, true);
+    }).catch((error) => {
+      console.info("[jarvis] could not read your message:", error);
+      showReadFailed(el);
+    });
+  });
+  el.appendChild(btn);
+}
+
 function addMessage(role, text, at){
   const el = document.createElement("div");
   el.className = "msg " + role;
@@ -8193,6 +8245,7 @@ function addMessage(role, text, at){
   const who = roleName(role);
   el.innerHTML = `<div class="who">${who}</div><div class="body"></div>`;
   el.querySelector(".body").textContent = text;
+  if(role === "user") addReadMineButton(el, text);
   $("log").appendChild(el);
   $("log").scrollTop = $("log").scrollHeight;
   if(role === "jarvis") formatAnswer(el.querySelector(".body"), String(text || ""));

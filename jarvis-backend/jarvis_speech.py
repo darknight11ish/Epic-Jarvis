@@ -4270,6 +4270,51 @@ def say(text: str, mic: str = "") -> Optional[bytes]:
     return wav
 
 
+def say_mine(text: str, mic: str = "", voices_module=None) -> Optional[bytes]:
+    """One of the owner's OWN messages, read aloud in the voice for their
+    messages (jarvis_voices.mine_voice; "Same as Atlas" by default). Like say(),
+    with two differences: passwords and codes the paste guard would hide are
+    hidden FIRST, so a secret is never spoken; and Jarvis does not treat it as
+    something it said (no "asked a question" window, no Live quiet clock).
+    None: no voice on this PC, empty text, or the guard is missing."""
+    try:
+        import jarvis_paste_guard
+        text = jarvis_paste_guard.guard(str(text or ""))[0].strip()
+    except Exception:
+        return None  # never speak what could not be checked for secrets
+    if not text:
+        return None
+    _remember_said(text, mic)
+    _close_question()
+    V = _voices_mod(voices_module)
+    kind, what = ("same", None)
+    if V is not None and hasattr(V, "mine_voice") and not plain_voice_now(text):
+        kind, what = V.mine_voice()
+    samples, rate, mouth = None, 0, []
+    try:
+        if kind == "builtin":
+            engine = _tts_engine()
+            made = kokoro_speak(engine, text, what[0], what[1], 0.0, mouth=mouth) if engine else None
+            if made is not None:
+                samples, rate = made
+        elif kind == "custom":
+            got = V.speak(text, voice=what)
+            if got is not None and got.ok:
+                samples, rate = got.samples, got.sample_rate
+    except Exception:
+        samples = None
+    if samples is None:
+        mouth = []
+        samples, rate = _synthesise(text, mouth=mouth, plain=plain_voice_now(text))[:2]
+    if samples is None:
+        return None
+    _mark_speaking(mic, len(samples) / float(rate or 16000))
+    wav = _write_wav(samples, rate)
+    if mouth and mouth[0]:
+        wav = _mouth("add_chunk", wav, mouth[0]) or wav
+    return wav
+
+
 def _voices_mod(voices_module=None):
     if voices_module is not None:
         return voices_module

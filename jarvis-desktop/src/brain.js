@@ -777,6 +777,7 @@ import { applyPreset } from "./focus-presets-bridge.js";
 // own per-action size (see model-advisor.js BUDGETS_MS) - one command, four very
 // different waits.
 import { call, LATE_ACTION, LATE_READ } from "./invoke-budget.js";
+import { createMineReader, stopOnStopEverything } from "./read-mine.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -6525,7 +6526,7 @@ function paintFound() {
   f.total = matches.length;
   if (f.current >= matches.length) f.current = 0;
   renderTranscript(box, chats.open,
-    { el, onCopy: copyOldAnswer, fork: forkHelpers(chats.open), mark: markHelpers(chats.open),
+    { el, onCopy: copyOldAnswer, onReadMine: mineReader.press, onReadMinePaint: mineReader.adopt, fork: forkHelpers(chats.open), mark: markHelpers(chats.open),
       pin: pinHelpers(chats.open) },
     { matches, current: f.current, needle: f.needle.trim() });
   const count = $("history-find-count");
@@ -6912,6 +6913,12 @@ function clearHistoryNarrowing() {
   const kind = $("history-kind");
   if (kind) kind.value = "";
 }
+
+/** "Read aloud" on the owner's own messages in History (read-mine.js). */
+const mineReader = createMineReader({
+  invoke: (command, args) => window.__TAURI__.core.invoke(command, args),
+});
+stopOnStopEverything(mineReader);
 
 /** Copy on an opened old answer: the bar's own private copy (kept out of
  *  Windows' clipboard history), or a plain one from an older build. */

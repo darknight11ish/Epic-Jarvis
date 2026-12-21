@@ -1002,7 +1002,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null, pin = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",
@@ -1075,6 +1075,15 @@ export function renderTranscript(box, conv, { el, onCopy = null, fork = null, ma
       copy.title = COPY_TITLE;
       copy.addEventListener("click", () => onCopy(text(t.text), copy));
       head.append(copy);
+    }
+    // "Read aloud" on the owner's own messages (read-mine.js).
+    if (t.role === "user" && typeof onReadMine === "function" && text(t.text).trim()) {
+      const say = el("button", "btn ghost small history-readmine", "Read aloud");
+      say.type = "button";
+      const key = `${conv.id}:${t.idx ?? index}`;
+      say.addEventListener("click", () => onReadMine(text(t.text), say, key));
+      if (typeof onReadMinePaint === "function") onReadMinePaint(say, key);
+      head.append(say);
     }
     // "Fork from here" on the owner's messages and on Jarvis's kept answers.
     if (fork && fork.forkable && (t.role === "user" || t.role === "assistant") && t.idx !== null
