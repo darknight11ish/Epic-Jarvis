@@ -1410,6 +1410,10 @@ SHIPPED = (
     # small settings file, no card either way. Standard library only, and no
     # patch: plugins/ready/smart-memory calls its install().
     "jarvis_smart_memory.py",
+    # Atlas's self-review (2026-12-21): a step runner and its steps. It only
+    # suggests; GET/POST /api/self_review from plugins/ready/self-review.
+    "jarvis_review_runner.py",
+    "jarvis_review_steps.py",
     # Two-stage context compaction (2026-10-16, the owner's "have Jarvis keep
     # the thread"). Phase 1: a cleared older tool result becomes a small exact
     # stub - the tool, what it was aimed at, an outcome that says

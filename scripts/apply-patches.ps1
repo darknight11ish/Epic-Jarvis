@@ -2838,6 +2838,10 @@ $SHIPPED = @(
 # one small settings file, no card either way. Standard library only, no
 # patch - plugins/ready/smart-memory calls install().
 'jarvis_smart_memory.py'
+    # Atlas's self-review (2026-12-21): suggestions only, no patch -
+    # plugins/ready/self-review calls install().
+    'jarvis_review_runner.py'
+    'jarvis_review_steps.py'
 # --- Two-stage context compaction (2026-10-16, the owner's "keep the thread").
 # A cleared older tool result becomes a small exact stub (tool, target, an
 # outcome that reads denied_by_owner when the gate refused it, up to three

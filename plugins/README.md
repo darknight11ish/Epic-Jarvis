@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **71 drop-in modules**, in [`ready/`](ready/) -
+- **72 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **42** replace no patch: they were born as folders, and
+  - **43** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **151 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 42 were never patches. There is nothing in the core
+These 43 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -108,6 +108,7 @@ it is one `apply-patches.ps1` copies in.
 | 198 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
 | 199 | `promise-offer` | Offer a reminder when the owner promises something on a day in chat ("I'll send Sam the file Friday"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off. |
 | 200 | `day-counters` | day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone. |
+| 201 | `self-review` | Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and "run a self-review" in chat. It changes nothing by itself. |
 
 ## What stays in the core
 

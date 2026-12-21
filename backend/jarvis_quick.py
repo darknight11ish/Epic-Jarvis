@@ -3998,6 +3998,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the self-review (jarvis_review_runner.py, 2026-12-21) ---------------
+    got = _atlas_review(s)
+    if got is not None:
+        return got
+
     # --- "what did I miss?", snooze and "cancel that" (2026-09-25) -------------
     got = _missed(s) or _snooze(s) or _undo(s)
     if got is not None:
@@ -5950,6 +5955,43 @@ _NOTE_UNDO = re.compile(
     r"|(?:change|edit|update|write|addition)s?\s+(?:to|in|of|on|for)\s+(?:my\s+|the\s+)?"
     r"(?:obsidian\s+|vault\s+)?(?:note|notes|vault)(?:\s+\S+){0,3})"
     r"(?:\s+(?:please|now))?")
+
+
+# --- the self-review (jarvis_review_runner.py, 2026-12-21) ---
+_SR = r"(?:(?:the|a|your|my)\s+)?self[ -]?review"
+_SR_ASK = r"(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?"
+_SR_RUN = re.compile(_SR_ASK + r"(?:(?:run|start|do)\s+" + _SR
+                     + r"(?:\s+now)?|review\s+yourself(?:\s+now)?)(?:\s+please)?\??")
+_SR_STOP = re.compile(_SR_ASK + r"(?:stop|cancel)\s+" + _SR + r"(?:\s+please)?")
+_SR_SHOW = re.compile(_SR_ASK + r"(?:what\s+did\s+" + _SR + r"\s+(?:find|say|suggest)|"
+                      r"(?:show|list)\s+(?:me\s+)?(?:the\s+)?(?:self[ -]?review\s+suggestions|"
+                      r"suggestions\s+from\s+" + _SR + r"))(?:\s+please)?\??")
+_SR_MARK = re.compile(r"(?P<want>i\s+want|keep|yes\s+to)\s+suggestion\s+(?:number\s+|#\s*)?"
+                      r"(?P<n>\d{1,3})|(?:dismiss|drop|remove|no\s+to|not)\s+suggestion\s+"
+                      r"(?:number\s+|#\s*)?(?P<m>\d{1,3})")
+
+
+def _atlas_review(s: str) -> Optional[Intent]:
+    if _SR_RUN.fullmatch(s):
+        return Intent("atlas_review", {"act": "run"})
+    if _SR_STOP.fullmatch(s):
+        return Intent("atlas_review", {"act": "stop"})
+    if _SR_SHOW.fullmatch(s):
+        return Intent("atlas_review", {"act": "show"})
+    m = _SR_MARK.fullmatch(s)
+    if m:
+        return Intent("atlas_review", {"act": "want" if m.group("want") else "no",
+                                      "number": int(m.group("n") or m.group("m"))})
+    return None
+
+
+def _run_atlas_review(f: dict) -> Result:
+    n = "atlas_review"
+    try:
+        import jarvis_review_runner as SR
+        return Result(SR.chat(f.get("act") or "show", f.get("number")), n)
+    except Exception:                        # noqa: BLE001 - not on this PC
+        return Result("The self-review is not set up on this PC.", n)
 
 
 def _undo(s: str) -> Optional[Intent]:
@@ -14903,6 +14945,7 @@ PLUGIN_CATALOGUE = (
     ('secret-handoff', 'the host half of the owner-secret hand-off.'),
     ('self-improve', "two read-only diagnostic GETs: a file:line-cited answer to a question about Jarvis's own source, and the three-outcome check that Ollama is telling..."),
     ('self-portrait', "what Jarvis is made of on this PC: every place it can open (imported from the Settings and menu registries), every setting with its live on/off value, what asks first, its abilities, its drop-in plugins, its stores' counts and the installer's recorded identity - fixed registry data and live state only, never a secret, a path or a word of chat."),
+    ('self-review', "Atlas looks over itself one step at a time and lists suggestions, applying none: new tools and features against what chat understands. GET/POST /api/self_review, and \"run a self-review\" in chat."),
     ('send-file', "send ONE file from the owner's listed folders to the phone: one card, up to 2 GB, fetched in 1 MiB pieces; one completed transfer uses it up."),
     ('setup', 'the setup questionnaire: a guided path through settings that already exist.'),
     ('skill-hub', "the skill library's other doors: a reference manual read only when it is asked for, leading /skill and /bundle chains, a project's own skills, and..."),
@@ -46483,6 +46526,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
+    # Atlas's own self-review (jarvis_review_runner.py).
+    if n == "atlas_review":
+        return _run_atlas_review(f)
     # A picture the owner attached and asked to save (2026-11-23). The bytes
     # ride in the request's own messages; nothing is read from disk.
     if n == "chat_picture_save":

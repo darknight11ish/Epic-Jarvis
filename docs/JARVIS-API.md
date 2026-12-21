@@ -45154,3 +45154,23 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 ## 248. Testing one model at bigger windows ("test this model", 2026-12-21)
 
 No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
+
+## 200. The self-review: suggestions only
+
+`jarvis_review_runner.py` (plugins/ready/self-review) and `jarvis_review_steps.py`.
+Atlas looks over itself one step at a time and lists suggestions. **There is no
+apply**: nothing it suggests is changed by it, so no route needs a card.
+
+- `GET /api/self_review` -> `{"ok", "running", "last": {"ran", "skipped", "new",
+  "stopped", "trigger", "at"}, "steps": [{"id","title"}], "findings": [{"id",
+  "step","title","detail","suggestion","mark": "new"|"want","first"}]}`.
+  Turned-down findings are not listed.
+- `POST /api/self_review` `{"do": "run"}` (202 when it started), `{"do": "stop"}`,
+  `{"do": "mark", "id": "...", "mark": "want"|"no"|"new"}`.
+- Chat: "run a self-review", "what did the self-review find", "stop the self
+  review", "I want suggestion 2", "dismiss suggestion 2".
+- Step `gap` (no model): the feature guide's example phrases that have no instant
+  answer and no tool word, tools with no words that pick them, and tools and
+  features new since the last review.
+- A step that needs the model is skipped on standby. The list is in
+  `self-review.json` in the settings folder.

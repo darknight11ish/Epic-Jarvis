@@ -1,0 +1,7 @@
+{
+  "name": "self-review",
+  "summary": "Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and \"run a self-review\" in chat. It changes nothing by itself.",
+  "module": "jarvis_review_runner",
+  "install": "handler",
+  "stack_order": 201
+}

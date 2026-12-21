@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 42,
-  "ready_count": 71,
+  "folder_count": 43,
+  "ready_count": 72,
   "folders": [
     {
       "name": "skill-hub",
@@ -344,6 +344,14 @@
       "install": "handler",
       "stack_order": 200,
       "summary": "day counters: count up from a day (\"no soda: 12 days\") or down to one (\"trip: 30 days to go\"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "self-review",
+      "module": "jarvis_review_runner",
+      "install": "handler",
+      "stack_order": 201,
+      "summary": "Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and \"run a self-review\" in chat. It changes nothing by itself.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
