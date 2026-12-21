@@ -87,6 +87,25 @@ check("too little data is said plainly", "Too little data" in C.calibration_word
 check("only ids/scores kept - no answer text",
       "Lima" not in Path(os.environ["JARVIS_CONFIDENCE_FILE"]).read_text())
 
+C.undo_all()
+# cloud second opinion: evidence and wording only, off by default
+check("off by default", C.second_opinion_mode() == "off")
+shaky = C.assess(fact_q, "5m")
+check("off: never wanted", not C.wants_second_opinion(shaky))
+C.set_show("auto")
+check("set by chat", "second_opinion" in C.handle("confidence cloud check ask"))
+check("on: a shaky answer wants one", C.wants_second_opinion(C.assess(fact_q, "5m")))
+check("on: a plain confident one does not", not C.wants_second_opinion(C.assess("hi", "Hello!")))
+ag = C.compare(dict(band="not sure", reason="x"), "Oslo has 700000 people", "Oslo has 700000 people", cost=0.002)
+check("agreement raises one step", ag["band"] == "unsure" and ag["agree"] and ag["cloud_cost"] == 0.002)
+ag2 = C.compare(dict(band="fairly sure", reason="x"), "7", "7")
+check("agreement never reaches 'sure'", ag2["band"] == "fairly sure")
+ds = C.compare(dict(band="fairly sure", reason="x"), "It is 7", "It is 9", cost=0.01)
+check("disagreement lowers one step and keeps the cloud answer", ds["band"] == "unsure" and "9" in ds["cloud_answer"])
+ln = C.second_opinion_line(ds, "It is 7")
+check("both answers are shown, and the label says cloud", "checked with a cloud model" in ln and "It is 7" in ln and "It is 9" in ln)
+check("cost is recorded", C.calibration() is not None and Path(os.environ["JARVIS_CONFIDENCE_FILE"]).read_text().count("cloud_cost") >= 1)
+
 # a broken file is fresh state, never a crash
 Path(os.environ["JARVIS_CONFIDENCE_FILE"]).write_text("{nope")
 check("a broken file reads as defaults", C.settings()["show"] == "auto")

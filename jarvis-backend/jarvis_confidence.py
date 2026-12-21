@@ -100,7 +100,7 @@ def path() -> Path:
 
 def _fresh() -> dict:
     return {"show": "auto", "matters": list(DEFAULT_MATTERS), "words": [],
-            "wording": "short", "lessons": [], "records": [], "next_id": 1}
+            "wording": "short", "second_opinion": "off", "lessons": [], "records": [], "next_id": 1}
 
 
 def _load() -> dict:
@@ -119,6 +119,8 @@ def _load() -> dict:
         out["words"] = [str(w)[:40] for w in doc["words"] if str(w).strip()][:20]
     if doc.get("wording") in WORDINGS:
         out["wording"] = doc["wording"]
+    if doc.get("second_opinion") in SECOND_OPINION_MODES:
+        out["second_opinion"] = doc["second_opinion"]
     for key in ("lessons", "records"):
         if isinstance(doc.get(key), list):
             out[key] = [r for r in doc[key] if isinstance(r, dict)]
@@ -495,6 +497,93 @@ def calibration_words() -> str:
 
 
 # --------------------------------------------------------------------------
+#   A cloud second opinion (the owner's ask, 2026-12-21)
+# --------------------------------------------------------------------------
+#
+# For a low-confidence or high-stakes answer Atlas may OFFER a cloud second
+# opinion. This block is the evidence and wording only: it sends nothing. The
+# sender is whatever the caller injects, and that sender must be the existing
+# cloud path - its switch, money cap, Lockdown, secret scanning and approval
+# card - and must send ONLY the question plus minimal context, never memory,
+# email, files or credentials. Off unless the owner turns it on; "auto" skips
+# the per-answer yes ONLY if the owner chose it, and never skips a card the
+# gate itself raises.
+#
+# Two models agreeing is not proof (they share mistakes), so agreement raises
+# the answer ONE step and never above "fairly sure". Disagreement lowers it one
+# step and both answers are shown. The cost is recorded.
+
+SECOND_OPINION_MODES = ("off", "ask", "auto")
+CLOUD_LABEL = "checked with a cloud model"
+_LADDER = ("not sure", "unsure", "fairly sure", "sure")
+AGREE_CEILING = "fairly sure"
+
+
+def set_second_opinion(value: str) -> dict:
+    return _set("second_opinion", str(value or "").strip().lower(), SECOND_OPINION_MODES)
+
+
+def second_opinion_mode() -> str:
+    with _LOCK:
+        v = _load().get("second_opinion")
+    return v if v in SECOND_OPINION_MODES else "off"
+
+
+def wants_second_opinion(a: dict) -> bool:
+    """Offer one only when it is switched on and the answer is shaky or
+    high-stakes. Never for a confident ordinary answer."""
+    if second_opinion_mode() == "off" or a.get("show") == "never":
+        return False
+    return bool(a.get("unsure") or (a.get("matters") and a.get("band") != "sure"))
+
+
+def _words(text: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9$.]+", str(text or "").lower()) if len(w) > 2}
+
+
+def same_answer(local: str, cloud: str) -> bool:
+    """A plain agreement test: the same numbers, and enough of the same words.
+    A caller may pass a stronger one (the local model as judge) to `compare`."""
+    nums = lambda t: set(re.findall(r"\d+(?:[.,]\d+)?", str(t or "")))   # noqa: E731
+    if nums(local) != nums(cloud):
+        return False
+    a, b = _words(local), _words(cloud)
+    if not (a and b):
+        return " ".join(str(local).lower().split()) == " ".join(str(cloud).lower().split())
+    return bool(a and b) and len(a & b) / len(a | b) >= 0.4
+
+
+def compare(a: dict, local: str, cloud: str, cost=None, judge=None) -> dict:
+    """Fold the cloud's answer into the assessment: one step up (capped) when
+    they agree, one step down when they do not. Records the cost."""
+    agree = bool((judge or same_answer)(local, cloud))
+    i = _LADDER.index(a["band"]) if a.get("band") in _LADDER else 1
+    if agree:
+        new = _LADDER[min(i + 1, _LADDER.index(AGREE_CEILING))] if i < _LADDER.index(AGREE_CEILING) else a["band"]
+        reason = "a cloud model gave the same answer (two models can share a mistake)"
+    else:
+        new = _LADDER[max(i - 1, 0)]
+        reason = "a cloud model answered differently"
+    out = dict(a, band=new, reason=reason, agree=agree, checked=True,
+               cloud_cost=cost, cloud_answer=None if agree else str(cloud or "")[:2000])
+    with _LOCK:
+        d = _load()
+        if d["records"]:
+            d["records"][-1].update({"band": new, "cloud_checked": True,
+                                     "cloud_agree": agree, "cloud_cost": cost})
+            _save(d)
+    return out
+
+
+def second_opinion_line(r: dict, local: str = "") -> str:
+    tag = f"{r['band'].capitalize()} ({CLOUD_LABEL}): {r['reason']}."
+    if r.get("agree") or not r.get("cloud_answer"):
+        return tag
+    return (tag + "\nWhat I first said: " + str(local or "")[:600]
+            + "\nWhat the cloud model said: " + r["cloud_answer"][:600])
+
+
+# --------------------------------------------------------------------------
 #   Chat sentences (jarvis_quick calls handle())
 # --------------------------------------------------------------------------
 
@@ -532,6 +621,9 @@ def _route(low: str):
     m = re.fullmatch(r"(?:set |turn )?confidence (?:to |is )?(\w+)", s)
     if m and m.group(1) in _SHOW_WORDS:
         return lambda: set_show(_SHOW_WORDS[m.group(1)])["say"]
+    m = re.fullmatch(r"(?:set )?confidence cloud (?:check|second opinion) (?:to )?(off|ask|auto)", s)
+    if m:
+        return lambda: set_second_opinion(m.group(1))["say"]
     m = re.fullmatch(r"(?:set )?confidence wording (?:to )?(short|long)", s)
     if m:
         return lambda: set_wording(m.group(1))["say"]
