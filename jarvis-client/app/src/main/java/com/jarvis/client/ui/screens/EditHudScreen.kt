@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -257,7 +258,7 @@ fun EditHudScreen(
 
     var resetAsked by remember { mutableStateOf(false) }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().glassPage(chrome)) {
         TopBar(
             title = "Edit HUD",
             onBack = onBack,

@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -152,12 +153,13 @@ class CalendarWidget : GlanceAppWidget() {
         // the calendar itself in every other state.
         val tap = if (state == WidgetStates.Cal.OFF) openSettings(context) else openCalendar(context)
 
+        // The glass look (WidgetGlass), read when the card is drawn.
+        val glass = WidgetGlass.on()
         provideContent {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(CalendarPalette.Background)
-                    .cornerRadius(16.dp)
+                    .widgetGround(CalendarPalette.Background, glass, 16.dp)
                     .padding(12.dp)
                     .clickable(tap),
             ) {
