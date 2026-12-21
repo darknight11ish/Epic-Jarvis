@@ -31,6 +31,10 @@ object AppSettingRoute {
         "follow_system" to ON_OFF,
         "heard_sound" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
+        // The glass look (2026-12-19): Look.glass, by its GlassPref id.
+        "glass" to listOf("off", "full", "lite"),
+        // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
+        "needs_you_card" to ON_OFF,
         "floating_bubble" to ON_OFF,
         // The Overlay's small floating icon, and its size (2026-12-16).
         "floating_icon" to ON_OFF,
@@ -71,6 +75,7 @@ object AppSettingRoute {
     /** The line shown when the setting was already that way, so nothing changed. */
     fun alreadyLine(change: Change): String = when (change.key) {
         "theme" -> "That theme is already on."
+        "glass" -> "The glass look is already set that way."
         "pip" -> "Picture in picture is already set that way."
         "floating_size" -> when (change.value) {
             "bigger" -> "The small floating icon is already as big as it goes. Nothing changed."

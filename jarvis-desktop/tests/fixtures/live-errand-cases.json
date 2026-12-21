@@ -1,0 +1,753 @@
+{
+  "_": "Written by tools/gen_live_errand_cases.py from backend/jarvis_live_errands.py - do not edit by hand. Live errands (2026-12-19): the status line both apps show and the fixed words they say.",
+  "say": {
+    "started": "On it. I'll keep working on that while we talk, and tell you when it's done.",
+    "busy": "I'm already working on two errands. Ask again when one of them is done.",
+    "not_live": "Errands start from Atlas Live. Start Live and ask again.",
+    "empty": "Tell me what the errand is, too.",
+    "done": "Your errand is done. The answer is in the chat.",
+    "failed": "Sorry, your errand didn't finish. Try asking again.",
+    "stopped": "Okay, I stopped that errand.",
+    "gone": "That errand isn't here any more."
+  },
+  "seen": {
+    "listening": "Listening",
+    "working_one": "Listening - working on 1 errand",
+    "working_many": "Listening - working on {n} errands",
+    "waiting": "Waiting for you: an errand needs your tap on its card",
+    "waiting_card": "Waiting for you: tap the card",
+    "ready": "Your errand is done - the answer is in the chat",
+    "after_one": "Atlas is still working on 1 errand from Live",
+    "after_many": "Atlas is still working on {n} errands from Live",
+    "after_waiting": "An errand from Live is waiting for your tap on its card"
+  },
+  "notice": {
+    "title": "Atlas",
+    "done": "Your errand from Live is done. The answer is in your chat.",
+    "failed": "Your errand from Live didn't finish.",
+    "locked_done": "An errand finished.",
+    "locked_failed": "An errand stopped."
+  },
+  "stop_button": "Stop errand",
+  "event": "live_errand",
+  "dos": [
+    "errand",
+    "errand_answer",
+    "errand_heard",
+    "errand_stop"
+  ],
+  "statuses": {
+    "on the PC, nothing running": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "on the PC, an older PC (no errands key)": {
+      "state": "on",
+      "on": true,
+      "device": "desktop"
+    },
+    "on the PC, one working": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": 1,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "on the PC, two working": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": 2,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "on the PC, one waiting on a card": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": 0,
+        "waiting": 1,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "on the PC, one done and not heard": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 1,
+        "items": []
+      }
+    },
+    "on the PC, one working and one done": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": 1,
+        "waiting": 0,
+        "ready": 1,
+        "items": []
+      }
+    },
+    "on the phone, one working": {
+      "state": "on",
+      "on": true,
+      "device": "phone",
+      "errands": {
+        "working": 1,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "on the phone, nothing running": {
+      "state": "on",
+      "on": true,
+      "device": "phone",
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "off, one working": {
+      "state": "off",
+      "on": false,
+      "device": null,
+      "errands": {
+        "working": 1,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "off, two working": {
+      "state": "off",
+      "on": false,
+      "device": null,
+      "errands": {
+        "working": 2,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "off, one waiting on a card": {
+      "state": "off",
+      "on": false,
+      "device": null,
+      "errands": {
+        "working": 0,
+        "waiting": 1,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "off, one done": {
+      "state": "off",
+      "on": false,
+      "device": null,
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 1,
+        "items": []
+      }
+    },
+    "off, nothing": {
+      "state": "off",
+      "on": false,
+      "device": null,
+      "errands": {
+        "working": 0,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "ended here, one working": {
+      "state": "ended",
+      "on": false,
+      "device": null,
+      "ended_device": "desktop",
+      "errands": {
+        "working": 1,
+        "waiting": 0,
+        "ready": 0,
+        "items": []
+      }
+    },
+    "junk counts": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": {
+        "working": "2",
+        "waiting": true,
+        "ready": -1
+      }
+    },
+    "junk errands": {
+      "state": "on",
+      "on": true,
+      "device": "desktop",
+      "errands": [
+        "working"
+      ]
+    },
+    "no status at all": null
+  },
+  "work": [
+    {
+      "name": "on the PC, nothing running, on the desktop",
+      "status": "on the PC, nothing running",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "listening",
+        "words": "Listening",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, nothing running, on the phone",
+      "status": "on the PC, nothing running",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, an older PC (no errands key), on the desktop",
+      "status": "on the PC, an older PC (no errands key)",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "listening",
+        "words": "Listening",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, an older PC (no errands key), on the phone",
+      "status": "on the PC, an older PC (no errands key)",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, one working, on the desktop",
+      "status": "on the PC, one working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Listening - working on 1 errand",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, one working, on the phone",
+      "status": "on the PC, one working",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, two working, on the desktop",
+      "status": "on the PC, two working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Listening - working on 2 errands",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, two working, on the phone",
+      "status": "on the PC, two working",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 2 errands from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, one waiting on a card, on the desktop",
+      "status": "on the PC, one waiting on a card",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "waiting",
+        "words": "Waiting for you: an errand needs your tap on its card",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, one waiting on a card, on the phone",
+      "status": "on the PC, one waiting on a card",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "waiting",
+        "words": "An errand from Live is waiting for your tap on its card",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, one done and not heard, on the desktop",
+      "status": "on the PC, one done and not heard",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "ready",
+        "words": "Your errand is done - the answer is in the chat",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, one done and not heard, on the phone",
+      "status": "on the PC, one done and not heard",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, one working and one done, on the desktop",
+      "status": "on the PC, one working and one done",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Listening - working on 1 errand",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the PC, one working and one done, on the phone",
+      "status": "on the PC, one working and one done",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the phone, one working, on the desktop",
+      "status": "on the phone, one working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the phone, one working, on the phone",
+      "status": "on the phone, one working",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Listening - working on 1 errand",
+        "stop": true
+      }
+    },
+    {
+      "name": "on the phone, nothing running, on the desktop",
+      "status": "on the phone, nothing running",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the phone, nothing running, on the phone",
+      "status": "on the phone, nothing running",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "listening",
+        "words": "Listening",
+        "stop": false
+      }
+    },
+    {
+      "name": "off, one working, on the desktop",
+      "status": "off, one working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "off, one working, on the phone",
+      "status": "off, one working",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "off, two working, on the desktop",
+      "status": "off, two working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 2 errands from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "off, two working, on the phone",
+      "status": "off, two working",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 2 errands from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "off, one waiting on a card, on the desktop",
+      "status": "off, one waiting on a card",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "waiting",
+        "words": "An errand from Live is waiting for your tap on its card",
+        "stop": true
+      }
+    },
+    {
+      "name": "off, one waiting on a card, on the phone",
+      "status": "off, one waiting on a card",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "waiting",
+        "words": "An errand from Live is waiting for your tap on its card",
+        "stop": true
+      }
+    },
+    {
+      "name": "off, one done, on the desktop",
+      "status": "off, one done",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "off, one done, on the phone",
+      "status": "off, one done",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "off, nothing, on the desktop",
+      "status": "off, nothing",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "off, nothing, on the phone",
+      "status": "off, nothing",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "ended here, one working, on the desktop",
+      "status": "ended here, one working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "ended here, one working, on the phone",
+      "status": "ended here, one working",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "Atlas is still working on 1 errand from Live",
+        "stop": true
+      }
+    },
+    {
+      "name": "junk counts, on the desktop",
+      "status": "junk counts",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "listening",
+        "words": "Listening",
+        "stop": false
+      }
+    },
+    {
+      "name": "junk counts, on the phone",
+      "status": "junk counts",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "junk errands, on the desktop",
+      "status": "junk errands",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "listening",
+        "words": "Listening",
+        "stop": false
+      }
+    },
+    {
+      "name": "junk errands, on the phone",
+      "status": "junk errands",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "no status at all, on the desktop",
+      "status": "no status at all",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "no status at all, on the phone",
+      "status": "no status at all",
+      "me": "phone",
+      "thinking": false,
+      "card_shown": false,
+      "want": {
+        "state": "",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, nothing running, on the desktop, thinking",
+      "status": "on the PC, nothing running",
+      "me": "desktop",
+      "thinking": true,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, nothing running, on the desktop, a card on screen",
+      "status": "on the PC, nothing running",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": true,
+      "want": {
+        "state": "waiting",
+        "words": "Waiting for you: tap the card",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, one working, on the desktop, thinking",
+      "status": "on the PC, one working",
+      "me": "desktop",
+      "thinking": true,
+      "card_shown": false,
+      "want": {
+        "state": "working",
+        "words": "",
+        "stop": false
+      }
+    },
+    {
+      "name": "on the PC, one working, on the desktop, a card on screen",
+      "status": "on the PC, one working",
+      "me": "desktop",
+      "thinking": false,
+      "card_shown": true,
+      "want": {
+        "state": "waiting",
+        "words": "Waiting for you: tap the card",
+        "stop": false
+      }
+    }
+  ],
+  "reply": [
+    {
+      "name": "an errand",
+      "heard": {
+        "ok": true,
+        "owner": true,
+        "available": true,
+        "text": "Research budget 4K monitors",
+        "live": "on",
+        "live_errand": true
+      },
+      "want": "errand"
+    },
+    {
+      "name": "an ordinary question",
+      "heard": {
+        "ok": true,
+        "owner": true,
+        "available": true,
+        "text": "What time is it",
+        "live": "on",
+        "live_errand": false
+      },
+      "want": "answer"
+    },
+    {
+      "name": "an errand with no words is not one",
+      "heard": {
+        "ok": true,
+        "owner": true,
+        "available": true,
+        "text": "  ",
+        "live": "on",
+        "live_errand": true
+      },
+      "want": "listen"
+    },
+    {
+      "name": "an errand that ended Live is the end",
+      "heard": {
+        "ok": true,
+        "owner": true,
+        "available": true,
+        "text": "x y z",
+        "live": "ended",
+        "live_errand": true,
+        "live_say": "Okay. Live ended."
+      },
+      "want": "end"
+    }
+  ]
+}

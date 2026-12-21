@@ -102,6 +102,17 @@ class SkillsTest {
     }
 
     @Test
+    fun aTurnedOffSkillCarriesWhatThePcSaysItNeeds() {
+        val off = Skills.readOff(
+            obj("""{"off":[{"name":"wx","expects":"This skill expects: the program curl.","wont_work":"Probably won't work here as it is: it needs the program curl."},{"name":"plain"}]}"""),
+        )
+        assertEquals("This skill expects: the program curl.", off[0].expects)
+        assertTrue(off[0].wontWork!!.startsWith("Probably won't work here"))
+        assertNull(off[1].expects)
+        assertNull(off[1].wontWork)
+    }
+
+    @Test
     fun theStateBodyIsTheDesktopsAndNeverRemoves() {
         val body = obj(Skills.stateBody("weather", false))
         assertEquals(setOf("name", "on"), body.keys)

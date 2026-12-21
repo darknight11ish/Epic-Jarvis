@@ -27,6 +27,7 @@
 
 import { onQueue, openCardInBar } from "./jarvis-link.js";
 import { CARD_KICKER, cardTitle } from "./card-words.js";
+import { cardOn } from "./needs-you-card.js";
 
 /** The button's words, the same on the phone. */
 export const OPEN_CARD = "Open the card";
@@ -80,13 +81,24 @@ export function mountCardLink(host) {
     }
   });
 
-  onQueue((queue) => {
-    current = cardLinkView(queue && queue.items);
-    host.hidden = !current;
+  const paint = () => {
+    // The floating needs-you card (needs-you-card.js) takes this line's place
+    // while it is on, so a waiting card is never announced twice.
+    host.hidden = !current || cardOn();
     if (!current) return;
     kicker.textContent = current.kicker;
     title.textContent = current.title;
     more.textContent = current.more;
     more.hidden = !current.more;
+  };
+  onQueue((queue) => {
+    current = cardLinkView(queue && queue.items);
+    paint();
   });
+  // The card's switch can change while this window is open (Settings, or
+  // chat in another window): the line follows without waiting for the queue.
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("storage", paint);
+    window.addEventListener("focus", paint);
+  }
 }

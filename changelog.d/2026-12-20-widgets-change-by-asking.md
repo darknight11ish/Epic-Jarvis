@@ -1,0 +1,1 @@
+- **Change a widget by asking, and widget ideas:** say "change my reminders widget to also show timers" for a preview that replaces it when you tap Add, or "suggest a widget" for ideas to start from.
