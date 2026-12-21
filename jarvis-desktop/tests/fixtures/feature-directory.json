@@ -1,8 +1,6 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "a3b8449ae39821035428373b5b19d84ad5719f09b9ca68ffca84cfc221ece381",
-  "feature_count": 187,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",

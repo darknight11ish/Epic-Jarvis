@@ -708,6 +708,93 @@ object JarvisRuntime {
         }
     }
 
+    private val phoneUpdating = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * "Update my phone" in the owner's own typed or spoken words (or their tap
+     * on the PC's offer): runs this phone's own updater and shows how it goes in
+     * the chat ([com.jarvis.client.net.PhoneAppUpdate]). False when [text] is
+     * not that sentence. Sends nothing to the PC.
+     */
+    fun startPhoneUpdate(text: String?): Boolean {
+        val words = com.jarvis.client.net.PhoneAppUpdate.matches(text)
+        val app = appContext
+        if (!words || app == null) return false
+        scope.launch { runPhoneUpdate(app, text.orEmpty().trim()) }
+        return true
+    }
+
+    private suspend fun runPhoneUpdate(app: Context, question: String) {
+        val w = com.jarvis.client.net.PhoneAppUpdate
+        if (!settings.updateChecks.value) return chat.showPhoneAnswer(question, w.CHECKS_OFF)
+        if (!phoneUpdating.compareAndSet(false, true)) return chat.showPhoneAnswer(question, w.ALREADY_RUNNING)
+        var shown = w.CHECKING
+        fun say(next: String) {
+            chat.settleAnswer(question, shown, next)
+            shown = next
+        }
+        try {
+            chat.showPhoneAnswer(question, shown)
+            updates.checkNow()
+            updates.checking.first { !it }
+            val state = updates.state.value
+            state.problem?.let { return say(w.couldNotCheck(it)) }
+            val line = state.newerLine ?: return say(w.newest(BuildConfig.VERSION_NAME))
+            if (updates.download.value !is com.jarvis.client.net.UpdateCheck.Download.Ready) {
+                say(w.found(line))
+                kotlinx.coroutines.coroutineScope {
+                    val progress = launch {
+                        var tenth = 0
+                        updates.download.collect { d ->
+                            if (d !is com.jarvis.client.net.UpdateCheck.Download.Fetching) return@collect
+                            val now = w.tenth(d.bytes, d.total)
+                            if (now > tenth) {
+                                tenth = now
+                                say(w.downloading(line, com.jarvis.client.net.UpdateCheck.progress(d.bytes, d.total)))
+                            }
+                        }
+                    }
+                    updates.download(app)
+                    // Another press may already be fetching: wait for its end.
+                    updates.download.first { it !is com.jarvis.client.net.UpdateCheck.Download.Fetching }
+                    progress.cancel()
+                }
+            }
+            when (val d = updates.download.value) {
+                is com.jarvis.client.net.UpdateCheck.Download.Ready -> say(
+                    when {
+                        !com.jarvis.client.ui.Haptics.appVisible -> w.OPEN_TO_INSTALL
+                        updates.install(app) -> w.PROMPT_OPENED
+                        else -> w.refused(
+                            (updates.download.value as? com.jarvis.client.net.UpdateCheck.Download.Refused)?.why
+                                ?: "The install prompt would not open. Try Install under Platform checks.",
+                        )
+                    },
+                )
+                is com.jarvis.client.net.UpdateCheck.Download.Refused -> say(w.refused(d.why))
+                else -> say(w.newest(BuildConfig.VERSION_NAME))
+            }
+        } finally {
+            phoneUpdating.set(false)
+        }
+    }
+
+    /** The PC was asked to update this phone: one notification, nothing downloaded. */
+    private val updateOffers = LinkedHashSet<String>()
+
+    private fun onPhoneUpdateOffer(data: kotlinx.serialization.json.JsonElement?) {
+        val w = com.jarvis.client.net.PhoneAppUpdate
+        val offer = w.parseOffer(data as? JsonObject) ?: return
+        val context = appContext ?: return
+        flushResumePoint()
+        val new = synchronized(updateOffers) {
+            if (updateOffers.size > 100) updateOffers.clear()
+            updateOffers.add(offer.id)
+        }
+        if (!new || !w.fresh(offer, System.currentTimeMillis() / 1000.0)) return
+        com.jarvis.client.service.PhoneUpdateNotifier.post(context)
+    }
+
     /**
      * Every sentence about one of THIS PHONE's own switches, read from the
      * owner's own words in the typed box: the line to show, or null when the
@@ -911,6 +998,8 @@ object JarvisRuntime {
 
         override suspend fun answer(text: String): String? {
             val app = appContext ?: return null
+            // The PC cannot be reached: the phone's own update still works.
+            if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             val line = phoneLocalCommand(text)
                 ?: phoneToolAnswer(text)
                 ?: run {
@@ -1721,6 +1810,7 @@ object JarvisRuntime {
             onWakeAwayCommand = { change -> wakeAwayCommand(change) },
             // Quick phrase "Stop" for a ringing alarm (2026-12-15): this phone's own switch.
             onQuickStopCommand = { change -> quickStopCommand(change) },
+            onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
@@ -2912,6 +3002,7 @@ object JarvisRuntime {
             // "seconds"}` and no words. Rings on the alarm channel, never for
             // a stale or replayed event (net/FindPhone.kt).
             com.jarvis.client.net.FindPhone.EVENT -> onRingPhone(event.data)
+            com.jarvis.client.net.PhoneAppUpdate.EVENT -> onPhoneUpdateOffer(event.data)
             // Lockdown turned on or off (`{"on": bool}`, 2026-09-28): Home's
             // line follows it; "What asks first" reads itself again when shown.
             "lockdown" -> com.jarvis.client.net.AsksFirst.lockdownFrom(event.data as? JsonObject)
@@ -11691,6 +11782,7 @@ object JarvisRuntime {
         val text = words.trim()
         val held = shared?.takeIf { it.isNotBlank() }
         if (text.isEmpty() && held == null) return
+        if (held == null && startPhoneUpdate(text)) return
         // This is a typed question too, and it does not go through
         // [sendTypedChat]: a read-aloud of the previous typed answer stops here
         // for the same reason (the review's F2), and the offer is cleared by
