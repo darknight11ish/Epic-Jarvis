@@ -29,7 +29,7 @@ FAILED = []
 
 
 def check(name, ok, detail=""):
-    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else f"  {detail}"))
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  {detail}"))
     if not ok:
         FAILED.append(name)
 
