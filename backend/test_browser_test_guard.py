@@ -123,7 +123,10 @@ REAL_BROWSER = "JARVIS_RUN_REAL_BROWSER"
 #: The one live suite's headless override is pinned separately.
 BROWSER_CONTROL_IMPORTERS = (
     "test_browser_control.py", "test_browser_control_live.py",
-    "test_browser_engine.py", "test_duet_d2.py", "test_form_review.py")
+    "test_browser_engine.py", "test_duet_d2.py", "test_form_review.py",
+    # 2026-12-20 (trust levels, PR #2240): reads only the pure checks
+    # site_named, read_named_problem and the Plan/Step records - no launch.
+    "test_browser_trust.py")
 
 #: The workflow whose backend jobs run the suites on a machine with no
 #: Playwright browser, and must therefore carry the opt-in. The sweep job is
@@ -677,7 +680,7 @@ def t_the_live_suite_turns_the_visible_default_off():
 def t_the_browser_control_importer_set_is_pinned():
     """A new suite that imports the module fails here until it is looked at."""
     importers = _importers("jarvis_browser_control")
-    check("jarvis_browser_control.py's importer set is exactly the frozen five "
+    check("jarvis_browser_control.py's importer set is exactly the frozen list "
           "- an IMPORTER set, NOT a launch claim: launching visibly is not "
           "statically decidable from an import, and the live suite's headless "
           "override is pinned separately",

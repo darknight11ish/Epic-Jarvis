@@ -1339,6 +1339,10 @@ select:focus-visible {
 /* Lockdown: the state line, each note and the button sit on their own lines. */
 .af-lockdown > strong, .af-lockdown > .sc-gpu-role { display: block; margin-top: 4px; }
 .af-lockdown > .btn { margin-top: 8px; }
+.af-browser-choices { display: grid; gap: 8px; margin: 8px 0; }
+.af-browser-choice { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.af-browser-choice input { margin-top: 4px; }
+.af-browser-words { display: grid; gap: 2px; }
 
 /* "New — currently off" (the owner's ruling of 2026-11-06, Q7), at the top of
    the tools card. Deliberately quiet: one pill and the names, no banner, no

@@ -198,7 +198,7 @@ class ApkUpdaterTest {
     }
 
     @Test
-    fun `the caller deletes a refused file and never keeps a partial download`() {
+    fun `the caller deletes a refused file and never offers a partial download`() {
         val checker = SourceFile.read(
             "jarvis-client/app/src/main/java/com/jarvis/client/platform/UpdateChecker.kt",
         )
@@ -210,8 +210,8 @@ class ApkUpdaterTest {
         val manifestFetch = checker.indexOf("fetchManifest()")
         val apkFetch = checker.indexOf("fetchApk(context, apkUrl")
         assertTrue("the APK is fetched before its checksum is known", manifestFetch in 0 until apkFetch)
-        // The broken download of the part file is still deleted on every path.
-        assertTrue(checker.contains("part.delete()"))
+        // A partial file is kept only to carry on from (ResumingDownloadTest).
+        assertTrue(checker.contains("ResumingDownload.fetch("))
     }
 
     // ------------------------------------------------------ no auto-install

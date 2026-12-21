@@ -626,6 +626,12 @@ fn main() {
             "get_asks_first",
             "set_asks_first",
             "set_lights_without_card",
+            // "Reading a website you named" (2026-12-12): "ask" at once;
+            // "app"/"file" one card plus Windows Hello on the PC, held.
+            "set_browser_trust",
+            // "Remembering how to use an app" (2026-12-12): "offer"/"off" and
+            // a Forget at once; "auto" one card plus Windows Hello, held.
+            "set_app_notes",
             "set_tool_enabled",
             // Several tools ON with ONE card (2026-12-01).
             "set_tools_enabled_many",
@@ -678,6 +684,13 @@ fn main() {
             // it paces a lesson and never changes how strictly it is marked.
             "get_tutor_settings",
             "set_tutor_settings",
+            // The answer-button choices (2026-12-14; jarvis_answer_buttons.py,
+            // GET/POST /api/answer-buttons): on/off, how many options, detail,
+            // Atlas's pick, how often, "Something else", which questions and
+            // the arrangement. ONE cardless read and ONE cardless write for
+            // Settings; a button only ever types words, so nothing is approved.
+            "get_answer_buttons",
+            "set_answer_buttons",
             // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock):
             // ONE read and ONE request for Settings. The request only asks; the PC
             // raises an approval card and nothing locks without a person's yes.
@@ -1081,6 +1094,11 @@ fn main() {
             "brain_workout_log_delete",
             "brain_workout_progress",
             "brain_workout_ideas",
+            // Day counters (2026-12-12, day_counters.rs; jarvis_day_counters.py):
+            // a read and ONE write to four fixed routes, inside the Habits card.
+            // Cardless. Brain only.
+            "get_day_counters",
+            "day_counters_change",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a
