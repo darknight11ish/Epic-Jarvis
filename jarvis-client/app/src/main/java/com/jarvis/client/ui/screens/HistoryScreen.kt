@@ -232,6 +232,8 @@ fun HistoryScreen(
      * itself is not copied into History.
      */
     onOpenPins: () -> Unit = {},
+    /** "Needs input": answer a chat Atlas is waiting on (id, words); why not, or null. */
+    onAnswerNeedsInput: suspend (String, String) -> String? = { _, _ -> null },
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -825,6 +827,7 @@ fun HistoryScreen(
             // it. Nothing about a chat is shown while the private lists are
             // hidden, so neither is this.
             if (!privateHidden) {
+                item(key = "needs-input") { NeedsInputSection(onAnswerNeedsInput) }
                 item(key = "search") {
                     Row(
                         Modifier.fillMaxWidth(),

@@ -209,6 +209,9 @@ CLASSIFICATION = {
     # settings"). Backend: jarvis_answer_buttons.py, its routes installed with
     # jarvis_answer_style's (the answer-style ready plug-in).
     "/api/answer-buttons": ("ported", "The answer button choices (on or off, how many options, how much each says, Atlas's starred pick, how often, Something else, which questions, layout) are one PC-wide setting, cardless, one key per tap, and every one also changes by chat. Desktop: Settings, How Jarvis talks, Answer buttons (answer_buttons_settings.rs get_answer_buttons/set_answer_buttons, answer-buttons-settings.js). Phone: the same eight choices under How Jarvis talks (net/AnswerButtonsSettings.kt, AnswerButtonsPlate.kt), held on a stale link."),
+    # "Needs input" (2026-12-21): the chats where Atlas asked something and is
+    # waiting, with the same question card. Backend: jarvis_answer_buttons.py.
+    "/api/needs-input": ("ported", "The chats where Atlas asked you something and is waiting are listed with their question cards, and an answer carries that chat on with the words typed for you. Desktop: Brain, History, Needs input (needs-input.js, get_needs_input, brain_continue_chat with a reply). Phone: the top of History (net/NeedsInput.kt, QuestionCard.kt). A card only sends words; anything it starts still asks first."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on

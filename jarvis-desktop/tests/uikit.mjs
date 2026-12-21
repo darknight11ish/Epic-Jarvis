@@ -3554,6 +3554,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // only); the bar reads it itself (chat_continue_open) - refused,
           // as Rust refuses, for a record that is not a chat or a Live
           // session, and while the private lists are hidden.
+          // "Needs input" (needs-input.js; get_needs_input): nothing waiting.
+          case "get_needs_input":
+            return { ok: true, items: [], count: 0, hidden: false, why: "" };
           case "brain_continue_chat": {
             const h = window.__history;
             h.continued = h.continued || [];

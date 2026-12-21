@@ -105,8 +105,10 @@ pub(crate) fn needs_input_answer(status: u16, body: &str) -> Result<serde_json::
             .ok_or_else(|| UNREADABLE.to_string());
     }
     if status == 404 {
-        return Ok(serde_json::json!({ "ok": true, "items": [], "count": 0, "hidden": false,
-                                     "why": ANSWER_BUTTONS_MISSING }));
+        return Ok(
+            serde_json::json!({ "ok": true, "items": [], "count": 0, "hidden": false,
+                                     "why": ANSWER_BUTTONS_MISSING }),
+        );
     }
     Err(backend_refusal(status, body))
 }
@@ -114,8 +116,10 @@ pub(crate) fn needs_input_answer(status: u16, body: &str) -> Result<serde_json::
 #[tauri::command]
 pub async fn get_needs_input(app: AppHandle) -> Result<serde_json::Value, String> {
     if crate::lock::private_hidden(&app) {
-        return Ok(serde_json::json!({ "ok": true, "items": [], "count": 0, "hidden": true,
-                                     "why": "Your private lists are hidden. Press Show first." }));
+        return Ok(
+            serde_json::json!({ "ok": true, "items": [], "count": 0, "hidden": true,
+                                     "why": "Your private lists are hidden. Press Show first." }),
+        );
     }
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(READ_TIMEOUT))?

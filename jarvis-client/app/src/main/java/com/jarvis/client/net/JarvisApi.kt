@@ -3481,6 +3481,9 @@ class JarvisApi(
     /** `GET /api/answer-buttons` (the answer button choices). A read. */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
 
+    /** `GET /api/needs-input`: the chats Atlas is waiting on ([NeedsInput]). A read. */
+    suspend fun needsInput(): ApiResult<JsonObject> = probe(NeedsInput.PATH)
+
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AnswerButtonsSettings.PATH, body)
