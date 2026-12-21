@@ -45167,3 +45167,46 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
   for an MCP plug-in list what it can read, change and send. A skill's list is
   read from its own words; an MCP program's is everything the Windows account
   can do.
+
+## 248. Testing one model at bigger windows ("test this model", 2026-12-21)
+
+No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
+
+## Chat: never mind, screenshots, pull requests (added 2026-12-21)
+
+Deterministic chat answers (no model) on the fast path, both apps:
+
+- **"never mind", "ignore this", "cancel", "forget I asked"** (alone or joined,
+  "never mind, ignore this"): takes back what was just set here; with nothing
+  to take back it answers "Okay, never mind. I did nothing." and never goes to
+  the model. "forget that" stays memory's word.
+- **"allow me to take screenshots in app"** and similar: the existing
+  `screenshots` route field, so the phone turns on its own "Allow screenshots
+  while locked" after its fingerprint or PIN.
+- **"are PRs ready", "show me open pull requests", "check the poll requests"**
+  (speech-to-text's "pull"): every open pull request of Atlas's own repository,
+  read by `jarvis_pr_worker.overview()` - no cap, each with its age and check
+  status, ready ones first. Needs a saved GitHub token and card-free GitHub
+  reads, as before.
+- **"fix failing tests"**: with the pull request worker on, starts one look now;
+  with it off, says so (turning it on keeps its own approval card).
+- **"which repo is yours", "where is your code"**: answered from the code map.
+
+## Chat: "review this conversation" (added 2026-12-21)
+
+Chat only, so both apps have it with no screen of their own; the card appears
+in both. Module `jarvis_conversation_review.py`, local model only.
+
+- **Start:** "review this conversation", "review today's chat", "review the
+  conversation from 2026-12-21", "review the chat about the boiler". Atlas says
+  what went wrong and what should have happened.
+- **While the review is open** (one hour, this chat): "correction: ...",
+  "actually ...", "it should have ..."; "draft the fix"; "cancel the review".
+- **"draft the fix"** writes a report (`reviews/<date>-<name>.md`) with a
+  made-up example and raises ONE card showing the whole file, tier `ask`
+  (action `github_open_pr`). Approved, it makes a branch, adds that one file
+  and opens a pull request. It does not change code.
+- **Privacy:** the report is refused if it repeats six words in a row from the
+  chat, a capitalised name, or anything that looks like a number, email, path or
+  key. Temporary chats cannot review.
+- "what happened with the review?" says how the card went.

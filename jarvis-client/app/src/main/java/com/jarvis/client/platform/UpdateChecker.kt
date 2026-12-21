@@ -9,6 +9,7 @@ import com.jarvis.client.BuildConfig
 import com.jarvis.client.data.ClientSettings
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.update.ApkUpdater
+import com.jarvis.client.update.ResumingDownload
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -263,7 +264,7 @@ class UpdateChecker(private val settings: ClientSettings) {
             // `ApkUpdater.read` already holds it to this repository's own
             // release, and the checksum and signing gates below are unchanged.
             val apkUrl = manifest.apkUrl
-            val saved = withContext(Dispatchers.IO) { fetchApk(context, apkUrl, manifest.sizeBytes) }
+            val saved = withContext(Dispatchers.IO) { fetchApk(context, apkUrl, manifest.sizeBytes, manifest.sha256) }
             when (saved) {
                 is Saved.No -> _download.value = UpdateCheck.Download.Refused(saved.why)
                 is Saved.Yes -> {
@@ -337,62 +338,31 @@ class UpdateChecker(private val settings: ClientSettings) {
         data class No(val why: String) : Saved
     }
 
-    private fun fetchApk(context: Context, url: String, expected: Long): Saved {
-        if (expected > UpdateCheck.MAX_APK_BYTES) {
-            return Saved.No("That build is larger than this app will download, so nothing was saved.")
-        }
+    /**
+     * The file itself, carrying on after a dropped connection
+     * ([ResumingDownload]). The finished file is checked by the caller exactly
+     * as before: size, SHA-256, signing certificate.
+     */
+    private fun fetchApk(context: Context, url: String, expected: Long, sha256: String): Saved {
         val dir = File(context.cacheDir, UPDATE_DIR)
         if (!dir.exists() && !dir.mkdirs()) {
             return Saved.No("There was nowhere on this phone to put the download.")
         }
-        // One file, overwritten: a failed attempt never leaves a second copy
-        // behind for the installer to find.
-        val part = File(dir, "download.part")
-        val file = File(dir, "jarvis-client.apk")
-        return try {
-            val request = Request.Builder().url(url).get()
-                .header("Accept", "application/vnd.android.package-archive")
-                .build()
-            files.newCall(request).execute().use { response ->
-                if (response.code != 200) return Saved.No("GitHub answered HTTP ${response.code} for the app file.")
-                val body = response.body ?: return Saved.No("GitHub sent nothing for the app file.")
-                val announced = body.contentLength().takeIf { it > 0 } ?: expected
-                // A hop off GitHub's own hosts means stop before writing.
-                if (!UpdateCheck.isGithubHost(response.request.url.host)) {
-                    return Saved.No("The download was sent somewhere that is not GitHub, so it was stopped.")
-                }
-                var seen = 0L
-                part.outputStream().use { out ->
-                    body.byteStream().use { input ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n <= 0) break
-                            seen += n
-                            if (seen > UpdateCheck.MAX_APK_BYTES) {
-                                return Saved.No("That build is larger than this app will download, so nothing was saved.")
-                            }
-                            out.write(buffer, 0, n)
-                            _download.value = UpdateCheck.Download.Fetching(seen, announced)
-                        }
-                    }
-                }
-                if (seen <= 0) return Saved.No("GitHub sent an empty app file.")
-                if (expected > 0 && seen != expected) {
-                    return Saved.No("The app file arrived incomplete (${seen} of ${expected} bytes), so it was not kept.")
-                }
-                if (!part.renameTo(file)) {
-                    part.delete()
-                    return Saved.No("The download could not be put in place.")
-                }
-                Saved.Yes(file, seen)
-            }
-        } catch (e: IOException) {
-            Saved.No("The download did not finish: the connection to GitHub was lost.")
-        } catch (e: IllegalStateException) {
-            Saved.No("The download did not finish.")
-        } finally {
-            part.delete()
+        val got = ResumingDownload.fetch(
+            client = files,
+            url = url,
+            dir = dir,
+            name = "jarvis-client.apk",
+            sha256 = sha256,
+            expected = expected,
+            max = UpdateCheck.MAX_APK_BYTES,
+            // A hop off GitHub's own hosts means stop before writing.
+            hostOk = { response -> UpdateCheck.isGithubHost(response.request.url.host) },
+            progress = { seen, total -> _download.value = UpdateCheck.Download.Fetching(seen, total) },
+        )
+        return when (got) {
+            is ResumingDownload.Out.Done -> Saved.Yes(got.file, got.bytes)
+            is ResumingDownload.Out.No -> Saved.No(got.why)
         }
     }
 
