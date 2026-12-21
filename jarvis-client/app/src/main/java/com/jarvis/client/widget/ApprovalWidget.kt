@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import com.jarvis.client.widget.WidgetGlass.widgetGround
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -127,12 +128,13 @@ class ApprovalWidget : GlanceAppWidget() {
             privateLists = security?.privateLists == true,
         )
 
+        // The glass look (WidgetGlass), read when the card is drawn.
+        val glass = WidgetGlass.on()
         provideContent {
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(Palette.Background)
-                    .cornerRadius(16.dp)
+                    .widgetGround(Palette.Background, glass, 16.dp)
                     .padding(12.dp),
             ) {
                 when (state) {

@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,6 +66,7 @@ import com.jarvis.client.data.FaceSize
 import com.jarvis.client.data.Look
 import com.jarvis.client.data.MotionPref
 import com.jarvis.client.data.calmFace
+import com.jarvis.client.face.ApprovalLook
 import com.jarvis.client.face.Binding
 import com.jarvis.client.face.Bindings
 import com.jarvis.client.face.Face
@@ -219,6 +221,12 @@ fun AppearanceScreen(
      * safe default while the caller still pushes to the desktop straight away.
      */
     onUndoBindings: ((Bindings) -> Unit)? = null,
+    /**
+     * One of the three approval looks was picked (2026-12-14). Should apply it
+     * to the bindings ([ApprovalLook.apply]) and push them, like a face pick:
+     * it is a deliberate choice, not a roll, so it needs no Undo window.
+     */
+    onPickApprovalLook: (ApprovalLook) -> Unit = {},
     /**
      * One cell of the face picker. Null keeps the name-only chips.
      *
@@ -401,7 +409,7 @@ fun AppearanceScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
         TopBar("Appearance", onBack)
 
         LazyColumn(
@@ -727,6 +735,32 @@ fun AppearanceScreen(
             item(key = "colours") {
                 Section("State colours") {
                     Plate {
+                        // The approval look (2026-12-14): how the face shows
+                        // "waiting on you", so it no longer reads as listening.
+                        // A look is the approval and listening colours plus
+                        // approval's clock, worked out from the bindings - so
+                        // a colour picked by hand below simply leaves none of
+                        // the three marked.
+                        val approvalLook = ApprovalLook.of(bindings)
+                        Setting(
+                            title = "When Atlas waits for your yes",
+                            caption = approvalLook?.detail
+                                ?: "Your own colours. Pick one of these to go back to a set look.",
+                        ) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                ApprovalLook.entries.forEach { entry ->
+                                    OptionChip(
+                                        label = entry.label,
+                                        isSelected = entry == approvalLook,
+                                        onClick = { onPickApprovalLook(entry) },
+                                    )
+                                }
+                            }
+                        }
+                        Gap(12)
                         FaceState.entries.forEach { state ->
                             val binding = bindings.of(state)
                             Row(
@@ -774,9 +808,10 @@ fun AppearanceScreen(
                         Gap(6)
                         Text(
                             // Convention, never randomised. A green alarm is a
-                            // design you have to explain.
-                            "Approval, error, standby and banked keep their colours. " +
-                                "Waiting on you is amber; something wrong is rose.",
+                            // design you have to explain. Approval's own colour
+                            // is the look above, so this no longer names it.
+                            "Randomise leaves approval, error, standby and banked alone. " +
+                                "Something wrong is always rose.",
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textLo,
                         )
@@ -907,6 +942,25 @@ fun AppearanceScreen(
                                     isSelected = { it == look.edges },
                                     label = { it.label },
                                     onPick = { onLookChange(look.copy(edges = it)) },
+                                )
+                            }
+                            // The glass look (2026-12-19, Glass.kt and WidgetGlass.kt).
+                            Setting(
+                                title = com.jarvis.client.ui.theme.GlassWords.TITLE,
+                                caption = if (
+                                    look.glass != com.jarvis.client.data.GlassPref.OFF &&
+                                    LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
+                                ) {
+                                    com.jarvis.client.ui.theme.GlassWords.CONTRAST_NOTE
+                                } else {
+                                    com.jarvis.client.ui.theme.GlassWords.CAPTION
+                                },
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.GlassPref.entries,
+                                    isSelected = { it == look.glass },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(glass = it)) },
                                 )
                             }
                             Setting(

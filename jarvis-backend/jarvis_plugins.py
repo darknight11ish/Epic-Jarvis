@@ -62,11 +62,26 @@ and both are deliberate: the folder must sit beside `jarvis_hud.py` (a
 absolute path that exists), and every load, skip and failure is printed in
 the start-up banner so nothing arrives unnoticed.
 
+PRIVATE PLUG-INS (2026-12-15)
+
+A second folder is read too: `<settings folder>\\private\\plugins\\`, the
+owner's own plug-ins that never go on GitHub (`jarvis_private_addons.py` says
+where it is and why). Each one gets the same manifest rules as above and some
+stricter ones, never fewer: its module file must sit inside its own folder and
+is loaded from that file under a name of its own (so it can never stand in for
+a module Atlas ships, and it never touches `sys.path`); a folder that leads out
+of the private folder through a link is refused; a name that is already a
+plug-in beside `jarvis_hud.py` is refused; and private ones are installed
+FIRST, innermost, so a shipped plug-in always answers its own routes before a
+private one can. The banner marks each one private. With
+`jarvis_private_addons.py` absent, no private folder is read at all.
+
 Standard library only. No network, no subprocess, no file writes.
 """
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import json
 import os
 import sys
@@ -136,36 +151,140 @@ def discover(folder: Path | None = None) -> list:
     for child in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
         if not child.is_dir() or child.name.startswith((".", "_")):
             continue
-        manifest = child / "plugin.json"
-        if not manifest.is_file():
-            found.append({"name": child.name, "dir": child,
-                          "error": "no plugin.json in the folder"})
-            continue
+        found.append(_read_folder(child))
+    found.sort(key=lambda e: (_order_of(e), str(e.get("name", ""))))
+    return found
+
+
+def _read_folder(child: Path) -> dict:
+    """One plug-in folder's manifest, or an entry carrying the reason it
+    cannot be one. The same rules for both folders, written once."""
+    manifest = child / "plugin.json"
+    if not manifest.is_file():
+        return {"name": child.name, "dir": child, "error": "no plugin.json in the folder"}
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"name": child.name, "dir": child,
+                "error": f"plugin.json will not parse ({type(exc).__name__})"}
+    if not isinstance(data, dict):
+        return {"name": child.name, "dir": child, "error": "plugin.json is not an object"}
+    entry = dict(data)
+    entry.setdefault("name", child.name)
+    entry["dir"] = child
+    if not entry.get("module"):
+        entry["error"] = "plugin.json names no module"
+    if (child / "disabled").exists() or entry.get("enabled") is False:
+        entry["disabled"] = True
+    return entry
+
+
+# --------------------------------------------------------------------------
+#   The private folder (2026-12-15) - see the module docstring
+# --------------------------------------------------------------------------
+
+def _plain_module_name(name: str) -> bool:
+    """A private plug-in's module is one plain Python name: ASCII, no dots,
+    no package, at most 64 characters."""
+    return bool(name) and len(name) <= 64 and name.isascii() and name.isidentifier()
+
+#: The name a private module is loaded under, so it can never be mistaken for
+#: (or replace) a module Atlas ships, whatever the manifest calls it.
+PRIVATE_PREFIX = "jarvis_private_plugin_"
+
+
+def private_plugins_dir() -> Path | None:
+    """`<settings folder>/private/plugins`, or None when the module that
+    says where that is is not beside this file (then nothing private loads)."""
+    try:
+        import jarvis_private_addons
+        return Path(jarvis_private_addons.plugins_dir())
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _inside(root: Path, path: Path) -> bool:
+    try:
+        root, path = root.resolve(), path.resolve()
+    except OSError:
+        return False
+    return path == root or root in path.parents
+
+
+def discover_private(folder: Path | None = None, shipped: list | None = None) -> list:
+    """Every plug-in in the private folder, each marked `private`, with the
+    stricter rules the module docstring lists. `shipped` is what `discover()`
+    found beside jarvis_hud.py, for the name check."""
+    folder = folder if folder is not None else private_plugins_dir()
+    found: list = []
+    if folder is None or not folder.is_dir():
+        return found
+    if shipped is None:
         try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
-        except Exception as exc:
-            found.append({"name": child.name, "dir": child,
-                          "error": f"plugin.json will not parse ({type(exc).__name__})"})
+            shipped = discover()
+        except Exception:                               # noqa: BLE001
+            shipped = []
+    taken = {str(e.get("name", "")).lower() for e in shipped}
+    taken |= {Path(str(e.get("dir", ""))).name.lower() for e in shipped if e.get("dir")}
+    modules: set = set()
+    for child in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+        if not child.is_dir() or child.name.startswith((".", "_")):
             continue
-        if not isinstance(data, dict):
-            found.append({"name": child.name, "dir": child,
-                          "error": "plugin.json is not an object"})
+        if not _inside(folder, child):
+            found.append({"name": child.name, "dir": child, "private": True,
+                          "error": "the folder leads out of the private folder, so "
+                                   "it is not loaded"})
             continue
-        entry = dict(data)
-        entry.setdefault("name", child.name)
-        entry["dir"] = child
-        if not entry.get("module"):
-            entry["error"] = "plugin.json names no module"
-        if (child / "disabled").exists() or entry.get("enabled") is False:
-            entry["disabled"] = True
+        entry = _read_folder(child)
+        entry["private"] = True
+        name = str(entry.get("name", child.name))
+        if entry.get("error"):
+            found.append(entry)
+            continue
+        module = str(entry.get("module") or "")
+        if not _plain_module_name(module):
+            entry["error"] = "plugin.json's module must be one plain Python name"
+        elif name.lower() in taken or child.name.lower() in taken:
+            entry["error"] = (f"a plug-in called {name} already comes with Atlas, so "
+                              f"the private one is not loaded - rename it")
+        elif module.lower() in modules:
+            entry["error"] = f"another private plug-in already uses the module {module}"
+        else:
+            source = child / f"{module}.py"
+            if not source.is_file() or not _inside(child, source):
+                entry["error"] = (f"{module}.py is not in the plug-in's own folder - "
+                                  f"a private plug-in runs only the file beside its "
+                                  f"plugin.json")
+            else:
+                entry["file"] = source
+                modules.add(module.lower())
         found.append(entry)
     found.sort(key=lambda e: (_order_of(e), str(e.get("name", ""))))
     return found
 
 
+def _load_private(entry: dict):
+    """Import a private plug-in from its own file, under its own name."""
+    key = PRIVATE_PREFIX + str(entry["module"])
+    if key in sys.modules:
+        return sys.modules[key]
+    spec = importlib.util.spec_from_file_location(key, str(entry["file"]))
+    if spec is None or spec.loader is None:
+        raise ImportError(f"{entry['file']} could not be loaded")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[key] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(key, None)
+        raise
+    return module
+
+
 def _install_one(entry: dict, ctx: dict) -> str:
     """Call the module's own install(), exactly as its patch did."""
-    module = importlib.import_module(entry["module"])
+    module = (_load_private(entry) if entry.get("private")
+              else importlib.import_module(entry["module"]))
     install = getattr(module, "install", None)
     if not callable(install):
         raise AttributeError(f"{entry['module']} has no install()")
@@ -191,7 +310,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     _STATE["dir"] = str(folder)
 
     entries = discover(folder)
-    if not entries:
+    private = discover_private(shipped=entries)
+    pdir = private_plugins_dir()
+    _STATE["private_dir"] = str(pdir) if pdir is not None else None
+    _STATE["private"] = [str(e.get("name")) for e in private]
+    if not entries and not private:
         _ARMED = True
         _STATE["loaded"] = []
         return (f"  plugins    none - put a folder in {folder} to add a module\n"
@@ -199,35 +322,41 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
     lines = []
     loaded, skipped, failed = [], [], []
-    for entry in entries:
+    # Private ones FIRST: installed innermost, so every shipped plug-in still
+    # answers its own routes before a private one sees the request.
+    for entry in private + entries:
         name = str(entry.get("name"))
+        # The banner says which are private; the lists keep the plain name.
+        label = name + (" (private)" if entry.get("private") else "")
         if entry.get("error"):
-            failed.append((name, entry["error"]))
+            failed.append((name, entry["error"], label))
             continue
         if entry.get("disabled"):
-            skipped.append((name, "switched off (disabled marker)"))
+            skipped.append((name, "switched off (disabled marker)", label))
             continue
         try:
             line = _install_one(entry, ctx)
         except Exception as exc:
-            failed.append((name, f"{type(exc).__name__}: {exc}"))
+            failed.append((name, f"{type(exc).__name__}: {exc}", label))
             continue
         loaded.append(name)
-        lines.append(f"  plugins      {name:<10} {line.strip()}")
+        lines.append(f"  plugins      {label:<10} {line.strip()}")
 
     on = len(loaded)
     off = len(skipped) + len(failed)
     head = (f"  plugins    drop-in modules: {on} on"
             + (f", {off} not" if off else "")
             + f"  ({folder})")
-    for name, why in skipped:
-        lines.append(f"  plugins      {name:<10} off - {why}")
-    for name, why in failed:
-        lines.append(f"  plugins      {name:<10} NOT ON - {why}")
+    if private:
+        head += f"\n  plugins    private plug-ins: {len(private)}  ({pdir})"
+    for _name, why, label in skipped:
+        lines.append(f"  plugins      {label:<10} off - {why}")
+    for _name, why, label in failed:
+        lines.append(f"  plugins      {label:<10} NOT ON - {why}")
 
     _STATE["loaded"] = loaded
-    _STATE["skipped"] = [n for n, _ in skipped]
-    _STATE["failed"] = [{"name": n, "why": w} for n, w in failed]
+    _STATE["skipped"] = [n for n, _w, _l in skipped]
+    _STATE["failed"] = [{"name": n, "why": w} for n, w, _l in failed]
     _ARMED = True
     return "\n".join([head] + lines)
 
@@ -237,7 +366,9 @@ def status() -> dict:
     return {"armed": _ARMED, "dir": _STATE["dir"],
             "loaded": list(_STATE["loaded"]),
             "skipped": list(_STATE["skipped"]),
-            "failed": list(_STATE["failed"])}
+            "failed": list(_STATE["failed"]),
+            "private_dir": _STATE.get("private_dir"),
+            "private": list(_STATE.get("private") or [])}
 
 
 def available(folder: Path | None = None) -> list:
@@ -257,9 +388,28 @@ def available(folder: Path | None = None) -> list:
     return out
 
 
+def available_private(folder: Path | None = None) -> list:
+    """The private plug-ins, without installing any - the same shape as
+    `available()`, each row marked `private`."""
+    out = []
+    for entry in discover_private(folder):
+        row = {"name": entry.get("name"), "private": True,
+               "ok": not entry.get("error")}
+        if entry.get("error"):
+            row["why"] = entry["error"]
+        else:
+            row.update({"module": entry.get("module"),
+                        "summary": entry.get("summary", ""),
+                        "disabled": bool(entry.get("disabled"))})
+        out.append(row)
+    return out
+
+
 def _reset_for_tests() -> None:
     global _ARMED
     _ARMED = False
-    _STATE.update({"loaded": [], "skipped": [], "failed": [], "dir": None})
-    for name in [n for n in sys.modules if n.startswith("_plugintest_")]:
+    _STATE.update({"loaded": [], "skipped": [], "failed": [], "dir": None,
+                   "private_dir": None, "private": []})
+    for name in [n for n in sys.modules
+                 if n.startswith(("_plugintest_", PRIVATE_PREFIX))]:
         del sys.modules[name]

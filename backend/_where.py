@@ -382,6 +382,10 @@ SHIPPED = (
     # playbook` (off), live only after the owner keeps one and a regression run
     # passes; its notes live in corrections.db - no patch
     "jarvis_playbook.py",
+    # Private add-ons (2026-12-15): where the owner's own skills, plug-ins and
+    # files live, backed up and never on GitHub; a read-only listing and the
+    # chat answer; jarvis_plugins.py and jarvis_backup.py ask it - no patch
+    "jarvis_private_addons.py",
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
@@ -426,6 +430,9 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
+    # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
+    "jarvis_promise.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",
@@ -876,6 +883,10 @@ SHIPPED = (
     # the one-shot hear() check -> the PC's own /api/chat over loopback ->
     # say() -> 16 kHz PCM frames out (whole-WAV hand-off for now).
     "jarvis_live_turn.py",
+    # Live errands (2026-12-19): a job asked for in Live keeps running after
+    # the owner stops talking; no patch - jarvis_live.install answers its four
+    # `do` values on POST /api/voice/live.
+    "jarvis_live_errands.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",
@@ -1191,6 +1202,14 @@ SHIPPED = (
     # scanner, the ONE card and the skills-off move - it re-implements neither.
     # Standard library only, no network, no child process, imports no pack.
     "jarvis_packs.py",
+    # One skill from an outside skill market (2026-12-19, shipped whole; the
+    # owner's "Start all 5", item 3): ClawHub or the official Hermes skills.
+    # ONE card before each download (skill_market_fetch), the same pack scan,
+    # the exact version and the archive's SHA-256 pinned, installed only
+    # through jarvis_packs.install_pack's existing card and turned OFF. Never
+    # runs, updates or bulk-imports anything. No route and no patch: the doors
+    # are the pack_inspect / pack_install chat tools.
+    "jarvis_skill_import.py",
     # The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5):
     # ONE clearly-labelled opt-in for fiction and role-play that is never the
     # everyday assistant and never a default, AND the abliterated models
@@ -2276,8 +2295,8 @@ BESIDE_SHIPPED = (
      "jarvis_self_code.py reads it beside itself",
      BESIDE_ROUTE_SHIPPED),
     ("rust-crates.lock", "{repo}/jarvis-desktop/src-tauri/Cargo.lock",
-     "jarvis_tool_updates.py reads it",
-     BESIDE_ROUTE_NEVER),
+     "jarvis_tool_updates.py reads it, and a stale copy reports old Rust versions",
+     BESIDE_ROUTE_DEPLOY),
     ("jarvis-visual-spec.json", "{source}/jarvis-visual-spec.json",
      "the owner's own copy, which is what /api/visual-spec reads",
      BESIDE_ROUTE_NEVER),
