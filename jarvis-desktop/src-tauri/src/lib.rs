@@ -52,6 +52,9 @@ pub mod quotes_settings;
 // restore, keep times and delete for good. Deleting for good and a shorter keep
 // time raise ONE approval card on the PC.
 pub mod trash_settings;
+// Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
+// Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
+pub mod day_counters;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -113,6 +116,10 @@ pub mod look;
 pub mod big_coder;
 pub mod history_settings;
 pub mod media_index;
+// Meetings recorded by Atlas on this PC (meeting.rs, 2026-12-20): what the PC
+// plays and the microphone, sent to the call recorder's own routes behind its
+// one card. Started only by the owner's words to Atlas on this PC.
+pub mod meeting;
 // Jarvis's own calendar's ONE switch, for Settings (calendar_settings.rs;
 // 2026-10-30; JARVIS-API section 168): the phone has drawn this switch since
 // its own slice, and the desktop's calendar lives in the HUD, which has no
@@ -1380,6 +1387,8 @@ pub fn run() {
             brain::workout::brain_workout_log_delete,
             brain::workout::brain_workout_progress,
             brain::workout::brain_workout_ideas,
+            day_counters::get_day_counters,
+            day_counters::day_counters_change,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,
@@ -1634,6 +1643,8 @@ pub fn run() {
             asks_first::get_asks_first,
             asks_first::set_asks_first,
             asks_first::set_lights_without_card,
+            asks_first::set_browser_trust,
+            asks_first::set_app_notes,
             asks_first::set_tool_enabled,
             asks_first::set_tools_enabled_many,
             asks_first::set_vault_organizer_enabled,
@@ -1937,6 +1948,10 @@ pub fn run() {
             // disclosure, turn it off at once, ask to turn it back on (ONE
             // normal approval card), and the one Delete of the stored words.
             media_index::media_index,
+            // Meetings on this PC (meeting.rs, 2026-12-20): the bar's Stop
+            // button and a read of whether one is running. Starting comes from
+            // the owner's words, through the PC's `meeting_record` event.
+            meeting::meeting_record,
             // The to-do list's day carry-over (todo_carryover.rs; 2026-11-02;
             // JARVIS-API section 179). Settings only: no mode given reads the
             // mode in force and the two modes in the PC's own words; {"mode":

@@ -67,6 +67,11 @@ for said, key, value in (
     ("change the glass effect to no blur", "glass", "lite"),
     ("turn on frosted glass on this phone", "glass", "full"),
     ("turn the glass look off", "glass", "off"),
+    # The floating "Atlas needs you" card, on both apps (2026-12-19).
+    ("turn on the floating card", "needs_you_card", True),
+    ("turn off the needs you card", "needs_you_card", False),
+    ("turn on the mini preview on this phone", "needs_you_card", True),
+    ("turn the floating preview card on", "needs_you_card", True),
 ):
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",
@@ -121,6 +126,10 @@ _, res = run("turn on the glass look", "hud")
 check("glass on the PC is applied there and says how to make it lighter",
       res is not None and res.app_setting == {"key": "glass", "value": "full"}
       and "lite" in res.reply and "this computer" in res.reply)
+_, res = run("turn on the floating card", "hud")
+check("the floating card on the PC is applied there and says it only opens cards",
+      res is not None and res.app_setting == {"key": "needs_you_card", "value": "on"}
+      and "only opens" in res.reply)
 _, res = run("set the glass look to lite", "phone")
 check("glass lite on the phone is applied there, with the way back",
       res is not None and res.app_setting == {"key": "glass", "value": "lite"}

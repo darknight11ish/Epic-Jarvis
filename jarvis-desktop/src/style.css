@@ -4199,3 +4199,37 @@ thead .st-cell {
   margin: 2px 0;
   white-space: pre-wrap;
 }
+
+/* A meeting being recorded on this PC (meeting.rs, 2026-12-20). Red only while
+   audio is really captured; the waiting and finishing words stay quiet. */
+.meeting-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.meeting-sign[hidden] { display: none; }
+.meeting-sign[data-state="recording"] { color: rgb(var(--bad-rgb)); font-weight: 600; }
+.meeting-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.meeting-sign[data-state="recording"] .meeting-dot { animation: meeting-pulse 1.6s ease-in-out infinite; }
+@keyframes meeting-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .meeting-sign[data-state="recording"] .meeting-dot { animation: none; }
+}
+.meeting-stop {
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

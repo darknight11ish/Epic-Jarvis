@@ -1760,6 +1760,14 @@ SHIPPED = (
     # same entry is at the end of the script's $SHIPPED.
     "jarvis_skill_menu.py",
     "jarvis_habits.py",
+    # Day counters (jarvis_day_counters.py, 2026-12-12; the owner's ask "can
+    # atlas keep track of days with a day counter?"): count-up and countdown
+    # counters in day_counters.json beside the settings, with a quiet milestone
+    # note now and then. No score or streak word, no card, no model tool, and
+    # never learned from. GET/POST /api/counters come from its own install(),
+    # called by plugins/ready/day-counters: NO patch. The same entry, in the
+    # same position, is in $SHIPPED in scripts/apply-patches.ps1.
+    "jarvis_day_counters.py",
     # The owner's own mood log (jarvis_mood.py, the same 2026-11-02 decision
     # D1): one 1-5 tap a day with optional words in mood.db, an upsert per day,
     # no card for logging, and EXCLUDED FROM LEARNING ENTIRELY by construction
@@ -2191,6 +2199,7 @@ SHIPPED = (
     "jarvis_standing_rules.py",  # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     "jarvis_big_ask.py",    # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
     "jarvis_first_use.py",  # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
+    "jarvis_chat_tidy.py",  # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     "jarvis_habit_offers.py",  # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     "jarvis_learned_week.py",  # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     "jarvis_homework.py",
@@ -2296,8 +2305,8 @@ BESIDE_SHIPPED = (
      "jarvis_self_code.py reads it beside itself",
      BESIDE_ROUTE_SHIPPED),
     ("rust-crates.lock", "{repo}/jarvis-desktop/src-tauri/Cargo.lock",
-     "jarvis_tool_updates.py reads it",
-     BESIDE_ROUTE_NEVER),
+     "jarvis_tool_updates.py reads it, and a stale copy reports old Rust versions",
+     BESIDE_ROUTE_DEPLOY),
     ("jarvis-visual-spec.json", "{source}/jarvis-visual-spec.json",
      "the owner's own copy, which is what /api/visual-spec reads",
      BESIDE_ROUTE_NEVER),

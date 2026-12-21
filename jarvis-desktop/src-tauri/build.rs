@@ -626,6 +626,12 @@ fn main() {
             "get_asks_first",
             "set_asks_first",
             "set_lights_without_card",
+            // "Reading a website you named" (2026-12-12): "ask" at once;
+            // "app"/"file" one card plus Windows Hello on the PC, held.
+            "set_browser_trust",
+            // "Remembering how to use an app" (2026-12-12): "offer"/"off" and
+            // a Forget at once; "auto" one card plus Windows Hello, held.
+            "set_app_notes",
             "set_tool_enabled",
             // Several tools ON with ONE card (2026-12-01).
             "set_tools_enabled_many",
@@ -1093,6 +1099,11 @@ fn main() {
             "brain_workout_log_delete",
             "brain_workout_progress",
             "brain_workout_ideas",
+            // Day counters (2026-12-12, day_counters.rs; jarvis_day_counters.py):
+            // a read and ONE write to four fixed routes, inside the Habits card.
+            // Cardless. Brain only.
+            "get_day_counters",
+            "day_counters_change",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a
@@ -1358,6 +1369,9 @@ fn main() {
             // read the switch and counts, turn it off at once, ask to turn it
             // back on (ONE card on the PC), and the one Delete. Settings only.
             "media_index",
+            // Meetings on this PC (meeting.rs, 2026-12-20): the bar's Stop
+            // button and the running read.
+            "meeting_record",
             // The skills menu (2026-11-02, JARVIS-API section 178): ONE
             // command, nine actions - read the list, pick a folder or a .zip,
             // scan it, install it behind ONE card, scan the Hermes folder

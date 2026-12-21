@@ -743,8 +743,13 @@ def t_the_eight_actions_that_ran_unattended_now_have_their_own_rows():
         skip(why)
         return
     after = BASE_GATE.read_text(encoding="utf-8")
-    before_rows = _risk_rows(pre) | rows_added_by_patches(exclude=PATCH.name)
-    after_rows = _risk_rows(after) | rows_added_by_patches()
+    # A row in an end-of-file `_RISK.update({...})` block is a row the gate
+    # really has (the owner's 2026-11-14 ruling puts new base rows there), so
+    # it counts on both sides - it is in the pre-image too, and is never one
+    # of the eight.
+    before_rows = (_risk_rows(pre) | _updated_risk_rows(pre)
+                   | rows_added_by_patches(exclude=PATCH.name))
+    after_rows = _risk_rows(after) | _updated_risk_rows(after) | rows_added_by_patches()
     before_gaps = missing_rows(before_rows, tiers)
     after_gaps = missing_rows(after_rows, tiers)
     check("before the patch, EIGHT actions could run with nobody asked and no row",
@@ -785,7 +790,7 @@ def t_the_eight_actions_that_ran_unattended_now_have_their_own_rows():
 def t_a_tree_missing_a_row_fails_the_check_this_suite_adds():
     tiers = _tiers_from_shipped()
     after = BASE_GATE.read_text(encoding="utf-8")
-    after_rows = _risk_rows(after) | rows_added_by_patches()
+    after_rows = _risk_rows(after) | _updated_risk_rows(after) | rows_added_by_patches()
     gaps = missing_rows(after_rows, tiers)
     check("this tree passes the missing-row rule", gaps == set(), sorted(gaps))
     # BITE: take ONE row out of a copy and the same rule names it.
@@ -793,7 +798,8 @@ def t_a_tree_missing_a_row_fails_the_check_this_suite_adds():
         '    "calendar_read": ("yes", "local", "reads your calendar on this PC; changes nothing in it"),\n',
         "", 1)
     check("the bite really removed the row", broken != after)
-    bites = missing_rows(_risk_rows(broken) | rows_added_by_patches(exclude=PATCH.name), tiers)
+    bites = missing_rows(_risk_rows(broken) | _updated_risk_rows(broken)
+                         | rows_added_by_patches(exclude=PATCH.name), tiers)
     check("a tree missing a row FAILS, and the check names it",
           bites == {"calendar_read"}, sorted(bites))
     # ... and a NEW auto action with no row is caught too, not just the eight.

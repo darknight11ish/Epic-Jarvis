@@ -1370,11 +1370,11 @@ class JarvisApi(
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
     }
 
-    /** A widget preview waits for the PC's AI model: it gets 40 seconds there. */
+    /** A widget preview waits for the PC's AI model: it gets 150 seconds there. */
     private val widgetDraftCall: OkHttpClient by lazy {
         client.newBuilder()
-            .readTimeout(60, TimeUnit.SECONDS)
-            .callTimeout(65, TimeUnit.SECONDS)
+            .readTimeout(170, TimeUnit.SECONDS)
+            .callTimeout(175, TimeUnit.SECONDS)
             .build()
     }
 
@@ -3070,6 +3070,32 @@ class JarvisApi(
      */
     suspend fun lockdownOn(): ApiResult<DesktopWrite.Outcome> =
         postWrite(AsksFirst.TIER_PATH, AsksFirst.lockdownBody())
+
+    /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode": "ask"}`
+     * - "Reading a website you named" back to "Always ask" (2026-12-12). At
+     * once, no card. The phone never sends a looser choice ([AsksFirst]).
+     */
+    suspend fun browserAlwaysAsk(): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, AsksFirst.browserAskBody())
+
+    /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}` -
+     * one of the two looser choices (2026-12-20): the PC raises ONE
+     * always-checked card, approved here with the phone's own fingerprint or
+     * PIN. Only a body [AsksFirst.browserModeBody] made is sent.
+     */
+    suspend fun browserMode(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
+     * `POST /api/asks_first/tier {"action": "app_notes", "mode" | "forget"}`
+     * (2026-12-13). "offer", "off" and Forget are at once, no card; "auto"
+     * raises ONE always-checked card (2026-12-20). Only a body
+     * [AsksFirst.appNotesModeBody] or [AsksFirst.appNotesForgetBody] made is sent.
+     */
+    suspend fun appNotesWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
 
     /**
      * `POST /api/asks_first/tools {"tool": "github_mode", "enabled": false}` -

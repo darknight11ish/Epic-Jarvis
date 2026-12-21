@@ -3052,6 +3052,116 @@ def _site_refusal(urls) -> Optional[dict]:
     return None
 
 
+# ---------------------------------------------------------------------------
+# READING A SITE YOU NAMED WITHOUT A CARD (the owner's trust levels,
+# 2026-12-12). jarvis_asks_first.browser_reads_without_card() says whether the
+# owner has chosen it at all (it ships off: every browser plan asks); this says
+# whether ONE plan qualifies. Every condition must hold, and any doubt is a
+# card - the plan then goes to the gate exactly as before:
+#   * nothing from outside shaped the turn (the caller passes `shaped`), and
+#     the owner's own words in it are not empty;
+#   * the plan is not refused, names nothing the page did not have, and has
+#     between 1 and MAX_READ_NAMED_STEPS steps;
+#   * every step only reads: going to a page, reading it, scrolling, or
+#     reading one part of it - never a click, a typed word or a choice, and
+#     never a step marked heavy, final or "ask first";
+#   * every address (where a step goes, and the page it runs on) is http or
+#     https, on a site the owner's own words name - "wikipedia" names
+#     en.wikipedia.org - and not a bank, password manager, webmail, health or
+#     any other sensitive site.
+# Clicks, typing, forms, signing in and every other site still ask, at every
+# level. Reading a page still counts as reading outside text, so the NEXT step
+# in that conversation asks again.
+# ---------------------------------------------------------------------------
+
+READ_NAMED_ACTIONS = ("navigate", "read_page", "scroll", "read", "read_new")
+MAX_READ_NAMED_STEPS = 10
+#: Second-level labels that sit under a two-letter country ending ("bbc.co.uk"):
+#: the name before them is the site's own name.
+_SECOND_LEVEL = frozenset({"co", "com", "org", "net", "ac", "gov", "edu"})
+
+
+def _whole(word: str, words: str) -> bool:
+    return bool(word) and re.search(r"(?<![\w.])" + re.escape(word) + r"(?![\w])",
+                                    words) is not None
+
+
+def site_named(url: str, owner_words: str) -> bool:
+    """True when the owner's own words name the site `url` is on: its whole
+    host ("en.wikipedia.org", with or without "www."), or the site's own name
+    ("wikipedia"), as whole words, ignoring case. A name that only appears
+    deeper in the address ("wikipedia.evil.example") never counts."""
+    try:
+        parts = urlparse(str(url or "").strip())
+    except ValueError:
+        return False
+    if parts.scheme not in _ALLOWED_SCHEMES or not parts.hostname:
+        return False
+    host = parts.hostname.casefold().rstrip(".")
+    if host.startswith("www."):
+        host = host[4:]
+    words = str(owner_words or "").casefold()
+    if _whole(host, words):
+        return True
+    labels = host.split(".")
+    if len(labels) < 2:
+        return False
+    if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVEL:
+        name = labels[-3]
+    else:
+        name = labels[-2]
+    return len(name) >= 3 and _whole(name, words)
+
+
+def _read_addresses(steps) -> list:
+    """The address each step really acts on: a navigate step's destination,
+    and for every other step the page it runs on - the last destination
+    before it in this plan, or (with none) the page plan() read it from. A
+    navigate step's starting page is left out: going somewhere takes nothing
+    from the page you were on."""
+    out, here = [], None
+    for st in steps:
+        if getattr(st, "action", "") == "navigate":
+            here = str(getattr(st, "value", "") or "").strip()
+            out.append(here)
+        else:
+            out.append(here if here is not None
+                       else str(getattr(st, "url", "") or "").strip())
+    return out
+
+
+def read_named_problem(p: "Plan", owner_words: str, *, shaped: str) -> str:
+    """"" when this browser plan may run WITHOUT a card, else the reason it
+    gets one (for the audit log). See the comment above for every condition."""
+    if shaped:
+        return "outside text shaped this turn"
+    if not str(owner_words or "").strip():
+        return "there are no words of yours in this turn"
+    if getattr(p, "refusal", None):
+        return "the plan is refused"
+    if getattr(p, "unmatched", None):
+        return "part of the plan named something the page did not have"
+    steps = list(getattr(p, "steps", None) or [])
+    if not steps:
+        return "there are no steps"
+    if len(steps) > MAX_READ_NAMED_STEPS:
+        return f"more than {MAX_READ_NAMED_STEPS} steps"
+    for st in steps:
+        if getattr(st, "action", "") not in READ_NAMED_ACTIONS:
+            return f"{getattr(st, 'action', '?')} is not only reading"
+        if (getattr(st, "heavy", False) or getattr(st, "final", False)
+                or getattr(st, "step_up_ask", "") or getattr(st, "element_token", "")):
+            return "a step is marked to ask"
+    for addr in _read_addresses(steps):
+        if not addr:
+            return "a step has no address"
+        if check_outright_refusal(addr) or _site_refusal([addr]) or _sensitive_category(addr):
+            return "a sensitive site"
+        if not site_named(addr, owner_words):
+            return "a site you did not name"
+    return ""
+
+
 def _tab_gate(tab_id, url) -> Optional[str]:
     """Why reading or acting on this tab must be refused, or None to go ahead.
 

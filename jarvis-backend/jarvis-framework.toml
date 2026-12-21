@@ -468,6 +468,22 @@ control_browser           = "ask"
 control_phone             = "ask"
 research_authenticated    = "ask"
 run_plan                  = "ask"
+# TRUST LEVELS FOR THE PHONE (the owner's picks, 2026-12-12). Neither is a
+# gate action: jarvis_agent.py reads each line before it decides whether a
+# control_phone plan needs its card. "auto" = no card for that kind of
+# harmless step; "ask" = a card, as before. Both show on the "What asks
+# first" page: tightening is instant from either app, loosening is one card
+# plus Windows Hello on the PC. Lockdown puts both back on their card.
+#   phone_everyday    - open an app on [phone_apps] that you named, search in
+#                       it, or press a play, pause, skip or volume key
+#   phone_screen_read - read the screen of an app you named, never a bank,
+#                       wallet, password, code, Settings, dialer or messages app
+phone_everyday            = "auto"
+phone_screen_read         = "auto"
+# computer_read_named - only READ steps in one window on this PC that you named,
+# never a money, password, mail or messages window. Ships "ask": change it in
+# "What asks first" (one card plus Windows Hello) or here by hand.
+computer_read_named       = "ask"
 # Loosening one line of this table from the desktop's "What asks first" page
 # (the owner's decision of 2026-09-26): one card, approved on this PC only,
 # with Windows Hello. Only calendar_read, email_read, notes_search,
@@ -2522,9 +2538,11 @@ full_list_fallback = false
 # must be in [tools].enabled above (it is opt-in - a fresh install offers no tool
 # that can touch a phone), and its tier is [autonomy.tiers]'s
 # `control_phone = "ask"`, so every plan is still one approval card that prints
-# the exact adb command. Both files are re-read while Jarvis runs, so an edit
-# here takes effect on the next message; a change to the CODE needs the
-# reconciled backend and a restart.
+# the exact adb command - except a plan that only opens an app below that you
+# named in your own words, searches in it, or presses a media or volume key:
+# that runs with no card (your choice, 2026-12-12), unless Lockdown is on.
+# Both files are re-read while Jarvis runs, so an edit here takes effect on the
+# next message; a change to the CODE needs the reconciled backend and a restart.
 [phone_apps]
 
 # ------------------------------------------------------------------------
@@ -2854,6 +2872,11 @@ searxng_url = "http://127.0.0.1:8888"
 # (docs/CALL-RECORDING.md section 7 is the retention policy).
 [call_recording]
 enabled = false
+# A short summary and the to-dos people said, at the top of each call or
+# meeting note, made by the everyday model ON THIS PC after the words are
+# written down (2026-12-20). Nothing leaves this PC. Set false to keep notes to
+# the transcript alone.
+summary = true
 
 # ------------------------------------------------------------------------
 # HANDS-FREE MODE - cards are read out, and a spoken yes or no answers one

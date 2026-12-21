@@ -200,6 +200,7 @@ SUBSYSTEMS = (
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
+            "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
         ),
         "paths": ("backend/rebuilt/jarvis_memory.py", "backend/rebuilt/jarvis_recall.py"),
@@ -481,7 +482,7 @@ SUBSYSTEMS = (
                    "cards that show them.",
         "modules": (
             "jarvis_schedule", "jarvis_schedule_upcoming", "jarvis_goals",
-            "jarvis_projects", "jarvis_habits", "jarvis_trackers",
+            "jarvis_projects", "jarvis_habits", "jarvis_day_counters", "jarvis_trackers",
             "jarvis_tellme", "jarvis_watch", "jarvis_watch_ci",
             "jarvis_watch_notify", "jarvis_watch_policy", "jarvis_focus",
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",

@@ -111,6 +111,7 @@ SENT_BY_THE_BACKEND = {
     "voices": "the voice list or a custom-voice card changed (voice-panel.js re-reads it).",
     "ring_phone": "the PC was asked to ring the phone (its producer is `EVENT` in the backend's own jarvis_find_phone.py, which this check does not read; the desktop ignores the event on purpose and the PHONE rings on its alarm channel - net/FindPhone.kt's EVENT is the other end, and tools/check_event_names.py now reads it, 2026-10-14).",
     "antislop": "the Anti-Slop filter changed anywhere - chat, the desktop card or another phone (produced by backend/jarvis_antislop.py's `_publish`, JARVIS-API section 159; src/antislop-settings.js re-reads on it and net/Antislop.kt's EVENT is the phone's end, 2026-10-28).",
+    "counters": "a day counter reached a milestone (produced by backend/jarvis_day_counters.py, `jarvis_events.BUS.publish(EVENT, ...)` with `EVENT = \"counters\"`; net/DayCounters.kt reads it to show the phone notification, 2026-12-12).",
     "quotes": "a quote notification was sent (produced by backend/jarvis_quotes.py's `_publish` with `EVENT = \"quotes\"`, JARVIS-API 'Quote notifications'; net/Quotes.kt reads it to show the phone notification, 2026-12-16).",
     "smart_memory": "a smart memory switch changed (produced by backend/jarvis_smart_memory.py's `_publish`; net/SmartMemory.kt's EVENT is the phone's end and re-reads the switches on it, 2026-12-13).",
     "manner": "how Jarvis talks changed anywhere - a personality, the manner word, humour, a dial, the voice-sync switch or a saved personality (produced by backend/jarvis_manner.py's `_publish`, JARVIS-API section 27; net/Manner.kt's EVENT is the phone's end and its Mind screen re-reads GET /api/manner on it, 2026-10-28).",
@@ -137,6 +138,7 @@ CONSUMED_WITHOUT_A_PAGE = {
     "show_where": "stream.rs itself: show_where.rs's `on_event` draws (or clears) the click-through outline around one control, 2026-12-13.",
     "screen_watch": "look.rs's `on_event`, which emits screen-status to the badges and the bar.",
     "handoff": "stream.rs itself: shows a Windows toast naming the site that needs the owner.",
+    "meeting_record": "meeting.rs's `on_event` (2026-12-20): starts or stops the PC's own meeting recorder, which emits meeting-recording to the bar.",
     "persona": "no reader in this tree; fanned out because the backend publishes it. The HUD's galaxy draws a `persona` node, and its stream handler is this script's first finding.",
     "jarvis-lane": "hud_bootstrap.js's own `tellLane()`: it hands the page the SHELL's live-stream verdict - is the PC answering at all - on every change and on the page's beat. `jarvis_hud.html` listens for it (window.addEventListener(\"jarvis-lane\", ...), which this script's page regex does not read: a name with a hyphen is not a bus KIND, and the check beside this one is about kinds). The page needs it because its own /api/status read cannot tell 'the PC is answering, its model is not' from 'nothing is answering', and the standing model line says which of the two it is (2026-10-13).",
 }

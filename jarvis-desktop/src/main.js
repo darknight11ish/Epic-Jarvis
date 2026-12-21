@@ -6026,6 +6026,38 @@ function playFocusCallout(payload) {
 
 listen("focus-callout", (event) => playFocusCallout(event.payload));
 
+// A meeting recorded on this PC (meeting.rs, 2026-12-20). The recorder says
+// what it is doing; the bar shows it. Red "Transcribing" with Stop only while
+// audio is really captured, and the PC's own last sentence for a while after.
+const MEETING_SIGN_WORDS = {
+  waiting: "Waiting for the approval card",
+  recording: "Transcribing",
+  finishing: "Turning the meeting into words",
+};
+let meetingSignTimer = null;
+function showMeetingSign(payload) {
+  const sign = document.getElementById("meeting-sign");
+  const words = document.getElementById("meeting-sign-words");
+  const stop = document.getElementById("meeting-stop");
+  if (!sign || !words || !stop || !payload) return;
+  const state = String(payload.state || "");
+  clearTimeout(meetingSignTimer);
+  sign.dataset.state = state;
+  sign.hidden = false;
+  stop.hidden = state !== "recording" && state !== "waiting";
+  words.textContent = MEETING_SIGN_WORDS[state] || String(payload.message || "");
+  const said = document.getElementById("meeting-said");
+  if (said) said.textContent = words.textContent;
+  if (state === "recording") sign.title = String(payload.message || "");
+  if (!MEETING_SIGN_WORDS[state]) {
+    meetingSignTimer = setTimeout(() => { sign.hidden = true; }, 12000);
+  }
+}
+listen("meeting-recording", (event) => showMeetingSign(event.payload));
+document.getElementById("meeting-stop")?.addEventListener("click", () => {
+  invoke("meeting_record", { action: "stop" });
+});
+
 /** Whether Jarvis is talking: a clip is being made or played, or more are
  *  queued behind it. */
 function jarvisTalking() {

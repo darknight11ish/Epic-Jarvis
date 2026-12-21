@@ -59,8 +59,11 @@ const VAULT_PATH: &str = "/api/vault/organizer/enabled";
 /// 13 on 2026-11-10 with `github_inspect`: the owner's "make GitHub reads
 /// card-free" decision, so the one action the four GitHub read tools share can
 /// be turned to don't-ask from the page (ONE card + Windows Hello; READS ONLY -
-/// nothing on GitHub changes).
-pub(crate) const SWITCHABLE: [&str; 13] = [
+/// nothing on GitHub changes). Grew to 15 on 2026-12-12 with the owner's phone
+/// trust levels: `phone_everyday` (open an app they named, or a media key) and
+/// `phone_screen_read` (read the screen of an app they named), then to 16 with
+/// `computer_read_named` (read a window they named on the PC; ships asking).
+pub(crate) const SWITCHABLE: [&str; 16] = [
     "calendar_read",
     "email_read",
     "notes_search",
@@ -74,7 +77,17 @@ pub(crate) const SWITCHABLE: [&str; 13] = [
     "create_logseq_page",
     "power_manage",
     "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named",
 ];
+
+/// "Reading a website you named" (2026-12-12, `jarvis_asks_first.BROWSER_ACTION`):
+/// its own block with three choices, sent through the same route as a switch,
+/// as `{"action": BROWSER_ACTION, "mode": ...}`. "ask" is at once and never
+/// held; "app" and "file" raise one card on the PC (Windows Hello).
+pub(crate) const BROWSER_ACTION: &str = "browser_read_named";
+pub(crate) const BROWSER_MODES: [&str; 3] = ["ask", "app", "file"];
 
 /// Lockdown (2026-09-28, `jarvis_asks_first.LOCKDOWN`): not an action but
 /// every way out of the PC at once, sent through the same route and command
@@ -351,6 +364,14 @@ pub(crate) fn asks_first_answer(status: u16, body: &str) -> Result<serde_json::V
     Err(backend_refusal(status, body))
 }
 
+/// The body of the browser choice, or why not: only one of [`BROWSER_MODES`].
+pub(crate) fn browser_body(mode: &str) -> Result<serde_json::Value, String> {
+    if !BROWSER_MODES.contains(&mode) {
+        return Err("That is not one of the three choices, so nothing was changed.".to_string());
+    }
+    Ok(serde_json::json!({ "action": BROWSER_ACTION, "mode": mode }))
+}
+
 /// The body of one switch, or why not: only an action on [`SWITCHABLE`], or
 /// [`LOCKDOWN`].
 pub(crate) fn tier_body(action: &str, ask: bool) -> Result<serde_json::Value, String> {
@@ -471,6 +492,64 @@ pub async fn set_asks_first(
 ) -> Result<serde_json::Value, String> {
     let body = tier_body(&action, ask)?;
     if held_on_stale(!ask) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(&app, TIER_PATH, body).await
+}
+
+/// "Remembering how to use an app" (2026-12-12, `jarvis_asks_first.APP_NOTES_ACTION`):
+/// three choices sent through the same route as a switch, as
+/// `{"action": APP_NOTES_ACTION, "mode": ...}`, or one saved note forgotten as
+/// `{"action": APP_NOTES_ACTION, "forget": id}`. "offer" and "off" are at once
+/// and never held; "auto" raises one card on the PC (Windows Hello).
+pub(crate) const APP_NOTES_ACTION: &str = "app_notes";
+pub(crate) const APP_NOTES_MODES: [&str; 3] = ["offer", "auto", "off"];
+
+/// The body of an app-notes change, or why not: exactly one of a mode from
+/// [`APP_NOTES_MODES`] or a note id to forget (letters, digits, `-` or `_`).
+pub(crate) fn app_notes_body(
+    mode: Option<&str>,
+    forget: Option<&str>,
+) -> Result<serde_json::Value, String> {
+    match (mode, forget) {
+        (Some(m), None) if APP_NOTES_MODES.contains(&m) => {
+            Ok(serde_json::json!({ "action": APP_NOTES_ACTION, "mode": m }))
+        }
+        (None, Some(id))
+            if !id.is_empty()
+                && id.len() <= 64
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') =>
+        {
+            Ok(serde_json::json!({ "action": APP_NOTES_ACTION, "forget": id }))
+        }
+        _ => Err("That is not one of the three choices, so nothing was changed.".to_string()),
+    }
+}
+
+/// "Remembering how to use an app": "offer" or "off" at once, never held, and
+/// a Forget at once; "auto" raises ONE card on the PC (Windows Hello), so it is
+/// held on a stale link.
+#[tauri::command]
+pub async fn set_app_notes(
+    app: AppHandle,
+    mode: Option<String>,
+    forget: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let body = app_notes_body(mode.as_deref(), forget.as_deref())?;
+    if held_on_stale(mode.as_deref() == Some("auto")) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(&app, TIER_PATH, body).await
+}
+
+/// "Reading a website you named": "ask" at once, never held; "app" or "file"
+/// raises ONE card on the PC (Windows Hello), so it is held on a stale link.
+#[tauri::command]
+pub async fn set_browser_trust(app: AppHandle, mode: String) -> Result<serde_json::Value, String> {
+    let body = browser_body(&mode)?;
+    if held_on_stale(mode != "ask") && stale(&app) {
         return Err(STALE.to_string());
     }
     post(&app, TIER_PATH, body).await
@@ -662,6 +741,35 @@ mod tests {
             assert_eq!(notes[name].as_str().unwrap(), note, "{name}");
         }
         assert_eq!(notes.len(), TOOLS_NO_SWITCH.len());
+    }
+
+    #[test]
+    fn the_app_notes_choice_and_its_forget_go_by_the_same_route() {
+        for mode in super::APP_NOTES_MODES {
+            let body = super::app_notes_body(Some(mode), None).unwrap();
+            assert_eq!(body["action"], super::APP_NOTES_ACTION);
+            assert_eq!(body["mode"], mode);
+        }
+        let body = super::app_notes_body(None, Some("a1b2c3d4e5f6")).unwrap();
+        assert_eq!(body["forget"], "a1b2c3d4e5f6");
+        assert!(super::app_notes_body(Some("always"), None).is_err());
+        assert!(super::app_notes_body(None, Some("../x")).is_err());
+        assert!(super::app_notes_body(None, Some("")).is_err());
+        assert!(super::app_notes_body(None, None).is_err());
+        assert!(super::app_notes_body(Some("off"), Some("a1")).is_err());
+    }
+
+    #[test]
+    fn the_browser_choice_goes_by_the_same_route_and_only_three_words_pass() {
+        for mode in super::BROWSER_MODES {
+            let body = super::browser_body(mode).unwrap();
+            assert_eq!(body["action"], super::BROWSER_ACTION);
+            assert_eq!(body["mode"], mode);
+        }
+        assert!(super::browser_body("always").is_err());
+        assert!(super::browser_body("").is_err());
+        assert!(!super::held_on_stale(false));
+        assert!(super::held_on_stale(true));
     }
 
     #[test]

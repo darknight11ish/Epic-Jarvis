@@ -1796,6 +1796,22 @@ _ASKS_FIRST_TARGETS = {
     "append_obsidian_daily": ("my obsidian daily note", "writing my obsidian daily note"),
     "append_logseq_journal": ("my logseq journal", "writing my logseq journal"),
     "create_joplin_note": ("a joplin note", "a new joplin note", "writing a joplin note"),
+    # The owner's trust levels (2026-12-12). The two phone rows are ordinary
+    # LOOSE rows: "ask me first" is instant, "stop asking" is the PC's card
+    # plus Windows Hello. The browser row is its own three-choice box
+    # (jarvis_asks_first.BROWSER_ACTION); by asking, "ask me first" is its
+    # "Always ask" and "stop asking" is its "Let me switch it on in the app" -
+    # still one card plus Windows Hello on the PC, refused from the phone and
+    # under Lockdown. The settings-file choice is only chosen in Settings.
+    "phone_everyday": ("opening apps on my phone", "opening my phone apps",
+                       "opening an app on my phone", "my phone's media keys"),
+    "phone_screen_read": ("reading my phone screen", "reading my phone's screen",
+                          "reading an app on my phone", "my phone screen"),
+    "computer_read_named": ("reading a window i name", "reading a window i named",
+                            "reading windows i name", "reading my pc windows"),
+    "browser_read_named": ("reading websites i name", "reading a website i named",
+                           "reading websites i named", "reading a website i name",
+                           "the browser reads"),
 }
 
 
@@ -1822,7 +1838,12 @@ def set_asks_first(action: str, ask: bool, *, peer=None, local=None) -> Outcome:
         import jarvis_asks_first as AF
     except Exception:
         return _missing("\"what asks first\"")
-    code, out = AF.handle_tier({"action": action, "ask": bool(ask)}, peer, local)
+    body = {"action": action, "ask": bool(ask)}
+    if action == getattr(AF, "BROWSER_ACTION", None):
+        # The browser box takes a choice, not a yes/no: "ask me first" is
+        # "Always ask", "stop asking" is the in-app switch (card + Hello).
+        body = {"action": action, "mode": "ask" if ask else "app"}
+    code, out = AF.handle_tier(body, peer, local)
     return _say(code, out)
 
 
@@ -3237,6 +3258,28 @@ def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
                                   if on else "Done - no checks between briefings."))
 
 
+# --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) ---------------------
+
+def _set_chat_tidy(which: str, on: bool) -> Outcome:
+    """Either of the two chat-tidy suggestion switches, through the module's
+    own setter - at once both ways, no card: each only adds or removes a
+    suggestion line, and every archive is still the owner's own words."""
+    try:
+        import jarvis_chat_tidy as CT
+    except Exception:
+        return _missing("the chat tidy suggestions")
+    said = (CT.set_continue if which == "continue" else CT.set_tidy)(bool(on))
+    return Outcome(ok=True, said=said)
+
+
+def set_chat_continue(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_chat_tidy("continue", on)
+
+
+def set_chat_tidy_weekly(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_chat_tidy("weekly", on)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3715,6 +3758,17 @@ BOOL_SETTINGS: tuple = (
                 "the late to-do check", "late to-do checks",
                 "check for things running late", "the gap watch"),
                None, set_gap_watch),
+    # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): "continue there?"
+    # (on by default) and the weekly tidy line (off by default). Both at once,
+    # no card. `section` is None: neither Settings page draws a card for them.
+    BoolSetting("chat_continue_suggestions",
+               ("continue there suggestions", "suggestions to continue an old chat",
+                "old chat suggestions", "the continue there line"),
+               None, set_chat_continue),
+    BoolSetting("chat_tidy_weekly",
+               ("the weekly chat tidy", "weekly chat tidy", "chat tidy suggestions",
+                "the small chats suggestion"),
+               None, set_chat_tidy_weekly),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -4261,6 +4315,20 @@ APP_SETTINGS: tuple = (
                         ("without blur", "lite")),
                on_value="full", off_value="off",
                noun="the glass look"),
+    # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
+    # Duet's floating "Claude needs you" card: "I like this mini screen
+    # preview that's interactive ... Can you integrate it into atlas for
+    # android and the desktop app?"). Off by default; each app keeps its own
+    # (phone: Look.needsYouCard; desktop: needs-you-card.js). It previews
+    # waiting approval cards and only OPENS one - it decides nothing - so no
+    # card is needed to turn it on or off.
+    AppSetting("needs_you_card", "Floating needs-you card", (APP_PC, APP_PHONE),
+               ("the floating needs you card", "floating needs you card",
+                "the needs you card", "needs you card", "the floating card",
+                "floating card", "the floating preview card", "floating preview card",
+                "the preview card", "preview card", "the mini preview", "mini preview",
+                "the mini preview card", "mini preview card"),
+               noun="the floating needs-you card"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
@@ -4366,6 +4434,9 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "or PIN first - nothing changes unless you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
+    if setting.key == "needs_you_card" and value:
+        lead += (" It shows while an approval card waits, on every screen but the "
+                 "main one, and only opens the card - Approve and Deny stay on the card.")
     if setting.key == "glass" and value == "full":
         lead += (" If it feels slow, say \"set the glass look to lite\" - it keeps the "
                  "see-through panels and drops the blur.")
@@ -6657,6 +6728,9 @@ def asks_first_now(action: str) -> Optional[bool]:
         return None
     try:
         import jarvis_asks_first as AF
+        if wanted == getattr(AF, "BROWSER_ACTION", None):
+            # Its own box: it "asks first" unless it reads without a card now.
+            return not AF.browser_reads_without_card()
         view = AF.view() or {}
         for group in view.get("groups") or ():
             for row in (group or {}).get("rows") or ():

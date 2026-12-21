@@ -3138,7 +3138,45 @@ def _call_record_prompt(s: str) -> Optional[Intent]:
         action = _calls.phrase_action(s)
     except Exception:                                       # noqa: BLE001
         return None
+    if action in ("meeting_start", "meeting_stop"):
+        return Intent("meeting_record", {"action": action.split("_", 1)[1]})
     return Intent("call_record", {"action": action}) if action else None
+
+
+def _meeting_here(peer, local) -> bool:
+    """Is this turn from this PC? Only then may it wake the PC's own recorder.
+    `jarvis_owner_check.from_this_pc` is the project's one answer; a request it
+    cannot place counts as this PC, as for every other PC-only action."""
+    try:
+        import jarvis_owner_check as OC
+        return OC.from_this_pc(peer, local) is not False
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
+def _run_meeting_record(f: dict, surface: str, here: bool = True) -> Result:
+    """The words only - Atlas on the PC acts on `meeting_record` in X-Jarvis-Route.
+
+    "record this meeting" / "stop recording the meeting" (2026-12-20): the
+    desktop app reads the directive and starts or stops its own recorder of the
+    PC's sound and the microphone, and `POST /api/call/recording/start` with
+    `device: "pc"` raises the `record_call` card. On the phone nothing can hear
+    the PC, so the answer says where to ask and carries no directive.
+    """
+    action = str(f.get("action") or "").strip().lower()
+    try:
+        import jarvis_call_notes as _calls
+        allowed, said = _calls.quick_answer("meeting_" + action,
+                                            surface if here else "phone")
+    except Exception:                                       # noqa: BLE001
+        return Result("Recording meetings is not available on this PC yet - run "
+                      "apply-patches.ps1 on the PC.", "meeting_record_refused")
+    if not allowed:
+        return Result(said, "meeting_record_refused")
+    # The recorder listens for this event (typed, said or in Atlas Live alike);
+    # the start route then raises the card. Nothing records from this line.
+    _calls.publish_meeting(action)
+    return Result(said, "meeting_record", meeting_record={"action": action})
 
 
 def _run_call_record(f: dict) -> Result:
@@ -3547,6 +3585,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _chat_restore(s)
     if got is not None:
         return got
+    # --- what Atlas is built from (2026-12-20) -------------------------------
+    # Asked early: "github projects ..." is otherwise passed to the model by a
+    # later lane before it could reach the tool-update sentences.
+    if _TOOL_LIST_ASK.match(s):
+        return Intent("tool_updates_list", {})
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -4198,6 +4241,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # button" is about a widget, not a timer to set now.
     if _WIDGET.fullmatch(s):
         return Intent("widget_make", {"words": str(text)})
+    m = _WIDGET_CHANGE.fullmatch(s)
+    if m:
+        return Intent("widget_change", {"name": m.group("name"), "words": str(text)})
+    if _WIDGET_IDEAS.fullmatch(s):
+        return Intent("widget_ideas", {})
 
     # --- "make my notifications look like ..." (2026-10-30) -------------------
     # A CLOSED style spec (jarvis_notification_styles.py), never a layout and
@@ -4420,6 +4468,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- day counters (jarvis_day_counters.py, 2026-12-12) ---------------------
+    got = _day_counter(s)
+    if got is not None:
+        return got
+
     # --- web search: which one, and switching (jarvis_search.py) -----------------
     got = _web_search(s)
     if got is not None:
@@ -4435,6 +4488,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
+    if got is not None:
+        return got
+
+    # --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) --------------------
+    # "tidy my chats", "archive small chat 2", "keep small chat 2", "undo the
+    # tidy", "stop suggesting old chats". Whole sentences only.
+    got = _chat_tidy(s)
     if got is not None:
         return got
 
@@ -7502,6 +7562,17 @@ _WIDGET = re.compile(
     r"(?:new\s+|small\s+|little\s+)?(?:jarvis\s+)?widget\s+"
     r"(?:showing|that\s+shows|with|for|to\s+show|which\s+shows|of|listing|that\s+has)\s+.+")
 
+#: "Change my reminders widget to also show timers": the widget is named.
+_WIDGET_CHANGE = re.compile(
+    r"(?:change|update|edit)\s+(?:my|the)\s+(?P<name>[\w &'-]{1,40}?)\s+widget\s+"
+    r"(?:to|so\s+(?:that\s+)?it|and)\s+.+")
+
+#: "Suggest a widget" / "what widgets can you make?" - a fixed list.
+_WIDGET_IDEAS = re.compile(
+    r"(?:(?:suggest|recommend)\s+(?:me\s+)?(?:a\s+|some\s+|a\s+few\s+)?widgets?(?:\s+ideas)?"
+    r"|(?:what|which)\s+widgets\s+(?:can|could|should)\s+(?:you\s+make|i\s+(?:make|have))(?:\s+me)?"
+    r"|(?:give\s+me\s+)?(?:some\s+)?widget\s+(?:ideas|suggestions))")
+
 WIDGETS_MISSING = ("Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.")
 
 
@@ -7515,6 +7586,24 @@ def _run_widget(f: dict, conversation, messages) -> Result:
         return Result(WIDGETS_MISSING, "widget_make")
     return Result(W.from_chat(str(f.get("words") or ""), conversation=conversation,
                               messages=messages), "widget_make")
+
+
+def _run_widget_change(f: dict, conversation, messages) -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_change")
+    return Result(W.change_from_chat(str(f.get("name") or ""), str(f.get("words") or ""),
+                                     conversation=conversation, messages=messages),
+                  "widget_change")
+
+
+def _run_widget_ideas() -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_ideas")
+    return Result(W.ideas(), "widget_ideas")
 
 
 #: "Notification styles you describe" (jarvis_notification_styles.py,
@@ -9119,6 +9208,33 @@ def _briefing(s: str, now: float) -> Optional[Intent]:
 #: can the quote CHECK in jarvis_sources.py, which is about an answer's words.
 _QUOTE = (r"(?:(?:a|an|the|one|another|today'?s)\s+)?(?:daily\s+|insightful\s+|good\s+"
           r"|public[- ]domain\s+)?quotes?")
+
+
+def _day_counter(s: str) -> Optional[Intent]:
+    """Day counters (jarvis_day_counters.py, 2026-12-12): "start a day counter
+    for no soda", "count down to my trip on June 5", "how many days since no
+    soda", "reset my no soda counter", "remove my no soda counter", "my day
+    counters". The module reads the sentence; each one needs the word counter,
+    countdown or "how many days", so nothing else reaches it."""
+    if not re.search(r"\bcounters?\b|\bcount ?down\b|\bhow (?:many days|long)\b", s):
+        return None
+    try:
+        import jarvis_day_counters as _D
+        got = _D.parse_phrase(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    if kind == "ask":
+        # "how many days until christmas" with no christmas counter is an
+        # ordinary question, not this feature's.
+        try:
+            if not _D.has(fields.get("name")):
+                return None
+        except Exception:                                       # noqa: BLE001
+            return None
+    return Intent("day_counter", {"kind": kind, **fields})
 
 
 def _quote(s: str, now: float) -> Optional[Intent]:
@@ -13021,9 +13137,41 @@ _CAP_TOOL_UPDATES = re.compile(
 #: used to be a capability question that only ran the CHECK. It now starts the
 #: updates: one approval card per update, one after another, and only for what
 #: the last check listed as outdated (`jarvis_tool_updates.request_apply`).
+#: More ways of asking for the report (2026-12-20, measured: each went to the
+#: model, which cannot read the report).
+_TOOL_UPDATE_ASK = re.compile(
+    r"^(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:"
+    r"(?:which|what)\s+(?:of\s+)?(?:(?:your|my)\s+)?tools?\s+(?:are\s+)?(?:outdated|out[\s-]of[\s-]date|need\s+updat(?:ing|es?))"
+    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|my\s+|your\s+)?outdated\s+(?:tools|packages)"
+    r"|what\s+tool\s+updates?\s+(?:are\s+(?:there|available)|do\s+(?:you|i)\s+have)"
+    r"|(?:are\s+there\s+)?any\s+(?:tool\s+)?updates?\s+(?:available\s+)?for\s+(?:your|my|the)\s+tools"
+    r"|what\s+is\s+new\s+in\s+(?:the\s+)?tool\s+updates?"
+    r")(?:\s+please)?\??$")
+
+#: "What are you built from?" - versions, GitHub projects, plug-ins and skills.
+_TOOL_LIST_ASK = re.compile(
+    r"^(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:"
+    r"what\s+versions?\s+(?:of\s+)?(?:your|my|the)\s+tools(?:\s+(?:do\s+you\s+have|are\s+(?:you\s+using|installed)))?"
+    r"|(?:what|which)\s+(?:github|open[\s-]source)\s+(?:projects?|code)\s+(?:are\s+you\s+(?:built\s+(?:from|on|with)|using)|did\s+you\s+integrate|do\s+you\s+use|(?:are|is)\s+(?:built\s+in|integrated))"
+    r"|(?:list|show)\s+(?:me\s+)?(?:your|the)\s+integrations"
+    r"|what\s+versions?\s+of\s+your\s+tools\s+do\s+you\s+have,?\s+and\s+which\s+github\s+projects\s+are\s+you\s+built\s+from"
+    r"|(?:(?:are\s+there\s+)?(?:any\s+)?updates?\s+for|check\s+(?:for\s+)?updates?\s+(?:for|to)|are)\s+(?:your|my)\s+(?:plug[\s-]?ins?|skills|connectors)(?:\s+up[\s-]to[\s-]date)?"
+    r"|(?:check\s+for\s+(?:plug[\s-]?in|skill|connector)\s+updates?|update\s+(?:your|my)\s+(?:plug[\s-]?ins|skills|connectors))"
+    r"|do\s+any\s+of\s+my\s+connectors\s+need\s+updating"
+    r")(?:\s+please)?\??$")
+
+#: "What version of numpy do you have?" - only answered for a real package.
+_TOOL_VERSION_ASK = re.compile(
+    r"^(?:what|which)\s+version\s+of\s+(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._-]*)"
+    r"(?:\s+(?:package|crate))?\s+(?:do\s+you\s+(?:have|use)|are\s+you\s+(?:using|running)|is\s+installed)\??$")
+
+_TOOL_MODELS_ASK = re.compile(
+    r"^(?:(?:can|could)\s+you\s+)?(?:please\s+)?(?:are\s+(?:my|your)\s+models\s+up[\s-]to[\s-]date"
+    r"|check\s+(?:my|your)\s+models\s+for\s+updates?)(?:\s+please)?\??$")
+
 _TOOL_UPDATE_APPLY = re.compile(
     r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?update\s+"
-    r"(?:(?:all\s+)?(?:of\s+)?(?:your|my|the)\s+(?:outdated\s+)?"
+    r"(?:(?:all\s+)?(?:of\s+)?(?:(?:your|my|the)\s+|(?<=all\s))(?:outdated\s+)?"
     r"(?P<grp>tools?|python\s+packages?|packages?|models?)"
     r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*)\s+(?P<k>package|model))"
     r"(?:\s+please)?\??$")
@@ -14211,6 +14359,86 @@ def _run_tool_updates_undo_chat(f: dict) -> "Result":
                   f"{out.get('words') or ''}".strip(), "tool_updates_undo")
 
 
+def _tool_version(name: str) -> str:
+    """The installed Python package or checked Rust crate's version, or ""."""
+    try:
+        import importlib.metadata as im
+        return str(im.version(name))
+    except Exception:
+        pass
+    try:
+        import jarvis_tool_updates as TU
+        for g in (TU.last_report() or {}).get("groups") or ():
+            for it in g.get("items") or ():
+                if str(it.get("name", "")).lower() == name.lower():
+                    return str(it.get("current") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def _run_tool_updates_version_chat(f: dict) -> "Result":
+    name = str(f.get("name") or "")
+    words = [f"I have {name} {_tool_version(name)}."]
+    try:
+        import jarvis_tool_updates as TU
+        for g in (TU.last_report() or {}).get("groups") or ():
+            for it in g.get("items") or ():
+                if str(it.get("name", "")).lower() == name.lower() and it.get("outdated"):
+                    words.append(f"The last check found {it.get('latest')}. "
+                                 + (str(it.get("note")) + "." if it.get("needs_code_change")
+                                    else "Nothing has been installed."))
+    except Exception:
+        pass
+    return Result(" ".join(words), "tool_updates_version")
+
+
+def _run_tool_updates_list_chat(f: dict) -> "Result":
+    """What Atlas is built from, and what the update check does and does not
+    cover."""
+    try:
+        import jarvis_tool_updates as TU
+        rows, report = TU.not_checked(), TU.last_report() or {}
+    except Exception:
+        return Result("The tool-update check is not on this PC yet, so I cannot list "
+                      "them. Updating Atlas brings it.", "tool_updates_list")
+    words = []
+    checked = [f"{len(g.get('items') or ())} {g.get('ecosystem')}"
+               for g in report.get("groups") or () if g.get("items")]
+    words.append("The last check covered " + ", ".join(checked) + "."
+                 if checked else "I have not run a tool check yet.")
+    for kind, label in (("skill", "Skills added here"), ("plug-in program", "Plug-in programs"),
+                        ("GitHub project", "GitHub projects credited")):
+        names = [r["name"] for r in rows if r.get("kind") == kind]
+        if names:
+            shown = ", ".join(names[:6])
+            more = f", and {len(names) - 6} more" if len(names) > 6 else ""
+            words.append(f"{label} ({len(names)}): {shown}{more}.")
+    words.append("Skills, plug-in programs, phone and desktop libraries and those projects "
+                 "are not checked for new versions. For Python packages and models, say "
+                 "\"check for tool updates\", then \"update my tools\": one approval card "
+                 "each. The rest come with an Atlas update.")
+    return Result(" ".join(words), "tool_updates_list")
+
+
+def _run_tool_updates_models_chat(f: dict) -> "Result":
+    try:
+        import jarvis_tool_updates as TU
+        group = next((g for g in (TU.last_report() or {}).get("groups") or ()
+                      if g.get("ecosystem") == "Ollama models"), None)
+        TU._spawn(lambda: TU.request_models_check())
+    except Exception:
+        return Result("The model update check is not on this PC yet, so nothing was "
+                      "checked.", "tool_updates_models")
+    old = [i["name"] for i in (group or {}).get("items") or () if i.get("outdated")]
+    last = ("" if group is None else
+            "Last time, newer versions were out for: " + ", ".join(old) + ". " if old else
+            "Last time, every checked model was current. ")
+    return Result(last + "I am checking Ollama's library now (the first time, it asks with "
+                  "an approval card). Ask again in a minute. Nothing is downloaded.",
+                  "tool_updates_models")
+
+
 def _tool_updates_words(report: dict) -> str:
     """The finished report, in a few sentences a person can hear."""
     words = [str(report.get("summary") or "The tool check finished.").strip()]
@@ -14969,6 +15197,7 @@ PLUGIN_CATALOGUE = (
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),
     ('chatbot-routes', 'the routes both apps use to have Jarvis talk to an AI chatbot for the owner.'),
     ('creator-mode', 'a waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card opens, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in this first slice.'),
+    ('day-counters', 'day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.'),
     ('decks', 'review decks.'),
     ('docker', "the containers on Jarvis's OWN list, and start/stop for them."),
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
@@ -17304,6 +17533,13 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # and this lane runs last, so it cannot take a sentence an action path owns.
     if _TOOL_UPDATE_UNDO.match(text):
         return Intent("tool_updates_undo", {})
+    if _TOOL_UPDATE_ASK.match(text):
+        return Intent("tool_updates_run", {})
+    if _TOOL_MODELS_ASK.match(text):
+        return Intent("tool_updates_models", {})
+    _mv = _TOOL_VERSION_ASK.match(text)
+    if _mv and _tool_version(_mv.group("name")):
+        return Intent("tool_updates_version", {"name": _mv.group("name")})
     _mu = _TOOL_UPDATE_APPLY.match(text)
     if _mu:
         _g = (_mu.group("grp") or _mu.group("k") or "").split()[0]
@@ -22073,6 +22309,9 @@ CHANGE_BY_ASKING = frozenset({
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
     "gap_watch",
+    # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
+    # instant either way with no card; each reads back from the module.
+    "chat_continue_suggestions", "chat_tidy_weekly",
 })
 
 
@@ -23263,6 +23502,24 @@ def _habit_offers(s: str) -> Optional[Intent]:
     except Exception:                       # noqa: BLE001 - absent or broken: not ours
         return None
     return None if got is None else Intent("habit_offers", dict(got))
+
+
+def _chat_tidy(s: str) -> Optional[Intent]:
+    """A sentence about tidying chats (jarvis_chat_tidy.py). Whole sentences only."""
+    try:
+        import jarvis_chat_tidy as CT
+        got = CT.parse(s)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("chat_tidy", dict(got))
+
+
+def _run_chat_tidy(f: dict, now: float) -> Result:
+    try:
+        import jarvis_chat_tidy as CT
+        return Result(CT.handle(f, now=now), "chat_tidy")
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        return Result("I could not tidy your chats just now. Nothing was changed.", "chat_tidy")
 
 
 def _run_habit_offers(f: dict, sched, now: float, conversation, temporary: bool) -> Result:
@@ -25788,6 +26045,16 @@ def _self_chats_words(sources: Optional[dict] = None) -> str:
         if row.get("enabled") is False:
             said += (" Chat history is switched off right now, so that is what is "
                      "already stored.")
+        if sources is None:
+            # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): how many are
+            # in the list, how many are small, how many are archived.
+            try:
+                import jarvis_chat_tidy as CT
+                more = CT.counts_words()
+                if more:
+                    said += " " + more
+            except Exception:               # noqa: BLE001 - the count above stands
+                pass
         return said
     why = str(row.get("why_not") or "").strip()
     return ("I cannot read your chat history count right now"
@@ -43864,6 +44131,10 @@ class Result:
     # system dialer, so the phone records through the microphone with the call
     # on speaker. None for every other answer; the PC records nothing by itself.
     call_record: Optional[dict] = None
+    # A meeting on the PC (2026-12-20, jarvis_call_notes.py): {"action":
+    # "start"} or {"action": "stop"} for Atlas on the PC, which records the PC's
+    # own sound and the microphone. Only an answer made for the PC carries it.
+    meeting_record: Optional[dict] = None
     # The project THIS turn belongs to (2026-11-19): the id and the name the
     # request's `project` resolved to, or None and "" on every ordinary turn.
     # `route_fields` puts them in X-Jarvis-Route, so an app can show which
@@ -46862,6 +47133,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "widget_make":
         # `messages`: the request's, as they arrived - for the taint check.
         return _run_widget(f, conversation, messages)
+    if n == "widget_change":
+        # `messages`: the request's, as they arrived - for the taint check.
+        return _run_widget_change(f, conversation, messages)
+    if n == "widget_ideas":
+        return _run_widget_ideas()
     if n == "notify_style":
         # The same taint rule, because the owner's words make this too.
         return _run_style(f, conversation, messages)
@@ -47010,6 +47286,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_empty_trash(f)
     if n == "note_pinned":
         return _run_note_pinned(f)
+    if n == "tool_updates_list":
+        return _run_tool_updates_list_chat(f)
+    if n == "tool_updates_version":
+        return _run_tool_updates_version_chat(f)
+    if n == "tool_updates_models":
+        return _run_tool_updates_models_chat(f)
     if n == "tool_updates_run":
         return _run_tool_updates_chat(f)
     if n == "tool_updates_apply":
@@ -47087,6 +47369,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # X-Jarvis-Route is what the app acts on (see _run_call_record).
     if n == "call_record":
         return _run_call_record(f)
+    if n == "meeting_record":
+        return _run_meeting_record(f, _client_surface(peer, local, client_surface),
+                                   _meeting_here(peer, local))
     import jarvis_schedule as S
     if n == "settings_open":
         return _run_settings_open(f)
@@ -47412,6 +47697,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_briefing(intent, sched, now)
     if n.startswith("quote_"):
         return _run_quote(intent, sched, now)
+    if n == "day_counter":
+        return _run_day_counter(intent)
     if n == "weather_now":
         return _run_weather(now)
     if n == "news_read":
@@ -47518,6 +47805,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_standing_rules(intent, temporary)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
+    if n == "chat_tidy":
+        return _run_chat_tidy(f, now)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -49313,6 +49602,22 @@ QUOTE_MISSING = ("Your PC's Jarvis does not have the quote feature yet - run "
                  "apply-patches.ps1 on the PC.")
 
 
+DAY_COUNTERS_MISSING = ("Day counters are not installed on this PC. Add the "
+                        "day-counters plug-in to turn them on.")
+
+
+def _run_day_counter(intent: Intent) -> Result:
+    """A day counter, made, read, started again or removed from chat. No card:
+    a counter changes nothing Atlas can do. Nothing leaves this PC."""
+    try:
+        import jarvis_day_counters as D
+    except Exception:
+        return Result(DAY_COUNTERS_MISSING, intent.name)
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    return Result(D.run_phrase(kind, f), intent.name)
+
+
 def _run_quote(intent: Intent, sched, now: float) -> Result:
     """A quote (jarvis_quotes.py, 2026-11-05): the words now, or set up a
     repeating one - which is the scheduler's ONE schedule_repeat card, the
@@ -50324,6 +50629,18 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                     res.reply = f"{res.reply}\n\n{line}"
     except Exception:                       # noqa: BLE001 - an offer never breaks a reply
         pass
+    try:
+        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
+        # first message, one "continue there?" line when it clearly matches a
+        # recent chat; else, while the weekly tidy is on, its weekly line.
+        if res is not None and not getattr(res, "private", False):
+            import jarvis_chat_tidy as CT
+            line = CT.after_quick(body, newest_own_words(body) or "",
+                                  getattr(res, "intent", ""), now)
+            if line:
+                res.reply = f"{res.reply}\n\n{line}"
+    except Exception:                       # noqa: BLE001 - a suggestion never breaks a reply
+        pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res
     try:
@@ -50939,6 +51256,11 @@ def route_fields(res: Result) -> dict:
         # the PC transcribes, labels who spoke and writes the note; a feature
         # that is off never reaches here (the answer says so instead).
         out["call_record"] = dict(res.call_record)
+    if getattr(res, "meeting_record", None):
+        # "record this meeting" / "stop recording the meeting" (2026-12-20):
+        # Atlas on the PC starts or stops its own recorder of the PC's sound and
+        # the microphone. Additive: an app that does not know it shows the words.
+        out["meeting_record"] = dict(res.meeting_record)
     if getattr(res, "undo", None):
         # The Undo button under this answer (2026-12-13): receipt ids only,
         # each one still undoable when the answer was made. The apps draw one

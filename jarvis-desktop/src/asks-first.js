@@ -71,7 +71,36 @@ export const SWITCHABLE = Object.freeze([
   // GitHub" to don't-ask (ONE card + Windows Hello); tightening asks first
   // again at once. READS ONLY - nothing on GitHub changes.
   "github_inspect",
+  // 2026-12-12, the owner's phone trust levels: opening an app they named or
+  // pressing a media key, and reading the screen of an app they named; and
+  // reading a window they named on the PC (ships asking).
+  "phone_everyday", "phone_screen_read", "computer_read_named",
 ]);
+
+/**
+ * "Reading a website you named" (2026-12-12, the owner's trust levels): its
+ * own block with three choices, sent as {"action": BROWSER_ACTION, "mode"}.
+ * "ask" is at once from anywhere; "app" and "file" are one always-checked
+ * card, asked for from either app (2026-12-20) and shut while Lockdown is on.
+ */
+export const BROWSER_ACTION = "browser_read_named";
+export const BROWSER_MODES = Object.freeze(["ask", "app", "file"]);
+export const BROWSER_LOCKED = "Lockdown is on, so Atlas can only ask before reading a website. Turn Lockdown off first to choose one of the other two.";
+
+/**
+ * "Notes Atlas keeps about your apps" (2026-12-13): its own block with three
+ * choices, sent as {"action": APP_NOTES_ACTION, "mode"}, and a Forget on each
+ * saved note, sent as {"action": APP_NOTES_ACTION, "forget": id}. "offer" and
+ * "off" are at once from anywhere; "auto" is one always-checked card, asked
+ * for from either app (2026-12-20) and shut while Lockdown is on. Forget is at
+ * once from anywhere.
+ */
+export const APP_NOTES_ACTION = "app_notes";
+export const APP_NOTES_MODES = Object.freeze(["offer", "auto", "off"]);
+export const APP_NOTES_LOCKED = "Lockdown is on, so Atlas cannot save app notes by itself. Turn Lockdown off first to choose that.";
+export const APP_NOTES_NONE = "No app notes are saved yet.";
+export const APP_NOTES_FORGET_ASK = (app) =>
+  `Forget this note about ${app || "this app"}? This cannot be undone.`;
 
 /**
  * Every tool an app may switch ON - `jarvis_asks_first.TOOLS_SWITCHABLE`,
@@ -430,7 +459,105 @@ export function readAsksFirst(answer) {
     lights: readLights(a.lights),
     tools: readTools(a.tools),
     lockdown: readLockdown(a.lockdown),
+    browser: readBrowser(a.browser),
+    appNotes: readAppNotes(a.app_notes),
   };
+}
+
+/** `view.browser`, read. null from a PC older than 2026-12-12. */
+export function readBrowser(b) {
+  if (!b || typeof b !== "object" || !BROWSER_MODES.includes(b.mode)
+      || !Array.isArray(b.choices)) return null;
+  const choices = b.choices
+    .filter((c) => c && typeof c === "object" && BROWSER_MODES.includes(c.id))
+    .map((c) => ({ id: c.id, label: text(c.label), pros: text(c.pros), cons: text(c.cons) }));
+  const w = b.waiting && typeof b.waiting === "object" ? b.waiting : null;
+  const last = b.last && typeof b.last === "object" ? b.last : null;
+  return {
+    mode: b.mode,
+    on: b.on === true,
+    label: text(b.label),
+    detail: text(b.detail),
+    why: text(b.why),
+    choices,
+    fileSays: text(b.file_says),
+    fileHelp: text(b.file_help),
+    waiting: w ? { mode: text(w.mode), said: text(w.said) } : null,
+    last: last ? text(last.message) : "",
+    canLoosen: b.can_loosen === true,
+  };
+}
+
+/** `view.appNotes`, read. null from a PC older than 2026-12-13. */
+export function readAppNotes(n) {
+  if (!n || typeof n !== "object" || !APP_NOTES_MODES.includes(n.mode)
+      || !Array.isArray(n.choices)) return null;
+  const choices = n.choices
+    .filter((c) => c && typeof c === "object" && APP_NOTES_MODES.includes(c.id))
+    .map((c) => ({ id: c.id, label: text(c.label), pros: text(c.pros), cons: text(c.cons) }));
+  const notes = (Array.isArray(n.notes) ? n.notes : [])
+    .filter((x) => x && typeof x === "object" && /^[A-Za-z0-9_-]{1,64}$/.test(String(x.id)))
+    .map((x) => ({ id: String(x.id), app: text(x.app), text: text(x.text), how: text(x.how) }));
+  const w = n.waiting && typeof n.waiting === "object" ? n.waiting : null;
+  const last = n.last && typeof n.last === "object" ? n.last : null;
+  return {
+    mode: n.mode,
+    label: text(n.label),
+    detail: text(n.detail),
+    why: text(n.why),
+    choices,
+    notes,
+    waiting: w ? { mode: text(w.mode), said: text(w.said) } : null,
+    last: last ? text(last.message) : "",
+    canLoosen: n.can_loosen === true,
+  };
+}
+
+/**
+ * The app-notes block: {show, lines, choices: [{id, label, pros, cons,
+ * checked, disabled}], notes, empty}. "offer" and "off" are never held;
+ * "auto" needs Lockdown off, a live link, and no card already waiting.
+ */
+export function appNotesView(n, live) {
+  if (!n) return { show: false, lines: [], choices: [], notes: [], empty: "" };
+  const lines = [];
+  if (n.why) lines.push(n.why.charAt(0).toUpperCase() + n.why.slice(1) + ".");
+  if (n.waiting) lines.push(n.waiting.said);
+  else if (n.last) lines.push(n.last);
+  if (!n.canLoosen) lines.push(APP_NOTES_LOCKED);
+  else if (!live && !n.waiting) lines.push(STALE);
+  const choices = n.choices.map((c) => ({
+    ...c,
+    checked: c.id === n.mode,
+    disabled: c.id === "auto" ? (!n.canLoosen || !live || Boolean(n.waiting)) : false,
+  }));
+  return { show: true, lines, choices, notes: n.notes,
+    empty: n.notes.length ? "" : APP_NOTES_NONE };
+}
+
+/**
+ * The browser block: {show, lines, choices: [{id, label, pros, cons, checked,
+ * disabled}]}. "Always ask" is never held; the other two need Lockdown off, a
+ * live link, and no card already waiting.
+ */
+export function browserView(b, live) {
+  if (!b) return { show: false, lines: [], choices: [] };
+  const lines = [];
+  if (b.why) lines.push(b.why.charAt(0).toUpperCase() + b.why.slice(1) + ".");
+  if (b.waiting) lines.push(b.waiting.said);
+  else if (b.last) lines.push(b.last);
+  if (b.mode === "file") {
+    lines.push(b.on ? "Your settings file has the line, so it is on."
+      : `It is off until you add the line yourself. ${b.fileHelp}`);
+  }
+  if (!b.canLoosen) lines.push(BROWSER_LOCKED);
+  else if (!live && !b.waiting) lines.push(STALE);
+  const choices = b.choices.map((c) => ({
+    ...c,
+    checked: c.id === b.mode,
+    disabled: c.id === "ask" ? false : (!b.canLoosen || !live || Boolean(b.waiting)),
+  }));
+  return { show: true, lines, choices };
 }
 
 /**
