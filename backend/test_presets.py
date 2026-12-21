@@ -810,7 +810,7 @@ def main() -> int:
           caps["pictures"].model == "gemma4:12b-it-qat"
           and caps["pictures"].lane == "pooled" and caps["pictures"].heavy_mode is True
           and caps["pictures"].mode == "gemma4-12b"
-          and caps["pictures"].context == 32768,
+          and caps["pictures"].context == 49152,
           (caps["pictures"].model, caps["pictures"].lane, caps["pictures"].mode))
     check("... the 30B model the row first named is nowhere in the shipped rows any "
           "more, and no preset names it",
@@ -863,7 +863,7 @@ def main() -> int:
           and modes[3]["model"] == P.by_id("general_uncensored").model
           and modes[3]["num_ctx"] == P.by_id("general_uncensored").context
           and [m["num_ctx"] for m in modes] == [32768, P.chosen_window("general"),
-                                                32768, 32768]
+                                                49152, 32768]
           and P.chosen_window("general") == 65536
           and all(m["needs_cards"] == 3 for m in modes), modes)
     check("... the candidates are exactly the models the moved presets run, and the "
