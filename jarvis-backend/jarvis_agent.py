@@ -9414,6 +9414,43 @@ TOOLS["work_items"] = _combined_tool(
               "enum": ["blocks", "parent_child", "related", "discovered_from"]}})
 
 
+#: Looking closer at a picture the owner attached (jarvis_picture_look.py, the
+#: owner's question of 2026-12-15 "Can Atlas analyze pictures or screenshots that
+#: I upload well?"): zoom into one part and read it again, find where a word or a
+#: button is, or compare the two newest pictures. A READ of the owner's own
+#: picture - the same kind of read with_picture_text already makes on every
+#: picture turn with no card - so it is not put to the gate either (see
+#: _picture_look_call): it acts on nothing, writes nothing and sends nothing off
+#: this PC, and its answer is OUTSIDE TEXT like the picture's words. Offered only
+#: on a turn that has a picture (this message's, or this chat's last ones kept in
+#: memory by jarvis_picture_look.remember), so its description costs nothing on
+#: any other turn.
+PICTURE_LOOK_TOOL = "picture_look"
+#: The tools offered because a picture is in the chat, never from the tool list
+#: (test_tool_profiles reads this, as it reads RIDES_WITH_SETTINGS).
+RIDES_WITH_A_PICTURE = (PICTURE_LOOK_TOOL,)
+TOOLS[PICTURE_LOOK_TOOL] = Tool(
+    PICTURE_LOOK_TOOL,
+    "Look closer at the picture or screenshot the owner attached. `do`: zoom "
+    "(enlarge one part and read it again: `where`, like top right or middle, or "
+    "`text` to zoom around those words), find (where `text`, e.g. a button's "
+    "label, is on it), compare (what changed between the two newest pictures). "
+    "For small text, a busy screenshot or 'where is ...'.",
+    {"type": "object", "properties": {
+        "do": {"type": "string", "enum": ["zoom", "find", "compare"]},
+        "where": {"type": "string",
+                  "description": "zoom: a part of the picture, e.g. top right"},
+        "text": {"type": "string",
+                 "description": "find: the words to look for; zoom: zoom in around them"},
+        "question": {"type": "string",
+                     "description": "zoom: what the owner wants to know about that part"}},
+     "required": ["do"]},
+    _plain_prepare("Look closer at the picture:"),
+    # Never reached: _one_call answers this tool itself (_picture_look_call),
+    # because the pictures it reads are the turn's own, not an argument.
+    lambda args, state, **_: {"ok": False, "error": "picture_look runs in the chat loop only"})
+
+
 #: The scheduler's tools (jarvis_schedule.py), which are NOT put to the gate
 #: in _one_call. The owner decided on 2026-09-25 that a timer, an alarm or a
 #: reminder that goes off once needs no approval card, and on 2026-09-26
@@ -9852,6 +9889,70 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
                                       "or a date like 2026-10-02 17:30"}
     res = Q._set_at(kind, w, text, sched, now, "reminder_set")
     return {"ok": bool(res.ids), "said": res.reply}
+
+
+def _with_picture_look(names: list, convo, conversation_id) -> list:
+    """`names` with picture_look added when this turn has a picture to look at
+    (in its messages, or kept for this chat) and the model may use tools - and
+    taken out otherwise, whatever the tool list says. Never raises."""
+    names = [n for n in (names or []) if n != PICTURE_LOOK_TOOL]
+    if not names:
+        return names
+    try:
+        has = _any_picture(convo)
+        if not has and conversation_id:
+            import jarvis_picture_look as _PL
+            has = bool(_PL.recall(conversation_id))
+    except Exception:
+        has = False
+    return names + [PICTURE_LOOK_TOOL] if has else names
+
+
+def _note_turn_pictures(watch, convo, conversation_id, *, fresh: bool) -> None:
+    """watch.pictures: this turn's cleaned pictures (fresh), or this chat's
+    kept ones. `conversation_id` is None for a private or temporary chat, which
+    keeps nothing and recalls nothing. Never raises."""
+    try:
+        import jarvis_picture_look as _PL
+        if fresh:
+            watch.pictures = _PL.pictures_in(convo)
+            if watch.pictures and conversation_id:
+                _PL.remember(conversation_id, watch.pictures)
+        elif conversation_id:
+            watch.pictures = _PL.recall(conversation_id)
+    except Exception:
+        watch.pictures = []
+
+
+def _picture_look_call(args: dict, call: dict, convo: list, steps: list, say_step,
+                       watch) -> None:
+    """`picture_look`: zoom, find or compare on the turn's CLEANED pictures
+    (watch.pictures, set once the secret blackout has run on them - never the
+    originals). The answer is outside text, exactly as a reading tool's."""
+    name = PICTURE_LOOK_TOOL
+    step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
+    steps.append(step)
+    say_step("tool_started", name)
+    step["ran"] = True
+    lane = dict(getattr(watch, "lane", None) or {}) if watch is not None else {}
+    pictures = list(getattr(watch, "pictures", None) or []) if watch is not None else []
+    try:
+        import jarvis_picture_look as _PL
+        if (args or {}).get("do") == "zoom" and lane.get("url") and lane.get("model"):
+            # One more look by the model answering, only when it can see
+            # pictures: the second card's picture lane, or Ollama says so.
+            lane["sees"] = (lane.get("feature") == "vision"
+                            or _model_can_see_pictures(lane["url"], lane["model"]) is True)
+        result = _PL.run(args, pictures, lane=lane)
+    except Exception as exc:                  # noqa: BLE001 - the turn survives
+        result = {"ok": False, "error": f"Looking closer at the picture is not available "
+                                        f"here ({type(exc).__name__})."}
+    if watch is not None:
+        result = watch.took_in(name, result)
+    step["ok"] = isinstance(result, dict) and result.get("ok") is True
+    say_step("tool_finished", name, ok=step["ok"])
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": _tool_content(result)})
 
 
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
@@ -11691,7 +11792,11 @@ AFTER_OUTSIDE_FILTER = True
 AFTER_OUTSIDE_READS = frozenset({
     "calculator", "memory_search", "calendar_read", "email_check", "notes_search",
     "home_read", "coming_up", "goals_list", "vault_read", "my_files", "project_read",
-    "file_read", "more_tools"}) | frozenset(GITHUB_READ_TOOLS) | frozenset(SELF_READ_TOOLS)
+    "file_read", "more_tools",
+    # Looking closer at the owner's own attached picture (2026-12-15): a read
+    # that changes nothing, and the picture's words are usually the very
+    # outside text this turn read first.
+    PICTURE_LOOK_TOOL}) | frozenset(GITHUB_READ_TOOLS) | frozenset(SELF_READ_TOOLS)
 
 AFTER_OUTSIDE_REFUSAL = ("{tool} was not run: this answer has read outside text (an "
                          "email, page or file), and nothing the owner's own words asked "
@@ -14659,6 +14764,9 @@ class _TurnWatch:
         self.schedule_failed = {}
         self.schedule_failed_done = False
         self.secrets: list = []      # KINDS of password or key read, never values
+        # This turn's CLEANED pictures, newest first, for picture_look - set by
+        # run_local_turn only after the secret blackout ran on them.
+        self.pictures: list = []
         # The websites (host names) browser_control read this turn, for the
         # form-review rule "only the form's own site" (FORM_REVIEW_OTHER_SITE).
         self.browser_hosts: set = set()
@@ -15407,6 +15515,9 @@ def offered_tools(enabled_tools) -> list:
         # on by the owner with one card) reads a page in the same small pieces
         # and needs no second card for it.
         wanted.discard("browser_control")
+    # picture_look is never offered from the tool list: it rides on a turn that
+    # has a picture (_with_picture_look), so a list naming it adds nothing.
+    wanted.discard(PICTURE_LOOK_TOOL)
     if FILES_TOOL in wanted and not _folders_listed():
         # Nothing to look in: not offered, so its description costs no tokens
         # (jarvis_documents.py - the list is empty by default).
@@ -15562,7 +15673,12 @@ TOOL_GROUPS = (
       # costs nothing extra in more_tools' own enum, so
       # test_short_tool_list.py's pins do not move; a NEW group would add a
       # name to that enum on every turn, which the notes above refuse.
-      ANDROID_APP_TOOL)),
+      ANDROID_APP_TOOL,
+      # Looking closer at an attached picture (2026-12-15) shares this group for
+      # the same reason: reading a picture is the nearest subject here ("read a
+      # file"), and a NEW group's name would cost tokens in more_tools' own enum
+      # on every turn. It is offered only on a turn that has a picture anyway.
+      PICTURE_LOOK_TOOL)),
     # Its own group: my_spending's group is dropped while no folder is listed,
     # and this needs no folder.
     ("retirement", "a retirement what-if", ("retirement_whatif",)),
@@ -16337,6 +16453,13 @@ TOOL_HINTS = {
     "project_checkpoint_reflect": (r"\bcheckpoint\b", r"\breflect", r"\blesson\b",
                                    r"\bwhat i learned\b", r"\bnote (?:that|how)\b",
                                    r"\bwhere (?:i|we) are\b"),
+    # picture_look (2026-12-15): offered only on a turn with a picture, and
+    # always shown there (tool_diet_selection's floor); these words only order it.
+    "picture_look": (r"\bzoom", r"\benlarge", r"\bcloser\b", r"\bwhere is\b",
+                     r"\bfind\b", r"\b(?:tiny|small|fine) (?:print|text|writing)\b",
+                     r"\b(?:picture|screenshot|image|photo)\b", r"\bcorner\b",
+                     r"\b(?:top|bottom) (?:left|right)\b", r"\bcompare\b",
+                     r"\bwhat changed\b", r"\bbutton\b"),
     "project_export_obsidian_hub": (r"\bhub note\b", r"\bexport\b",
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
                                     # 2026-12-12, the tool exam's coverage cases:
@@ -18780,7 +18903,9 @@ _READ_LABELS = {PICTURE_TEXT_TOOL: "the words in your picture", SCREEN_TOOL: "yo
                 "read_web_pages": "the web pages it read",
                 # A file the owner attached to the chat (2026-10-29): the card
                 # says "Proposed after Jarvis read: the file you attached".
-                "read_attached_file": "the file you attached"}
+                "read_attached_file": "the file you attached",
+                # Looking closer at an attached picture (2026-12-15).
+                PICTURE_LOOK_TOOL: "the picture you attached"}
 
 
 def _screen_mark_of(message) -> str:
@@ -21968,6 +22093,21 @@ def tool_routing_select(question: str, allowed, *, limit: int, off_tools,
         conversation_id=conversation_id)
 
 
+def _show_picture_look(shown: list, names) -> list:
+    """`shown` with picture_look in it (before more_tools) when `names` has it.
+    picture_look is in `names` only on a turn whose chat holds a picture
+    (_with_picture_look), and "what does this say?" names nothing the diet's
+    hints or the short list's doors know - so on such a turn it is always
+    shown, never hidden behind more_tools or dieted away."""
+    shown = list(shown or [])
+    if PICTURE_LOOK_TOOL not in (names or ()) or PICTURE_LOOK_TOOL in shown:
+        return shown
+    if MORE_TOOLS in shown:
+        at = shown.index(MORE_TOOLS)
+        return shown[:at] + [PICTURE_LOOK_TOOL] + shown[at:]
+    return shown + [PICTURE_LOOK_TOOL]
+
+
 def _fill_offer(offer: dict, names: list, question: str = "",
                 *, conversation_id=None) -> None:
     """Fill `offer` with what this turn shows the model: the short list's
@@ -21993,6 +22133,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
             if _add:
                 offer["shown"] = _core + _add + (
                     [MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
+        offer["shown"] = _show_picture_look(offer["shown"], names)
         # The Live-only trim that used to sit here (2026-10-18) is gone: with
         # no diet selection to trim, it cut the full allowed list down to six
         # names, so a spoken question was shown fewer tools than the same
@@ -22052,8 +22193,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # cleanup): the pool it picks from stands each combined tool in for its
     # members, which carry the same words (TOOL_HINTS above).
     pool = shown_tool_names(base + extra_names) if small else base + extra_names
+    # picture_look, when this turn has it, takes one of the diet's places and
+    # is added below (_show_picture_look), so the pool is no longer for it.
+    _look = 1 if PICTURE_LOOK_TOOL in base else 0
+    if _look:
+        pool = [n for n in pool if n != PICTURE_LOOK_TOOL]
     selection = tool_diet_selection(question, pool,
-                                    limit=int(limit) - (1 if more else 0),
+                                    limit=max(1, int(limit) - (1 if more else 0) - _look),
                                     extra_hints=extra_hints)
     if selection["fallback"] and looks_like_followup(question.split("\n")[0]):
         # A follow-up that matched nothing ("add sunscreen to it") means the
@@ -22094,7 +22240,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         _first = [n for n in _picked if n not in CHAIN_CORE]
         _then = [n for n in _picked if n in CHAIN_CORE]
         selection = dict(selection, tools=(_first + _then)[:SMALL_MODEL_MULTI_LIMIT])
-    diet = selection["tools"]
+    diet = _show_picture_look(selection["tools"], base)
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
     # unrecognised question handed a Live turn six arbitrary tool descriptions
@@ -22888,6 +23034,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # holds what each round SHOWS. With the short list off and no plug-in
     # programs, the two are the same list, as before.
     conv_id = req.get("conversation_id")
+    # picture_look (2026-12-15) is offered only on a turn that has a picture to
+    # look at - this message's, or this chat's last ones kept in memory - and
+    # only when the model may use tools at all (`names` is empty otherwise).
+    _keep_pictures = not private and not _looks_temporary(request)
+    names = _with_picture_look(names, convo, conv_id if _keep_pictures else None)
     # Correction signal (b) - CLAUDE.md 2026-09-27's "Both, with a setting"
     # answer. Only the owner's own newest words, never a picture caption, a
     # paste or anything read from outside (the same field LIGHTS_WITHOUT_CARD
@@ -23757,6 +23908,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if picture_clean.get("said"):
                 tell_owner(picture_clean["said"])
                 said["gap"] = True           # the model's own words start a new paragraph
+        # The CLEANED pictures, for picture_look: taken here, after the blackout
+        # and before a model that cannot see has them swapped for their words.
+        # Kept in memory for a later question in this chat (never on disk, never
+        # for a private or temporary chat); a turn with no picture of its own
+        # gets this chat's kept ones.
+        _note_turn_pictures(watch, convo, conv_id if _keep_pictures else None,
+                            fresh=picture_words is not None)
         if cur["feature"] != "vision" and newest_turn_has_image(convo):
             sees = _model_can_see_pictures(cur["url"], cur["model"])
             if sees is not True:
@@ -26690,6 +26848,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # WEB_SEARCH_* and _web_search_call.
         _web_search_call(args, call, convo, steps, checker, announce, out, say_step,
                          watch=watch, tell_owner=tell_owner)
+        return
+    if name == PICTURE_LOOK_TOOL:
+        # A read of the owner's own attached picture - not put to the gate. See
+        # PICTURE_LOOK_TOOL for why.
+        _picture_look_call(args, call, convo, steps, say_step, watch)
         return
     if name in SCHEDULE_TOOLS:
         # Timers, alarms, reminders and the to-do list - not put to the gate

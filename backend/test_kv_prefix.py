@@ -302,7 +302,8 @@ def t_a_full_list_fallback_is_not_carried():
     finally:
         AG.full_list_fallback_on = saved
     check("[tools] full_list_fallback = true brings the WHOLE allowed list back",
-          tool_names(old) == AG._canonical_tool_order(AG.shown_tool_names(allowed)),
+          tool_names(old) == AG._canonical_tool_order(AG.shown_tool_names(
+              [n for n in allowed if n not in AG.RIDES_WITH_A_PICTURE])),
           len(tool_names(old)))
     check("... and the whole list is not carried",
           carried_after_full == [], carried_after_full)

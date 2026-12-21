@@ -919,7 +919,14 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
     # no switch of its own: it is offered exactly when one of the tools it
     # stands in for is switched on (jarvis_agent.offered_tools), so it is in
     # neither list.
-    own = set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
+    # picture_look (2026-12-15) has no switch either: it is offered exactly when
+    # the chat holds a picture the owner attached and the model is offered any
+    # tool at all (jarvis_agent._with_picture_look), and it only reads that
+    # picture - the same read with_picture_text makes on every picture turn
+    # with no switch. A Tools-page row whose state the turn ignored would be a
+    # lie, so it is in neither list.
+    own = (set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
+           - set(getattr(AG, "RIDES_WITH_A_PICTURE", ())))
     check("the tier lists plus the exceptions ARE the model's own tool list",
           set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
           sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))

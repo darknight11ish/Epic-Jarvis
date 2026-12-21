@@ -106,6 +106,7 @@ TOOL_FIRST_USE: dict = {
     # --- reads only --------------------------------------------------------
     "atlas_abilities": ("read", ""),
     "calculator": ("read", ""),
+    "picture_look": ("read", ""),  # re-reads a picture the owner attached
     "check_records": ("read", ""),
     "coming_up": ("read", ""),
     "conversation_find": ("read", ""),
