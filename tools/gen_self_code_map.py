@@ -459,8 +459,9 @@ SUBSYSTEMS = (
                    "plugins, skills and outside tools over MCP, each scanned before it "
                    "is installed.",
         "modules": (
-            "jarvis_packs", "jarvis_plugins", "jarvis_skill_discovery",
+            "jarvis_packs", "jarvis_plugins", "jarvis_private_addons", "jarvis_skill_discovery",
             "jarvis_skill_hub", "jarvis_skill_menu", "jarvis_mcp",
+            "jarvis_skill_import",
         ),
         "paths": ("plugins/*", "skills/*"),
         "key_modules": ("jarvis_plugins", "jarvis_packs", "jarvis_mcp",
@@ -596,7 +597,7 @@ SUBSYSTEMS = (
             "jarvis_voicebank", "jarvis_voiceprint", "jarvis_voicestudio",
             "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
-            "jarvis_turn", "jarvis_live", "jarvis_live_turn",
+            "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
             "jarvis_live_stream", "jarvis_live_photo_test", "jarvis_handsfree",
             "jarvis_stopword",
             # The automatic read-aloud switch (Wave-9, 2026-11-07): the PC/phone

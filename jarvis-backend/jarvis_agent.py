@@ -4960,6 +4960,48 @@ class _PacksReady:
         self.report = report
 
 
+class _ImportCheck:
+    """ONE skill named in an outside market, ready for its download card.
+
+    `pack_inspect` with a `clawhub:` or `hermes:` source (2026-12-19, the
+    owner's "Start all 5", item 3). Nothing is fetched in prepare: the ONE
+    `skill_market_fetch` card is raised by `jarvis_skill_import.check()` itself,
+    inside the packs branch of `_one_call`, exactly as `pack_install`'s card is
+    raised inside `install_pack` - so the generic gate must not ask again.
+    """
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+
+
+class _ImportInstall:
+    """A market skill that was checked, ready for the existing install card.
+
+    `pack_install` with a `clawhub:` or `hermes:` source installs ONLY the
+    archive `pack_inspect` downloaded and pinned; `jarvis_skill_import.install()`
+    re-hashes it and then calls `jarvis_packs.install_pack()`, whose
+    `jarvis_skills.install()` raises the ONE `modify_own_code` card.
+    """
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+
+
+def _skill_import():
+    """jarvis_skill_import, or None. None is an answer, not an error."""
+    try:
+        import jarvis_skill_import
+        return jarvis_skill_import
+    except Exception:                            # noqa: BLE001 - module absent
+        return None
+
+
+def _market_source(source: str) -> bool:
+    """True when a pack tool's source names a skill in an outside market."""
+    imp = _skill_import()
+    return bool(imp is not None and imp.looks_like_ref(source))
+
+
 def _pack_source_of(args: dict) -> tuple:
     """(the one path this call names, why it is not one)."""
     args = args or {}
@@ -5012,6 +5054,16 @@ def _prepare_pack_inspect(args: dict) -> tuple:
     source, problem = _pack_source_of(args)
     if problem:
         return _PacksAnswer({"ok": False, "error": problem}), "Inspect a pack"
+    if _market_source(source):
+        # An outside market's skill (jarvis_skill_import.py, 2026-12-19): the
+        # name is checked here, with no card and no fetch; a bad one is a plain
+        # answer. A good one waits for its ONE download card in _one_call.
+        ref, why = _skill_import().parse_ref(source)
+        if ref is None:
+            return (_PacksAnswer({"ok": False, "asked": False, "installed": False,
+                                  "error": f"{why}. Nothing was downloaded."}),
+                    "Check a market skill")
+        return _ImportCheck(source), f"Download and check {ref.said()}"
     try:
         report = packs.scan_source(source)
     except Exception as exc:                     # noqa: BLE001 - the scan
@@ -5046,6 +5098,16 @@ def _prepare_pack_install(args: dict):
     if problem:
         return _PacksAnswer({"ok": False, "installed": False, "error": problem}), \
             "Install a pack"
+    if _market_source(source):
+        # Only the exact bytes pack_inspect checked (jarvis_skill_import.py,
+        # 2026-12-19). Not checked yet, or changed since: a plain answer, no card.
+        path, pin, why = _skill_import().staged_for(source)
+        if path is None:
+            return (_PacksAnswer({"ok": False, "installed": False, "asked": False,
+                                  "error": f"{why}. Nothing was installed."}),
+                    "Install a market skill")
+        return (_ImportInstall(source),
+                f"Install {pin.get('key')}@{str(pin.get('version'))[:12]}, turned off")
     try:
         report = packs.scan_source(source)
     except Exception as exc:                     # noqa: BLE001 - the scan
@@ -5139,7 +5201,10 @@ def _packs_tool_text(which: str) -> str:
                 "work here - the full pre-install report: files and hashes, code "
                 "or instructions-only, name collision, licence. Use when the owner "
                 "asks what a pack would do before installing it. Writes nothing, no "
-                "card, installs nothing.")
+                "card, installs nothing. A source like clawhub:<name> or "
+                "hermes:<category>/<name> names ONE skill in an outside market "
+                "instead: ONE card to download it, then the same scan; nothing "
+                "is installed.")
     if which == PACK_INSTALL_TOOL:
         return ("Install ONE skill pack from a folder or a .zip on this PC. It is "
                 "scanned first; a pack with code in it is refused in plain words "
@@ -5164,12 +5229,14 @@ def _pack_schema(which: str) -> dict:
         return {"type": "object", "properties": {
             "source": {"type": "string", "description":
                        "one folder or .zip path on this PC, e.g. "
-                       "C:\\Users\\me\\Downloads\\my-skill"}},
+                       "C:\\Users\\me\\Downloads\\my-skill, or one market "
+                       "skill: clawhub:<name>[@1.2.0] or hermes:<category>/<name>"}},
             "required": ["source"]}
     if which == PACK_INSTALL_TOOL:
         return {"type": "object", "properties": {
             "source": {"type": "string", "description":
-                       "one folder or .zip path on this PC"}},
+                       "one folder or .zip path on this PC, or a checked "
+                       "clawhub:/hermes: skill"}},
             "required": ["source"]}
     return {"type": "object", "properties": {
         "name": {"type": "string", "description":
@@ -12644,6 +12711,91 @@ NO_TOOLS_NOTE = ("this model cannot use tools, so Jarvis is answering without th
                  "(no searching, notes, reminders or actions this turn)")
 
 
+# --- "this model cannot use tools": offer a preset that can (2026-12-12) -------
+# Fix 6 of the tool-chat queue, the owner's ask: "Does it know when to suggest
+# switching model presets?" A turn whose model cannot call tools used to say so
+# in one passing status line and nothing else. Now, when the owner's request
+# plainly needed a tool, the answer ends with ONE offer of a preset whose model
+# can (jarvis_preset_advisor.tools_offer), with the same three choices as the
+# "should I switch presets?" door. Nothing is switched: the Switch choice is the
+# ordinary preset change and raises its own approval card. Off, "don't suggest
+# this again", "Not now" and the ten-minute spacing all apply.
+
+def needs_a_tool(question: str, offered) -> bool:
+    """True when the live tool picker finds a real match for this request
+    among the tools the owner has switched on (no full-list fallback)."""
+    names = list(offered or ())
+    if not names or not str(question or "").strip():
+        return False
+    try:
+        got = tool_diet_selection(question, names)
+    except Exception:           # noqa: BLE001
+        return False
+    return not got.get("fallback") and bool(got.get("tools"))
+
+
+def tool_trouble(steps) -> bool:
+    """True when a tool step this turn went wrong in a way a stronger model may
+    avoid: it ran and failed, it was the same call again, or it named a tool
+    that does not exist. A card the owner denied, or a step the rules refused,
+    is NOT trouble - that is the owner's or the rules' answer, not the model's."""
+    for step in steps or ():
+        if not isinstance(step, dict):
+            continue
+        name = str(step.get("tool") or "")
+        outcome = str(step.get("outcome") or "")
+        if step.get("ran") and step.get("ok") is False:
+            return True
+        if outcome.startswith("refused - the same call"):
+            return True
+        # A made-up name never runs; a plug-in program's tool (mcp...) or the
+        # "more tools" door is not in TOOLS by design.
+        if (name and not step.get("ran") and name not in TOOLS and name != MORE_TOOLS
+                and not name.startswith("mcp")):
+            return True
+    return False
+
+
+def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
+                      url: str, steps=(), advisor=None, quick=None,
+                      now: Optional[float] = None) -> str:
+    """The one preset offer a turn adds to its answer, or "". Never raises.
+
+    In order: the model could not use tools and the request needed one (fix 6);
+    a tool step went wrong (fix 7); or the request itself suits another preset
+    better (fix 7, the advisor's own task signals, unprompted). Each one goes
+    through the advisor, so off, "don't suggest this again", "Not now" and the
+    spacing always apply."""
+    try:
+        PA = advisor
+        if PA is None:
+            import jarvis_preset_advisor as PA
+        Q = quick
+        if Q is None:
+            import jarvis_quick as Q
+        tools = lambda m: _model_can_use_tools(url, str(m or ""))  # noqa: E731
+        if model_said_no:
+            if not needs_a_tool(question, offered):
+                return ""
+            got = PA.tools_offer(PA.NO_TOOLS, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        elif tool_trouble(steps):
+            got = PA.tools_offer(PA.TOOL_TROUBLE, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        else:
+            # Unprompted: only when the words raise one of the advisor's own
+            # signals, so an ordinary turn reads no preset rows at all.
+            if not PA.signals(question):
+                return ""
+            got = PA.advise(question, conversation=conversation, now=now,
+                            respect_spacing=True)
+        if not got.get("offered"):
+            return ""
+        return str(Q.preset_offer_line(conversation, got, now) or "")
+    except Exception:           # noqa: BLE001 - advice must never break a turn
+        return ""
+
+
 def estimate_tokens(obj) -> int:
     """A pessimistic count: 3 characters a token (English is nearer 4), a
     few tokens of framing per message, a flat 1,000 for a picture."""
@@ -15390,6 +15542,39 @@ TOOL_DIET_MULTI_LIMIT = 16
 CHAIN_CORE = ("calendar_read", "set_reminder", "memory_search", "notes_search",
               "web_search", "home_read", "home_control", "calculator")
 
+# --- a shorter tool list for a small model (2026-12-12, fix 8) ----------------
+# The Fast preset runs a 4-billion-parameter model. Every tool description it is
+# shown costs room and attention, and an unrecognised question used to show it
+# all of them (about 5,000 tokens of tool text). On a small model the list is
+# shorter: at most SMALL_MODEL_DIET_LIMIT tools for a plain request, at most
+# SMALL_MODEL_MULTI_LIMIT for a several-step one, and an unrecognised question
+# is shown the small everyday core (SMALL_MODEL_FALLBACK) instead of every tool.
+# Nothing becomes impossible: a tool not shown can still be CALLED, exactly as
+# with the ordinary short list (check_call reads the allowed list).
+SMALL_MODEL_DIET_LIMIT = 5
+SMALL_MODEL_MULTI_LIMIT = 8
+SMALL_MODEL_STICKY = 6
+SMALL_MODEL_FALLBACK = ("web_search", "memory_search", "set_reminder", "calculator")
+#: A model tag that names a size of four billion parameters or fewer.
+_SMALL_TAG = re.compile(r"[:\-_](?:0?\.\d+|[1-4](?:\.\d+)?)b\b", re.I)
+
+
+def small_model(model) -> bool:
+    """True for the Fast preset's own model, or any model whose tag says four
+    billion parameters or fewer ("llama3.2:3b", "qwen3.5:4b"). Never raises."""
+    ref = str(model or "").strip().lower()
+    if not ref:
+        return False
+    try:
+        import jarvis_presets as _P
+        fast = next((p for p in _P.PRESETS if getattr(p, "id", "") == "fast"), None)
+        fref = str(getattr(fast, "model", "") or "").lower()
+        if fref and ref in (fref, fref + ":latest"):
+            return True
+    except Exception:           # noqa: BLE001 - fall back to the tag alone
+        pass
+    return bool(_SMALL_TAG.search(ref))
+
 #: An action word a multi-step prompt uses at least twice (check ... then set).
 _MULTI_ACTION_RX = re.compile(
     r"\b(?:check|look|find|read|search|see|tell|add|set|remind|draft|send|turn|"
@@ -15802,6 +15987,7 @@ TOOL_HINTS = {
                   r"\b(?:what|which)\b.*\bskills?\b"),
     "pack_inspect": (r"\binspect\b.*\b(?:pack|skill)\b",
                      r"\bscan\b.*\b(?:pack|skill|zip)\b",
+                     r"\b(?:clawhub|hermes)\b",
                      r"\b(?:pack|skill)\b.*\bsafe\b"),
     "pack_install": (r"\binstall\b.*\b(?:pack|skill|zip)\b",
                      r"\badd\b.*\b(?:pack|skill)\b.*\b(?:from|folder|zip)\b",
@@ -15923,6 +16109,100 @@ TOOL_HINTS = {
                                     r"\bproject\b[\s\S]{0,30}\bobsidian\b",
                                     r"\bcopy\b[\s\S]{0,20}\b(?:vault|note)\b"),
 }
+#: EVERYDAY WORDING (2026-12-12, the tool-use audit). The owner's tool exam
+#: (tools/tool_exam.py) showed both pickers missing the tool for plain casual
+#: sentences that avoid the tool's own words: only 9 of its 22 "unusual" cases
+#: passed ("don't let me forget the dentist", "stick eggs on the grocery run",
+#: "cross it off", "hit up Sam", "kill the lamps"). These phrases are ADDED to a
+#: tool's own hints, scored by exactly the same one-point-per-pattern rule, and
+#: only for tools that already have hints. They only decide what is SHOWN; every
+#: call still goes through the gate and its card. Written as families of
+#: wording, not copies of the exam's sentences, and checked against a second,
+#: held-out set of phrasings in backend/test_tool_chat_fixes.py.
+CASUAL_HINTS = {
+    "set_reminder": (r"\b(?:don'?t|do not) let me forget\b", r"\bping me\b",
+                     r"\bnudge me\b", r"\bgive me a (?:shout|heads[- ]?up|buzz|nudge)\b",
+                     r"\bmake sure i (?:remember|don'?t forget)\b", r"\bjog my memory\b",
+                     r"\bnag me\b", r"\bpoke me\b"),
+    "set_timer": (r"\bping me in\b", r"\b(?:give me a )?(?:shout|buzz|nudge) in\b",
+                  r"\bin (?:\d+|a|an|one|two|three|five|ten|fifteen|twenty|thirty|"
+                  r"forty|fifty|sixty) (?:minutes?|mins?|hours?|seconds?|secs?)\b"),
+    "todo_add": (r"\b(?:stick|throw|chuck|pop|toss|slap|jot|bung)\b[\s\S]{0,30}\b(?:on|onto|in)\b"
+                 r"[\s\S]{0,20}\b(?:list|run|shop|shopping|groceries|grocery)\b",
+                 r"\b(?:grocery|shopping|supermarket|store) (?:run|trip|list)\b",
+                 r"\bwe(?:'re| are) (?:out of|low on|almost out of)\b",
+                 r"\b(?:i|we) need to (?:buy|get|pick up)\b",
+                 r"^(?:please\s+)?add\s+(?!.*\b(?:to|on|in|into)\b)[a-z' ]{2,30}$"),
+    "todo_done": (r"\bcross (?:it|that|this|\w+) off\b", r"\bcross off\b",
+                  r"\btick (?:it|that|this) off\b", r"\bcheck (?:it|that|this) off\b",
+                  r"\bi (?:did|finished|got through|sorted|handled) the\b",
+                  r"\b(?:got|have|had) (?:it|that) done\b",
+                  r"\bknock(?:ed)?\b[\s\S]{0,25}\boff\b", r"\bthat'?s done\b",
+                  r"\boff (?:my|the) (?:list|to-?do)\b"),
+    "coming_up": (r"\bon my plate\b", r"\bon (?:the|my) (?:agenda|schedule)\b",
+                  r"\bwhat (?:have|do) i (?:got|have) (?:on|going on|lined up)\b",
+                  r"\bwhat'?s (?:ahead|lined up)\b"),
+    "calendar_read": (r"\bon my plate\b", r"\bam i (?:free|busy)\b",
+                      r"\bmy day look\b", r"\bwhat (?:have|do) i (?:got|have) (?:on|going on)\b"),
+    "send_text_message": (r"\bhit (?:up|\w+ up)\b", r"\bshoot (?:\w+ )?(?:a )?(?:text|message|msg)\b",
+                          r"\bdrop\b[\s\S]{0,20}\ba (?:line|message|msg|note)\b",
+                          r"\blet \w+ know\b", r"\b(?:tell|say to) \w+ (?:that )?i'?m\b",
+                          r"\bmessage \w+\b"),
+    "send_email": (r"\bdrop\b[\s\S]{0,20}\ba line\b", r"\blet \w+ know\b",
+                   r"\bfire off\b[\s\S]{0,20}\b(?:note|message|mail)\b"),
+    "home_control": (r"\b(?:kill|cut|douse|shut off|shut down|brighten|crank)\b[\s\S]{0,20}"
+                     r"\b(?:lamps?|lights?|plugs?|fans?|heater|heating|aircon|ac)\b",
+                     r"\blamps?\b", r"\blights? (?:on|off|out|up|down)\b",
+                     r"\b(?:lights?|lamps?)\b[\s\S]{0,15}\b(?:downstairs|upstairs|outside|kitchen|"
+                     r"bedroom|living room|hall|garage)\b"),
+    "tidy_inbox": (r"\b(?:clear|clean|junk|declutter|sweep|purge)\b[\s\S]{0,25}\b(?:mail|inbox|e-?mails?)\b",
+                   r"\bjunk mail\b", r"\bspam\b", r"\bnewsletters?\b"),
+    "conversation_find": (r"\bwhat (?:was|were|did) (?:i|we) (?:yapping|rambling|going on|on about|"
+                          r"banging on|discussing)\b",
+                          r"\b(?:talked|chatted|spoke) (?:about|with you)\b",
+                          r"\blast (?:time|week|month) (?:we|i) (?:talked|chatted|spoke)\b",
+                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b"),
+    "goal_add": (r"\bambitions?\b", r"\baspirations?\b", r"\bresolutions?\b",
+                 r"\b(?:new|a) (?:goal|target|ambition)\b",
+                 r"\bby (?:spring|summer|autumn|fall|winter|the end of|next year)\b"),
+    "vault_write": (r"\bjot\b", r"\bscribble\b", r"\b(?:note|write|put) (?:this|that|it) down\b",
+                    r"\bmake a note\b",
+                    r"\b(?:tidy|sort out|sort|organi[sz]e|clean up)\b[\s\S]{0,25}\b(?:notes?|notebook|vault)\b",
+                    r"\bnotebook\b[\s\S]{0,30}\b(?:mess|messy|tidy|sort)\b"),
+    "append_obsidian_daily": (r"\bjot\b", r"\b(?:note|write|put) (?:this|that|it) down\b",
+                              r"\bdaily note\b"),
+    "create_joplin_note": (r"\bjot\b", r"\bmake a note\b"),
+    "append_logseq_journal": (r"\bjot\b", r"\bjournal\b"),
+    "notes_search": (r"\bnotebook\b", r"\bmy notes\b"),
+    "vault_read": (r"\bnotebook\b", r"\bmy notes\b"),
+    "approve_web_search_for_conversation": (
+        r"\b(?:stop|quit) asking\b[\s\S]{0,40}\b(?:search|searches|web|look ?ups?)\b",
+        r"\b(?:don'?t|do not|no need to) ask\b[\s\S]{0,40}\b(?:search|searches|web|look ?ups?)\b"),
+    "github_pr_scan": (r"\bsafe to (?:ship|merge|land)\b", r"\bopen (?:change|changes|pr|prs)\b"),
+    "github_pr_detail": (r"\bsafe to (?:ship|merge|land)\b", r"\bopen (?:change|pr)\b",
+                         r"\bbuild (?:go|goes|went|is|turn(?:ed)?) red\b"),
+    # Follow-ups that point back at something just set ("move it to 6",
+    # "push that to Friday", "scrap it"): read together with the owner's
+    # previous request (followup_question), these show the scheduler's own
+    # change and cancel tools beside the tool that made the thing.
+    "edit_scheduled": (r"\b(?:move|push|shift|bump|change|make) (?:it|that|this|them)\b",),
+    "cancel_scheduled": (r"\b(?:scrap|drop|ditch|bin|kill) (?:it|that|this|them)\b",),
+    "github_pr_review": (r"\b(?:ask(?:s|ing)?|request(?:s|ing)?) for changes\b",
+                         r"\b(?:post|leave|write|submit) (?:a |my )?review\b",
+                         r"\breview on\b[\s\S]{0,20}\b(?:pull request|pr)\b"),
+    "github_ci_status": (r"\bsafe to (?:ship|merge|land)\b",
+                         r"\bbuild (?:go|goes|went|is|turn(?:ed)?) (?:red|green)\b",
+                         r"\b(?:build|checks?|ci) (?:failing|broken|failed|red|green)\b"),
+}
+for _name, _extra in CASUAL_HINTS.items():
+    if _name in TOOL_HINTS:
+        TOOL_HINTS[_name] = tuple(TOOL_HINTS[_name]) + tuple(_extra)
+# "grocery run" and "school run" are errands, not a shell command: the bare
+# `run` hint showed the shell tool for "stick eggs on the grocery run".
+if "shell_exec" in TOOL_HINTS:
+    TOOL_HINTS["shell_exec"] = tuple(
+        r"(?<!grocery )(?<!shopping )(?<!school )(?<!store )\brun\b" if rx == r"\brun\b" else rx
+        for rx in TOOL_HINTS["shell_exec"])
 # A combined tool (the tool cleanup of 2026-12-12) is reached by every word its
 # members are: their own patterns, in member order, each once - one home for
 # the words, so the combined tool can never miss a request a member caught.
@@ -19877,6 +20157,104 @@ def with_offer_yes_note(msgs: list) -> list:
 
 
 # --------------------------------------------------------------------------
+#   Follow-ups: "do that again", "move it to Friday" (2026-12-12)
+# --------------------------------------------------------------------------
+# The tool-use audit found two gaps. "do that again" had no handler at all, and
+# a short follow-up that only points back ("move it to Friday", "add sunscreen
+# to it", "why is the first one failing") matched no tool hint of its own, so
+# the model was shown either the wrong tools or every tool. Above all when the
+# earlier turn was a quick command (a reminder set with no model), nothing
+# carried the tools forward.
+#
+# Both fixes read the OWNER'S OWN earlier message only (its first text part,
+# never an attached file's words or anything a tool returned) and only decide
+# what is SHOWN plus one system line; every call still goes through the gate
+# and its card exactly as before.
+FOLLOWUP_MAX_WORDS = 10
+FOLLOWUP_PREVIOUS_MAX = 300
+_FOLLOWUP_REF = re.compile(
+    r"\b(?:it|that|this|them|those|these|one more|another one|"
+    r"the (?:first|second|third|fourth|fifth|last|other|same|next|previous|earlier)(?: one| ones)?)\b",
+    re.I)
+_REPEAT_ASK = re.compile(
+    r"^(?:(?:can|could|would) you\s+|please\s+)?"
+    r"(?:(?:do|run|try|send|set) (?:that|it|this|the same(?: thing)?) (?:again|one more time|once more)"
+    r"|do the same(?: thing)?(?: again)?|same again|again|one more time|once more|repeat that"
+    r"|do it again|do that again|redo (?:that|it))"
+    r"(?:\s+please)?[.!?]*$", re.I)
+REPEAT_NOTE = (
+    "The owner's newest message asks you to do the same again. Their previous "
+    "request, in their own words, was: \"{prev}\". Do that again now, the same way, "
+    "with the same tool if one was used. Anything that changes something still "
+    "asks first through its own card.")
+
+
+def _owner_words_of(content) -> str:
+    """The owner's own words in one message: a plain string, or the FIRST text
+    part of a list (what this PC appends, such as a file's words, always comes
+    after it). One line, trimmed."""
+    if isinstance(content, list):
+        content = next((str(p.get("text") or "") for p in content
+                        if isinstance(p, dict) and p.get("type") in (None, "text")), "")
+    return " ".join(str(content or "").split())
+
+
+def looks_like_followup(text) -> bool:
+    """A short message that only points back at an earlier one: a repeat ask
+    ("do that again") or a reference ("move it to Friday", "the first one")."""
+    words = " ".join(str(text or "").split())
+    if not words or len(words.split()) > FOLLOWUP_MAX_WORDS:
+        return False
+    return bool(_REPEAT_ASK.match(words) or _FOLLOWUP_REF.search(words))
+
+
+def followup_previous(msgs) -> str:
+    """The owner's previous request when the newest owner message is a
+    follow-up, else "". A chain of repeats ("again", "again") walks back to the
+    last real request. Read-only; never raises on odd input."""
+    try:
+        users = [_owner_words_of(m.get("content")) for m in (msgs or [])
+                 if isinstance(m, dict) and m.get("role") == "user"]
+        users = [u for u in users if u]
+        if len(users) < 2 or not looks_like_followup(users[-1]):
+            return ""
+        for earlier in reversed(users[:-1]):
+            if _REPEAT_ASK.match(earlier) or earlier.lower() == users[-1].lower():
+                continue
+            return earlier.replace('"', "'")[:FOLLOWUP_PREVIOUS_MAX]
+        return ""
+    except Exception:
+        return ""
+
+
+def followup_question(msgs) -> str:
+    """The words the tool picker reads this turn: the newest owner message, plus
+    the owner's previous request when the newest only points back at it."""
+    newest = _newest_user_text(msgs)
+    prev = followup_previous(msgs)
+    return newest + "\n" + prev if prev else newest
+
+
+def with_repeat_note(msgs: list) -> list:
+    """A new list with REPEAT_NOTE just before the newest user message when that
+    message asks to do the previous request again. Otherwise a plain copy."""
+    try:
+        users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+        if not users or users[-1] == 0:
+            return list(msgs)
+        if not _REPEAT_ASK.match(_owner_words_of(msgs[users[-1]].get("content"))):
+            return list(msgs)
+        prev = followup_previous(msgs)
+        if not prev:
+            return list(msgs)
+        note = {"role": "system", "content": REPEAT_NOTE.format(prev=prev)}
+        at = users[-1]
+        return list(msgs[:at]) + [note] + list(msgs[at:])
+    except Exception:
+        return list(msgs)
+
+
+# --------------------------------------------------------------------------
 #   The crisis help line (2026-09-27)
 # --------------------------------------------------------------------------
 #
@@ -20842,6 +21220,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         out = with_cut_off_note(out, cut_off)
     # A bare "yes" to Atlas's own offer carries it on (E14, 2026-12-12).
     out = with_offer_yes_note(out)
+    # "do that again" repeats the owner's previous request (2026-12-12).
+    out = with_repeat_note(out)
     if crisis:
         # The crisis help line (jarvis_wellbeing.py): nearest the question
         # of every note here, never first.
@@ -21271,8 +21651,11 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     extra_names = [n for n in extra if n not in base]
     extra_hints = {n: _outside_tool_hints(extra[n]) for n in extra_names}
     limit = offer.get("limit") or TOOL_DIET_LIMIT
+    small = bool(offer.get("small"))
     if looks_multi_step(question):
-        limit = max(int(limit), TOOL_DIET_MULTI_LIMIT)
+        limit = max(int(limit), SMALL_MODEL_MULTI_LIMIT if small else TOOL_DIET_MULTI_LIMIT)
+    elif small:
+        limit = min(int(limit), SMALL_MODEL_DIET_LIMIT)
     # THE IN-PLACE ROUTER (jarvis_tool_router.py; PR2 of the approved plan).
     # "off" is today's exact bytes; "shadow" (the default while it is being
     # proven) records what it WOULD pick and still sends the legacy schemas;
@@ -21303,9 +21686,28 @@ def _fill_offer(offer: dict, names: list, question: str = "",
                                         offered_for=frozen_offered(conversation_id, shown))
         offer["tool_routing"] = dict(routed.get("telemetry") or {})
         return
-    selection = tool_diet_selection(question, base + extra_names,
+    # A small model's few places are not spent on a combined tool's members
+    # beside the combined tool itself (2026-12-20, fix 8 on top of the tool
+    # cleanup): the pool it picks from stands each combined tool in for its
+    # members, which carry the same words (TOOL_HINTS above).
+    pool = shown_tool_names(base + extra_names) if small else base + extra_names
+    selection = tool_diet_selection(question, pool,
                                     limit=int(limit) - (1 if more else 0),
                                     extra_hints=extra_hints)
+    if selection["fallback"] and looks_like_followup(question.split("\n")[0]):
+        # A follow-up that matched nothing ("add sunscreen to it") means the
+        # tools this conversation already used, not every tool (2026-12-12).
+        carried = [n for n in sticky_tool_names(conversation_id)
+                   if n in set(base + extra_names)]
+        if carried:
+            selection = {"tools": carried, "fallback": False, "matched": 0,
+                         "named": 0, "multi_step": False, "followup": True}
+    if small and selection["fallback"] and not full_list_fallback_on():
+        # A small model is shown the everyday core, not every tool (fix 8).
+        core = [n for n in SMALL_MODEL_FALLBACK if n in set(base)]
+        if core:
+            selection = {"tools": core, "fallback": False, "matched": 0, "named": 0,
+                         "multi_step": False, "small_core": True}
     # The small fallback (2026-12-12, FALLBACK_ESCAPE above): an unrecognised
     # question no longer hands the model every schema. It keeps what the
     # conversation already carries plus the settings door, and `more_tools`
@@ -21318,12 +21720,19 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # no more than a recognised question would - so a PC with only a handful
     # of tools enabled keeps showing them, and a turn is never left with no
     # tool at all just because its words matched nothing.
-    small = (bool(selection["fallback"]) and not full_list_fallback_on()
+    small_fb = (bool(selection["fallback"]) and not full_list_fallback_on()
              and len(base + extra_names) > TOOL_DIET_LIMIT)
-    if small:
+    if small_fb:
         selection = dict(selection, tools=small_fallback(conversation_id,
                                                          base + extra_names),
                          small_fallback=True)
+    if small and not selection["fallback"] and selection.get("multi_step"):
+        # A chain on a small model keeps the tools the request MATCHED or named
+        # first, then the everyday chain core fills what room is left.
+        _picked = list(selection["tools"])
+        _first = [n for n in _picked if n not in CHAIN_CORE]
+        _then = [n for n in _picked if n in CHAIN_CORE]
+        selection = dict(selection, tools=(_first + _then)[:SMALL_MODEL_MULTI_LIMIT])
     diet = selection["tools"]
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
@@ -21348,12 +21757,12 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # settings tools and changing the array's first bytes. The full-list
     # fallback (`[tools] full_list_fallback = true`) is still not carried.
     offered_for = None
-    if (not selection["fallback"] or small) and names:
+    if (not selection["fallback"] or small_fb) and names:
         # The same cap for every turn. It used to be min(MAX_STICKY_TOOLS, the
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
         # used - a narrower list by another route (2026-11-01).
-        cap = MAX_STICKY_TOOLS
+        cap = SMALL_MODEL_STICKY if small else MAX_STICKY_TOOLS
         # The GitHub fix kit counts as this turn's own pick, so it goes in
         # BEFORE the union, and only into the room the cap leaves: it takes
         # the place of older carried names, never growing the list past
@@ -21373,7 +21782,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.
     offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                    include_all_extra=(selection["fallback"] and not small),
+                                    include_all_extra=(selection["fallback"] and not small_fb),
                                     offered_for=offered_for)
     if mode == "shadow" and routed is not None:
         # Shadow records what the router WOULD have done and still sends the
@@ -22131,12 +22540,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     except Exception:
         _live_limit = None
     offer: dict = _new_offer(names, opened_groups(conv_id), limit=_live_limit)
+    # A small model (the Fast preset) is shown a shorter list - fix 8, above
+    # SMALL_MODEL_DIET_LIMIT.
+    offer["small"] = small_model(cur["model"])
     # The diet reads the owner's newest own words ONCE for this turn, so every
     # round shows the same tool list (prompt reuse depends on that) - and
     # `conv_id` carries the earlier questions' tools forward too, so the list
     # is the same across TURNS of one conversation (KV prefix cache,
     # MAX_STICKY_TOOLS above).
-    diet_question = phone_open_question(_newest_user_text(messages), live=bool(live_turn))
+    # A follow-up that only points back ("move it to Friday", "do that again")
+    # is read together with the owner's previous request (2026-12-12).
+    diet_question = phone_open_question(followup_question(messages), live=bool(live_turn))
 
     def reoffer() -> None:
         _fill_offer(offer, names, question=diet_question, conversation_id=conv_id)
@@ -22860,7 +23274,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # the NEXT answer says the one owed line, once. Nothing is said when no
     # card expired while this backend ran, and a broken gate module costs the
     # line only.
-    say_owed_expired_notice(tell_owner)
+    #
+    # NOT in a spoken turn (the field test of 2026-12-12): a voice question -
+    # the talk button, "Hey Atlas" or Atlas Live - is answered out loud, and a
+    # stale "Timed out: ..." about an older card was glued onto the fresh Live
+    # answer and READ ALOUD. The line stays owed, so the next typed answer
+    # still says it once; both apps show the card's own timed-out state
+    # meanwhile. And the model's words that follow it start a new paragraph,
+    # as after every other held sentence here (`said["gap"]`), instead of
+    # running on with no space after its full stop.
+    if not watch.spoken and say_owed_expired_notice(tell_owner):
+        said["gap"] = True
 
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
@@ -23381,6 +23805,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if _kind == "claimed_undone":
                 claimed_undone = True
             tell_owner(_line)
+        # ONE preset offer (2026-12-12, fixes 6 and 7): this model could not use
+        # tools and the request needed one, a tool step went wrong, or the
+        # request suits another preset - see `preset_postscript`. Not on a
+        # private, crisis or abandoned turn.
+        if not private and not watch.crisis and not out.gone:
+            _preset_line = preset_postscript(
+                _newest_user_text(messages), model_said_no=model_said_no,
+                offered=offered_tools(enabled_tools), conversation=conv_id,
+                url=cur["url"], steps=steps)
+            if _preset_line:
+                tell_owner(_preset_line)
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
         # The phrase checks above are the fast path and have already run; this
         # is the general second look, off unless `[verify] post_answer` says
@@ -26324,6 +26759,52 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                                f"nobody was asked."}
             say_step("tool_refused", name)
             ran = False
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content(result)})
+        steps.append({"tool": name, "ran": ran, "ok": bool(result.get("ok")),
+                      "outcome": "no card needed" if ran else "refused"})
+        return
+
+    if name in (PACK_INSPECT_TOOL, PACK_INSTALL_TOOL) and isinstance(
+            state, (_ImportCheck, _ImportInstall)):
+        # AN OUTSIDE MARKET'S SKILL (jarvis_skill_import.py, 2026-12-19). The
+        # same shape as the packs branch below: the ONE card is raised INSIDE
+        # the call - the download card (`skill_market_fetch`) by `check()`, the
+        # install card (`modify_own_code`) by `jarvis_skills.install()` through
+        # `install_pack` - so the generic gate must not raise a second one. The
+        # card count is still taken, so CARD_LIMIT sees it.
+        limit = _card_limit(watch, name)
+        imp = _skill_import()
+        if imp is None:
+            result = {"ok": False, "installed": False,
+                      "error": "jarvis_skill_import.py is not beside this file, so "
+                               "nothing was downloaded or installed"}
+            say_step("tool_refused", name)
+            ran = False
+        elif watch.cards >= limit:
+            result = {"ok": False, "installed": False,
+                      "error": CARD_LIMIT_ERROR.format(n=limit)}
+            say_step("tool_refused", name)
+            ran = False
+        else:
+            out.set_status("approval")
+            try:
+                if isinstance(state, _ImportCheck):
+                    # The same "was this asked for in the owner's own words?"
+                    # lines a page fetch carries (Gap 1), on the download card.
+                    result = imp.check(state.source, card_lines=url_fetch_card_lines(
+                        watch, [state.source]))
+                else:
+                    result = imp.install(state.source)
+            except Exception as exc:                # noqa: BLE001 - the import
+                result = {"ok": False, "installed": False,
+                          "error": f"{type(exc).__name__}: {exc}"}
+            out.set_status("thinking")
+            if result.get("asked"):
+                watch.cards += 1
+            say_step("tool_started", name)
+            say_step("tool_finished", name, ok=bool(result.get("ok")))
+            ran = bool(result.get("ok"))
         convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
                       "content": _tool_content(result)})
         steps.append({"tool": name, "ran": ran, "ok": bool(result.get("ok")),
