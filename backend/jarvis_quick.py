@@ -3924,6 +3924,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # button" is about a widget, not a timer to set now.
     if _WIDGET.fullmatch(s):
         return Intent("widget_make", {"words": str(text)})
+    m = _WIDGET_CHANGE.fullmatch(s)
+    if m:
+        return Intent("widget_change", {"name": m.group("name"), "words": str(text)})
+    if _WIDGET_IDEAS.fullmatch(s):
+        return Intent("widget_ideas", {})
 
     # --- "make my notifications look like ..." (2026-10-30) -------------------
     # A CLOSED style spec (jarvis_notification_styles.py), never a layout and
@@ -4138,6 +4143,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- day counters (jarvis_day_counters.py, 2026-12-12) ---------------------
+    got = _day_counter(s)
+    if got is not None:
+        return got
+
     # --- web search: which one, and switching (jarvis_search.py) -----------------
     got = _web_search(s)
     if got is not None:
@@ -4153,6 +4163,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
+    if got is not None:
+        return got
+
+    # --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) --------------------
+    # "tidy my chats", "archive small chat 2", "keep small chat 2", "undo the
+    # tidy", "stop suggesting old chats". Whole sentences only.
+    got = _chat_tidy(s)
     if got is not None:
         return got
 
@@ -4181,6 +4198,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # settings and adjust it through chat". After the "from now on ..." phrase,
     # whose own runner reaches the same setting through _answer_style_cmd.
     got = _answer_style_cmd(s)
+    if got is not None:
+        return got
+
+    # --- the answer buttons' choices (jarvis_answer_buttons.py, 2026-12-14) ----
+    # "turn off answer buttons", "give me 3 options", "include pros and cons":
+    # the plain sentences for the eight rows "set ... to ..." already reaches.
+    got = _answer_buttons_cmd(s)
     if got is not None:
         return got
 
@@ -7213,6 +7237,17 @@ _WIDGET = re.compile(
     r"(?:new\s+|small\s+|little\s+)?(?:jarvis\s+)?widget\s+"
     r"(?:showing|that\s+shows|with|for|to\s+show|which\s+shows|of|listing|that\s+has)\s+.+")
 
+#: "Change my reminders widget to also show timers": the widget is named.
+_WIDGET_CHANGE = re.compile(
+    r"(?:change|update|edit)\s+(?:my|the)\s+(?P<name>[\w &'-]{1,40}?)\s+widget\s+"
+    r"(?:to|so\s+(?:that\s+)?it|and)\s+.+")
+
+#: "Suggest a widget" / "what widgets can you make?" - a fixed list.
+_WIDGET_IDEAS = re.compile(
+    r"(?:(?:suggest|recommend)\s+(?:me\s+)?(?:a\s+|some\s+|a\s+few\s+)?widgets?(?:\s+ideas)?"
+    r"|(?:what|which)\s+widgets\s+(?:can|could|should)\s+(?:you\s+make|i\s+(?:make|have))(?:\s+me)?"
+    r"|(?:give\s+me\s+)?(?:some\s+)?widget\s+(?:ideas|suggestions))")
+
 WIDGETS_MISSING = ("Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.")
 
 
@@ -7226,6 +7261,24 @@ def _run_widget(f: dict, conversation, messages) -> Result:
         return Result(WIDGETS_MISSING, "widget_make")
     return Result(W.from_chat(str(f.get("words") or ""), conversation=conversation,
                               messages=messages), "widget_make")
+
+
+def _run_widget_change(f: dict, conversation, messages) -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_change")
+    return Result(W.change_from_chat(str(f.get("name") or ""), str(f.get("words") or ""),
+                                     conversation=conversation, messages=messages),
+                  "widget_change")
+
+
+def _run_widget_ideas() -> Result:
+    try:
+        import jarvis_widgets as W
+    except Exception:
+        return Result(WIDGETS_MISSING, "widget_ideas")
+    return Result(W.ideas(), "widget_ideas")
 
 
 #: "Notification styles you describe" (jarvis_notification_styles.py,
@@ -8832,6 +8885,33 @@ _QUOTE = (r"(?:(?:a|an|the|one|another|today'?s)\s+)?(?:daily\s+|insightful\s+|g
           r"|public[- ]domain\s+)?quotes?")
 
 
+def _day_counter(s: str) -> Optional[Intent]:
+    """Day counters (jarvis_day_counters.py, 2026-12-12): "start a day counter
+    for no soda", "count down to my trip on June 5", "how many days since no
+    soda", "reset my no soda counter", "remove my no soda counter", "my day
+    counters". The module reads the sentence; each one needs the word counter,
+    countdown or "how many days", so nothing else reaches it."""
+    if not re.search(r"\bcounters?\b|\bcount ?down\b|\bhow (?:many days|long)\b", s):
+        return None
+    try:
+        import jarvis_day_counters as _D
+        got = _D.parse_phrase(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    if kind == "ask":
+        # "how many days until christmas" with no christmas counter is an
+        # ordinary question, not this feature's.
+        try:
+            if not _D.has(fields.get("name")):
+                return None
+        except Exception:                                       # noqa: BLE001
+            return None
+    return Intent("day_counter", {"kind": kind, **fields})
+
+
 def _quote(s: str, now: float) -> Optional[Intent]:
     """A quote (jarvis_quotes.py, 2026-11-05): now, set up, stop, when.
 
@@ -9045,6 +9125,10 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _answer_style_cmd(tail)
     if got is not None:
         return got
+    # "From now on, give me 3 options" - the answer buttons' own sentences.
+    got = _answer_buttons_cmd(tail, standing=True)
+    if got is not None:
+        return got
     # "From now on, be a skeptic" / "... talk to me like a butler" / "... keep
     # answers short" (2026-12-12): the personality grammar's own sentences,
     # through its own runner. Before this, every one of them fell to the
@@ -9129,6 +9213,98 @@ def _answer_style_cmd(s: str) -> Optional[Intent]:
         return Intent("answer_style_set", {"style": "bullets"})
     if _AS_PROSE.fullmatch(text):
         return Intent("answer_style_set", {"style": "prose"})
+    return None
+
+
+# --- the answer buttons' choices (jarvis_answer_buttons.py, 2026-12-14) -----
+#
+# The owner's ask: "Give the toggeable options a lot of customization that I
+# can change through talking to atlas chat or in the settings". "set <row> to
+# <value>" already reaches all eight rows (jarvis_settings_registry's
+# answer_buttons_* rows); these are the everyday sentences for the common
+# ones. Whole sentences only, like the layout phrases above, so a question
+# that merely mentions options ("what options do I have for a loan?") is the
+# model's. Every one is a `settings_choice` intent, so it runs through the
+# SAME row and setter as "set ... to ...".
+_AB_THING = r"(?:the\s+)?(?:answer|tap(?:\s*-?\s*to\s*-?\s*answer)?|choice|reply)\s+buttons"
+_AB_OFF = re.compile(
+    r"(?:please\s+)?(?:turn\s+off|switch\s+off|disable|hide|stop\s+showing|no\s+more|remove)\s+"
+    + _AB_THING + r"|(?:please\s+)?turn\s+" + _AB_THING + r"\s+off")
+_AB_ON = re.compile(
+    r"(?:please\s+)?(?:turn\s+on|switch\s+on|enable|show|bring\s+back)\s+" + _AB_THING
+    + r"|(?:please\s+)?turn\s+" + _AB_THING + r"\s+(?:back\s+)?on")
+_AB_NUM = {"two": "2", "three": "3", "four": "4", "five": "5",
+           "2": "2", "3": "3", "4": "4", "5": "5"}
+_AB_COUNT = re.compile(
+    r"(?:please\s+)?(?:always\s+)?(?:give\s+me|offer(?:\s+me)?|show\s+me|use)\s+"
+    r"(?P<n>two|three|four|five|[2-5])\s+(?:options|choices)(?:\s+(?:each\s+time|at\s+a\s+time|when\s+you\s+ask))?")
+_AB_COUNT_AUTO = re.compile(
+    r"(?:please\s+)?(?:you\s+)?(?:decide|pick)\s+how\s+many\s+(?:options|choices)(?:\s+to\s+(?:give|offer))?")
+_AB_MORE = re.compile(
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+(?:more\s+often|whenever\s+(?:you\s+can|a\s+decision\s+is\s+mine))"
+    r"|(?:please\s+)?(?:give\s+me\s+|offer\s+(?:me\s+)?)?(?:choices|options)\s+more\s+often")
+_AB_LESS = re.compile(
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+less\s+often"
+    r"|(?:please\s+)?fewer\s+(?:choices|options)\s+questions"
+    r"|(?:please\s+)?(?:choices|options)\s+less\s+often")
+_AB_FULL = re.compile(
+    r"(?:please\s+)?(?:include|add|give(?:\s+me)?|show)\s+(?:the\s+)?pros\s+and\s+cons\s+"
+    r"(?:in|for|with|on)\s+(?:each\s+|every\s+|the\s+|your\s+)?(?:options?|choices?)")
+_AB_NAMES = re.compile(
+    r"(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?the\s+names\s+(?:of|for|in)\s+(?:the\s+|your\s+)?(?:options|choices)"
+    r"|(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?(?:the\s+)?(?:option|choice)\s+names")
+_AB_SHORT = re.compile(
+    r"(?:please\s+)?(?:give\s+me\s+)?(?:a\s+)?(?:short|one)\s+line\s+(?:for|on)\s+each\s+(?:option|choice)"
+    r"|(?:please\s+)?(?:keep\s+)?(?:the\s+)?(?:options|choices)\s+short|(?:please\s+)?short\s+(?:options|choices)")
+_AB_MARK = re.compile(
+    r"(?:please\s+)?(?:always\s+)?(?:mark|show|tell\s+me|put\s+first)\s+(?:your|atlas's|the)\s+"
+    r"(?:pick|recommendation|recommended\s+(?:option|choice))"
+    r"|(?:please\s+)?(?:always\s+)?recommend\s+(?:an?\s+|one\s+)?(?:option|choice)")
+_AB_NOPICK = re.compile(
+    r"(?:please\s+)?(?:don'?t|do\s+not|stop\s+(?:to\s+)?)\s*(?:recommend(?:ing)?|mark(?:ing)?)\s+"
+    r"(?:an?\s+|any\s+|your\s+)?(?:option|choice|pick)s?")
+
+
+def _answer_buttons_cmd(s: str, *, standing: bool = False) -> Optional[Intent]:
+    """The everyday sentences for the answer buttons' choices, or None.
+
+    Only the on/off sentences stand alone. "Give me 3 options" right after a
+    question is a request for THAT answer, so the rest are settings only when
+    they say they are standing: "always ...", "... from now on", or the tail
+    of a "from now on, ..." sentence (`standing=True`)."""
+    text = " ".join(s.strip().rstrip(".!?").lower().split())
+    text, n = re.subn(r",?\s+(?:from\s+now\s+on|every\s+time|each\s+time)(?:\s+please)?$", "", text)
+    standing = standing or bool(n) or text.startswith(("always ", "please always "))
+    if text.startswith(("always ", "please always ")) and not (
+            _AB_COUNT.fullmatch(text) or _AB_MARK.fullmatch(text)):
+        text = text.split("always ", 1)[1]
+    pick = lambda key, value: Intent("settings_choice", {"key": "answer_buttons_" + key,
+                                                         "value": value})
+    if _AB_OFF.fullmatch(text):
+        return pick("show", "off")
+    if _AB_ON.fullmatch(text):
+        return pick("show", "on")
+    if not standing:
+        return None
+    m = _AB_COUNT.fullmatch(text)
+    if m:
+        return pick("count", _AB_NUM[m.group("n")])
+    if _AB_COUNT_AUTO.fullmatch(text):
+        return pick("count", "auto")
+    if _AB_MORE.fullmatch(text):
+        return pick("often", "more")
+    if _AB_LESS.fullmatch(text):
+        return pick("often", "less")
+    if _AB_FULL.fullmatch(text):
+        return pick("detail", "full")
+    if _AB_NAMES.fullmatch(text):
+        return pick("detail", "names")
+    if _AB_SHORT.fullmatch(text):
+        return pick("detail", "short")
+    if _AB_MARK.fullmatch(text):
+        return pick("pick", "mark")
+    if _AB_NOPICK.fullmatch(text):
+        return pick("pick", "none")
     return None
 
 
@@ -14687,6 +14863,7 @@ PLUGIN_CATALOGUE = (
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),
     ('chatbot-routes', 'the routes both apps use to have Jarvis talk to an AI chatbot for the owner.'),
     ('creator-mode', 'a waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card opens, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in this first slice.'),
+    ('day-counters', 'day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.'),
     ('decks', 'review decks.'),
     ('docker', "the containers on Jarvis's OWN list, and start/stop for them."),
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
@@ -21765,6 +21942,9 @@ CHANGE_BY_ASKING = frozenset({
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
     "gap_watch",
+    # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
+    # instant either way with no card; each reads back from the module.
+    "chat_continue_suggestions", "chat_tidy_weekly",
 })
 
 
@@ -22902,6 +23082,24 @@ def _habit_offers(s: str) -> Optional[Intent]:
     except Exception:                       # noqa: BLE001 - absent or broken: not ours
         return None
     return None if got is None else Intent("habit_offers", dict(got))
+
+
+def _chat_tidy(s: str) -> Optional[Intent]:
+    """A sentence about tidying chats (jarvis_chat_tidy.py). Whole sentences only."""
+    try:
+        import jarvis_chat_tidy as CT
+        got = CT.parse(s)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("chat_tidy", dict(got))
+
+
+def _run_chat_tidy(f: dict, now: float) -> Result:
+    try:
+        import jarvis_chat_tidy as CT
+        return Result(CT.handle(f, now=now), "chat_tidy")
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        return Result("I could not tidy your chats just now. Nothing was changed.", "chat_tidy")
 
 
 def _run_habit_offers(f: dict, sched, now: float, conversation, temporary: bool) -> Result:
@@ -25427,6 +25625,16 @@ def _self_chats_words(sources: Optional[dict] = None) -> str:
         if row.get("enabled") is False:
             said += (" Chat history is switched off right now, so that is what is "
                      "already stored.")
+        if sources is None:
+            # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): how many are
+            # in the list, how many are small, how many are archived.
+            try:
+                import jarvis_chat_tidy as CT
+                more = CT.counts_words()
+                if more:
+                    said += " " + more
+            except Exception:               # noqa: BLE001 - the count above stands
+                pass
         return said
     why = str(row.get("why_not") or "").strip()
     return ("I cannot read your chat history count right now"
@@ -46497,6 +46705,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "widget_make":
         # `messages`: the request's, as they arrived - for the taint check.
         return _run_widget(f, conversation, messages)
+    if n == "widget_change":
+        # `messages`: the request's, as they arrived - for the taint check.
+        return _run_widget_change(f, conversation, messages)
+    if n == "widget_ideas":
+        return _run_widget_ideas()
     if n == "notify_style":
         # The same taint rule, because the owner's words make this too.
         return _run_style(f, conversation, messages)
@@ -46770,6 +46983,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_bench_history()
     if n == "model_compare":
         return _run_model_compare(intent.f)
+    if n == "model_test":
+        return _run_model_test(intent.f)
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
@@ -47050,6 +47265,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_briefing(intent, sched, now)
     if n.startswith("quote_"):
         return _run_quote(intent, sched, now)
+    if n == "day_counter":
+        return _run_day_counter(intent)
     if n == "weather_now":
         return _run_weather(now)
     if n == "news_read":
@@ -47154,6 +47371,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_standing_rules(intent, temporary)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
+    if n == "chat_tidy":
+        return _run_chat_tidy(f, now)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -48945,6 +49164,22 @@ QUOTE_MISSING = ("Your PC's Jarvis does not have the quote feature yet - run "
                  "apply-patches.ps1 on the PC.")
 
 
+DAY_COUNTERS_MISSING = ("Day counters are not installed on this PC. Add the "
+                        "day-counters plug-in to turn them on.")
+
+
+def _run_day_counter(intent: Intent) -> Result:
+    """A day counter, made, read, started again or removed from chat. No card:
+    a counter changes nothing Atlas can do. Nothing leaves this PC."""
+    try:
+        import jarvis_day_counters as D
+    except Exception:
+        return Result(DAY_COUNTERS_MISSING, intent.name)
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    return Result(D.run_phrase(kind, f), intent.name)
+
+
 def _run_quote(intent: Intent, sched, now: float) -> Result:
     """A quote (jarvis_quotes.py, 2026-11-05): the words now, or set up a
     repeating one - which is the scheduler's ONE schedule_repeat card, the
@@ -49956,6 +50191,18 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                     res.reply = f"{res.reply}\n\n{line}"
     except Exception:                       # noqa: BLE001 - an offer never breaks a reply
         pass
+    try:
+        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
+        # first message, one "continue there?" line when it clearly matches a
+        # recent chat; else, while the weekly tidy is on, its weekly line.
+        if res is not None and not getattr(res, "private", False):
+            import jarvis_chat_tidy as CT
+            line = CT.after_quick(body, newest_own_words(body) or "",
+                                  getattr(res, "intent", ""), now)
+            if line:
+                res.reply = f"{res.reply}\n\n{line}"
+    except Exception:                       # noqa: BLE001 - a suggestion never breaks a reply
+        pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res
     try:
@@ -50681,6 +50928,29 @@ _MC_SHOW = re.compile(
     r"(?:show|open|read|what\s+(?:are|were))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+|newest\s+)?"
     r"(?:model\s+(?:comparison|benchmark)s?(?:\s+results)?|results\s+of\s+the\s+model\s+comparison)"
     r"\s*[?.!]*$", re.I)
+
+#: "Test this model" (2026-12-21): the window sweep, jarvis_model_test.py. One
+#: approval card first. Whole sentences only. A model is named by "this model" /
+#: "my model" / "the coding model", or by its own name ("qwen3.5:9b"), which
+#: needs a ":" or "/" so an ordinary word is never read as one.
+_MT_SIZE = r"(\d+)\s*k"
+_MT_RUN = re.compile(
+    r"(?:(?:please|can\s+you|could\s+you)\s+)*"
+    r"(?:test|measure|try)\s+"
+    r"(?:(?P<current>(?:this|my|the\s+current|the)\s+model)"
+    r"|the\s+(?P<preset>coding|general|fast|everyday)\s+model"
+    r"|(?:the\s+model\s+)?(?P<name>[a-z0-9._-]+(?:[:/][a-z0-9._:/-]+)+))"
+    r"(?:\s+(?:at|from|with)\s+" + _MT_SIZE.replace("(", "(?P<lo>", 1) +
+    r"(?:\s*(?:to|-|up\s+to)\s*" + _MT_SIZE.replace("(", "(?P<hi>", 1) + r")?"
+    r"(?:\s+(?:windows?|context))?)?\s*[?.!]*$", re.I)
+_MT_PROGRESS = re.compile(
+    r"how(?:'s|\s+is)\s+(?:the\s+)?(?:model\s+test|window\s+test|model\s+sweep)\s+"
+    r"(?:going|doing)[?.!]*|model\s+test\s+(?:status|progress)[?.!]*", re.I)
+_MT_SHOW = re.compile(
+    r"(?:show|read|open)\s+(?:me\s+)?(?:the\s+)?(?:last\s+|latest\s+|newest\s+)?"
+    r"(?:model\s+test|window\s+test)(?:\s+results?)?[?.!]*"
+    r"|what\s+(?:did|were)\s+the\s+model\s+test(?:\s+(?:find|results))?[?.!]*", re.I)
+_MT_STOP = re.compile(r"(?:stop|cancel)\s+(?:the\s+)?(?:model|window)\s+test[?.!]*", re.I)
 
 _AW_BENCH_PLURAL = re.compile(
     r"(?:start|run|do|take|begin)\s+(?:the\s+|some\s+|all\s+(?:of\s+)?the\s+)?"
@@ -51648,6 +51918,51 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
         pass
     parts = ("context",) if do == "context" else MC.PARTS
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
+
+
+def _run_model_test(f: Optional[dict] = None) -> Result:
+    """"Test this model": the window sweep. ONE approval card before anything runs."""
+    try:
+        import jarvis_model_test as MT
+    except Exception:                                   # noqa: BLE001 - older PC
+        return Result("The model test is not on this backend yet, so nothing was "
+                      "tested.", "model_test")
+    f = f or {}
+    do = str(f.get("do") or "run")
+    if do == "progress":
+        return Result(MT.chat_progress(), "model_test")
+    if do == "show":
+        return Result(MT.chat_results(), "model_test")
+    if do == "stop":
+        return Result(MT.chat_stop(), "model_test")
+    model = str(f.get("name") or "")
+    target = str(f.get("target") or "")
+    if target:
+        row = _bench_target_row(target)
+        model = str((row or {}).get("model") or "")
+        if not model:
+            return Result("Nothing was started: I do not know a model for the \""
+                          + target + "\" preset on this PC.", "model_test")
+    if not model:
+        model = _model_record() or ""
+    if not model:
+        try:
+            import jarvis_presets as P
+            model = str((_preset_row(str(P.choice() or "")) or {}).get("model") or "")
+        except Exception:
+            model = ""
+    if not model:
+        return Result("Nothing was started: I cannot read which model is running on "
+                      "this PC right now, and I will not guess one. Name it, like "
+                      "\"test qwen3.5:9b\".", "model_test")
+    busy = None
+    try:
+        import jarvis_bench as B
+        busy = B.own_turn_hold
+    except Exception:                                   # noqa: BLE001
+        pass
+    return Result(MT.chat_start(model, low=f.get("lo"), high=f.get("hi"), busy=busy),
+                  "model_test")
 
 
 def _run_bench_suites(f: Optional[dict] = None) -> Result:
@@ -53501,6 +53816,20 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("model_compare", {"do": "progress"})
     if _MC_SHOW.fullmatch(low):
         return Intent("model_compare", {"do": "show"})
+    if _MT_PROGRESS.fullmatch(low):
+        return Intent("model_test", {"do": "progress"})
+    if _MT_SHOW.fullmatch(low):
+        return Intent("model_test", {"do": "show"})
+    if _MT_STOP.fullmatch(low):
+        return Intent("model_test", {"do": "stop"})
+    m = _MT_RUN.fullmatch(low)
+    if m:
+        f = {"do": "run", "target": (m.group("preset") or "").lower(),
+             "name": m.group("name") or ""}
+        for key in ("lo", "hi"):
+            if m.group(key):
+                f[key] = int(m.group(key)) * 1024
+        return Intent("model_test", f)
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)

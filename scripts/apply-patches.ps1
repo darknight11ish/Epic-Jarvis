@@ -2181,6 +2181,21 @@ $PATCHES = @(
     # touch different files (jarvis_hud.py against jarvis_skills.py), so their
     # order relative to each other changes no context.
     'skill-scan-wiring.patch'
+    # skill-header-nesting.patch (2026-12-15) - a SKILL.md header from Hermes
+    # or OpenClaw is read the way it is written. `_parse_frontmatter` took
+    # every `key: value` line as a top-level field wherever it stood, so an
+    # OpenClaw `envVars` item's `description: ...` replaced the skill's own
+    # description on the install card, and a nested `name:` broke the
+    # folder-name check. Now only an unindented line names a field; an
+    # indented block stays nested data under its key, and `vet()` scans the
+    # description too (the one header field the model reads every turn). SIX
+    # hunks, all in jarvis_skills.py (the parser, the field reads in
+    # `parse_skill`, one line in `vet()`); its `+` lines are the published
+    # base's own bytes. It sits immediately after
+    # skill-scan-wiring.patch because it is now the LAST writer of
+    # jarvis_skills.py, and before activity-turn-guard.patch, which touches a
+    # different file. No scan rule is loosened.
+    'skill-header-nesting.patch'
     # activity-turn-guard.patch (2026-11-06) - a finished chat turn can no
     # longer leave the event bus saying Jarvis is still "thinking". FOUR hunks,
     # all in jarvis_hud.py: the one wrapper do_POST every /api/chat request
@@ -3135,6 +3150,12 @@ $SHIPPED = @(
     # loader is for. The same entry, in the same position, is in
     # backend/_where.py's SHIPPED list.
     'jarvis_habits.py'
+    # Day counters (jarvis_day_counters.py, 2026-12-12): count-up and countdown
+    # counters in day_counters.json, a quiet milestone note now and then, no
+    # score or streak word, no card. GET/POST /api/counters come from its own
+    # install(), called by plugins\ready\day-counters: NO patch. The same
+    # entry, in the same position, is in backend/_where.py's SHIPPED list.
+    'jarvis_day_counters.py'
     # The owner's own mood log (jarvis_mood.py, the same 2026-11-02 decision
     # D1): one 1-5 tap a day with optional words in mood.db, an upsert per day,
     # no card for logging, and EXCLUDED FROM LEARNING ENTIRELY by construction
@@ -3465,13 +3486,16 @@ $SHIPPED = @(
     'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     'jarvis_big_ask.py'          # asks one question before a big task when a wrong guess would cost: which ones, how, who, how long (the owner's pick of 2026-12-16)
     'jarvis_first_use.py'        # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
+    'jarvis_chat_tidy.py'        # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
+    'jarvis_answer_buttons.py'   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
     'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     'jarvis_pr_worker.py'        # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     'jarvis_ai_jobs.py'          # scheduled AI jobs: read-only, the local model, one card for a repeat (2026-12-12)
+    'jarvis_model_test.py'       # "test this model" (2026-12-21): one model at bigger and bigger windows; one ask card
     'jarvis_bench.py'
 )
 

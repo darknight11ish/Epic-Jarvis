@@ -86,8 +86,9 @@ class OneCall:
     recorders. Nothing reaches a phone, and every gate call is counted - which
     is how "no card" is proved rather than asserted from the source."""
 
-    def __init__(self, args, verdict=None):
+    def __init__(self, args, verdict=None, watch=None):
         self.args = args
+        self.watch = watch
         self.verdict = verdict or Verdict()
         self.gate_calls = []
         self.executed = []
@@ -115,7 +116,7 @@ class OneCall:
             AG._one_call(call, ["control_phone"], self.convo, self.steps, gate,
                          lambda text: None, self._out,
                          lambda event, name, **kw: self.said.append((event, name)),
-                         watch=AG._TurnWatch())
+                         watch=self.watch or AG._TurnWatch())
         finally:
             tool.execute = real_execute
         return self
@@ -208,8 +209,12 @@ def t_listing_the_apps_is_answered_with_no_card_at_all():
     check("the gate was never called: no card to approve a list",
           turn.gate_calls == [], repr(turn.gate_calls))
     told = turn.told
-    check("the model was given the list", told.get("apps") ==
-          [{"name": "YouTube Music", "can_play": True}], told)
+    apps = told.get("apps") or []
+    check("the model was given the list",
+          [{"name": a.get("name"), "can_play": a.get("can_play")} for a in apps]
+          == [{"name": "YouTube Music", "can_play": True}], told)
+    check("... with what Atlas can do in each app, in plain words",
+          all(isinstance(a.get("can"), str) and a["can"] for a in apps), told)
     check("... and not a single package name", "com.google" not in json.dumps(told), told)
     check("the step is recorded as needing no card",
           turn.steps and turn.steps[0].get("outcome") == "no card needed", turn.steps)
@@ -366,7 +371,7 @@ def t_the_shipped_module_and_the_agent_agree_on_the_actions():
         "properties"]["requests"]["items"]["properties"]
     offered = set(props["action"]["enum"])
     known = {"tap", "swipe", "key", "text", "screenshot", "long_press",
-             "open_app", "play", "ui_dump", A.LIST_APPS}
+             "open_app", "play", "ui_dump", "tap_label", A.LIST_APPS}
     check("the schema offers nothing the module cannot answer",
           offered <= known, repr(sorted(offered - known)))
     with NoRealProcess(), with_allow_list(ALLOW):
@@ -382,6 +387,146 @@ def t_the_shipped_module_and_the_agent_agree_on_the_actions():
           A.plan("E", "x", [{"action": "list_apps"}], apps=ALLOW).steps == [])
 
 
+
+def _own_words(text, *, tainted=False):
+    """A turn whose newest message is the owner's own typed words."""
+    w = AG._TurnWatch()
+    w.newest_own_words = text.lower()
+    w.tainted = tainted
+    return w
+
+
+BANK_ALLOW = dict(ALLOW, Chase="com.chase.sig.android")
+
+
+def t_a_harmless_phone_step_runs_with_no_card():
+    """The owner's choice, 2026-12-12: "stop asking for harmless phone
+    actions". Proved by counting gate calls, not by reading the source."""
+    for label, req, words in (
+            ("open an app they named", {"action": "open_app", "app": "YouTube Music"},
+             "open youtube music"),
+            ("a media key", {"action": "key", "key": "pause"}, "pause the music")):
+        with NoRealProcess(), with_allow_list(ALLOW):
+            turn = OneCall({"device": "EMULATOR123", "goal": words, "requests": [req]},
+                           watch=_own_words(words)).run()
+        check(f"{label}: no card is raised", turn.gate_calls == [], repr(turn.gate_calls))
+        check(f"{label}: ... and the plan really runs", len(turn.executed) == 1,
+              repr(turn.executed))
+        check(f"{label}: ... and the model is told it worked",
+              turn.told.get("ok") is True, turn.told)
+
+
+def t_a_harmless_step_still_asks_when_anything_is_off():
+    cases = (
+        ("outside text shaped the turn", {"action": "open_app", "app": "YouTube Music"},
+         _own_words("open youtube music", tainted=True), ALLOW),
+        ("the app was not named", {"action": "open_app", "app": "YouTube Music"},
+         _own_words("open it"), ALLOW),
+        ("a tap", {"action": "tap", "x": 1, "y": 2}, _own_words("tap there"), ALLOW),
+        ("a bank app, even named", {"action": "open_app", "app": "Chase"},
+         _own_words("open chase"), BANK_ALLOW),
+    )
+    for label, req, watch, allow in cases:
+        with NoRealProcess(), with_allow_list(allow):
+            turn = OneCall({"device": "EMULATOR123", "goal": "x", "requests": [req]},
+                           watch=watch).run()
+        check(f"{label}: one card, as before", len(turn.gate_calls) == 1,
+              repr(turn.gate_calls))
+    import jarvis_asks_first as AF
+    real = AF.lockdown_on
+    AF.lockdown_on = lambda: True
+    try:
+        with NoRealProcess(), with_allow_list(ALLOW):
+            turn = OneCall({"device": "EMULATOR123", "goal": "x",
+                            "requests": [{"action": "open_app", "app": "YouTube Music"}]},
+                           watch=_own_words("open youtube music")).run()
+        check("Lockdown on: one card, as before", len(turn.gate_calls) == 1,
+              repr(turn.gate_calls))
+    finally:
+        AF.lockdown_on = real
+
+
+
+def t_opening_an_app_does_not_mark_the_chat_but_a_screen_read_does():
+    """A second harmless step in the same chat must not need a card just
+    because the first one ran: opening an app takes nothing in."""
+    w = _own_words("open youtube music")
+    w.took_in("control_phone", {"ok": True, "done": [{}], "screenshots": [], "ui": []})
+    check("an app opened: not counted as reading", "control_phone" not in w.read, w.read)
+    check("... so the next harmless step is still card-free",
+          w.note_needs_a_person() == "", w.note_needs_a_person())
+    w.took_in("control_phone", {"ok": True, "done": [{}], "screenshots": ["x"], "ui": []})
+    check("a screenshot taken: counted as reading", "control_phone" in w.read, w.read)
+    check("... so the next step asks", w.note_needs_a_person() != "")
+
+
+
+class _Tiers:
+    """Make the agent read `tiers` for the given actions, as if the settings
+    file said so; every other action reads as before."""
+
+    def __init__(self, **tiers):
+        self.tiers = tiers
+
+    def __enter__(self):
+        self.real = AG._tier_of
+        AG._tier_of = lambda a: self.tiers.get(a, self.real(a))
+        return self
+
+    def __exit__(self, *a):
+        AG._tier_of = self.real
+        return False
+
+
+def t_the_two_phone_settings_decide_which_steps_skip_the_card():
+    """Trust levels, 2026-12-12: phone_everyday and phone_screen_read are two
+    switches on the "What asks first" page. "auto" skips the card for that kind
+    of step; "ask" brings the card back."""
+    look = {"device": "EMULATOR123", "goal": "look",
+            "requests": [{"action": "open_app", "app": "YouTube Music"},
+                         {"action": "ui_dump"}]}
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="auto",
+                                                         phone_screen_read="auto"):
+        turn = OneCall(look, watch=_own_words("open youtube music and read it")).run()
+    check("open a named app and read its screen: no card", turn.gate_calls == [],
+          repr(turn.gate_calls))
+    plan = turn.executed[0] if turn.executed else None
+    check("... and the plan may only read while that app is in front",
+          getattr(plan, "read_only_in", None) == [ALLOW["YouTube Music"]],
+          repr(getattr(plan, "read_only_in", None)))
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="auto",
+                                                         phone_screen_read="ask"):
+        turn = OneCall(look, watch=_own_words("open youtube music and read it")).run()
+    check("screen reads set to ask: one card", len(turn.gate_calls) == 1,
+          repr(turn.gate_calls))
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="ask",
+                                                         phone_screen_read="auto"):
+        turn = OneCall({"device": "EMULATOR123", "goal": "open",
+                        "requests": [{"action": "open_app", "app": "YouTube Music"}]},
+                       watch=_own_words("open youtube music")).run()
+    check("opening apps set to ask: one card", len(turn.gate_calls) == 1,
+          repr(turn.gate_calls))
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="auto",
+                                                         phone_screen_read="auto"):
+        turn = OneCall({"device": "EMULATOR123", "goal": "look",
+                        "requests": [{"action": "screenshot"}]},
+                       watch=_own_words("what's on my phone")).run()
+    check("a screen read naming no app: one card", len(turn.gate_calls) == 1,
+          repr(turn.gate_calls))
+
+
+def t_the_shipped_settings_turn_both_on():
+    import tomllib
+    for path in (HERE / "rebuilt" / "jarvis-framework.toml",
+                 REPO / "jarvis-backend" / "jarvis-framework.toml"):
+        tiers = tomllib.loads(path.read_text(encoding="utf-8"))["autonomy"]["tiers"]
+        check(f"{path.parent.name}: both phone settings ship on (the owner's picks)",
+              tiers.get("phone_everyday") == "auto"
+              and tiers.get("phone_screen_read") == "auto", repr(tiers.get("phone_everyday")))
+        check(f"{path.parent.name}: ... and control_phone itself still asks",
+              tiers.get("control_phone") == "ask")
+
+
 if __name__ == "__main__":
     for fn in (t_the_tool_the_model_is_sent_names_the_three_new_actions,
                t_a_call_the_schema_does_not_allow_is_refused_before_anything,
@@ -391,7 +536,12 @@ if __name__ == "__main__":
                t_a_real_plan_goes_to_the_same_gate_action_and_prints_every_command,
                t_a_refused_card_still_runs_nothing,
                t_the_gate_action_the_tier_and_the_opt_in_are_unchanged,
-               t_the_shipped_module_and_the_agent_agree_on_the_actions):
+               t_the_shipped_module_and_the_agent_agree_on_the_actions,
+               t_a_harmless_phone_step_runs_with_no_card,
+               t_a_harmless_step_still_asks_when_anything_is_off,
+               t_opening_an_app_does_not_mark_the_chat_but_a_screen_read_does,
+               t_the_two_phone_settings_decide_which_steps_skip_the_card,
+               t_the_shipped_settings_turn_both_on):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

@@ -70,6 +70,12 @@ import {
   notSwitchableView,
   vaultSwitchView,
   WAITING,
+  APP_NOTES_MODES,
+  APP_NOTES_NONE,
+  APP_NOTES_LOCKED,
+  BROWSER_LOCKED,
+  appNotesView,
+  readAppNotes,
 } from "../src/asks-first.js";
 import * as K from "./uikit.mjs";
 
@@ -431,6 +437,45 @@ await check("the lights switch: ON held on a stale link, OFF never, waiting said
   assert.equal(lightsView(waiting, true).checked, true);
 });
 
+await check("app notes: offer and off never held, auto one card from either app, Forget per note", async () => {
+  const pc = readAsksFirst(C.pc_shipped).appNotes;
+  assert.ok(pc, "the PC sends the app-notes block");
+  assert.equal(APP_NOTES_LOCKED, Wd.app_notes_locked, "the PC's own words");
+  assert.equal(BROWSER_LOCKED, Wd.browser_locked, "the PC's own words");
+  assert.deepEqual([...APP_NOTES_MODES], Wd.app_notes_modes);
+  assert.deepEqual(pc.choices.map((c) => c.id), [...APP_NOTES_MODES]);
+  assert.equal(pc.mode, "offer", "offering one card per note is the shipped default");
+  const v = appNotesView(pc, true);
+  assert.equal(v.show, true);
+  assert.deepEqual(v.choices.map((c) => c.disabled), [false, false, false]);
+  assert.equal(v.choices.find((c) => c.checked).id, "offer");
+  assert.equal(v.empty, APP_NOTES_NONE, "no notes yet says so");
+  const stale = appNotesView(pc, false);
+  assert.deepEqual(stale.choices.map((c) => [c.id, c.disabled]),
+    [["offer", false], ["auto", true], ["off", false]], "only auto is held on a stale link");
+  const phone = appNotesView(readAsksFirst(C.phone_shipped).appNotes, true);
+  assert.equal(phone.choices.find((c) => c.id === "auto").disabled, false,
+    "the phone may ask for auto too (2026-12-20)");
+  const locked = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes, can_loosen: false }), true);
+  assert.ok(locked.lines.includes(APP_NOTES_LOCKED), "Lockdown says why auto is shut");
+  assert.equal(locked.choices.find((c) => c.id === "auto").disabled, true);
+  assert.equal(locked.choices.find((c) => c.id === "off").disabled, false,
+    "stricter choices still work under Lockdown");
+  const waiting = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes,
+    waiting: { mode: "auto", said: "Waiting for your approval." } }), true);
+  assert.ok(waiting.lines.includes("Waiting for your approval."));
+  assert.equal(waiting.choices.find((c) => c.id === "auto").disabled, true);
+  const listed = readAppNotes({ ...C.pc_shipped.app_notes, notes: [
+    { id: "n_1", app: "Spotify", text: "Search is the second tab.", how: "offered" },
+    { id: "../etc", app: "Bad", text: "an id that is not one", how: "auto" }] });
+  assert.deepEqual(listed.notes.map((n) => n.id), ["n_1"], "a note with a bad id is dropped");
+  assert.equal(appNotesView(listed, true).empty, "");
+  assert.equal(readAppNotes(null), null, "an older PC has no block");
+  assert.equal(appNotesView(null, true).show, false);
+  const html = read("src/settings.html");
+  assert.ok(html.includes('id="af-app-notes"'), "the page has the app-notes container");
+});
+
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
@@ -447,7 +492,7 @@ function asksBridge(view) {
       return JSON.parse(JSON.stringify(window.__asksView));
     }
     if (cmd === "set_asks_first" || cmd === "set_lights_without_card"
-        || cmd === "set_tool_enabled") {
+        || cmd === "set_tool_enabled" || cmd === "set_browser_trust") {
       window.__asksCalls.push({ cmd, ...args });
       return { ok: true, message: "Done." };
     }
@@ -534,6 +579,29 @@ await check("Settings: the lights setting - ON held on a stale link, OFF goes", 
   const calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
   await page.close();
   assert.deepEqual(calls, [{ cmd: "set_lights_without_card", enabled: false }]);
+});
+
+await check("Settings: reading a website you named - three choices with pros and cons", async () => {
+  let page = await settings(C.pc_shipped);
+  const text = await page.locator("#af-browser").innerText();
+  const ask = await page.locator("#af-browser-ask").isChecked();
+  // click, not check(): the box redraws from the PC's answer, and the PC still
+  // says "ask" until the card is approved, so the radio does not stay ticked.
+  await page.locator("#af-browser-app").click();
+  await page.waitForTimeout(300);
+  let calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
+  await page.close();
+  assert.equal(ask, true, "it ships as Always ask");
+  for (const word of ["Always ask", "Pros:", "Cons:", "settings file"]) {
+    assert.ok(text.includes(word), word);
+  }
+  assert.deepEqual(calls, [{ cmd: "set_browser_trust", mode: "app" }]);
+  page = await settings(C.pc_shipped, { link: { stale: true } });
+  const held = await page.locator("#af-browser-app").isDisabled();
+  const askFree = await page.locator("#af-browser-ask").isDisabled();
+  await page.close();
+  assert.equal(held, true, "a looser choice is held on a stale link");
+  assert.equal(askFree, false, "Always ask is never held");
 });
 
 await check("Settings: offering a tool - ON held on a stale link, OFF goes", async () => {
@@ -637,13 +705,13 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   const sets = toml.split("[[set]]");
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
-    "allow-set-tool-enabled"]) {
+    "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
     assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",
-    "set_tool_enabled"]) {
+    "set_tool_enabled", "set_browser_trust", "set_app_notes"]) {
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");

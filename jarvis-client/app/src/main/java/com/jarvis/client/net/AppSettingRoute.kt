@@ -33,6 +33,8 @@ object AppSettingRoute {
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         "glass" to listOf("off", "full", "lite"),
+        // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
+        "needs_you_card" to ON_OFF,
         "floating_bubble" to ON_OFF,
         // The Overlay's small floating icon, and its size (2026-12-16).
         "floating_icon" to ON_OFF,

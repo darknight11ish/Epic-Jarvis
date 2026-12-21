@@ -344,6 +344,7 @@ import {
 // and writes the sentence; this draws it, with the one press that tells an
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
+import { buttonsFromLine, buttonsFromBody, drawButtons, sideBySide } from "./answer-buttons.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -845,6 +846,9 @@ const state = {
   /** The kind a "yes for this session" would cover, or null (2026-12-19). */
   cloudSessionKind: null,
   choices: [],
+  /** Buttons for the question this answer ends on (`: jarvis-buttons`,
+   *  answer-buttons.js), or null. */
+  answerButtons: null,
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
   previousAnswer: null,
@@ -3962,6 +3966,10 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-buttons {json}`: buttons for the question the answer ends on,
+    // drawn once the answer is done (answer-buttons.js).
+    const buttons = buttonsFromLine(line);
+    if (buttons) state.answerButtons = buttons;
     // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
     const undoId = idFromLine(line);
     if (undoId && undoChangeView) undoChangeView.offer([undoId]);
@@ -3994,6 +4002,8 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  const bodyButtons = buttonsFromBody(chunk);
+  if (bodyButtons) state.answerButtons = bodyButtons;
   // ...and the changes it made, for the Undo button.
   const bodyUndo = idsFromBody(chunk);
   if (bodyUndo.length && undoChangeView) undoChangeView.offer(bodyUndo);
@@ -4644,6 +4654,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.cloudOfferHeld = false;
   paintCloudOffer();
   state.choices = [];
+  state.answerButtons = null;
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
@@ -4905,6 +4916,30 @@ function paintChoices() {
   if (!box) return;
   clearTimeout(choiceTimer);
   const list = state.phase === "done" ? state.choices || [] : [];
+  // No "which one?" question from the PC: the answer's own buttons, if it
+  // asked for any. A tap types words and sends them; it approves nothing.
+  if (!list.length && state.phase === "done" && state.answerButtons) {
+    const drawn = drawButtons(box, state.answerButtons, (words) => {
+      state.answerButtons = null;
+      paintChoices();
+      send(String(words), "typed");
+    }, document, () => {
+      // "Something else": nothing is sent; the cursor goes to the box.
+      state.answerButtons = null;
+      paintChoices();
+      if (dom.prompt) dom.prompt.focus();
+    });
+    box.hidden = drawn === 0;
+    box.classList.toggle("answer-buttons-row", sideBySide(state.answerButtons));
+    if (drawn) {
+      choiceTimer = setTimeout(() => {
+        state.answerButtons = null;
+        paintChoices();
+      }, CHOICE_TTL_MS);
+    }
+    return;
+  }
+  box.classList.remove("answer-buttons-row");
   box.replaceChildren(
     ...list.map((c) => {
       const b = document.createElement("button");

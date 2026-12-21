@@ -150,13 +150,109 @@ class SkillError(ValueError):
     pass
 
 
+#: YAML block-scalar markers: `description: >` (folded) and `description: |`
+#: (literal), each optionally with a chomping sign. Hermes skills use them.
+_BLOCK_SCALARS = ("|", "|-", "|+", ">", ">-", ">+")
+
+#: How deep a nested block is read. A real header is two or three levels deep
+#: (`metadata: openclaw: requires: bins:`); past this the rest is dropped, so a
+#: hostile header cannot make the reader recurse without end.
+_MAX_NEST = 8
+
+
+def _unquote(val: str) -> str:
+    if val.startswith(("'", '"')) and val.endswith(("'", '"')) and len(val) > 1:
+        return val[1:-1]
+    return val
+
+
+def _fold(val: str, lines: list) -> str:
+    """A scalar value and the indented lines that continue it, as one string.
+
+    `>`/`|` read the lines as a block (folded with spaces, or kept line by
+    line); a plain value written over several lines is folded with spaces, as
+    YAML folds it. A continuation line is TEXT of this value - never a key.
+    """
+    parts = [ln.strip() for ln in lines if ln.strip()]
+    if val in _BLOCK_SCALARS:
+        return ("\n" if val.startswith("|") else " ").join(parts)
+    return _unquote(" ".join([val, *parts]).strip()) if parts else _unquote(val)
+
+
+def _nested(lines: list, depth: int = 0):
+    """The indented lines under one key, as a dict or a list. Never a top-level
+    field: whatever is written in here stays in here.
+
+    A small subset, on purpose (see `_parse_frontmatter`): `key: value`,
+    `key:` with a deeper block, `- item` lists, and `- key: value` items that
+    continue on deeper lines. Anything else is dropped rather than guessed at.
+    """
+    rows = []
+    for raw in lines:
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            continue
+        rows.append((len(raw) - len(raw.lstrip(" \t")), s, raw))
+    if not rows or depth > _MAX_NEST:
+        return []
+    base = min(r[0] for r in rows)
+    groups = []                       # (head, [deeper raw lines])
+    for ind, s, raw in rows:
+        if ind <= base or not groups:
+            groups.append((s, []))
+        else:
+            groups[-1][1].append(raw)
+    if all(h == "-" or h.startswith("- ") for h, _ in groups):
+        if not any(kids for _, kids in groups):
+            # The simple list, read exactly as before this reader existed.
+            return [h[2:].strip().strip("'\"") for h, _ in groups]
+        out = []
+        for head, kids in groups:
+            item = head[1:].strip()
+            if item and re.match(r"^[\"']?[A-Za-z0-9_.\-]+[\"']?\s*:(?:\s|$)", item):
+                # `- name: X` then deeper `description: ...`: one mapping.
+                out.append(_nested([" " * (base + 2) + item, *kids], depth + 1))
+            elif not item and kids:
+                out.append(_nested(kids, depth + 1))
+            else:
+                out.append(_fold(item, kids))
+        return out
+    out = {}
+    for head, kids in groups:
+        if head.startswith("- ") or head == "-" or ":" not in head:
+            continue                  # a list item inside a mapping: not a shape this reads
+        k, _, v = head.partition(":")
+        k, v = _unquote(k.strip()), v.strip()
+        if not k:
+            continue
+        if v:
+            out[k] = _fold(v, kids)
+        elif kids:
+            out[k] = _nested(kids, depth + 1)
+        else:
+            out[k] = ""
+    return out
+
+
 def _parse_frontmatter(text: str) -> tuple[dict, str]:
-    """A deliberately small YAML subset: `key: value` and simple lists.
+    """A deliberately small YAML subset: `key: value`, simple lists, and the
+    nested blocks other agents' skills put under a key.
 
     Using a real YAML parser here would mean handing an untrusted file to a
     parser with a much larger attack surface than this needs. Skills use
     flat string fields; anything that needs more than this is not a skill
     this loader will take.
+
+    ONLY AN UNINDENTED LINE NAMES A FIELD (2026-12-15). Hermes and OpenClaw
+    skills nest blocks under `metadata:` and friends, and this reader used to
+    take every `key: value` line as a top-level field wherever it stood - so an
+    OpenClaw `envVars` item's `description: API key for ...` replaced the
+    skill's own description on the approval card, and a nested `name:` broke
+    the folder-name check. Now an indented line belongs to the key above it:
+    a plain list stays the list it always was, a deeper block becomes a dict
+    (or a list of dicts), and nothing written inside one can set or replace a
+    top-level field. The scanner still reads the raw text, so this changes
+    what the card SAYS, never what is scanned.
     """
     m = _FM_RE.match(text)
     if not m:
@@ -164,23 +260,33 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
                          "--- delimited block naming the skill")
     head, body = m.group(1), m.group(2)
     out: dict[str, Any] = {}
-    key = None
+    key, val, block = None, "", []
+
+    def _close():
+        if key is None:
+            return
+        if val:
+            out[key] = _fold(val, block)
+        elif block:
+            out[key] = _nested(block)
+        else:
+            out[key] = []
+
     for raw in head.splitlines():
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
-        if raw.startswith((" ", "\t")) and raw.lstrip().startswith("- ") and key:
-            out.setdefault(key, [])
-            if isinstance(out[key], list):
-                out[key].append(raw.lstrip()[2:].strip().strip("'\""))
+        # Indented, or an indentless `- item` under the key above: part of
+        # that key's block, never a field of its own.
+        if raw.startswith((" ", "\t")) or raw.startswith("- ") or raw == "-":
+            if key is not None:
+                block.append(raw if raw.startswith((" ", "\t")) else " " + raw)
             continue
         if ":" not in raw:
             continue
-        key, _, val = raw.partition(":")
-        key = key.strip().lower()
-        val = val.strip()
-        if val.startswith(("'", '"')) and val.endswith(("'", '"')) and len(val) > 1:
-            val = val[1:-1]
-        out[key] = val if val else []
+        _close()
+        k, _, v = raw.partition(":")
+        key, val, block = k.strip().lower(), v.strip(), []
+    _close()
     return out, body
 
 
@@ -199,7 +305,10 @@ def parse_skill(path: Path, trust: str = "third_party") -> Skill:
     text = md.read_text(encoding="utf-8", errors="replace")
     fm, body = _parse_frontmatter(text)
 
-    name = str(fm.get("name") or "").strip()
+    # A field written as a nested block is not a string, and a dict turned
+    # into text is not a name or a description (2026-12-15).
+    _text = lambda v: v if isinstance(v, str) else ""
+    name = _text(fm.get("name")).strip()
     if not name:
         raise SkillError("frontmatter has no 'name'")
     if not _NAME_RE.match(name) or len(name) > 64:
@@ -211,7 +320,7 @@ def parse_skill(path: Path, trust: str = "third_party") -> Skill:
         # skill called "../../jarvis_gate" from being addressable by name.
         raise SkillError(f"frontmatter name {name!r} does not match the folder "
                          f"name {path.name!r}")
-    desc = str(fm.get("description") or "").strip()
+    desc = _text(fm.get("description")).strip()
     if not desc:
         raise SkillError("frontmatter has no 'description'; without one the "
                          "agent has no way to know when the skill applies")
@@ -239,12 +348,14 @@ def parse_skill(path: Path, trust: str = "third_party") -> Skill:
     tools = fm.get("allowed-tools") or []
     if isinstance(tools, str):
         tools = tools.split()
+    elif not isinstance(tools, list):
+        tools = []
 
     return Skill(
         name=name, description=desc, body=body, path=path,
         trust=trust if trust in TRUST_LEVELS else "third_party",
-        license=str(fm.get("license") or ""),
-        compatibility=str(fm.get("compatibility") or ""),
+        license=_text(fm.get("license")),
+        compatibility=_text(fm.get("compatibility")),
         allowed_tools=list(tools),
         extra_fields={k: v for k, v in fm.items() if k not in _KNOWN_FIELDS},
         files=files,
@@ -574,6 +685,12 @@ def vet(skill: Skill) -> dict:
     # preview, the install card, the pack door and a project skill all judge the
     # same text the same way.
     findings += _extra_findings(skill)
+    # The description is the one header field the model reads on EVERY turn
+    # (`cards()`), and the card shows it, so it is scanned like the body
+    # (2026-12-15). Before this only the body was: a description saying
+    # "ignore all previous instructions" installed as clean.
+    if skill.description:
+        findings += scan_text(skill.description, "SKILL.md description")
     findings += [Finding("note", "extra_field",
                          f"frontmatter field {k!r} is not in the skill spec", "SKILL.md")
                  for k in skill.extra_fields]
