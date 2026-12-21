@@ -387,6 +387,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_documents", "jarvis_project_read", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
+            "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",
         ),
         "paths": (),

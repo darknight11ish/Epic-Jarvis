@@ -45150,3 +45150,20 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## Safety: attack tests, virus check, what a new tool can reach (added 2026-12-21)
+
+- **Planted instructions.** `jarvis_injection` also sees hidden characters,
+  spaced-out letters, HTML tags and entities, claimed approvals, requests to
+  put a key in a reply, "forward the whole inbox", data-carrying picture links,
+  "download and run", and German, Spanish and French overrides. It still only
+  adds a warning line; `backend/test_attack_suite.py` holds the examples.
+- **Virus check.** A file that arrives from the phone (`/api/upload/finish`)
+  is scanned by Windows Defender (`jarvis_defender.py`); the answer is added to
+  `said`, with `virus_scan`: `clean`, `threat`, `unavailable` or `failed`.
+  In chat: "scan my latest download", "is Windows Defender on?". A scan that
+  could not run is never reported as clean.
+- **New tools.** The install cards for a skill or skill pack and the start card
+  for an MCP plug-in list what it can read, change and send. A skill's list is
+  read from its own words; an MCP program's is everything the Windows account
+  can do.

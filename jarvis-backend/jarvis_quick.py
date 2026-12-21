@@ -3999,6 +3999,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "what did I miss?", snooze and "cancel that" (2026-09-25) -------------
+    got = _virus_check(s)
+    if got is not None:
+        return got
+
     got = _missed(s) or _snooze(s) or _undo(s)
     if got is not None:
         return got
@@ -5950,6 +5954,44 @@ _NOTE_UNDO = re.compile(
     r"|(?:change|edit|update|write|addition)s?\s+(?:to|in|of|on|for)\s+(?:my\s+|the\s+)?"
     r"(?:obsidian\s+|vault\s+)?(?:note|notes|vault)(?:\s+\S+){0,3})"
     r"(?:\s+(?:please|now))?")
+
+
+# --- "scan my download for viruses" (jarvis_defender.py, 2026-12-21) --------
+_VIRUS_SCAN = re.compile(
+    r"(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?"
+    r"(?:(?:virus[\s-]?scan|scan|check)\s+(?:my\s+|the\s+|that\s+|this\s+)?"
+    r"(?:(?:latest|last|newest|recent)\s+)?download(?:ed\s+file)?"
+    r"(?:\s+for\s+(?:a\s+)?(?:virus(?:es)?|malware))?)"
+    r"(?:\s+please)?\??")
+_DEFENDER_ON = re.compile(
+    r"(?:is|are)\s+(?:windows\s+)?(?:defender|antivirus|anti[\s-]?virus)\s+"
+    r"(?:on|running|working|turned\s+on|enabled)\??")
+
+
+def _virus_check(s: str) -> Optional[Intent]:
+    if _VIRUS_SCAN.fullmatch(s):
+        return Intent("virus_check", {"what": "download"})
+    if _DEFENDER_ON.fullmatch(s):
+        return Intent("virus_check", {"what": "status"})
+    return None
+
+
+def _run_virus_check(f: dict) -> Result:
+    n = "virus_check"
+    try:
+        import jarvis_defender as D
+    except Exception:                        # noqa: BLE001 - older backend
+        return Result("Virus checks are not on this PC yet.", n)
+    if f.get("what") == "status":
+        return Result(D.status(), n)
+    try:
+        files = [p for p in (Path.home() / "Downloads").iterdir()
+                 if p.is_file() and p.suffix.lower() not in (".part", ".crdownload", ".tmp", ".ini")]
+        newest = max(files, key=lambda p: p.stat().st_mtime)
+    except (OSError, ValueError, RuntimeError):
+        return Result("I found no file in your Downloads folder to check.", n)
+    return Result(f"Your newest download is {newest.name}. " + D.scan(newest)["said"], n,
+                  private=True)
 
 
 def _undo(s: str) -> Optional[Intent]:
@@ -47341,6 +47383,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # The owner's own GitHub READS, no model (2026-11-18): the read itself is a
     # fixed GET at the card-free `github_inspect` tier, and `_run_github_own_read`
     # says GitHub's own answer rather than letting the model paraphrase it.
+    if n == "virus_check":
+        return _run_virus_check(f)
     if n == "github_own_read":
         return _run_github_own_read(f)
     # The turn after a connect-card save (2026-11-08, the owner's GitHub-token
