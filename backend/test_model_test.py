@@ -244,7 +244,24 @@ class Child:
 got = T.tool_test("http://127.0.0.1:11451", "m:1", folder="x", popen=Child)
 check("the tool test's result is read", got["ok"] and got["score_pct"] == 20.0
       and Child.args[-1] == "pick,ask,injection", str(got))
-check("the repository's tool test is found here", bool(T.tool_test_folder()))
+# The suites run from a staged copy of the backend (run_suites.py), where the
+# repository is not "beside" the module, so the recorded place is what is tested.
+import json  # noqa: E402
+import jarvis_model_compare as MC  # noqa: E402
+spot = Path(tempfile.mkdtemp())
+tool_dir = spot / "repo" / "tools" / "tool_eval"
+tool_dir.mkdir(parents=True)
+(tool_dir / "ollama_tool_eval.py").write_text("", encoding="utf-8")
+(spot / "_jarvis-state.json").write_text(json.dumps({"repo": str(spot / "repo")}), encoding="utf-8")
+real_file, real_find, T.__file__ = T.__file__, MC.find_tool_eval, str(spot / "jarvis_model_test.py")
+MC.find_tool_eval = lambda explicit=None: None
+found = T.tool_test_folder()
+(spot / "_jarvis-state.json").unlink()
+gone = T.tool_test_folder()
+T.__file__, MC.find_tool_eval = real_file, real_find
+check("the repository the installer recorded is where the tool test is found",
+      found == str(tool_dir), str(found))
+check("with no record, it is not found rather than guessed", gone is None, str(gone))
 check("the installer records where the repository is",
       "$out['repo']" in (HERE.parent / "scripts" / "apply-patches.ps1").read_text(encoding="utf-8"))
 

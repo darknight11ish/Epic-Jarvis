@@ -2194,8 +2194,8 @@ SHIPPED = (
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
-    "jarvis_model_quiz.py",  # the quiz "test this model" scores, with strict answer reading (2026-12-21) - no patch
-    "jarvis_model_test.py",  # "test this model" (2026-12-21): the window sweep, chat wording, one card - no patch
+    "jarvis_model_quiz.py",  # the quiz the Test this model flow scores, with strict answer reading (2026-12-21) - no patch
+    "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
     "jarvis_bench.py"
 )
 
