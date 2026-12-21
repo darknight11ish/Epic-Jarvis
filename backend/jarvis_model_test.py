@@ -31,6 +31,7 @@ only). Nothing is applied or switched. Standard library plus jarvis_bench.
 """
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 import uuid
@@ -352,6 +353,18 @@ def _ask_card(model: str, sizes: str, gate: Optional[Callable] = None) -> dict:
     return {"allowed": ok, "why": str(why)}
 
 
+def _listed():
+    """Show the test in the progress list with its size count, if this PC has one."""
+    def read():
+        p = progress()
+        return {"step": int(p.get("done") or 0) + 1, "of": p.get("of"), "timed": True}
+    try:
+        import jarvis_task_control as TC
+        return TC.busy("model_test", "Testing a model", read=read)
+    except Exception:                                           # noqa: BLE001
+        return contextlib.nullcontext()
+
+
 def chat_start(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
                gate=None, busy=None, runner=None, spawn=True) -> str:
     """What to say when the owner asks Atlas to test a model. Nothing runs
@@ -374,7 +387,8 @@ def chat_start(model: str, *, low: Optional[int] = None, high: Optional[int] = N
         if again:
             _CHAT["note"] = f"Not run: {again.rstrip('.')}."
             return
-        (runner or (lambda m, lo, hi: run(m, low=lo, high=hi)))(model, low, high)
+        with _listed():
+            (runner or (lambda m, lo, hi: run(m, low=lo, high=hi)))(model, low, high)
 
     if spawn:
         threading.Thread(target=work, daemon=True).start()

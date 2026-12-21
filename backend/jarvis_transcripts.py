@@ -57,6 +57,7 @@ Standard library only (numpy is not needed here). No model is loaded at import.
 from __future__ import annotations
 
 import datetime as _dt
+import contextlib
 import json
 import os
 import shutil
@@ -398,12 +399,26 @@ def _next_job() -> Optional[dict]:
 def work_queue(**seams) -> int:
     """Run every waiting job, one after another, then return how many ran."""
     done = 0
-    while True:
-        job = _next_job()
-        if job is None:
-            return done
-        transcribe_job(job, **seams)
-        done += 1
+
+    def read():
+        with _LOCK:
+            waiting = sum(1 for j in _load_jobs() if j.get("state") == "waiting")
+        return {"step": done + 1, "of": done + 1 + waiting}
+
+    try:
+        import jarvis_task_control as TC
+        listed = TC.busy("transcripts", "Turning a recording into words", read=read)
+    except Exception:                                       # noqa: BLE001
+        listed = contextlib.nullcontext()
+    job = _next_job()
+    if job is None:
+        return done
+    with listed:
+        while job is not None:
+            transcribe_job(job, **seams)
+            done += 1
+            job = _next_job()
+    return done
 
 
 def _ffmpeg() -> Optional[str]:

@@ -39,6 +39,7 @@ errors (usually: does not fit in video memory), and that rung is recorded.
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import os
@@ -377,6 +378,18 @@ _STATE = {"run": None}
 _LOCK = threading.Lock()
 
 
+def _listed():
+    """Show the comparison in the progress list, if this PC has one."""
+    def read():
+        p = progress()
+        return {"step": int(p.get("done") or 0) + 1, "of": p.get("of"), "timed": True}
+    try:
+        import jarvis_task_control as TC
+        return TC.busy("model_compare", "Comparing models", read=read)
+    except Exception:                                           # noqa: BLE001
+        return contextlib.nullcontext()
+
+
 def progress() -> dict:
     with _LOCK:
         return dict(_STATE["run"] or {"state": "idle"})
@@ -607,7 +620,8 @@ def chat_start(parts=PARTS, *, models: Optional[list] = None, gate=None, busy=No
             _CHAT["note"] = "Not run: the approval card was not approved" + (
                 f" ({verdict['why']})." if verdict["why"] else ".")
             return
-        run(names, parts, base=base, max_ctx=CHAT_MAX_CTX, **kw) if runner is None else runner(names, parts)
+        with _listed():
+            run(names, parts, base=base, max_ctx=CHAT_MAX_CTX, **kw) if runner is None else runner(names, parts)
 
     if spawn:
         threading.Thread(target=work, daemon=True).start()
