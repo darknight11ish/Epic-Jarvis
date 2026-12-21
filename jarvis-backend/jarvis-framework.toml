@@ -164,6 +164,12 @@ job_page_read              = "ask"
 # `[deep_research] enabled` below.
 deep_research_search       = "ask"
 deep_research_read         = "ask"
+# OVERNIGHT RESEARCH (jarvis_overnight.py, 2026-12-15): ONE card per question,
+# raised when the owner asks ("tonight, research X"). It prints the question,
+# every set of search words and the provider; nothing is queued before the yes,
+# and that yes is the one capability frozen onto the night's job. Must stay
+# "ask": anything else and nothing is queued.
+overnight_research         = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".

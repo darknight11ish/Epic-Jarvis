@@ -45219,6 +45219,18 @@ installed by the ready plug-in `plugins/ready/day-counters` (no patch).
 - **Tests:** `backend/test_day_counters.py`, `DayCountersTest.kt`, `jarvis-desktop/tests/day-counters.mjs`.
   **Not field-tested on a real phone.**
 
+## Overnight research by chat (added 2026-12-15)
+
+No new route, and no new field in any answer. `jarvis_overnight.py`, reached by the chat door in `jarvis_quick.py` (`quick: "overnight"` to queue or cancel, `quick: "overnight_read"` to list or read), runs as the Long Fuse job body `overnight_research` (section on `POST /api/jobs`; the body is registered at start-up by `jarvis_watch.register_job()`).
+
+- **Queue:** "tonight, research <question>", "overnight: <question>", "by morning, find out <question>" or "research <question> tonight". Questions are 3 to 300 characters; up to five wait at once (cards and jobs together), and the same question is not queued twice. A question about the owner's own email, files, notes, calendar, GitHub or memory is refused with no card: this is web research only.
+- **One card, tier "ask":** `overnight_research` prints the question, every set of search words (the question, a keyword form, and that form with this year; plain code, no model) and the provider, and says when it runs. A tier other than "ask", or an answer that was not a person's, queues nothing. The yes creates the job with `caps: ["overnight_research"]` frozen on it.
+- **When:** due at 22:30 local, or an hour before the standby schedule's start when that is earlier (never before 18:00); asked after that time or inside the standby window, it runs at the next heartbeat. On Standby the searches run and the answer is written when it is first opened.
+- **What leaves the PC:** only the printed search words, through `jarvis_search.run` (the web search switch, the password/key check and the provider's own rules apply). A provider changed since the card is refused, not used. No page is opened. Lockdown at run time stops it.
+- **The answer:** deep research's writer on the local model, from the results' titles and short descriptions; every point quotes its source and an unchecked quote is dropped. It is the job's `result` (`question`, `queries`, `sources` [{`url`, `title`, `text`}], `report`, `ok`, `note`).
+- **Read:** "what's queued for tonight", "cancel tonight's job N", "what did you find overnight", "read overnight result N". Reading an answer counts as having read outside text (`web_search`). The morning briefing carries a section `{"key": "overnight", "title": "Overnight results"}` with counts and the questions only. Which answers were read is kept in `overnight.json` beside `jobs.db`.
+- **Tests:** `backend/test_overnight.py`. **Not field-tested on a real PC or phone.**
+
 ## Meetings recorded on the PC (added 2026-12-20)
 
 The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.

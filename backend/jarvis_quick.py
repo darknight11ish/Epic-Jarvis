@@ -3563,6 +3563,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Overnight research (2026-12-15): "tonight, research X", "what's queued for tonight",
+    # "what did you find overnight"; ONE approval card inside jarvis_overnight.
+    got = _overnight_phrase(text)
+    if got is not None:
+        return got
     # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
     got = _deep_research_phrase(text)
     if got is not None:
@@ -47206,6 +47211,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_trash(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
+    if n in ("overnight", "overnight_read"):
+        return _run_overnight(intent.name, intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
     if n == "gtasks":
@@ -48813,6 +48820,9 @@ READ_ONLY_INTENTS = frozenset({
     # change ("trash_change": restore, keep times, empty) is deliberately NOT
     # here, so a private chat refuses it and "cancel that" forgets the record.
     "trash",
+    # Reading overnight research by chat (2026-12-15): the queue and the answers, read from this
+    # PC; queueing and cancelling are the separate "overnight" intent, which is not read-only.
+    "overnight_read",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -53710,6 +53720,29 @@ _DR_SHOW = re.compile(
     r"^\W*(?:(?:show|read|give)\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:deep\s+)?research(?:\s+report)?"
     r"|how(?:'s|\s+is)\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:going|coming\s+along|doing)"
     r"|is\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+
+
+def _overnight_phrase(text) -> Optional[Intent]:
+    """jarvis_overnight.parse, or None when the module is missing."""
+    try:
+        import jarvis_overnight as ON
+        act = ON.parse(text)
+    except Exception:                                        # noqa: BLE001 - not on this PC
+        return None
+    if not act:
+        return None
+    return Intent("overnight" if act.get("do") in ("queue", "cancel") else "overnight_read", {"act": act})
+
+
+def _run_overnight(name: str, f: dict) -> Result:
+    """Overnight research: queue (one card), list, cancel one, or read what came back."""
+    try:
+        import jarvis_overnight as ON
+        said, outside = ON.handle((f or {}).get("act") or {})
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Overnight research is not on this backend yet, so nothing was queued.", name,
+                      private=True)
+    return Result(said, name, private=True, read=["web_search"] if outside else [])
 
 
 def _deep_research_phrase(text) -> Optional[Intent]:
