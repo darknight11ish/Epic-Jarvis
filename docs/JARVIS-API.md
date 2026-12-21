@@ -45151,6 +45151,10 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
 
+## 248. Testing one model at bigger windows ("test this model", 2026-12-21)
+
+No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
+
 ## Chat: never mind, screenshots, pull requests (added 2026-12-21)
 
 Deterministic chat answers (no model) on the fast path, both apps:

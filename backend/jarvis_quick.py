@@ -47148,6 +47148,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_bench_history()
     if n == "model_compare":
         return _run_model_compare(intent.f)
+    if n == "model_test":
+        return _run_model_test(intent.f)
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
@@ -51096,6 +51098,29 @@ _MC_SHOW = re.compile(
     r"(?:model\s+(?:comparison|benchmark)s?(?:\s+results)?|results\s+of\s+the\s+model\s+comparison)"
     r"\s*[?.!]*$", re.I)
 
+#: "Test this model" (2026-12-21): the window sweep, jarvis_model_test.py. One
+#: approval card first. Whole sentences only. A model is named by "this model" /
+#: "my model" / "the coding model", or by its own name ("qwen3.5:9b"), which
+#: needs a ":" or "/" so an ordinary word is never read as one.
+_MT_SIZE = r"(\d+)\s*k"
+_MT_RUN = re.compile(
+    r"(?:(?:please|can\s+you|could\s+you)\s+)*"
+    r"(?:test|measure|try)\s+"
+    r"(?:(?P<current>(?:this|my|the\s+current|the)\s+model)"
+    r"|the\s+(?P<preset>coding|general|fast|everyday)\s+model"
+    r"|(?:the\s+model\s+)?(?P<name>[a-z0-9._-]+(?:[:/][a-z0-9._:/-]+)+))"
+    r"(?:\s+(?:at|from|with)\s+" + _MT_SIZE.replace("(", "(?P<lo>", 1) +
+    r"(?:\s*(?:to|-|up\s+to)\s*" + _MT_SIZE.replace("(", "(?P<hi>", 1) + r")?"
+    r"(?:\s+(?:windows?|context))?)?\s*[?.!]*$", re.I)
+_MT_PROGRESS = re.compile(
+    r"how(?:'s|\s+is)\s+(?:the\s+)?(?:model\s+test|window\s+test|model\s+sweep)\s+"
+    r"(?:going|doing)[?.!]*|model\s+test\s+(?:status|progress)[?.!]*", re.I)
+_MT_SHOW = re.compile(
+    r"(?:show|read|open)\s+(?:me\s+)?(?:the\s+)?(?:last\s+|latest\s+|newest\s+)?"
+    r"(?:model\s+test|window\s+test)(?:\s+results?)?[?.!]*"
+    r"|what\s+(?:did|were)\s+the\s+model\s+test(?:\s+(?:find|results))?[?.!]*", re.I)
+_MT_STOP = re.compile(r"(?:stop|cancel)\s+(?:the\s+)?(?:model|window)\s+test[?.!]*", re.I)
+
 _AW_BENCH_PLURAL = re.compile(
     r"(?:start|run|do|take|begin)\s+(?:the\s+|some\s+|all\s+(?:of\s+)?the\s+)?"
     r"benchmarks\s*\??$", re.I)
@@ -52062,6 +52087,51 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
         pass
     parts = ("context",) if do == "context" else MC.PARTS
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
+
+
+def _run_model_test(f: Optional[dict] = None) -> Result:
+    """"Test this model": the window sweep. ONE approval card before anything runs."""
+    try:
+        import jarvis_model_test as MT
+    except Exception:                                   # noqa: BLE001 - older PC
+        return Result("The model test is not on this backend yet, so nothing was "
+                      "tested.", "model_test")
+    f = f or {}
+    do = str(f.get("do") or "run")
+    if do == "progress":
+        return Result(MT.chat_progress(), "model_test")
+    if do == "show":
+        return Result(MT.chat_results(), "model_test")
+    if do == "stop":
+        return Result(MT.chat_stop(), "model_test")
+    model = str(f.get("name") or "")
+    target = str(f.get("target") or "")
+    if target:
+        row = _bench_target_row(target)
+        model = str((row or {}).get("model") or "")
+        if not model:
+            return Result("Nothing was started: I do not know a model for the \""
+                          + target + "\" preset on this PC.", "model_test")
+    if not model:
+        model = _model_record() or ""
+    if not model:
+        try:
+            import jarvis_presets as P
+            model = str((_preset_row(str(P.choice() or "")) or {}).get("model") or "")
+        except Exception:
+            model = ""
+    if not model:
+        return Result("Nothing was started: I cannot read which model is running on "
+                      "this PC right now, and I will not guess one. Name it, like "
+                      "\"test qwen3.5:9b\".", "model_test")
+    busy = None
+    try:
+        import jarvis_bench as B
+        busy = B.own_turn_hold
+    except Exception:                                   # noqa: BLE001
+        pass
+    return Result(MT.chat_start(model, low=f.get("lo"), high=f.get("hi"), busy=busy),
+                  "model_test")
 
 
 def _run_bench_suites(f: Optional[dict] = None) -> Result:
@@ -53915,6 +53985,20 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("model_compare", {"do": "progress"})
     if _MC_SHOW.fullmatch(low):
         return Intent("model_compare", {"do": "show"})
+    if _MT_PROGRESS.fullmatch(low):
+        return Intent("model_test", {"do": "progress"})
+    if _MT_SHOW.fullmatch(low):
+        return Intent("model_test", {"do": "show"})
+    if _MT_STOP.fullmatch(low):
+        return Intent("model_test", {"do": "stop"})
+    m = _MT_RUN.fullmatch(low)
+    if m:
+        f = {"do": "run", "target": (m.group("preset") or "").lower(),
+             "name": m.group("name") or ""}
+        for key in ("lo", "hi"):
+            if m.group(key):
+                f[key] = int(m.group(key)) * 1024
+        return Intent("model_test", f)
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)

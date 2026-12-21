@@ -4596,3 +4596,12 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   "Test this model" (jarvis_model_test.py, 2026-12-21)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card before a test starts.
+_RISK.update({
+    "model_test_run": ("yes", "local", "unloads the model Atlas is using and measures one model at bigger and bigger window sizes on the graphics cards in this PC, so Atlas may not answer until it finishes; it puts the model back afterwards, never changes which model Atlas uses, and the results are saved on this PC only"),
+})
