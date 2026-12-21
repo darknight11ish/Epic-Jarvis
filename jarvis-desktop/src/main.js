@@ -3558,6 +3558,7 @@ const READ_ONLY_CARDS = new Set([
   "read_logseq_page",
   "read_web_page",
   "read_web_pages",
+  "web_archive",
   "research_authenticated",
   "search_the_web",
   "web_research",

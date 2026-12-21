@@ -278,6 +278,7 @@ object SecurityRules {
     val CARD_ONLY_ACTIONS: Set<String> = setOf(
         "read_web_page",
         "read_web_pages",
+        "web_archive",
         "send_file_to_phone",
         "draft_email",
         "tidy_inbox",

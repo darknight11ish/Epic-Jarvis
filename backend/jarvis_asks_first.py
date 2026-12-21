@@ -554,7 +554,7 @@ TIER_B = (
 )
 TIER_C = (
     "shell_exec", "run_data_script", "control_computer", "control_phone",
-    "browser_control", "read_web_page", "read_web_pages", "connect_account", "rea_investigate",
+    "browser_control", "read_web_page", "read_web_pages", "web_archive", "connect_account", "rea_investigate",
     # The Android app builder's way in (DEF-068, 2026-11-14): "build" runs
     # Gradle, which runs other people's build code with the owner's own Windows
     # permissions, and "install" changes what is on the phone - the same class
@@ -1439,7 +1439,7 @@ HARD_LIMITS = frozenset({
     "devices_cleanup",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review",
-    "read_web_page", "read_web_pages",
+    "read_web_page", "read_web_pages", "web_archive",
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
     "skill_market_fetch",
@@ -1502,7 +1502,7 @@ MUST_ASK = frozenset({
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review",
-    "read_web_page", "read_web_pages",
+    "read_web_page", "read_web_pages", "web_archive",
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
     "skill_market_fetch",
@@ -1704,7 +1704,8 @@ GROUPS = (
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
-                      "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",
+                      "news_read", "page_read", "read_web_page", "read_web_pages", "web_archive",
+                      "job_page_read",
                       # Deep research (jarvis_deep_research.py, 2026-12-12): two cards per report.
                       "deep_research_search", "deep_research_read",
                       # The product check (jarvis_product_check.py, 2026-11-04):
@@ -4410,7 +4411,7 @@ LOCKDOWN_ACTIONS = frozenset({
     # sending, saving and tidying email
     "send_email", "draft_email", "tidy_inbox",
     # an address the owner typed, and GitHub watches
-    "news_read", "page_read", "read_web_page", "read_web_pages", "github_read", "youtube_captions_read", "quiz_cloud_grade",
+    "news_read", "page_read", "read_web_page", "read_web_pages", "web_archive", "github_read", "youtube_captions_read", "quiz_cloud_grade",
     # an outside skill market (jarvis_skill_import.py, 2026-12-19): a download
     # reaches clawhub.ai or GitHub, so Lockdown stops it
     "skill_market_fetch",

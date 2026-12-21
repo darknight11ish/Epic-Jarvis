@@ -185,6 +185,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 92] = [
     "browser_control",
     "read_web_page",
     "read_web_pages",
+    "web_archive",
     "connect_account",
     "rea_investigate",
     "android_app",

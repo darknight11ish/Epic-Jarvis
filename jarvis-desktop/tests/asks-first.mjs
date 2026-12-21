@@ -398,7 +398,7 @@ await check("the tool surface: groups, the vault row and the not-a-switch note",
   const raw = groups.flatMap((g) => g.items).filter((i) => i.group === "Raw and powerful");
   assert.deepEqual(raw.map((i) => i.id),
     ["shell_exec", "control_computer", "control_phone", "browser_control",
-      "read_web_page", "read_web_pages", "connect_account", "rea_investigate", "android_app"],
+      "read_web_page", "read_web_pages", "web_archive", "connect_account", "rea_investigate", "android_app"],
     "the seven raw tools that were refused until 2026-11-04 are switches now, " +
     "and wave 20's android_app joins them: a Gradle build runs another program");
   const vault = pc.tools.vault;

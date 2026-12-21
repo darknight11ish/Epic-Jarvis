@@ -339,6 +339,11 @@ ALLOWED = {
     "backend/jarvis_model_recommendations.py":
         "builds and compares the public listing addresses in code; its own fetch"
         " happens in jarvis_hf_inspect.py, not here, so it opens no socket",
+    "backend/jarvis_webarchive.py":
+        "the web-archive lookup: GETs to archive.org only, after one card"
+        " (web_archive), through jarvis_local_http.public_urlopen",
+    "backend/test_webarchive.py":
+        "a suite; its archive addresses are fixtures and the fetch is replaced",
     "backend/jarvis_reach.py":
         "the reach register: the hosts are row data in a table of what can be"
         " reached; it opens no socket",

@@ -168,6 +168,9 @@ deep_research_read         = "ask"
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
 read_web_pages             = "ask"
+# An old or deleted page from the Internet Archive (jarvis_webarchive.py): ONE
+# card per lookup, because archive.org is told the address. Must stay "ask".
+web_archive                = "ask"
 # The product check (jarvis_product_check.py, 2026-11-04; the owner's choice
 # "wire the existing product check"): ONE Amazon product page read in the
 # owner's own signed-in browser window, behind ONE card that names the address

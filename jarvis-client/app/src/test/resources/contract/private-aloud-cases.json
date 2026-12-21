@@ -8,6 +8,7 @@
     "web_search",
     "read_web_page",
     "read_web_pages",
+    "web_archive",
     "feature_guide"
   ],
   "cases": [
@@ -1074,6 +1075,34 @@
           "phase": "tool_finished",
           "ok": true,
           "tool": "read_web_page"
+        }
+      ],
+      "stream": "live",
+      "read": true
+    },
+    {
+      "name": "the tool web_archive ran",
+      "heard": {
+        "private_aloud": false,
+        "question_private": false,
+        "memory_aloud": true,
+        "sensitive_aloud": false,
+        "screen_aloud": true
+      },
+      "route": {
+        "gate": "offer",
+        "injected_facts": 0,
+        "injected_sensitive": 0
+      },
+      "steps": [
+        {
+          "phase": "tool_started",
+          "tool": "web_archive"
+        },
+        {
+          "phase": "tool_finished",
+          "ok": true,
+          "tool": "web_archive"
         }
       ],
       "stream": "live",

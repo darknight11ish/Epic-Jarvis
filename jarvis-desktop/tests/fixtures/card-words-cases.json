@@ -35,10 +35,6 @@
       "title": "Atlas wants to add its change to one of your apps"
     },
     {
-      "action": "app_notes",
-      "title": "Atlas wants to remember how to use an app on your phone"
-    },
-    {
       "action": "append_logseq_journal",
       "title": "Atlas wants to add to today's Logseq journal"
     },
@@ -61,10 +57,6 @@
     {
       "action": "browser_form_submit",
       "title": "Atlas wants to send a form you were shown on a website"
-    },
-    {
-      "action": "browser_read_named",
-      "title": "Atlas wants to open and read a website you named"
     },
     {
       "action": "calendar_read",
@@ -105,10 +97,6 @@
     {
       "action": "cloud_review",
       "title": "Atlas wants to send a redacted change to DeepSeek for one review"
-    },
-    {
-      "action": "computer_read_named",
-      "title": "Atlas wants to read a window you named on this PC"
     },
     {
       "action": "connect_mail",
@@ -443,16 +431,8 @@
       "title": "Atlas wants to connect a new device"
     },
     {
-      "action": "phone_everyday",
-      "title": "Atlas wants to open an app you named, or press a media key, on your phone"
-    },
-    {
       "action": "phone_notifications_read",
       "title": "Atlas wants to start reading notifications from apps you choose on your phone"
-    },
-    {
-      "action": "phone_screen_read",
-      "title": "Atlas wants to read the screen of a phone app you named"
     },
     {
       "action": "post_to_external_service",
@@ -528,7 +508,7 @@
     },
     {
       "action": "record_call",
-      "title": "Atlas wants to record a call or a meeting"
+      "title": "Atlas wants to record a call"
     },
     {
       "action": "recording_transcript_write",
@@ -621,10 +601,6 @@
     {
       "action": "send_text_message",
       "title": "Atlas wants to send a text message from your phone"
-    },
-    {
-      "action": "skill_market_fetch",
-      "title": "Atlas wants to download one skill from an outside market to check it"
     },
     {
       "action": "spend_money",
@@ -789,18 +765,6 @@
       }
     },
     {
-      "action": "app_notes",
-      "notice": {
-        "title": "Atlas wants to remember how to use an app on your phone",
-        "summary": "Atlas wants to remember how to use an app.",
-        "full": "not classified, so treated as the worst case. nothing has happened yet.",
-        "body": "not classified, so treated as the worst case. nothing has happened yet.",
-        "weight": "heavy",
-        "deny_ok": true,
-        "approve_ok": false
-      }
-    },
-    {
       "action": "append_logseq_journal",
       "notice": {
         "title": "Atlas wants to add to today's Logseq journal",
@@ -867,18 +831,6 @@
         "summary": "Atlas wants to send a form you were shown.",
         "full": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
         "body": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
-        "weight": "heavy",
-        "deny_ok": true,
-        "approve_ok": false
-      }
-    },
-    {
-      "action": "browser_read_named",
-      "notice": {
-        "title": "Atlas wants to open and read a website you named",
-        "summary": "Atlas wants to read a website you named.",
-        "full": "not classified, so treated as the worst case. nothing has happened yet.",
-        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -997,18 +949,6 @@
       "notice": {
         "title": "Atlas wants to send a redacted change to DeepSeek for one review",
         "summary": "Atlas wants to review a change with DeepSeek.",
-        "full": "not classified, so treated as the worst case. nothing has happened yet.",
-        "body": "not classified, so treated as the worst case. nothing has happened yet.",
-        "weight": "heavy",
-        "deny_ok": true,
-        "approve_ok": false
-      }
-    },
-    {
-      "action": "computer_read_named",
-      "notice": {
-        "title": "Atlas wants to read a window you named on this PC",
-        "summary": "Atlas wants to read a window you named.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2013,18 +1953,6 @@
       }
     },
     {
-      "action": "phone_everyday",
-      "notice": {
-        "title": "Atlas wants to open an app you named, or press a media key, on your phone",
-        "summary": "Atlas wants to open a named app or press a media key.",
-        "full": "not classified, so treated as the worst case. nothing has happened yet.",
-        "body": "not classified, so treated as the worst case. nothing has happened yet.",
-        "weight": "heavy",
-        "deny_ok": true,
-        "approve_ok": false
-      }
-    },
-    {
       "action": "phone_notifications_read",
       "notice": {
         "title": "Atlas wants to start reading notifications from apps you choose on your phone",
@@ -2032,18 +1960,6 @@
         "full": "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant. nothing has happened yet.",
         "body": "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
-        "deny_ok": true,
-        "approve_ok": false
-      }
-    },
-    {
-      "action": "phone_screen_read",
-      "notice": {
-        "title": "Atlas wants to read the screen of a phone app you named",
-        "summary": "Atlas wants to read a named app's screen.",
-        "full": "not classified, so treated as the worst case. nothing has happened yet.",
-        "body": "not classified, so treated as the worst case. nothing has happened yet.",
-        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
@@ -2267,8 +2183,8 @@
     {
       "action": "record_call",
       "notice": {
-        "title": "Atlas wants to record a call or a meeting",
-        "summary": "Atlas wants to record a call or a meeting.",
+        "title": "Atlas wants to record a call",
+        "summary": "Atlas wants to record a call.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2547,18 +2463,6 @@
         "summary": "Atlas wants to send a text message from your phone.",
         "full": "sends one text message from your phone to the contact named on the card, word for word as the card shows it; a sent text cannot be unsent or edited, and your phone's own contacts decide who that name is. nothing has happened yet.",
         "body": "sends one text message from your phone to the contact named on the card, word for word as the card shows it; a sent text cannot be unsent or edited, and your phone's own contacts decide who that name is. nothing has happened yet.",
-        "weight": "heavy",
-        "deny_ok": true,
-        "approve_ok": false
-      }
-    },
-    {
-      "action": "skill_market_fetch",
-      "notice": {
-        "title": "Atlas wants to download one skill from an outside market to check it",
-        "summary": "Atlas wants to download a skill to check it.",
-        "full": "not classified, so treated as the worst case. nothing has happened yet.",
-        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false

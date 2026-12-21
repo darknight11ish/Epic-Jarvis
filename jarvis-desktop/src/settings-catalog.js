@@ -6,12 +6,12 @@
 
 export const SCHEMA = 1;
 export const COUNTS = {
-  "all": 41,
-  "desktop": 38,
+  "all": 42,
+  "desktop": 39,
   "phone": 3,
-  "fallback": 11,
-  "setting": 40,
-  "desktop_setting": 37
+  "fallback": 12,
+  "setting": 41,
+  "desktop_setting": 38
 };
 export const MARKERS = {
   "begin": "<!-- settings-toggles:begin (tools/gen_settings_cases.py writes these; do not edit) -->",
@@ -647,6 +647,28 @@ export const ROWS = [
     "label_span": "ws-enabled-label",
     "detail_span": "ws-enabled-detail",
     "label": "Web search",
+    "detail": "",
+    "fallback": true,
+    "checked": false,
+    "hidden": false,
+    "data_live": false,
+    "setting_row": true,
+    "phone_key": null,
+    "source": null
+  },
+  {
+    "id": "ws-archive",
+    "setting": "web_archive",
+    "owner": "desktop",
+    "section": "web-search",
+    "order": 30,
+    "indent": 10,
+    "input": "ws-archive",
+    "input_open": null,
+    "row_id": null,
+    "label_span": "ws-archive-label",
+    "detail_span": "ws-archive-detail",
+    "label": "Look up old pages in the web archive",
     "detail": "",
     "fallback": true,
     "checked": false,

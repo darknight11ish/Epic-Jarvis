@@ -1003,6 +1003,18 @@ def set_web_search(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_web_archive(on: bool, *, peer=None, local=None) -> Outcome:
+    """The web-archive switch: immediate both ways, the same
+    jarvis_search.set_archive the Settings switch calls. No card: every single
+    lookup raises its own."""
+    try:
+        import jarvis_search as WS
+    except Exception:
+        return _missing("web search")
+    code, out = WS.set_archive(bool(on))
+    return _say(code, out)
+
+
 # --- smartwatch notifications (jarvis_watch_notify.py) ---------------------
 
 def set_watch_notify(on: bool, *, peer=None, local=None) -> Outcome:
@@ -1743,6 +1755,7 @@ _TOOL_TARGETS = {
     'browser_control': ('the browser control tool', 'browser control tool', 'the browser control', 'browser control'),
     'read_web_page': ('the read web page tool', 'read web page tool', 'the read web page', 'read web page', 'one web page', 'web page'),
     'read_web_pages': ('the read web pages tool', 'read web pages tool', 'the read web pages', 'read web pages', 'web pages', 'three web pages'),
+    'web_archive': ('the web archive tool', 'web archive tool', 'the web archive', 'web archive', 'an old web page'),
     'connect_account': ('the connect account tool', 'connect account tool', 'the connect account', 'connect account'),
     'rea_investigate': ('the rea investigate tool', 'rea investigate tool', 'the rea investigate', 'rea investigate'),
     'android_app': ('the android app tool', 'android app tool', 'the android app', 'android app'),
@@ -2595,6 +2608,20 @@ SETTINGS_ROWS: tuple = (
         has_detail=True,
         fallback=True),
     SettingRow(
+        "ws-archive",
+        "web_archive",
+        "",
+        "ws-archive-label",
+        "ws-archive-detail",
+        'Look up old pages in the web archive',
+        '',
+        30,
+        "web-search",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
         "ws-ask",
         "ask_before_every_search",
         "",
@@ -3133,6 +3160,10 @@ BOOL_SETTINGS: tuple = (
                ("web search", "searching the web", "the web search", "web searching",
                 "searching the internet"),
                "web-search", set_web_search),
+    BoolSetting("web_archive",
+               ("the web archive", "web archive", "web archive lookups",
+                "looking up old pages", "the wayback machine", "wayback machine"),
+               "web-search", set_web_archive),
     BoolSetting("smartwatch_notifications",
                ("smartwatch notifications", "watch notifications",
                 "notifications on my watch"),
@@ -7831,7 +7862,7 @@ def explain_setting_words(found: dict) -> str:
 #: On/off rows whose own setter raises an approval card on the way ON (each
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
-    "handsfree", "web_search", "sandbox_exec", "media_index", "big_coder",
+    "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })

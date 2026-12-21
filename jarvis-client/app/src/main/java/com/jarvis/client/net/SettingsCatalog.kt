@@ -73,6 +73,7 @@ object SettingsCatalog {
         Row("cv-face-switch", "voice_follows_face", "desktop", "voices", 27, "Voice follows the face", "", "cv-face-title", "cv-face-detail", true, true, null, null),
         Row("cv-better-switch", "better_voice", "desktop", "voices", 28, "Make custom voices on the second graphics card", "A more natural copy of the voice. Turning it on shows you an approval card first; turning it off happens at once.", null, "", false, true, null, null),
         Row("ws-enabled", "web_search", "desktop", "web-search", 29, "Web search", "", "ws-enabled-label", "ws-enabled-detail", true, true, null, null),
+        Row("ws-archive", "web_archive", "desktop", "web-search", 30, "Look up old pages in the web archive", "", "ws-archive-label", "ws-archive-detail", true, true, null, null),
         Row("ws-ask", "ask_before_every_search", "desktop", "web-search", 30, "Ask before every web search", "", "ws-ask-label", "ws-ask-detail", true, true, null, null),
         Row("spd-accept", null, "desktop", "spending", 31, "", "", "spd-accept-text", null, false, false, null, null),
         Row("sp-switch", "screen_picture", "desktop", "screen-look", 32, "Turn on Picture mode (slow)", "", "sp-switch-label", null, false, true, null, null),

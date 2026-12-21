@@ -116,11 +116,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
+     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "not_set_up",
-     "state_words": "Not set up",
+     "state": "off",
+     "state_words": "Off",
      "where": ""
     },
     {
@@ -261,16 +261,6 @@
      "on": false,
      "state": "not_set_up",
      "state_words": "Not set up",
-     "where": ""
-    },
-    {
-     "asks": "-",
-     "id": "skill_import",
-     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
-     "name": "Skill markets (one skill at a time)",
-     "on": false,
-     "state": "off",
-     "state_words": "Off",
      "where": ""
     },
     {
@@ -453,11 +443,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
+     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "not_set_up",
-     "state_words": "Not set up",
+     "state": "off",
+     "state_words": "Off",
      "where": ""
     },
     {
@@ -598,16 +588,6 @@
      "on": false,
      "state": "not_set_up",
      "state_words": "Not set up",
-     "where": ""
-    },
-    {
-     "asks": "-",
-     "id": "skill_import",
-     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
-     "name": "Skill markets (one skill at a time)",
-     "on": false,
-     "state": "off",
-     "state_words": "Off",
      "where": ""
     },
     {
@@ -786,11 +766,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
+     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "not_set_up",
-     "state_words": "Not set up",
+     "state": "off",
+     "state_words": "Off",
      "where": ""
     },
     {
@@ -935,16 +915,6 @@
     },
     {
      "asks": "-",
-     "id": "skill_import",
-     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
-     "name": "Skill markets (one skill at a time)",
-     "on": false,
-     "state": "off",
-     "state_words": "Off",
-     "where": ""
-    },
-    {
-     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -1042,7 +1012,7 @@
     "wired": true
    },
    "everything_else": "Anything not on this list stays on this PC.",
-   "on": 27,
+   "on": 26,
    "rows": [
     {
      "asks": "Yes, every question",
@@ -1152,7 +1122,7 @@
      "on": true,
      "state": "on",
      "state_words": "On",
-     "where": "this PC (Joplin)"
+     "where": "this PC (your Obsidian vault folder), this PC (Joplin)"
     },
     {
      "asks": "No - but yes after Jarvis has read an email, a web page, a file or other outside text",
@@ -1293,16 +1263,6 @@
      "state": "on",
      "state_words": "On",
      "where": "programs on this PC: repo"
-    },
-    {
-     "asks": "Yes, every time",
-     "id": "skill_import",
-     "line": "Downloads ONE skill you name from ClawHub or the official Hermes skills, after one card each time, and sends only that skill's name and version. The download is scanned and kept in a staging folder: installing it is its own card, it is installed turned off, and nothing in it is ever run.",
-     "name": "Skill markets (one skill at a time)",
-     "on": true,
-     "state": "on",
-     "state_words": "On",
-     "where": "clawhub.ai, api.github.com and raw.githubusercontent.com"
     },
     {
      "asks": "-",
@@ -1868,11 +1828,11 @@
     {
      "asks": "-",
      "id": "notes_read",
-     "line": "No notes are set up on this PC (Obsidian, Logseq or Joplin).",
+     "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Notes (searching)",
      "on": false,
-     "state": "not_set_up",
-     "state_words": "Not set up",
+     "state": "off",
+     "state_words": "Off",
      "where": ""
     },
     {
@@ -2017,16 +1977,6 @@
     },
     {
      "asks": "-",
-     "id": "skill_import",
-     "line": "Off: the AI model is not offered the pack tools, so it cannot ask to download a skill.",
-     "name": "Skill markets (one skill at a time)",
-     "on": false,
-     "state": "off",
-     "state_words": "Off",
-     "where": ""
-    },
-    {
-     "asks": "-",
      "id": "second_card",
      "line": "Off. Switching it on asks you with an approval card.",
      "name": "Second graphics card",
@@ -2102,7 +2052,6 @@
   "call_recording",
   "shell",
   "plugins",
-  "skill_import",
   "second_card",
   "big_model",
   "screen_picture",

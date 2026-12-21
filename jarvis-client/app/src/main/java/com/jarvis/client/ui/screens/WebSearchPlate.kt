@@ -142,6 +142,23 @@ internal fun WebSearchSection(canAct: Boolean) {
                         Text(onOffLine, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk,
                             modifier = Modifier.liveStatus())
                     }
+                    // ---- Old pages from the web archive ----
+                    v.archive?.let { on ->
+                        Gap(8)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(v.archiveLabel, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi, modifier = Modifier.weight(1f))
+                            Spacer(Modifier.width(8.dp))
+                            Toggle(
+                                checked = on,
+                                onCheckedChange = { want -> change(WebSearch.archiveBody(want)) },
+                                enabled = canAct && !busy,
+                                modifier = Modifier.semantics { contentDescription = v.archiveLabel },
+                            )
+                        }
+                        Text(v.archiveDetail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                    }
                     v.providers.forEach { p ->
                         Gap(8)
                         val chosen = p.id == v.provider
