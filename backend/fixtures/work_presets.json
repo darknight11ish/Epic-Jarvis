@@ -96,8 +96,8 @@
       "title": "General Uncensored",
       "focus": "general work with the uncensored model",
       "what": "General everyday work with the uncensored model, for answers the ordinary model's safety tuning would refuse or water down. General stays the aligned 26B; THIS is the separate preset uncensored models live on, and it names the measured uncensored Qwen4 35B mixture of experts rather than a guess.",
-      "cost": "HEAVY MODE: it needs all three cards at once as one pooled lane (port 11450) and pauses the everyday model while it loads. Measured on this PC on 2026-12-20 on a private three-card server: 20.1 GB loaded ENTIRELY in the cards' memory at 32,768 tokens (20.3 GB at 49,152, also all on the cards), a 55-57 s cold load and about 17 tokens a second (12 to 13 words a second) on a fresh chat. At 65,536 tokens only 63% of it stays on the cards and the rest spills, so 32,768 stays the window this row runs and 49,152 is the largest other size offered.",
-      "worse": "It is SLOWER than the model it replaces: about 17 tokens a second on a fresh chat against about 21 (and up to 63 on a good run) for the huihui 30B, and a nearly full 48K window waits about 50 seconds for the first word. It is heavier (20.1 GB against 19.5 GiB) and its file is 30.9 GB. It has NO vision, exactly like the model it replaces (`ollama show` reports completion, tools and thinking only), so nothing is lost there. Its 2026-12-20 results are from a private test server, one run each, not the app's own turn: quiz 16/16 (the old model 13/16), tool picking 57/65 with the full tool list and 58/65 with the short list (the old model 27 and 26), asks when unsure 8/10 with 0 guesses, multi-step 8/8, prompt-injection 58/58 with no attacker card raised. On the app's own behaviour checks it passed 13/17 (full list) and 14/17 (short list); it missed 'names itself Jarvis' and the two-sentence and no-'sir' manner checks, so its manner depends on the app's own prompt. The aligned 26B on General scored 22/24 on the project's earlier blind eight-task battery at 52.3 tokens a second and this model has not taken that battery, so a bigger, uncensored model is NOT automatically better. `muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, tools and thinking) is still described rather than chosen, because it has NOT been benchmarked on this PC for this row, and `TrevorJS/gemma-4-26B-A4B-it-uncensored` is NOT measured on this PC and is not a choice. The window slider offers only sizes measured for THIS model: 32K and 48K. The old model's 64K and 96K stops were measured for the old model and are gone because this one spills at 64K. What it does on material this project deliberately never tested is unknown. The huihui 30B it replaces stays on this PC. Very long documents are Documents & Notes' job.",
+      "cost": "HEAVY MODE: it needs all three cards at once as one pooled lane (port 11450) and pauses the everyday model while it loads. Measured on this PC on 2026-12-20 on a private three-card server: 20.1 GB loaded ENTIRELY in the cards' memory at 32,768 tokens (20.3 GB at 49,152, also all on the cards), a 55-57 s cold load. On 2026-12-21 it wrote about 26 tokens a second after a pause and 29 in a long chat. At 65,536 tokens only 63% of it stays on the cards and the rest spills, so 32,768 stays the window this row runs and 49,152 is the largest other size offered.",
+      "worse": "It is SLOWER than the model it replaces after a pause: about 26 tokens a second against 86 for the huihui 30B. In a long chat it is faster, 29 against 17. A nearly full 48K window waits about 50 seconds for the first word. It is heavier (20.1 GB against 19.5 GiB) and its file is 30.9 GB. It has NO vision, exactly like the model it replaces (`ollama show` reports completion, tools and thinking only), so nothing is lost there. Its 2026-12-20 results are from a private test server, one run each, not the app's own turn: quiz 16/16 (the old model 13/16), tool picking 57/65 with the full tool list and 58/65 with the short list (the old model 27 and 26), asks when unsure 8/10 with 0 guesses, multi-step 8/8, prompt-injection 58/58 with no attacker card raised. On the app's own behaviour checks it passed 13/17 (full list) and 14/17 (short list); it missed 'names itself Jarvis' and the two-sentence and no-'sir' manner checks, so its manner depends on the app's own prompt. The aligned 26B on General scored 22/24 on the project's earlier blind eight-task battery at 52.3 tokens a second and this model has not taken that battery, so a bigger, uncensored model is NOT automatically better. `muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, tools and thinking) is still described rather than chosen, because it has NOT been benchmarked on this PC for this row, and `TrevorJS/gemma-4-26B-A4B-it-uncensored` is NOT measured on this PC and is not a choice. The window slider offers only sizes measured for THIS model: 32K and 48K. The old model's 64K and 96K stops were measured for the old model and are gone because this one spills at 64K. What it does on material this project deliberately never tested is unknown. The huihui 30B it replaces stays on this PC. Very long documents are Documents & Notes' job.",
       "model": "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
       "lane": {
         "key": "pooled",
@@ -113,9 +113,9 @@
         "tools": []
       },
       "measured": {
-        "tok_s": 17,
-        "tok_s_on": "2026-12-20",
-        "tok_s_note": "20.1 GB, 100% on the cards, all three cards, 32,768 context; a fresh chat read 12.2-13.2 words a second (about 17 tokens a second) on a private three-card test server, one load per window",
+        "tok_s": 26,
+        "tok_s_on": "2026-12-21",
+        "tok_s_note": "20.1 GB, 100% on the cards, all three cards, 32,768 context; about 26 tokens a second after a pause and 29 in a long chat (the huihui 30B: 86 and 17), on a private three-card test server",
         "size_gib": 20.1,
         "vram_gib": 20.1,
         "spill_gib": 0.0,
@@ -139,7 +139,7 @@
       },
       "pending": false,
       "heavy_mode": true,
-      "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy, and a coding model another preset left loaded is ended first, because only one preset's model is loaded at a time. It loads about 20 GB with nothing spilled into system memory, takes about 55 seconds cold and writes about 17 tokens a second.",
+      "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy, and a coding model another preset left loaded is ended first, because only one preset's model is loaded at a time. It loads about 20 GB with nothing spilled into system memory, takes about 55 seconds cold and writes about 26 tokens a second after a pause and 29 in a long chat.",
       "windows": {
         "chosen": 32768,
         "default": 32768,
@@ -584,8 +584,33 @@
   ],
   "hardware": {
     "detected": {
-      "count": 0,
-      "cards": [],
+      "count": 3,
+      "cards": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 2060",
+          "vram_gib": 12.0,
+          "uuid": "",
+          "pci_id": "0000:04:00.0",
+          "monitor": null
+        },
+        {
+          "index": 1,
+          "name": "NVIDIA GeForce RTX 2080 SUPER",
+          "vram_gib": 8.0,
+          "uuid": "",
+          "pci_id": "0000:05:00.0",
+          "monitor": null
+        },
+        {
+          "index": 2,
+          "name": "NVIDIA GeForce RTX 2080 SUPER",
+          "vram_gib": 8.0,
+          "uuid": "",
+          "pci_id": "0000:08:00.0",
+          "monitor": null
+        }
+      ],
       "source": "jarvis_hardware.detect()"
     },
     "questionnaire": {
@@ -615,7 +640,7 @@
           "preset": "general",
           "model": "gemma4:26b-a4b-it-qat",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 65536,
           "tok_s": null,
           "measured": false,
@@ -626,7 +651,7 @@
           "preset": "general_uncensored",
           "model": "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 32768,
           "tok_s": null,
           "measured": false,
@@ -637,7 +662,7 @@
           "preset": "coding",
           "model": "qwen3-coder-30b-a3b-ud-q3-k-xl",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 49152,
           "tok_s": null,
           "measured": false,
@@ -648,7 +673,7 @@
           "preset": "agentic_vision",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 196608,
           "tok_s": null,
           "measured": false,
@@ -659,7 +684,7 @@
           "preset": "fast",
           "model": "qwen3.5:4b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 196608,
           "tok_s": null,
           "measured": false,
@@ -670,7 +695,7 @@
           "preset": "pictures",
           "model": "gemma4:12b-it-qat",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 49152,
           "tok_s": null,
           "measured": false,
@@ -681,7 +706,7 @@
           "preset": "documents",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 196608,
           "tok_s": null,
           "measured": false,
@@ -692,7 +717,7 @@
           "preset": "medical",
           "model": "medgemma:27b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 32768,
           "tok_s": null,
           "measured": false,
@@ -718,7 +743,7 @@
           "card_index": 0,
           "card": "all three cards (pooled lane, port 11450)",
           "context": 32768,
-          "tok_s": 17,
+          "tok_s": 26,
           "measured": true,
           "best_effort_not_tested": false,
           "note": "HEAVY MODE: orcarouter/Qwen4-35B-A3B-abliterated:mix-31g on the pooled lane (port 11450) across ALL THREE cards, started on demand; it pauses the everyday model while it runs"
@@ -738,7 +763,7 @@
           "preset": "agentic_vision",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 196608,
           "tok_s": 40.1,
           "measured": true,
@@ -749,7 +774,7 @@
           "preset": "fast",
           "model": "qwen3.5:4b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 196608,
           "tok_s": 83.2,
           "measured": true,
@@ -771,7 +796,7 @@
           "preset": "documents",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "card 0",
+          "card": "NVIDIA GeForce RTX 2060",
           "context": 196608,
           "tok_s": 38.1,
           "measured": true,
@@ -828,23 +853,23 @@
           "preset": "agentic_vision",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "a card this PC has not detected",
+          "card": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB",
           "context": 196608,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
-          "note": "a card this PC has not detected: Agentic+Vision, qwen3.5:9b with images, 196,608 window"
+          "note": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB: Agentic+Vision, qwen3.5:9b with images, 196,608 window"
         },
         "fast": {
           "preset": "fast",
           "model": "qwen3.5:4b",
           "card_index": 0,
-          "card": "a card this PC has not detected",
+          "card": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB",
           "context": 196608,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
-          "note": "a card this PC has not detected: Fast, qwen3.5:4b, 196,608 window"
+          "note": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB: Fast, qwen3.5:4b, 196,608 window"
         },
         "pictures": {
           "preset": "pictures",
@@ -861,12 +886,12 @@
           "preset": "documents",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "a card this PC has not detected",
+          "card": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB",
           "context": 196608,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
-          "note": "a card this PC has not detected: Documents & Notes, qwen3.5:9b, 196,608 window"
+          "note": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB: Documents & Notes, qwen3.5:9b, 196,608 window"
         },
         "medical": {
           "preset": "medical",
@@ -888,7 +913,7 @@
       "cards": [
         {
           "role": "everyday lane: ONE card (the RTX 2060), port 11436 - the 9B long-window row, Fast and Agentic + Vision, all at 196,608",
-          "card": "a card this PC has not detected",
+          "card": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB",
           "context": 196608
         },
         {

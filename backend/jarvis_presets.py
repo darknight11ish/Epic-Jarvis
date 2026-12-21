@@ -104,8 +104,8 @@ eight-task battery's 21/24. The proof, the raw rows and the test pictures are in
 
 GENERAL UNCENSORED SWAPPED AGAIN ON 2026-12-20: the row below now names
 `orcarouter/Qwen4-35B-A3B-abliterated:mix-31g` (all on the three cards at
-32,768 and 49,152, about 17 tokens a second, no vision - the same capabilities
-as before), measured on a private test server; the paragraph that follows is
+32,768 and 49,152, about 26 tokens a second after a pause and 29 in a long
+chat, no vision - the same capabilities as before), measured on a private test server; the paragraph that follows is
 the history of the 2026-11-19 swap to the huihui 30B, which that row replaced.
 
 GENERAL UNCENSORED IS THE ONE PLACE UNCENSORED MODELS LIVE (the external review's
@@ -282,8 +282,8 @@ GEMMA4_12B_MEASURED_WORDS = (
 UNCENSORED_MOE_MEASURED_WORDS = (
     "measured on this PC on 2026-12-20 at 32,768 tokens across all three "
     "cards on a private test server: 20.1 GB loaded entirely in the cards' "
-    "memory, a 55 s cold load and about 17 tokens a second on a fresh chat "
-    "(one run per window)")
+    "memory and a 55 s cold load; on 2026-12-21 it wrote about 26 tokens a "
+    "second after a pause and 29 in a long chat")
 
 PRESETS = (
     Preset(
@@ -348,14 +348,14 @@ PRESETS = (
              "11450) and pauses the everyday model while it loads. Measured on this "
              "PC on 2026-12-20 on a private three-card server: 20.1 GB loaded "
              "ENTIRELY in the cards' memory at 32,768 tokens (20.3 GB at 49,152, "
-             "also all on the cards), a 55-57 s cold load and about 17 tokens a "
-             "second (12 to 13 words a second) on a fresh chat. At 65,536 tokens "
+             "also all on the cards), a 55-57 s cold load. On 2026-12-21 it wrote "
+             "about 26 tokens a second after a pause and 29 in a long chat. At 65,536 tokens "
              "only 63% of it stays on the cards and the rest spills, so 32,768 "
              "stays the window this row runs and 49,152 is the largest other "
              "size offered.",
-        worse="It is SLOWER than the model it replaces: about 17 tokens a second "
-              "on a fresh chat against about 21 (and up to 63 on a good run) for "
-              "the huihui 30B, and a nearly full 48K window waits about 50 "
+        worse="It is SLOWER than the model it replaces after a pause: about 26 "
+              "tokens a second against 86 for the huihui 30B. In a long chat it "
+              "is faster, 29 against 17. A nearly full 48K window waits about 50 "
               "seconds for the first word. It is heavier (20.1 GB against "
               "19.5 GiB) and its file is 30.9 GB. It has NO vision, exactly like "
               "the model it replaces (`ollama show` reports completion, tools "
@@ -393,12 +393,12 @@ PRESETS = (
                     "ended first, because only one preset's model is loaded at a "
                     "time. It loads about 20 GB with nothing spilled into "
                     "system memory, takes about 55 seconds cold and writes about "
-                    "17 tokens a second.",
-        measured={"tok_s": 17, "tok_s_on": "2026-12-20",
+                    "26 tokens a second after a pause and 29 in a long chat.",
+        measured={"tok_s": 26, "tok_s_on": "2026-12-21",
                   "tok_s_note": "20.1 GB, 100% on the cards, all three cards, "
-                                "32,768 context; a fresh chat read 12.2-13.2 words "
-                                "a second (about 17 tokens a second) on a private "
-                                "three-card test server, one load per window",
+                                "32,768 context; about 26 tokens a second after a pause "
+                                "and 29 in a long chat (the huihui 30B: 86 and 17), "
+                                "on a private three-card test server",
                   "size_gib": 20.1, "vram_gib": 20.1, "spill_gib": 0.0,
                   "cold_load_s": 55.0, "cold_load_range_s": [55.0, 57.1],
                   "context_measured": 32768,

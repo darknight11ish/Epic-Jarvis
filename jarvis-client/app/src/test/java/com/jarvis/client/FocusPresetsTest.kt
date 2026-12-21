@@ -441,8 +441,8 @@ class FocusPresetsTest {
         // Ruling 5.4: the median of three separate loads on a PC with no test
         // load, published WITH its spread because the runs disagreed; the busy
         // range stays in the note as the honest limit.
-        assertEquals(17.0, measured.tokensPerSecond)
-        assertEquals("2026-12-20", measured.measuredOn)
+        assertEquals(26.0, measured.tokensPerSecond)
+        assertEquals("2026-12-21", measured.measuredOn)
         assertEquals(20.1, measured.sizeGib)
         assertEquals(0.0, measured.spillGib)
         assertTrue("the note says it was a private test server run",
