@@ -31111,6 +31111,27 @@ not cover the releases in between. The notes are written by
 `CHANGELOG.md` bullets only when a roll has emptied the folder), one summary
 sentence per change, capped at 20 entries.
 
+**"Update my phone" (2026-12-21).** The phone answers these words itself - typed
+in the chat or Live box, or spoken - and sends nothing: it runs its own check,
+download and verification (the Platform checks buttons' code,
+`platform/UpdateChecker.kt`), then opens Android's own install prompt, with
+progress and the result in the chat (`net/PhoneAppUpdate.kt`). No silent install
+and no second download path. Checks switched off, GitHub unreachable and
+"already newest" are each said. Only the owner's own words are matched, never a
+reply or shared text.
+
+Asked on the PC (`update_start` with `phone`), the PC cannot install. It sends
+one word-free event and says so:
+
+```
+event: phone_update_offer
+data: {"id": "u0123456789ab", "at": 1797000000.0}
+```
+
+A connected phone posts "Update Atlas on this phone?"; only the owner's tap
+(proved as this app's own, `InternalLaunch`) starts the same flow. An event more
+than 120 s old, or an id already seen, is dropped. The desktop ignores it.
+
 ### 158.3 Starting it: ONE card, and nothing before the yes
 
 `update_start` raises **one** approval card through `jarvis_gate.check`, action

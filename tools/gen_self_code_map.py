@@ -755,6 +755,7 @@ SUBSYSTEMS = (
             "grade-peers", "run_phrase_tests", "run_suites",
         ),
         "paths": ("backend/test_*.py", "backend/test_*.json",
+                  "backend/test_rows_manifest.txt",
                   "backend/fixtures/*", "backend/tests/*",
                   "backend/test_files/*", "backend/sensitive_cases/*",
                   "backend/topic_cases/*", "backend/eval/*",

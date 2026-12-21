@@ -232,6 +232,9 @@ class MainActivity : FragmentActivity() {
     /** "Solve it here" - the "a website needs you" alert was tapped. */
     private val openHandoffRequested = mutableStateOf(false)
 
+    /** The PC's "update this phone" offer was tapped - see [readUpdatePhoneIntent]. */
+    private val updatePhoneRequested = mutableStateOf(false)
+
     /**
      * The quick-note field on Home is open - see [readQuickNoteIntent].
      *
@@ -1012,6 +1015,7 @@ class MainActivity : FragmentActivity() {
         readVoiceIntent(intent)
         readLiveIntent(intent, fresh = savedInstanceState == null)
         readHandoffIntent(intent)
+        readUpdatePhoneIntent(intent, fresh = savedInstanceState == null)
         readQuickNoteIntent(intent)
         readBriefingIntent(intent)
         readWorkIntent(intent)
@@ -1065,6 +1069,7 @@ class MainActivity : FragmentActivity() {
         readVoiceIntent(incoming)
         readLiveIntent(incoming)
         readHandoffIntent(incoming)
+        readUpdatePhoneIntent(incoming)
         readQuickNoteIntent(incoming)
         readBriefingIntent(incoming)
         readWorkIntent(incoming)
@@ -1251,6 +1256,17 @@ class MainActivity : FragmentActivity() {
         )
         if (what != InternalLaunch.Launch.OPEN_HANDOFF) return
         openHandoffRequested.value = true
+    }
+
+    /** The "Update Atlas on this phone?" notification. Needs this app's own proof; never replayed by a rotation. */
+    private fun readUpdatePhoneIntent(intent: Intent?, fresh: Boolean = true) {
+        val what = InternalLaunch.decide(
+            intent?.action,
+            intent?.getStringExtra(InternalLaunch.EXTRA_PROOF),
+            InternalLaunch.token(this),
+            fresh,
+        )
+        if (what == InternalLaunch.Launch.UPDATE_PHONE) updatePhoneRequested.value = true
     }
 
     /**
@@ -2828,6 +2844,15 @@ class MainActivity : FragmentActivity() {
             if (!openHandoffRequested.value) return@LaunchedEffect
             openHandoffRequested.value = false
             nav.go(Screen.HANDOFF)
+        }
+
+        // "Update this phone", asked on the PC and tapped here: Home, where the
+        // chat shows the progress. Waits for the app lock, like Live.
+        LaunchedEffect(updatePhoneRequested.value, locked) {
+            if (!updatePhoneRequested.value || locked) return@LaunchedEffect
+            updatePhoneRequested.value = false
+            nav.resetTo(Screen.HOME)
+            JarvisRuntime.startPhoneUpdate("update my phone")
         }
 
         // The widget's Note button: Home, with the quick-note field open.
@@ -6439,6 +6464,9 @@ class MainActivity : FragmentActivity() {
 
         /** Fired by the "a website needs you" alert ([com.jarvis.client.service.HandoffNotifier]). */
         const val ACTION_OPEN_HANDOFF = "com.jarvis.client.action.OPEN_HANDOFF"
+
+        /** A tap on "Update Atlas on this phone?" ([com.jarvis.client.service.PhoneUpdateNotifier]). */
+        const val ACTION_UPDATE_PHONE = "com.jarvis.client.action.UPDATE_PHONE"
 
         /** The activity-alias the "Talk about this in Live" share entry opens this activity as. */
         const val SHARE_TO_LIVE = ".ShareToLive"
