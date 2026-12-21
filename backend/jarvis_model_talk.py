@@ -31,6 +31,153 @@ OWN_FILE = "model-test-own.json"
 SUITE_WORDS = MT.SUITE_WORDS
 
 
+# --------------------------------------------------------------------------
+#   What a model is for: worked out, and corrected by the owner
+# --------------------------------------------------------------------------
+
+JOBS_FILE = "model-test-jobs.json"
+#: name pattern -> (job, the word shown to the owner)
+_NAME_HINTS = (
+    (re.compile(r"coder|codestral|devstral|codellama|codegemma|starcoder"), "coding", "coder"),
+    (re.compile(r"medgemma|meditron|medical|biomistral|(?<![a-z])med(?![a-z])"), "medical", "med"),
+    (re.compile(r"abliterat|uncensored|heretic|dolphin"), "general_uncensored", "uncensored"),
+    (re.compile(r"(?<![a-z])vl(?![a-z])|vision|llava|moondream"), "pictures", "vision"),
+)
+
+
+def jobs_path():
+    return _bench()._config_dir() / JOBS_FILE
+
+
+def load_jobs() -> dict:
+    """{model: [jobs]} the owner said. A damaged file raises."""
+    try:
+        data = json.loads(jobs_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    return {str(k): [j for j in v if j in MT.JOBS] for k, v in data.items()}
+
+
+def _save_jobs(data: dict) -> None:
+    jobs_path().parent.mkdir(parents=True, exist_ok=True)
+    jobs_path().write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
+def identity_of(model: str) -> dict:
+    """What the running Ollama says about a model (nothing is loaded)."""
+    B = _bench()
+    for port in MT.PAUSE_PORTS:
+        got = B.model_identity(f"http://127.0.0.1:{port}", model)
+        if got.get("capabilities") or got.get("family"):
+            return got
+    return {}
+
+
+def _preset_jobs(model: str) -> list:
+    """[(job, preset name)] for every preset that uses this model."""
+    B = _bench()
+    out = []
+    try:
+        other, preset, _ = MT.current_model()
+        if other and B._same(other, model) and MT.job_of(preset):
+            out.append((MT.job_of(preset), preset))
+        import jarvis_presets as P
+        for row in P.PRESETS:
+            if row.model and B._same(row.model, model) and MT.job_of(row.id):
+                out.append((MT.job_of(row.id), str(row.id)))
+    except Exception:                                           # noqa: BLE001
+        pass
+    return out
+
+
+def guess_jobs(model: str) -> tuple:
+    """([jobs], why) for a model. What the owner said wins; else the presets
+    that use it and hints in its name; else what Ollama reports. ([], why)
+    when nothing tells."""
+    B = _bench()
+    try:
+        for name, said in load_jobs().items():
+            if said and B._same(name, model):
+                return said, "you told me"
+    except Exception:                                           # noqa: BLE001
+        pass
+    jobs, why = [], []
+    for job, preset in _preset_jobs(model):
+        if job not in jobs:
+            jobs.append(job)
+            why.append(f"your {preset.replace('_', ' ')} preset uses it")
+    for rx, job, word in _NAME_HINTS:
+        if job not in jobs and rx.search(str(model).lower()):
+            jobs.append(job)
+            why.append(f"its name says \"{word}\"")
+    if jobs:
+        return jobs, " and ".join(why)
+    got = identity_of(model)
+    caps = [str(c).lower() for c in got.get("capabilities") or []]
+    family = str(got.get("family") or "").lower()
+    if caps and "embedding" in caps and "completion" not in caps:
+        return [], "it only turns text into numbers for searching, it does not answer"
+    if family in ("llava", "mllama", "moondream"):
+        return ["pictures"], "it is a picture-reading kind of model"
+    if "vision" in caps:
+        return ["general", "pictures"], ("it reports that it can read pictures, and nothing "
+                                         "points to a special job")
+    if caps:
+        return ["general"], "nothing about it points to a special job"
+    return [], "I could not read anything about it"
+
+
+def guess_line(model: str, jobs: list, why: str) -> str:
+    return (f"I take {model} to be for {MT.jobs_words(jobs)}, because {why}."
+            + ("" if why == "you told me" else
+               f" If that is wrong, say \"{model} is for coding\" (or another job)."))
+
+
+def what_for(model: str) -> str:
+    jobs, why = guess_jobs(model)
+    if not jobs:
+        return (f"I cannot tell what {model} is for: {why}. Say \"{model} is for coding\", "
+                "or for general, medical, pictures, or tasks and documents.")
+    return guess_line(model, jobs, why)
+
+
+def set_jobs(model: str, words: list, *, also: bool = False) -> str:
+    """Remember the owner's word for what a model is for."""
+    jobs = [j for j in (MT.job_of(w) for w in words) if j]
+    if not jobs:
+        return "I did not change anything: I do not know that job."
+    if also:
+        jobs = guess_jobs(model)[0] + jobs
+    jobs = list(dict.fromkeys(jobs))
+    try:
+        B = _bench()
+        data = {k: v for k, v in load_jobs().items() if not B._same(k, model)}
+        data[model] = jobs
+        _save_jobs(data)
+    except Exception as exc:                                    # noqa: BLE001
+        return f"I could not remember that ({type(exc).__name__}). Nothing was changed."
+    return (f"Noted: {model} is for {MT.jobs_words(jobs)}. I will test it for that. "
+            f"Say \"forget what {model} is for\" to let me work it out again.")
+
+
+def forget_jobs(model: str) -> str:
+    try:
+        data = load_jobs()
+        B = _bench()
+        kept = {k: v for k, v in data.items() if not B._same(k, model)}
+        if len(kept) == len(data):
+            return f"You had not told me what {model} is for."
+        _save_jobs(kept)
+    except Exception as exc:                                    # noqa: BLE001
+        return f"I could not forget it ({type(exc).__name__}). Nothing was changed."
+    return "Forgotten. " + what_for(model)
+
+
+def _named(text: str) -> str:
+    """"" for "this model" (the one in use)."""
+    return "" if text.endswith(" model") else text
+
+
 def _bench():
     import jarvis_bench
     return jarvis_bench
@@ -144,6 +291,16 @@ _LIST = re.compile(r"(?:list|show)\s+(?:me\s+)?my\s+(?:model\s+)?test\s+(?:quest
 _REMOVE = re.compile(r"(?:remove|delete)\s+(?:my\s+)?(?:model\s+)?test\s+(?:question|task)\s+(?:number\s+)?(\d+)")
 _ANSWERS = re.compile(r"show\s+(?:me\s+)?(?:the\s+)?(?:model\s+)?test\s+(?:question\s+|task\s+)?answers")
 
+_MODEL = r"(?P<model>(?:this|the\s+current)\s+model|" + _NAME + r")"
+_JOBLIST = r"(?P<jobs>" + _JOB + r"(?:\s*(?:,|\band\b)\s*" + _JOB + r")*)"
+_IS = re.compile(r"(?:remember\s+(?:that\s+)?)?" + _MODEL + r"\s+is\s+(?P<also>also\s+)?"
+                 r"(?:(?:a|an|my)\s+)?(?:for\s+" + _JOBLIST + r"(?:\s+(?:work|use))?|"
+                 + _JOBLIST.replace("<jobs>", "<kind>") + r"\s+model)")
+_WHATFOR = re.compile(r"what(?:'s|\s+is)\s+" + _MODEL + r"\s+for"
+                      r"|what\s+do\s+you\s+think\s+" + _MODEL.replace("<model>", "<model2>")
+                      + r"\s+is\s+for")
+_FORGET = re.compile(r"forget\s+what\s+" + _MODEL + r"\s+is\s+for")
+
 
 def match(low: str, raw: str, *, tested: bool = False) -> Optional[dict]:
     """What a chat sentence asks for, or None. `tested`: a model test has run
@@ -156,6 +313,17 @@ def match(low: str, raw: str, *, tested: bool = False) -> Optional[dict]:
                    ("list", _LIST), ("answers", _ANSWERS)):
         if rx.fullmatch(s):
             return {"do": do}
+    m = _IS.fullmatch(s)
+    if m:
+        words = re.findall(_JOB, m.group("jobs") or m.group("kind"))
+        return {"do": "is", "model": _named(m.group("model")),
+                "jobs": [" ".join(w.split()) for w in words], "also": bool(m.group("also"))}
+    m = _WHATFOR.fullmatch(s)
+    if m:
+        return {"do": "whatfor", "model": _named(m.group("model") or m.group("model2"))}
+    m = _FORGET.fullmatch(s)
+    if m:
+        return {"do": "forget", "model": _named(m.group("model"))}
     m = _REMOVE.fullmatch(s)
     if m:
         return {"do": "remove", "id": int(m.group(1))}
