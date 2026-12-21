@@ -678,6 +678,11 @@ fn main() {
             // write of one yes/no value for Settings; no switch removes a fact.
             "get_smart_memory",
             "set_smart_memory",
+            // Atlas's self-review (2026-12-21; jarvis_review_runner.py,
+            // GET/POST /api/self_review). ONE cardless read and ONE cardless
+            // action for Settings; the review only suggests.
+            "get_self_review",
+            "self_review_do",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;

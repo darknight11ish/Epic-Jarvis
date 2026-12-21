@@ -750,6 +750,8 @@ fun SettingsScreen(
                     // "Smart memory" (2026-12-13, jarvis_smart_memory.py): the
                     // five switches, under the same card as on the desktop.
                     SmartMemoryPlate(canAct = canAct)
+                    // "Atlas reviews itself" (2026-12-21): suggestions only.
+                    SelfReviewPlate(canAct = canAct)
                 }
             }
 

@@ -2373,6 +2373,23 @@
              No card either way, and no switch removes a fact by itself: a
              tidy question still asks first. A chat or Atlas Live sentence
              changes the same values. -->
+        <!-- ── Atlas reviews itself (2026-12-21; self-review-settings.js,
+             src-tauri/src/self_review.rs get_self_review/self_review_do;
+             backend jarvis_review_runner.py, GET/POST /api/self_review).
+             Suggestions only: nothing here changes Atlas. -->
+        <div id="self-review">
+          <h3>Atlas reviews itself</h3>
+          <p class="note">
+            Atlas looks over its own tools and features and lists suggestions.
+            It never changes anything by itself. "Run now" always works.
+          </p>
+          <div id="sr-modes"></div>
+          <div id="sr-actions"></div>
+          <p class="note" id="sr-last"></p>
+          <div id="sr-findings"></div>
+          <span class="status" id="sr-status" role="status"></span>
+        </div>
+
         <div id="smart-memory">
           <h3>Smart memory</h3>
           <p class="note">
@@ -4637,6 +4654,7 @@
 <script type="module" src="chat-history-settings.js"></script>
     <script type="module" src="learning-settings.js"></script>
     <script type="module" src="smart-memory-settings.js"></script>
+    <script type="module" src="self-review-settings.js"></script>
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
   </body>
