@@ -3,7 +3,7 @@
 The owner's feature list, as data: 187 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 73d3f20c4c8d9688922a6c0e8ed5cddd1d91aff7323219180e54c35361d748dd); the apps' Features pages read their own
+`features/features.json` (sha256 2da9741af2c2345d92776aa8d6446f8b9cfe6e2bcfa64da22ee1ff871e0d619e); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "73d3f20c4c8d9688922a6c0e8ed5cddd1d91aff7323219180e54c35361d748dd"
+SOURCE_SHA256 = "2da9741af2c2345d92776aa8d6446f8b9cfe6e2bcfa64da22ee1ff871e0d619e"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1422,7 +1422,7 @@ FEATURES = (
         "id": "faces",
         "group": "The PC itself",
         "title": "Choose Jarvis's face",
-        "what": "Twenty faces - five of them animals or a robot - drawn live.",
+        "what": "Faces drawn live - five of them animals or a robot.",
         "where": "Settings, Appearance, then Open Faces on the PC. On the phone, Appearance. The HUD's face page also shows in a browser on the PC. Or just ask - \"change your face to Spiral\", \"use the Orbit face\".",
         "asks": "The first time you pick an animal face in the Faces window, one line asks whether to use its own voice; asking for a face in chat changes the face on both apps at once and leaves the voice alone, and the answer says so. A face never changes the voice by itself, and an approval never gets a wave or anything cute.",
         "limit": "Animal voices are Jarvis's own voices, blends and pitch - never a real person's.",

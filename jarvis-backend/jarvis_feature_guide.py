@@ -2990,6 +2990,16 @@ def tool_result(words) -> dict:
     got = find(text, loose=True)
     if got["kind"] == "group":
         return list_features(text)
+    if got["kind"] != "feature":
+        # Not a feature: a face, theme, screen or whole kind of thing
+        # (jarvis_self_catalogue, 2026-12-21).
+        try:
+            import jarvis_self_catalogue as SC
+            listed = SC.tool_lookup(text)
+        except Exception:                   # noqa: BLE001 - an older PC
+            listed = None
+        if listed:
+            return listed
     return explain(text)
 
 # --------------------------------------------------------------------------

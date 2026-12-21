@@ -1785,6 +1785,11 @@ SHIPPED = (
     # patch, which is what the loader is for. The same entry, in the same
     # position, is in $SHIPPED in scripts/apply-patches.ps1.
     "jarvis_self_portrait.py",
+    # What the two apps have - faces, voices, themes, screens - for "do you
+    # have a monkey face?" and "quiz yourself" (2026-12-21). Read by
+    # jarvis_quick.py and jarvis_feature_guide.py; no patch.
+    "jarvis_self_catalogue.py",
+    "jarvis_self_catalogue_data.py",
     # The phone's app allow-list, managed (jarvis_phone_apps.py, 2026-11-02;
     # JARVIS-API section 176): reads and writes ONE table of the owner's
     # settings file, [phone_apps], one line at a time - card first, through
