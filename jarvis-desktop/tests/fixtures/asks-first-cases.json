@@ -967,7 +967,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -1669,6 +1669,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -4349,7 +4360,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -5051,6 +5062,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -7727,7 +7749,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -8429,6 +8451,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -11116,7 +11149,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -11820,6 +11853,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -14507,7 +14551,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -15211,6 +15255,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -17895,7 +17950,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -18597,6 +18652,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -21276,7 +21342,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -21978,6 +22044,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -24662,7 +24739,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -25364,6 +25441,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -28059,7 +28147,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -28761,6 +28849,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -31446,7 +31545,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -32148,6 +32247,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -34839,7 +34949,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -35543,6 +35653,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {
@@ -38227,7 +38348,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Look up an old copy of a page in the web archive",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -38929,6 +39050,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Compare your AI models on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "model_test_run",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "model_test_run",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Test one AI model at bigger and bigger sizes",
        "windows_hello": false
       },
       {

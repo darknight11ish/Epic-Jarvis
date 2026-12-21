@@ -1114,6 +1114,9 @@ recording_transcript_write = "ask"
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"
+# "Test this model" (jarvis_model_test.py, 2026-12-21): it unloads the model
+# Atlas is using while it measures one, so it is asked first.
+model_test_run           = "ask"
 
 # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in the trash
 # for good by hand (one card listing every item), and a SHORTER keep time (one

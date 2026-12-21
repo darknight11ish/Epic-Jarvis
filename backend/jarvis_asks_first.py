@@ -1844,7 +1844,7 @@ GROUPS = (
                                 # so the page says "Always asks" honestly.
                                 "convert_images"]),
     ("AI models and graphics cards", ["browse_model_catalog", "download_model",
-                                      "switch_model", "rollback_model", "models_create", "model_compare_run",
+                                      "switch_model", "rollback_model", "models_create", "model_compare_run", "model_test_run",
                                       # The owner's uncensored opt-ins (2026-10-10,
                                       # Decision 5; jarvis_optin_models.py, JARVIS-API
                                       # section 125). Both sit here with the other model
