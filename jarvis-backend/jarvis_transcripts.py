@@ -407,7 +407,7 @@ def work_queue(**seams) -> int:
 
     try:
         import jarvis_task_control as TC
-        listed = TC.busy("transcripts", "Turning a recording into words", read=read)
+        listed = TC.busy("transcripts", "Turning a recording into words", read=read, tell=True)
     except Exception:                                       # noqa: BLE001
         listed = contextlib.nullcontext()
     job = _next_job()

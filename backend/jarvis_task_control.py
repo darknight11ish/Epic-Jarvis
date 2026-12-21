@@ -836,6 +836,23 @@ _busy_seq = [0]
 #: two-second lookups would bury the work the owner wants to see.
 BUSY_RECENT_AFTER = 10.0
 
+#: A job that asked to be announced (`tell=True`) is, once it has run this long.
+#: Anything shorter ended while the owner was still looking at it.
+TELL_AFTER = 60.0
+
+
+def _tell(title: str) -> None:
+    """Say a long job has ended, the way a reminder does, so both apps notify.
+    "Ended", not "done": a job that failed or whose card was refused ends too.
+    The words are the job's fixed title, never anything it read or wrote."""
+    try:
+        import jarvis_schedule as S
+        sched = S.get()
+        sched.add_at("reminder", sched.now() + 2.0,
+                     f"{title} has ended. Ask me how it went.")
+    except Exception:                                           # noqa: BLE001
+        pass            # the job's own result is safe either way
+
 
 class busy:
     """`with busy("download", "Downloading a model"): ...` - listed while inside.
@@ -846,9 +863,11 @@ class busy:
     fixed phrase; `timed`, True only when the steps are alike enough that the
     time so far says something about the time left."""
 
-    def __init__(self, kind: str, title: str, *, after: float = 0.0, read=None):
+    def __init__(self, kind: str, title: str, *, after: float = 0.0, read=None,
+                 tell: bool = False):
         self.kind, self.title, self.after = str(kind), str(title)[:120], float(after)
         self.read = read
+        self.tell = bool(tell)
         self._key = None
 
     def __enter__(self):
@@ -875,6 +894,8 @@ class busy:
                     "started": run["started"], "finished": now,
                     "seconds": int(now - run["started"]), "step": None,
                     "of": None, "steps_done": 0, "lines": []})
+        if self.tell and run is not None and now - run["started"] >= TELL_AFTER:
+            _tell(run["title"])
         return False
 
 

@@ -542,7 +542,7 @@ def _listed_work(question: str, deps: dict) -> None:
         return {"step": step, "of": len(_STEPS), "title": f"Deep research: {words}"}
     try:
         import jarvis_task_control as TC
-        listed = TC.busy("deep_research", "Deep research", read=read)
+        listed = TC.busy("deep_research", "Deep research", read=read, tell=True)
     except Exception:                                         # noqa: BLE001
         listed = contextlib.nullcontext()
     with listed:

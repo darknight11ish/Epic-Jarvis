@@ -927,7 +927,7 @@ def _listed(plan: dict):
         return {}
     try:
         import jarvis_task_control as TC
-        return TC.busy("model_test", "Testing a model", read=read)
+        return TC.busy("model_test", "Testing a model", read=read, tell=True)
     except Exception:                                           # noqa: BLE001
         return contextlib.nullcontext()
 

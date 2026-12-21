@@ -385,7 +385,7 @@ def _listed():
         return {"step": int(p.get("done") or 0) + 1, "of": p.get("of"), "timed": True}
     try:
         import jarvis_task_control as TC
-        return TC.busy("model_compare", "Comparing models", read=read)
+        return TC.busy("model_compare", "Comparing models", read=read, tell=True)
     except Exception:                                           # noqa: BLE001
         return contextlib.nullcontext()
 

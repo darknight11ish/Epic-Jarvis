@@ -1,0 +1,1 @@
+- **Atlas tells you when a long job ends:** testing a model, comparing models, deep research and turning a recording into words now send a reminder-style notification on both apps when they end, if they ran for more than a minute. It says which job ended; ask Atlas how it went.

@@ -122,7 +122,23 @@ def t_broken_reader():
           [(i["title"], i["step"]) for i in r] == [("Doing a thing", None)], r)
 
 
-for test in (t_model_test, t_compare, t_deep_research, t_transcripts, t_broken_reader):
+def t_tells():
+    told = []
+    real = TC._tell
+    TC._tell = told.append
+    try:
+        with TC.busy("x", "Short job", tell=True):
+            pass
+        for kwargs in ({"tell": True}, {}):
+            run = TC.busy("x", "Long job" if kwargs else "Quiet job", **kwargs)
+            with run:
+                TC._busy_runs[run._key]["started"] -= TC.TELL_AFTER + 1
+    finally:
+        TC._tell = real
+    check("only a long job that asked is announced", told == ["Long job"], told)
+
+
+for test in (t_tells, t_model_test, t_compare, t_deep_research, t_transcripts, t_broken_reader):
     test()
 print(f"\n{PASSED} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
