@@ -237,6 +237,31 @@ def hermes_root() -> Path:
     return Path(os.path.expanduser("~")) / ".hermes" / "skills"
 
 
+def private_skills(have=None) -> dict:
+    """The owner's private skills folder (2026-12-15, jarvis_private_addons.py):
+    where it is and which skill folders are in it, by NAME only.
+
+    A READ: nothing is scanned, copied or installed here. A private skill is
+    switched on through the same door as any folder on this PC - pick it under
+    "install from a folder" - so the scanner and the ONE card run exactly as
+    they do for every other skill, and the trust is never the folder's to set."""
+    try:
+        import jarvis_private_addons as PA
+        root = Path(PA.skills_dir())
+        names = PA._folders(root, "SKILL.md")
+    except Exception:                                   # noqa: BLE001
+        return {"available": False, "root": "", "skills": [],
+                "why": "Private add-ons are not set up on this PC yet."}
+    have = set(have or ())
+    return {
+        "available": root.is_dir(),
+        "root": str(root),
+        "skills": [{"folder": n, "installed": n in have} for n in names],
+        "how": ("To switch one on, choose install from a folder and pick it: the "
+                "same safety check and ONE approval card as any other skill."),
+    }
+
+
 def inert_line(n: int) -> str:
     """The one sentence, in the owner's words, for `n` files in scripts/."""
     return INERT_SENTENCE.format(n=max(0, int(n)))
@@ -901,6 +926,7 @@ def menu() -> dict:
                    (f"There is no {root} folder on this PC, so there are no "
                     f"Hermes skills to import. Nothing is downloaded."),
         },
+        "private": private_skills(have=seen | set(ix)),
         "sentence": INERT_SENTENCE,
         "note": ("Nothing here installs, turns a skill on or edits one without "
                  "ONE approval card you answer on this PC. Turning one off, and "

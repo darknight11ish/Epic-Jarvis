@@ -2099,4 +2099,5 @@ fun Heard.liveIn(): LiveRules.ReplyIn = LiveRules.ReplyIn(
     liveElsewhere = liveElsewhere,
     stop = stop,
     tooShort = tooShort,
+    liveErrand = liveErrand,
 )

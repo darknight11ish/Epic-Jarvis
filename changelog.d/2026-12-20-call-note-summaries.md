@@ -1,0 +1,1 @@
+- **Summaries and to-dos on call and meeting notes (2026-12-20).** Each recorded call or meeting note now starts with a short summary and the to-dos people said, made by the model on your PC from the transcript; the transcript stays below, unchanged. `[call_recording] summary = false` in the settings file turns it off. Not tested with a real model yet.

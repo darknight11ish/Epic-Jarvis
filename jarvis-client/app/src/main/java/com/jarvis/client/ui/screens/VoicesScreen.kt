@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -167,7 +168,7 @@ fun VoicesScreen(
         onClearPicked()
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
         TopBar("Jarvis's voice", onBack = {
             stopFlag.set(true)
             onBack()

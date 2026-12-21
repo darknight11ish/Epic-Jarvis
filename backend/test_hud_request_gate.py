@@ -25,6 +25,8 @@ patches to a live backend.
 from __future__ import annotations
 
 import ast
+import contextlib
+import io
 import re
 import socket
 import sys
@@ -433,8 +435,63 @@ def t_the_patch_is_wired_into_the_stack():
           < names.index("plugin-loader.patch"))
 
 
+def t_the_listener_waits_for_a_private_address_that_is_not_up_yet():
+    """Field test 2026-12-12: the backend died at boot with WinError 10049,
+    because it bound the Tailscale address before Tailscale had given the PC
+    that address. The patch now waits for the address first (up to five
+    minutes, every five seconds), on a throwaway socket with port 0, and
+    leaves every OTHER bind error for the real bind to raise at once."""
+    text = _patch_text()
+    check("main() waits for the address before it binds",
+          "+    _wait_for_bind_address(bind)\n" in text
+          and text.index("+    _wait_for_bind_address(bind)")
+          < text.index("+    httpd = _HudServer((bind, HUD_PORT), RequestHandler)"))
+    start = text.index("+def _wait_for_bind_address(")
+    end = text.index("\n+\n+\n", start)
+    src = "\n".join(l[1:] for l in text[start:end].splitlines())
+    ns = {"socket": socket}
+    try:
+        exec(compile(src, "<wait-for-bind-address>", "exec"), ns)
+    except Exception as exc:                     # noqa: BLE001
+        check("the waiting step compiles on its own", False, exc)
+        return
+    wait = ns["_wait_for_bind_address"]
+    slept = []
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        waited = wait("127.0.0.1", limit=10.0, step=5.0, sleep=slept.append)
+    check("an address that exists: no wait at all", waited == 0 and not slept, (waited, slept))
+    # 203.0.113.0/24 is TEST-NET-3: never an address of this machine, so the
+    # operating system answers "not available" exactly as Windows did at boot.
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.bind(("203.0.113.77", 0))
+        unavailable = False
+    except OSError as exc:
+        unavailable = exc.errno in (99, 49, 10049) or getattr(exc, "winerror", None) == 10049
+    finally:
+        probe.close()
+    if not unavailable:
+        check("this machine refuses a TEST-NET address the way Windows did", False,
+              "it bound 203.0.113.77, so the wait cannot be shown here")
+        return
+    slept.clear()
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        waited = wait("203.0.113.77", limit=10.0, step=5.0, sleep=slept.append)
+    check("an address that is not up yet: it waits, step by step, to the limit",
+          waited == 10.0 and slept == [5.0, 5.0], (waited, slept))
+    check("... and says so ONCE, in plain words",
+          printed.getvalue().count("waiting for 203.0.113.77 to come up") == 1, printed.getvalue())
+    slept.clear()
+    waited = wait("not-a-real-host.invalid", limit=10.0, step=5.0, sleep=slept.append)
+    check("any other error is left for the real bind (no waiting)", waited == 0 and not slept,
+          (waited, slept))
+
+
 if __name__ == "__main__":
-    for fn in (t_main_does_not_shadow_a_name_it_loads_earlier,
+    for fn in (t_the_listener_waits_for_a_private_address_that_is_not_up_yet,
+               t_main_does_not_shadow_a_name_it_loads_earlier,
                t_the_patch_is_wired_into_the_stack,
                t_a_slow_header_is_closed_by_the_deadline,
                t_the_33rd_concurrent_request_gets_503_without_a_thread,

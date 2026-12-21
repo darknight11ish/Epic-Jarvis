@@ -406,6 +406,147 @@ def _advise(text, context_tokens, conversation, now, rows, active_id, installed,
 
 
 # --------------------------------------------------------------------------
+#   "This model cannot use tools" - an offer the turn itself raises
+# --------------------------------------------------------------------------
+
+#: The presets offered when the active preset's model cannot call tools, most
+#: useful first (2026-12-12, fix 6 of the tool-chat queue). Only a preset whose
+#: model is RECORDED (or reported by Ollama) to use tools is ever offered.
+_TOOL_TARGETS = ("general", "general_uncensored", "agentic_vision", "coding",
+                 "fast", "documents", "pictures")
+
+#: The offer's reason ids, kept apart from the task signals so a "don't suggest
+#: this again" on one never silences the other.
+NO_TOOLS = "no_tools"
+#: A tool step went wrong this turn (fix 7): it ran and failed, repeated itself,
+#: or named a tool that does not exist.
+TOOL_TROUBLE = "tool_trouble"
+
+
+def recorded_tool_score(row: dict) -> str:
+    """The tool test recorded for this preset's model, in its own words up to
+    the first detail, or "" when none is recorded. Never invents one."""
+    measured = (row or {}).get("measured") or {}
+    text = str(measured.get("tool_calls") or "").strip()
+    if text:
+        return text.split(" (")[0].split(";")[0].strip()
+    ev = evidence_for((row or {}).get("model"))
+    if ev:
+        t = ev["tools"]
+        return f"{t[0]}/{t[1]} on tool picking ({ev['on']})"
+    return ""
+
+
+def row_can_use_tools(row: dict, can_use_tools: Optional[Callable] = None) -> Optional[bool]:
+    """True/False when this preset's model is recorded (or reported) to call
+    tools or not, None when nothing says. Never raises."""
+    measured = (row or {}).get("measured") or {}
+    caps = measured.get("capabilities")
+    if isinstance(caps, list) and caps:
+        return "tools" in caps
+    if measured.get("tools") == 0:
+        return False
+    if can_use_tools is not None:
+        try:
+            got = can_use_tools(row.get("model"))
+        except Exception:       # noqa: BLE001 - unknown, not "no"
+            got = None
+        if got is not None:
+            return bool(got)
+    return None
+
+
+def tools_offer(kind: str = NO_TOOLS, *, conversation=None, now: Optional[float] = None,
+                rows: Optional[list] = None, active_id: Optional[str] = None,
+                installed=None, can_use_tools: Optional[Callable] = None,
+                respect_spacing: bool = True) -> dict:
+    """ONE preset that can use tools, offered because this turn needed a tool
+    and the active preset's model has none - or `{"offered": False, "why"}`.
+
+    The same rules as `advise`: off means off, "don't suggest this again" is
+    kept, "Not now" and the spacing apply to this unprompted offer, the target
+    must be a local, installed, ready preset - and here it must also be one
+    whose model is recorded or reported to call tools. Never raises, never
+    switches, never writes."""
+    now = time.time() if now is None else now
+    try:
+        return _tools_offer(str(kind), conversation, now, rows, active_id, installed,
+                            can_use_tools, respect_spacing)
+    except Exception as exc:    # noqa: BLE001 - advice must never break a turn
+        return {"offered": False, "why": f"error:{type(exc).__name__}"}
+
+
+def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_tools,
+                 respect_spacing) -> dict:
+    s = _read_store()
+    if s["off"]:
+        return {"offered": False, "why": "off"}
+    rows = _rows() if rows is None else list(rows)
+    active = (next((r for r in rows if r.get("id") == active_id), None)
+              if active_id is not None else _active_row(rows))
+    if active is None:
+        return {"offered": False, "why": "no active preset"}
+    names = _installed() if installed is None else (
+        None if installed is False else {str(x).lower() for x in installed})
+    by_id = {r.get("id"): r for r in rows}
+    last = _SHOWN.get(conversation)
+    if respect_spacing and last and now - last[0] < SPACING_SECONDS:
+        return {"offered": False, "why": "spaced"}
+    order = list(_TOOL_TARGETS)
+    if kind == TOOL_TROUBLE:
+        # After a tool step went wrong, only a preset with a RECORDED tool test
+        # is worth the switch - or General, when the active preset is a small
+        # one. "Better" is never said without a number behind it.
+        scored = [t for t in order if recorded_tool_score(by_id.get(t) or {})]
+        order = scored + (["general"] if active.get("id") in _SMALL and "general" not in scored else [])
+    for target_id in order:
+        target = by_id.get(target_id)
+        if (target is None or target_id == active.get("id") or target.get("pending")
+                or not target.get("model") or target.get("where") not in (None, "", "local")):
+            continue
+        if target.get("model") == active.get("model"):
+            continue            # the same model cannot do better
+        if _key(target_id, kind) in s["never"]:
+            continue
+        if respect_spacing and _SNOOZED.get((conversation, target_id, kind), 0) > now:
+            continue
+        if not _is_installed(target["model"], names):
+            continue
+        if row_can_use_tools(target, can_use_tools) is not True:
+            continue
+        if respect_spacing:
+            _SHOWN[conversation] = (now, target_id, kind)
+        title, atitle = str(target.get("title")), str(active.get("title"))
+        score = recorded_tool_score(target)
+        if kind == TOOL_TROUBLE:
+            if score:
+                line = (f"A tool step went wrong on the {atitle} preset. The {title} preset's "
+                        f"model has a recorded tool test on this PC ({score}). Switch?")
+            else:
+                line = (f"A tool step went wrong on the {atitle} preset, which runs a small "
+                        f"model. The {title} preset runs a bigger one that can use tools. Switch?")
+        else:
+            line = (f"That needed a tool, and the {atitle} preset's model cannot use tools, "
+                    f"so nothing could be looked up or done. The {title} preset can. Switch?")
+        why = (f"{title}: {_preset_numbers(target)}"
+               + (f"; tool test: {score}" if score else "")
+               + f". {atitle}: {_preset_numbers(active)}."
+               " Nothing changes unless you say yes, and a switch asks for its approval card.")
+        return {
+            "offered": True, "target": target_id, "title": title, "reason": kind,
+            "active": active.get("id"), "line": line, "why": why, "switched": False,
+            "choices": [
+                {"id": "1", "label": f"Switch to {title}",
+                 "description": "Asks for the usual approval card first."},
+                {"id": "2", "label": "Not now",
+                 "description": "Stay on this preset; ask again later."},
+                {"id": "3", "label": "Don't suggest this again",
+                 "description": f"Never offer {title} for this again."},
+            ],
+        }
+    return {"offered": False, "why": "no preset can use tools"}
+
+# --------------------------------------------------------------------------
 #   The chat door: "should I switch presets?" - the words, not the model
 # --------------------------------------------------------------------------
 
