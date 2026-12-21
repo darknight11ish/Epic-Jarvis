@@ -124,21 +124,23 @@ await check("the PC's four conditions, twelve phrases and three prompts - all fo
   assert.equal(plan.wiredTotal, 4);
   assert.deepEqual(plan.rounds.map((r) => r.round), [1, 2, 3, 4]);
   assert.deepEqual(plan.rounds.map((r) => r.wired), [true, true, true, true]);
-  assert.deepEqual(plan.rounds.map((r) => r.items.length), [5, 5, 5, 4]);
+  assert.deepEqual(plan.rounds.map((r) => r.items.length), [6, 6, 6, 4]);
   // Every balanced phrase and every free-speech prompt is used once in the
   // first three rounds; the fourth condition repeats opening phrases for its
-  // own sub-print, so 16 read clips are sent for 15 distinct items.
+  // own sub-print, so 16 read clips are sent for 15 distinct items. The first
+  // three rounds each end with one wake sentence (field test 2026-12-12).
   const wired = plan.rounds.filter((r) => r.wired).flatMap((r) => r.items);
   assert.equal(wired.filter((i) => i.kind === "read").length, 16);
   assert.equal(wired.filter((i) => i.kind === "free").length, 3);
-  assert.equal(new Set(wired.map((i) => i.id)).size, 15);
+  assert.equal(wired.filter((i) => i.kind === "wake").length, 3);
+  assert.equal(new Set(wired.map((i) => i.id)).size, 18);
   assert.deepEqual(plan.rounds.map((r) => r.ask),
     [1, 2, 3, 4].map((n) => S.strong_ready.gate.training.round_asks[String(n)]));
   assert.deepEqual([...VT.READ_PHRASES], S.strong_ready.gate.training.training.read_phrases);
   assert.deepEqual([...VT.FREE_SPEECH], S.strong_ready.gate.training.training.free_speech);
   assert.equal(VT.roundLine(plan, 1), "Round 2 of 4: about two to three metres away, on a table.");
   assert.equal(VT.roundLine(plan, 3), "Round 4 of 4: in another room, or at a different time of day.");
-  assert.equal(VT.planLine(plan), "4 rounds on this PC, 19 recordings in all. Each round takes about a minute.");
+  assert.equal(VT.planLine(plan), "4 rounds on this PC, 22 recordings in all. Each round takes about a minute.");
   assert.deepEqual(VT.planLimitLines(plan), []);
 });
 
@@ -162,7 +164,7 @@ await check("the recordings left out are asked for again, topped up to three, an
   assert.equal(plan.add, true);
   assert.equal(plan.again, true);
   assert.deepEqual(plan.rounds.map((r) => r.round), [2]);
-  assert.deepEqual(plan.rounds[0].items.map((i) => i.clip), [0, 1, 4]);
+  assert.deepEqual(plan.rounds[0].items.map((i) => i.clip), [1, 4, 5]);
   assert.equal(plan.rounds[0].items.length >= 3, true);
   assert.equal(plan.rounds[0].wired, true);
   assert.equal(VT.roundLine(plan, 0), "Round 2 again: about two to three metres away, on a table.");
@@ -289,7 +291,7 @@ await check("clip problems: silent, too short, too long", async () => {
 
 /* ── The page ───────────────────────────────────────────────────────── */
 
-await check("four recordable condition rounds, 19 recordings, finish only on the last - ONE card", async () => {
+await check("four recordable condition rounds, 22 recordings, finish only on the last - ONE card", async () => {
   const page = await open(S.strong_ready, { vt: { sends: [A("round_held"), A("round_2_held"), A("round_2_held"), A("round_finish")] } });
   await click(page, "vt-train", "Train my voice");
   const intro = await text(page, "vt-train");
@@ -298,16 +300,17 @@ await check("four recordable condition rounds, 19 recordings, finish only on the
   assert.match(intro, /across 4 listening conditions/);
   assert.match(intro, /Each round records 4 of the phrases/);
   assert.match(intro, /The fourth condition repeats 4 phrases/);
+  assert.match(intro, /The first 3 rounds also have one sentence that starts with "Hey Atlas"/);
   assert.ok(!intro.includes("first 3 of the 4 conditions"), "no condition is unwired now");
   await click(page, "vt-train", "Start");
   assert.match(await text(page, "vt-train"),
-    /Round 1 of 4: normal, close to the microphone\.\s+Sentence 1 of 4\s+The blue boat floats slowly over the cold deep water\./);
-  await readAll(page, "vt-train", 5);
+    /Round 1 of 4: normal, close to the microphone\.\s+Sentence 1 of 5\s+The blue boat floats slowly over the cold deep water\./);
+  await readAll(page, "vt-train", 6);
   await click(page, "vt-train", "Send round 1");
   assert.match(await text(page, "vt-train"), /Round 1 is kept on your PC, in memory only\./);
   for (const r of [2, 3]) {
     await click(page, "vt-train", `Start round ${r}`);
-    await readAll(page, "vt-train", 5);
+    await readAll(page, "vt-train", 6);
     await click(page, "vt-train", `Send round ${r}`);
   }
   await click(page, "vt-train", "Start round 4");
@@ -319,9 +322,9 @@ await check("four recordable condition rounds, 19 recordings, finish only on the
   const errors = page.__errors;
   await page.close();
   assert.deepEqual(sends.map((s) => [s.round, s.finish, s.add, s.legacy, s.slots.length]),
-    [[1, false, false, false, 5], [2, false, false, false, 5], [3, false, false, false, 5], [4, true, false, false, 4]]);
-  assert.deepEqual(sends[1].slots, [...Array(5)].map((_, i) => `t2-${i}`));
-  assert.equal(starts.length, 19);
+    [[1, false, false, false, 6], [2, false, false, false, 6], [3, false, false, false, 6], [4, true, false, false, 4]]);
+  assert.deepEqual(sends[1].slots, [...Array(6)].map((_, i) => `t2-${i}`));
+  assert.equal(starts.length, 22);
   assert.match(all, new RegExp(`Sent\\. A card is waiting to finish it\\. Approve it ${WHERE}\\.`));
   noRaw(all);
   assert.deepEqual(errors, []);
@@ -345,7 +348,7 @@ await check("\"Train more\" adds, and is offered only once a voice is trained", 
   await click(page, "vt-train", "Train more");
   assert.match(await text(page, "vt-train"), /Nothing it had is deleted\./);
   await click(page, "vt-train", "Start");
-  await readAll(page, "vt-train", 5);
+  await readAll(page, "vt-train", 6);
   await click(page, "vt-train", "Send round 1");
   const sends = await calls(page, "send_voice_training");
   await page.close();
@@ -379,14 +382,14 @@ await check("on a stale link the round that raises the card is held, and says wh
   const page = await open(S.balanced, { link: { stale: true } });
   await click(page, "vt-train", "Train my voice");
   await click(page, "vt-train", "Start");
-  await readAll(page, "vt-train", 5);
+  await readAll(page, "vt-train", 6);
   const round1 = await page.evaluate(() =>
     [...document.querySelectorAll("#vt-train button")].find((b) => b.innerText === "Send round 1").disabled);
   assert.equal(round1, false, "a round that is only held in memory is not held back");
   await click(page, "vt-train", "Send round 1");
   for (const r of [2, 3]) {
     await click(page, "vt-train", `Start round ${r}`);
-    await readAll(page, "vt-train", 5);
+    await readAll(page, "vt-train", 6);
     await click(page, "vt-train", `Send round ${r}`);
   }
   await click(page, "vt-train", "Start round 4");
@@ -445,12 +448,12 @@ await check("the left-out recordings are offered again only after THIS PC's trai
   assert.match(said, /Atlas left out 2 recordings/);
   await click(ours, "vt-train", "Record those again");
   await click(ours, "vt-train", "Start");
-  assert.match(await text(ours, "vt-train"), /^Round 2 again: about two to three[\s\S]*Sentence 1 of 2\s+Six thick sticks stand beside the strong tree\./);
+  assert.match(await text(ours, "vt-train"), /^Round 2 again: about two to three[\s\S]*Sentence 1 of 2\s+Judge the quick brown fox/);
   await readAll(ours, "vt-train", 3);
   await click(ours, "vt-train", "Send to your PC");
   const sends = await calls(ours, "send_voice_training");
   await ours.close();
-  assert.deepEqual(sends.map((s) => [s.round, s.add, s.finish, s.slots]), [[2, true, true, ["t2-0", "t2-1", "t2-4"]]]);
+  assert.deepEqual(sends.map((s) => [s.round, s.add, s.finish, s.slots]), [[2, true, true, ["t2-1", "t2-4", "t2-5"]]]);
 
   const theirs = await open(S.trained_outliers);
   const words = await text(theirs, "vt-train");

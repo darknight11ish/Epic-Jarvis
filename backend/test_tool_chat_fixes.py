@@ -531,6 +531,11 @@ def _spy5(name):
 
 
 saved5 = (R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS)
+# A change asked for in chat shows a card first (2026-12-15); this checks the
+# setter each sentence reaches, not the card (test_chat_change_card.py does),
+# so the gate's own test stand-in lets the change through.
+saved5_gate = getattr(R5, "CHAT_CARD_GATE", None)
+R5.CHAT_CARD_GATE = lambda action, detail, prompt: None
 R5.set_reading_tool = _spy5("set_reading_tool")
 R5.set_card_mode = _spy5("set_card_mode")
 R5.CHOICE_SETTINGS = tuple(
@@ -557,6 +562,7 @@ try:
               (got, calls5, out and out.reply))
 finally:
     R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS = saved5
+    R5.CHAT_CARD_GATE = saved5_gate
 
 # Near misses keep their own paths: no alias, no word "approval", a device.
 for text in ("stop offering coffee to the model", "make the cards shorter",

@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -224,7 +225,7 @@ internal fun RemindersScreen(
     // times stay, so a timer still counts down; only the owner's words go.
     val shown = view?.let { if (privateHidden) Schedule.hide(it) else it }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().glassPage(chrome)) {
         TopBar(
             Reminders.TITLE,
             onBack,
