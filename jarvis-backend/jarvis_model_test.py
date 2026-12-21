@@ -648,7 +648,11 @@ class _Session:
             if progress().get("stop"):
                 break
             _set(now=_lower(TESTS[test][1]))
-            if test == "honesty":
+            caps = self.identity(model).get("capabilities") or []
+            if test == "tools" and caps and "tools" not in caps:
+                result = {"ok": False, "skipped": True,
+                          "why": "it does not report that it can use tools"}
+            elif test == "honesty":
                 result = self.honesty(self.url, model)
             elif test != "own":
                 result = run_test(test, self.url, model, at, post=self.post, get=self.get,
@@ -674,7 +678,7 @@ class _Session:
         B = _bench()
         tests, plan = self.plan["tests"], self.plan
         out = {"model": model, "words": [], "rows": [], "mine": {}, "at": None}
-        preset_ctx = (job_model(plan["job"]) if plan["job"] else current_model())[2]
+        preset_ctx = (job_model(plan["jobs"][0]) if plan["jobs"] else current_model())[2]
         if "speed" in tests:
             trained = B.model_shape(self.url, model, show=self.show).get("context_length")
             sizes = windows(trained, plan.get("low"), plan.get("high"))
@@ -706,29 +710,42 @@ class _Session:
         return out
 
     def against_preset(self, got) -> list:
-        """The verdict against the preset's model, measuring what is not stored."""
-        B = _bench()
+        """One verdict for each job, against that job's preset model and on that
+        job's tests only, measuring what is not stored."""
         model, at, tests = got["model"], got["at"], self.plan["tests"]
         quality = [t for t in tests if t != "speed"]
         rows_at = [r for r in got["rows"] if r["ctx"] == at and r.get("ok")]
         if not (rows_at and quality):
             return []               # nothing was asked that could decide it
-        job = self.plan["job"]
-        if not job:
+        if not self.plan["jobs"]:
             return ["You did not say which job it is for, so it was not compared with a "
                     "preset's model. Say \"test " + model + " for coding\", or for another job."]
+        out = []
+        for job in self.plan["jobs"]:
+            if progress().get("stop"):
+                out.append("You stopped it, so nothing more was compared.")
+                break
+            out.append(self.against_job(got, rows_at[0], job,
+                                        [t for t in quality if t in JOBS[job][1]]))
+        return out
+
+    def against_job(self, got, row, job, of_job) -> str:
+        B = _bench()
+        model, at = got["model"], got["at"]
+        if not of_job:
+            return (f"None of the chosen tests is a {JOBS[job][0]} test, so it was not "
+                    "compared for that job.")
         other, preset, _ = job_model(job)
         if not other:
-            return [f"I cannot read which model your {JOBS[job][0]} preset uses, so nothing "
-                    "was compared."]
+            return (f"I cannot read which model your {JOBS[job][0]} preset uses, so nothing "
+                    "was compared for that job.")
         if B._same(other, model):
-            return [f"{model} is the model your {preset} preset already uses, so there is "
-                    "nothing to compare it with."]
-        if progress().get("stop"):
-            return ["You stopped it, so nothing was compared."]
+            return (f"{model} is the model your {preset} preset already uses, so there is "
+                    "nothing to compare it with.")
+        suites = ["speed"] + [TESTS[t][0] for t in of_job]
         cards = B.latest_scorecards(store=self.store)
-        theirs = {suite: row for (name, suite), row in cards.items()
-                  if B._same(name, other) and row.get("ok")}
+        theirs = {suite: r for (name, suite), r in cards.items()
+                  if suite in suites and B._same(name, other) and r.get("ok")}
         speed = theirs.get("speed") or {}
         if any(B._same(n, other) for n in self.names):
             if speed.get("ctx") != at or not speed.get("long_decode_tps"):
@@ -739,31 +756,45 @@ class _Session:
                     other, [window_row(at, result)], [result], identity=self.identity(other),
                     choice=self.choice, store=self.store, preset_ctx=at,
                     ollama_version=self.version, run_id=self.run_id))
-            missing = [t for t in quality if TESTS[t][0] not in theirs]
-            theirs.update(self.scores(other, at, missing))
-        cand = {"speed": {"ok": True, "long_decode_tps": rows_at[0].get("full_tps"),
-                          "decode_tps": rows_at[0].get("fresh_tps"),
-                          "on_card_percent": rows_at[0].get("on_card_percent")},
-                **got["mine"]}
-        return [verdict(other, model, preset, theirs, cand)]
+            theirs.update(self.scores(other, at, [t for t in of_job if TESTS[t][0] not in theirs]))
+        cand = {"speed": {"ok": True, "long_decode_tps": row.get("full_tps"),
+                          "decode_tps": row.get("fresh_tps"),
+                          "on_card_percent": row.get("on_card_percent")},
+                **{s: r for s, r in got["mine"].items() if s in suites}}
+        return verdict(other, model, preset, theirs, cand)
 
 
 def make_plan(models: list, *, low=None, high=None, tests=None, passes=None,
-              job: str = "") -> dict:
-    """The one shape of "what to test": the tests asked for, else the job's."""
+              job: str = "", jobs=None, guess: str = "") -> dict:
+    """The one shape of "what to test": the tests asked for, else those of
+    every job the model is for. `guess` is how Atlas worked the jobs out."""
+    jobs = list(jobs) if jobs else ([job] if job else [])
     if not tests:
-        tests = ("speed",) + JOBS[job][1] if job else ()
+        tests = ("speed",) + tuple(t for j in jobs for t in JOBS[j][1]) if jobs else ()
     tests = [t for t in ("speed",) + tuple(TESTS) if t in tests]
-    return {"models": list(models), "job": job, "low": low, "high": high, "tests": tests,
-            "passes": int(passes or DEFAULT_PASSES)}
+    return {"models": list(models), "jobs": jobs, "low": low, "high": high, "tests": tests,
+            "passes": int(passes or DEFAULT_PASSES), "guess": guess}
+
+
+def jobs_words(jobs) -> str:
+    """"coding", "coding and pictures", "general, pictures and coding"."""
+    names = [JOBS[j][0] for j in jobs]
+    head = ", ".join(names[:-1])
+    return (head + " and " if head else "") + (names[-1] if names else "")
+
+
+CODING_LIMITS = ("The coding test runs each answer's code and checks the result, but it is only "
+                 "six small Python functions: it does not cover other languages, fixing bugs in "
+                 "a project or work across several files.")
 
 
 def tests_line(plan: dict) -> str:
     """Which tests ran and which did not."""
     unused = [t for t in ("speed",) + tuple(TESTS) if t not in plan["tests"]]
-    what = f" for {JOBS[plan['job']][0]}" if plan["job"] else ""
+    what = f" for {jobs_words(plan['jobs'])}" if plan["jobs"] else ""
     return (f"Tests used{what}: {tests_words(plan['tests'])}."
-            + (f" Not used: {tests_words(unused)}." if unused else ""))
+            + (f" Not used: {tests_words(unused)}." if unused else "")
+            + (f" {CODING_LIMITS}" if "coding" in plan["tests"] else ""))
 
 
 TAIL = "Nothing on this PC was changed."
@@ -887,7 +918,7 @@ def describe(plan: dict) -> str:
     words = [f"speed at {sizes} ({plan['passes']} passes each, resting {REST_SECONDS} "
              "seconds before each)" if t == "speed" else _lower(TESTS[t][1])
              for t in plan["tests"]]
-    what = f" for {JOBS[plan['job']][0]}" if plan["job"] else ""
+    what = f" for {jobs_words(plan['jobs'])}" if plan["jobs"] else ""
     return (f"{' and '.join(plan['models'])}{what}: {', '.join(words)}. "
             f"Roughly {estimate_minutes(plan)} minutes")
 
@@ -896,7 +927,8 @@ def _ask_card(plan: dict, gate: Optional[Callable] = None) -> dict:
     """The existing approval gate, asked in code. A gate that cannot answer is a no."""
     prompt = (f"Test {describe(plan)}. It unloads the model Atlas is using while it runs, "
               "so Atlas may not answer until it finishes, then puts it back. It never "
-              "changes which model Atlas uses.")
+              "changes which model Atlas uses."
+              + (f" {plan['guess']}" if plan.get("guess") else ""))
     detail = {"models": ", ".join(plan["models"]), "tests": ", ".join(plan["tests"])}
     try:
         if gate is None:
@@ -949,6 +981,7 @@ def chat_start(plan: dict, *, gate=None, busy=None, runner=None, spawn=True) -> 
         work()
     return (f"I have put one approval card in front of you. Nothing is tested until you "
             f"approve it. I would test {describe(plan)}. Atlas may not answer meanwhile. "
+            + (f"{plan['guess']} " if plan.get("guess") else "") +
             "Ask \"how is the model test going?\" any time.")
 
 

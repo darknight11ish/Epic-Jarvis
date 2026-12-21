@@ -52211,8 +52211,16 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
         return Result(K.add_question(str(f.get("q") or ""), str(f.get("a") or "")), "model_test")
     if do == "remove":
         return Result(K.remove_question(int(f.get("id") or 0)), "model_test")
+    if do in ("is", "whatfor", "forget"):
+        model = str(f.get("model") or "") or _model_for_preset_or_current("")
+        if not model:
+            return Result("I cannot read which model is running on this PC right now. Name "
+                          "it, like \"what is qwen3.5:9b for\".", "model_test")
+        if do == "is":
+            return Result(K.set_jobs(model, f.get("jobs") or [], also=bool(f.get("also"))),
+                          "model_test")
+        return Result((K.what_for if do == "whatfor" else K.forget_jobs)(model), "model_test")
     models = []
-    named = any(f.get("models") or [])
     for name in f.get("models") or []:
         model = name or _model_for_preset_or_current("")
         if not model:
@@ -52228,22 +52236,34 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
                           + target + "\" preset on this PC.", "model_test")
         models.append(model)
     models = list(dict.fromkeys(models))
-    # The job decides which tests run: said, or the preset named, or (the model
-    # in use) the preset applied. With tests chosen by hand it is only needed
-    # for the comparison. Otherwise ask, never guess.
+    # What the model is for decides which tests run: the job said or the preset
+    # named, else worked out from the model (and said, so it can be corrected).
+    # A comparison only uses jobs every model shares.
     targets = f.get("presets") or []
-    job = MT.job_of(f.get("job") or (targets[0] if len(targets) == 1 else ""))
-    if not job and not targets:
-        other, preset, _ = MT.current_model()
-        if not named or [m.lower() for m in models] == [str(other).lower()]:
-            job = MT.job_of(preset)
-    if not job and not f.get("tests"):
-        first = " and ".join(models)
-        return Result("Which job is " + first + " for? The tests depend on it. Say \"test "
-                      + models[0] + " for coding\", or for general, medical, pictures, or "
-                      "tasks and documents.", "model_test")
+    said = MT.job_of(f.get("job") or (targets[0] if len(targets) == 1 else ""))
+    guess = ""
+    if said:
+        jobs = [said]
+    else:
+        found = {m: K.guess_jobs(m) for m in models}
+        jobs = [j for j in found[models[0]][0] if all(j in found[m][0] for m in models)]
+        if not f.get("tests"):
+            unknown = next((m for m in models if not found[m][0]), "")
+            if unknown:
+                return Result("Nothing was started. " + K.what_for(unknown), "model_test")
+            lines = [K.guess_line(m, *found[m]) for m in models]
+            if not jobs:
+                return Result("Nothing was started: these models do different jobs, so one "
+                              "test would not compare them fairly. " + " ".join(lines)
+                              + " Name the job, like \"compare " + " and ".join(models)
+                              + " for coding\".", "model_test")
+            left = [j for m in models for j in found[m][0] if j not in jobs]
+            if left:
+                lines.append("Only what they share is compared; test one alone to cover "
+                             + MT.jobs_words(list(dict.fromkeys(left))) + ".")
+            guess = " ".join(lines)
     plan = MT.make_plan(models, low=f.get("low"), high=f.get("high"),
-                        tests=f.get("tests"), passes=f.get("passes"), job=job)
+                        tests=f.get("tests"), passes=f.get("passes"), jobs=jobs, guess=guess)
     busy = None
     try:
         import jarvis_bench as B
