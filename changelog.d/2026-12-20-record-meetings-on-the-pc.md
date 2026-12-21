@@ -1,0 +1,1 @@
+- **Record a meeting on the PC (2026-12-20).** Say "record this meeting" to Atlas on the PC and, after the one approval card, it records what the PC plays (Zoom, Teams or Meet) with your microphone, shows a red "Transcribing" sign with Stop, and files a new "Meeting" note transcribed on this PC. Not tested with a real meeting yet.

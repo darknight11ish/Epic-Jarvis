@@ -590,6 +590,8 @@ def fake_show(repo, ref, repo_path):
         # keep their pinned arithmetic because `make_fixture_pc` lands it in
         # `live` byte-identically.
         "privacy_broker_registry.json": b'{"brokers": {}, "sources": {}}\n',
+        # The desktop's Cargo.lock, a deploy row since 2026-12-20.
+        "rust-crates.lock": b"# fixture cargo lock\n",
         "demo-unknown.patch": b"",
     }
     if repo_path in blobs:
@@ -1249,6 +1251,8 @@ def make_fixture_pc(root: Path):
     # one that proves the deploy would carry it.
     (live / "privacy_broker_registry.json").write_bytes(
         fake_show(repo, "origin/main", "privacy_broker_registry.json"))
+    (live / "rust-crates.lock").write_bytes(
+        fake_show(repo, "origin/main", "rust-crates.lock"))
     return repo, live, fake_show
 
 
@@ -5490,6 +5494,7 @@ FIXTURE_MANIFEST_LEAVES = (
     # hashes it like every other leaf the deploy can write
     "privacy_broker_registry.json",
     "quiz_grader_cases.json", "requirements.lock",
+    "rust-crates.lock",   # a deploy row since 2026-12-20
 )
 
 

@@ -351,9 +351,11 @@ NOTE_EXTRA = {
         "It records the phone's microphone with the call on speaker (Android does "
         "not let an app record the call's own audio), keeps the audio on this PC, "
         "transcribes it here, and writes ONE new note through the notes editor's "
-        "own card. Nothing leaves this PC, every recording stays until you remove "
-        "it, and the feature itself is off until the settings file says on - there "
-        "is no app switch for turning it on."),
+        "own card. A meeting is recorded by Atlas on this PC instead - what the PC "
+        "plays together with the microphone - under the same card. Nothing leaves "
+        "this PC, every recording stays until you remove it, and the feature itself "
+        "is off until the settings file says on - there is no app switch for turning "
+        "it on."),
     "organize_obsidian_vault": (
         "It changes only notes inside the vault the owner named, under ONE card "
         "for the whole batch; nothing is deleted, and ONE Undo puts the vault "

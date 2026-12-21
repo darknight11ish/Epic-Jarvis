@@ -58,13 +58,12 @@ import reconcile_live_backend as R  # noqa: E402
 
 FAILED, PASSED = [], []
 
-#: The three files a deploy deliberately never carries. Each has its reason in
+#: The two files a deploy deliberately never carries. Each has its reason in
 #: the canonical table's own comment and in `plan_release_files`'s docstring:
 #: the owner's settings file must never be overwritten, the look spec is
 #: re-taken from his own folder, and the desktop's lockfile is not the
 #: backend's.
-NEVER_DEPLOYED = ("jarvis-framework.toml", "jarvis-visual-spec.json",
-                  "rust-crates.lock")
+NEVER_DEPLOYED = ("jarvis-framework.toml", "jarvis-visual-spec.json")
 
 #: What the fixture source folder holds as the owner's live look spec. Only its
 #: presence matters here - the file's bytes are not this suite's business.
@@ -172,7 +171,7 @@ def t_every_route_claim_is_true_against_shipped():
         elif route == _where.BESIDE_ROUTE_DEPLOY:
             if name in leaves:
                 wrong_deploy.append(f"{name} is in $SHIPPED, so its route is shipped")
-            elif source != f"{{repo}}/backend/{name}":
+            elif source != f"{{repo}}/{R.BESIDE_ELSEWHERE.get(name, 'backend/' + name)}":
                 wrong_deploy.append(f"{name} is not read from {{repo}}/backend/{name}")
         elif route == _where.BESIDE_ROUTE_NEVER and name in leaves:
             wrong_never.append(name)
@@ -188,11 +187,10 @@ def t_every_route_claim_is_true_against_shipped():
           never == set(NEVER_DEPLOYED), sorted(never))
     sources = {name: source for name, source, _why, _route in canonical()}
     check("... and each source is the documented special case it stands for: the "
-          "owner's template, his live-only look spec, and the desktop's lockfile",
+          "owner's template and his live-only look spec",
           sources["jarvis-framework.toml"].startswith("{repo}/backend/rebuilt/")
           and sources["jarvis-visual-spec.json"].startswith("{source}/")
-          and sources["rust-crates.lock"]
-          == "{repo}/jarvis-desktop/src-tauri/Cargo.lock",
+          and R.BESIDE_ELSEWHERE == {"rust-crates.lock": "jarvis-desktop/src-tauri/Cargo.lock"},
           {name: sources[name] for name in NEVER_DEPLOYED})
 
 

@@ -853,6 +853,13 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         // (ARCHITECTURE.md section 6: the handler ships with the event).
         "deep" => {}
 
+        // "record this meeting" / "stop recording the meeting" said or typed to
+        // Atlas on this PC (backend/jarvis_call_notes.py, 2026-12-20):
+        // `{"action": "start" | "stop", "at"}` and never a word of a meeting.
+        // The recorder ignores a replayed one (meeting.rs `fresh`), and the PC
+        // raises its record_call card before anything is kept.
+        "meeting_record" => crate::meeting::on_event(app, &event.data),
+
         // Facts saved without a card (JARVIS-API.md section 19): `{"ids":
         // [...]}` and never the words. The Brain shows "Jarvis remembered 2
         // things" from it - but the Brain is destroyed when it is closed, so

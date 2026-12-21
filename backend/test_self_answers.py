@@ -995,6 +995,8 @@ def the_two_settings_numbers_reconcile():
     # 2026-12-13: the five smart memory switches joined, 77 -> 82.
     # 2026-12-16: the checks between briefings joined, 82 -> 83.
     # 2026-12-15: the pull request worker's switch joined, 83 -> 84.
+    # 2026-12-19: the one total cap on remembered text joined, 84 -> 85.
+    # 2026-12-15: the two chat-tidy suggestion switches joined, 85 -> 87.
     # 2026-12-15: the last fourteen Limits rows joined the number rows, 84 -> 98.
     # 2026-12-19: the one total cap on remembered text joined, 98 -> 99.
     # 2026-12-15: the eight answer-button choices joined, 99 -> 107.

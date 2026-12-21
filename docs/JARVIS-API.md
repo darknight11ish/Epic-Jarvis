@@ -5588,6 +5588,46 @@ about today's limits).
 
 (Later: pinning and archiving were built in October 2026, and renaming on
 2026-12-12 - section 18.9.)
+### 18.8 Fewer stray chats: "continue there?" and the weekly tidy (2026-12-15)
+
+`jarvis_chat_tidy.py`. **No new route**: both helpers speak through the chat
+reply both apps already show, and their switches are chat settings
+(`jarvis_settings_registry.BOOL_SETTINGS`: `chat_continue_suggestions`, on by
+default, and `chat_tidy_weekly`, off by default; at once both ways, no card).
+Atlas only suggests; nothing is merged, archived or deleted on its own.
+
+- **"Continue there?"** On the FIRST message of a new chat (one user message
+  in the request), when the owner's own typed or spoken words clearly match one
+  recent chat, one line follows the answer: *(This looks like your "<title>"
+  chat from 3 Dec. To carry on there instead, open it from History. Say "stop
+  suggesting old chats" to turn these off.)* Local answers add it through
+  `jarvis_agent.postscript_lines` (a `hint` line, like the Coding preset hint);
+  fast-path answers through `jarvis_quick.answer_turn`. A cloud answer adds
+  none (the relay passes no conversation). "Clearly" is code, no model: at
+  least 3 shared topic words, covering at least half the new message, and 2
+  more than the next best chat; words found in over a third of the recent
+  chats do not count. Read: the newest 40 ordinary, unarchived chats of the
+  last 30 days, their titles and first 3 own messages, in memory. Never in a
+  private, temporary or Live chat or on a crisis turn, and never toward a Live,
+  support, other-AI, comparison, hushed or "A difficult moment" chat, or one
+  with no message of the owner's own.
+- **The weekly tidy.** While `chat_tidy_weekly` is on, at most once a week
+  (looked at at most once a day), when 3 or more chats are small (one or two
+  questions), untouched for 14 days, not pinned, tagged, archived or in a
+  project, one line follows a reply: say "tidy my chats". That sentence works
+  any time, switch or not, and lists up to 10, oldest first. The owner answers
+  in words: "archive small chat 2", "archive small chats 1 and 3", "archive all
+  small chats", "keep small chat 2" (never suggested again), "undo the tidy"
+  (puts the last archived batch back, for 7 days). Archive is
+  `ChatLog.set_archived`, the same reversible put-away as History's Archive.
+- **"How many chats do I have"** keeps its answer and adds one sentence: how
+  many are in the list, how many of those are small, how many are archived.
+- **Stored**: `chat_tidy.json` beside the history file - the two switches, two
+  times, and chat ids (kept, the last list for one day, the last archived
+  batch). Never a title or a word.
+
+---
+
 
 ### 18.8 Pinned messages (added 2026-12-15)
 
@@ -13953,6 +13993,8 @@ crates.io's crate answer already carry it. The advisory list is ONE extra
 and nothing is applied - this stays a report.
 
 ### 53.6 Updating (added 2026-12-11) - one card per update
+
+**Added 2026-12-20.** The report also carries `not_checked`: `[{"name", "kind"}]` (skills, plug-in programs, credited GitHub projects, desktop and phone libraries). A Rust row that `cargo update` cannot move has `command: null` and `needs_code_change: true`. The deploy now carries `rust-crates.lock`.
 
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
@@ -45269,3 +45311,27 @@ an event with no end time counts as one minute long; a repeating event is checke
 over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
 Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
 answers. Both apps already show `said` and hide it whole while titles are hidden.
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
