@@ -804,8 +804,10 @@ def main(argv=None):
     # 2026-12-13 (how full is this chat): its row joined as Switchable/
     # Adjustable - one switch in both apps' "A new conversation starts after"
     # card. 53 + 1 -> 54 Switchable, 190 + 1 -> 191 features. Measured.
+    # 2026-12-16 (show me where to click): its row joined as Switchable/Adjustable -
+    # one switch on the PC's card. 54 + 1 -> 55 Switchable, 191 + 1 -> 192 features. Measured.
     expected_label_counts = {
-        LAB_SWITCH: 54, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 55, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

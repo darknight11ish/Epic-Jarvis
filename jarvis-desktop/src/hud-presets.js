@@ -2523,9 +2523,35 @@ export function faceRows(spec, appearance) {
       name: typeof face.name === "string" && face.name ? face.name : face.id,
       geometry: typeof face.geometry === "string" ? face.geometry : "",
       current: face.id === current,
+      archived: face.archived === true,
     });
   }
   return rows;
+}
+
+/**
+ * The rows the panel SHOWS (the owner's pick of 2026-12-12, "fewer look-alike
+ * faces"): a face the spec puts away (`faces[].archived` - Geodesic and
+ * Kirkwood, the set audit's look-alikes of Fullerene and Orbit) waits behind
+ * "More faces". It is never removed: `more` shows every face, and the face
+ * being worn is shown whatever `more` says, so nobody's own face can vanish.
+ * The Faces window and the phone's Appearance screen hide the same faces.
+ */
+export function shownFaceRows(rows, more) {
+  const list = Array.isArray(rows) ? rows : [];
+  return more ? list : list.filter((row) => !row.archived || row.current);
+}
+
+/** How many faces "More faces" would add (the worn face never counts). */
+export function extraFaceCount(rows) {
+  return (Array.isArray(rows) ? rows : []).filter((row) => row.archived && !row.current).length;
+}
+
+/** The toggle's words, the same in the panel and the Faces window. */
+export function moreFacesWords(count, more) {
+  const n = Number(count) || 0;
+  if (more) return n === 1 ? "Hide the extra face" : `Hide the ${n} extra faces`;
+  return n === 1 ? "Show 1 more face" : `Show ${n} more faces`;
 }
 
 /** What the panel says after a save. The shell's own `shared`/`note` decide:
@@ -2608,6 +2634,7 @@ export function mountFacePicker(options = {}) {
   let specState = spec ? "ready" : "reading";   // reading | reading-call | ready | failed
   let busy = "";                                // the face id being saved
   let note = "";                                // the last sentence, kept across renders
+  let more = false;                             // "More faces": the put-away faces shown
   const setFace = options.setFace || setFaceOnPc;
 
   /** The canonical list, from the spec's own file. `faces-spec.js` is a
@@ -2686,7 +2713,9 @@ export function mountFacePicker(options = {}) {
     const keep = active && scroll.contains(active) && active.dataset
       ? active.dataset.face || "" : "";
     scroll.textContent = "";
-    const rows = faceRows(spec, appearance);
+    const all = faceRows(spec, appearance);
+    const rows = shownFaceRows(all, more);
+    const extra = extraFaceCount(all);
     if (!rows.length) {
       const words = specState === "failed"
         ? "The face list could not be read, so there is nothing to pick here."
@@ -2709,6 +2738,21 @@ export function mountFacePicker(options = {}) {
         }
         button.addEventListener("click", () => pick(row));
         scroll.appendChild(button);
+      }
+      // "More faces": the put-away faces are one press away, never gone.
+      if (extra > 0) {
+        const toggle = nodeOf(doc, "button", "hud-presets-item hud-faces-more",
+          moreFacesWords(extra, more));
+        toggle.type = "button";
+        toggle.dataset.more = "1";
+        toggle.setAttribute("aria-pressed", more ? "true" : "false");
+        toggle.addEventListener("click", () => {
+          more = !more;
+          render();
+          const again = scroll.querySelector(".hud-faces-more");
+          if (again && typeof again.focus === "function") again.focus({ preventScroll: true });
+        });
+        scroll.appendChild(toggle);
       }
     }
     const line = panel.querySelector(".hud-presets-line");
@@ -2878,6 +2922,7 @@ export function mountFacePicker(options = {}) {
     panel: () => panel,
     door,
     rows: () => faceRows(spec, appearance),
+    shown: () => shownFaceRows(faceRows(spec, appearance), more),
     get specState() { return specState; },
     get appearance() { return appearance; },
   };

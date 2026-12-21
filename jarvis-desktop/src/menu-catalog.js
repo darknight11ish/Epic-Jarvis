@@ -742,6 +742,26 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.show-where",
+    "title": "Show me where to click",
+    "about": "Outlines a button in another program so you can press it yourself.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "show me where to click menu",
+      "show the show me where to click settings"
+    ]
+  },
+  {
     "id": "settings.web-search",
     "title": "Web search",
     "about": "Which search provider Jarvis uses.",
@@ -3437,11 +3457,13 @@ export const ALIASES = {
   "setup questionnaire": "settings.setup-questionnaire",
   "setup questions": "settings.setup-questionnaire",
   "shortcuts": "settings.shortcuts",
+  "show me where to click": "settings.show-where",
   "show or hide": "settings.menu-visibility",
   "show routines settings": "settings.routines",
   "show search everywhere": "settings.search-everywhere",
   "show the hands off settings": "settings.hands-off",
   "show the prompt coach": "settings.prompt-coach",
+  "show the show me where to click settings": "settings.show-where",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",
   "smartwatch notifications": "settings.watch-notify",

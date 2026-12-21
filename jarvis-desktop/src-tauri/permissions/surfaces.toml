@@ -898,6 +898,11 @@ permissions = [
   # either way and never held on a stale link: it only shows or hides a line.
   "allow-get-chat-fullness",
   "allow-set-chat-fullness",
+  # "Show me where to click" (2026-12-13; backend jarvis_show_where.py): the
+  # switch, read and changed. No card either way and never held on a stale link:
+  # it only reads one window when the owner asks, and it never clicks.
+  "allow-get-show-where",
+  "allow-set-show-where",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.

@@ -17,6 +17,7 @@ bool chat_tidy_weekly
 bool checkin_list
 bool coaching_paused
 bool fade_unused
+bool follow_through
 bool full_tool_list
 bool gap_watch
 bool hands_off_enabled
@@ -24,10 +25,12 @@ bool handsfree
 bool headless_browser
 bool humor
 bool jarvis_calendar
+bool learn_corrections
 bool learn_paraphrase
 bool learn_sensitive_topics
 bool lights_without_card
 bool live_wake_alone_starts
+bool match_style
 bool media_index
 bool merge_repeats
 bool model_switch_every_time
@@ -39,12 +42,14 @@ bool pc_quiet_hours
 bool pc_reminder_sounds
 bool pc_setup_notification
 bool phone_notifications
+bool pick_up
 bool pictures
 bool pr_worker
 bool price_radar
 bool product_check
 bool prompt_coach
 bool quiet_recall
+bool read_moment
 bool routines_enabled
 bool sandbox_exec
 bool screen_picture
@@ -55,6 +60,7 @@ bool search_everywhere_notes
 bool second_card_combined
 bool second_card_suggest_correction
 bool second_card_suggest_struggle
+bool show_where_enabled
 bool skip_questions
 bool smartwatch_notifications
 bool talk_to_type
@@ -105,6 +111,7 @@ bool-no-toggle search_everywhere_notes
 bool-no-toggle second_card_combined
 bool-no-toggle second_card_suggest_correction
 bool-no-toggle second_card_suggest_struggle
+bool-no-toggle show_where_enabled
 bool-no-toggle skip_questions
 bool-no-toggle smartwatch_notifications
 bool-no-toggle talk_to_type
@@ -197,7 +204,12 @@ toggle hud-open-bar-show
 toggle learning-background
 toggle learning-paraphrase
 toggle learning-sensitive
+toggle mn-follow-through
 toggle mn-humor
+toggle mn-learn-corrections
+toggle mn-match-style
+toggle mn-pick-up
+toggle mn-read-moment
 toggle model-windows-show
 toggle notif-alarms
 toggle notif-briefing
@@ -237,7 +249,12 @@ toggle-linked hf-enabled
 toggle-linked learning-background
 toggle-linked learning-paraphrase
 toggle-linked learning-sensitive
+toggle-linked mn-follow-through
 toggle-linked mn-humor
+toggle-linked mn-learn-corrections
+toggle-linked mn-match-style
+toggle-linked mn-pick-up
+toggle-linked mn-read-moment
 toggle-linked notif-alarms
 toggle-linked notif-briefing
 toggle-linked notif-handoff

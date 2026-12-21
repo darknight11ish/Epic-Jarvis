@@ -280,7 +280,7 @@ import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
-import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
+import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
@@ -2003,6 +2003,7 @@ function goToSettingsPlace(place) {
  */
 function applyFaceTuningFromRoute(route) {
   const change = route && typeof route.face_tuning === "string" ? route.face_tuning : "";
+  if (change && LOOK_CHANGES.includes(change)) return applyFaceLook(change);
   if (!change || !DEVICE_CHANGES.includes(change)) return "";
   const step = stepTuning(loadFaceTuning(), change);
   if (step.changed) saveFaceTuning(step.tuning);
@@ -2025,6 +2026,29 @@ function applyAppSettingFromRoute(route) {
   applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
+}
+
+/**
+ * "Make the face smaller", "slow the face down" (owner, 2026-12-12): the
+ * HUD's own size, kept under `jarvis.face.size` (hud-presets.js - the HUD
+ * follows the key's storage event), and this computer's "All speeds"
+ * (face-tuning.js), stepped by the PC's rule (animal-shared.js stepLook).
+ */
+function applyFaceLook(change) {
+  const tuning = loadFaceTuning();
+  let size = "medium";
+  try {
+    const stored = localStorage.getItem("jarvis.face.size");
+    if (["small", "medium", "large"].includes(stored)) size = stored;
+  } catch { /* no storage: Medium, the HUD's own default */ }
+  const step = stepLook({ size, speed: tuning.speed }, change);
+  if (step.look.size !== size) {
+    try { localStorage.setItem("jarvis.face.size", step.look.size); } catch { /* the look still answers */ }
+  }
+  if (step.look.speed !== tuning.speed) saveFaceTuning({ ...tuning, speed: step.look.speed });
+  const line = step.line.replace("{device}", "this computer");
+  if (line) announce(line);
+  return line;
 }
 
 /**

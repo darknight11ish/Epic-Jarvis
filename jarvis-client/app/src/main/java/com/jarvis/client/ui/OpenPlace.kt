@@ -351,6 +351,12 @@ object OpenPlace {
         // app="desktop" and its menu row is desktop-only). The phone changes it
         // by asking, and "open hands off" answers with the honest PC-only sentence.
         "hands-off",
+        // "Show me where to click" (2026-12-13, jarvis_show_where.py): the
+        // outline is drawn on the PC's own screen, so the switch's card is the
+        // PC's only (its registry Section says app="desktop" and its menu row
+        // is desktop-only). The phone turns it on or off by asking, and "open
+        // show me where to click" answers with the honest PC-only sentence.
+        "show-where",
         // The second voice program, VoiceStudio (2026-11-13, the awareness
         // audit's GAP-9; its card is settings.html's, and the registry's own
         // Section for it says app="desktop"). The switch is typed on the PC -

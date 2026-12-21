@@ -112,6 +112,7 @@ fun LocalAiScreen(
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),
             history = BenchmarkAndroid.history(context),
             memory = BenchmarkAndroid.memory(),
+            persona = { SharedPrefsLocalPersona(context).read() },
         )
     }
     val state by controller.state.collectAsState()

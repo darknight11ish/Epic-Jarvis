@@ -3493,6 +3493,7 @@ $SHIPPED = @(
     'jarvis_hands_off.py'        # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
 
     'jarvis_chat_fullness.py'    # how full is this chat: the line under the chat, its switch and the question (2026-12-13)
+    'jarvis_show_where.py'       # show me where to click: outline one control in another program, never click it (2026-12-13)
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_search_everywhere.py' # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
 

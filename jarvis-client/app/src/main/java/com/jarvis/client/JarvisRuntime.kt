@@ -1994,6 +1994,9 @@ object JarvisRuntime {
                 .combine(voice.phase) { _, _ -> }
                 .combine(_stale) { _, _ -> }
                 .combine(_powerWhy) { _, _ -> }
+                // "Doze in quiet hours": the PC's dozing flag rides in the
+                // shared animal values (AnimalOptions.DOZING).
+                .combine(appearance.animal) { _, _ -> }
                 .collectLatest {
                     val wait = publishFace()
                     if (wait > 0L) {
@@ -2855,8 +2858,11 @@ object JarvisRuntime {
             // switch or a dial. One `manner` frame, a doorbell like the rest:
             // the Mind plate reads `GET /api/manner` again, so the preset it
             // marks as "in use" is the PC's own answer and never a local
-            // guess. Nothing is fetched while that plate is not open.
+            // guess. One quiet read here too (2026-12-12), so the phone's own
+            // small model learns the new personality even when the plate is
+            // closed ([rememberPersona]).
             com.jarvis.client.net.Manner.EVENT -> _mannerTick.update { it + 1 }
+                .also { scope.launch { runCatching { manner() } } }
             // The brief covers these; the Watches plate on Mind reads its
             // lists again, as the desktop's Brain does.
             "finding" -> _watchTick.update { it + 1 }
@@ -5195,8 +5201,31 @@ object JarvisRuntime {
     // [com.jarvis.client.net.Manner] and ui/screens/MannerPlate.kt. Warm and
     // brief, or plain: wording only, so no card either way.
 
-    /** `GET /api/manner`. A read: never held. */
-    suspend fun manner(): ApiResult<JsonObject> = api.manner()
+    /**
+     * `GET /api/manner`. A read: never held. A good answer also tells the
+     * phone's own small model which personality the owner picked
+     * ([rememberPersona]), so it speaks the same way when the PC is out of
+     * reach (2026-12-12).
+     */
+    suspend fun manner(): ApiResult<JsonObject> = api.manner().also { rememberPersona(it) }
+
+    /**
+     * Keeps the PC's active personality - its title and description, the PC's
+     * own words - in this app's private preferences, for the phone's model.
+     * An answer that names no preset clears it; a failed read changes nothing.
+     */
+    private fun rememberPersona(result: ApiResult<JsonObject>) {
+        val app = appContext ?: return
+        val body = (result as? ApiResult.Ok)?.value ?: return
+        val view = com.jarvis.client.net.Manner.parse(body) ?: return
+        if (!view.hasPersonalities) return
+        val active = view.activePersonality
+        runCatching {
+            com.jarvis.client.localai.SharedPrefsLocalPersona(app).write(
+                active?.let { com.jarvis.client.localai.LocalPersona(it.title, it.description) },
+            )
+        }
+    }
 
     /**
      * ONE change: "warm" or "plain". No approval card either way (it changes
@@ -5348,6 +5377,18 @@ object JarvisRuntime {
         actionBlocker()?.let { return it }
         val body = com.jarvis.client.net.Manner.humorBody(on)
         return com.jarvis.client.net.Manner.humorReplyLine(api.mannerPost(body), on)
+    }
+
+    /**
+     * One personal touch (2026-12-12), e.g. "Match my style": on or off, no
+     * approval card either way, held on a stale link like [setHumor]. The
+     * SAME `/api/manner` route, so it never resets another setting.
+     */
+    suspend fun setTouch(id: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.Manner.touchBody(id, on)
+            ?: return "That is not one of the switches."
+        return com.jarvis.client.net.Manner.touchReplyLine(api.mannerPost(body))
     }
 
     // -------------------------------------------------- write like me ----
@@ -11883,6 +11924,7 @@ object JarvisRuntime {
                     settings = com.jarvis.client.localai.LocalAiSettings(
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
                     ),
+                    persona = { com.jarvis.client.localai.SharedPrefsLocalPersona(app).read() },
                 )
             },
             scope = scope,
@@ -14683,6 +14725,28 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "Pick up where we left off" (a personal touch, 2026-12-12): the last
+     * chat to offer on an empty Home, or null. Two reads and nothing else -
+     * the touch's switch from `GET /api/manner`, then the newest few rows of
+     * `GET /api/history` - and null whenever either fails, the switch is off,
+     * or the private lists are hidden (a title is the owner's own words).
+     * [skipped] is a chat the owner said "Not now" to.
+     */
+    suspend fun pickUpOffer(skipped: String?): com.jarvis.client.net.PickUp.Offer? {
+        if (privateListsHidden) return null
+        val manner = (api.manner() as? ApiResult.Ok)?.value ?: return null
+        if (!com.jarvis.client.net.PickUp.on(com.jarvis.client.net.Manner.parse(manner))) return null
+        val list = (api.history() as? ApiResult.Ok)?.value ?: return null
+        val rows = com.jarvis.client.net.ChatLog.page(list).conversations
+        return com.jarvis.client.net.PickUp.pick(
+            rows.take(com.jarvis.client.net.PickUp.LIMIT),
+            current = homeKeptChatId(),
+            skipped = skipped,
+            nowSeconds = System.currentTimeMillis() / 1000,
+        )
+    }
+
     /** The chat Home is in, when it was kept on the PC (so History can say "this is the one you are in"). */
     fun homeKeptChatId(): String? = if (chat.hasKeptChat()) chat.conversationIdNow() else null
 
@@ -15605,8 +15669,11 @@ object JarvisRuntime {
             // 2026-09-29): that shows the focus buddy, awake and working
             // beside the owner - see RestingFace. A Quiet set by hand stays
             // asleep.
-            resting && com.jarvis.client.face.RestingFace.asleep(_power.value, _powerWhy.value) ->
-                FaceState.STANDBY
+            // "Doze in quiet hours" (owner, 2026-12-12): the PC says when its
+            // quiet hours are on, and the resting face dozes then too.
+            resting && com.jarvis.client.face.RestingFace.asleep(
+                _power.value, _powerWhy.value, appearance.animal.value?.dozing == true,
+            ) -> FaceState.STANDBY
             else -> FaceState.IDLE
         }
     }

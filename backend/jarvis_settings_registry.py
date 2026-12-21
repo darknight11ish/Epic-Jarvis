@@ -430,6 +430,10 @@ SECTIONS: tuple = (
     # Routines you say once (2026-12-13, jarvis_routines.py): the saved
     # routines and the switch that runs them, one card on each app.
     Section("routines", ("routines settings", "the routines page", "my routines page")),
+    # Show me where to click (2026-12-13, jarvis_show_where.py): the outline is
+    # drawn on the PC's own screen, so its card is the PC's alone.
+    Section("show-where", ("show me where to click settings", "the show me where to click page"),
+            app="desktop"),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the
@@ -1524,6 +1528,71 @@ def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out, on_ok=("Done." if on else "Done - no jokes."))
 
 
+def set_match_style(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Match my style" (the owner's "All of the above", 2026-12-12): the same
+    `jarvis_manner.handle_set` the Settings switch calls, at once either way -
+    it changes wording only, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("matching your style")
+    code, out = MN.handle_set({"match_style": bool(on)})
+    return _say(code, out, on_ok=("Done." if on else "Done - I'll stop matching your style."))
+
+
+def set_read_moment(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Read the moment" (the owner's "All of the above", 2026-12-12): gentler
+    and shorter late at night, quicker in the morning, extra short by voice.
+    The same `jarvis_manner.handle_set` the Settings switch calls, at once
+    either way - it changes wording only, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("reading the moment")
+    code, out = MN.handle_set({"read_moment": bool(on)})
+    return _say(code, out, on_ok=("Done." if on else "Done - same tone at any hour."))
+
+
+def set_pick_up(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Picks up where you left off" (the owner's "All of the above",
+    2026-12-12): whether a new chat offers the last one, in one line. The same
+    `jarvis_manner.handle_set` the Settings switch calls, at once either way -
+    it only shows or hides a line in the apps, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("offering to pick up your last chat")
+    code, out = MN.handle_set({"pick_up": bool(on)})
+    return _say(code, out, on_ok=("Done." if on else "Done - no more offers to pick up your last chat."))
+
+
+def set_learn_corrections(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Learns from corrections quietly" (the owner's "All of the above",
+    2026-12-12): whether "too long" or "too formal" moves a wording dial and
+    says so once. The same `jarvis_manner.handle_set` the Settings switch
+    calls, at once either way - it changes wording only, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("learning from your corrections")
+    code, out = MN.handle_set({"learn_corrections": bool(on)})
+    return _say(code, out, on_ok=("Done." if on else "Done - I won't change my wording when you correct me."))
+
+
+def set_follow_through(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Follow-through" (the owner's "All of the above", 2026-12-12): whether
+    Atlas asks once how something the owner mentioned went. The same
+    `jarvis_manner.handle_set` the Settings switch calls, at once either way -
+    a gentle line under an answer, so no card. Off also forgets what was
+    waiting to be asked."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("asking how things went")
+    code, out = MN.handle_set({"follow_through": bool(on)})
+    return _say(code, out, on_ok=("Done." if on else "Done - I won't ask how things went."))
+
+
 def set_voice_follows_face(on: bool, *, peer=None, local=None) -> Outcome:
     """`jarvis_voices.set_face_voice({"enabled": ...})` - at once, no card
     either way (jarvis_voices.py:1340)."""
@@ -2533,6 +2602,81 @@ SETTINGS_ROWS: tuple = (
         fallback=True,
         data_live=True),
     SettingRow(
+        "mn-match-style",
+        "match_style",
+        "",
+        "",
+        "mn-match-style-detail",
+        'Match my style',
+        '',
+        12,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
+        "mn-read-moment",
+        "read_moment",
+        "",
+        "",
+        "mn-read-moment-detail",
+        'Read the moment',
+        '',
+        13,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
+        "mn-pick-up",
+        "pick_up",
+        "",
+        "",
+        "mn-pick-up-detail",
+        'Offer to pick up where we left off',
+        '',
+        14,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
+        "mn-learn-corrections",
+        "learn_corrections",
+        "",
+        "",
+        "mn-learn-corrections-detail",
+        'Adjust my wording when I correct it',
+        '',
+        15,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
+        "mn-follow-through",
+        "follow_through",
+        "",
+        "",
+        "mn-follow-through-detail",
+        'Ask how things went',
+        '',
+        16,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
         "coach-enabled",
         "prompt_coach",
         "",
@@ -2540,7 +2684,7 @@ SETTINGS_ROWS: tuple = (
         "coach-enabled-detail",
         'Prompt coach',
         '',
-        12,
+        17,
         "prompt-coach",
         "desktop",
         indent=10,
@@ -2554,7 +2698,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Show who new emails are from',
         'The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.',
-        13,
+        18,
         "briefing-settings",
         "desktop",
         indent=10,
@@ -2567,7 +2711,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Alarms and urgent alerts',
         'Alarms and urgent "tell me when" alerts ring until dismissed. They break through Windows Focus Assist so you do not miss them.',
-        14,
+        19,
         "notifications",
         "desktop",
         indent=8,
@@ -2581,7 +2725,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Reminders, timers and to-dos',
         'Timers, reminders and to-do items chime once when they are due and offer Snooze.',
-        15,
+        20,
         "notifications",
         "desktop",
         indent=8,
@@ -2595,7 +2739,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Morning briefing',
         'Tells you when your morning briefing is ready to read in the Brain.',
-        16,
+        21,
         "notifications",
         "desktop",
         indent=8,
@@ -2609,7 +2753,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Website needs you (Solve it here)',
         'Tells you when a website or support chat pauses at a captcha or sign-in page.',
-        17,
+        22,
         "notifications",
         "desktop",
         indent=8,
@@ -2623,7 +2767,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Personalize Atlas',
         'Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.',
-        18,
+        23,
         "notifications",
         "desktop",
         indent=8,
@@ -2637,7 +2781,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on quiet hours',
         "",
-        19,
+        24,
         "notifications",
         "desktop",
         indent=8,
@@ -2654,7 +2798,7 @@ SETTINGS_ROWS: tuple = (
         'opens the Jarvis bar ready to type. Off: the button is not drawn\n'
         'there. The chat box, its Send and the microphone button are\n'
         'unchanged, and Alt+Space still opens the Jarvis bar.\n'),
-        20,
+        25,
         "hud-window",
         "desktop",
         indent=8,
@@ -2667,7 +2811,7 @@ SETTINGS_ROWS: tuple = (
         "sec-app-lock-detail",
         'App lock',
         '',
-        21,
+        26,
         "security",
         "desktop",
         indent=8,
@@ -2681,7 +2825,7 @@ SETTINGS_ROWS: tuple = (
         "sec-private-detail",
         'Windows Hello for memory lists and chat history',
         '',
-        22,
+        27,
         "security",
         "desktop",
         indent=8,
@@ -2700,7 +2844,7 @@ SETTINGS_ROWS: tuple = (
         'recovery code is showing, or while a lock has something hidden. On\n'
         'a remote screen it then looks black or missing. Off: anything that\n'
         'can see your screen can see those too.'),
-        23,
+        28,
         "security",
         "desktop",
         indent=8,
@@ -2723,7 +2867,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Background learning',
         "",
-        24,
+        29,
         "learning",
         "desktop",
         indent=10,
@@ -2736,7 +2880,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Also remember sensitive topics automatically',
         "",
-        25,
+        30,
         "learning",
         "desktop",
         indent=10,
@@ -2749,7 +2893,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Save facts even when Atlas had to reword them',
         "",
-        26,
+        31,
         "learning",
         "desktop",
         indent=10,
@@ -2762,7 +2906,7 @@ SETTINGS_ROWS: tuple = (
         "cv-face-detail",
         'Voice follows the face',
         '',
-        27,
+        32,
         "voices",
         "desktop",
         indent=12,
@@ -2776,7 +2920,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Make custom voices on the second graphics card',
         'A more natural copy of the voice. Turning it on shows you an approval card first; turning it off happens at once.',
-        28,
+        33,
         "voices",
         "desktop",
         indent=12,
@@ -2789,7 +2933,7 @@ SETTINGS_ROWS: tuple = (
         "ws-enabled-detail",
         'Web search',
         '',
-        29,
+        34,
         "web-search",
         "desktop",
         indent=10,
@@ -2803,7 +2947,7 @@ SETTINGS_ROWS: tuple = (
         "ws-ask-detail",
         'Ask before every web search',
         '',
-        30,
+        35,
         "web-search",
         "desktop",
         indent=10,
@@ -2817,7 +2961,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        31,
+        36,
         "spending",
         "desktop",
         indent=12,
@@ -2834,7 +2978,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        32,
+        37,
         "screen-look",
         "desktop",
         indent=10,
@@ -2847,7 +2991,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        33,
+        38,
         "browser-engine",
         "desktop",
         indent=10,
@@ -2876,7 +3020,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        34,
+        39,
         "pictures",
         "desktop",
         indent=10,
@@ -2889,7 +3033,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        35,
+        40,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -2901,7 +3045,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        36,
+        41,
         "more-options",
         "desktop",
         indent=10),
@@ -2917,7 +3061,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        37,
+        42,
         "sandbox",
         "desktop",
         indent=10,
@@ -2930,7 +3074,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        38,
+        43,
         "handsfree",
         "desktop",
         indent=10,
@@ -3255,6 +3399,25 @@ def set_hands_off_after(value: str, *, peer=None, local=None) -> Outcome:
         out = HO.set_after(str(value))
     except Exception as exc:
         return Outcome(False, "The Hands off choice could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
+# --- show me where to click (jarvis_show_where.py, 2026-12-13) --------------
+
+def set_show_where_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Show me where to click". At once in BOTH directions, no card: it only
+    ever reads one window when the owner asks, never clicks, and OFF only stops
+    that read. `jarvis_show_where.set_enabled`, the same call the PC's Settings
+    card makes."""
+    try:
+        import jarvis_show_where as SW
+    except Exception:
+        return _missing("show me where to click")
+    try:
+        out = SW.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The Show me where to click setting could not be saved "
                               f"({type(exc).__name__}).")
     return _say(200, out)
 
@@ -3687,6 +3850,40 @@ BOOL_SETTINGS: tuple = (
                ("humour", "humor", "light humour", "light humor",
                 "jokes in your answers", "the humour switch"),
                "manner", set_humor),
+    # "Match my style" (settings.html id="mn-match-style", 2026-12-12): short
+    # gets short, casual gets casual. Wording only, at once, no card.
+    BoolSetting("match_style",
+               ("matching my style", "match my style", "matching my writing style",
+                "style matching", "mirroring my style", "the match my style switch"),
+               "manner", set_match_style),
+    # "Read the moment" (settings.html id="mn-read-moment", 2026-12-12): softer
+    # late at night, quicker in the morning, shorter by voice. Wording only.
+    BoolSetting("read_moment",
+               ("reading the moment", "read the moment", "time of day tone",
+                "adjusting to the time of day", "the read the moment switch"),
+               "manner", set_read_moment),
+    # "Offer to pick up where we left off" (settings.html id="mn-pick-up",
+    # 2026-12-12): a new chat offers the last one in one line. No card.
+    BoolSetting("pick_up",
+               ("picking up where we left off", "pick up where we left off",
+                "picking up where I left off", "pick up where I left off",
+                "the offer to pick up my last chat", "offering my last chat"),
+               "manner", set_pick_up),
+    # "Adjust my wording when I correct it" (settings.html id="mn-learn-corrections",
+    # 2026-12-12): "too long" moves a wording dial and says so once. No card.
+    BoolSetting("learn_corrections",
+               ("adjusting my wording when I correct it",
+                "adjust my wording when I correct it",
+                "adjusting my wording", "adjust my wording",
+                "the adjust my wording switch"),
+               "manner", set_learn_corrections),
+    # "Ask how things went" (settings.html id="mn-follow-through", 2026-12-12):
+    # one gentle "how did it go?" after something the owner mentioned. No card.
+    BoolSetting("follow_through",
+               ("asking how things went", "ask how things went",
+                "follow-through", "follow through", "the follow-through switch",
+                "asking how it went", "ask how it went"),
+               "manner", set_follow_through),
     # "Voice follows the face" (settings.html id="cv-face-switch"): a face may
     # pick its own voice. Cosmetic, at once, no card.
     BoolSetting("voice_follows_face",
@@ -3852,6 +4049,11 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # Show me where to click (2026-12-13): ON by default, at once both ways.
+    BoolSetting("show_where_enabled",
+               ("show me where to click", "show where to click", "outlining buttons",
+                "pointing at buttons"),
+               "show-where", set_show_where_enabled),
     # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
     # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
     BoolSetting("pr_worker",
@@ -7922,12 +8124,13 @@ _OTHER_REACHABLE: tuple = (
     ("the sun and moon behind the face", "the animal faces", 1, "jarvis_sky"),
     ("the weather behind the face, and where it comes from", "the animal faces",
      1, "jarvis_sky"),
-    # jarvis_animal.DEVICE_CHANGES - each device changes only itself. Two
-    # settings, not fourteen: DEVICE_CHANGES lists the verbs and values the
-    # grammar accepts ("sharper", "sharpness:high", "frame_rate:60"), and
-    # sharpness and frame rate are the two things being set.
-    ("how sharp and how smooth the animal is drawn, per device",
-     "the animal faces", 2, "jarvis_animal"),
+    # jarvis_animal.DEVICE_CHANGES and LOOK_CHANGES - each device changes only
+    # itself. Four settings, not nineteen: those tuples list the verbs and
+    # values the grammar accepts ("sharper", "frame_rate:60", "smaller",
+    # "slower"), and sharpness, frame rate, size and speed are the four
+    # things being set (size and speed by asking: owner, 2026-12-12).
+    ("how sharp, how smooth, how big and how fast the face is drawn, per device",
+     "the animal faces", 4, "jarvis_animal"),
     # jarvis_card_summary.py, reached from jarvis_quick.py
     ("how much of an approval card is shown", "approval cards", 1,
      "jarvis_card_summary"),

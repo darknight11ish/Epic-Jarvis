@@ -2442,6 +2442,79 @@ def _run_chat_fullness(messages) -> Result:
                       "chat_fullness")
     return Result(CF.answer(messages), "chat_fullness")
 
+# --- show me where to click (2026-12-13, jarvis_show_where.py) --------------
+# Outlines one control in the program the owner was just using, and the owner
+# presses it himself: Atlas never clicks here. Whole sentences only. A noun such
+# as "button" is required after a bare name, so "show me where my passport is"
+# and "highlight this paragraph" keep their own lanes.
+_SW_NOUN = r"(?:button|menu|tab|link|option|icon|box|field|switch|toggle|checkbox|tick\s+box)"
+_SW_FIND = (
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?show\s+me\s+where\s+"
+               r"(?:i\s+(?:should\s+|need\s+to\s+|have\s+to\s+)?|to\s+)(?:click|press|tap)"
+               r"(?:\s+on)?(?:\s+to|\s+for)?\s+(?P<w>.{2,80}?)(?:\s+please)?", re.I),
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?show\s+me\s+where\s+"
+               r"(?:the\s+|my\s+|a\s+)?(?P<w>.{2,60}?)\s+" + _SW_NOUN + r"\s+is(?:\s+please)?", re.I),
+    re.compile(r"where\s+(?:do|should|can|would)\s+i\s+(?:click|press|tap)(?:\s+on)?\s+"
+               r"(?:to|for)\s+(?P<w>.{2,80}?)", re.I),
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?(?:point\s+(?:me\s+)?(?:to|at)|"
+               r"highlight|outline)\s+(?:the\s+|my\s+|a\s+)?(?P<w>.{2,60}?)\s+" + _SW_NOUN
+               + r"(?:\s+for\s+me)?(?:\s+please)?", re.I),
+)
+_SW_BARE = re.compile(r"(?:(?:can|could|would)\s+you\s+)?show\s+me\s+where\s+(?:to|i)\s+"
+                      r"(?:click|press|tap)", re.I)
+_SW_ABOUT = re.compile(r"(?:is\s+|been\s+)?(?:(?:turned|switched)\s+(?:on|off)|on|off|enabled|"
+                       r"disabled|(?:not\s+)?working|broken)(?:\s+(?:now|yet|right\s+now))?", re.I)
+_SW_CLEAR = re.compile(r"(?:hide|clear|remove|take\s+away|get\s+rid\s+of)\s+(?:the\s+|that\s+)?"
+                       r"outline|stop\s+pointing(?:\s+at\s+it)?", re.I)
+
+
+def _show_where_phrase(s: str) -> Optional[Intent]:
+    """"show me where to click to save", "highlight the print button", "hide
+    the outline". None for anything else, and for an exact Atlas feature name."""
+    head = str(s or "").strip(" .!?")
+    if not head or len(head) > 200:
+        return None
+    if _SW_CLEAR.fullmatch(head):
+        return Intent("show_where_clear")
+    if _SW_BARE.fullmatch(head):
+        return Intent("show_where", {"what": ""})
+    for i, rx in enumerate(_SW_FIND):
+        m = rx.fullmatch(head)
+        if not m:
+            continue
+        what = m.group("w").strip()
+        if _SW_ABOUT.fullmatch(what):
+            # "show me where to click turned on?" asks about the feature itself.
+            return None
+        if i in (1, 3):
+            # "show me where the talk button is" names Atlas's own feature.
+            try:
+                if _feature_lookup_exact(what) is not None or _feature_lookup_exact(
+                        what + " button") is not None:
+                    return None
+            except Exception:                                # noqa: BLE001
+                pass
+        return Intent("show_where", {"what": what})
+    return None
+
+
+def _run_show_where(intent: Intent, peer=None, local=None) -> Result:
+    try:
+        import jarvis_show_where as SW
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Show me where to click is not on this PC yet: run apply-patches.ps1 "
+                      "again.", intent.name)
+    if intent.name == "show_where_clear":
+        return Result(SW.clear()["words"], intent.name)
+    try:
+        import jarvis_owner_check as OC
+        here = OC.from_this_pc(peer, local)
+    except Exception:                                        # noqa: BLE001
+        here = True
+    if not here:
+        return Result(SW.PHONE_WORDS, intent.name)
+    return Result(SW.find(intent.f.get("what") or "")["words"], intent.name)
+
 
 def _calm_exercise(s: str) -> Optional[Intent]:
     """"help me breathe" / "ground me" (2026-12-08): a fixed script from
@@ -3587,6 +3660,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- "how full is this chat?" (2026-12-13, jarvis_chat_fullness.py) ------
     got = _chat_fullness_phrase(s)
+
+    # --- "show me where to click to save" (2026-12-13, jarvis_show_where.py) --
+    # Early, because "where do I click to ..." and "highlight the ... button"
+    # would otherwise reach the settings-finder and editing grammars below. An
+    # exact Atlas feature name ("show me where the talk button is") is left for
+    # the feature guide, which answers it with the row's own place.
+    got = _show_where_phrase(s)
     if got is not None:
         return got
 
@@ -11935,8 +12015,8 @@ _BROWSER_MODE_USE = re.compile(
 #: real list, never guessed at.
 _FACE_USE = re.compile(r"(?:use|wear|try|go\s+with)\s+(?:the\s+|a\s+)?(.+?)\s+face")
 #: The trailing "face" is REQUIRED, and it is not decoration: without it
-#: "make the face bigger" (the per-device face-size control, whose typed path
-#: is honestly recorded as not-yet-resolvable) would match here and be
+#: "make the face bigger" (the per-device face-size control, resolved by
+#: _animal's _LOOK_SIZE since 2026-12-12) would match here and be
 #: answered as an unknown face instead of reaching its own row. Measured:
 #: tools/check_feature_controls.py caught exactly that.
 _FACE_MAKE = re.compile(
@@ -22471,6 +22551,22 @@ CHANGE_BY_ASKING = frozenset({
     # so in its docstring (jarvis_settings_registry.set_prompt_coach,
     # set_humor, set_voice_follows_face, set_pictures).
     "prompt_coach", "humor", "voice_follows_face", "pictures",
+    # "Match my style" (2026-12-12): wording only, at once, no card either
+    # way (jarvis_settings_registry.set_match_style); its reader answers a real
+    # True/False (jarvis_feature_guide._read_match_style).
+    "match_style",
+    # "Read the moment" (2026-12-12): the same - wording only, at once, no card
+    # (jarvis_settings_registry.set_read_moment, jarvis_feature_guide._read_read_moment).
+    "read_moment",
+    # "Offer to pick up where we left off" (2026-12-12): the same - at once, no
+    # card (jarvis_settings_registry.set_pick_up, jarvis_feature_guide._read_pick_up).
+    "pick_up",
+    # "Adjust my wording when I correct it" (2026-12-12): the same - wording only, at
+    # once, no card (jarvis_settings_registry.set_learn_corrections).
+    "learn_corrections",
+    # "Ask how things went" (2026-12-12): the same - one gentle line, at once,
+    # no card (jarvis_settings_registry.set_follow_through).
+    "follow_through",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and
@@ -22561,6 +22657,8 @@ CHANGE_BY_ASKING = frozenset({
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
     # Hands off, you take over (2026-12-19, jarvis_hands_off.py).
     "hands_off_enabled",
+    # Show me where to click (2026-12-13, jarvis_show_where.py).
+    "show_where_enabled",
     # 2026-12-13: the shorter tool list's switch ([tools] full_list_fallback).
     # A limits row with loosening "none": instant both ways, no card, nothing
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
@@ -23046,6 +23144,10 @@ def _feature_guide_body(s: str, raw: str, said_guide: bool) -> Optional[Intent]:
 _BEAST = (r"(?:the\s+|my\s+)?(?:animal|animals|animal\s+face|red\s+panda|panda|owl|sea\s+otter"
           r"|otter|monkey|robot)")
 _BEASTS = _BEAST + r"(?:'s|s')?"
+#: The face itself may be named too, for the per-device look ("make the face
+#: sharper", "make the face smaller") - the robot and the other faces have
+#: sharpness, size and speed as much as the animals do.
+_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|atlas'?s?\s+)?face)"
 
 _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
@@ -23092,9 +23194,9 @@ _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90",
               "ninety": "90", "120": "120", "a hundred and twenty": "120",
               "one hundred and twenty": "120", "max": "max", "maximum": "max"}
 _DEV_MAKE = re.compile(
-    r"make\s+" + _BEAST + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
+    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
-    r"|make\s+" + _BEAST + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
+    r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
 #: "Sharpness" alone is the face's own word; "quality", "resolution" and
 #: "frame rate" are everyday words for video, games and screens, so they
 #: count only when an animal, robot or face is named ("lower the frame rate"
@@ -23110,6 +23212,21 @@ _DEV_AUTO = re.compile(
     r"|let\s+" + _BEAST + r"\s+(?:pick|choose|adjust)\s+(?:its\s+own\s+)?(?:sharpness(?:\s+and\s+"
     r"frame\s?rate)?|quality|settings)(?:\s+(?:itself|automatically))?"
     r"|(?:set|put)\s+(?:the\s+)?(?:" + _BEASTS + r"\s+)?(?:sharpness|quality)\s+(?:back\s+)?to\s+auto(?:matic)?")
+
+#: The face's size and speed (owner, 2026-12-12: "make the face smaller",
+#: "slow it down"). Per device, like sharpness: jarvis_animal.LOOK_CHANGES.
+#: Only when the face, an animal or the robot is named - "make it bigger" or
+#: "slow down" alone could mean anything, so those go to the model.
+_LOOK_SIZE = re.compile(
+    r"make\s+" + _FACE_NAMED + r"\s+(bigger|larger|smaller|less\s+big|tinier)"
+    r"|(shrink|enlarge)\s+" + _FACE_NAMED +
+    r"|(?:turn|set|change)\s+(?:the\s+|my\s+)?face(?:'s)?\s+size\s+(up|down)")
+_LOOK_SPEED = re.compile(
+    r"make\s+" + _FACE_NAMED + r"\s+(?:move\s+)?(slower|faster|calmer|quicker)"
+    r"|(slow)\s+(?:down\s+)?" + _FACE_NAMED + r"(?:\s+down)?"
+    r"|(speed)\s+(?:up\s+)?" + _FACE_NAMED + r"(?:\s+up)?"
+    r"|(?:set|put|change)\s+(?:the\s+|my\s+)?face(?:'s)?\s+speed\s+(?:back\s+)?to\s+(normal|1x|one)"
+    r"|(?:let\s+)?" + _FACE_NAMED + r"\s+move\s+at\s+(?:its\s+)?(normal)\s+speed(?:\s+again)?")
 
 #: An animal request nothing else understood - asked back, never guessed.
 #: Only "the animal" itself (not a named animal: "set a timer for the
@@ -23203,6 +23320,18 @@ def _animal(s: str) -> Optional[Intent]:
             if v is not None:
                 return Intent("animal_device", {"change": f"sharpness:{v}"})
         return Intent("animal_ask", {"about": "device"})
+    # Per device: the face's size and speed (jarvis_animal.LOOK_CHANGES).
+    m = _LOOK_SIZE.fullmatch(s)
+    if m:
+        w = next(g for g in m.groups() if g)
+        big = w in ("bigger", "larger", "enlarge", "up")
+        return Intent("animal_device", {"change": "bigger" if big else "smaller"})
+    m = _LOOK_SPEED.fullmatch(s)
+    if m:
+        w = next(g for g in m.groups() if g)
+        change = ("speed:normal" if w in ("normal", "1x", "one")
+                  else "faster" if w in ("faster", "quicker", "speed") else "slower")
+        return Intent("animal_device", {"change": change})
     # On and off, by name: the shared switches, the sun and moon, the weather.
     m = _ONOFF.fullmatch(s)
     if m:
@@ -47168,6 +47297,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             sched=sched, now=now, conversation=conversation, seen=seen,
             temporary=temporary, peer=peer, local=local, messages=messages,
             desktop=desktop, client_surface=client_surface, live=live, project=project))
+    # Show me where to click (2026-12-13): reads one window and outlines one
+    # control; it never clicks. Refused from the phone.
+    if n in ("show_where", "show_where_clear"):
+        return _run_show_where(intent, peer=peer, local=local)
     # A picture the owner attached and asked to save (2026-11-23). The bytes
     # ride in the request's own messages; nothing is read from disk.
     if n == "chat_picture_save":
@@ -49019,6 +49152,10 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # Show me where to click (2026-12-13): reads one window and draws an outline
+    # that goes by itself; it changes nothing and never clicks.
+    "show_where", "show_where_clear",
+
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
     "repeat_answer", "carry_on",

@@ -556,6 +556,11 @@ def _read_smart(key):
     never to a guess."""
     import jarvis_smart_memory as M
     return M.enabled(key) is True
+def _read_show_where():
+    """"Show me where to click" (2026-12-13). ON unless the file says false -
+    the module's own default, so this answer cannot disagree with a request."""
+    import jarvis_show_where as M
+    return M.enabled()
 
 
 def _read_coaching_paused():
@@ -679,6 +684,31 @@ def _read_briefing_senders():
 def _read_humor():
     import jarvis_manner as M
     return M.view().get("humor") is True
+
+
+def _read_match_style():
+    import jarvis_manner as M
+    return M.touch_enabled("match_style") is True
+
+
+def _read_read_moment():
+    import jarvis_manner as M
+    return M.touch_enabled("read_moment") is True
+
+
+def _read_pick_up():
+    import jarvis_manner as M
+    return M.touch_enabled("pick_up") is True
+
+
+def _read_learn_corrections():
+    import jarvis_manner as M
+    return M.touch_enabled("learn_corrections") is True
+
+
+def _read_follow_through():
+    import jarvis_manner as M
+    return M.touch_enabled("follow_through") is True
 
 
 def _read_voice_follows_face():
@@ -820,6 +850,7 @@ STATE_READERS = {
     "timeline_mood": lambda: _read_timeline("mood"),
     "hands_off_enabled": _read_hands_off,
 
+    "show_where_enabled": _read_show_where,
     "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
     "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
 
@@ -875,6 +906,11 @@ STATE_READERS = {
     # path itself uses, so the answer is the value Atlas acts on.
     "live_wake_alone_starts": _read_live_wake_alone,
     "humor": _read_humor,
+    "match_style": _read_match_style,
+    "read_moment": _read_read_moment,
+    "pick_up": _read_pick_up,
+    "learn_corrections": _read_learn_corrections,
+    "follow_through": _read_follow_through,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
     # The universal-control pass (2026-10-22). One entry per switch added to
@@ -942,7 +978,8 @@ def _registry():
 #: must still name one switch afterwards - `test_feature_guide.py` checks both,
 #: so the entry cannot quietly remove a row's only control.
 SECTION_MATES_NOT_THIS_FEATURE = {
-    "anti-slop": ("humor",),
+    "anti-slop": ("humor", "match_style", "read_moment", "pick_up",
+                  "learn_corrections", "follow_through"),
     # Smart memory (2026-12-13): its block sits inside the Learning card, so the
     # section link finds the three learning switches; they are memory-learning's.
     "smart-memory": ("background_learning", "learn_sensitive_topics",
@@ -4143,8 +4180,16 @@ CARD_FREE_SWITCHES = frozenset({
     # "Show how full the chat is" (2026-12-13): at once both ways, no card - it
     # only shows or hides a line under the chat.
     "chat_fullness_line",
+    # "Show me where to click" (2026-12-13): at once both ways, no card - it only
+    # reads one window when asked and never clicks.
+    "show_where_enabled",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
+    "match_style",    # "at once either way - it changes wording only" (2026-12-12)
+    "read_moment",    # "at once either way - it changes wording only" (2026-12-12)
+    "pick_up",        # "at once either way - it only shows or hides a line" (2026-12-12)
+    "learn_corrections",  # "at once either way - it changes wording only" (2026-12-12)
+    "follow_through",  # "at once either way - one gentle line" (2026-12-12)
     "write_like_me",  # "No card either way" registry:976-979
     "pictures",       # "BOTH directions ... neither asks" registry:736-738
     # Smart memory (2026-12-13): jarvis_smart_memory.set_switch raises no card

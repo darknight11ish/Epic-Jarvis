@@ -157,6 +157,9 @@ pub mod reach;
 pub mod search_everywhere;
 
 pub mod routines;
+// "Show me where to click" (2026-12-13): the outline round one control, drawn
+// from the PC's `show_where` event, and the Settings switch (show_where.rs).
+pub mod show_where;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
 pub mod model_windows;
@@ -1697,6 +1700,11 @@ pub fn run() {
             // once, no card and never held on a stale link.
             chat_fullness::get_chat_fullness,
             chat_fullness::set_chat_fullness,
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch, read and changed - at once,
+            // no card and never held on a stale link. Settings window only.
+            show_where::get_show_where,
+            show_where::set_show_where,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.

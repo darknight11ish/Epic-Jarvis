@@ -2196,7 +2196,7 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # 22 on 2026-12-20, when the twelve settings pull requests merged together:
     # routines (`routines_enabled`) and how full is this chat
     # (`chat_fullness_line`) joined, each one switch at once both ways.
-    check("there are single-switch Switchable rows to check", len(single) == 22,
+    check("there are single-switch Switchable rows to check", len(single) == 23,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2232,8 +2232,15 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
               FG.change_words(FG.row_by_id(fid)))
     # ...and the switch sentence itself is unchanged apart from the card half.
     check("the turn-on/off half of the sentence is untouched",
+          # Since 2026-12-12 the Manner card holds three switches (humour,
+          # "Match my style" and "Read the moment"), so it names them all and
+          # changes nothing unasked.
           FG.change_words(FG.row_by_id("manner")) == (
-              'To turn it on or off, say "turn on humour" or "turn off humour".'),
+              'It has more than one switch: "humour", "matching my style", '
+              '"reading the moment", "picking up where we left off", '
+              '"adjusting my wording when I correct it", "asking how things went". Say '
+              '"turn on <one of those>" for the one you mean; nothing changes '
+              'until you name one.'),
           FG.change_words(FG.row_by_id("manner")))
 
 

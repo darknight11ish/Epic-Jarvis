@@ -73,6 +73,7 @@ internal fun MannerSection(canAct: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     var humorBusy by remember { mutableStateOf(false) }
+    var touchBusy by remember { mutableStateOf(false) }
     // "Write like me" (jarvis_voiceprint.py): the samples and their ON/OFF
     // switch, drawn under this same card by VoiceprintPlate.kt. A READ is
     // never held; the three writes are held on a stale link, here through the
@@ -166,6 +167,22 @@ internal fun MannerSection(canAct: Boolean) {
                 said = JarvisRuntime.setHumor(on)
             } finally {
                 humorBusy = false
+                reads += 1
+            }
+        }
+    }
+
+    // A personal touch (2026-12-12), e.g. "Match my style": one switch each,
+    // no card either way, re-read afterwards so the switch is the PC's truth.
+    fun toggleTouch(id: String, on: Boolean) {
+        if (touchBusy) return
+        touchBusy = true
+        said = null
+        scope.launch {
+            try {
+                said = JarvisRuntime.setTouch(id, on)
+            } finally {
+                touchBusy = false
                 reads += 1
             }
         }
@@ -283,6 +300,32 @@ internal fun MannerSection(canAct: Boolean) {
                     Text(v.humorDetail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                     Gap(12)
                 }
+                    // Personal touches (2026-12-12): the PC's own list, one
+                    // switch each, drawn the same way as humour above. An
+                    // older PC sends none and nothing is drawn.
+                    v.touches.forEach { t ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = t.on,
+                                    enabled = canAct && !touchBusy,
+                                    role = Role.Switch,
+                                    onValueChange = { toggleTouch(t.id, it) },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(t.title, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi, modifier = Modifier.weight(1f))
+                            Switch(checked = t.on, enabled = canAct && !touchBusy,
+                                onCheckedChange = null)
+                        }
+                        if (t.detail.isNotBlank()) {
+                            Text(t.detail, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        Gap(12)
+                    }
                     // "Write like me" (PR #665's UI): the owner's own samples
                     // and their switch, under the same "How Jarvis talks"
                     // card. An older PC says so in one line instead of drawing

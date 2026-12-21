@@ -135,6 +135,7 @@ CONSUMED_WITHOUT_A_PAGE = {
     "attention": "stream.rs itself: `link.attention.apply_event`, carried on jarvis-link to every window.",
     "approval": "stream.rs itself: re-reads /api/pending and emits approvals-changed, which the pages do listen for.",
     "appearance": "stream.rs itself: appearance.rs re-reads the document and emits appearance-changed.",
+    "show_where": "stream.rs itself: show_where.rs's `on_event` draws (or clears) the click-through outline around one control, 2026-12-13.",
     "screen_watch": "look.rs's `on_event`, which emits screen-status to the badges and the bar.",
     "handoff": "stream.rs itself: shows a Windows toast naming the site that needs the owner.",
     "meeting_record": "meeting.rs's `on_event` (2026-12-20): starts or stops the PC's own meeting recorder, which emits meeting-recording to the bar.",
