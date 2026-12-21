@@ -5589,6 +5589,44 @@ archiving, branching, editing and resending, wider chat-word search; larger
 re-send limits for two cards (the line above the thread tells the truth
 about today's limits).
 
+### 18.8 Fewer stray chats: "continue there?" and the weekly tidy (2026-12-15)
+
+`jarvis_chat_tidy.py`. **No new route**: both helpers speak through the chat
+reply both apps already show, and their switches are chat settings
+(`jarvis_settings_registry.BOOL_SETTINGS`: `chat_continue_suggestions`, on by
+default, and `chat_tidy_weekly`, off by default; at once both ways, no card).
+Atlas only suggests; nothing is merged, archived or deleted on its own.
+
+- **"Continue there?"** On the FIRST message of a new chat (one user message
+  in the request), when the owner's own typed or spoken words clearly match one
+  recent chat, one line follows the answer: *(This looks like your "<title>"
+  chat from 3 Dec. To carry on there instead, open it from History. Say "stop
+  suggesting old chats" to turn these off.)* Local answers add it through
+  `jarvis_agent.postscript_lines` (a `hint` line, like the Coding preset hint);
+  fast-path answers through `jarvis_quick.answer_turn`. A cloud answer adds
+  none (the relay passes no conversation). "Clearly" is code, no model: at
+  least 3 shared topic words, covering at least half the new message, and 2
+  more than the next best chat; words found in over a third of the recent
+  chats do not count. Read: the newest 40 ordinary, unarchived chats of the
+  last 30 days, their titles and first 3 own messages, in memory. Never in a
+  private, temporary or Live chat or on a crisis turn, and never toward a Live,
+  support, other-AI, comparison, hushed or "A difficult moment" chat, or one
+  with no message of the owner's own.
+- **The weekly tidy.** While `chat_tidy_weekly` is on, at most once a week
+  (looked at at most once a day), when 3 or more chats are small (one or two
+  questions), untouched for 14 days, not pinned, tagged, archived or in a
+  project, one line follows a reply: say "tidy my chats". That sentence works
+  any time, switch or not, and lists up to 10, oldest first. The owner answers
+  in words: "archive small chat 2", "archive small chats 1 and 3", "archive all
+  small chats", "keep small chat 2" (never suggested again), "undo the tidy"
+  (puts the last archived batch back, for 7 days). Archive is
+  `ChatLog.set_archived`, the same reversible put-away as History's Archive.
+- **"How many chats do I have"** keeps its answer and adds one sentence: how
+  many are in the list, how many of those are small, how many are archived.
+- **Stored**: `chat_tidy.json` beside the history file - the two switches, two
+  times, and chat ids (kept, the last list for one day, the last archived
+  batch). Never a title or a word.
+
 ---
 
 
@@ -18837,10 +18875,12 @@ tool: the model cannot call any of them, and nothing they return reaches it.
 |---|---|---|
 | `GET /api/widgets` | - | 200 `{"ok", "widgets": [row], "drafts": [row + "expires"], "no_card", "private_hidden", "sources", "actions", "look", "limits"}`; a row is `{"id": "w…"/"d…", "name", "layout", "accent", "shade", "contrast", "blocks", "created"?, "said", "parts": ["Arranged: …", "Heading: …", "List: …", "Button: …"]}` |
 | `GET /api/widgets/show?id=w…` (or `?id=d…`, added 2026-11-14) | - | 200 `{"ok": true, "id", "name", "layout", "accent", "shade", "contrast", "at", "blocks": [...]}` - a DRAFT id answers the same way from the unsaved preview, which is what lets the phone's preview draw the real blocks with real numbers; it reads, and it saves nothing; each block filled in NOW: a list adds `items: [{"text", "when"}]`, `more`, `empty`; a number `value`; a bar `fraction`, `value`; a button its fixed `label`; data blocks carry `private`, and `note` when a source could not be read ("No briefing yet today."). 404 unknown id |
-| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu; 503 no model |
+| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu, or nothing a widget can show (then also `"missing"`); 503 no model. Since 2026-12-20 a 200 also carries `"missing"` (what was asked that a widget cannot do, also said first in `"said"`), a button is kept only when the request asks for it, and the model gets 150 seconds |
 | `POST /api/widgets/add` | `{"draft": "d…", "accent"?, "shade"?, "contrast"?}` | 200 `{"ok", "widget", "said"}` - the draft EXACTLY as previewed, wearing the look the preview last showed (an absent key means the draft's own); 400 a look off its list; 404 expired or used; 409 twelve widgets already |
 | `POST /api/widgets/discard` | `{"draft"}` | 200 |
 | `POST /api/widgets/delete` | `{"id": "w…"}` | 200 at once; 404 not there |
+
+In chat (2026-12-20): "change my reminders widget to also show timers" makes a preview whose Add replaces that widget, keeping its id (so a placed home-screen widget follows); "suggest a widget" lists ideas. Neither adds anything by itself.
 
 A body over 16 KB is 413. Drafts live in the backend's memory only (at most
 5, 30 minutes each) and hold the checked description, never the owner's

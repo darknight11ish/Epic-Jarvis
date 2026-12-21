@@ -1380,11 +1380,11 @@ class JarvisApi(
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
     }
 
-    /** A widget preview waits for the PC's AI model: it gets 40 seconds there. */
+    /** A widget preview waits for the PC's AI model: it gets 150 seconds there. */
     private val widgetDraftCall: OkHttpClient by lazy {
         client.newBuilder()
-            .readTimeout(60, TimeUnit.SECONDS)
-            .callTimeout(65, TimeUnit.SECONDS)
+            .readTimeout(170, TimeUnit.SECONDS)
+            .callTimeout(175, TimeUnit.SECONDS)
             .build()
     }
 
