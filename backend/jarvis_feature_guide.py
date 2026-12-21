@@ -538,6 +538,14 @@ def _read_smart(key):
     return M.enabled(key) is True
 
 
+def _read_search_everywhere(source):
+    """One of search everywhere's four places (2026-12-13). ON unless the file
+    says false - the module's own default, so this answer cannot disagree with
+    what a search actually reads."""
+    import jarvis_search_everywhere as M
+    return M.source_on(source)
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -767,6 +775,10 @@ STATE_READERS = {
     "timeline_mood": lambda: _read_timeline("mood"),
     "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
     "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
+    "search_everywhere_chats": lambda: _read_search_everywhere("chats"),
+    "search_everywhere_facts": lambda: _read_search_everywhere("facts"),
+    "search_everywhere_files": lambda: _read_search_everywhere("files"),
+    "search_everywhere_notes": lambda: _read_search_everywhere("notes"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -4063,6 +4075,11 @@ CARD_FREE_SWITCHES = frozenset({
     # The two chat-tidy suggestion switches (2026-12-15): each only adds or
     # removes a suggestion line; every archive is still the owner's own words.
     "chat_continue_suggestions", "chat_tidy_weekly",
+    # Search everywhere's four places (2026-12-13): "At once in BOTH directions,
+    # no card" - each only narrows or restores which of the owner's own places
+    # one on-screen search reads.
+    "search_everywhere_chats", "search_everywhere_facts",
+    "search_everywhere_files", "search_everywhere_notes",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

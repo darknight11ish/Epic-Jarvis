@@ -655,10 +655,10 @@ def _ordinary_shapes(row):
 # asks, so "the core is a subset of the full sweep" is a fact this file can
 # prove (and `backend/test_capability_core_subset.py` does prove).
 #
-# CORE_OWNER_WORDED (187): one ordinary question naming each catalogue row's
+# CORE_OWNER_WORDED (188): one ordinary question naming each catalogue row's
 # own title - the words the owner reads on the Features pages. It is the
 # per-row ratchet, one question per row, so a row that loses its own words
-# fails on every PR. 187 is the catalogue's own length; the review's "180" was
+# fails on every PR. 188 is the catalogue's own length; the review's "180" was
 # the live audit's measured-row count, and a row added without a reachable
 # title question fails here the same way.
 #
@@ -727,6 +727,7 @@ CORE_OWNER_WORDED = (
     ('What is What did I believe on this date??', 'memory-as-of'),
     ('What is Bring in old chats?', 'import-chats'),
     ('What is Your past chats?', 'history'),
+    ('What is Search everywhere at once?', 'search-everywhere'),
     ('What is Chat tags?', 'chat-tags'),
     ('What is Forget a time frame?', 'forget-range'),
     ('What is Galaxy?', 'galaxy'),
@@ -1387,7 +1388,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 187
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 188
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1616,15 +1617,15 @@ def t_outside_the_catalogue_falls_through():
 
 
 # --------------------------------------------------------------------------
-#   6. every one of the 187 rows answers from itself
+#   6. every one of the 188 rows answers from itself
 # --------------------------------------------------------------------------
 # 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
 # one picture into another format); 185 since 2026-12-12, the workout coach;
-# 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers.
+# 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once.
 # The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 187 rows", len(C.FEATURES) == 187,
+    check("the catalogue has its 188 rows", len(C.FEATURES) == 188,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

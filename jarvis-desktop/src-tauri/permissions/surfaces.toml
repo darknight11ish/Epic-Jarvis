@@ -869,6 +869,13 @@ permissions = [
   # commands.
   "allow-get-prompt-coach",
   "allow-set-prompt-coach",
+  # "Search everywhere" (2026-12-13; backend jarvis_search_everywhere.py):
+  # which of the owner's own places (old chats, saved facts, files, notes) one
+  # on-screen "search everywhere for ..." looks in, and ONE place on or off. No
+  # card either way and never held on a stale link, the prompt coach's shape:
+  # a switch only narrows or restores what a private, screen-only search reads.
+  "allow-get-search-everywhere",
+  "allow-set-search-everywhere",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.
