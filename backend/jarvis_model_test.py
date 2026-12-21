@@ -36,6 +36,7 @@ only). Nothing is applied or switched. Standard library plus jarvis_bench.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import statistics
@@ -942,6 +943,27 @@ def _ask_card(plan: dict, gate: Optional[Callable] = None) -> dict:
     return {"allowed": ok, "why": str(why)}
 
 
+def _listed(plan: dict):
+    """Show the test in the progress list, if this PC has one. It counts what it
+    honestly can: window sizes (with a time left) when that is the whole job,
+    else which model of several, else just the time so far."""
+    models = list(plan.get("models") or [])
+    sizes_only = list(plan.get("tests") or []) == ["speed"] and len(models) == 1
+
+    def read():
+        p = progress()
+        if sizes_only:
+            return {"step": int(p.get("done") or 0) + 1, "of": p.get("of"), "timed": True}
+        if len(models) > 1 and p.get("model") in models:
+            return {"step": models.index(p["model"]) + 1, "of": len(models)}
+        return {}
+    try:
+        import jarvis_task_control as TC
+        return TC.busy("model_test", "Testing a model", read=read, tell=True)
+    except Exception:                                           # noqa: BLE001
+        return contextlib.nullcontext()
+
+
 def chat_start(plan: dict, *, gate=None, busy=None, runner=None, spawn=True) -> str:
     """What to say when the owner asks Atlas to test models. Nothing runs
     before the card's yes; the card is raised on a thread."""
@@ -973,7 +995,8 @@ def chat_start(plan: dict, *, gate=None, busy=None, runner=None, spawn=True) -> 
         if again:
             _CHAT["note"] = f"Not run: {again.rstrip('.')}."
             return
-        (runner or run)(plan)
+        with _listed(plan):
+            (runner or run)(plan)
 
     if spawn:
         threading.Thread(target=work, daemon=True).start()
