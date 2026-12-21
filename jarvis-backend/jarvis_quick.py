@@ -3268,6 +3268,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
 
+    # --- what Atlas is built from (2026-12-20) -------------------------------
+    # Asked early: "github projects ..." is otherwise passed to the model by a
+    # later lane before it could reach the tool-update sentences.
+    if _TOOL_LIST_ASK.match(s):
+        return Intent("tool_updates_list", {})
+
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
     # exchange, replay ITS routing through this very function, and explain it.
@@ -12621,9 +12627,41 @@ _CAP_TOOL_UPDATES = re.compile(
 #: used to be a capability question that only ran the CHECK. It now starts the
 #: updates: one approval card per update, one after another, and only for what
 #: the last check listed as outdated (`jarvis_tool_updates.request_apply`).
+#: More ways of asking for the report (2026-12-20, measured: each went to the
+#: model, which cannot read the report).
+_TOOL_UPDATE_ASK = re.compile(
+    r"^(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:"
+    r"(?:which|what)\s+(?:of\s+)?(?:(?:your|my)\s+)?tools?\s+(?:are\s+)?(?:outdated|out[\s-]of[\s-]date|need\s+updat(?:ing|es?))"
+    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|my\s+|your\s+)?outdated\s+(?:tools|packages)"
+    r"|what\s+tool\s+updates?\s+(?:are\s+(?:there|available)|do\s+(?:you|i)\s+have)"
+    r"|(?:are\s+there\s+)?any\s+(?:tool\s+)?updates?\s+(?:available\s+)?for\s+(?:your|my|the)\s+tools"
+    r"|what\s+is\s+new\s+in\s+(?:the\s+)?tool\s+updates?"
+    r")(?:\s+please)?\??$")
+
+#: "What are you built from?" - versions, GitHub projects, plug-ins and skills.
+_TOOL_LIST_ASK = re.compile(
+    r"^(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:"
+    r"what\s+versions?\s+(?:of\s+)?(?:your|my|the)\s+tools(?:\s+(?:do\s+you\s+have|are\s+(?:you\s+using|installed)))?"
+    r"|(?:what|which)\s+(?:github|open[\s-]source)\s+(?:projects?|code)\s+(?:are\s+you\s+(?:built\s+(?:from|on|with)|using)|did\s+you\s+integrate|do\s+you\s+use|(?:are|is)\s+(?:built\s+in|integrated))"
+    r"|(?:list|show)\s+(?:me\s+)?(?:your|the)\s+integrations"
+    r"|what\s+versions?\s+of\s+your\s+tools\s+do\s+you\s+have,?\s+and\s+which\s+github\s+projects\s+are\s+you\s+built\s+from"
+    r"|(?:(?:are\s+there\s+)?(?:any\s+)?updates?\s+for|check\s+(?:for\s+)?updates?\s+(?:for|to)|are)\s+(?:your|my)\s+(?:plug[\s-]?ins?|skills|connectors)(?:\s+up[\s-]to[\s-]date)?"
+    r"|(?:check\s+for\s+(?:plug[\s-]?in|skill|connector)\s+updates?|update\s+(?:your|my)\s+(?:plug[\s-]?ins|skills|connectors))"
+    r"|do\s+any\s+of\s+my\s+connectors\s+need\s+updating"
+    r")(?:\s+please)?\??$")
+
+#: "What version of numpy do you have?" - only answered for a real package.
+_TOOL_VERSION_ASK = re.compile(
+    r"^(?:what|which)\s+version\s+of\s+(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._-]*)"
+    r"(?:\s+(?:package|crate))?\s+(?:do\s+you\s+(?:have|use)|are\s+you\s+(?:using|running)|is\s+installed)\??$")
+
+_TOOL_MODELS_ASK = re.compile(
+    r"^(?:(?:can|could)\s+you\s+)?(?:please\s+)?(?:are\s+(?:my|your)\s+models\s+up[\s-]to[\s-]date"
+    r"|check\s+(?:my|your)\s+models\s+for\s+updates?)(?:\s+please)?\??$")
+
 _TOOL_UPDATE_APPLY = re.compile(
     r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?update\s+"
-    r"(?:(?:all\s+)?(?:of\s+)?(?:your|my|the)\s+(?:outdated\s+)?"
+    r"(?:(?:all\s+)?(?:of\s+)?(?:(?:your|my|the)\s+|(?<=all\s))(?:outdated\s+)?"
     r"(?P<grp>tools?|python\s+packages?|packages?|models?)"
     r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*)\s+(?P<k>package|model))"
     r"(?:\s+please)?\??$")
@@ -13809,6 +13847,86 @@ def _run_tool_updates_undo_chat(f: dict) -> "Result":
     return Result(f"I raised one approval card. It lists all {n} package(s) and the exact "
                   "version each goes back to. Nothing changes unless you say yes. "
                   f"{out.get('words') or ''}".strip(), "tool_updates_undo")
+
+
+def _tool_version(name: str) -> str:
+    """The installed Python package or checked Rust crate's version, or ""."""
+    try:
+        import importlib.metadata as im
+        return str(im.version(name))
+    except Exception:
+        pass
+    try:
+        import jarvis_tool_updates as TU
+        for g in (TU.last_report() or {}).get("groups") or ():
+            for it in g.get("items") or ():
+                if str(it.get("name", "")).lower() == name.lower():
+                    return str(it.get("current") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def _run_tool_updates_version_chat(f: dict) -> "Result":
+    name = str(f.get("name") or "")
+    words = [f"I have {name} {_tool_version(name)}."]
+    try:
+        import jarvis_tool_updates as TU
+        for g in (TU.last_report() or {}).get("groups") or ():
+            for it in g.get("items") or ():
+                if str(it.get("name", "")).lower() == name.lower() and it.get("outdated"):
+                    words.append(f"The last check found {it.get('latest')}. "
+                                 + (str(it.get("note")) + "." if it.get("needs_code_change")
+                                    else "Nothing has been installed."))
+    except Exception:
+        pass
+    return Result(" ".join(words), "tool_updates_version")
+
+
+def _run_tool_updates_list_chat(f: dict) -> "Result":
+    """What Atlas is built from, and what the update check does and does not
+    cover."""
+    try:
+        import jarvis_tool_updates as TU
+        rows, report = TU.not_checked(), TU.last_report() or {}
+    except Exception:
+        return Result("The tool-update check is not on this PC yet, so I cannot list "
+                      "them. Updating Atlas brings it.", "tool_updates_list")
+    words = []
+    checked = [f"{len(g.get('items') or ())} {g.get('ecosystem')}"
+               for g in report.get("groups") or () if g.get("items")]
+    words.append("The last check covered " + ", ".join(checked) + "."
+                 if checked else "I have not run a tool check yet.")
+    for kind, label in (("skill", "Skills added here"), ("plug-in program", "Plug-in programs"),
+                        ("GitHub project", "GitHub projects credited")):
+        names = [r["name"] for r in rows if r.get("kind") == kind]
+        if names:
+            shown = ", ".join(names[:6])
+            more = f", and {len(names) - 6} more" if len(names) > 6 else ""
+            words.append(f"{label} ({len(names)}): {shown}{more}.")
+    words.append("Skills, plug-in programs, phone and desktop libraries and those projects "
+                 "are not checked for new versions. For Python packages and models, say "
+                 "\"check for tool updates\", then \"update my tools\": one approval card "
+                 "each. The rest come with an Atlas update.")
+    return Result(" ".join(words), "tool_updates_list")
+
+
+def _run_tool_updates_models_chat(f: dict) -> "Result":
+    try:
+        import jarvis_tool_updates as TU
+        group = next((g for g in (TU.last_report() or {}).get("groups") or ()
+                      if g.get("ecosystem") == "Ollama models"), None)
+        TU._spawn(lambda: TU.request_models_check())
+    except Exception:
+        return Result("The model update check is not on this PC yet, so nothing was "
+                      "checked.", "tool_updates_models")
+    old = [i["name"] for i in (group or {}).get("items") or () if i.get("outdated")]
+    last = ("" if group is None else
+            "Last time, newer versions were out for: " + ", ".join(old) + ". " if old else
+            "Last time, every checked model was current. ")
+    return Result(last + "I am checking Ollama's library now (the first time, it asks with "
+                  "an approval card). Ask again in a minute. Nothing is downloaded.",
+                  "tool_updates_models")
 
 
 def _tool_updates_words(report: dict) -> str:
@@ -16903,6 +17021,13 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # and this lane runs last, so it cannot take a sentence an action path owns.
     if _TOOL_UPDATE_UNDO.match(text):
         return Intent("tool_updates_undo", {})
+    if _TOOL_UPDATE_ASK.match(text):
+        return Intent("tool_updates_run", {})
+    if _TOOL_MODELS_ASK.match(text):
+        return Intent("tool_updates_models", {})
+    _mv = _TOOL_VERSION_ASK.match(text)
+    if _mv and _tool_version(_mv.group("name")):
+        return Intent("tool_updates_version", {"name": _mv.group("name")})
     _mu = _TOOL_UPDATE_APPLY.match(text)
     if _mu:
         _g = (_mu.group("grp") or _mu.group("k") or "").split()[0]
@@ -46514,6 +46639,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_empty_trash(f)
     if n == "note_pinned":
         return _run_note_pinned(f)
+    if n == "tool_updates_list":
+        return _run_tool_updates_list_chat(f)
+    if n == "tool_updates_version":
+        return _run_tool_updates_version_chat(f)
+    if n == "tool_updates_models":
+        return _run_tool_updates_models_chat(f)
     if n == "tool_updates_run":
         return _run_tool_updates_chat(f)
     if n == "tool_updates_apply":
