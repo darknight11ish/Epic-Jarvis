@@ -1,0 +1,7 @@
+{
+  "name": "day-counters",
+  "summary": "day counters: count up from a day (\"no soda: 12 days\") or down to one (\"trip: 30 days to go\"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.",
+  "module": "jarvis_day_counters",
+  "install": "handler",
+  "stack_order": 200
+}

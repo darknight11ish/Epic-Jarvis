@@ -39,6 +39,8 @@ import {
   start as startLink,
   openCardInBar,
 } from "./jarvis-link.js";
+// Day counters wire themselves when the Habits card has their block (2026-12-12).
+import "./day-counters.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";

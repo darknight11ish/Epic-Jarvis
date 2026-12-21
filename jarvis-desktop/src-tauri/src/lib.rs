@@ -49,6 +49,9 @@ pub mod quotes_settings;
 // restore, keep times and delete for good. Deleting for good and a shorter keep
 // time raise ONE approval card on the PC.
 pub mod trash_settings;
+// Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
+// Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
+pub mod day_counters;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1378,6 +1381,8 @@ pub fn run() {
             brain::workout::brain_workout_log_delete,
             brain::workout::brain_workout_progress,
             brain::workout::brain_workout_ideas,
+            day_counters::get_day_counters,
+            day_counters::day_counters_change,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,

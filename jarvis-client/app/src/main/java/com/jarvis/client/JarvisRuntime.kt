@@ -2887,6 +2887,7 @@ object JarvisRuntime {
             // sends for this phone to show and nothing else to read. Never on
             // a replay - a reconnect must not post yesterday's quote again.
             com.jarvis.client.net.Quotes.EVENT -> if (!replayed) onQuoteEvent(event.data)
+            com.jarvis.client.net.DayCounters.EVENT -> if (!replayed) onCounterEvent(event.data)
             // A timer, alarm or reminder went off on the PC, or Coming up
             // changed (`{"id", "kind", "state"}` only - a doorbell, never the
             // words). The list on Mind reads itself again; a job that went
@@ -14824,6 +14825,82 @@ object JarvisRuntime {
             com.jarvis.client.net.Quotes.CLEAR_BODY,
             "Your list is empty now.",
         ).let { it.first to it.second }
+
+    // ------------------------------------------------------- day counters ----
+    // docs/JARVIS-API.md "Day counters"; net/DayCounters.kt and
+    // ui/screens/DayCountersPlate.kt. No approval card (a counter changes
+    // nothing Atlas can do); every write is still held on a stale link (rule 4).
+
+    private val countersShown = LinkedHashSet<String>()
+
+    private fun onCounterEvent(data: kotlinx.serialization.json.JsonElement?) {
+        val m = com.jarvis.client.net.DayCounters.milestoneFrom(data) ?: return
+        val at = ((data as? JsonObject)?.get("at") as? JsonPrimitive)?.content.orEmpty()
+        val fresh = synchronized(countersShown) {
+            if (countersShown.size > 200) countersShown.clear()
+            countersShown.add(m.id + "@" + at)
+        }
+        if (!fresh) return
+        val context = appContext ?: return
+        com.jarvis.client.service.CounterNotifier.post(
+            context, m, locked = notificationsLocked(settings.security.value),
+        )
+    }
+
+    /** Brain, Day counters, read; null when the PC is unreachable or has no counters route. */
+    suspend fun countersView(): com.jarvis.client.net.DayCounters.View? =
+        when (val r = api.probe(com.jarvis.client.net.DayCounters.PATH)) {
+            is ApiResult.Ok -> com.jarvis.client.net.DayCounters.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    private suspend fun countersWrite(path: String, json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        return when (val r = api.goalsWrite(path, json)) {
+            is ApiResult.Ok -> {
+                val body = r.value.body
+                val worked = r.value.code in 200..299 && body?.get("ok")?.let {
+                    (it as? JsonPrimitive)?.content != "false"
+                } != false
+                worked to com.jarvis.client.net.DayCounters.said(body, if (worked) ok else "Not changed.")
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    suspend fun counterCreate(name: String, mode: String, date: String?, milestones: Boolean): Pair<Boolean, String> =
+        countersWrite(
+            com.jarvis.client.net.DayCounters.PATH,
+            com.jarvis.client.net.DayCounters.createBody(name, mode, date, milestones),
+            "Started.",
+        )
+
+    suspend fun counterReset(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.DayCounters.validId(id)) return false to "That counter is gone."
+        return countersWrite(
+            com.jarvis.client.net.DayCounters.RESET_PATH,
+            com.jarvis.client.net.DayCounters.idBody(id),
+            "Started again.",
+        )
+    }
+
+    suspend fun counterMilestones(id: String, on: Boolean): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.DayCounters.validId(id)) return false to "That counter is gone."
+        return countersWrite(
+            com.jarvis.client.net.DayCounters.EDIT_PATH,
+            com.jarvis.client.net.DayCounters.milestonesBody(id, on),
+            "Saved.",
+        )
+    }
+
+    suspend fun counterRemove(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.DayCounters.validId(id)) return false to "That counter is gone."
+        return countersWrite(
+            com.jarvis.client.net.DayCounters.REMOVE_PATH,
+            com.jarvis.client.net.DayCounters.idBody(id),
+            "Removed.",
+        )
+    }
 
     /** The lock list ([com.jarvis.client.net.LockSettings]) as the PC says it, or null when unreadable. */
     suspend fun lockView(): com.jarvis.client.net.LockSettings.View? =

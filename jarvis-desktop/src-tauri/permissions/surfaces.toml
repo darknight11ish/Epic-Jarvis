@@ -1544,6 +1544,11 @@ permissions = [
   "allow-brain-mood-clear",
   "allow-brain-trackers",
   "allow-brain-trackers-act",
+  # Day counters (2026-12-12; day_counters.rs, jarvis_day_counters.py): the
+  # block inside the Habits card. A read and one write to four fixed routes;
+  # no card, nothing learned.
+  "allow-get-day-counters",
+  "allow-day-counters-change",
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
