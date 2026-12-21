@@ -426,7 +426,7 @@ class FocusPresetsTest {
         // measured uncensored MoE on the pooled three-card lane at 32,768 tokens,
         // the largest window its own measurement proved zero-spill (49,152
         // measured 0.226 GiB spilled, so the 27B's headroom is gone).
-        assertEquals("huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M",
+        assertEquals("orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
             uncensored.model)
         assertEquals("pooled", uncensored.lane.key)
         assertEquals("all three cards", uncensored.lane.card)
@@ -441,14 +441,12 @@ class FocusPresetsTest {
         // Ruling 5.4: the median of three separate loads on a PC with no test
         // load, published WITH its spread because the runs disagreed; the busy
         // range stays in the note as the honest limit.
-        assertEquals(21.0, measured.tokensPerSecond)
-        assertEquals("2026-11-19", measured.measuredOn)
-        assertEquals(19.52, measured.sizeGib)
+        assertEquals(17.0, measured.tokensPerSecond)
+        assertEquals("2026-12-20", measured.measuredOn)
+        assertEquals(20.1, measured.sizeGib)
         assertEquals(0.0, measured.spillGib)
-        assertTrue("the note carries the median, the spread and the busy-PC limit",
-            measured.note!!.contains("spread")
-                && measured.note!!.contains("62.55")
-                && measured.note!!.contains("16.19-20.22"))
+        assertTrue("the note says it was a private test server run",
+            measured.note!!.contains("private"))
         assertFalse("the cost line no longer says PENDING",
             uncensored.cost.startsWith("PENDING:"))
         // The PC's own honest words travel with the row: the aligned 26B is the
@@ -458,9 +456,9 @@ class FocusPresetsTest {
             uncensored.worse.contains("22/24") && uncensored.worse.contains("52.3"))
         assertTrue("the unmeasured alternative is described",
             uncensored.worse.contains("muse-glimmer-uncensored:30b"))
-        assertTrue("the heavier cost and the lost 49,152-token headroom are said",
-            uncensored.worse.contains("2.1 GiB")
-                && uncensored.worse.contains("0.226"))
+        assertTrue("the slower speed and the lost 64K stop are said",
+            uncensored.worse.contains("SLOWER")
+                && uncensored.worse.contains("spills at 64K"))
         // The words are still the PC's, and the row is rendered normally.
         assertNull(FocusPresets.blocker(view, uncensored, stale = false, linkUp = true))
         assertNotNull(FocusPresets.applyRoute(uncensored))

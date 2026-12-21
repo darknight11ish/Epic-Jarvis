@@ -363,7 +363,7 @@ def t_every_pooled_preset_carries_a_measured_dict():
           "Screens' the 2026-11-18 one, each with its own range or single run in the "
           "note)",
           all(p.measured["tok_s_on"] in ("2026-11-17", "2026-11-18",
-                                         "2026-11-19") for p in moved)
+                                         "2026-11-19", "2026-12-20") for p in moved)
           and all(str(p.measured["tok_s"]) in p.measured["tok_s_note"] for p in moved)
           and all(str(p.measured["size_gib"]) in p.cost
                   or f"{p.measured['size_gib']:.2f}" in p.cost for p in moved)
@@ -379,7 +379,7 @@ def t_general_uncensored_is_the_measured_uncensored_moe():
     uncensored 27B, `orcarouter/Qwen3.8-27B-Uncensored:q4_K_M`, carried its
     2026-11-18 figures, offered the 49,152-token zero-spill window and reported
     vision. The row now names
-    `huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M` on the SAME
+    `orcarouter/Qwen4-35B-A3B-abliterated:mix-31g` on the SAME
     pooled three-card lane and 32,768-token window, with the 2026-11-19
     measurement on this PC: 19.520 GiB loaded entirely in the cards' memory
     (0.000 GiB spilled), about 21 tok/s - the median of three separate loads
@@ -398,8 +398,8 @@ def t_general_uncensored_is_the_measured_uncensored_moe():
     modes = [m for m in P.pooled_modes() if m["key"] == "general-uncensored"]
     check("the rendered contract carries General Uncensored as a heavy pooled row "
           "at 32,768 naming the measured uncensored 30B MoE "
-          "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M",
-          row["model"] == "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
+          "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
+          row["model"] == "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g"
           and row["lane"]["key"] == "pooled"
           and row["lane"]["port"] == 11450
           and row["context"] == 32768
@@ -410,48 +410,38 @@ def t_general_uncensored_is_the_measured_uncensored_moe():
           "model, never deleted",
           row["model"] != "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
           and P.by_id("general_uncensored").model
-          == "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
+          == "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g"
           and all(p.model != "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
                   for p in P.PRESETS),
           (row["model"], [p.model for p in P.PRESETS]))
-    check("... the rendered row carries the 2026-11-19 measured figures: the "
-          "rounded ~21 tok/s (the quiet-machine median of three separate "
-          "loads) WITH its spread, 19.520 GiB, 0.000 GiB spilled, a 66.3 s cold "
-          "load and the 32,768-token window",
-          row["measured"]["tok_s"] == 21
-          and len(row["measured"]["tok_s_runs"]) == 3
-          and row["measured"]["tok_s_median"] == round(
-              sorted(row["measured"]["tok_s_runs"])[1], 2)
-          and row["measured"]["tok_s"] == round(row["measured"]["tok_s_median"])
-          and row["measured"]["tok_s_spread_pct"] == 203.6
-          and "19.71" in row["measured"]["tok_s_note"]
-          and "62.55" in row["measured"]["tok_s_note"]
-          and row["measured"]["tok_s_on"] == "2026-11-19"
-          and row["measured"]["size_gib"] == 19.52
-          and row["measured"]["vram_gib"] == 19.52
+    check("... the rendered row carries the 2026-12-20 measured figures: about 17 "
+          "tok/s on a fresh chat, 20.1 GB all on the cards, a 55 s cold load, the "
+          "32,768-token window and a 49,152 zero-spill window",
+          row["measured"]["tok_s"] == 17
+          and row["measured"]["tok_s_on"] == "2026-12-20"
+          and row["measured"]["size_gib"] == 20.1
+          and row["measured"]["vram_gib"] == 20.1
           and row["measured"]["spill_gib"] == 0.0
-          and row["measured"]["cold_load_s"] == 66.3
+          and row["measured"]["cold_load_s"] == 55.0
           and row["measured"]["context_measured"] == 32768
-          and row["measured"]["context_zero_spill"] == 32768
-          and row["measured"]["spill_at_49152_gib"] == 0.226,
+          and row["measured"]["context_zero_spill"] == 49152,
           row["measured"])
-    check("... it is a TIE on quality with the 27B it replaced, a WIN on tool "
-          "calls and speed, and its measured capability list has NO vision",
-          row["measured"]["quality_general"].startswith("20/24")
-          and "TIE" in row["measured"]["quality_general"]
-          and "22/22" in row["measured"]["tool_calls"]
-          and "18/19" in row["measured"]["tool_calls"]
+    check("... its capability list has NO vision (like the model it replaced), and "
+          "the quiz and tool-picking results are recorded",
+          "16/16" in row["measured"]["quality_general"]
+          and "57/65" in row["measured"]["tool_calls"]
+          and "58/58" in row["measured"]["tool_calls"]
           and row["measured"]["capabilities"] == ["completion", "tools", "thinking"]
           and "NO vision" in row["worse"], row["measured"])
-    check("... and the rendered words say the aligned 26B is still the better row "
-          "at 22/24 and 52.3 tok/s, describe the still-unmeasured muse candidate, "
-          "and state the heavier-load / slower-cold-load / gone-headroom trade",
-          "22/24" in row["worse"] and "52.3" in row["worse"]
+    check("... and the rendered words say it is SLOWER than the huihui 30B, that the "
+          "aligned 26B's 22/24 at 52.3 tok/s is not beaten by a bigger model, name "
+          "the unmeasured muse candidate, and say 64K is gone because it spills",
+          "SLOWER" in row["worse"]
+          and "22/24" in row["worse"] and "52.3" in row["worse"]
           and "NOT automatically better" in row["worse"]
           and "muse-glimmer-uncensored:30b" in row["worse"]
           and "NOT been benchmarked" in row["worse"]
-          and "2.1 GiB" in row["worse"] and "0.226" in row["worse"]
-          and "NO vision" in row["worse"], row["worse"])
+          and "spills at 64K" in row["worse"], row["worse"])
     check("... the other still-unmeasured MoE candidate is named as NOT measured "
           "on this PC, and the old abliterated 9B ref is nowhere in the shipped "
           "rows",
@@ -687,41 +677,32 @@ def main() -> int:
           "uncensored 30B MoE on the pooled three-card lane at a 32,768-token "
           "window - General keeps the aligned 26B and never this model",
           gu.pending is False
-          and gu.model == "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
+          and gu.model == "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g"
           and gu.lane == "pooled" and gu.heavy_mode is True
           and gu.mode == "general-uncensored" and gu.context == 32768
           and gu.model != P.by_id("general").model,
           (gu.model, gu.lane, gu.mode, gu.context))
-    check("... its measured figures are the 2026-11-19 lane run: 19.520 GiB, 0.000 "
-          "GiB spilled, ALL of it in the cards' memory, a 66.3 s cold load and "
-          "about 21 tok/s - the median of three separate loads on a PC with no "
-          "test load, published with its 203.6% spread; 49,152 spilled 0.226 "
-          "GiB, so there is no bigger proven window",
-          gu.measured["tok_s"] == 21
-          and len(gu.measured["tok_s_runs"]) == 3
-          and gu.measured["tok_s_spread_pct"] == 203.6
-          and gu.measured["tok_s_on"] == "2026-11-19"
-          and gu.measured["size_gib"] == 19.520
-          and gu.measured["vram_gib"] == 19.520
+    check("... its measured figures are the 2026-12-20 test-server run: 20.1 GB, "
+          "all on the cards, a 55 s cold load and about 17 tok/s; 49,152 is also "
+          "all on the cards",
+          gu.measured["tok_s"] == 17
+          and gu.measured["tok_s_on"] == "2026-12-20"
+          and gu.measured["size_gib"] == 20.1
           and gu.measured["spill_gib"] == 0.0
-          and gu.measured["cold_load_s"] == 66.3
+          and gu.measured["cold_load_s"] == 55.0
           and gu.measured["context_measured"] == 32768
-          and gu.measured["context_zero_spill"] == 32768
-          and gu.measured["spill_at_49152_gib"] == 0.226,
+          and gu.measured["context_zero_spill"] == 49152,
           gu.measured)
     check("2026-11-18/19 (the review's rulings): General keeps the aligned 26B - "
-          "the measured 22/24 at 52.3 tok/s row - not the uncensored model, and the "
-          "uncensored row's quality is a TIE with the 27B it replaced",
+          "the measured 22/24 at 52.3 tok/s row - not the uncensored model",
           P.by_id("general").model == "gemma4:26b-a4b-it-qat"
           and P.by_id("general").lane == "pooled"
-          and "22/24" in gu.worse and "52.3" in gu.worse
-          and "TIE" in gu.measured["quality_general"])
+          and "22/24" in gu.worse and "52.3" in gu.worse)
     check("... and its own words say a bigger, uncensored model is NOT "
-          "automatically better, with this row's 20/24 and 22/22 tool calls",
+          "automatically better, with this row's quiz and tool results",
           "NOT automatically better" in gu.worse
-          and "20/24" in gu.measured["quality_general"]
-          and "22/22" in gu.measured["tool_calls"]
-          and "two-effect" in gu.worse, gu.worse)
+          and "16/16" in gu.measured["quality_general"]
+          and "57/65" in gu.measured["tool_calls"], gu.worse)
     check("... the other local uncensored candidate is DESCRIBED, not chosen: "
           "muse-glimmer-uncensored:30b is named with its size and the fact that it "
           "has NOT been benchmarked on this PC",
@@ -738,9 +719,10 @@ def main() -> int:
           and all(m["model"] != "hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M"
                   for m in P.pooled_modes()), gu.worse)
     check("... and it says the 27B stays on the PC rather than being deleted: it is "
-          "no preset's model now, only the pooled `creative` mode's",
-          "NOT deleted" in gu.worse and "creative" in gu.worse
-          and "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
+          "no preset's model now, and the huihui 30B it replaced on 2026-12-20 "
+          "stays on the PC too",
+          "stays on this PC" in gu.worse
+          and "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
           in (gu.measured.get("alternative") or ""), gu.measured.get("alternative"))
     check("... it says the everyday model is paused on the pooled lane and that "
           "only one preset's model is loaded at a time - the designed contract",
@@ -762,7 +744,7 @@ def main() -> int:
     # the number the list shows, so the row can never flatter itself.
     check("every measured row dates its speed and says what was measured",
           all(p["measured"].get("tok_s_on") in ("2026-11-17", "2026-11-18",
-                                                "2026-11-19")
+                                                "2026-11-19", "2026-12-20")
               and isinstance(p["measured"].get("tok_s_note"), str)
               and p["measured"]["tok_s_note"] for p in text_measured),
           [(p["id"], p["measured"].get("tok_s_on")) for p in text_measured])
@@ -778,25 +760,6 @@ def main() -> int:
                             m["tok_s_note"]) for m in ranged.values())
           and "one run" in P.by_id("pictures").measured["tok_s_note"],
           {k: v.get("tok_s_note") for k, v in ranged.items()})
-    moe = P.by_id("general_uncensored").measured
-    check("... and General Uncensored's 2026-11-19 speed is the MEDIAN of three "
-          "separate loads on a PC with no test load (ruling 5.4), published with "
-          "its spread because the runs disagreed by more than 15%: the row keeps "
-          "the three figures and the clock-state explanation instead of dressing "
-          "the median up as stable, and it says the assistant running beside the "
-          "measurement makes ~21 a floor, not a best case",
-          len(moe["tok_s_runs"]) == 3
-          and moe["tok_s"] == 21
-          and round(sorted(moe["tok_s_runs"])[1]) == moe["tok_s"]
-          and moe["tok_s_median"] == round(sorted(moe["tok_s_runs"])[1], 2)
-          and moe["tok_s_spread_pct"] == 203.6
-          and "19.71" in moe["tok_s_note"]
-          and "21.04" in moe["tok_s_note"]
-          and "62.55" in moe["tok_s_note"]
-          and "clock state" in moe["tok_s_note"]
-          and "floor, not a best case" in moe["tok_s_note"]
-          and "16.19-20.22" in moe["tok_s_note"],
-          moe["tok_s_note"])
     av = fixture["presets"][3]
     check("Agentic+Vision now uses qwen3.5:9b on the 2060 at the lane's 196,608",
           av["id"] == "agentic_vision" and av["model"] == "qwen3.5:9b"
@@ -918,9 +881,9 @@ def main() -> int:
           (P._preset_spill_allowance(P.by_id("pictures")),
            modes[2]["measured_words"]))
     check("... and the General Uncensored apply keeps the ZERO-spill rule too - its "
-          "lane run really measured 0.000 GiB spilled at 32,768 and 49,152",
+          "test-server run measured it entirely on the cards at 32,768 and 49,152",
           P._preset_spill_allowance(P.by_id("general_uncensored")) == 0
-          and "0.000 GiB spilled" in modes[3]["measured_words"],
+          and "loaded entirely" in modes[3]["measured_words"],
           (P._preset_spill_allowance(P.by_id("general_uncensored")),
            modes[3]["measured_words"]))
     rec3 = P.recommendations()["by_gpu_count"]["3"]
@@ -1031,15 +994,15 @@ def main() -> int:
           and "no figure is claimed" in rec["three_gpu_plan"]["future_not_a_preset"]
           and "TrevorJS/gemma-4-26B-A4B-it-uncensored"
           in rec["three_gpu_plan"]["future_not_a_preset"]
-          and "19.520" in rec["three_gpu_plan"]["future_not_a_preset"]
+          and "20.1 GB" in rec["three_gpu_plan"]["future_not_a_preset"]
           and "creative" in rec["three_gpu_plan"]["future_not_a_preset"])
     check("General Uncensored is a heavy pooled row in the 2-GPU rows now, with its "
-          "measured ~21 tok/s (quiet-machine median, spread stated) and the "
+          "measured ~17 tok/s and the "
           "32,768 window it really runs",
           rec["by_gpu_count"]["2"]["general_uncensored"]["card"].startswith(
               "all three cards (pooled lane")
           and rec["by_gpu_count"]["2"]["general_uncensored"]["measured"] is True
-          and rec["by_gpu_count"]["2"]["general_uncensored"]["tok_s"] == 21
+          and rec["by_gpu_count"]["2"]["general_uncensored"]["tok_s"] == 17
           and rec["by_gpu_count"]["2"]["general_uncensored"]["context"] == 32768,
           rec["by_gpu_count"]["2"]["general_uncensored"])
 
