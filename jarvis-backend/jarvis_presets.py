@@ -215,6 +215,10 @@ class Preset:
     mode: str = ""
     words: tuple = ()       # trigger words for /api/work/recommend
     strong: tuple = ()
+    #: Two or three plain sentences saying WHY this model, with only the
+    #: deciding measured numbers (added 2026-12-20). Shown under the row's
+    #: "explain more" in both apps; "" for a row that has none.
+    why_model: str = ""
 
     @property
     def lane_info(self) -> dict:
@@ -225,6 +229,7 @@ class Preset:
         return {
             "id": self.id, "title": self.title, "focus": self.focus,
             "what": self.what, "cost": self.cost, "worse": self.worse,
+            "why_model": self.why_model,
             "model": self.model,
             "lane": dict(self.lane_info),
             "context": self.context,
@@ -332,6 +337,7 @@ PRESETS = (
                             "completion, vision, tools and thinking and a real "
                             "573M-parameter image projector (projector_type gemma4v, "
                             "clip.has_vision_encoder true)"},
+        why_model="On our 2026-12-20 tests Atlas picked Gemma 4 26B for everyday work: it got 16 of 16 on our quiz, writes about 41 tokens a second, and picked the right tool 57 times in 65 when the tool list is kept short. Qwen4 35B was a close second (better with the full tool list, 52 against 42 of 65) but writes more slowly, about 35 tokens a second, so Gemma stayed. About 4% of this model spills out of the graphics cards' memory.",
         words=("everyday", "general", "quick question", "writing", "admin",
                "paperwork", "letter", "statement", "form", "tax", "email", "inbox"),
         strong=("everyday use", "quick questions", "life admin", "my admin"),
@@ -429,6 +435,7 @@ PRESETS = (
                             "`ollama show` reports completion, tools and "
                             "thinking and NO vision."},
         prompt="balanced", diet="balanced",
+        why_model="On our 2026-12-20 tests Atlas picked Qwen4 35B (uncensored) because it got 16 of 16 on our quiz (the model it replaced got 13) and picked the right tool 57 times in 65 (the old one 27). The price is speed, about 17 tokens a second on a fresh chat. It sits fully on the graphics cards up to 48K and spills at 64K.",
         words=("uncensored", "no filter", "unfiltered", "general uncensored",
                "uncensored model"),
         strong=("general uncensored", "uncensored"),
@@ -494,6 +501,7 @@ PRESETS = (
                             "2026-10-18 on two cards and was not re-run. Evidence: "
                             "docs/MEASURED-2026-11-07-THREE-GPU.md and "
                             ".dsh-scratch/GPU-3WAY-2026-11-06/bench/results3/."},
+        why_model="On our 2026-12-20 tests Atlas picked Qwen3 Coder 30B for code: about 60 tokens a second on a fresh chat, 15 of 16 on our quiz, and 17.4 GB that sits fully on the graphics cards. It picked the right tool 45 times in 65, but when a request was unclear it asked first only 4 times in 10. A full 48K chat slows to about 16 tokens a second, with the first word after about 50 seconds.",
         words=("code", "coding", "program", "android", "app", "debug", "bug",
                "kotlin", "python", "script", "compile", "repository", "git"),
         strong=("writing code", "fix a bug", "build an app", "app development",
@@ -535,6 +543,7 @@ PRESETS = (
                                        "but on the desktop UI no answer at 3,000 or 700 tokens "
                                        "(all thinking, done_reason=length) - a first-token "
                                        "option for simple pages only, not the default"}},
+        why_model="On our 2026-12-20 tests Atlas picked Qwen3.5 9B for longer jobs: 16 of 16 on our quiz, the right tool 41 times in 65 (51 with a short tool list), and about 29 tokens a second on a fresh chat. It holds a very big chat (196K, 14 GB). With the chat nearly full it writes about 20 tokens a second and the first word can take up to 4 minutes.",
         words=("agent", "agentic", "multi-step", "browser", "phone", "form",
                "screenshot", "picture", "image", "vision", "steps", "automate",
                "web page", "website", "fill in"),
@@ -570,6 +579,7 @@ PRESETS = (
                             "SUPER (repo restatement: docs/WORK-SETUPS.md:29, "
                             "jarvis_work.py:262); the everyday lane is the one-card "
                             "RTX 2060, which runs this row at 196,608"},
+        why_model="On our 2026-12-20 tests Atlas picked Qwen3.5 4B for the quickest answers: about 52 tokens a second on a fresh chat, still about 22 when the chat is full. The price is accuracy: 14 of 16 on our quiz and the right tool 39 times in 65. It shares one server with the 9B model, which is why its window stays at 196K.",
         words=("fast", "quick", "quickly", "short answer", "one-off", "hurry",
                "speed", "asap"),
         strong=("quick answer", "as fast as possible", "fast"),
@@ -639,6 +649,7 @@ PRESETS = (
                     "heavy. It loads about 8.70 GiB with NOTHING spilled into system "
                     "memory, takes about 20 s cold and writes about 28 tokens a "
                     "second.",
+        why_model="On our 2026-12-20 tests Atlas picked Gemma 4 12B for pictures and screens: it needs only 7.5 GB, all on the graphics cards, writes about 34 tokens a second on a fresh chat (about 26 when the chat is full), and got 16 of 16 on our quiz. It picked the right tool 46 times in 65.",
         words=("picture", "screenshot", "screen", "image", "photo", "look at"),
         strong=("read this screenshot", "look at this picture"),
     ),
@@ -661,6 +672,7 @@ PRESETS = (
                   "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), "
                                 "196,608 context",
                   "size_gib": 6.10, "vram_gib": 9.17, "spill_gib": 0.0},
+        why_model="On our 2026-12-20 tests Atlas picked Qwen3.5 9B for reading long documents: 16 of 16 on our quiz, about 29 tokens a second on a fresh chat, and 14 GB at 196K, still fitting at 262K (16.7 GB). With the chat nearly full it writes about 20 tokens a second and the first word can take up to 4 minutes.",
         words=("document", "documents", "long read", "summarise", "summarize", "pdf",
                "long text", "notes", "wiki", "study"),
         strong=("read this long document", "summarise this"),
@@ -706,6 +718,7 @@ PRESETS = (
                     "heavy. It loads about 17.31 GiB, takes about 47 s cold, writes "
                     "slowly (about 11 tokens a second on the row's 2026-11-17 "
                     "re-measurement) and cannot use tools.",
+        why_model="On our 2026-12-20 tests Atlas kept MedGemma 27B: it got 15 of 16 on our general quiz and runs fully on the graphics cards at about 12 tokens a second, but it cannot use tools at all (0 of 65). MedGemma2 26B scored better (quiz 16 of 16, tools 44 of 65) but never fits fully on the cards, and our test was a general quiz, not a medical one, so MedGemma 27B stays.",
         words=("medical", "medicine", "doctor", "symptom", "symptoms", "lab",
                "lab result", "prescription", "health", "clinical", "patient",
                "diagnosis"),

@@ -1007,6 +1007,22 @@ def main() -> int:
           rec["by_gpu_count"]["2"]["general_uncensored"])
 
     t_general_uncensored_is_the_measured_uncensored_moe()
+    # 2026-12-20: each of the eight presets carries a short "Why this model" line.
+    import re as _re
+    why = {p.id: p.why_model for p in P.PRESETS}
+    check("every preset has a 'Why this model' line of at most three sentences, "
+          "saying Atlas and never Jarvis, with a dated measurement in it",
+          len(why) == 8 and all(w.strip() for w in why.values())
+          and all(len(_re.findall(r"[.!?](?:\s|$)", w)) <= 4 for w in why.values())
+          and all("Atlas" in w and "Jarvis" not in w for w in why.values())
+          and all("2026-12-20" in w for w in why.values()), why)
+    check("... the fixture both apps render carries the same words, word for word",
+          {p["id"]: p["why_model"] for p in fixture["presets"]} == why
+          and all(p.view()["why_model"] == p.why_model for p in P.PRESETS))
+    check("... and the quoted deciding numbers are the measured ones (quiz 16 of 16 "
+          "for Qwen4, 15 of 16 for Coder and MedGemma, 14 of 16 for the 4B)",
+          "16 of 16" in why["general_uncensored"] and "15 of 16" in why["coding"]
+          and "15 of 16" in why["medical"] and "14 of 16" in why["fast"], why)
     t_every_pooled_preset_carries_a_measured_dict()
     t_three_gpu_rows_name_the_cards_by_role_not_by_index()
     t_a_monitor_on_the_everyday_card_is_never_called_a_monitor_lane()
