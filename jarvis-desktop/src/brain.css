@@ -4326,3 +4326,8 @@ mark.find-current {
   gap: 8px 16px;
   margin: 6px 0;
 }
+
+/* What left this PC (outside-log.js). */
+.outside-log-list, .outside-cannot { list-style: none; margin: 6px 0; padding: 0; }
+.outside-log-row { display: grid; grid-template-columns: 9em 1fr 1fr 1fr; gap: 4px 12px; padding: 4px 0; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+.outside-cannot li { margin: 4px 0; }

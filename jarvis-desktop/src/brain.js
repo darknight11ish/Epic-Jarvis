@@ -46,6 +46,7 @@ import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
+import { mountOutsideLog } from "./outside-log.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -18320,6 +18321,12 @@ followZoom(() => {
 startLink();
 // "Open the card": one line while an approval card waits (card-link.js).
 mountCardLink(document.getElementById("card-link"));
+// "What left this PC" (outside-log.js): the list of outside connections, on Trust.
+{ const n = document.getElementById("outside-log-note"); if (n) n.textContent = "Every time Atlas reached outside this PC: when, which feature, which service and how much. Never what was said, and never a password or key. This list stays on this PC."; }
+mountOutsideLog(document.getElementById("outside-log"), {
+  invoke,
+  showing: () => state.view === "trust" && !document.hidden,
+});
 // The floating "Atlas needs you" card (needs-you-card.js), when it is on.
 mountNeedsYouCard(document, { onQueue, openCard: openCardInBar });
 

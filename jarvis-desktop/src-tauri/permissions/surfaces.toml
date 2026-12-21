@@ -1411,6 +1411,8 @@ permissions = [
   "allow-brain-history-archive",
   "allow-brain-history-settings",
   "allow-brain-continue-chat",
+  # "What left this PC" (2026-12-21): the outside-connection list, GET /api/outside-log.
+  "allow-get-outside-log",
   "allow-write-clipboard-private",
 ]
 

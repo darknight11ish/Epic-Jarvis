@@ -3481,6 +3481,9 @@ class JarvisApi(
     /** `GET /api/answer-buttons` (the answer button choices). A read. */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
 
+    /** `GET /api/outside-log?days=7`: what left the PC ([OutsideLog]). A read. */
+    suspend fun outsideLog(): ApiResult<JsonObject> = probe(OutsideLog.PATH + "?days=7")
+
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AnswerButtonsSettings.PATH, body)

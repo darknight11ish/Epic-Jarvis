@@ -8067,6 +8067,9 @@ object JarvisRuntime {
     /** `GET /api/answer-buttons`: the answer button choices ([com.jarvis.client.net.AnswerButtonsSettings]). */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = api.answerButtonsSettings()
 
+    /** `GET /api/outside-log`: what left the PC ([com.jarvis.client.net.OutsideLog]). */
+    suspend fun outsideLog(): ApiResult<JsonObject> = api.outsideLog()
+
     /**
      * ONE answer button choice. No approval card (a button only types an answer), but held on a
      * stale link like every change sent to the PC ([actionBlocker], rule 4).
