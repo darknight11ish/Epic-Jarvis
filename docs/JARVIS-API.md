@@ -967,6 +967,22 @@ PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
+glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
+`"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`
+(`glass-look.js`, painted as `data-glass` on every window that wears it), the phone in
+its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
+only: no card, nothing leaves the device.
+
+**`needs_you_card`** (2026-12-19), on both apps: `"on"` or `"off"` - the optional
+floating "Atlas needs you" card ("turn on the floating card"). While approval cards
+wait it previews them one at a time in a corner (title and the PC's own notice words,
+never `detail`, `prompt` or a `raised` quote), with arrows or a swipe, a count, a close
+and Answer, which only OPENS the card (`openCardInBar` on the desktop, Home on the
+phone); it decides nothing. It takes the place of the "Open the card" line while on.
+Each app keeps its own: the desktop in localStorage `jarvis.needsYouCard`
+(`needs-you-card.js`, in Settings and the Brain), the phone in `Look.needsYouCard`
+(`NeedsYouCard.kt`, every screen but Home).
 
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
@@ -5572,6 +5588,44 @@ both apps read the same generated fixtures):
 archiving, branching, editing and resending, wider chat-word search; larger
 re-send limits for two cards (the line above the thread tells the truth
 about today's limits).
+
+### 18.8 Fewer stray chats: "continue there?" and the weekly tidy (2026-12-15)
+
+`jarvis_chat_tidy.py`. **No new route**: both helpers speak through the chat
+reply both apps already show, and their switches are chat settings
+(`jarvis_settings_registry.BOOL_SETTINGS`: `chat_continue_suggestions`, on by
+default, and `chat_tidy_weekly`, off by default; at once both ways, no card).
+Atlas only suggests; nothing is merged, archived or deleted on its own.
+
+- **"Continue there?"** On the FIRST message of a new chat (one user message
+  in the request), when the owner's own typed or spoken words clearly match one
+  recent chat, one line follows the answer: *(This looks like your "<title>"
+  chat from 3 Dec. To carry on there instead, open it from History. Say "stop
+  suggesting old chats" to turn these off.)* Local answers add it through
+  `jarvis_agent.postscript_lines` (a `hint` line, like the Coding preset hint);
+  fast-path answers through `jarvis_quick.answer_turn`. A cloud answer adds
+  none (the relay passes no conversation). "Clearly" is code, no model: at
+  least 3 shared topic words, covering at least half the new message, and 2
+  more than the next best chat; words found in over a third of the recent
+  chats do not count. Read: the newest 40 ordinary, unarchived chats of the
+  last 30 days, their titles and first 3 own messages, in memory. Never in a
+  private, temporary or Live chat or on a crisis turn, and never toward a Live,
+  support, other-AI, comparison, hushed or "A difficult moment" chat, or one
+  with no message of the owner's own.
+- **The weekly tidy.** While `chat_tidy_weekly` is on, at most once a week
+  (looked at at most once a day), when 3 or more chats are small (one or two
+  questions), untouched for 14 days, not pinned, tagged, archived or in a
+  project, one line follows a reply: say "tidy my chats". That sentence works
+  any time, switch or not, and lists up to 10, oldest first. The owner answers
+  in words: "archive small chat 2", "archive small chats 1 and 3", "archive all
+  small chats", "keep small chat 2" (never suggested again), "undo the tidy"
+  (puts the last archived batch back, for 7 days). Archive is
+  `ChatLog.set_archived`, the same reversible put-away as History's Archive.
+- **"How many chats do I have"** keeps its answer and adds one sentence: how
+  many are in the list, how many of those are small, how many are archived.
+- **Stored**: `chat_tidy.json` beside the history file - the two switches, two
+  times, and chat ids (kept, the last list for one day, the last archived
+  batch). Never a title or a word.
 
 ---
 
@@ -12334,6 +12388,15 @@ One `.jbak` file: a zip archive, encrypted, holding -
   their key, so a `study.db` is never carried without it (and a backup
   never makes a key for decks nobody has). A restore writes the file and
   the key back together and the running store reopens with them.
+- **The owner's add-ons** (added 2026-12-15), under `addons/`: the private
+  add-ons folder (`<settings>\private`, the owner's own skills, plug-ins and
+  files that never go on GitHub), the installed skills (`skills\`, with
+  their index and trust records), the turned-off skills (`skills-off\`)
+  and the drop-in plug-in folders (`jarvis_plugins\`). Links are never
+  followed and bytecode is left out; each folder is bounded at 4,000 files
+  and 64 MiB, and anything cut is named in the manifest's `excluded_addons`
+  and in the sentence the apps show. A restore puts each back in its own
+  folder; a name that would leave it refuses the whole archive.
 - **The backend's own program files** (added 2026-10-05): every `*.py` file
   directly in the folder `jarvis_backup.py` is running from - the live
   backend folder, the one holding `jarvis_hud.py` - kept as
@@ -13547,6 +13610,8 @@ crates.io's crate answer already carry it. The advisory list is ONE extra
 and nothing is applied - this stays a report.
 
 ### 53.6 Updating (added 2026-12-11) - one card per update
+
+**Added 2026-12-20.** The report also carries `not_checked`: `[{"name", "kind"}]` (skills, plug-in programs, credited GitHub projects, desktop and phone libraries). A Rust row that `cargo update` cannot move has `command: null` and `needs_code_change: true`. The deploy now carries `rust-crates.lock`.
 
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
@@ -18810,10 +18875,12 @@ tool: the model cannot call any of them, and nothing they return reaches it.
 |---|---|---|
 | `GET /api/widgets` | - | 200 `{"ok", "widgets": [row], "drafts": [row + "expires"], "no_card", "private_hidden", "sources", "actions", "look", "limits"}`; a row is `{"id": "w…"/"d…", "name", "layout", "accent", "shade", "contrast", "blocks", "created"?, "said", "parts": ["Arranged: …", "Heading: …", "List: …", "Button: …"]}` |
 | `GET /api/widgets/show?id=w…` (or `?id=d…`, added 2026-11-14) | - | 200 `{"ok": true, "id", "name", "layout", "accent", "shade", "contrast", "at", "blocks": [...]}` - a DRAFT id answers the same way from the unsaved preview, which is what lets the phone's preview draw the real blocks with real numbers; it reads, and it saves nothing; each block filled in NOW: a list adds `items: [{"text", "when"}]`, `more`, `empty`; a number `value`; a bar `fraction`, `value`; a button its fixed `label`; data blocks carry `private`, and `note` when a source could not be read ("No briefing yet today."). 404 unknown id |
-| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu; 503 no model |
+| `POST /api/widgets/draft` | `{"words", "provenance"}` | 200 `{"ok": true, "draft", "said", "card": false, "no_card"}`; 400 not own words / no words / over 300 characters; 409 tainted (chat only); 422 `{"error", "why"}` off the menu, or nothing a widget can show (then also `"missing"`); 503 no model. Since 2026-12-20 a 200 also carries `"missing"` (what was asked that a widget cannot do, also said first in `"said"`), a button is kept only when the request asks for it, and the model gets 150 seconds |
 | `POST /api/widgets/add` | `{"draft": "d…", "accent"?, "shade"?, "contrast"?}` | 200 `{"ok", "widget", "said"}` - the draft EXACTLY as previewed, wearing the look the preview last showed (an absent key means the draft's own); 400 a look off its list; 404 expired or used; 409 twelve widgets already |
 | `POST /api/widgets/discard` | `{"draft"}` | 200 |
 | `POST /api/widgets/delete` | `{"id": "w…"}` | 200 at once; 404 not there |
+
+In chat (2026-12-20): "change my reminders widget to also show timers" makes a preview whose Add replaces that widget, keeping its id (so a placed home-screen widget follows); "suggest a widget" lists ideas. Neither adds anything by itself.
 
 A body over 16 KB is 413. Drafts live in the backend's memory only (at most
 5, 30 minutes each) and hold the checked description, never the owner's
@@ -35682,7 +35749,7 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 
 | Route | What it does | Card |
 |---|---|---|
-| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, and whether `%USERPROFILE%\.hermes\skills` exists | none |
+| `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, whether `%USERPROFILE%\.hermes\skills` exists, and (2026-12-15) `private`: the owner's private skills folder (`<settings>\private\skills`), each skill folder in it by name with `installed` - names only, nothing scanned or installed by the read | none |
 | `GET /api/skills/menu?name=<skill>` | ONE skill, plus its own `SKILL.md` text so the owner can read and edit it | none |
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
@@ -35782,7 +35849,9 @@ What a Hermes skill does and does not get here: the format is the same
 usually installs as it is. Hermes-only metadata (`platforms`,
 `metadata.hermes.*` conditional activation, `required_environment_variables`) is
 kept in the parsed skill's `extra_fields` and **does nothing** in Jarvis, which
-has no OS gating and no toolset-conditional activation for skills. A skill that
+has no OS gating and no toolset-conditional activation for skills - except
+that, since 2026-12-15, the menu READS it to say on the card what the skill
+expects (178.7). A skill that
 relied on a bundled script for its behaviour loses that behaviour entirely -
 which is the point of the sentence above, not a bug to work around.
 
@@ -35817,6 +35886,53 @@ Hermes scan against a fake folder, the off/on round trip, the edit, the routes'
 origin and token checks - is driven against temp folders and a stub gate by
 `backend/test_skill_menu.py`, and the page and the Rust are read for their
 wiring by `jarvis-desktop/tests/skills-menu.mjs`.
+
+### 178.7 What a Hermes or OpenClaw skill says it needs (added 2026-12-15)
+
+**The header reader.** `jarvis_skills._parse_frontmatter` used to read every
+`key: value` line as a top-level field, indented or not, so an OpenClaw or
+Hermes header's nested block overwrote real fields - an `envVars` entry's
+`description:` became the skill's description, on the card and in the index.
+Now only unindented lines name a field; an indented block is kept as nested
+data (`dict`/`list`) and never overwrites. `parse_skill` reads `name`,
+`description`, `license` and `compatibility` only when they are plain text.
+`vet()` now also scans the `description` (the one header field the model reads
+every turn), where it used to scan only the body. Base change, shipped as
+`backend/skill-header-nesting.patch`.
+
+**New read-only fields.** Every row of `GET /api/skills/menu` (`skills` and
+`off`), the `dry_run` answer and every install answer of
+`POST /api/skills/install`, and every folder in `POST /api/skills/import/scan`
+carry:
+
+| Field | What it is |
+|---|---|
+| `requirements` | the parsed requirements: `programs`, `any_programs`, `keys`, `settings`, `systems`, `this_system`, `system_ok`, `missing_programs`, `install_steps`, `install_kinds`, `format` (`openclaw`, `hermes` or empty), `unreadable` (entries dropped because they were not plain names) |
+| `expects` | one sentence, "This skill expects: ...", or empty |
+| `wont_work` | one sentence, "Probably won't work here as it is: ...", or empty |
+
+(`requirements`, not `needs`: `needs` is already the install answer's
+`"accept_warnings"` signal.) Sources read: `metadata.openclaw` (or `clawdbot`,
+`clawdis`, as a nested block or one-line JSON) `requires.bins`, `anyBins`,
+`env`, `config`, plus `os`, `primaryEnv`, `envVars`, `install`; Hermes
+`platforms` and `required_environment_variables`. Names are kept only if they
+look like a program, key or setting name, at most eight of each, so a header
+cannot put its own sentences on the card. The only check made is
+`shutil.which` on this PC's PATH; nothing is run, installed or downloaded.
+
+The same two sentences go on the ONE install card through
+`install(..., note=...)`, after the inert-`scripts/` sentence. The desktop
+Settings page shows them under each row and under the picked skill; the phone
+shows them under each turned-off skill.
+
+**`skills.lock` gains four fields** on a menu install: `source_kind`
+(`folder`, `zip` or `hermes`), `source_path`, `version` (the header's, if it
+has one) and `format`. `sha256_hash` was already there. No network, no registry
+client, no update check.
+
+**Not done:** a lowercase `skill.md` is not looked for (Windows finds it anyway
+because its paths ignore case); the hub's and the packs' install doors do not
+show the two sentences yet.
 
 ## 179. The to-do list's own day: full daily rollover by default, and day by day as the other way (backend §21, both apps, added 2026-11-02)
 
@@ -39986,6 +40102,30 @@ the pack came from - never by a trust score:
 The `.zip`'s own claim is a claim, which is why that tier is called *imported*
 and its sentence says Jarvis cannot prove who wrote it. A hash proves the
 bytes, never an author.
+
+### 197.12 One skill from an outside market: ClawHub or the official Hermes skills (added 2026-12-19)
+
+The owner's choice of 2026-12-19 ("Start all 5", item 3: *"bring in one skill at a time from OpenClaw's or Hermes's markets, scanned for problems, locked to the checked version, and off until you turn it on"*). This lifts the "no URL or marketplace source" line of §197.7 for ONE kind of source, and nothing else in §197 changes. `backend/jarvis_skill_import.py` ships whole; there is no route and no patch. The two doors are the existing pack tools:
+
+| tool, with a market source | what happens | card |
+|---|---|---|
+| `pack_inspect` `clawhub:<name>[@1.2.0]`, `clawhub:<owner>/<name>`, `https://clawhub.ai/<owner>/<name>`, `hermes:<category>/<name>[@<commit>]`, `hermes:<name>` or the skill's folder address on GitHub | ONE card, then this PC downloads that one skill, keeps it in `skill-imports/` beside the settings, scans it with `jarvis_packs.scan_source` and pins it | `skill_market_fetch` (tier `ask`; the module refuses any other tier) |
+| `pack_install` with the same name | only the archive that was checked, re-hashed against the pin first; then `jarvis_packs.install_pack()` as for any `.zip`, with a "From ClawHub ... version ..." line at the top of the card, and the pack is moved to `skills-off` | the existing `modify_own_code` card |
+| turning it on | the existing ON card in the Skills menu, which re-scans it | unchanged |
+
+**What is sent.** Only the skill's name and version (or commit) and a plain `User-Agent: Atlas-skill-import/1`. No key, no token (not even the GitHub one Atlas may hold), no cookie, no memory, no file. Only three hosts are ever contacted - `clawhub.ai`, `api.github.com`, `raw.githubusercontent.com` - over https, and a redirect to any other host is refused. Lockdown stops it (`skill_market_fetch` is in `LOCKDOWN_ACTIONS`).
+
+**ClawHub.** `GET /api/v1/skills/<name>` first: a skill ClawHub itself marks `isMalwareBlocked` or `isSuspicious` is refused before anything else is asked. "Newest" is turned into the exact `latestVersion.version`, and `GET /api/v1/skills/<name>/scan?version=<v>` is read; a verdict of malicious or suspicious is refused before the archive is requested. Then `GET /api/v1/download?slug=<name>&version=<v>` - always an exact version, never a tag. A skill ClawHub keeps on GitHub instead (its download answers with JSON) is refused in words for now. ClawHub's scan is reported as ClawHub's opinion, and a missing scan is said to be missing, not a pass.
+
+**Hermes.** The official repository `NousResearch/hermes-agent`, at ONE exact commit (`commits/main` when none is named), from `optional-skills/` first and then `skills/`. Each file is fetched from `raw.githubusercontent.com/<repo>/<commit>/...` and must match the git blob hash GitHub's contents listing gives for it at that commit, or the whole skill is refused. A bare name is looked for in at most 40 category folders.
+
+**The pin.** `skill-imports.json` records, per check: the market, the skill, the exact version or commit, every address fetched, the time, ClawHub's own verdict line, the scan verdict, the SHA-256 of the archive as ClawHub served it (`market_sha256`) and the SHA-256 of the staged `.zip` the scan read (`archive_sha256`). The staged `.zip` is rebuilt deterministically (sorted members, fixed timestamps, one top folder named by the skill's own `name:`), so a second check of the same commit gives byte-identical bytes. `pack_install` refuses when the staged file no longer hashes to `archive_sha256`. After an install, the pack ledger row (`jarvis-packs.json`) carries an `origin` block with the same fields, and `pack_list` shows it.
+
+**Bounds, all refusals:** 2 MB per ClawHub archive, 512 KB per API answer, 256 KB per file, 40 files, 3 folder levels, 20 seconds per request. One request is one skill; there is no search, catalogue, bulk import, update check or background fetch - a newer version is a new check with its own card.
+
+**What it still refuses.** Everything §197.7 refuses: a skill with a script, a program or a binary is refused by the scan (measured on 2026-12-19: 96 of the 140 Hermes optional skills hold no code file; the other 44 are refused), and its download is deleted. Nothing downloaded is ever run.
+
+**Not measured.** This container cannot reach `clawhub.ai`, so the ClawHub half is proven against a fake network only (`backend/test_skill_import.py`); the Hermes half was also run once against the real `raw.githubusercontent.com` (with the folder listing read from a local clone), and `hermes:productivity/decision-questionnaire` checked clean and installed OFF. Nothing was run on the owner's PC.
 
 ## 198. Chat can read a note: one note's text, a which-one list, or the honest no (added 2026-11-05)
 
@@ -44802,6 +44942,29 @@ over its next 31 days. Only the Atlas calendar is compared, never Google. Chat a
 Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
 answers. Both apps already show `said` and hide it whole while titles are hidden.
 
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
 
 ## Helpers by chat (added 2026-12-19)
 

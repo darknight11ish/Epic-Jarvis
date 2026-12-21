@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
@@ -1568,6 +1569,7 @@ object JarvisRuntime {
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
     private var habitsWidgetJob: Job? = null
+    private var glassWidgetJob: Job? = null
 
     /**
      * The queue's own safety net - [QueueBeat]'s collector.
@@ -2156,6 +2158,23 @@ object JarvisRuntime {
             combine(_link, _stale, _lifeLogTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
                 .collect { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+        }
+        // The glass look (2026-12-19, WidgetGlass): every widget reads it when
+        // it draws, and nothing else redraws them when it changes, so a change
+        // of the look - or of the theme, since High Contrast keeps them solid -
+        // redraws all of them once. The first value is what they already show.
+        glassWidgetJob?.cancel()
+        glassWidgetJob = scope.launch {
+            combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    runCatching { ApprovalWidget().updateAll(app) }
+                    runCatching { QuickLinkWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+                    com.jarvis.client.widget.JarvisBoardWidgets.updateAll(app)
+                }
         }
         // "Reading phone notifications": turning it off is immediate, so
         // whenever the switch reads as off - pressed here, or learned from

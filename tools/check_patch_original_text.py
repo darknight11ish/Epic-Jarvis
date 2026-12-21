@@ -216,6 +216,15 @@ text, which is why the walk must invent all five pre-images. Honest rather than
 drift, for the same reason `skill-install-note.patch` (three hunks, 22 lines) and
 `packs-tamper-on-load.patch` (one hunk, 6 lines) already sit in this pin.
 
+The thirty-first, added 2026-12-15, is `skill-header-nesting.patch`, now the
+last writer of `jarvis_skills.py` (immediately after `skill-scan-wiring.patch`):
+SIX hunks; five of them / 62 lines read the owner's own `_parse_frontmatter`
+and the field reads in `parse_skill` (the sixth, one scan line in `vet()`,
+anchors on text skill-scan-wiring.patch writes). The reader took every indented `key: value` line as a
+top-level field, so a Hermes or OpenClaw header's nested `description:` or
+`name:` replaced the skill's own; the fix lives in the published base and this
+patch is its route to a live install, as skill-scan-wiring's was.
+
 THE PIN
 
 Every number below was measured by this tool against the tree it is committed
@@ -591,6 +600,14 @@ PIN = {
     # hunks / 33 lines, and `backend/_stack.py`'s `jarvis_skills.py` RATCHET
     # moves 6 -> 11 with it.
     "skill-scan-wiring.patch":                 (5, 33),     # position 175
+    # skill-header-nesting.patch (2026-12-15): the SKILL.md header reader,
+    # fixed so an indented line can never replace a top-level field (a
+    # Hermes/OpenClaw `envVars` item's `description:` used to overwrite the
+    # skill's own description on the install card). Five of its six hunks are cut
+    # against the OWNER'S OWN `_parse_frontmatter` and `parse_skill` field
+    # reads, which no patch has ever written - honest, the same shape as
+    # skill-scan-wiring.patch directly above. Pinned at 5 hunks / 62 lines.
+    "skill-header-nesting.patch":              (5, 62),     # position 173
 }
 
 #: The audit's position, kept because the rule it states is the shape of this

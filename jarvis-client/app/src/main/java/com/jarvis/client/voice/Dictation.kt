@@ -61,7 +61,7 @@ object Dictation {
     /** One finished clip to the PC to be written down (shared by dictation and voice drafts). */
     suspend fun send(api: JarvisApi, wav: ByteArray): Dictated =
         when (val r = api.utterance(wav, JarvisApi.SOURCE_DICTATE)) {
-            is ApiResult.Failed -> Dictated.Nothing("Could not reach the desktop to hear that.")
+            is ApiResult.Failed -> Dictated.Nothing(UploadWords.forError(r.error))
             is ApiResult.Ok -> read(r.value.available, r.value.ok, r.value.text, r.value.reason)
         }
 }

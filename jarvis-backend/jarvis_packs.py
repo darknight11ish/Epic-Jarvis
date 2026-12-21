@@ -1900,7 +1900,8 @@ def _restore_folder(backup: Path, folder: Path) -> bool:
         return False
 
 
-def install_pack(source: Any, *, accept_warnings: bool = False) -> dict:
+def install_pack(source: Any, *, accept_warnings: bool = False,
+                 origin: Optional[dict] = None, origin_note: str = "") -> dict:
     """Scan, then let `jarvis_skills.install()` raise the ONE card, then write.
 
     Nothing lands before that card is answered: `install()` vets, refuses a
@@ -1917,6 +1918,13 @@ def install_pack(source: Any, *, accept_warnings: bool = False) -> dict:
     that card is answered. The installed copy is saved to the incoming folder
     first and put back if the copy fails, so a failed replacement cannot lose
     the version the owner already had.
+
+    `origin` and `origin_note` come ONLY from `jarvis_skill_import.install()`
+    (2026-12-19): a skill downloaded from an outside market and pinned there.
+    The note is the card's first line (which market, which exact version, the
+    archive's SHA-256), and `origin` is kept in the ledger row as-is, so the
+    list and the removal card can still say where the skill came from. Neither
+    changes the scan, the card's action, the code refusal or the off move.
     """
     sk = _sk()
     menu = _menu()
@@ -2003,6 +2011,8 @@ def install_pack(source: Any, *, accept_warnings: bool = False) -> dict:
                                    f"made ({type(exc).__name__}), so nothing was "
                                    f"swapped and the installed copy is unchanged")}
         card = card_text(report)
+        if origin_note:
+            card = str(origin_note).strip() + "\n\n" + card
         try:
             out = sk.install(folder, trust="third_party",
                              accept_warnings=bool(accept_warnings), note=card)
@@ -2068,6 +2078,11 @@ def install_pack(source: Any, *, accept_warnings: bool = False) -> dict:
             "installed_files": rows,
             "history": history,
         }
+        if isinstance(origin, dict) and origin:
+            # Where an imported skill came from (jarvis_skill_import.py): the
+            # market, the exact version, every address fetched and the pinned
+            # archive's SHA-256. Recorded, never re-fetched.
+            entry["origin"] = dict(origin)
         if old_entry.get("installed_at"):
             entry["first_installed_at"] = str(old_entry["installed_at"])
         if replacement:
@@ -2611,6 +2626,7 @@ def list_packs() -> dict:
                          # are moot once it is gone.
                          "locked": False,
                          "provenance": str(entry.get("provenance") or ""),
+                         "origin": dict(entry.get("origin") or {}),
                          "pack_sha256": entry.get("pack_sha256") or "",
                          "files": len(entry.get("files") or []),
                          "installed_at": entry.get("installed_at") or "",
@@ -2631,6 +2647,9 @@ def list_packs() -> dict:
             "source": entry.get("source") or {},
             "locked": bool(entry.get("locked")),
             "provenance": str(entry.get("provenance") or ""),
+            # An imported skill's market, exact version and pin
+            # (jarvis_skill_import.py, 2026-12-19); {} for every other pack.
+            "origin": dict(entry.get("origin") or {}),
             "pack_sha256": entry.get("pack_sha256") or "",
             "files": len(entry.get("files") or []),
             "installed_at": entry.get("installed_at") or "",

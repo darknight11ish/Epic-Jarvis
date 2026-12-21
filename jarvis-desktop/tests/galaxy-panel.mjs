@@ -112,7 +112,10 @@ await check("CONTROL: only memory_used is read; no other route, no library, no n
   }
   assert.ok(!/from "https?:|import\(/.test(code), "an outside import");
   const scripts = [...read("src/brain.html").matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(scripts, ["brain.js"], "brain.html gained a script src");
+  // glass-follow.js is the glass look's own follower (tests/glass-look.mjs),
+  // on every page that wears the look; it is not part of this panel.
+  assert.deepEqual(scripts.filter((s) => s !== "glass-follow.js"), ["brain.js"],
+    "brain.html gained a script src");
   const brain = read("src/brain.js");
   assert.match(brain, /galaxyPanel\.show\(node\)/);
   assert.match(brain, /galaxyPanel\.clear\(\)/);
