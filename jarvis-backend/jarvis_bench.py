@@ -2777,7 +2777,7 @@ _SCORE_NAME = {
     "driver_version": 40, "why": MAX_REASON, "words": MAX_WORDS,
 }
 #: Scores "test this model" saves that the speed suites do not run themselves.
-EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick")
+EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick", "long_recall")
 _SCORE_ENUM = {"kind": ("bench-suite",), "measured_on": ("this_pc",),
                "suite": SUITE_KEYS + EXTRA_SCORE_SUITES}
 

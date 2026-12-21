@@ -153,12 +153,15 @@ def fake_tools(url, model):
 
 
 T.current_model = lambda: ("cur:1", "general", 32768)
+real_job_model = T.job_model
+T.job_model = lambda job: ("cur:1", job, 32768)
+T_MODEL = "m:1"
 f = Fake()
 smi = lambda: "0, GPU-aaaa, RTX 2060, 12288, 100, 0, 0, Disabled, 500.0\n"
 out = T.run("m:1", high=65536, post=f.post, get=f.get,
             show=lambda u, p: {"model_info": {"x.context_length": 131072}},
             smi=smi, spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name("r.jsonl")),
-            tools=fake_tools)
+            tools=fake_tools, job="tasks")
 if "could not be read" in out["words"]:
     check("fake card text is readable by jarvis_bench", False, out["words"])
 check("the sweep ran and stopped at the big spill",
@@ -169,17 +172,55 @@ check("the loaded model was unloaded, then put back",
 
 full = B.latest_scorecards(store=B.ScoreLog(tmp.with_name("r.jsonl")))
 check("the quiz and tool scores are stored for both models",
-      all((m, s) in full for m in ("m:1", "cur:1") for s in ("speed", "medical_quiz", "tool_pick")),
+      all((m, s) in full for m in ("m:1", "cur:1") for s in ("speed", "long_recall", "tool_pick")),
       str(sorted(full)))
 check("the tested model's speed is stored at the preset's window",
       full[("m:1", "speed")]["ctx"] == 32768 and full[("cur:1", "speed")]["ctx"] == 32768)
-check("the report has the quiz, the tools and a verdict against the preset's model",
-      "Quiz (50" in out["words"] and "picked the right tool 60 of 65" in out["words"]
-      and "Compared with cur:1, which your general preset uses" in out["words"]
-      and "worth switching" in out["words"], out["words"])
+check("a tasks model gets no medical quiz and no coding tasks",
+      not any(s in ("medical_quiz", "coding", "general") for _, s in full), str(sorted(full)))
+check("the report says which tests were used and which were not",
+      "Tests used for tasks and documents: speed and spill, choosing tools, remembering a long "
+      "document. Not used:" in out["words"] and "quiz (50 medical" in out["words"].lower(),
+      out["words"])
+check("the report has the job's tests and a verdict against that preset's model",
+      "Remembering a long document" in out["words"] and "picked the right tool 60 of 65" in out["words"]
+      and "Compared with cur:1, which your tasks preset uses" in out["words"], out["words"])
+check("each job has its own tests",
+      [T.JOBS[j][1] for j in ("coding", "general", "medical", "pictures", "tasks")]
+      == [("coding", "tools"), ("general", "tools"), ("quiz",), ("pictures",), ("tools", "recall")])
+check("preset names give the job, old and merged",
+      [T.job_of(x) for x in ("coding", "general_uncensored", "agentic_vision", "documents",
+                             "Tasks & Documents", "nonsense")]
+      == ["coding", "general_uncensored", "tasks", "tasks", "tasks", ""])
+T.job_model = real_job_model
+check("the compared model is that job's preset's", "coder" in T.job_model("coding")[0])
+for job_name in ("coding", "general", "pictures", "medical"):
+    T.job_model = lambda job: ("", "", None)
+    got = T.run(T_MODEL, high=16384, post=f.post, get=f.get,
+                show=lambda u, p: {"model_info": {"x.context_length": 131072}}, smi=smi,
+                spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name(job_name + ".jsonl")),
+                tools=fake_tools, job=job_name)
+    ran_suites = {r["suite"] for r in B.ScoreLog(tmp.with_name(job_name + ".jsonl")).rows()}
+    want = {"speed"} | {T.TESTS[t][0] for t in T.JOBS[job_name][1]}
+    check(f"the {job_name} job runs only its tests", ran_suites == want,
+          f"{ran_suites} {got['words']}")
 back = T.stored_report(store=B.ScoreLog(tmp.with_name("r.jsonl")))
 check("reading it back shows the tested model's scores",
       "m:1, tested" in back and "picked the right tool 60 of 65" in back, back)
+
+# which job: said, or the preset in use, else asked
+import jarvis_quick as JQ  # noqa: E402
+asked_job = []
+real_start, T.chat_start = T.chat_start, lambda m, **k: asked_job.append((m, k["job"])) or "ok"
+T.current_model = lambda: ("cur:1", "general", 32768)
+q = lambda f: JQ._run_model_test(f).reply
+check("a model of no named job is asked about, not guessed",
+      "Which job is qwen3.5:9b for?" in q({"do": "run", "name": "qwen3.5:9b"}) and not asked_job)
+q({"do": "run", "name": "qwen3.5:9b", "job": "coding"})
+q({"do": "run", "name": "cur:1"})
+check("a said job, or the preset in use, decides",
+      asked_job == [("qwen3.5:9b", "coding"), ("cur:1", "general")], str(asked_job))
+T.chat_start = real_start
 
 
 # ---- the verdict ----------------------------------------------------------------

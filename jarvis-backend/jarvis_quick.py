@@ -50934,15 +50934,19 @@ _MC_SHOW = re.compile(
 #: "my model" / "the coding model", or by its own name ("qwen3.5:9b"), which
 #: needs a ":" or "/" so an ordinary word is never read as one.
 _MT_SIZE = r"(\d+)\s*k"
+_MT_JOB = (r"(?:general\s+uncensored|medical\s+expert|tasks(?:\s+and\s+documents)?|documents|"
+           r"coding|code|general|everyday|fast|chat|uncensored|medical|pictures|vision|agentic)")
 _MT_RUN = re.compile(
     r"(?:(?:please|can\s+you|could\s+you)\s+)*"
     r"(?:test|measure|try)\s+"
     r"(?:(?P<current>(?:this|my|the\s+current|the)\s+model)"
-    r"|the\s+(?P<preset>coding|general|fast|everyday)\s+model"
+    r"|the\s+(?P<preset>" + _MT_JOB + r")\s+model"
     r"|(?:the\s+model\s+)?(?P<name>[a-z0-9._-]+(?:[:/][a-z0-9._:/-]+)+))"
     r"(?:\s+(?:at|from|with)\s+" + _MT_SIZE.replace("(", "(?P<lo>", 1) +
     r"(?:\s*(?:to|-|up\s+to)\s*" + _MT_SIZE.replace("(", "(?P<hi>", 1) + r")?"
-    r"(?:\s+(?:windows?|context))?)?\s*[?.!]*$", re.I)
+    r"(?:\s+(?:windows?|context))?)?"
+    r"(?:\s+(?:for|as)\s+(?:a\s+|an\s+|my\s+|the\s+)?(?P<job>" + _MT_JOB +
+    r")(?:\s+(?:model|work|preset))?)?\s*[?.!]*$", re.I)
 _MT_PROGRESS = re.compile(
     r"how(?:'s|\s+is)\s+(?:the\s+)?(?:model\s+test|window\s+test|model\s+sweep)\s+"
     r"(?:going|doing)[?.!]*|model\s+test\s+(?:status|progress)[?.!]*", re.I)
@@ -51936,6 +51940,7 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
     if do == "stop":
         return Result(MT.chat_stop(), "model_test")
     model = str(f.get("name") or "")
+    named = bool(model)
     target = str(f.get("target") or "")
     if target:
         row = _bench_target_row(target)
@@ -51955,13 +51960,25 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
         return Result("Nothing was started: I cannot read which model is running on "
                       "this PC right now, and I will not guess one. Name it, like "
                       "\"test qwen3.5:9b\".", "model_test")
+    # Which job it is for decides which tests run: said, or the preset named,
+    # or (the model in use) the preset applied. Otherwise ask, never guess.
+    job = MT.job_of(f.get("job") or target)
+    if not job:
+        other, preset, _ = MT.current_model()
+        same = str(other).lower() == str(model).lower()
+        if not named or same:
+            job = MT.job_of(preset)
+    if not job:
+        return Result("Which job is " + model + " for? The tests depend on it. Say \"test "
+                      + model + " for coding\", or for general, medical, pictures, or tasks "
+                      "and documents.", "model_test")
     busy = None
     try:
         import jarvis_bench as B
         busy = B.own_turn_hold
     except Exception:                                   # noqa: BLE001
         pass
-    return Result(MT.chat_start(model, low=f.get("lo"), high=f.get("hi"), busy=busy),
+    return Result(MT.chat_start(model, low=f.get("lo"), high=f.get("hi"), job=job, busy=busy),
                   "model_test")
 
 
@@ -53826,6 +53843,8 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
     if m:
         f = {"do": "run", "target": (m.group("preset") or "").lower(),
              "name": m.group("name") or ""}
+        if m.group("job"):
+            f["job"] = m.group("job").lower()
         for key in ("lo", "hi"):
             if m.group(key):
                 f[key] = int(m.group(key)) * 1024

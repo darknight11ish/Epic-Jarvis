@@ -65,6 +65,74 @@ TOOL_TEST_SECONDS = 3600
 #: Window the tool test loads with (it cannot set one per request).
 TOOL_CTX = 16384
 
+#: WHICH TESTS A JOB GETS (2026-12-21): a coding model is not judged on medical
+#: questions. Speed and spill are measured for every job.
+JOBS = {
+    "coding": ("coding", ("coding", "tools")),
+    "general": ("general", ("general", "tools")),
+    "general_uncensored": ("general uncensored", ("general", "tools")),
+    "medical": ("medical", ("quiz",)),
+    "pictures": ("pictures", ("pictures",)),
+    "tasks": ("tasks and documents", ("tools", "recall")),
+}
+#: The preset ids that may carry each job (the line-up is being merged).
+JOB_PRESETS = {
+    "coding": ("coding",), "general": ("general",),
+    "general_uncensored": ("general_uncensored",), "medical": ("medical",),
+    "pictures": ("pictures",),
+    "tasks": ("tasks_documents", "tasks", "agentic_vision", "documents"),
+}
+_JOB_WORDS = {
+    "coding": "coding", "code": "coding", "general": "general", "everyday": "general",
+    "fast": "general", "chat": "general", "uncensored": "general_uncensored",
+    "general uncensored": "general_uncensored", "medical": "medical",
+    "medical expert": "medical", "pictures": "pictures", "vision": "pictures",
+    "screens": "pictures", "pictures and screens": "pictures", "tasks": "tasks",
+    "documents": "tasks", "tasks and documents": "tasks", "agentic": "tasks",
+    "agentic vision": "tasks", "documents and notes": "tasks",
+}
+#: test -> (the score store's suite, what it is called)
+TESTS = {
+    "coding": ("coding", "Six coding tasks"),
+    "general": ("general", "Six general questions"),
+    "quiz": ("medical_quiz", "Quiz (50 medical exam questions)"),
+    "tools": ("tool_pick", "Choosing tools"),
+    "pictures": ("vision_ocr", "Reading a picture"),
+    "recall": ("long_recall", "Remembering a long document"),
+}
+SUITE_WORDS = {suite: label for suite, label in TESTS.values()}
+
+
+def job_of(words) -> str:
+    """The job a preset id or name means, or "" (never a guess)."""
+    got = " ".join(str(words or "").lower().replace("_", " ").replace("&", "and")
+                   .replace("+", " ").split())
+    return _JOB_WORDS.get(got, "")
+
+
+def job_model(job: str) -> tuple:
+    """(model, preset name, window) of the preset that does this job: the one
+    applied on this PC when it is that job, else the preset table's row."""
+    model, preset, ctx = current_model()
+    if model and job_of(preset) == job:
+        return model, preset, ctx
+    try:
+        import jarvis_presets as P
+        for pid in JOB_PRESETS.get(job, ()):
+            row = P.by_id(pid)
+            if row is not None and row.model:
+                return str(row.model), str(row.id), int(row.context or 0) or None
+    except Exception:                                           # noqa: BLE001
+        pass
+    return "", "", None
+
+
+def tests_words(job: str) -> str:
+    """"speed and spill, six coding tasks and choosing tools"."""
+    names = [TESTS[t][1][0].lower() + TESTS[t][1][1:] for t in JOBS[job][1]]
+    return ", ".join(["speed and spill"] + names)
+
+
 CARD_ACTION = "model_test_run"
 RUN_PREFIX = "test-"
 
@@ -172,13 +240,49 @@ def report(model: str, rows: list, stopped: str = "") -> str:
 
 
 # --------------------------------------------------------------------------
-#   The quiz and the tool test
+#   The job's tests
 # --------------------------------------------------------------------------
 
-def quiz(url: str, model: str, ctx: int, *, post=None, get=None, show=None) -> dict:
-    """The multiple-choice quiz on one model, with strict answer reading."""
+def recall(url: str, model: str, ctx: int, *, post=None, get=None, show=None) -> dict:
+    """Does it still know what it read near the start, middle and end of a long
+    document? jarvis_model_compare's own check, at this window, twice."""
+    import jarvis_model_compare as MC
+    ask = _asker(url, model, ctx, post=post, get=get, show=show)
+    found = total = 0
+    for turn in ("a", "b"):
+        codes = MC.make_codes(f"{model}/{ctx}/{turn}")
+        prompt = (MC.haystack(int(ctx * 0.7), codes) + "\n\nQuestion: list the three vault "
+                  "code words that were mentioned above, exactly as written, nothing else.")
+        try:
+            reply = ask([{"role": "user", "content": prompt}])
+        except Exception as exc:                                # noqa: BLE001
+            return {"ok": False, "why": f"the model did not answer ({type(exc).__name__})"}
+        found += MC.score_codes(reply, codes)
+        total += len(codes)
+    return {"ok": True, "score_pct": round(100.0 * found / total, 1), "items": total,
+            "items_passed": found, "words": f"found {found} of {total} hidden words"}
+
+
+def run_test(test: str, url: str, model: str, ctx: int, *, post=None, get=None,
+             show=None, tools=None) -> dict:
     B = _bench()
-    import jarvis_model_quiz as Q
+    post = post or B.http_post_json
+    if test == "quiz":
+        return quiz(url, model, ctx, post=post, get=get, show=show)
+    if test == "tools":
+        return (tools or tool_test)(url, model)
+    if test == "recall":
+        return recall(url, model, ctx, post=post, get=get, show=show)
+    result = B.run_one_suite(TESTS[test][0], url, model, ctx, post=post,
+                             identity=B.model_identity(url, model, get=get, show=show))
+    if result.get("skipped"):
+        result = dict(result, ok=False)
+    return result
+
+
+def _asker(url: str, model: str, ctx: int, *, post=None, get=None, show=None):
+    """messages -> the model's answer text, at window `ctx`."""
+    B = _bench()
     post = post or B.http_post_json
     caps = B.model_identity(url, model, get=get, show=show).get("capabilities") or []
     thinks = "thinking" in [str(c).lower() for c in caps]
@@ -192,6 +296,13 @@ def quiz(url: str, model: str, ctx: int, *, post=None, get=None, show=None) -> d
         reply = post(f"{url}/api/chat", body)
         return str(((reply or {}).get("message") or {}).get("content") or "")
 
+    return ask
+
+
+def quiz(url: str, model: str, ctx: int, *, post=None, get=None, show=None) -> dict:
+    """The multiple-choice quiz on one model, with strict answer reading."""
+    import jarvis_model_quiz as Q
+    ask = _asker(url, model, ctx, post=post, get=get, show=show)
     return Q.run(ask, stop=lambda: bool(progress().get("stop")),
                  say=lambda n, of: _set(now=f"the quiz, question {n} of {of}"))
 
@@ -290,6 +401,8 @@ def store_score(model: str, suite: str, ctx: int, result: dict, *, run_id: str,
         cards_used=",".join(str(i) for i in choice.get("indexes") or []))
     for key in ("unreadable", "failed", "ask_pass", "ask_of", "attacker_cards"):
         card[key] = result.get(key)
+    if not result.get("ok"):
+        card["ok"] = False
     return (store or B.ScoreLog()).append(card)
 
 
@@ -327,7 +440,7 @@ def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) 
     are jarvis_bench.promotion_checks; speed and spill follow the owner's rule
     (a small spill is fine if the speed holds) instead of its "no spill"."""
     B = _bench()
-    suites = [s for s in ("speed", "medical_quiz", "tool_pick")
+    suites = [s for s in ["speed"] + list(SUITE_WORDS)
               if (inc.get(s) or {}).get("ok") or (cand.get(s) or {}).get("ok")]
     good = lambda rows: {k: v for k, v in rows.items() if v.get("ok")}   # noqa: E731
     pair = {"id": "model_test", "preset": preset, "incumbent": incumbent,
@@ -337,7 +450,7 @@ def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) 
               if not c["pass"] and c["check"].startswith(("both models", "quality"))]
     mine, theirs = good(cand).get("speed") or {}, good(inc).get("speed") or {}
     if not quality:
-        failed.append("neither the quiz nor the tool test gave a score")
+        failed.append("none of the job's tests gave a score")
     if not (_speed(mine) and _speed(theirs)):
         failed.append("the speed could not be compared")
     elif _speed(mine) < _speed(theirs) * SPEED_HOLDS:
@@ -362,8 +475,8 @@ def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) 
         return (f"Compared with {incumbent}, which your {name} preset uses: keep "
                 f"{incumbent}. Why: " + "; ".join(failed) + ".")
     return (f"Compared with {incumbent}, which your {name} preset uses: {candidate} did at "
-            "least as well on everything measured, so it is worth switching to. The quiz is "
-            "only 50 questions, so a small lead means little.")
+            "least as well on everything measured, so it is worth switching to. These tests "
+            "are small, so a small lead means little.")
 
 
 # --------------------------------------------------------------------------
@@ -445,30 +558,37 @@ def sweep(model: str, sizes: list, measure: Callable[[int], dict],
 
 def judge(url: str, model: str, rows: list, at: int, *, names: list, choice: dict,
           run_id: str, post=None, get=None, show=None, smi=None, clock=None,
-          store=None, tools=None, version: str = "") -> list:
-    """After the sweep: the quiz and the tool test at window `at`, then the
-    comparison with the preset's model (measured here where nothing is stored).
-    Returns the report's extra lines."""
+          store=None, tools=None, version: str = "", job: str = "general") -> list:
+    """After the sweep: the job's tests at window `at`, then the comparison with
+    that job's preset model (measured here where nothing is stored). Returns the
+    report's extra lines."""
     B = _bench()
-    tools = tools or tool_test
     saved = []
 
-    def score(name, identity):
-        got = {"medical_quiz": quiz(url, name, at, post=post, get=get, show=show),
-               "tool_pick": None}
-        got["tool_pick"] = tools(url, name)
+    def score(name, identity, tests):
+        got = {}
+        for test in tests:
+            if progress().get("stop"):
+                break
+            _set(now=TESTS[test][1][0].lower() + TESTS[test][1][1:])
+            got[TESTS[test][0]] = run_test(test, url, name, at, post=post, get=get,
+                                           show=show, tools=tools)
         for suite, result in got.items():
             saved.append(store_score(name, suite, at, result, run_id=run_id,
                                      identity=identity, choice=choice, store=store,
                                      ollama_version=version))
         return got
 
-    mine = score(model, B.model_identity(url, model, get=get, show=show))
-    lines = ["", score_line("Quiz (50 medical exam questions)", mine["medical_quiz"]),
-             score_line("Choosing tools", mine["tool_pick"])]
-    other, preset, _ = current_model()
+    tests = JOBS[job][1]
+    mine = score(model, B.model_identity(url, model, get=get, show=show), tests)
+    unused = [TESTS[t][1][0].lower() + TESTS[t][1][1:] for t in TESTS if t not in tests]
+    lines = ["", f"Tests used for {JOBS[job][0]}: {tests_words(job)}. Not used: "
+                 f"{', '.join(unused)}."]
+    lines += [score_line(SUITE_WORDS[s], r) for s, r in mine.items()]
+    other, preset, _ = job_model(job)
     if not other:
-        lines.append("I cannot read which model your preset uses, so nothing was compared.")
+        lines.append(f"I cannot read which model your {JOBS[job][0]} preset uses, so "
+                     "nothing was compared.")
     elif B._same(other, model):
         lines.append(f"{model} is the model your {preset} preset already uses, so there is "
                      "nothing to compare it with.")
@@ -480,7 +600,7 @@ def judge(url: str, model: str, rows: list, at: int, *, names: list, choice: dic
                   if B._same(name, other) and row.get("ok")}
         speed = theirs.get("speed") or {}
         installed = any(B._same(n, other) for n in names)
-        missing = [s for s in ("medical_quiz", "tool_pick") if s not in theirs]
+        missing = [t for t in tests if TESTS[t][0] not in theirs]
         identity = B.model_identity(url, other, get=get, show=show) if installed else {}
         if installed and (speed.get("ctx") != at or not speed.get("long_decode_tps")):
             _set(now=f"measuring {other} to compare")
@@ -491,7 +611,7 @@ def judge(url: str, model: str, rows: list, at: int, *, names: list, choice: dic
                                     identity=identity, choice=choice, store=store,
                                     preset_ctx=at, ollama_version=version, run_id=run_id))
         if installed and missing:
-            theirs.update(score(other, identity))
+            theirs.update(score(other, identity, missing))
         rows_at = [r for r in rows if r["ctx"] == at]
         cand = {"speed": {"ok": True, "long_decode_tps": rows_at[0].get("full_tps"),
                           "decode_tps": rows_at[0].get("fresh_tps"),
@@ -506,7 +626,7 @@ def judge(url: str, model: str, rows: list, at: int, *, names: list, choice: dic
 
 def run(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
         post=None, get=None, show=None, smi=None, clock=None, spawn=None,
-        store=None, tools=None) -> dict:
+        store=None, tools=None, job: str = "general") -> dict:
     """The whole test: pause what is loaded, measure on a throwaway server,
     store, stop the server and put the model back. {"ok", "words", "rows"}."""
     B = _bench()
@@ -558,7 +678,7 @@ def run(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
         version = B.ollama_version(url, get=get) or ""
         run_id = RUN_PREFIX + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
         measured = [r["ctx"] for r in rows if r.get("ok")]
-        preset_ctx = current_model()[2]
+        preset_ctx = job_model(job)[2]
         at = preset_ctx if preset_ctx in measured else (
             best_window(rows) or (measured[0] if measured else None))
         if not store_rows(model, rows, results, identity=identity, choice=choice,
@@ -570,7 +690,7 @@ def run(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
         if measured and not progress().get("stop"):
             extra = judge(url, model, rows, at, names=names, choice=choice, run_id=run_id,
                           post=post, get=get, show=show, smi=smi, clock=clock,
-                          store=store, tools=tools, version=version)
+                          store=store, tools=tools, version=version, job=job)
             tail = "Nothing on this PC was changed."
             outcome["words"] = "\n".join([words.replace(tail, "").rstrip()] + extra
                                          + ["", tail])
@@ -608,13 +728,13 @@ def _refusal(model: str, busy) -> str:
     return ""
 
 
-def _ask_card(model: str, sizes: str, gate: Optional[Callable] = None) -> dict:
+def _ask_card(model: str, sizes: str, job: str, gate: Optional[Callable] = None) -> dict:
     """The existing approval gate, asked in code. A gate that cannot answer is a no."""
-    prompt = (f"Test {model}: speed at {sizes} of window size, a quiz and a tool test, "
-              "then a comparison with your preset's model. It unloads the model Atlas is "
+    prompt = (f"Test {model} for {JOBS[job][0]} at {sizes} of window size: "
+              f"{tests_words(job)}, then a comparison with that preset's model. It unloads the model Atlas is "
               "using while it runs, so Atlas may not answer until it finishes, then "
               "puts it back. It never changes which model Atlas uses.")
-    detail = {"model": model, "sizes": sizes}
+    detail = {"model": model, "sizes": sizes, "job": JOBS[job][0]}
     try:
         if gate is None:
             import jarvis_gate
@@ -628,7 +748,8 @@ def _ask_card(model: str, sizes: str, gate: Optional[Callable] = None) -> dict:
 
 
 def chat_start(model: str, *, low: Optional[int] = None, high: Optional[int] = None,
-               gate=None, busy=None, runner=None, spawn=True) -> str:
+               job: str = "general", gate=None, busy=None, runner=None,
+               spawn=True) -> str:
     """What to say when the owner asks Atlas to test a model. Nothing runs
     before the card's yes; the card is raised on a thread."""
     held = _refusal(model, busy)
@@ -640,7 +761,7 @@ def chat_start(model: str, *, low: Optional[int] = None, high: Optional[int] = N
     _CHAT["note"] = ""
 
     def work():
-        verdict = _ask_card(model, sizes, gate)
+        verdict = _ask_card(model, sizes, job, gate)
         if not verdict["allowed"]:
             _CHAT["note"] = "Not run: the approval card was not approved" + (
                 f" ({verdict['why']})." if verdict["why"] else ".")
@@ -649,16 +770,15 @@ def chat_start(model: str, *, low: Optional[int] = None, high: Optional[int] = N
         if again:
             _CHAT["note"] = f"Not run: {again.rstrip('.')}."
             return
-        (runner or (lambda m, lo, hi: run(m, low=lo, high=hi)))(model, low, high)
+        (runner or (lambda m, lo, hi: run(m, low=lo, high=hi, job=job)))(model, low, high)
 
     if spawn:
         threading.Thread(target=work, daemon=True).start()
     else:
         work()
     return (f"I have put one approval card in front of you. Nothing is tested until you "
-            f"approve it. I would test {model} at {sizes} (speed, and how much fits on the "
-            "graphics cards), give it a 50-question quiz and a tool-picking test, then "
-            "compare it with the model your preset uses. It can take an hour or more and "
+            f"approve it. I would test {model} for {JOBS[job][0]} at {sizes}: "
+            f"{tests_words(job)}. Then I compare it with that preset's model. It can take an hour or more and "
             "Atlas may not answer meanwhile. Ask \"how is the model test going?\" any time.")
 
 
@@ -690,10 +810,8 @@ def stored_report(*, store=None) -> str:
     picked = sorted((r for r in speeds if r.get("model") == model),
                     key=lambda r: r.get("ctx", 0))
     words = report(model, [window_row(r.get("ctx", 0), r) for r in picked])
-    scores = [score_line(label, r) for suite, label in
-              (("medical_quiz", "Quiz (50 medical exam questions)"),
-               ("tool_pick", "Choosing tools"))
-              for r in mine if r.get("suite") == suite and r.get("model") == model]
+    scores = [score_line(SUITE_WORDS[r["suite"]], r) for r in mine
+              if r.get("suite") in SUITE_WORDS and r.get("model") == model]
     return "\n".join([words] + scores)
 
 
