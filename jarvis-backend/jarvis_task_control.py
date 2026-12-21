@@ -838,10 +838,17 @@ BUSY_RECENT_AFTER = 10.0
 
 
 class busy:
-    """`with busy("download", "Downloading a model"): ...` - listed while inside."""
+    """`with busy("download", "Downloading a model"): ...` - listed while inside.
 
-    def __init__(self, kind: str, title: str, *, after: float = 0.0):
+    `read` (2026-12-21) is for a long job that counts its own progress. It is
+    asked on every look at the list and answers None (leave the run out, a card
+    is already listed for it) or a dict: `step` and `of`; `title`, another
+    fixed phrase; `timed`, True only when the steps are alike enough that the
+    time so far says something about the time left."""
+
+    def __init__(self, kind: str, title: str, *, after: float = 0.0, read=None):
         self.kind, self.title, self.after = str(kind), str(title)[:120], float(after)
+        self.read = read
         self._key = None
 
     def __enter__(self):
@@ -849,7 +856,8 @@ class busy:
             _busy_seq[0] += 1
             self._key = _busy_seq[0]
             _busy_runs[self._key] = {"kind": self.kind, "title": self.title,
-                                     "started": time.time(), "after": self.after}
+                                     "started": time.time(), "after": self.after,
+                                     "read": self.read}
         return self
 
     def __exit__(self, *exc):
@@ -870,6 +878,34 @@ class busy:
         return False
 
 
+def _said(read) -> Optional[dict]:
+    """What a long job says about itself. A broken reader costs the step count,
+    never the row."""
+    if read is None:
+        return {}
+    try:
+        got = read()
+    except Exception:
+        return {}
+    return got if got is None or isinstance(got, dict) else {}
+
+
+def _counted(said: dict, age: float) -> dict:
+    """Step, percent and time left from a job's own count. `step` is the one
+    being worked on, so `step - 1` are finished; a time is only guessed from
+    finished ones, and only for a job that says its steps are alike."""
+    step, of = said.get("step"), said.get("of")
+    if not (isinstance(step, int) and isinstance(of, int) and of > 0):
+        return {}
+    done = max(0, min(step - 1, of - 1))
+    out = {"step": done + 1, "of": of, "percent": min(99, int(100 * done / of))}
+    if said.get("timed") and done >= MIN_STEPS_FOR_ESTIMATE:
+        left = age / done * (of - done)
+        if left >= 1:
+            out.update(left=left, estimated=True)
+    return out
+
+
 def _busy_items(now: float) -> list:
     with _lock:
         runs = [dict(v) for v in _busy_runs.values()]
@@ -877,7 +913,11 @@ def _busy_items(now: float) -> list:
     for r in runs:
         age = max(0.0, now - r["started"])
         if age >= r["after"]:
-            item = _item(r["kind"], r["title"], elapsed=age)
+            said = _said(r.get("read"))
+            if said is None:
+                continue
+            item = _item(r["kind"], str(said.get("title") or r["title"])[:120],
+                         elapsed=age, **_counted(said, age))
             if r["kind"] == "tool":
                 # A tool that has run 3 s or more belongs to the turn that
                 # called it (jarvis_agent's "Running: ..." busy run), so it
