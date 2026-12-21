@@ -37,21 +37,30 @@ def rows(later=40):
     return TC._busy_items(time.time() + later)
 
 
-def t_model_test():
+def _listing(plan, state):
     seen = []
 
-    def runner(*_a):
-        MT._STATE["run"] = {"state": "running", "done": 2, "of": 4}
+    def runner(_plan):
+        MT._STATE["run"] = dict(state, state="running")
         seen.extend(rows())
+        MT._STATE["run"] = None
 
-    MT._ask_card = lambda *a: {"allowed": True, "why": ""}
-    MT._refusal = lambda *a: ""
-    MT.chat_start("m", runner=runner, spawn=False)
-    r = seen[0]
-    check("a model test is listed with its size count",
+    with MT._listed(plan):
+        runner(plan)
+    return seen[0]
+
+
+def t_model_test():
+    r = _listing({"models": ["m"], "tests": ["speed"]}, {"done": 2, "of": 4})
+    check("a window-size test is listed with its size count",
           (r["title"], r["step"], r["of"], r["percent"]) == ("Testing a model", 3, 4, 50), r)
     check("and a time left, marked as a guess",
           r["seconds_left"] and r["estimated"] is True, r)
+    r = _listing({"models": ["a", "b"], "tests": ["speed", "quiz"]}, {"model": "b", "done": 1, "of": 4})
+    check("several models say which one, with no time left",
+          (r["step"], r["of"], r["seconds_left"]) == (2, 2, None), r)
+    r = _listing({"models": ["a"], "tests": ["speed", "quiz"]}, {"done": 4, "of": 4})
+    check("a mixed test claims no count", (r["step"], r["seconds_left"]) == (None, None), r)
     check("and it leaves the list when it ends", rows() == [], rows())
 
 
