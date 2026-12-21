@@ -125,6 +125,8 @@ class VoiceSession(
     private val onWakeAwayCommand: (suspend (WakeAwayCommand.Change) -> String?)? = null,
     /** "Turn on quick stop" by voice or in Live (2026-12-15, [QuickStop]): this phone's own switch. */
     private val onQuickStopCommand: (suspend (QuickStop.Change) -> String?)? = null,
+    /** "Update my phone", spoken: true when the phone has taken it on (nothing is sent). */
+    private val onPhoneUpdateCommand: ((String) -> Boolean)? = null,
     /**
      * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
      * was on and its threshold, for starting while the PC is away
@@ -1741,6 +1743,14 @@ class VoiceSession(
                 setPhase(turn, Phase.OFF)
                 return heard
             }
+        }
+        // "update my phone": this phone's own updater; progress shows in chat.
+        if (onPhoneUpdateCommand?.invoke(text) == true) {
+            setPhase(turn, Phase.THINKING)
+            speaker.arm()
+            runCatching { sayLine("Checking for a newer version of this phone's app. It shows in the chat.") }
+            setPhase(turn, Phase.OFF)
+            return heard
         }
         onQuickStopCommand?.let { ask ->
             QuickStop.command(text)?.let { wanted ->
