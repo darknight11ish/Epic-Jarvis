@@ -1099,6 +1099,23 @@ SKILL_SCAN_WIRING_PROBES = (
     "def _lock_after_install(skill, report) -> None:",
 )
 
+#: skill-header-nesting.patch (2026-12-15) - the same delivery shape as
+#: skill-scan-wiring.patch above, for the same reason: `jarvis_skills.py` is one
+#: of the five patched base files, so only a delta can carry a change to it. Its
+#: six hunks rewrite `_parse_frontmatter` (only an unindented line names a
+#: field; an indented block stays nested data) and the field reads in
+#: `parse_skill`, and add the description to what `vet()` scans. The `+` lines are the published base's bytes and the context
+#: is the owner's own parser text, which no earlier patch writes. Every probe is
+#: a post-image line absent from the patch's pre-image and present once after.
+SKILL_HEADER_NESTING_PROBES = (
+    '_BLOCK_SCALARS = ("|", "|-", "|+", ">", ">-", ">+")',
+    "def _nested(lines: list, depth: int = 0):",
+    "            out[key] = _nested(block)",
+    '    _text = lambda v: v if isinstance(v, str) else ""',
+    "    elif not isinstance(tools, list):",
+    '        findings += scan_text(skill.description, "SKILL.md description")',
+)
+
 #: `record_call` (jarvis_call_notes.py, the owner's request of 2026-11-04) HAS a `_RISK`
 #: row, and jarvis_call_notes.py:207-214 says so: it was added 2026-11-05 by the privacy
 #: audit's D8 fix, because without it `risk_for()` fell back to `_UNKNOWN_RISK` and the
@@ -2138,6 +2155,15 @@ DELTA_TABLE = {
     "skill-scan-wiring.patch": {
         "jarvis_skills.py": {
             "probes": SKILL_SCAN_WIRING_PROBES,
+            "hunks": True,
+        },
+    },
+    # skill-header-nesting.patch (2026-12-15): a Hermes or OpenClaw header's
+    # nested lines can no longer replace a top-level field. Its own six hunks
+    # are the carrier; see SKILL_HEADER_NESTING_PROBES above.
+    "skill-header-nesting.patch": {
+        "jarvis_skills.py": {
+            "probes": SKILL_HEADER_NESTING_PROBES,
             "hunks": True,
         },
     },

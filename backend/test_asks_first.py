@@ -113,7 +113,11 @@ SAMPLE = (
 def t_the_page_lists_every_action():
     ids = [a for _, rows in AF.GROUPS for a in rows]
     # An older name is folded into the row of the name its tool uses.
-    shown = set(ids) | set(AF.OLDER_NAMES)
+    # The browser choice and the app-notes choice each have their own block on
+    # the page, with three choices (test_browser_trust.py, test_app_notes.py),
+    # not a row in a group.
+    shown = set(ids) | set(AF.OLDER_NAMES) | {AF.BROWSER_ACTION, AF.APP_NOTES_ACTION}
+    check("the browser choice has its block", AF.view(here=False)["browser"]["choices"])
     check("every action a card can name is on the page",
           not [a for a in W.TITLES if a not in shown], [a for a in W.TITLES if a not in shown])
     check("an older name's row is on the page, and the older name is not",
@@ -258,7 +262,12 @@ def t_the_safe_list_never_meets_the_hard_limits():
                 # the one action the four GitHub READ tools share. READS ONLY -
                 # nothing on GitHub changes - so it is a read row like the rest,
                 # and the six GitHub writes keep their own ask actions.
-                "github_inspect"}, s)
+                "github_inspect",
+                # 2026-12-12, the owner's trust-level picks for the phone: open
+                # an app they named or press a media key, and read the screen
+                # of an app they named. Their own phone, their own named apps,
+                # never a bank, password, messages, dialer or Settings app.
+                "phone_everyday", "phone_screen_read", "computer_read_named"}, s)
     # The two of the seven left OFF the list, and why - so a later change has
     # to argue with the reason, not just add a name.
     # browse_model_catalog: a way out of this PC (LOCKDOWN_ACTIONS,

@@ -134,17 +134,21 @@ class CardBannerTapTest {
     @Test
     fun `MainActivity's overlay opens that card and decides nothing`() {
         val main = source("jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt")
-        val start = main.indexOf("CardWaitingLine(")
-        assertTrue("the one place the line is drawn must still be found", start >= 0)
-        val call = main.substring(start, minOf(start + 800, main.length))
+        // The line and the floating needs-you card share ONE action, so the
+        // checks are on that action and on both places using it.
+        val start = main.indexOf("val openCard: (String) -> Unit")
+        assertTrue("the one open-the-card action must still be found", start >= 0)
+        val call = main.substring(start, minOf(start + 1600, main.length))
         assertTrue(
-            "the line's open callback must reset to Home, where the card is",
-            call.contains("onOpen = { id ->") && call.contains("nav.resetTo(Screen.HOME)"),
+            "the open callback must reset to Home, where the card is",
+            call.substringBefore("if (look.needsYouCard)").contains("nav.resetTo(Screen.HOME)"),
         )
         assertTrue(
             "and it must focus that card, so the owner lands on it",
-            call.contains("focusApproval.value = id"),
+            call.substringBefore("if (look.needsYouCard)").contains("focusApproval.value = id"),
         )
+        assertTrue("the line opens with it", call.contains("onOpen = openCard"))
+        assertTrue("the floating card's Answer is it too", call.contains("onAnswer = openCard"))
         for (forbidden in listOf("approveItem", "denyItem", "decideAndReset", ".decide(", "onApprove")) {
             assertFalse(
                 "the overlay that draws the banner must not call $forbidden",

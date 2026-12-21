@@ -421,7 +421,7 @@
         "port": 11450,
         "words": "one model across all three cards"
       },
-      "context": 32768,
+      "context": 49152,
       "helper": null,
       "policy": {
         "prompt": "balanced",
@@ -438,7 +438,8 @@
         "vram_gib": 8.696,
         "spill_gib": 0.0,
         "cold_load_s": 20.3,
-        "context_measured": 32768,
+        "context_measured": 49152,
+        "context_48k": "2026-12-20 on a private test server: at 49,152 the 12B model uses 7.5 GB, 100% on the cards, about 25 words a second in an empty chat and about 22 with the chat ~92% full (45,135 tokens), first word after about 75 s. At 65,536 it uses 13.1 GB and falls to 12-18 words a second, so 48K is the chosen size",
         "picture_test": "read 'ATLAS 42' and the two shapes from a generated picture, then named the Save button, the server address and the red banner from a generated screenshot - the same answers the 30B gave",
         "quality_general": "21/24 on the blind eight-task battery of 2026-11-17",
         "replaced": "qwen3-vl:30b-a3b-instruct at 32,768 measured 2.24 GiB spilled on 2026-11-18 (and 1.65 GiB at 16,384), so it was not kept",
@@ -448,8 +449,8 @@
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday 9B model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy. It loads about 8.70 GiB with NOTHING spilled into system memory, takes about 20 s cold and writes about 28 tokens a second.",
       "windows": {
-        "chosen": 32768,
-        "default": 32768,
+        "chosen": 49152,
+        "default": 49152,
         "rungs": [
           {
             "ctx": 32768,
@@ -459,7 +460,17 @@
             "read_tps": 1491,
             "first_word_s": 13.7,
             "recall": "PASS",
-            "words": "The standard size. Nothing spills out of the graphics cards' memory."
+            "words": "The smaller size. Nothing spills out of the graphics cards' memory."
+          },
+          {
+            "ctx": 49152,
+            "label": "48K",
+            "spill_gib": 0.0,
+            "write_tps": 25.0,
+            "read_tps": 600,
+            "first_word_s": 75.0,
+            "recall": "PASS",
+            "words": "The standard size: half again the room of 32K, 7.5 GB all on the cards, and writing stays at about 22 to 25 words a second. A nearly full window waits about a minute and a quarter for the first word."
           },
           {
             "ctx": 65536,
@@ -688,7 +699,7 @@
           "model": "gemma4:12b-it-qat",
           "card_index": 0,
           "card": "card 0",
-          "context": 32768,
+          "context": 49152,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
@@ -778,7 +789,7 @@
           "model": "gemma4:12b-it-qat",
           "card_index": 0,
           "card": "all three cards (pooled lane, port 11450)",
-          "context": 32768,
+          "context": 49152,
           "tok_s": 28.08,
           "measured": true,
           "best_effort_not_tested": false,
@@ -868,11 +879,11 @@
           "model": "gemma4:12b-it-qat",
           "card_index": 0,
           "card": "all the cards (pooled lane, port 11450)",
-          "context": 32768,
+          "context": 49152,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
-          "note": "gemma4:12b-it-qat on ONE pooled lane (port 11450) across ALL the cards at 32,768 tokens: HEAVY MODE, it pauses the everyday model while it runs"
+          "note": "gemma4:12b-it-qat on ONE pooled lane (port 11450) across ALL the cards at 49,152 tokens: HEAVY MODE, it pauses the everyday model while it runs"
         },
         "documents": {
           "preset": "documents",

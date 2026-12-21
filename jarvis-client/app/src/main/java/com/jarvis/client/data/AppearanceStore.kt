@@ -598,6 +598,7 @@ class AppearanceStore(context: Context) {
         put("transitions", l.transitions)
         put("glass", l.glass.id)
         put("toggle_style", l.toggleStyle.id)
+        put("needs_you_card", l.needsYouCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -637,6 +638,7 @@ class AppearanceStore(context: Context) {
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
+            needsYouCard = b("needs_you_card", d.needsYouCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -893,6 +895,11 @@ data class Look(
     val glass: GlassPref = GlassPref.OFF,
     /** How switches move. See [SwitchStylePref]. */
     val toggleStyle: SwitchStylePref = SwitchStylePref.IMPORTANCE,
+    /**
+     * The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt):
+     * off by default; while on, it takes the place of the "Open the card" line.
+     */
+    val needsYouCard: Boolean = false,
 
     // Behaviour switches -----------------------------------------------------
     /**

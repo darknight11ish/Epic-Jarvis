@@ -23,6 +23,8 @@ FILES = ["style.css", "widget.css", "settings.css", "brain.css", "theme.css", "p
          "glass.css",
          # Real switches and their movement (2026-12-20).
          "switches.css",
+         # The floating needs-you card (2026-12-19).
+         "needs-you-card.css",
          # 2026-09-27 (UI audit item 11, Q6): the one page here that is not a
          # plain stylesheet. `only_style_block` below keeps this check to its
          # `<style>` element and blanks out the rest of the page, so a colour

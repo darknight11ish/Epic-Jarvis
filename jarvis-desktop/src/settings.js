@@ -43,6 +43,7 @@ import {
   start as startLink,
   THEME_INFO,
   THEMES,
+  openCardInBar,
 } from "./jarvis-link.js";
 import { INTERRUPT_CHOICES_NOTE } from "./barge-in.js";
 import {
@@ -60,6 +61,7 @@ import {
   saveInterrupt,
 } from "./live-rules.js";
 import { mountCardLink } from "./card-link.js";
+import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
 import {
   describeHeard,
@@ -1030,6 +1032,40 @@ if (glassBox) {
     glassBox.append(b);
   }
 }
+
+/* The floating "Atlas needs you" card (needs-you-card.js): Off or On. Saving
+   tells this window's card and "Open the card" line at once - the browser's
+   own storage event only reaches the OTHER windows. */
+const needsYouBox = $("needs-you-choice");
+function paintNeedsYouRow() {
+  if (!needsYouBox) return;
+  const on = cardOn();
+  for (const b of needsYouBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (needsYouBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveCardSetting(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      window.dispatchEvent(new StorageEvent("storage", { key: CARD_KEY }));
+      paintNeedsYouRow();
+      announce(`Floating needs-you card ${label}.`);
+    });
+    needsYouBox.append(b);
+  }
+}
+window.addEventListener("storage", paintNeedsYouRow);
+window.addEventListener("focus", paintNeedsYouRow);
+paintNeedsYouRow();
 window.addEventListener("focus", paintGlassRow);
 window.addEventListener("storage", paintGlassRow);
 paintGlassRow();
@@ -1421,6 +1457,8 @@ if (IS_TAURI && TAURI.event) {
 startLink();
 // "Open the card": one line while an approval card waits (card-link.js).
 mountCardLink(document.getElementById("card-link"));
+// The floating "Atlas needs you" card (needs-you-card.js), when it is on.
+mountNeedsYouCard(document, { onQueue, openCard: openCardInBar });
 
 onLink((link) => {
   // The same words every other window uses (jarvis-link.js linkWords), plus

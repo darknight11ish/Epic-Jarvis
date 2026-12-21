@@ -2029,6 +2029,14 @@ class MainActivity : FragmentActivity() {
         // drawn, which reserves nothing and changes no layout.
         var waitingLinePx by remember { mutableIntStateOf(0) }
         val pending by JarvisRuntime.pending.collectAsState()
+        // The floating "Atlas needs you" card (net/NeedsYouCard.kt): the cards
+        // the owner closed with its X. Forgotten once they stop waiting, so a
+        // card that arrives later always shows.
+        var needsYouClosed by remember { mutableStateOf(emptySet<String>()) }
+        LaunchedEffect(pending) {
+            val live = pending.map { it.id }.toSet()
+            if (!live.containsAll(needsYouClosed)) needsYouClosed = needsYouClosed.intersect(live)
+        }
         // DEF-022 (fixed 2026-10-31): what a card's line under the buttons may
         // promise. For a RISKY card the signed-approval state decides between
         // the fingerprint prompt and the offer notice, so it is read here and
@@ -2225,6 +2233,7 @@ class MainActivity : FragmentActivity() {
         val cloudOffer by chat.cloudOffer.collectAsState()
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
+        val answerButtons by chat.answerButtons.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
         // minutes run down on the runtime's clock, and an Undo whose ten
@@ -2377,6 +2386,13 @@ class MainActivity : FragmentActivity() {
                     } else {
                         JarvisRuntime.setNotice("One theme change at a time — give it a moment, then ask again.")
                     }
+                }
+                // The floating "Atlas needs you" card (2026-12-19): a choice
+                // in the Look record, the same save the Appearance switch makes.
+                "needs_you_card" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.needsYouCard == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(needsYouCard = on))
                 }
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
@@ -4807,6 +4823,7 @@ class MainActivity : FragmentActivity() {
                             cloudOffer = cloudOffer,
                             cloudCard = cloudCard,
                             choices = answerChoices,
+                            answerButtons = answerButtons,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -5429,6 +5446,8 @@ class MainActivity : FragmentActivity() {
                                 onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },
+                                onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
+                                onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.
@@ -5480,7 +5499,9 @@ class MainActivity : FragmentActivity() {
                             // same gap to their own bottom padding, and two
                             // literals would drift apart and overlap again.
                             .padding(BottomReserve.EDGE_DP.dp),
-                        contentAlignment = Alignment.BottomCenter,
+                        // The floating needs-you card sits in the corner, as
+                        // Claude Duet's does; the line spans the bottom.
+                        contentAlignment = if (look.needsYouCard) Alignment.BottomEnd else Alignment.BottomCenter,
                     ) {
                         // The line measures ITSELF so Settings can reserve the
                         // room it really needs. The extra Box is the measurement
@@ -5488,14 +5509,27 @@ class MainActivity : FragmentActivity() {
                         // it is handed, so `modifier = Modifier.onSizeChanged`
                         // would report the text without its padding.
                         Box(Modifier.onSizeChanged { waitingLinePx = it.height }) {
-                            CardWaitingLine(
-                                pending = pending,
-                                onOpen = { id ->
-                                    nav.resetTo(Screen.HOME)
-                                    focusApproval.value = id
-                                    scope.launch { JarvisRuntime.refreshPending() }
-                                },
-                            )
+                            val openCard: (String) -> Unit = { id ->
+                                nav.resetTo(Screen.HOME)
+                                focusApproval.value = id
+                                scope.launch { JarvisRuntime.refreshPending() }
+                            }
+                            if (look.needsYouCard) {
+                                // The floating card takes the line's place while
+                                // it is on. Answer is the line's own action: it
+                                // opens the card on Home and decides nothing.
+                                val cards = remember(pending) { com.jarvis.client.net.NeedsYouCard.items(pending) }
+                                com.jarvis.client.ui.approval.NeedsYouCardView(
+                                    items = com.jarvis.client.net.NeedsYouCard.open(cards, needsYouClosed),
+                                    onAnswer = openCard,
+                                    onClose = { ids -> needsYouClosed = needsYouClosed + ids },
+                                )
+                            } else {
+                                CardWaitingLine(
+                                    pending = pending,
+                                    onOpen = openCard,
+                                )
+                            }
                         }
                     }
                 }
