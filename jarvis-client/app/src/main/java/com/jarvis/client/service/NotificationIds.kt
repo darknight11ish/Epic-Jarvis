@@ -71,6 +71,10 @@ object NotificationIds {
     // notice that each new quote replaces, so a missed one never piles up.
     const val QUOTE = 0x3206
 
+    // A day counter's milestone (2026-12-12, jarvis_day_counters.py), tagged
+    // `counter:<id>` so each counter keeps its own notice.
+    const val COUNTER = 0x3207
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -97,6 +101,7 @@ object NotificationIds {
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
+        "COUNTER" to COUNTER,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

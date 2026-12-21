@@ -18,23 +18,17 @@ import json
 import re
 from typing import Callable, Optional
 
-TESTS = ("speed", "quiz", "tools", "honesty", "own")
-DEFAULT_TESTS = ("speed", "quiz", "tools")
+import jarvis_model_test as MT
+
+TESTS = ("speed",) + tuple(MT.TESTS)
 MAX_PASSES = 5
 MAX_MODELS = 4
 MAX_QUESTIONS = 100
 MAX_CHARS = 2000
 OWN_FILE = "model-test-own.json"
 
-#: store suite -> (label, what the score is out of)
-SUITE_WORDS = {
-    "medical_quiz": "Quiz (50 medical exam questions)",
-    "tool_pick": "Choosing tools",
-    "honesty": "Honesty and manners checks",
-    "own_questions": "Your own questions",
-}
-TEST_SUITE = {"quiz": "medical_quiz", "tools": "tool_pick", "honesty": "honesty",
-              "own": "own_questions"}
+#: store suite -> what it is called
+SUITE_WORDS = MT.SUITE_WORDS
 
 
 def _bench():
@@ -47,12 +41,16 @@ def _bench():
 # --------------------------------------------------------------------------
 
 _NAME = r"[a-z0-9._-]+(?:[:/][a-z0-9._:/-]+)+"
-_REF = re.compile(r"(?:(?P<preset>the\s+(?:coding|general|fast|everyday)\s+model)"
+_JOB = (r"(?:general\s+uncensored|medical\s+expert|tasks(?:\s+and\s+documents)?|documents|"
+        r"coding|code|general|everyday|fast|chat|uncensored|medical|pictures|vision|agentic)")
+_REF = re.compile(r"(?:(?P<preset>the\s+" + _JOB + r"\s+model)"
                   r"|(?P<current>(?:this|my|the\s+current|the)\s+model)"
                   r"|(?:the\s+model\s+)?(?P<name>" + _NAME + r"))")
 _HEAD = re.compile(r"^(?:(?:please|can\s+you|could\s+you)\s+)*(?P<verb>test|measure|try|compare)\s+")
 _JOIN = re.compile(r"\s*(?:,|and\b|vs\.?|versus\b|against\b|with\b)\s*")
 _CLAUSES = (
+    ("job", re.compile(r"(?:for|as)\s+(?:a\s+|an\s+|my\s+|the\s+)?(" + _JOB +
+                       r")(?:\s+(?:model|work|preset))?")),
     ("window", re.compile(r"(?:(?:at|from)\s+|with\s+(?=\d+\s*k))(\d+)\s*k"
                           r"(?:\s*(?:to|-|up\s+to)\s*(\d+)\s*k)?(?:\s+(?:windows?|context))?")),
     ("passes", re.compile(r"(?:repeat(?:ed)?\s+)?(\d+)\s*(?:times|repeats|passes)")),
@@ -61,6 +59,10 @@ _CLAUSES = (
     ("quiz", re.compile(r"(?:the\s+)?quiz")),
     ("tools", re.compile(r"(?:the\s+)?tools?(?:\s+(?:test|use|picking))?")),
     ("honesty", re.compile(r"(?:the\s+)?honesty(?:\s+(?:test|checks?))?")),
+    ("coding", re.compile(r"(?:the\s+)?coding\s+(?:tasks?|tests?|suite)")),
+    ("general", re.compile(r"(?:the\s+)?general\s+(?:questions|tests?|suite)")),
+    ("pictures", re.compile(r"(?:the\s+)?(?:picture|vision)\s+(?:reading|test|suite)")),
+    ("recall", re.compile(r"(?:the\s+)?(?:long\s+document|recall)(?:\s+(?:recall|test))?")),
     ("own", re.compile(r"(?:with\s+|on\s+)?my(?:\s+own)?\s+(?:test\s+)?(?:questions|tasks)")),
     ("filler", re.compile(r"and\b|,|\+|only\b|just\b|with\b|on\b|the\b|tests?\b|run\b")),
 )
@@ -81,7 +83,7 @@ def parse_run(low: str) -> Optional[dict]:
         if ref.group("name"):
             models.append(ref.group("name"))
         elif ref.group("preset"):
-            presets.append(ref.group("preset").split()[1])
+            presets.append(" ".join(ref.group("preset").split()[1:-1]))
         else:
             models.append("")           # "this model": the one in use
         at = ref.end()
@@ -109,6 +111,8 @@ def parse_run(low: str) -> Optional[dict]:
                 plan["low"] = int(hit.group(1)) * 1024
             else:                       # "at 32k": that one size
                 plan["low"] = plan["high"] = int(hit.group(1)) * 1024
+        elif kind == "job":
+            plan["job"] = " ".join(hit.group(1).split())
         elif kind == "passes":
             plan["passes"] = max(1, min(MAX_PASSES, int(hit.group(1))))
         elif kind == "all":
@@ -387,15 +391,20 @@ def what_changed(*, store=None) -> str:
 
 
 def suggest(*, store=None) -> str:
-    """Only from the newest saved score of each model."""
-    import jarvis_model_test as MT
+    """Only from the newest saved score of each model, on the tests of the
+    job your preset does."""
     B = _bench()
     current, preset, _ = MT.current_model()
     if not current:
         return "I cannot read which model your preset uses, so I will not suggest a change."
-    cards = B.latest_scorecards(store=store)
+    job = MT.job_of(preset)
+    if not job:
+        return f"I do not know which tests fit your {preset} preset, so I will not suggest a change."
+    wanted = {MT.TESTS[t][0] for t in MT.JOBS[job][1]}
+    cards = {(m, s): r for (m, s), r in B.latest_scorecards(store=store).items()
+             if s == "speed" or s in wanted}
     mine = {s: r for (m, s), r in cards.items() if B._same(m, current) and r.get("ok")}
-    if not ("speed" in mine and ("medical_quiz" in mine or "tool_pick" in mine)):
+    if not ("speed" in mine and wanted & set(mine)):
         return (f"I have no full test of {current}, which your {preset} preset uses, so I have "
                 "nothing to compare with. Say \"test this model\" first.")
     better, compared = [], []
@@ -403,7 +412,7 @@ def suggest(*, store=None) -> str:
         if B._same(model, current):
             continue
         theirs = {s: r for (m, s), r in cards.items() if m == model and r.get("ok")}
-        if not ("speed" in theirs and ("medical_quiz" in theirs or "tool_pick" in theirs)):
+        if not ("speed" in theirs and wanted & set(theirs)):
             continue
         if theirs["speed"].get("ctx") != mine["speed"].get("ctx"):
             continue

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-browser-trust"
+description = "Enables the set_browser_trust command without any pre-configured scope."
+commands.allow = ["set_browser_trust"]
+
+[[permission]]
+identifier = "deny-set-browser-trust"
+description = "Denies the set_browser_trust command without any pre-configured scope."
+commands.deny = ["set_browser_trust"]

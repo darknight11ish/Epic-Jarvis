@@ -4143,6 +4143,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- day counters (jarvis_day_counters.py, 2026-12-12) ---------------------
+    got = _day_counter(s)
+    if got is not None:
+        return got
+
     # --- web search: which one, and switching (jarvis_search.py) -----------------
     got = _web_search(s)
     if got is not None:
@@ -4193,6 +4198,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # settings and adjust it through chat". After the "from now on ..." phrase,
     # whose own runner reaches the same setting through _answer_style_cmd.
     got = _answer_style_cmd(s)
+    if got is not None:
+        return got
+
+    # --- the answer buttons' choices (jarvis_answer_buttons.py, 2026-12-14) ----
+    # "turn off answer buttons", "give me 3 options", "include pros and cons":
+    # the plain sentences for the eight rows "set ... to ..." already reaches.
+    got = _answer_buttons_cmd(s)
     if got is not None:
         return got
 
@@ -8873,6 +8885,33 @@ _QUOTE = (r"(?:(?:a|an|the|one|another|today'?s)\s+)?(?:daily\s+|insightful\s+|g
           r"|public[- ]domain\s+)?quotes?")
 
 
+def _day_counter(s: str) -> Optional[Intent]:
+    """Day counters (jarvis_day_counters.py, 2026-12-12): "start a day counter
+    for no soda", "count down to my trip on June 5", "how many days since no
+    soda", "reset my no soda counter", "remove my no soda counter", "my day
+    counters". The module reads the sentence; each one needs the word counter,
+    countdown or "how many days", so nothing else reaches it."""
+    if not re.search(r"\bcounters?\b|\bcount ?down\b|\bhow (?:many days|long)\b", s):
+        return None
+    try:
+        import jarvis_day_counters as _D
+        got = _D.parse_phrase(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    if kind == "ask":
+        # "how many days until christmas" with no christmas counter is an
+        # ordinary question, not this feature's.
+        try:
+            if not _D.has(fields.get("name")):
+                return None
+        except Exception:                                       # noqa: BLE001
+            return None
+    return Intent("day_counter", {"kind": kind, **fields})
+
+
 def _quote(s: str, now: float) -> Optional[Intent]:
     """A quote (jarvis_quotes.py, 2026-11-05): now, set up, stop, when.
 
@@ -9086,6 +9125,10 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _answer_style_cmd(tail)
     if got is not None:
         return got
+    # "From now on, give me 3 options" - the answer buttons' own sentences.
+    got = _answer_buttons_cmd(tail, standing=True)
+    if got is not None:
+        return got
     # "From now on, be a skeptic" / "... talk to me like a butler" / "... keep
     # answers short" (2026-12-12): the personality grammar's own sentences,
     # through its own runner. Before this, every one of them fell to the
@@ -9170,6 +9213,98 @@ def _answer_style_cmd(s: str) -> Optional[Intent]:
         return Intent("answer_style_set", {"style": "bullets"})
     if _AS_PROSE.fullmatch(text):
         return Intent("answer_style_set", {"style": "prose"})
+    return None
+
+
+# --- the answer buttons' choices (jarvis_answer_buttons.py, 2026-12-14) -----
+#
+# The owner's ask: "Give the toggeable options a lot of customization that I
+# can change through talking to atlas chat or in the settings". "set <row> to
+# <value>" already reaches all eight rows (jarvis_settings_registry's
+# answer_buttons_* rows); these are the everyday sentences for the common
+# ones. Whole sentences only, like the layout phrases above, so a question
+# that merely mentions options ("what options do I have for a loan?") is the
+# model's. Every one is a `settings_choice` intent, so it runs through the
+# SAME row and setter as "set ... to ...".
+_AB_THING = r"(?:the\s+)?(?:answer|tap(?:\s*-?\s*to\s*-?\s*answer)?|choice|reply)\s+buttons"
+_AB_OFF = re.compile(
+    r"(?:please\s+)?(?:turn\s+off|switch\s+off|disable|hide|stop\s+showing|no\s+more|remove)\s+"
+    + _AB_THING + r"|(?:please\s+)?turn\s+" + _AB_THING + r"\s+off")
+_AB_ON = re.compile(
+    r"(?:please\s+)?(?:turn\s+on|switch\s+on|enable|show|bring\s+back)\s+" + _AB_THING
+    + r"|(?:please\s+)?turn\s+" + _AB_THING + r"\s+(?:back\s+)?on")
+_AB_NUM = {"two": "2", "three": "3", "four": "4", "five": "5",
+           "2": "2", "3": "3", "4": "4", "5": "5"}
+_AB_COUNT = re.compile(
+    r"(?:please\s+)?(?:always\s+)?(?:give\s+me|offer(?:\s+me)?|show\s+me|use)\s+"
+    r"(?P<n>two|three|four|five|[2-5])\s+(?:options|choices)(?:\s+(?:each\s+time|at\s+a\s+time|when\s+you\s+ask))?")
+_AB_COUNT_AUTO = re.compile(
+    r"(?:please\s+)?(?:you\s+)?(?:decide|pick)\s+how\s+many\s+(?:options|choices)(?:\s+to\s+(?:give|offer))?")
+_AB_MORE = re.compile(
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+(?:more\s+often|whenever\s+(?:you\s+can|a\s+decision\s+is\s+mine))"
+    r"|(?:please\s+)?(?:give\s+me\s+|offer\s+(?:me\s+)?)?(?:choices|options)\s+more\s+often")
+_AB_LESS = re.compile(
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+less\s+often"
+    r"|(?:please\s+)?fewer\s+(?:choices|options)\s+questions"
+    r"|(?:please\s+)?(?:choices|options)\s+less\s+often")
+_AB_FULL = re.compile(
+    r"(?:please\s+)?(?:include|add|give(?:\s+me)?|show)\s+(?:the\s+)?pros\s+and\s+cons\s+"
+    r"(?:in|for|with|on)\s+(?:each\s+|every\s+|the\s+|your\s+)?(?:options?|choices?)")
+_AB_NAMES = re.compile(
+    r"(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?the\s+names\s+(?:of|for|in)\s+(?:the\s+|your\s+)?(?:options|choices)"
+    r"|(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?(?:the\s+)?(?:option|choice)\s+names")
+_AB_SHORT = re.compile(
+    r"(?:please\s+)?(?:give\s+me\s+)?(?:a\s+)?(?:short|one)\s+line\s+(?:for|on)\s+each\s+(?:option|choice)"
+    r"|(?:please\s+)?(?:keep\s+)?(?:the\s+)?(?:options|choices)\s+short|(?:please\s+)?short\s+(?:options|choices)")
+_AB_MARK = re.compile(
+    r"(?:please\s+)?(?:always\s+)?(?:mark|show|tell\s+me|put\s+first)\s+(?:your|atlas's|the)\s+"
+    r"(?:pick|recommendation|recommended\s+(?:option|choice))"
+    r"|(?:please\s+)?(?:always\s+)?recommend\s+(?:an?\s+|one\s+)?(?:option|choice)")
+_AB_NOPICK = re.compile(
+    r"(?:please\s+)?(?:don'?t|do\s+not|stop\s+(?:to\s+)?)\s*(?:recommend(?:ing)?|mark(?:ing)?)\s+"
+    r"(?:an?\s+|any\s+|your\s+)?(?:option|choice|pick)s?")
+
+
+def _answer_buttons_cmd(s: str, *, standing: bool = False) -> Optional[Intent]:
+    """The everyday sentences for the answer buttons' choices, or None.
+
+    Only the on/off sentences stand alone. "Give me 3 options" right after a
+    question is a request for THAT answer, so the rest are settings only when
+    they say they are standing: "always ...", "... from now on", or the tail
+    of a "from now on, ..." sentence (`standing=True`)."""
+    text = " ".join(s.strip().rstrip(".!?").lower().split())
+    text, n = re.subn(r",?\s+(?:from\s+now\s+on|every\s+time|each\s+time)(?:\s+please)?$", "", text)
+    standing = standing or bool(n) or text.startswith(("always ", "please always "))
+    if text.startswith(("always ", "please always ")) and not (
+            _AB_COUNT.fullmatch(text) or _AB_MARK.fullmatch(text)):
+        text = text.split("always ", 1)[1]
+    pick = lambda key, value: Intent("settings_choice", {"key": "answer_buttons_" + key,
+                                                         "value": value})
+    if _AB_OFF.fullmatch(text):
+        return pick("show", "off")
+    if _AB_ON.fullmatch(text):
+        return pick("show", "on")
+    if not standing:
+        return None
+    m = _AB_COUNT.fullmatch(text)
+    if m:
+        return pick("count", _AB_NUM[m.group("n")])
+    if _AB_COUNT_AUTO.fullmatch(text):
+        return pick("count", "auto")
+    if _AB_MORE.fullmatch(text):
+        return pick("often", "more")
+    if _AB_LESS.fullmatch(text):
+        return pick("often", "less")
+    if _AB_FULL.fullmatch(text):
+        return pick("detail", "full")
+    if _AB_NAMES.fullmatch(text):
+        return pick("detail", "names")
+    if _AB_SHORT.fullmatch(text):
+        return pick("detail", "short")
+    if _AB_MARK.fullmatch(text):
+        return pick("pick", "mark")
+    if _AB_NOPICK.fullmatch(text):
+        return pick("pick", "none")
     return None
 
 
@@ -14728,6 +14863,7 @@ PLUGIN_CATALOGUE = (
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),
     ('chatbot-routes', 'the routes both apps use to have Jarvis talk to an AI chatbot for the owner.'),
     ('creator-mode', 'a waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card opens, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in this first slice.'),
+    ('day-counters', 'day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.'),
     ('decks', 'review decks.'),
     ('docker', "the containers on Jarvis's OWN list, and start/stop for them."),
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
@@ -47129,6 +47265,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_briefing(intent, sched, now)
     if n.startswith("quote_"):
         return _run_quote(intent, sched, now)
+    if n == "day_counter":
+        return _run_day_counter(intent)
     if n == "weather_now":
         return _run_weather(now)
     if n == "news_read":
@@ -49024,6 +49162,22 @@ def _briefing_without_repeats(text: str) -> str:
 
 QUOTE_MISSING = ("Your PC's Jarvis does not have the quote feature yet - run "
                  "apply-patches.ps1 on the PC.")
+
+
+DAY_COUNTERS_MISSING = ("Day counters are not installed on this PC. Add the "
+                        "day-counters plug-in to turn them on.")
+
+
+def _run_day_counter(intent: Intent) -> Result:
+    """A day counter, made, read, started again or removed from chat. No card:
+    a counter changes nothing Atlas can do. Nothing leaves this PC."""
+    try:
+        import jarvis_day_counters as D
+    except Exception:
+        return Result(DAY_COUNTERS_MISSING, intent.name)
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    return Result(D.run_phrase(kind, f), intent.name)
 
 
 def _run_quote(intent: Intent, sched, now: float) -> Result:
@@ -51788,6 +51942,7 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
     if do == "remove":
         return Result(K.remove_question(int(f.get("id") or 0)), "model_test")
     models = []
+    named = any(f.get("models") or [])
     for name in f.get("models") or []:
         model = name or _model_for_preset_or_current("")
         if not model:
@@ -51796,13 +51951,29 @@ def _run_model_test(f: Optional[dict] = None) -> Result:
                           "\"test qwen3.5:9b\".", "model_test")
         models.append(model)
     for target in f.get("presets") or []:
-        model = _model_for_preset_or_current(target)
+        model = (_model_for_preset_or_current(target)
+                 or MT.job_model(MT.job_of(target))[0])
         if not model:
             return Result("Nothing was started: I do not know a model for the \""
                           + target + "\" preset on this PC.", "model_test")
         models.append(model)
-    plan = MT.make_plan(list(dict.fromkeys(models)), low=f.get("low"), high=f.get("high"),
-                        tests=f.get("tests"), passes=f.get("passes"))
+    models = list(dict.fromkeys(models))
+    # The job decides which tests run: said, or the preset named, or (the model
+    # in use) the preset applied. With tests chosen by hand it is only needed
+    # for the comparison. Otherwise ask, never guess.
+    targets = f.get("presets") or []
+    job = MT.job_of(f.get("job") or (targets[0] if len(targets) == 1 else ""))
+    if not job and not targets:
+        other, preset, _ = MT.current_model()
+        if not named or [m.lower() for m in models] == [str(other).lower()]:
+            job = MT.job_of(preset)
+    if not job and not f.get("tests"):
+        first = " and ".join(models)
+        return Result("Which job is " + first + " for? The tests depend on it. Say \"test "
+                      + models[0] + " for coding\", or for general, medical, pictures, or "
+                      "tasks and documents.", "model_test")
+    plan = MT.make_plan(models, low=f.get("low"), high=f.get("high"),
+                        tests=f.get("tests"), passes=f.get("passes"), job=job)
     busy = None
     try:
         import jarvis_bench as B

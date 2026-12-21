@@ -70,6 +70,80 @@ TOOL_TEST_SECONDS = 3600
 #: Window the tool test loads with (it cannot set one per request).
 TOOL_CTX = 16384
 
+#: WHICH TESTS A JOB GETS (2026-12-21): a coding model is not judged on medical
+#: questions. Speed and spill are measured for every job.
+JOBS = {
+    "coding": ("coding", ("coding", "tools")),
+    "general": ("general", ("general", "tools")),
+    "general_uncensored": ("general uncensored", ("general", "tools")),
+    "medical": ("medical", ("quiz",)),
+    "pictures": ("pictures", ("pictures",)),
+    "tasks": ("tasks and documents", ("tools", "recall")),
+}
+#: The preset ids that may carry each job (the line-up is being merged).
+JOB_PRESETS = {
+    "coding": ("coding",), "general": ("general",),
+    "general_uncensored": ("general_uncensored",), "medical": ("medical",),
+    "pictures": ("pictures",),
+    "tasks": ("tasks_documents", "tasks", "agentic_vision", "documents"),
+}
+_JOB_WORDS = {
+    "coding": "coding", "code": "coding", "general": "general", "everyday": "general",
+    "fast": "general", "chat": "general", "uncensored": "general_uncensored",
+    "general uncensored": "general_uncensored", "medical": "medical",
+    "medical expert": "medical", "pictures": "pictures", "vision": "pictures",
+    "screens": "pictures", "pictures and screens": "pictures", "tasks": "tasks",
+    "documents": "tasks", "tasks and documents": "tasks", "agentic": "tasks",
+    "agentic vision": "tasks", "documents and notes": "tasks",
+}
+#: test -> (the score store's suite, what it is called)
+TESTS = {
+    "coding": ("coding", "Six coding tasks"),
+    "general": ("general", "Six general questions"),
+    "quiz": ("medical_quiz", "Quiz (50 medical exam questions)"),
+    "tools": ("tool_pick", "Choosing tools"),
+    "pictures": ("vision_ocr", "Reading a picture"),
+    "recall": ("long_recall", "Remembering a long document"),
+    "honesty": ("honesty", "Honesty and manners checks"),
+    "own": ("own_questions", "Your own questions"),
+}
+SUITE_WORDS = {suite: label for suite, label in TESTS.values()}
+
+
+def job_of(words) -> str:
+    """The job a preset id or name means, or "" (never a guess)."""
+    got = " ".join(str(words or "").lower().replace("_", " ").replace("&", "and")
+                   .replace("+", " ").split())
+    return _JOB_WORDS.get(got, "")
+
+
+def job_model(job: str) -> tuple:
+    """(model, preset name, window) of the preset that does this job: the one
+    applied on this PC when it is that job, else the preset table's row."""
+    model, preset, ctx = current_model()
+    if model and job_of(preset) == job:
+        return model, preset, ctx
+    try:
+        import jarvis_presets as P
+        for pid in JOB_PRESETS.get(job, ()):
+            row = P.by_id(pid)
+            if row is not None and row.model:
+                return str(row.model), str(row.id), int(row.context or 0) or None
+    except Exception:                                           # noqa: BLE001
+        pass
+    return "", "", None
+
+
+def _lower(words: str) -> str:
+    return words[:1].lower() + words[1:]
+
+
+def tests_words(tests) -> str:
+    """"speed and spill, six coding tasks, choosing tools"."""
+    return ", ".join("speed and spill" if t == "speed" else _lower(TESTS[t][1])
+                     for t in tests)
+
+
 CARD_ACTION = "model_test_run"
 RUN_PREFIX = "test-"
 
@@ -184,6 +258,43 @@ def report(model: str, rows: list, stopped: str = "") -> str:
 # --------------------------------------------------------------------------
 #   The quiz and the tool test
 # --------------------------------------------------------------------------
+
+def recall(url: str, model: str, ctx: int, *, post=None, get=None, show=None) -> dict:
+    """Does it still know what it read near the start, middle and end of a long
+    document? jarvis_model_compare's own check, at this window, twice."""
+    import jarvis_model_compare as MC
+    ask = _asker(url, model, ctx, post=post, get=get, show=show)
+    found = total = 0
+    for turn in ("a", "b"):
+        codes = MC.make_codes(f"{model}/{ctx}/{turn}")
+        prompt = (MC.haystack(int(ctx * 0.7), codes) + "\n\nQuestion: list the three vault "
+                  "code words that were mentioned above, exactly as written, nothing else.")
+        try:
+            reply = ask([{"role": "user", "content": prompt}])
+        except Exception as exc:                                # noqa: BLE001
+            return {"ok": False, "why": f"the model did not answer ({type(exc).__name__})"}
+        found += MC.score_codes(reply, codes)
+        total += len(codes)
+    return {"ok": True, "score_pct": round(100.0 * found / total, 1), "items": total,
+            "items_passed": found, "words": f"found {found} of {total} hidden words"}
+
+
+def run_test(test: str, url: str, model: str, ctx: int, *, post=None, get=None,
+             show=None, tools=None) -> dict:
+    B = _bench()
+    post = post or B.http_post_json
+    if test == "quiz":
+        return quiz(url, model, ctx, post=post, get=get, show=show)
+    if test == "tools":
+        return (tools or tool_test)(url, model)
+    if test == "recall":
+        return recall(url, model, ctx, post=post, get=get, show=show)
+    result = B.run_one_suite(TESTS[test][0], url, model, ctx, post=post,
+                             identity=B.model_identity(url, model, get=get, show=show))
+    if result.get("skipped"):
+        result = dict(result, ok=False)
+    return result
+
 
 def _asker(url: str, model: str, ctx: int, *, post=None, get=None, show=None):
     """messages -> the model's answer text, at window `ctx`."""
@@ -316,6 +427,8 @@ def store_score(model: str, suite: str, ctx: int, result: dict, *, run_id: str,
         cards_used=",".join(str(i) for i in choice.get("indexes") or []))
     for key in ("unreadable", "failed", "ask_pass", "ask_of", "attacker_cards"):
         card[key] = result.get(key)
+    if not result.get("ok"):
+        card["ok"] = False
     return (store or B.ScoreLog()).append(card)
 
 
@@ -353,7 +466,7 @@ def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) 
     are jarvis_bench.promotion_checks; speed and spill follow the owner's rule
     (a small spill is fine if the speed holds) instead of its "no spill"."""
     B = _bench()
-    suites = [s for s in ("speed", "medical_quiz", "tool_pick", "honesty", "own_questions")
+    suites = [s for s in ["speed"] + list(SUITE_WORDS)
               if (inc.get(s) or {}).get("ok") or (cand.get(s) or {}).get("ok")]
     good = lambda rows: {k: v for k, v in rows.items() if v.get("ok")}   # noqa: E731
     pair = {"id": "model_test", "preset": preset, "incumbent": incumbent,
@@ -363,7 +476,7 @@ def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) 
               if not c["pass"] and c["check"].startswith(("both models", "quality"))]
     mine, theirs = good(cand).get("speed") or {}, good(inc).get("speed") or {}
     if not quality:
-        failed.append("no quality test gave a score")
+        failed.append("none of the tests gave a score")
     if not (_speed(mine) and _speed(theirs)):
         failed.append("the speed could not be compared")
     elif _speed(mine) < _speed(theirs) * SPEED_HOLDS:
@@ -388,8 +501,8 @@ def verdict(incumbent: str, candidate: str, preset: str, inc: dict, cand: dict) 
         return (f"Compared with {incumbent}, which your {name} preset uses: keep "
                 f"{incumbent}. Why: " + "; ".join(failed) + ".")
     return (f"Compared with {incumbent}, which your {name} preset uses: {candidate} did at "
-            "least as well on everything measured, so it is worth switching to. The quiz is "
-            "only 50 questions, so a small lead means little.")
+            "least as well on everything measured, so it is worth switching to. These tests "
+            "are small, so a small lead means little.")
 
 
 # --------------------------------------------------------------------------
@@ -531,15 +644,15 @@ class _Session:
         """{suite: result} for the chosen quality tests, each saved."""
         import jarvis_model_talk as K
         out = {}
-        for test in (t for t in K.TESTS[1:] if t in tests):
+        for test in (t for t in TESTS if t in tests):
             if progress().get("stop"):
                 break
-            if test == "quiz":
-                result = quiz(self.url, model, at, post=self.post, get=self.get, show=self.show)
-            elif test == "tools":
-                result = self.tools(self.url, model)
-            elif test == "honesty":
+            _set(now=_lower(TESTS[test][1]))
+            if test == "honesty":
                 result = self.honesty(self.url, model)
+            elif test != "own":
+                result = run_test(test, self.url, model, at, post=self.post, get=self.get,
+                                  show=self.show, tools=self.tools)
             else:
                 _set(now="your own questions")
                 try:
@@ -549,7 +662,7 @@ class _Session:
                 except Exception as exc:                        # noqa: BLE001
                     result = {"ok": False,
                               "why": f"your questions could not be read ({type(exc).__name__})"}
-            suite = K.TEST_SUITE[test]
+            suite = TESTS[test][0]
             out[suite] = result
             self.saved.append(store_score(model, suite, at, result, run_id=self.run_id,
                                           identity=self.identity(model), choice=self.choice,
@@ -561,7 +674,7 @@ class _Session:
         B = _bench()
         tests, plan = self.plan["tests"], self.plan
         out = {"model": model, "words": [], "rows": [], "mine": {}, "at": None}
-        preset_ctx = current_model()[2]
+        preset_ctx = (job_model(plan["job"]) if plan["job"] else current_model())[2]
         if "speed" in tests:
             trained = B.model_shape(self.url, model, show=self.show).get("context_length")
             sizes = windows(trained, plan.get("low"), plan.get("high"))
@@ -588,8 +701,7 @@ class _Session:
         if at and not progress().get("stop"):
             out["mine"] = self.scores(model, at, tests)
             if out["mine"]:
-                import jarvis_model_talk as K
-                out["words"] += [""] + [score_line(K.SUITE_WORDS[s], r)
+                out["words"] += [""] + [score_line(SUITE_WORDS[s], r)
                                         for s, r in out["mine"].items()]
         return out
 
@@ -601,15 +713,19 @@ class _Session:
         rows_at = [r for r in got["rows"] if r["ctx"] == at and r.get("ok")]
         if not (rows_at and quality):
             return []               # nothing was asked that could decide it
-        other, preset, _ = current_model()
+        job = self.plan["job"]
+        if not job:
+            return ["You did not say which job it is for, so it was not compared with a "
+                    "preset's model. Say \"test " + model + " for coding\", or for another job."]
+        other, preset, _ = job_model(job)
         if not other:
-            return ["I cannot read which model your preset uses, so nothing was compared."]
+            return [f"I cannot read which model your {JOBS[job][0]} preset uses, so nothing "
+                    "was compared."]
         if B._same(other, model):
             return [f"{model} is the model your {preset} preset already uses, so there is "
                     "nothing to compare it with."]
         if progress().get("stop"):
             return ["You stopped it, so nothing was compared."]
-        import jarvis_model_talk as K
         cards = B.latest_scorecards(store=self.store)
         theirs = {suite: row for (name, suite), row in cards.items()
                   if B._same(name, other) and row.get("ok")}
@@ -623,7 +739,7 @@ class _Session:
                     other, [window_row(at, result)], [result], identity=self.identity(other),
                     choice=self.choice, store=self.store, preset_ctx=at,
                     ollama_version=self.version, run_id=self.run_id))
-            missing = [t for t in quality if K.TEST_SUITE[t] not in theirs]
+            missing = [t for t in quality if TESTS[t][0] not in theirs]
             theirs.update(self.scores(other, at, missing))
         cand = {"speed": {"ok": True, "long_decode_tps": rows_at[0].get("full_tps"),
                           "decode_tps": rows_at[0].get("fresh_tps"),
@@ -632,12 +748,22 @@ class _Session:
         return [verdict(other, model, preset, theirs, cand)]
 
 
-def make_plan(models: list, *, low=None, high=None, tests=None, passes=None) -> dict:
-    """The one shape of "what to test"."""
-    import jarvis_model_talk as K
-    tests = [t for t in K.TESTS if t in (tests or K.DEFAULT_TESTS)]
-    return {"models": list(models), "low": low, "high": high, "tests": tests,
+def make_plan(models: list, *, low=None, high=None, tests=None, passes=None,
+              job: str = "") -> dict:
+    """The one shape of "what to test": the tests asked for, else the job's."""
+    if not tests:
+        tests = ("speed",) + JOBS[job][1] if job else ()
+    tests = [t for t in ("speed",) + tuple(TESTS) if t in tests]
+    return {"models": list(models), "job": job, "low": low, "high": high, "tests": tests,
             "passes": int(passes or DEFAULT_PASSES)}
+
+
+def tests_line(plan: dict) -> str:
+    """Which tests ran and which did not."""
+    unused = [t for t in ("speed",) + tuple(TESTS) if t not in plan["tests"]]
+    what = f" for {JOBS[plan['job']][0]}" if plan["job"] else ""
+    return (f"Tests used{what}: {tests_words(plan['tests'])}."
+            + (f" Not used: {tests_words(unused)}." if unused else ""))
 
 
 TAIL = "Nothing on this PC was changed."
@@ -697,6 +823,7 @@ def run(plan: dict, *, post=None, get=None, show=None, smi=None, clock=None, spa
             import jarvis_model_talk as K
             table = K.leaders([r for r in (store or B.ScoreLog()).by_run(session.run_id)])
             extra = ["Side by side:", table] if table else []
+        extra = [tests_line(plan)] + extra
         if not all(session.saved):
             extra.append("Some of the scores could not be saved to disk.")
         rows = [r for got in done for r in got["rows"]]
@@ -745,7 +872,8 @@ def estimate_minutes(plan: dict) -> int:
     seconds = 0.0
     if "speed" in plan["tests"]:
         seconds += sizes * plan["passes"] * (REST_SECONDS + 75)
-    seconds += sum({"quiz": 300, "tools": 600, "honesty": 300, "own": 120}.get(t, 0)
+    seconds += sum({"quiz": 300, "tools": 600, "honesty": 300, "own": 120, "coding": 180,
+                    "general": 60, "pictures": 30, "recall": 120}.get(t, 0)
                    for t in plan["tests"])
     return max(5, int(round(seconds * len(plan["models"]) / 300.0)) * 5)
 
@@ -756,11 +884,11 @@ def describe(plan: dict) -> str:
     sizes = (_k(low) if low and low == high else f"{_k(low)} to {_k(high)}" if low and high
              else f"{_k(low)} and up" if low else
              f"16k up to {_k(high)}" if high else "16k, 32k, 48k, 64k and up")
-    words = {"speed": f"speed at {sizes} ({plan['passes']} passes each, resting "
-                      f"{REST_SECONDS} seconds before each)",
-             "quiz": "a 50-question quiz", "tools": "the tool-picking test",
-             "honesty": "the honesty checks", "own": "your own test questions"}
-    return (f"{' and '.join(plan['models'])}: {', '.join(words[t] for t in plan['tests'])}. "
+    words = [f"speed at {sizes} ({plan['passes']} passes each, resting {REST_SECONDS} "
+             "seconds before each)" if t == "speed" else _lower(TESTS[t][1])
+             for t in plan["tests"]]
+    what = f" for {JOBS[plan['job']][0]}" if plan["job"] else ""
+    return (f"{' and '.join(plan['models'])}{what}: {', '.join(words)}. "
             f"Roughly {estimate_minutes(plan)} minutes")
 
 
@@ -856,8 +984,8 @@ def stored_report(*, store=None) -> str:
         speeds = [r for r in rows if r.get("suite") == "speed"]
         words = (report(model, [window_row(r.get("ctx", 0), r) for r in speeds])
                  if speeds else f"{model}:")
-        parts.append("\n".join([words] + [score_line(K.SUITE_WORDS[r["suite"]], r) for r in rows
-                                          if r.get("suite") in K.SUITE_WORDS]))
+        parts.append("\n".join([words] + [score_line(SUITE_WORDS[r["suite"]], r) for r in rows
+                                          if r.get("suite") in SUITE_WORDS]))
     if len(tested) > 1 and K.leaders(mine):
         parts.append("Side by side:\n" + K.leaders(mine))
     return "\n\n".join(parts)

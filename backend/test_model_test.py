@@ -154,10 +154,13 @@ def fake_tools(url, model):
 
 
 T.current_model = lambda: ("cur:1", "general", 32768)
+real_job_model = T.job_model
+T.job_model = lambda job: ("cur:1", job, 32768)
+T_MODEL = "m:1"
 f = Fake()
 smi = lambda: "0, GPU-aaaa, RTX 2060, 12288, 100, 0, 0, Disabled, 500.0\n"
 rested = []
-out = T.run(T.make_plan(["m:1"], high=65536), rest=rested.append, post=f.post, get=f.get,
+out = T.run(T.make_plan(["m:1"], high=65536, job="tasks"), rest=rested.append, post=f.post, get=f.get,
             show=lambda u, p: {"model_info": {"x.context_length": 131072}},
             smi=smi, spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name("r.jsonl")),
             tools=fake_tools)
@@ -171,17 +174,57 @@ check("the loaded model was unloaded, then put back",
 
 full = B.latest_scorecards(store=B.ScoreLog(tmp.with_name("r.jsonl")))
 check("the quiz and tool scores are stored for both models",
-      all((m, s) in full for m in ("m:1", "cur:1") for s in ("speed", "medical_quiz", "tool_pick")),
+      all((m, s) in full for m in ("m:1", "cur:1") for s in ("speed", "long_recall", "tool_pick")),
       str(sorted(full)))
 check("the tested model's speed is stored at the preset's window",
       full[("m:1", "speed")]["ctx"] == 32768 and full[("cur:1", "speed")]["ctx"] == 32768)
-check("the report has the quiz, the tools and a verdict against the preset's model",
-      "Quiz (50" in out["words"] and "picked the right tool 60 of 65" in out["words"]
-      and "Compared with cur:1, which your general preset uses" in out["words"]
-      and "worth switching" in out["words"], out["words"])
+check("a tasks model gets no medical quiz and no coding tasks",
+      not any(s in ("medical_quiz", "coding", "general") for _, s in full), str(sorted(full)))
+check("the report says which tests were used and which were not",
+      "Tests used for tasks and documents: speed and spill, choosing tools, remembering a long "
+      "document. Not used:" in out["words"] and "quiz (50 medical" in out["words"].lower(),
+      out["words"])
+check("the report has the job's tests and a verdict against that preset's model",
+      "Remembering a long document" in out["words"] and "picked the right tool 60 of 65" in out["words"]
+      and "Compared with cur:1, which your tasks preset uses" in out["words"], out["words"])
+check("each job has its own tests",
+      [T.JOBS[j][1] for j in ("coding", "general", "medical", "pictures", "tasks")]
+      == [("coding", "tools"), ("general", "tools"), ("quiz",), ("pictures",), ("tools", "recall")])
+check("preset names give the job, old and merged",
+      [T.job_of(x) for x in ("coding", "general_uncensored", "agentic_vision", "documents",
+                             "Tasks & Documents", "nonsense")]
+      == ["coding", "general_uncensored", "tasks", "tasks", "tasks", ""])
+T.job_model = real_job_model
+check("the compared model is that job's preset's", "coder" in T.job_model("coding")[0])
+for job_name in ("coding", "general", "pictures", "medical"):
+    T.job_model = lambda job: ("", "", None)
+    got = T.run(T.make_plan([T_MODEL], high=16384, job=job_name), rest=rested.append, post=f.post, get=f.get,
+                show=lambda u, p: {"model_info": {"x.context_length": 131072}}, smi=smi,
+                spawn=lambda env: Proc(), store=B.ScoreLog(tmp.with_name(job_name + ".jsonl")),
+                tools=fake_tools)
+    ran_suites = {r["suite"] for r in B.ScoreLog(tmp.with_name(job_name + ".jsonl")).rows()}
+    want = {"speed"} | {T.TESTS[t][0] for t in T.JOBS[job_name][1]}
+    check(f"the {job_name} job runs only its tests", ran_suites == want,
+          f"{ran_suites} {got['words']}")
 back = T.stored_report(store=B.ScoreLog(tmp.with_name("r.jsonl")))
 check("reading it back shows the tested model's scores",
       "m:1, tested" in back and "picked the right tool 60 of 65" in back, back)
+
+# which job: said, or the preset in use, else asked
+import jarvis_quick as JQ  # noqa: E402
+asked_job = []
+real_start, T.chat_start = T.chat_start, lambda p, **k: asked_job.append((p["models"][0], p["job"])) or "ok"
+T.current_model = lambda: ("cur:1", "general", 32768)
+q = lambda f: JQ._run_model_test(f).reply
+check("a model of no named job is asked about, not guessed",
+      "Which job is qwen3.5:9b for?" in q({"do": "run", "models": ["qwen3.5:9b"]}) and not asked_job)
+q({"do": "run", "models": ["qwen3.5:9b"], "job": "coding"})
+q({"do": "run", "models": ["cur:1"]})
+check("a said job, or the preset in use, decides",
+      asked_job == [("qwen3.5:9b", "coding"), ("cur:1", "general")], str(asked_job))
+q({"do": "run", "models": ["x:1"], "tests": ["quiz"]})
+check("tests chosen by hand need no job", asked_job[-1] == ("x:1", ""), str(asked_job))
+T.chat_start = real_start
 
 
 # ---- the verdict ----------------------------------------------------------------
@@ -268,12 +311,12 @@ check("the installer records where the repository is",
       "$out['repo']" in (HERE.parent / "scripts" / "apply-patches.ps1").read_text(encoding="utf-8"))
 
 
-check("each speed pass rests first", rested == [45] * 8, str(rested))
+check("each speed pass rests first", rested[:8] == [45] * 8, str(rested))
 
 # ---- one card, never automatic ------------------------------------------------
 asked, ran, prompts = [], [], []
 T._STATE["run"] = None
-one = T.make_plan(["m:1"])
+one = T.make_plan(["m:1"], job="general")
 T.chat_start(one, gate=lambda a, d, p: asked.append(a) or prompts.append(p) or {"allowed": False},
              runner=ran.append, spawn=False)
 check("a no from the card runs nothing", asked == ["model_test_run"] and not ran
@@ -305,6 +348,10 @@ def plan(text):
     return (a(text) or ("", {}))[1]
 
 
+check("a job can be said, and more tests named",
+      plan("test qwen3.5:9b for coding, coding tasks and long document")["job"] == "coding"
+      and plan("test qwen3.5:9b for coding, coding tasks and long document")["tests"]
+      == ["coding", "recall"])
 check("test this model", plan("test this model")["models"] == [""] and plan("test this model")["tests"] == [])
 check("a named model and a range",
       (plan("test qwen3.5:9b at 16k to 64k")["models"], plan("test qwen3.5:9b at 16k to 64k")["low"],
@@ -360,6 +407,21 @@ check("a damaged questions file is not overwritten",
       "could not" in K.add_question("x") and (own / "own.json").read_text(encoding="utf-8") == "{not json")
 
 
+# two models and the owner's questions, through the whole run
+(own / "own.json").unlink()
+K.add_question("Say the word.", "answer")
+T.current_model = lambda: ("cur:1", "general", 32768)
+two = T.run(T.make_plan(["m:1", "cur:1"], low=16384, high=16384, tests=["speed", "own"]),
+            rest=lambda s: None, post=f.post, get=f.get,
+            show=lambda u, p: {"model_info": {"x.context_length": 131072}}, smi=smi,
+            spawn=lambda env: Proc(), store=B.ScoreLog(own / "two.jsonl"))
+check("two models are both tested and set side by side",
+      "Side by side:" in two["words"] and "Your own questions" in two["words"]
+      and "Tests used: speed and spill, your own questions." in two["words"], two["words"])
+again = T.stored_report(store=B.ScoreLog(own / "two.jsonl"))
+check("both are read back", "m:1, tested" in again and "cur:1, tested" in again, again)
+
+
 # ---- talking about saved results ------------------------------------------------------
 talk = B.ScoreLog(own / "talk.jsonl")
 
@@ -370,11 +432,11 @@ def put(run, at, model, suite, **kw):
 
 check("nothing saved, nothing claimed", "No model test" in K.why_won(store=talk))
 put("test-1", 100, "cur:1", "speed", long_decode_tps=30, on_card_percent=100)
-put("test-1", 100, "cur:1", "medical_quiz", score_pct=60)
+put("test-1", 100, "cur:1", "general", score_pct=60)
 put("test-2", 200, "cur:1", "speed", long_decode_tps=30, on_card_percent=100)
-put("test-2", 200, "cur:1", "medical_quiz", score_pct=62)
+put("test-2", 200, "cur:1", "general", score_pct=62)
 put("test-2", 200, "new:1", "speed", long_decode_tps=33, on_card_percent=100)
-put("test-2", 200, "new:1", "medical_quiz", score_pct=70)
+put("test-2", 200, "new:1", "general", score_pct=70)
 why = K.why_won(store=talk)
 check("why: the saved numbers, side by side",
       "cur:1 62, new:1 70. new:1 did better" in why and "do not know why" in why, why)
