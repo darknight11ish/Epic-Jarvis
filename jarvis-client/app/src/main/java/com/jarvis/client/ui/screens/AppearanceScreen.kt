@@ -67,7 +67,6 @@ import com.jarvis.client.data.EdgePref
 import com.jarvis.client.data.FaceTuning
 import com.jarvis.client.data.FaceSize
 import com.jarvis.client.data.Look
-import com.jarvis.client.data.MotionPref
 import com.jarvis.client.data.calmFace
 import com.jarvis.client.face.ApprovalLook
 import com.jarvis.client.face.Binding
@@ -586,7 +585,8 @@ fun AppearanceScreen(
                                 // here instead of only after going back to
                                 // Home. Both can only dim and slow the face.
                                 glow = chrome.postScale * look.glow,
-                                calmMotion = look.motion.calmFace(LocalMotion.current.reduced),
+                                calmMotion = look.motion.calmFace(LocalMotion.current.reduced) ||
+                                    look.motionChoice.faceCalm(LocalMotion.current.reduced),
                                 stillMotion = stillAnimal,
                             )
                         }
@@ -890,24 +890,36 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(glow = it)) },
                                 )
                             }
-                            // Full is not offered. See MotionPref: the only thing
-                            // it could add is overriding the phone's own request
-                            // for less motion, and these settings only reduce.
-                            // A stored FULL shows as Follow phone, which is how
-                            // every reader treats it.
+                            // The one Motion setting (2026-12-21, ui/theme/MotionStyle.kt).
                             Setting(
-                                title = "Motion",
-                                caption = "Calm slows the face down. Nothing here speeds anything up.",
+                                title = com.jarvis.client.ui.theme.MotionWords.TITLE,
+                                caption = com.jarvis.client.ui.theme.MotionWords.CAPTION + " " +
+                                    look.motionChoice.style.line,
                             ) {
                                 Choices(
-                                    options = listOf(MotionPref.FOLLOW, MotionPref.CALM),
-                                    isSelected = {
-                                        it == look.motion ||
-                                            (it == MotionPref.FOLLOW && look.motion == MotionPref.FULL)
-                                    },
+                                    options = com.jarvis.client.ui.theme.MotionStyle.entries,
+                                    isSelected = { it == look.motionChoice.style },
                                     label = { it.label },
-                                    onPick = { onLookChange(look.copy(motion = it)) },
+                                    onPick = {
+                                        onLookChange(look.copy(motionChoice = look.motionChoice.copy(style = it)))
+                                    },
                                 )
+                            }
+                            if (look.motionChoice.style == com.jarvis.client.ui.theme.MotionStyle.CUSTOM) {
+                                for (area in com.jarvis.client.ui.theme.MotionArea.entries) {
+                                    Setting(title = area.label) {
+                                        Choices(
+                                            options = listOf(true, false),
+                                            isSelected = { it != (area in look.motionChoice.off) },
+                                            label = { if (it) "Moves" else "Still" },
+                                            onPick = {
+                                                onLookChange(
+                                                    look.copy(motionChoice = look.motionChoice.withArea(area, it)),
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
                             }
                             // "Keep the animal still" moved to Animal options
                             // (2026-09-28): shared with the desktop now.

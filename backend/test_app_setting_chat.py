@@ -77,6 +77,14 @@ for said, key, value in (
     ("turn on the switch animation", "toggle_style", "importance"),
     ("make all my toggles liquid drop on this phone", "toggle_style", "drop"),
     ("use sparks on all my switches", "toggle_style", "charge"),
+    # The one Motion setting (2026-12-21).
+    ("set motion to calm", "motion", "calm"),
+    ("turn off animations", "motion", "still"),
+    ("turn on animations", "motion", "standard"),
+    ("set animation style to liquid", "motion", "liquid"),
+    ("turn off face animations", "motion_faces", False),
+    ("turn off card animations", "motion_cards", False),
+    ("turn on tab animations", "motion_pages", True),
     # The floating "Atlas needs you" card, on both apps (2026-12-19).
     ("turn on the floating card", "needs_you_card", True),
     ("turn off the needs you card", "needs_you_card", False),

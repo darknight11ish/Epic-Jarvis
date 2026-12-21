@@ -15,8 +15,8 @@
  */
 
 import { saveGlass } from "./glass-look.js";
+import { saveMotionArea, saveMotionStyle } from "./motion.js";
 import { saveSwitchStyle } from "./switch-style.js";
-      }
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
 
 /** The PC app's own keys, and what each may be set to. */
@@ -29,6 +29,12 @@ export const PC_KEYS = Object.freeze({
   heard_sound: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
+  // The one Motion setting (2026-12-21) and its Custom areas: motion.js.
+  motion: ["still", "calm", "standard", "lively", "liquid", "scifi", "custom"],
+  motion_faces: ["on", "off"],
+  motion_switches: ["on", "off"],
+  motion_pages: ["on", "off"],
+  motion_cards: ["on", "off"],
   // How switches move (2026-12-20): this computer's own, in switch-style.js.
   toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
@@ -101,6 +107,7 @@ export function failedLine(error) {
  *   saveGlass(mode) - optional, glass-look.js's own by default; returns
  *     whether it saved.
  *   saveSwitchStyle(mode) - optional, switch-style.js's own by default.
+ *   saveMotionStyle(style), saveMotionArea(area, on) - optional, motion.js.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -148,6 +155,18 @@ export async function applyAppSetting(change, deps) {
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":
         return deps.saveOpenBarShown(on) ? "" : failedLine(new Error("this computer would not save it"));
+      case "motion": {
+        const save = typeof deps.saveMotionStyle === "function" ? deps.saveMotionStyle : saveMotionStyle;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "motion_faces":
+      case "motion_switches":
+      case "motion_pages":
+      case "motion_cards": {
+        const save = typeof deps.saveMotionArea === "function" ? deps.saveMotionArea : saveMotionArea;
+        return save(change.key.slice("motion_".length), on)
+          ? "" : failedLine(new Error("this computer would not save it"));
+      }
       case "toggle_style": {
         const save = typeof deps.saveSwitchStyle === "function" ? deps.saveSwitchStyle : saveSwitchStyle;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));

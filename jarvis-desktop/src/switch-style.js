@@ -22,9 +22,10 @@
  * plays when the switch is really on (ticked, not a dash, not held), which may
  * be some time after the click. A card that is denied plays nothing.
  *
- * MOTION. Windows "Animation effects" off (prefers-reduced-motion) makes every
- * switch move instantly with nothing extra. `isStill` is the one place that
- * answers that, so a later single Motion setting gates everything from here.
+ * MOTION. Windows "Animation effects" off, or the Motion setting at Still (or
+ * Switches held still in Custom), makes every switch move instantly with
+ * nothing extra. Calm makes them plain, Liquid drops, Sci-fi charge-ups
+ * (motion.js `switchModeFor`); Plain picked here stays plain.
  *
  * WHERE IT IS KEPT. This computer's own choice, localStorage `jarvis.switches`,
  * like the glass look. By chat the PC names it in X-Jarvis-Route's
@@ -35,6 +36,8 @@
  * this file only adds the movement. Pure apart from what it is handed, so
  * node runs it (tests/switch-style.mjs).
  */
+
+import { areaStill, readMotion, switchModeFor, systemAsksStill } from "./motion.js";
 
 export const SWITCH_KEY = "jarvis.switches";
 
@@ -62,7 +65,7 @@ export const SWITCH_INFO = Object.freeze({
 
 /** Said under the buttons while Windows has animation turned off. */
 export const STILL_NOTE =
-  "Windows \"Animation effects\" is off, so switches move at once, whatever is picked here.";
+  "Windows \"Animation effects\" or the Motion setting is holding switches still, whatever is picked here.";
 
 /** The big switches of this app, by element id. */
 export const BIG_SWITCHES = Object.freeze(["hf-enabled", "be-switch", "sbx-switch", "sp-switch"]);
@@ -112,13 +115,9 @@ export function saveSwitchStyle(mode, storage = globalThis.localStorage) {
   return true;
 }
 
-/** True when nothing should move. The one place a Motion setting would join. */
-export function isStill(win = globalThis.window) {
-  try {
-    return Boolean(win?.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  } catch {
-    return false;
-  }
+/** True when switches should not move: Windows asks, or the Motion setting. */
+export function isStill(win = globalThis.window, storage = globalThis.localStorage) {
+  return areaStill(readMotion(storage), "switches", systemAsksStill(win));
 }
 
 /**
@@ -197,7 +196,8 @@ export function wireSwitches(doc = globalThis.document, win = globalThis.window,
   const waiting = new Map(); // key -> { box, id, until }
   let timer = null;
   const started = Date.now();
-  const stillNow = () => isStill(win);
+  const stillNow = () => isStill(win, storage);
+  const modeNow = () => switchModeFor(readMotion(storage), readSwitchStyle(storage));
 
   const find = (w) => (w.id ? doc.getElementById(w.id) : w.box);
   const stopWaiting = () => {
@@ -231,7 +231,7 @@ export function wireSwitches(doc = globalThis.document, win = globalThis.window,
     // After the page's own handler, which may put the tick straight back.
     win.setTimeout(() => {
       const big = BIG_SWITCHES.includes(box.id);
-      const effect = effectFor(readSwitchStyle(storage), big, on, stillNow());
+      const effect = effectFor(modeNow(), big, on, stillNow());
       if (effect === "drop" && box.checked === on) {
         restart(box, "sw-drop", 500, win);
       } else if (effect === "charge") {
@@ -256,7 +256,7 @@ export function wireSwitches(doc = globalThis.document, win = globalThis.window,
       const turnedOn = on && !was && Date.now() - started > 3000;
       was = on;
       if (!turnedOn || doc.visibilityState === "hidden") return;
-      if (effectFor(readSwitchStyle(storage), true, true, stillNow()) !== "charge") return;
+      if (effectFor(modeNow(), true, true, stillNow()) !== "charge") return;
       burst(button, null, doc, win);
     });
     observer.observe(button, { attributes: true, attributeFilter: ["aria-pressed"] });

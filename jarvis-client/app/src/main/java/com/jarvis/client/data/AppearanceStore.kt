@@ -1,5 +1,8 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.ui.theme.MotionArea
+import com.jarvis.client.ui.theme.MotionChoice
+import com.jarvis.client.ui.theme.MotionStyle
 import android.content.Context
 import android.os.SystemClock
 import androidx.core.content.edit
@@ -590,6 +593,8 @@ class AppearanceStore(context: Context) {
         put("nav_always_shown", l.navAlwaysShown)
         put("glow", l.glow.toDouble())
         put("motion", l.motion.id)
+        put("motion_style", l.motionChoice.style.id)
+        put("motion_off", l.motionChoice.off.joinToString(",") { it.id })
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
@@ -629,7 +634,14 @@ class AppearanceStore(context: Context) {
                 if (o.has("nav_always_shown")) o.optBoolean("nav_always_shown") else null,
             ),
             glow = f("glow", d.glow),
-            motion = MotionPref.byId(o.optString("motion")),
+            // A face kept on Calm before the one Motion setting (2026-12-21)
+            // moves to Custom with faces held still, so it stays calm.
+            motion = if (o.has("motion_style")) MotionPref.byId(o.optString("motion")) else MotionPref.FOLLOW,
+            motionChoice = motionChoiceFrom(
+                if (o.has("motion_style")) o.optString("motion_style") else null,
+                o.optString("motion_off"),
+                o.optString("motion"),
+            ),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
             sharp = b("sharp", d.sharp),
@@ -755,6 +767,23 @@ enum class MotionPref(val id: String, val label: String) {
 }
 
 /**
+ * The stored Motion pick. With no `motion_style` yet, the old face-only Calm
+ * ([oldPref] "calm") becomes Custom with faces held still; anything else is
+ * Standard.
+ */
+fun motionChoiceFrom(style: String?, off: String?, oldPref: String?): MotionChoice {
+    if (style == null) {
+        return if (oldPref == MotionPref.CALM.id) {
+            MotionChoice(MotionStyle.CUSTOM, setOf(MotionArea.FACES))
+        } else {
+            MotionChoice()
+        }
+    }
+    val areas = off.orEmpty().split(",").mapNotNull { MotionArea.byId(it) }.toSet()
+    return MotionChoice(MotionStyle.byId(style), areas)
+}
+
+/**
  * Whether the face should run in calm motion (FaceView's `calmMotion`).
  *
  * One rule, read by both places that draw a face - Home and the Appearance
@@ -865,6 +894,8 @@ data class Look(
      */
     val glow: Float = 1f,
     val motion: MotionPref = MotionPref.FOLLOW,
+    /** The one Motion setting, 2026-12-21. See [MotionChoice]. */
+    val motionChoice: MotionChoice = MotionChoice(),
     /**
      * "Keep the animal still" as this phone kept it before 2026-09-28's
      * "Animal options" made it shared with the desktop (kept on the PC now,

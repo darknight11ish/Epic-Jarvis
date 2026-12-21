@@ -41,6 +41,8 @@
     <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="glass.css" />
     <link rel="stylesheet" href="switches.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
   </head>
   <body>
     <!--
@@ -910,6 +912,19 @@
             See-through panels with a light edge, like iOS's glass widgets. Off
             to start. Or ask Atlas: "turn on the glass look".
           </p>
+        </div>
+
+        <!-- The one Motion setting (2026-12-21, motion.js): this computer's own
+             choice. Built by settings.js from MOTION_INFO. The area buttons
+             show only in Custom. -->
+        <div class="field">
+          <span class="label" id="motion-label">Motion</span>
+          <div class="choices" id="motion-style" role="group" aria-labelledby="motion-label"></div>
+          <p class="note" id="motion-note">
+            How much moves. Windows "Animation effects" off always wins. Or ask
+            Atlas: "set motion to calm".
+          </p>
+          <div class="choices" id="motion-areas" role="group" aria-label="What moves" hidden></div>
         </div>
 
         <!-- How switches move (2026-12-20, switch-style.js): this computer's own

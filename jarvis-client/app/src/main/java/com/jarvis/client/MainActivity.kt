@@ -2404,6 +2404,22 @@ class MainActivity : FragmentActivity() {
                 }
                 // How switches move (2026-12-20): the same save the Appearance
                 // buttons make.
+                // The one Motion setting (2026-12-21).
+                "motion" -> {
+                    val nowLook = appearance.look.value
+                    val want = nowLook.motionChoice.copy(
+                        style = com.jarvis.client.ui.theme.MotionStyle.byId(change.value),
+                    )
+                    if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "motion_faces", "motion_switches", "motion_pages", "motion_cards" -> {
+                    val nowLook = appearance.look.value
+                    val area = com.jarvis.client.ui.theme.MotionArea.byId(change.key.removePrefix("motion_"))
+                    val want = area?.let { nowLook.motionChoice.withArea(it, change.value == "on") }
+                    if (want == null || nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
                 "toggle_style" -> {
                     val want = com.jarvis.client.data.SwitchStylePref.byId(change.value)
                     val nowLook = appearance.look.value
@@ -2974,6 +2990,7 @@ class MainActivity : FragmentActivity() {
             // GlassPref and the theme's GlassMode keep the same three names.
             glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
+            motionChoice = look.motionChoice,
         ) {
             val root = Modifier
                 .fillMaxSize()
@@ -3033,7 +3050,8 @@ class MainActivity : FragmentActivity() {
             // Calm motion for the face: the owner's Motion choice, or the
             // phone's own "remove animations", read from the same flag the
             // theme's Motion already reads. Only ever slows the face.
-            val calmMotion = look.motion.calmFace(LocalMotion.current.reduced)
+            val calmMotion = look.motion.calmFace(LocalMotion.current.reduced) ||
+                look.motionChoice.faceCalm(LocalMotion.current.reduced)
 
             // ---- PICTURE-IN-PICTURE (2026-10-30, docs/PIP-DESIGN.md §3) ----
             // What the little window draws, decided purely from the setting,

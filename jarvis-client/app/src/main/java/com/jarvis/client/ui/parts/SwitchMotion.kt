@@ -53,7 +53,7 @@ class SwitchMove {
 fun rememberSwitchMove(checked: Boolean, big: Boolean): SwitchMove {
     val move = remember { SwitchMove() }
     val style = LocalSwitchStyle.current
-    val still = LocalMotion.current.reduced
+    val still = LocalMotion.current.switchesStill
     val last = remember { booleanArrayOf(checked) }
     LaunchedEffect(checked) {
         if (last[0] == checked) return@LaunchedEffect

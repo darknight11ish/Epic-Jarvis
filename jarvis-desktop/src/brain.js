@@ -21,6 +21,7 @@
  * @module brain
  */
 
+import { areaStill, readMotion, systemAsksStill } from "./motion.js";
 import {
   announce,
   APPROVE_WHERE,
@@ -16762,7 +16763,7 @@ function startLayout() {
   const g = state.graph;
   if (!g) return;
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = areaStill(readMotion(), "pages", systemAsksStill());
   const total = 320;
   // Ticks are driven by elapsed time, not by frames. Four ticks per frame meant
   // 80 frames of assembly: 1.33s at 60Hz, 0.67s at 120Hz, 0.49s at 165Hz — the

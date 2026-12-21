@@ -2129,9 +2129,9 @@ private fun ConversationList(
                     // desktop's own card-in animation uses, and it collapses
                     // to 0ms under reduced motion like every other use of it.
                     modifier = Modifier.animateItem(
-                        fadeInSpec = motion.enter(),
-                        fadeOutSpec = motion.enter(),
-                        placementSpec = motion.enter(),
+                        fadeInSpec = motion.card(),
+                        fadeOutSpec = motion.card(),
+                        placementSpec = motion.card(),
                     ),
                 )
             }
@@ -4350,8 +4350,8 @@ private fun Reply(
     }
     AnimatedVisibility(
         visible = text.isNotBlank() || streaming || question != null || thread.isNotEmpty(),
-        enter = fadeIn(motion.enter()),
-        exit = fadeOut(motion.micro()),
+        enter = fadeIn(motion.card()),
+        exit = fadeOut(motion.card()),
     ) {
         Plate {
             // The conversation so far, above the question on screen (the
