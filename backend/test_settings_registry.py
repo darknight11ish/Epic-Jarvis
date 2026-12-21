@@ -61,6 +61,7 @@ sys.path.append(str(HERE / "rebuilt"))
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
 import jarvis_settings_registry as _chat_card_R  # noqa: E402
+import test_rows_manifest as ROWS  # noqa: E402
 # 2026-12-15: a setting change asked for in chat shows a card first (the
 # owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
 # checks what happens once that card is approved, so the card answers yes
@@ -1857,10 +1858,9 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-four named-choice settings (ten voice-check rows joined 2026-12-02, "
-              "Live's where-apps-open row, chat history and the memory cap 2026-12-13; "
-              "the eight answer-button choices 2026-12-15; the voice for my messages 2026-12-21)", len(R.CHOICE_SETTINGS) == 33,
-              len(R.CHOICE_SETTINGS))
+        # Which rows exist is pinned by name in test_rows_manifest.txt.
+        ok, why = ROWS.compare({"choice": [c.key for c in R.CHOICE_SETTINGS]})
+        check("the named-choice settings are the manifest's", ok, why)
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.
         # 2026-12-15: the last fourteen Limits rows joined, so every row of the

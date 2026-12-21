@@ -4226,6 +4226,33 @@ object JarvisRuntime {
     /** `GET /api/prompt/coach`. A read: never held. */
     suspend fun promptCoach(): ApiResult<JsonObject> = api.promptCoach()
 
+    // ---------------------------------------- search everywhere ----
+    // 2026-12-13, backend jarvis_search_everywhere.py: which of the owner's own
+    // places one "search everywhere for ..." looks in. The read is never held;
+    // a change is held on a stale link like every change (rule 4), and raises
+    // no card in either direction.
+
+    /** `GET /api/search-everywhere`. A read: never held. */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = api.searchEverywhere()
+
+    /**
+     * ONE place on or off. [writeNoticingCards] so the screen never says
+     * "done" over a card that did turn up while the request was out.
+     * @return the sentence to show under the switches.
+     */
+    suspend fun setSearchEverywhere(source: String, label: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.setSearchEverywhere(source, on) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.SearchEverywhere.said(label, on, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.SearchEverywhere.missing(r.error)) {
+                    com.jarvis.client.net.SearchEverywhere.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
     // ---------------------------------------- the setup questionnaire ----
     // JARVIS-API.md section 147. BOTH calls here are READS on the PC: the
     // reading, and the plan - which writes nothing and raises no card - so

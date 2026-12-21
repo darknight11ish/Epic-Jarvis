@@ -188,6 +188,7 @@
             <a href="#manner">How Jarvis talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
+            <a href="#hands-off">Hands off, you take over</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
@@ -206,6 +207,7 @@
             <a href="#shortcuts">Shortcuts</a>
             <a href="#security">Security</a>
             <a href="#learning">Learning</a>
+            <a href="#search-everywhere">Search everywhere</a>
         <a href="#wifi-reconnect">Wi-Fi reconnect</a>
             <a href="#voicestudio">A second voice program (VoiceStudio)</a>
           </div>
@@ -1755,6 +1757,30 @@
         </div>
       </section>
 
+      <!-- ── Hands off, you take over ──────────────────────────────────────
+           (2026-12-19; hands-off-settings.js, src-tauri/src/hands_off.rs
+           get_hands_off / set_hands_off; backend jarvis_hands_off.py,
+           GET/POST /api/hands-off). While Atlas clicks and types in another
+           program, the owner's own mouse or key stops it before its next step,
+           and Esc twice ends the job. OFF by default. Both controls move AT
+           ONCE with no card and are never held on a stale link: ON only adds a
+           way to stop Atlas. Drawn by the JS from the PC's own answer. -->
+      <section class="card" id="hands-off" aria-label="Hands off, you take over settings">
+        <h2>Hands off, you take over</h2>
+        <p class="note">While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say "stop", to end the job. Atlas listens to the mouse and keyboard only while a job runs, and keeps nothing it hears.</p>
+        <p class="state" id="hof-state" role="status">Asking Atlas…</p>
+        <div id="hof-body" hidden>
+          <div id="hof-switch"></div>
+          <div class="field">
+            <span class="label" id="hof-after-label">After you take over</span>
+            <div class="choices" id="hof-after" role="group" aria-labelledby="hof-after-label"></div>
+          </div>
+          <div class="row">
+            <span class="status" id="hof-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
       <!-- ── Morning briefing ─────────────────────────────────────────────
            When the briefing arrives, and what it includes (briefing-settings.js;
            brain/briefing.rs get_briefing_setup, set_briefing, stop_briefing).
@@ -2420,6 +2446,31 @@
           <div id="sm-switches"></div>
           <p class="note" id="sm-tidy-note" data-tone="warn" hidden></p>
           <span class="status" id="sm-status" role="status"></span>
+        </div>
+      </section>
+
+      <!-- ── Search everywhere ──────────────────────────────────────────────
+           (2026-12-13; search-everywhere-settings.js,
+           src-tauri/src/search_everywhere.rs get_search_everywhere /
+           set_search_everywhere; backend jarvis_search_everywhere.py,
+           GET/POST /api/search-everywhere). Which of the owner's own places
+           one "search everywhere for ..." in chat or Atlas Live looks in: old
+           chats, saved facts, files and notes. The four switches are drawn by
+           the JS from the PC's own list (id, label, on), never typed here, so
+           a fifth place appears without touching this page. Each switch moves
+           AT ONCE in both directions with no card and is never held on a
+           stale link, the prompt coach's shape: it only narrows or restores
+           what a private, screen-only search reads. The same four answer
+           "leave my files out of search everywhere" in chat. -->
+      <section class="card" id="search-everywhere">
+        <h2>Search everywhere</h2>
+        <p class="note">Say "search everywhere for" and a word in chat or Atlas Live, and Atlas looks through your old chats, saved facts, files and notes on this PC at once. Answers stay on your screen: chats, files and notes are listed by name only, nothing is read aloud, and nothing is sent anywhere. Turn off a place below to leave it out.</p>
+        <p class="state" id="se-state" role="status">Asking Atlas…</p>
+        <div id="se-body" hidden>
+          <div id="se-rows"></div>
+          <div class="row">
+            <span class="status" id="se-status" role="status"></span>
+          </div>
         </div>
       </section>
 
@@ -4676,6 +4727,8 @@
     <script type="module" src="idle-new-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
+    <script type="module" src="search-everywhere-settings.js"></script>
+    <script type="module" src="hands-off-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>

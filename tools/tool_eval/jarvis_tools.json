@@ -3790,5 +3790,40 @@
     ]
    }
   }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "picture_look",
+   "description": "Look closer at the picture or screenshot the owner attached. `do`: zoom (enlarge one part and read it again: `where`, like top right or middle, or `text` to zoom around those words), find (where `text`, e.g. a button's label, is on it), compare (what changed between the two newest pictures). For small text, a busy screenshot or 'where is ...'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "zoom",
+       "find",
+       "compare"
+      ]
+     },
+     "where": {
+      "type": "string",
+      "description": "zoom: a part of the picture, e.g. top right"
+     },
+     "text": {
+      "type": "string",
+      "description": "find: the words to look for; zoom: zoom in around them"
+     },
+     "question": {
+      "type": "string",
+      "description": "zoom: what the owner wants to know about that part"
+     }
+    },
+    "required": [
+     "do"
+    ]
+   }
+  }
  }
 ]

@@ -530,12 +530,27 @@ def _read_timeline(source):
     return M.switches().get(source) is True
 
 
+def _read_hands_off():
+    """"Hands off, you take over" (2026-12-19). OFF unless the file says true -
+    the module's own default, so this answer cannot disagree with a job."""
+    import jarvis_hands_off as M
+    return M.enabled()
+
+
 def _read_smart(key):
     """One smart-memory switch (2026-12-13, jarvis_smart_memory.py). Read from
     the module itself: a damaged file falls back to the switch's own default,
     never to a guess."""
     import jarvis_smart_memory as M
     return M.enabled(key) is True
+
+
+def _read_search_everywhere(source):
+    """One of search everywhere's four places (2026-12-13). ON unless the file
+    says false - the module's own default, so this answer cannot disagree with
+    what a search actually reads."""
+    import jarvis_search_everywhere as M
+    return M.source_on(source)
 
 
 def _read_antislop():
@@ -767,6 +782,11 @@ STATE_READERS = {
     "timeline_mood": lambda: _read_timeline("mood"),
     "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
     "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
+    "search_everywhere_chats": lambda: _read_search_everywhere("chats"),
+    "search_everywhere_facts": lambda: _read_search_everywhere("facts"),
+    "search_everywhere_files": lambda: _read_search_everywhere("files"),
+    "search_everywhere_notes": lambda: _read_search_everywhere("notes"),
+    "hands_off_enabled": _read_hands_off,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -798,6 +818,8 @@ STATE_READERS = {
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     # The shorter tool list's switch (2026-12-13), read through its limits row.
     "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
+    # Model auto-pick (2026-12-13), read through its own limits rows.
+    "model_switch_every_time": lambda: _read_notify("model_pick_every_time"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
@@ -4045,6 +4067,9 @@ CARD_ON_LOOSENING = frozenset({
 #: semantic read caught: `set_humor` - "At once either way - it changes wording
 #: only." (registry:910-912).
 CARD_FREE_SWITCHES = frozenset({
+    # "Hands off, you take over" (2026-12-19): at once both ways, no card - ON
+    # only adds a way for the owner to stop a job, OFF puts jobs back as before.
+    "hands_off_enabled",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
     "write_like_me",  # "No card either way" registry:976-979
@@ -4063,6 +4088,11 @@ CARD_FREE_SWITCHES = frozenset({
     # The two chat-tidy suggestion switches (2026-12-15): each only adds or
     # removes a suggestion line; every archive is still the owner's own words.
     "chat_continue_suggestions", "chat_tidy_weekly",
+    # Search everywhere's four places (2026-12-13): "At once in BOTH directions,
+    # no card" - each only narrows or restores which of the owner's own places
+    # one on-screen search reads.
+    "search_everywhere_chats", "search_everywhere_facts",
+    "search_everywhere_files", "search_everywhere_notes",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

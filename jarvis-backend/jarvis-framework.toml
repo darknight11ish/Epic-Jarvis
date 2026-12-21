@@ -164,6 +164,16 @@ job_page_read              = "ask"
 # `[deep_research] enabled` below.
 deep_research_search       = "ask"
 deep_research_read         = "ask"
+# OVERNIGHT RESEARCH (jarvis_overnight.py, 2026-12-15): ONE card per question,
+# raised when the owner asks ("tonight, research X"). It prints the question,
+# every set of search words and the provider; nothing is queued before the yes,
+# and that yes is the one capability frozen onto the night's job. Must stay
+# "ask": anything else and nothing is queued.
+overnight_research         = "ask"
+# HELPERS (jarvis_helpers.py, 2026-12-19): ONE card per job. It prints every
+# piece and what each helper may read before any helper starts. Must stay
+# "ask". The switch and the numbers are `[helpers]` below.
+helpers_start              = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
@@ -2937,6 +2947,28 @@ enabled = "off"
 enabled = "on"
 
 # ------------------------------------------------------------------------
+# HELPERS (jarvis_helpers.py, 2026-12-19)
+#
+# "use helpers: <job>" has your local model split one long job into a few
+# pieces. ONE approval card lists every piece and what each helper may read
+# before any starts. Each helper sees only its own piece (not your chats,
+# memory or email) and only reads: web searches and page reads still ask on
+# their own cards, GitHub and file reads need no card, as today. Helpers run
+# one after another on the model you already have loaded - no second model is
+# ever loaded. It stops while Lockdown is on or a chat is private. ON by
+# default (every job waits on its card); set enabled to "off" to turn it off.
+#
+#   max_helpers     how many pieces one job may be split into (2 to 5)
+#   helper_minutes  how long one helper may work (1 to 15)
+#   helper_rounds   how many tool rounds one helper may take (2 to 8)
+# ------------------------------------------------------------------------
+[helpers]
+enabled = "on"
+max_helpers = 3
+helper_minutes = 5
+helper_rounds = 4
+
+# ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
 #
 # OFF by default, and it stays a SEPARATE program: VoiceStudio is AGPL-3.0, so
@@ -2991,3 +3023,19 @@ keep_corrections = "on"
 # check by itself overnight (jarvis_learn_mistakes.py; "turn off the overnight
 # playbook check" stops it). "forget my playbook" erases them all.
 playbook = "on"
+
+# ------------------------------------------------------------------------
+# MODEL AUTO-PICK - the quick model for quick requests, the big model for
+# multi-step tasks. The quick model is whatever the Everyday preset runs (the
+# 9B when this was built) and the big one whatever General runs (the 26B), so
+# a model change in either preset carries over here by itself.
+# (2026-12-13, jarvis_model_pick.py). Both off by default. Settings, Limits
+# on the PC and the phone, or say "turn on auto-pick" / "turn on model
+# suggestions" in chat or Atlas Live. Turning auto on asks one card.
+# ------------------------------------------------------------------------
+[model_pick]
+mode = 2              # 0 = never ask or switch, 1 = always ask, 2 = suggest only (ask "this looks like a job for the 26B, switch?" now and then), 3 = pick by itself
+every_time = false   # true = back to the quick model on every quick request (ignores idle_minutes)
+pin = 0               # 0 = let Atlas choose, 9 = always the quick model (Everyday), 26 = always the big model (General)
+idle_minutes = 10    # back to the quick model after this long with no requests (0 = next quick one)
+move_up = 2          # what moves up: 1 = only clear multi-step tasks, 2 = the usual, 3 = more often (also longer writing)

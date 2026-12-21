@@ -1543,6 +1543,15 @@ class _Owners:
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
+            # 2026-12-13: model auto-pick's pin and return time, two
+            # jarvis_limits rows. The stand-in keeps the row's own VALUE.
+            "model_pick_mode": 2,
+            "model_pick_pin": 0,
+            "model_pick_idle": 10,
+            "model_pick_move_up": 2,
+            # 2026-12-19: what happens after the owner takes over a job Atlas
+            # is doing in another program (jarvis_hands_off's own two words).
+            "hands_off_after": "ask",
         }
         self.calls = []
         self._saved = {}
@@ -1695,6 +1704,13 @@ class _Owners:
         self.state["live_phone_open_apps"] = value
         return {"ok": True, "changed": changed, "on": value, "message": "Done."}
 
+    def _hands_off_after(self, choice):
+        self.calls.append(("hands_off_after", choice))
+        if choice not in ("ask", "resume"):
+            raise ValueError('Say "ask me first" or "carry on by itself".')
+        self.state["hands_off_after"] = choice
+        return {"ok": True, "enabled": False, "after": choice, "said": f"After: {choice}."}
+
     def _todo_get(self):
         owner = self
 
@@ -1817,6 +1833,13 @@ class _Owners:
         lv.set_open_apps_on = self._set_open_apps
         out["jarvis_live"] = lv
 
+        # Hands off (2026-12-19): read through `after()` and written through
+        # `set_after()`, the two functions the registry's row and setter call.
+        ho = types.ModuleType("jarvis_hands_off")
+        ho.after = lambda: self.state["hands_off_after"]
+        ho.set_after = self._hands_off_after
+        out["jarvis_hands_off"] = ho
+
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
@@ -1837,6 +1860,47 @@ class _Owners:
         hud._appearance_view = lambda: {"readable": True, "face": self.state["face"]}
         hud._appearance_set_face = self._face
         out["jarvis_hud"] = hud
+
+        # Model auto-pick's two named-choice rows (2026-12-13) live in
+        # jarvis_limits. The stand-in answers for THOSE two rows only, through
+        # the real rows (words, choices), and hands every other key to the
+        # real module, so no other row of this suite changes.
+        import jarvis_limits as real_lim
+        lim = types.ModuleType("jarvis_limits")
+        # 2026-12-19: the one model-pick setting joined them, and main's
+        # chat-history and memory-cap stand-in (`_LIMIT_ROWS`) is folded in
+        # here, because only one `jarvis_limits` stand-in can be installed.
+        mine = {"model_pick_mode": "model_pick_mode",
+                "model_pick_pin": "model_pick_pin",
+                "model_pick_idle_minutes": "model_pick_idle",
+                "model_pick_move_up": "model_pick_move_up"}
+
+        def _value_of(row):
+            if getattr(row, "key", None) in self._LIMIT_ROWS:
+                return self.state[row.key]
+            if getattr(row, "key", None) in mine:
+                return self.state[mine[row.key]]
+            return real_lim.value_of(row)
+
+        def _change(body, *, peer=None, local=None):
+            key = (body or {}).get("key")
+            if key in self._LIMIT_ROWS:
+                return self._history_limit(body, peer=peer, local=local)
+            if key not in mine:
+                return real_lim.change(body, peer=peer, local=local)
+            row = real_lim.find(key)
+            value = (body or {}).get("value")
+            self.calls.append((key, value))
+            if not isinstance(value, int) or value not in row.choices:
+                return 400, {"ok": False, "error": "That is not one of the choices."}
+            self.state[mine[key]] = value
+            return 200, {"ok": True, "said": f"{row.title} is now {row.words(value)}."}
+
+        lim.find = real_lim.find
+        lim.value_of = _value_of
+        lim.change = _change
+        lim.LIMITS = real_lim.LIMITS
+        out["jarvis_limits"] = lim
         return out
 
     def install(self):

@@ -2348,6 +2348,7 @@ $SHIPPED = @(
     'jarvis_job_files.py'        # job cover letter + Word files (2026-12-11): local model, truth guard, the office card; off unless [jobs] enabled is on
     'jarvis_phone_updates.py'    # progress updates to the phone (2026-12-11): fixed short lines via the owner's own ntfy over Tailscale; off unless [progress_push] enabled is on
     'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
+    'jarvis_helpers.py'          # helpers (2026-12-19): one long job split into read-only helpers behind ONE card; one after another on the loaded model; on unless [helpers] enabled is off
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
@@ -3030,6 +3031,9 @@ $SHIPPED = @(
 # suit the task better, with the recorded numbers; never a switch. Reached
 # through jarvis_quick's chat door, so no patch of its own.
 'jarvis_preset_advisor.py'
+# Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
+# multi-step tasks. Reached through jarvis_agent and jarvis_quick; no patch.
+'jarvis_model_pick.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and
@@ -3478,7 +3482,9 @@ $SHIPPED = @(
     # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29;
     # three composites per the owner's ruling of 2026-11-29 21:45).
     'jarvis_vault_tools.py'
+    'jarvis_hands_off.py'        # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
+    'jarvis_search_everywhere.py' # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_learn_mistakes.py'   # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)
@@ -3489,6 +3495,7 @@ $SHIPPED = @(
     'jarvis_chat_tidy.py'        # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
+    'jarvis_overnight.py'        # overnight research: ask tonight behind one card, the searches run before standby, read the answer in the morning (2026-12-15)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_task_limits.py'      # what Atlas expects of a coding task, and what a check really proved
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
@@ -3499,6 +3506,7 @@ $SHIPPED = @(
     'jarvis_model_quiz.py'       # the quiz "test this model" scores, with strict answer reading (2026-12-21)
     'jarvis_model_talk.py'       # choosing what to test, asking about results, the owner's own test questions (2026-12-21)
     'jarvis_model_test.py'       # "test this model" (2026-12-21): one model at bigger and bigger windows; one ask card
+    'jarvis_picture_look.py'     # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     'jarvis_bench.py'
 )
 

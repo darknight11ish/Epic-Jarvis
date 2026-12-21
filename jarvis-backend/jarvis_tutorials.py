@@ -507,7 +507,7 @@ CATALOGUE = (
     },
     {
         "id": "documents-and-search",
-        "version": 1,
+        "version": 2,
         "section": "pc",
         "title": "Documents, folders and search",
         "why": "Which folders Jarvis may read, and what it does with them.",
@@ -524,6 +524,13 @@ CATALOGUE = (
                      "answer. What it reads is outside text, so it is never "
                      "learned from as a fact.",
              "where": "Type your question in the Jarvis bar"},
+            {"title": "Search everywhere at once",
+             "body": "Say \"search everywhere for\" and a word, and Jarvis looks "
+                     "through your old chats, saved facts, the folders you added "
+                     "and your notes together. It lists what it found by name, on "
+                     "your screen only, and nothing is read aloud. You can leave "
+                     "any of the four places out.",
+             "where": "Settings → Search everywhere"},
             {"title": "Bringing in a Notion export",
              "body": "The same page takes the .zip Notion makes. Jarvis unzips "
                      "it into a new folder inside a folder you choose, and the "
@@ -1763,7 +1770,7 @@ CATALOGUE = (
     },
     {
         "id": "computer-control",
-        "version": 1,
+        "version": 2,
         "section": "both",
         "title": "Click and type in another program",
         "why": "Operate another Windows program through the controls it exposes, once switched on.",
@@ -1772,6 +1779,7 @@ CATALOGUE = (
             {"title": "Switch it on", "body": "In Settings, What asks first, under \"Let the AI use this\", switch on Computer control; it asks for one approval card and Windows Hello, then ask it to click or type.", "where": "Settings, What asks first"},
             {"title": "Name the control", "body": "Ask Jarvis to click or type in the program's own control names.", "where": "Chat"},
             {"title": "What it will not do", "body": "It cannot use a control the accessibility tree does not expose and never types a password.", "where": "The settings file"},
+            {"title": "Take over at any time", "body": "Switch on Hands off, you take over, and while Atlas is working in another program, touch the mouse or a key to stop it before its next step. Press Esc twice quickly to end the job. You choose whether it then asks you first or carries on by itself.", "where": "Settings, Hands off, you take over"},
         ),
     },
     {

@@ -25144,11 +25144,17 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
-twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Thirty of them (`jarvis_limits.LIMITS` holds these
+thirty written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
 thirty-three rows long. Only the twenty-five are listed here; the eight are built from
+
+the owner's own words for it. Twenty-nine of them (`jarvis_limits.LIMITS` holds these
+twenty-nine written by hand, and `_notify_rows()` appends **eight more** notification
+rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
+`notif_setup` and the three Quiet-hours rows - so the table a client receives is
+thirty-seven rows long. Only the twenty-nine are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -25165,6 +25171,11 @@ no-second-copy reason as the numbers below):
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
 | `gap_watch` | whether Atlas checks a few times a day for dated to-dos still open after their time and puts one quiet line in the daily list (`[initiative].gap_watch`, on by default; no sound, no pop-up, at most 3 a day, each said once) | neither direction asks - it reads only this PC's own to-do list | both |
+| `model_pick_mode` | how Atlas picks between the 9B (Everyday) and the 26B (General): 0 never ask or switch, 1 always ask ("This looks like a job for the 26B. Switch?" before every multi-step task), 2 suggest only (the same question at most once in 10 minutes; the default), 3 pick by itself (up for a multi-step task, back after the return time; never on a Live, crisis or picture turn) (`[model_pick].mode`; the switch itself is the ordinary `switch_model` card; section 123.5) | choosing 3, pick by itself (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads); every other choice is at once | both |
+| `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
+| `model_pick_move_up` | what auto-pick (and suggest-only) treats as hard enough for the big model: 1 only tasks that are plainly several steps, 2 the usual (two or more asks, a plan, research or a comparison, or over 60 words; the default), 3 more often (also longer writing, summaries and reviews, or over 30 words) (`[model_pick].move_up`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -25385,6 +25396,76 @@ Both routes are reached by tapping on either app's own screen (the PC's
 Settings → "Limits and frequency" and its Brain Attention card; the phone's
 Settings → Limits, and its Brain card for the budget) and by asking in words.
 `tools/check_parity.py` carries both.
+
+### 123.5 Model auto-pick and suggest-only: the 9B or the 26B (added 2026-12-13)
+
+The owner asked for both: "Atlas sends quick one-tool requests to the 9B and
+multi-step tasks to the 26B ... You can turn it off or pin a model", and
+"Atlas says 'this looks like a job for the 26B, switch?'". `jarvis_model_pick.py`
+holds both; its four settings are the `[model_pick]` rows in the table above,
+and the settings registry reads them out by chat and voice ("turn on model
+auto-pick", "set the auto-pick pin to the 26B", "set the auto-pick return
+time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship OFF.
+
+* **What moves up is his to choose** (`model_pick_move_up`, 2026-12-14, the
+  owner's "with flexibility and preferences I can choose"). 1 moves up only for
+  tasks that are plainly several steps (two or more asks, "step by step", "first
+  ... then ... finally"); 2, the shipped rule, is the one described above; 3
+  also moves up for longer writing ("write me an email", "summarize",
+  "review", "explain why") and for any message over 30 words. Suggest-only
+  uses the same rule, so it asks exactly when auto-pick would move. Say "set
+  the auto-pick move-up rule to more often" or change it on the Limits screen.
+* **Which models.** Auto-pick moves between two PRESETS, Everyday
+  (`agentic_vision`) and General, never two model names. The quick model is
+  whatever Everyday runs and the big one whatever General runs (qwen3.5:9b and
+  gemma4:26b-a4b-it-qat when this was built). Every sentence it says, and the
+  Limits rows' own words, name the size from the preset's own model tag
+  (`jarvis_model_pick.size_of`), so when the Everyday preset moves to another
+  model - the owner picked Gemma 4 12B as "auto-pick's quick model" on
+  2026-12-13 - auto-pick follows it with no change here. The pin's stored
+  values stay 0, 9 and 26: 9 means the quick model and 26 the big one, and "pin
+  it to the quick model" or "the big model" work by chat and voice as well as
+  "the 9B" and "the 26B".
+
+* **What counts as multi-step.** Words only, never a model: two or more asks
+  in one message (the same splitter the chat's own "and then" uses), a
+  several-step shape ("step by step", "make a plan", "research", "compare",
+  "fill out", "book a"), or a message over 60 words. Anything else is a quick
+  request.
+* **One setting, four choices** (`model_pick_mode`, the owner's pick of
+  2026-12-19): never ask or switch (0), always ask (1), suggest only (2, the
+  starting choice) and pick by itself (3). Only choosing pick by itself asks a
+  card; every other choice is at once.
+* **Pick by itself** (`model_pick_mode` 3, one `raise_a_limit` card to choose,
+  any other choice at once). On the 9B, a multi-step task moves up to the 26B; on the 26B, a quick
+  request moves back once `model_pick_idle_minutes` have passed since the last
+  request (0 = the next quick request). The pin (`model_pick_pin`) overrides the
+  choice. It only ever moves between Everyday and General: any other chosen
+  preset is left alone, and a Live, crisis or picture turn is never moved.
+  **Switch every time** (`model_pick_every_time`, no card, off by default)
+  sends every quick request on the 26B straight back to the 9B, whatever the
+  return time says; a multi-step task still moves up.
+* **Only one model, ever.** The owner's rule, restated for this feature on
+  2026-12-14: "Only one model should run at once. Ever". Auto-pick SWAPS the
+  two presets; it never keeps both loaded, and no mode of it will.
+  The switch runs after the answer's keepalives have started, says "Switching to
+  the 26B for this task, which takes about N seconds.", and goes through
+  `jarvis_presets.apply_for_model_pick`, which re-reads the setting and the pair
+  itself, then takes the click's own road (one preset loaded at a time, a
+  receipt whose Undo puts the old preset back). A failed switch is said in one
+  line and the loaded model answers.
+* **Suggest only and always ask** (`model_pick_mode` 2 and 1, no card). On the 9B, before a
+  multi-step task, the chat answers with the question and three choices:
+  "Switch to the 26B" (the ordinary carded `switch_model` road, then the 26B
+  answers the original message), "Answer on the 9B" (no question again in
+  that conversation for 30 minutes), and "Stop suggesting this" (sets the
+  setting to never ask or switch). Suggest only asks at most once in 10
+  minutes; always ask asks before every multi-step task. Neither asks while
+  Atlas picks by itself, never in
+  a private chat, and the original message is answered without being retyped as
+  long as the answer comes within five minutes.
+* **The Live smaller-model slider** is a separate setting for Live turns only.
+  Auto-pick never moves a Live turn, so the two cannot pull against each other.
 
 ## 124. Which card draws the pictures, and what the chat does about it
 
@@ -44547,6 +44628,29 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## Search everywhere (2026-12-13)
+
+One sentence searches the owner's own places on this PC at once. In `backend/jarvis_search_everywhere.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch.
+
+- **Chat and Atlas Live:** "search everywhere for the boiler", "find the boiler anywhere", "search all my stuff for boiler", "search everywhere: boiler". `quick: "search_everywhere"`, read-only. The answer is one list grouped by place - old chats (titles and a date, never what was said, per section 71's owner rule), saved facts (as saved; counted as "Used N memories"), files in the added folders (names only) and notes (titles only) - with at most three per place and "and N more". It is a **private** answer (`gate: "private"`): kept on screen, not read aloud in Live, not learned from, and never handed to a model. Places are left out, with a sentence saying so, while the app is locked or memory lists are hidden (chats, facts, notes), in a temporary chat (chats, facts), with memory off (facts), and when reading files is set to ask first (files).
+- **`GET /api/search-everywhere`** → `{"ok": true, "sources": [{"id", "label", "on"}], "chats": bool, "facts": bool, "files": bool, "notes": bool}`. The four ids are `chats`, `facts`, `files`, `notes`; all on by default.
+- **`POST /api/search-everywhere`** `{"source": id, "on": bool}` - ONE place per request. **200** is the same view plus `said`; **400** for an unknown place or a missing `on`; **413** above 4 KB. At once in both directions with **no card**: a switch only narrows or restores what a private, on-screen search of the owner's own things reads.
+- **By asking:** "leave my files out of search everywhere", "include notes in search everywhere", "turn off old chats in search everywhere" (settings registry keys `search_everywhere_chats/facts/files/notes`, Settings section `search-everywhere`). "Is search everywhere on?" says which places it looks in.
+- **Desktop:** Settings, Search everywhere (`search-everywhere-settings.js`, `src-tauri/src/search_everywhere.rs` `get_search_everywhere` / `set_search_everywhere`, Settings window only). **Phone:** Settings, Search everywhere (`net/SearchEverywhere.kt`, `SearchEverywherePlate.kt`). Both draw one switch per row the PC sent.
+- **Not in v1:** calendar and email. **Tests:** `backend/test_search_everywhere.py`, `jarvis-desktop/tests/search-everywhere.mjs`, `SearchEverywhereTest.kt`. **Not field-tested on a real PC or phone.**
+## Hands off, you take over (2026-12-19)
+
+While Atlas clicks and types in another program for the owner (`control_computer`, `jarvis_ui_control.run`), the owner's own mouse or key stops it before its next step, and Esc twice ends the job. In `backend/jarvis_hands_off.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. Stored in `hands_off.json` in the settings folder. **Off by default.**
+
+- **How it listens:** `jarvis_agent._run_control_computer` asks `jarvis_hands_off.session_for_run()`; with the switch off it answers `None` and the run is exactly as before. With it on, two low-level hooks (`WH_MOUSE_LL`, `WH_KEYBOARD_LL`) are put in on their own thread for that one run and taken out in a `finally`. Every event Windows marks as injected (`LLMHF_INJECTED`, `LLKHF_INJECTED`, and the lower-integrity flags) is ignored - that is Atlas's own clicks and keys. A mouse that drifts fewer than 6 pixels is ignored, and while Atlas's own step runs a plain pointer move is ignored (a real click or key still counts).
+- **What it does:** the run's existing before-each-step `checkpoint` answers `pause` after a takeover (the default, "ask": the run ends paused and "continue" is a new approved run, as for any pause), or, with "resume", waits until the mouse and keys have been still for 3 seconds and carries on (re-reading the window before the step, as every step does), giving up and pausing after 2 minutes. Esc twice within 0.8 seconds answers `stop`. The job's own Stop or pause (Stop everything) is read first. A step already running finishes; the owner's Esc also reaches the program in front.
+- **The result** carries the owner's reason in `reason` ("Paused: you used the mouse or keyboard...", "Stopped: you pressed Esc twice...") and `hands_off` (`took_over`, `waited_too_long` or `hard_stop`). If the hooks could not be put in, `hands_off_note` says the job ran without them.
+- **Nothing is kept:** the hooks ask "was it a person?" and "was it Esc?" and keep one time. No key, text or position is stored, logged, sent or put in an event.
+- **`GET /api/hands-off`** -> `{"ok": true, "enabled": bool, "after": "ask"|"resume", "resume_after_s": 3.0, "double_esc_s": 0.8}`. **`POST /api/hands-off`** `{"enabled": bool}` and/or `{"after": "ask"|"resume"}` -> the same plus `said`; 400 otherwise. At once, **no card**.
+- **Chat and Atlas Live:** "turn on hands off" / "turn off hands off" (`hands_off_enabled`); "set after I take over to carry on by itself" / "ask me first" (`hands_off_after`).
+- **Settings:** the PC's Hands off, you take over card. No phone row: the phone changes it by asking.
+- **Tests:** `backend/test_hands_off.py`, `jarvis-desktop/tests/hands-off.mjs`, two Rust unit tests in `hands_off.rs`. **Not field-tested on the real PC.**
+
 ## Quote notifications (added 2026-12-12)
 
 The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.
@@ -45328,6 +45432,30 @@ installed by the ready plug-in `plugins/ready/day-counters` (no patch).
 - **Tests:** `backend/test_day_counters.py`, `DayCountersTest.kt`, `jarvis-desktop/tests/day-counters.mjs`.
   **Not field-tested on a real phone.**
 
+## Overnight research by chat (added 2026-12-15)
+
+No new route, and no new field in any answer. `jarvis_overnight.py`, reached by the chat door in `jarvis_quick.py` (`quick: "overnight"` to queue or cancel, `quick: "overnight_read"` to list or read), runs as the Long Fuse job body `overnight_research` (section on `POST /api/jobs`; the body is registered at start-up by `jarvis_watch.register_job()`).
+
+- **Queue:** "tonight, research <question>", "overnight: <question>", "by morning, find out <question>" or "research <question> tonight". Questions are 3 to 300 characters; up to five wait at once (cards and jobs together), and the same question is not queued twice. A question about the owner's own email, files, notes, calendar, GitHub or memory is refused with no card: this is web research only.
+- **One card, tier "ask":** `overnight_research` prints the question, every set of search words (the question, a keyword form, and that form with this year; plain code, no model) and the provider, and says when it runs. A tier other than "ask", or an answer that was not a person's, queues nothing. The yes creates the job with `caps: ["overnight_research"]` frozen on it.
+- **When:** due at 22:30 local, or an hour before the standby schedule's start when that is earlier (never before 18:00); asked after that time or inside the standby window, it runs at the next heartbeat. On Standby the searches run and the answer is written when it is first opened.
+- **What leaves the PC:** only the printed search words, through `jarvis_search.run` (the web search switch, the password/key check and the provider's own rules apply). A provider changed since the card is refused, not used. No page is opened. Lockdown at run time stops it.
+- **The answer:** deep research's writer on the local model, from the results' titles and short descriptions; every point quotes its source and an unchecked quote is dropped. It is the job's `result` (`question`, `queries`, `sources` [{`url`, `title`, `text`}], `report`, `ok`, `note`).
+- **Read:** "what's queued for tonight", "cancel tonight's job N", "what did you find overnight", "read overnight result N". Reading an answer counts as having read outside text (`web_search`). The morning briefing carries a section `{"key": "overnight", "title": "Overnight results"}` with counts and the questions only. Which answers were read is kept in `overnight.json` beside `jobs.db`.
+- **Tests:** `backend/test_overnight.py`. **Not field-tested on a real PC or phone.**
+
+## Looking closer at an attached picture (added 2026-12-15)
+
+No new route, and no new field in any answer. One read-only agent tool, `picture_look` (`backend/jarvis_picture_look.py`, called from the tool loop in `jarvis_agent.py`), offered only on a chat turn whose conversation holds a picture.
+
+- **zoom:** cuts out one part (`where`: a corner, a side, a half or "the middle", e.g. "top right"; or `text`: the part around those words), enlarges it (up to 4 times, at most 1,600 pixels on the long side) and reads its words again. When the answering model can see pictures, that local model is also asked about the part (the same request shape Atlas already sends; only an address on this PC).
+- **find:** says where words such as a button's label are, in plain words ("the top right, about a third of the way down"), from the text reader's word boxes. Exact words beat near ones ("Total" before "Subtotal"). The answer also carries the box, so an app could outline it later; neither app draws one yet.
+- **compare:** the two newest pictures in the chat: which lines appeared or went, and roughly where the picture changed.
+- **Secrets:** every cut-out part goes through the same door as the whole picture (`jarvis_screen.clean_picture`, section 62.13) before anything reads it; a part where a hidden place could not be confirmed covered is not used (fail closed). The answer counts covered places and never says what they were. Its words are outside text, like the picture's own.
+- **Kept in memory only:** the apps send a picture only with its message, so cleaned pictures (never the original of a picture that needed cleaning) are kept for 30 minutes, at most 3 per chat and 8 chats, so a follow-up such as "zoom into the top right" works. Never for a private or temporary chat; never written to disk.
+- **No card:** it only reads a picture the owner attached.
+- **Tests:** `backend/test_picture_look.py`; a scored battery in `tools/picture_eval/` (drawn pictures, no picture files). **Not field-tested on a real PC or phone**: Windows' own text reader, RapidOCR and a real picture model have not been run against it.
+
 ## Meetings recorded on the PC (added 2026-12-20)
 
 The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
@@ -45364,3 +45492,16 @@ After the sizes, `jarvis_model_quiz.py` asks 50 MedQA questions (an answer that 
 
 
 **What a model is for.** When no job or preset is named, Atlas works it out: what the owner said before, else the presets that use the model and hints in its name (coder, med, uncensored, vision), else what Ollama reports (can it read pictures). It says the guess and why. "X is for coding", "X is also for pictures", "what is X for" and "forget what X is for" correct, read and clear it; corrections are kept on this PC in `model-test-jobs.json`. A model with several jobs is tested for each and compared, job by job, with that job's preset model. Several models are only compared on a job they all share. The coding test runs the answer's code (six small Python functions, in a separate interpreter; not a sandbox); it does not cover other languages, fixing bugs in a project, or work across files (`tools/bench_coding` covers some of that and is not part of this flow).
+
+## Helpers by chat (added 2026-12-19)
+
+No new route, and no new field in any answer. `jarvis_helpers.py`, reached by the chat door in `jarvis_quick.py` (`quick: "helpers"`).
+
+- **Start:** "use helpers: <job>", "use helpers to <job>", "helpers: <job>", or "split this job into helpers: <job>". Jobs are 10 to 600 characters.
+- **One card, tier "ask":** `helpers_start` prints every piece (at most `max_helpers`, each at most 100 characters) with its kind, and what each kind may read, before any helper starts. A no starts nothing.
+- **Kinds:** `web` (web search and page reads - each still raises its own card), `github` (pull requests, checks, files and lists - card-free reads, as in chat) and `files` (files on this PC where Atlas may already read - card-free). A helper's own gate refuses every other action before the real gate is asked. Web pieces are not planned while the web search switch is off.
+- **How they run:** one after another on the model the applied chat preset is serving; no second model is loaded. Each helper sees only its own piece, has `helper_rounds` tool rounds and `helper_minutes` minutes, and cannot start helpers.
+- **The answer:** the local model puts the helpers' reports together, with no tools. It lists what each helper did and what was not checked. Kept in memory until Atlas restarts, never written to disk.
+- **Show and stop:** "how are the helpers doing?", "are my helpers done?", "show the helpers' answer", "what did the helpers find"; "stop the helpers" (no card) or Stop everything. Showing an answer that used web pages counts as having read outside text (`read_web_page`).
+- **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[helpers] enabled = "off"` turns it off; it is on when the line is missing. `max_helpers` (3; 2 to 5), `helper_minutes` (5; 1 to 15), `helper_rounds` (4; 2 to 8).
+- **Tests:** `backend/test_helpers.py`. **Not field-tested on a real PC or phone.**

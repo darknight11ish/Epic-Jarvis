@@ -308,6 +308,12 @@ MENUS: tuple = (
        "The two learning switches: what Jarvis learns by itself.",
        names=("learning", "the learning switches", "background learning",
               "automatic learning", "learn automatically")),
+    # "Search everywhere" (2026-12-13, jarvis_search_everywhere.py): which of
+    # the owner's own places one "search everywhere for ..." looks in. An
+    # ordinary card, hideable like the rest.
+    _m("settings.search-everywhere", "Search everywhere",
+       "Which places one search looks in: old chats, facts, files, notes.",
+       names=("search everywhere menu", "show search everywhere")),
     # "Jarvis's voice" (the parity audit of 2026-10-10). ONE id for ONE
     # feature: it was `(DESKTOP,)` here while the phone had the SAME feature
     # under a second id, `entry.voices` ("Jarvis's voice row", further down),
@@ -347,6 +353,11 @@ MENUS: tuple = (
     _m("settings.prompt-coach", "Prompt coach",
        "Checks a prompt before you send it.",
        names=("prompt coach menu", "show the prompt coach")),
+    # "Hands off, you take over" (2026-12-19, jarvis_hands_off.py): your own
+    # mouse or key pauses a job Atlas is doing. The PC's card only.
+    _m("settings.hands-off", "Hands off, you take over",
+       "Your own mouse or key pauses a job Atlas is doing in another program.",
+       (DESKTOP,), names=("hands off menu", "show the hands off settings")),
     _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",

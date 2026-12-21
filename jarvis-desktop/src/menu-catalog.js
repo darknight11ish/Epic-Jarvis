@@ -572,6 +572,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.search-everywhere",
+    "title": "Search everywhere",
+    "about": "Which places one search looks in: old chats, facts, files, notes.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "search everywhere menu",
+      "show search everywhere"
+    ]
+  },
+  {
     "id": "settings.wifi-reconnect",
     "title": "Wi-Fi reconnect",
     "about": "Reconnect to a saved Wi-Fi network while this PC has no internet.",
@@ -654,6 +675,26 @@ export const MENUS = [
     "names": [
       "prompt coach menu",
       "show the prompt coach"
+    ]
+  },
+  {
+    "id": "settings.hands-off",
+    "title": "Hands off, you take over",
+    "about": "Your own mouse or key pauses a job Atlas is doing in another program.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "hands off menu",
+      "show the hands off settings"
     ]
   },
   {
@@ -3210,6 +3251,8 @@ export const ALIASES = {
   "habit tracker": "brain.work.habits",
   "habits": "brain.work.habits",
   "hands free": "settings.handsfree",
+  "hands off": "settings.hands-off",
+  "hands off, you take over": "settings.hands-off",
   "hands-free mode": "settings.handsfree",
   "hands-free page": "settings.handsfree",
   "hands-free settings": "settings.handsfree",
@@ -3324,6 +3367,7 @@ export const ALIASES = {
   "saved automatically": "brain.memory.auto",
   "screen refresh rate": "settings.screen-rate",
   "screen settings": "settings.screen-look",
+  "search everywhere": "settings.search-everywhere",
   "search provider": "settings.web-search",
   "search settings": "settings.web-search",
   "searchable recordings": "settings.media-index",
@@ -3344,6 +3388,8 @@ export const ALIASES = {
   "setup questions": "settings.setup-questionnaire",
   "shortcuts": "settings.shortcuts",
   "show or hide": "settings.menu-visibility",
+  "show search everywhere": "settings.search-everywhere",
+  "show the hands off settings": "settings.hands-off",
   "show the prompt coach": "settings.prompt-coach",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",

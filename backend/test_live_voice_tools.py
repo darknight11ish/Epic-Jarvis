@@ -181,7 +181,9 @@ VOICE_THEN_TAP = (
 
 
 def live_offer(sentence):
-    names = list(AG.TOOLS)
+    # Every tool but picture_look, which rides only on a turn that has a
+    # picture (jarvis_agent._with_picture_look) - none of these sentences does.
+    names = [n for n in AG.TOOLS if n not in AG.RIDES_WITH_A_PICTURE]
     offer = AG._new_offer(names, limit=L.live_tool_limit())
     AG._fill_offer(offer, names, sentence)
     return list(offer["shown"])

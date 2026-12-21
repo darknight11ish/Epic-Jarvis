@@ -100,6 +100,7 @@ import jarvis_feature_guide as FG  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
 import jarvis_settings_registry as _chat_card_R  # noqa: E402
+import test_rows_manifest as ROWS  # noqa: E402
 # 2026-12-15: a setting change asked for in chat shows a card first (the
 # owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
 # checks what happens once that card is approved, so the card answers yes
@@ -2182,7 +2183,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 19,
+    # 20 on 2026-12-19: Hands off, you take over joined (its switch is the
+    # registry row `hands_off_enabled`; at once both ways, the PC's card).
+    check("there are single-switch Switchable rows to check", len(single) == 20,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2691,9 +2694,9 @@ def t_a_named_choice_answers_state_and_how_to():
     # registry, not chosen.
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
     # the phone), the chat history row and the memory cap joined, so
-    # twenty-one -> twenty-four. Measured, not chosen.
-    # 2026-12-15: the eight answer-button choices joined, twenty-four -> thirty-two.
-    check("thirty-two named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13; eight answer-button rows, 2026-12-15)", len(real) == 32, len(real))
+    # Which rows exist is pinned by name in test_rows_manifest.txt.
+    ok, why = ROWS.compare({"choice": [c.key for c in real]})
+    check("the named-choice settings are the manifest's", ok, why)
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

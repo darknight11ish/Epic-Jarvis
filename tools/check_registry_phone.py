@@ -161,6 +161,14 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"voicestudio",',
     },
+    "settings.hands-off": {
+        "name": "Hands off, you take over",
+        "why": ("Hands off listens to the PC's own mouse and keyboard while Atlas clicks and "
+                "types in another program on the PC's own screen; the phone has no such job to "
+                "take over, and changes the switch by asking (ARCHITECTURE section 8)."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"hands-off",',
+    },
     "settings.first-run": {
         "name": "Set up Jarvis",
         "why": ("The first-run card is the page a new owner meets on the PC; the phone's first "

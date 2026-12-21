@@ -274,7 +274,9 @@ ORDINARY = (
 
 
 def t_ordinary_questions_are_still_dieted():
-    catalogue = list(AG.TOOLS)
+    # picture_look (2026-12-15) is in a turn's list only when its chat holds a
+    # picture, and then it is always shown; these are questions with none.
+    catalogue = [n for n in AG.TOOLS if n not in getattr(AG, "RIDES_WITH_A_PICTURE", ())]
     for question, needed in ORDINARY:
         shown, _offer = turn_tools(question, catalogue)
         check(f"{question!r}: it still shows the tool it needs ({needed})",
