@@ -81,7 +81,7 @@ object AsksFirst {
     const val LOCKDOWN_LABEL = "Lockdown"
     const val LOCKDOWN_DETAIL =
         "One tap stops anything leaving your PC without asking: web, email, calendar, " +
-        "smart home, news, cloud AI and the rest. Turning it off needs an approval " +
+        "smart home, news, cloud AI, chatbots, online weather and the rest. Turning it off needs an approval " +
         "card and Windows Hello on the PC."
     const val LOCKDOWN_ON_SAYS =
         "Lockdown is on: everything that would leave this PC asks you first, and anything that " +

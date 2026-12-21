@@ -3,7 +3,7 @@
 The owner's feature list, as data: 187 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 ea904abb8123f2c1885f309ce29cd66e6828a200f842babce53f92057c4fda97); the apps' Features pages read their own
+`features/features.json` (sha256 54fb490cbde4b6f2901acb521f9c7971a01b61dc4f8c4503557cc6724f76e4d6); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "ea904abb8123f2c1885f309ce29cd66e6828a200f842babce53f92057c4fda97"
+SOURCE_SHA256 = "54fb490cbde4b6f2901acb521f9c7971a01b61dc4f8c4503557cc6724f76e4d6"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1092,8 +1092,8 @@ FEATURES = (
         "title": "Check a product's reviews",
         "what": "Give it one Amazon product link. It reads the page in your own signed-in browser and reports warning signs in the reviews, such as paid wording or copied text, with examples.",
         "where": "Ask in chat - \"check this product for sponsored reviews: <Amazon link>\", \"product check this: <Amazon link>\", \"is the product check on?\". It is off by default; say \"turn on the product check\" and ONE approval card turns it on - nothing is read until you approve that card, and turning it off is instant. The PC also answers POST /api/product/check with the same report.",
-        "asks": "Turning it on raises one card; turning it off is instant. Each check then asks on the PC before reading the page. Cart, checkout, account, sign-in and non-Amazon links are refused.",
-        "limit": "Off by default. Amazon only, and only the reviews Amazon shows. It never buys, clicks or signs in, and gives no trust score or fake/real verdict.",
+        "asks": "Turning it on raises one card; turning it off is instant. Each check then asks on the PC: \"Read this product page in your own browser session?\" Cart, checkout, account, sign-in and non-Amazon links are refused.",
+        "limit": "Off by default. Amazon only, and only the reviews Amazon shows. It never buys, clicks or signs in, and there is no trust score or fake/real verdict.",
         "surface": "desktop",
         "surface_reason": "The visible browser window it reads in, and the sign-in that window keeps, are on the PC, so the card can only be approved there; the phone has no tool, no switch and no report screen for the product check yet (docs/ARCHITECTURE.md section 8).",
         "aliases": ["product check", "check a product", "sponsored reviews", "fake reviews", "unbiased product research", "product research"],
@@ -1990,10 +1990,10 @@ FEATURES = (
         "id": "model-knowledge",
         "group": "The PC itself",
         "title": "Ask which model is answering",
-        "what": "Ask which model is answering, which preset is on, what else is installed, how fast each was measured here and which suits a job. You can also start a speed test or switch preset.",
+        "what": "Ask which model is answering, which preset is on, what else is installed, how fast each was measured here and which suits a job. You can also start a benchmark, ask for measured speeds and suite scorecards, or switch preset.",
         "where": "Just ask in chat - \"what model are you running?\", \"which model should I use for coding?\", \"what have you measured?\", \"what models do the current presets use?\", \"start a benchmark\", \"start the benchmark suites\", \"benchmark the coding model\", \"switch to the Coding preset\".",
         "asks": "Answering asks nothing. Asking Jarvis to apply a preset or switch a model raises one approval card, the same one the model switch already uses; nothing is downloaded or swapped until you approve it. That card is for the chat path - picking a preset in either app's own list switches at once instead.",
-        "limit": "It only quotes speeds measured on this PC, and labels anything else as an estimate. Only one speed test runs at a time. The phone has no list of models to browse.",
+        "limit": "It only quotes speeds measured on this PC, and labels anything else ESTIMATED FIT (run benchmark to verify). Only one speed test runs at a time. The phone has no list of models to browse.",
         "surface": "both",
         "aliases": ["model knowledge", "which model is answering", "what model is answering", "what ai model", "the model you are running", "tells me which model is answering", "model benchmarks", "benchmark the models"],
         "covers": ["model-page"],

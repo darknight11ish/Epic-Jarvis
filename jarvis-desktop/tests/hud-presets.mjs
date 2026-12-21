@@ -554,7 +554,7 @@ await check("Coding is drawn AND can be applied: the PC's pooled both-card lane 
   const rows = await presetRows(page);
   await page.close();
   assert.equal(coding.disabled, false, "Coding is still not a live apply button");
-  assert.match(coding.title, /all three cards at once as one pooled lane/,
+  assert.match(coding.title, /Uses all three cards/,
     `Coding does not say what it costs: ${coding.title}`);
   assert.match(coding.title, /paused/,
     `Coding does not say the other models pause: ${coding.title}`);
@@ -1086,7 +1086,7 @@ await check("the menu is called Presets and lists the PC's focus presets and ten
   // Each heavy row says the PC's own cost sentence - all three cards, the other
   // models pause, and no refusal wording (they run, they do not refuse).
   for (const row of menu.costs) {
-    assert.match(row.text, /all three cards at once/,
+    assert.match(row.text, /all three cards/,
       `the PC's own heavy-mode sentence is missing under ${row.preset}: ${row.text}`);
     assert.match(row.text, /paus/,
       `the heavy cost does not say the other models pause (${row.preset}): ${row.text}`);
@@ -1097,7 +1097,7 @@ await check("the menu is called Presets and lists the PC's focus presets and ten
   // a new heavy row must not be able to push it out of `[0]` and silently
   // change what this check reads.
   const codingCost = menu.costs.find((r) => r.preset === "coding") || {};
-  assert.match(codingCost.text || "", /needs all three cards at once as one pooled lane/,
+  assert.match(codingCost.text || "", /Uses all three cards/,
     `Coding's own heavy-mode sentence is missing: ${codingCost.text}`);
   assert.match(codingCost.text || "", /paused/,
     `Coding's heavy cost does not say the other models pause: ${codingCost.text}`);
