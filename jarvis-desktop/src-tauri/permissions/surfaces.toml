@@ -1411,6 +1411,8 @@ permissions = [
   "allow-brain-history-archive",
   "allow-brain-history-settings",
   "allow-brain-continue-chat",
+  # "Needs input" (2026-12-21): chats Atlas is waiting on, GET /api/needs-input.
+  "allow-get-needs-input",
   "allow-write-clipboard-private",
 ]
 

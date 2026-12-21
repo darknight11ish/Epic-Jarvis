@@ -1672,6 +1672,7 @@ pub fn run() {
             tutor_settings::set_tutor_settings,
             answer_buttons_settings::get_answer_buttons,
             answer_buttons_settings::set_answer_buttons,
+            answer_buttons_settings::get_needs_input,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
             quotes_settings::get_quotes,

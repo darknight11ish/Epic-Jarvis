@@ -655,6 +655,13 @@
               <h2>Chat history</h2>
               <div id="history-settings"></div>
             </div>
+            <!-- "Needs input" (needs-input.js; GET /api/needs-input): the chats
+                 where Atlas asked something and is waiting, answered right here. -->
+            <div class="card card-wide" id="needs-input-card">
+              <h2>Needs input</h2>
+              <p class="note" id="needs-input-note"></p>
+              <div id="needs-input"></div>
+            </div>
             <!-- Pinned messages (JARVIS-API.md section 18.8): one list of the
                  messages pinned in every chat, kept on the PC so the phone
                  shows the same list. Drawn by brain.js (paintMessagePins). -->
