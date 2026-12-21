@@ -139,6 +139,8 @@ object UpdateCheck {
          * release body carries none - the app then simply shows no list.
          */
         val changes: List<String> = emptyList(),
+        /** Every change since this phone's build ([ReleaseNotes]), or null. */
+        val since: ReleaseNotes.Since? = null,
     )
 
     sealed interface Read {
