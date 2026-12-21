@@ -112,14 +112,14 @@ class FocusPresetsTest {
         assertTrue("General", "general" in ids)
         assertTrue("General Uncensored", "general_uncensored" in ids)
         assertTrue("Coding", "coding" in ids)
-        assertTrue("Agentic+Vision", "agentic_vision" in ids)
-        assertTrue("Fast", "fast" in ids)
+        assertTrue("Tasks & Documents", "tasks_documents" in ids)
         assertTrue("Pictures & Screens", "pictures" in ids)
-        assertTrue("Long Documents", "documents" in ids)
         assertTrue("Medical Expert", "medical" in ids)
         // Retired on 2026-11-30 as copies of General and Documents & Notes.
         assertFalse("Reflective Coach", "reflect" in ids)
         assertFalse("Browser & Forms", "browser" in ids)
+        // Removed or merged on 2026-12-21.
+        for (gone in listOf("fast", "agentic_vision", "documents")) assertFalse(gone, gone in ids)
         assertEquals("the fixture's own order is kept", ids, view.presets.map { it.id })
 
         // A client never invents the list: one extra unknown preset parses too.
@@ -140,8 +140,8 @@ class FocusPresetsTest {
     @Test
     fun `the merged answer carries every row and the hardware, questionnaire and recommendations blocks`() {
         // The chip and the plate render one row per preset; the merged contract
-        // has exactly the owner's eight today.
-        assertEquals(8, view.presets.size)
+        // has exactly the owner's six today.
+        assertEquals(6, view.presets.size)
 
         val hardware = requireNotNull(view.hardware) { "hardware block missing" }
         assertTrue("detected" in hardware)
@@ -149,8 +149,8 @@ class FocusPresetsTest {
         val q = requireNotNull(view.questionnaire) { "questionnaire missing" }
         assertEquals(
             listOf(
-                "general", "general_uncensored", "coding", "agentic_vision", "fast",
-                "pictures", "documents", "medical",
+                "general", "general_uncensored", "coding", "tasks_documents",
+                "pictures", "medical",
             ),
             (q["focus_choices"] as JsonArray).map { (it as JsonPrimitive).content },
         )
@@ -188,7 +188,7 @@ class FocusPresetsTest {
 
     @Test
     fun `the live GET answer - hardware, questionnaire, chosen, active lane and paths - parses`() {
-        assertEquals(8, live.presets.size)
+        assertEquals(6, live.presets.size)
         assertEquals("coding", live.chosen)
         // The live shape is the restart case, so the chip already says the
         // saved preset is not the one running (see the state test below).
@@ -221,7 +221,7 @@ class FocusPresetsTest {
             FocusPresets.parse(
                 buildJsonObject {
                     put("presets", fixture["presets"]!!)
-                    put("chosen", "fast")
+                    put("chosen", "tasks_documents")
                     put("active_lane", buildJsonObject {
                         put("key", "main")
                         put("base_url", "http://127.0.0.1:11436")
@@ -258,7 +258,7 @@ class FocusPresetsTest {
         )
         assertNull(
             "a row that was not picked never gets a mark",
-            FocusPresets.rowMark(live, view.preset("fast")!!),
+            FocusPresets.rowMark(live, view.preset("tasks_documents")!!),
         )
         assertEquals(coding() + " (not running)", FocusPresets.chipLabel(live))
         assertEquals(
@@ -331,7 +331,7 @@ class FocusPresetsTest {
         // one of them (the PC sends it separately as `cloud_preset`), so the
         // sentence may promise no card for every row here and name Cloud as the
         // one that still asks - the two halves the old sentence had backwards.
-        assertEquals(8, view.presets.size)
+        assertEquals(6, view.presets.size)
         assertNull("the Cloud row is not in the drawn list", view.preset("cloud"))
         assertTrue("the sentence names the one carded row", sentence.contains("Cloud"))
         assertTrue(
@@ -443,8 +443,8 @@ class FocusPresetsTest {
         // Ruling 5.4: the median of three separate loads on a PC with no test
         // load, published WITH its spread because the runs disagreed; the busy
         // range stays in the note as the honest limit.
-        assertEquals(17.0, measured.tokensPerSecond)
-        assertEquals("2026-12-20", measured.measuredOn)
+        assertEquals(26.0, measured.tokensPerSecond)
+        assertEquals("2026-12-21", measured.measuredOn)
         assertEquals(20.1, measured.sizeGib)
         assertEquals(0.0, measured.spillGib)
         assertTrue("the note says it was a private test server run",
@@ -496,26 +496,16 @@ class FocusPresetsTest {
     }
 
     @Test
-    fun `Fast is qwen3_5_4b on the everyday lane, and Coding is the heavy three-card preset`() {
-        val fast = requireNotNull(view.preset("fast"))
-        assertEquals("qwen3.5:4b", fast.model)
-        // Since 2026-11-18 Fast shares the ONE everyday lane: the separate
-        // 2080 SUPER lane on 11435 is retired, so there is no "coding" card
-        // left to name.
-        assertEquals("main", fast.lane.key)
-        // The everyday lane is ONE card: the tracked logon task pins the 2060
-        // with one -GpuUuid (tools/check_lane_launcher.py enforces it).
-        assertEquals("RTX 2060", fast.lane.card)
-        assertEquals("the everyday lane", fast.lane.words)
-        // 196,608 since 2026-12-13: the everyday lane's own window, which Fast really
-        // runs at (it sends no num_ctx). The old 16,384 was a label only.
-        assertEquals(196608, fast.context)
-        // The everyday lane is already running, so applying Fast starts nothing
-        // any more: the contract's own rule is `lane_start = lane != main`, and
-        // Fast's lane IS main now. The on-demand starter belonged to :11435.
+    fun `Tasks and Documents is qwen3_5_9b on the everyday lane, and Coding is the heavy three-card preset`() {
+        val tasks = requireNotNull(view.preset("tasks_documents"))
+        assertEquals("qwen3.5:9b", tasks.model)
+        assertEquals("main", tasks.lane.key)
+        assertEquals("RTX 2060", tasks.lane.card)
+        assertEquals("the everyday lane", tasks.lane.words)
+        assertEquals(196608, tasks.context)
         assertFalse("the everyday lane is always on, so nothing starts on demand",
-            fast.apply.laneStart)
-        assertFalse(fast.heavyMode)
+            tasks.apply.laneStart)
+        assertFalse(tasks.heavyMode)
 
         val coding = requireNotNull(view.preset("coding"))
         assertEquals("qwen3-coder-30b-a3b-ud-q3-k-xl", coding.model)
@@ -536,8 +526,8 @@ class FocusPresetsTest {
             FocusPresets.heavyCost(coding).contains("all three cards")
                 && FocusPresets.heavyCost(coding).contains("paused"),
         )
-        assertEquals("", FocusPresets.heavyCost(requireNotNull(view.preset("fast"))))
-        assertNull(FocusPresets.blocker(view, fast, stale = false, linkUp = true))
+        assertEquals("", FocusPresets.heavyCost(requireNotNull(view.preset("tasks_documents"))))
+        assertNull(FocusPresets.blocker(view, tasks, stale = false, linkUp = true))
     }
 
     @Test

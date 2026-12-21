@@ -190,7 +190,7 @@ object FocusPresets {
     const val COST = "What it costs:"
     const val WORSE = "What it is worse at:"
     /** The PC's own two or three sentences on why this model was picked (2026-12-20). */
-    const val WHY_MODEL = "Why this model:"
+    const val MODEL_REASON = "Why this model:"
     /** The row's unit; the short form the owner asked to see (`38.1 tok/s`). */
     const val TOK_S = "tok/s"
     /**

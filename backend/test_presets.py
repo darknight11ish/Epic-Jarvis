@@ -363,7 +363,7 @@ def t_every_pooled_preset_carries_a_measured_dict():
           "Screens' the 2026-11-18 one, each with its own range or single run in the "
           "note)",
           all(p.measured["tok_s_on"] in ("2026-11-17", "2026-11-18",
-                                         "2026-11-19", "2026-12-20") for p in moved)
+                                         "2026-11-19", "2026-12-20", "2026-12-21") for p in moved)
           and all(str(p.measured["tok_s"]) in p.measured["tok_s_note"] for p in moved)
           and all(str(p.measured["size_gib"]) in p.cost
                   or f"{p.measured['size_gib']:.2f}" in p.cost for p in moved)
@@ -414,11 +414,11 @@ def t_general_uncensored_is_the_measured_uncensored_moe():
           and all(p.model != "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
                   for p in P.PRESETS),
           (row["model"], [p.model for p in P.PRESETS]))
-    check("... the rendered row carries the 2026-12-20 measured figures: about 17 "
-          "tok/s on a fresh chat, 20.1 GB all on the cards, a 55 s cold load, the "
+    check("... the rendered row carries the 2026-12-20 measured figures: about 26 "
+          "tok/s after a pause, 20.1 GB all on the cards, a 55 s cold load, the "
           "32,768-token window and a 49,152 zero-spill window",
-          row["measured"]["tok_s"] == 17
-          and row["measured"]["tok_s_on"] == "2026-12-20"
+          row["measured"]["tok_s"] == 26
+          and row["measured"]["tok_s_on"] == "2026-12-21"
           and row["measured"]["size_gib"] == 20.1
           and row["measured"]["vram_gib"] == 20.1
           and row["measured"]["spill_gib"] == 0.0
@@ -673,10 +673,10 @@ def main() -> int:
           and gu.model != P.by_id("general").model,
           (gu.model, gu.lane, gu.mode, gu.context))
     check("... its measured figures are the 2026-12-20 test-server run: 20.1 GB, "
-          "all on the cards, a 55 s cold load and about 17 tok/s; 49,152 is also "
+          "all on the cards, a 55 s cold load and about 26 tok/s after a pause; 49,152 is also "
           "all on the cards",
-          gu.measured["tok_s"] == 17
-          and gu.measured["tok_s_on"] == "2026-12-20"
+          gu.measured["tok_s"] == 26
+          and gu.measured["tok_s_on"] == "2026-12-21"
           and gu.measured["size_gib"] == 20.1
           and gu.measured["spill_gib"] == 0.0
           and gu.measured["cold_load_s"] == 55.0
@@ -731,7 +731,7 @@ def main() -> int:
     # the number the list shows, so the row can never flatter itself.
     check("every measured row dates its speed and says what was measured",
           all(p["measured"].get("tok_s_on") in ("2026-11-17", "2026-11-18",
-                                                "2026-11-19", "2026-12-20")
+                                                "2026-11-19", "2026-12-20", "2026-12-21")
               and isinstance(p["measured"].get("tok_s_note"), str)
               and p["measured"]["tok_s_note"] for p in text_measured),
           [(p["id"], p["measured"].get("tok_s_on")) for p in text_measured])
@@ -973,12 +973,12 @@ def main() -> int:
           and "20.1 GB" in rec["three_gpu_plan"]["future_not_a_preset"]
           and "creative" in rec["three_gpu_plan"]["future_not_a_preset"])
     check("General Uncensored is a heavy pooled row in the 2-GPU rows now, with its "
-          "measured ~17 tok/s and the "
+          "measured ~26 tok/s and the "
           "32,768 window it really runs",
           rec["by_gpu_count"]["2"]["general_uncensored"]["card"].startswith(
               "all three cards (pooled lane")
           and rec["by_gpu_count"]["2"]["general_uncensored"]["measured"] is True
-          and rec["by_gpu_count"]["2"]["general_uncensored"]["tok_s"] == 17
+          and rec["by_gpu_count"]["2"]["general_uncensored"]["tok_s"] == 26
           and rec["by_gpu_count"]["2"]["general_uncensored"]["context"] == 32768,
           rec["by_gpu_count"]["2"]["general_uncensored"])
 

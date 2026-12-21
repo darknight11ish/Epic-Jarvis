@@ -367,7 +367,7 @@ private fun FocusPresetList(
             Text(FocusPresets.WORSE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Text(p.worse, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
             if (p.whyModel.isNotBlank()) {
-                Text(FocusPresets.WHY_MODEL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                Text(FocusPresets.MODEL_REASON, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                 Text(p.whyModel, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             }
         }

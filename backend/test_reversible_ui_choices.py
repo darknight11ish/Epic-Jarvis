@@ -292,7 +292,7 @@ def t_apply_preset_ui_path_asks_nothing():
           and after[0].get("tool_name") == P.OWNER_RECEIPT_TOOL,
           after[:1])
     check("... and the model moved through the uncarded owner switch",
-          MODELS["state"].get("current") == "qwen3.5:4b", MODELS["state"])
+          MODELS["state"].get("current") == "qwen3.5:9b", MODELS["state"])
 
 
 def t_apply_preset_model_path_still_asks_one_card():

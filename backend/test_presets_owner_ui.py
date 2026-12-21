@@ -482,7 +482,7 @@ def t_undo_puts_the_previous_preset_back():
         twice = restore_with_lane_stubs(out.get("receipt_id", ""))
     check("a second click from General replaces it and applies at once",
           code == 200 and out.get("previous_preset") == "general"
-          and owner_switches == ["qwen3.5:4b"], (code, out, owner_switches))
+          and owner_switches == ["qwen3.5:9b"], (code, out, owner_switches))
     check("... its receipt records General as the preset before",
           (receipt.get("before") or {}).get("preset") == "general", receipt)
     check("... Undo runs with no card and re-applies General as a HEAVY preset "
@@ -925,7 +925,7 @@ def t_every_preset_on_the_contract_is_covered():
           [p.id for p in P.PRESETS if p.heavy_mode]
           == ["general", "general_uncensored", "coding", "pictures",
               "medical"]
-          and len(P.PRESETS) == 8,
+          and len(P.PRESETS) == 6,
           [p.id for p in P.PRESETS if p.heavy_mode])
 
 

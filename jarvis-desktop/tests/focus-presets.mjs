@@ -107,7 +107,7 @@ await check("the fixture route plus the wired bridge enables the one action", as
   assert.equal(read.applyRoute, "/api/work/apply");
   assert.equal(read.applyReady, true);
   assert.equal(read.applyAction, "Use this preset");
-  const view = Focus.pickerView(read, "fast");
+  const view = Focus.pickerView(read, "tasks_documents");
   assert.equal(view.available, true);
   assert.equal(view.action.label, "Use this preset");
   assert.equal(view.action.disabled, false);
@@ -122,7 +122,7 @@ await check("a contract with no apply route keeps the one action disabled, with 
   assert.equal(read.applyContractReady, false);
   assert.equal(read.applyRoute, "");
   assert.equal(read.applyAction, "Use this preset");
-  const view = Focus.pickerView(read, "fast");
+  const view = Focus.pickerView(read, "tasks_documents");
   assert.equal(view.available, true);
   assert.equal(view.action.label, "Use this preset");
   assert.equal(view.action.disabled, true);
@@ -137,7 +137,7 @@ await check("both the contract route and the app wiring are required", async () 
   assert.equal(notWired.applyContractReady, true);
   assert.equal(notWired.applyWired, false);
   assert.equal(notWired.applyReady, false);
-  const waiting = Focus.pickerView(notWired, "fast");
+  const waiting = Focus.pickerView(notWired, "tasks_documents");
   assert.equal(waiting.action.disabled, true);
   assert.equal(waiting.action.why, Focus.APPLY_WAITING);
 
@@ -146,13 +146,13 @@ await check("both the contract route and the app wiring are required", async () 
   assert.equal(wired.applyContractReady, true);
   assert.equal(wired.applyWired, true);
   assert.equal(wired.applyReady, true);
-  assert.equal(Focus.pickerView(wired, "fast").action.disabled, false);
+  assert.equal(Focus.pickerView(wired, "tasks_documents").action.disabled, false);
 
   // App wiring alone, with no contract route, must stay disabled too.
   const noRouteButWired = Focus.normaliseReading(withoutApplyRoute(FIXTURE));
   assert.equal(noRouteButWired.applyReady, false);
-  assert.equal(Focus.pickerView(noRouteButWired, "fast").action.disabled, true);
-  assert.equal(Focus.pickerView(noRouteButWired, "fast").action.why, Focus.APPLY_WAITING);
+  assert.equal(Focus.pickerView(noRouteButWired, "tasks_documents").action.disabled, true);
+  assert.equal(Focus.pickerView(noRouteButWired, "tasks_documents").action.why, Focus.APPLY_WAITING);
 });
 
 await check("the chip is hidden without a reading, and names the PC's chosen preset", async () => {
@@ -203,7 +203,7 @@ await check("an apply route plus app wiring enables the one action; the current 
   assert.equal(current.items.find((p) => p.id === "coding").current, true);
   assert.equal(current.action.disabled, true);
   assert.equal(current.action.why, Focus.ALREADY_CHOSEN);
-  const different = Focus.pickerView(read, "fast");
+  const different = Focus.pickerView(read, "tasks_documents");
   assert.equal(different.action.disabled, false);
   assert.equal(different.action.label, "Use this preset");
 });
@@ -246,7 +246,7 @@ await check("a preset the PC is preparing says so and cannot be applied", async 
 
 await check("Settings is disabled on a stale link, exactly like the bar", async () => {
   const read = Focus.normaliseReading(withApplyRoute(FIXTURE), { applyWired: true });
-  const view = Focus.settingsView(read, "fast", { stale: true });
+  const view = Focus.settingsView(read, "tasks_documents", { stale: true });
   assert.equal(view.action.disabled, true);
   assert.equal(view.action.why, Focus.STALE_WORDS);
 });
@@ -254,7 +254,7 @@ await check("Settings is disabled on a stale link, exactly like the bar", async 
 await check("stale and busy never leave the action pressable", async () => {
   const read = Focus.normaliseReading(withApplyRoute(FIXTURE), { applyWired: true });
   for (const state of [{ stale: true }, { busy: true }]) {
-    const view = Focus.pickerView(read, "fast", state);
+    const view = Focus.pickerView(read, "tasks_documents", state);
     assert.equal(view.action.disabled, true);
     assert.ok(view.action.why);
   }
@@ -343,7 +343,7 @@ await check("Settings draws the same list, the one-card explanation and the curr
   assert.equal(view.items.length, FIXTURE.presets.length);
   assert.equal(view.items.find((p) => p.id === "general").current, true);
   assert.equal(view.action.disabled, true);
-  const different = Focus.settingsView(read, "fast");
+  const different = Focus.settingsView(read, "tasks_documents");
   assert.equal(different.action.disabled, false);
 });
 
