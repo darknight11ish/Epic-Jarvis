@@ -47,6 +47,11 @@ object Tutorials {
     const val AGAIN = "Show this one again"
     const val RESUME = "Continue at step"
     const val RESTART = "Start again"
+    const val PICK_UP_HEADING = "Pick up where you left off"
+    const val PICK_UP_FROM = "Started on"
+    const val PICK_UP_BUTTON = "Continue here"
+    const val FOLLOW_PC = "This one is for your PC. You can follow along here in words; " +
+        "the buttons it names are on your PC."
     const val SEARCH = "Search the answers"
     const val STEP_OF = "Step"
     const val OF = "of"
@@ -107,7 +112,21 @@ object Tutorials {
         val done: Boolean,
         val resumeAt: Int?,
         val due: Boolean,
+        /** "pc" or "phone": the app that last wrote this place, or "" when none. */
+        val device: String = "",
     ) {
+        /** Part-read on the PC, so this phone can offer to carry on. */
+        val pickUpHere: Boolean
+            get() = state == "in_progress" && (resumeAt ?: 0) > 0 && device == "pc"
+
+        /** The line for the "Pick up where you left off" list. */
+        val pickUpWords: String
+            get() = "$PICK_UP_FROM the PC: $title, ${STEP_OF.lowercase()} ${(resumeAt ?: 0) + 1} $OF $stepsTotal."
+
+        /** The note on a tutorial written for the other device ("" when it is for this one). */
+        val followAlong: String
+            get() = if (section == "pc") FOLLOW_PC else ""
+
         /** Where opening this should put the owner: the recorded step, or the first. */
         val startIndex: Int
             get() = resumeAt?.takeIf { it > 0 && it < stepsTotal } ?: 0
@@ -298,6 +317,7 @@ object Tutorials {
             done = (obj["done"] as? JsonPrimitive)?.booleanOrNull ?: false,
             resumeAt = (obj["resume_at"] as? JsonPrimitive)?.intOrNull,
             due = (obj["due"] as? JsonPrimitive)?.booleanOrNull ?: true,
+            device = str(obj, "device"),
         )
     }
 
@@ -354,6 +374,9 @@ object Tutorials {
                 "id" to JsonPrimitive(id),
                 "state" to JsonPrimitive(state),
                 "step" to JsonPrimitive(at),
+                // Which app was reading, so the PC can offer "pick up here"
+                // on the other one (2026-12-21).
+                "from" to JsonPrimitive("phone"),
             )
         )
 

@@ -227,6 +227,21 @@ def t_quitting_records_the_step_and_resuming_continues():
           next(i for i in T.read()["tutorials"] if i["id"] == "memory")["resume_at"] == 3)
 
 
+def t_the_other_device_can_pick_up_where_this_one_left_off():
+    _records()
+    code, body = T.handle_post({"id": "memory", "state": "in_progress", "step": 2, "from": "phone"})
+    check("a phone's reading place is accepted", code == 200 and body["ok"], body)
+    got = next(i for i in T.read()["tutorials"] if i["id"] == "memory")
+    check("the record says which device it was read on", got["device"] == "phone", got)
+    check("and the place is still shared", got["resume_at"] == 2, got)
+    code, _ = T.handle_post({"id": "memory", "state": "in_progress", "step": 3, "from": "toaster"})
+    got = next(i for i in T.read()["tutorials"] if i["id"] == "memory")
+    check("an unknown device is not stored, the step still is",
+          code == 200 and got["device"] == "" and got["resume_at"] == 3, got)
+    check("a tutorial nobody opened names no device",
+          next(i for i in T.read()["tutorials"] if i["id"] == "intro")["device"] == "")
+
+
 def t_finishing_is_recorded_and_not_due_again():
     _records()
     code, body = T.mark("talking", "done", 5)
@@ -464,6 +479,7 @@ if __name__ == "__main__":
                t_a_phone_tutorial_never_points_at_a_pc_control,
                t_nothing_is_done_before_it_is_read,
                t_quitting_records_the_step_and_resuming_continues,
+               t_the_other_device_can_pick_up_where_this_one_left_off,
                t_finishing_is_recorded_and_not_due_again,
                t_a_skipped_tutorial_can_be_shown_again,
                t_a_changed_tutorial_is_offered_again,

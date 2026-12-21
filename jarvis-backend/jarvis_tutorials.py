@@ -61,6 +61,9 @@ STATES = ("in_progress", "done", "skipped")
 #: "both" shows in each app's own list; the other two are the two sections the
 #: owner asked for.
 SECTIONS = ("pc", "phone", "both")
+
+#: The two apps that read the same record (2026-12-21): who was reading.
+DEVICES = ("pc", "phone")
 SECTION_TITLES = {"pc": "On this PC", "phone": "On your phone"}
 
 INTRO_ID = "intro"
@@ -2128,6 +2131,7 @@ def one(tutorial: dict, records: dict) -> dict:
             "state": state or "not_started", "step": step, "steps_total": steps,
             "done": state == "done" and not changed,
             "resume_at": step if state == "in_progress" and step else None,
+            "device": str(rec.get("device")) if rec and rec.get("device") in DEVICES else "",
             "due": (not rec) or changed,
             "changed_since": changed}
 
@@ -2155,7 +2159,7 @@ def progress(records: Optional[dict] = None) -> dict:
 
 
 def mark(tid: str, state: str, step: int = 0,
-         records: Optional[dict] = None) -> tuple:
+         records: Optional[dict] = None, device: str = "") -> tuple:
     """One tutorial's progress. (status, body) for the POST route.
 
     A card is deliberately not raised: this is the owner marking their own
@@ -2194,6 +2198,10 @@ def mark(tid: str, state: str, step: int = 0,
         recs[tutorial["id"]] = {"state": state, "step": step,
                                 "version": int(tutorial["version"]),
                                 "at": round(time.time(), 3)}
+        # Which device the owner was reading on (2026-12-21), so the OTHER one
+        # can offer "pick up where you left off". Anything else is not stored.
+        if device in DEVICES:
+            recs[tutorial["id"]]["device"] = device
         if not _save(recs) and records is None:
             return 500, {"ok": False, "error": "the progress could not be saved"}
         return 200, {"ok": True, "id": tutorial["id"], "state": state, "step": step,
@@ -2231,7 +2239,8 @@ def handle_post(payload: Optional[dict] = None) -> tuple:
     """(status, body) for POST /api/tutorials/progress."""
     try:
         body = payload if isinstance(payload, dict) else {}
-        return mark(body.get("id", ""), body.get("state", ""), body.get("step", 0))
+        return mark(body.get("id", ""), body.get("state", ""), body.get("step", 0),
+                    device=str(body.get("from", "") or ""))
     except Exception as exc:
         return 500, {"ok": False, "error": type(exc).__name__}
 
