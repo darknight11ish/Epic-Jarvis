@@ -1,0 +1,1 @@
+- **The privacy-removal credit now names the official project site (2026-12-21).** The feature documentation and third-party notice link databrokers.dev while keeping the GitHub repository as the source.

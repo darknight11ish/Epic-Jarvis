@@ -1552,7 +1552,8 @@ A separate MIT tool - one Python file and a 382 KB registry JSON - was folded
 into the personal-data removal engine on the owner's ruling, so Jarvis has one
 system and one approval place rather than a second tool beside it.
 
-gary23w/f-ck_data_brokers - https://github.com/gary23w/f-ck_data_brokers
+f*ck Data Brokers - https://databrokers.dev/
+Source: https://github.com/gary23w/f-ck_data_brokers
 License: MIT, the same MIT terms as every other MIT entry in this file (the full
 text is in section 5; the project's own LICENSE carries its author's copyright
 line, which the copy read for this work did not include, so no copyright line is

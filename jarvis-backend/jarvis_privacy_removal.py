@@ -5,6 +5,14 @@ portals and the self-explainer.
     py -3 jarvis_privacy_removal.py           what this PC holds, masked
     py -3 jarvis_privacy_removal.py overview   what the tool does, in words
 
+UPSTREAM AND CREDIT
+
+The registry, law table and reply classifications are adapted from the
+MIT-licensed f*ck Data Brokers project:
+
+  Official site: https://databrokers.dev/
+  Source: https://github.com/gary23w/f-ck_data_brokers
+
 WHAT THIS IS FOR
 
 The owner asked (2026-11-26) for a personal-data removal tool in Atlas: find
