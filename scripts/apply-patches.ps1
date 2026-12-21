@@ -2843,6 +2843,7 @@ $SHIPPED = @(
     'jarvis_review_runner.py'
     'jarvis_review_steps.py'
     'jarvis_review_modes.py'
+    'jarvis_test_with_me.py'
 # --- Two-stage context compaction (2026-10-16, the owner's "keep the thread").
 # A cleared older tool result becomes a small exact stub (tool, target, an
 # outcome that reads denied_by_owner when the gate refused it, up to three

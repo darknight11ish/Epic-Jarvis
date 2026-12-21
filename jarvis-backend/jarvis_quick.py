@@ -5973,6 +5973,13 @@ _SR_MARK = re.compile(r"(?P<want>i\s+want|keep|yes\s+to)\s+suggestion\s+(?:numbe
 
 def _atlas_review(s: str) -> Optional[Intent]:
     try:
+        import jarvis_test_with_me as _TW
+        t = _TW.parse(s)
+    except Exception:                        # noqa: BLE001 - not on this PC
+        t = None
+    if t:
+        return Intent("atlas_review", dict(t, act="test", test_act=t["act"]))
+    try:
         import jarvis_review_modes as _RM
         wanted = _RM.parse(s)
     except Exception:                        # noqa: BLE001 - not on this PC
@@ -5995,6 +6002,9 @@ def _atlas_review(s: str) -> Optional[Intent]:
 def _run_atlas_review(f: dict) -> Result:
     n = "atlas_review"
     try:
+        if f.get("act") == "test":
+            import jarvis_test_with_me as TW
+            return Result(TW.chat(f.get("test_act") or "show", f.get("want") or ""), n)
         if f.get("act") == "mode":
             import jarvis_review_modes as RM
             return Result(RM.handle(f.get("mode_act") or "state"), n)

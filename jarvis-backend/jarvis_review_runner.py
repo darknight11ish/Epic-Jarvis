@@ -331,10 +331,18 @@ def last_line(last: dict) -> str:
     return said
 
 
+def _test_view() -> dict:
+    try:
+        import jarvis_test_with_me as T
+        return T.view()
+    except Exception:                                   # noqa: BLE001 - not on this PC
+        return {"current": None, "tested": 0, "left": 0, "results": []}
+
+
 def view() -> dict:
     doc = load()
     return {"ok": True, "running": running(), "last": doc["last"], "line": last_line(doc["last"]),
-            "auto": _modes_view(),
+            "auto": _modes_view(), "test": _test_view(),
             "steps": [{"id": s.id, "title": s.title} for s in steps()],
             "findings": open_findings(doc)}
 
@@ -404,6 +412,9 @@ def handle_post(body) -> tuple:
         if not done:
             return 404, {"ok": False, "error": "That suggestion is no longer on the list."}
         return 200, view()
+    if do == "test":
+        import jarvis_test_with_me as T
+        return T.handle_post(body)
     if do == "mode":
         try:
             import jarvis_review_modes as M
@@ -414,7 +425,7 @@ def handle_post(body) -> tuple:
         except ValueError as exc:
             return 400, {"ok": False, "error": str(exc)}
         return 200, view()
-    return 400, {"ok": False, "error": 'need {"do": "run"|"stop"|"mark"|"mode"}'}
+    return 400, {"ok": False, "error": 'need {"do": "run"|"stop"|"mark"|"mode"|"test"}'}
 
 
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
