@@ -6918,6 +6918,63 @@ the note: the change raises its ordinary card. The PC's main window and quick ba
 phone draw them as buttons under the answer; a tap sends the number, and the
 buttons go after five minutes or with the next message.
 
+**Buttons inside answers** (2026-12-12, `jarvis_answer_buttons.py`). Any
+answer the model writes - not only the quick lane's "which one?" - can end with
+buttons. After the answer, and before the stream's last chunk, the PC writes
+ONE SSE comment when the answer ends by asking something with an obvious set
+of answers:
+
+```
+: jarvis-buttons {"kind":"choices","options":["Tuesday","Thursday"]}
+: jarvis-buttons {"kind":"number","min":0,"max":100,"step":1,"value":50}
+: jarvis-buttons {"kind":"confirm","yes":"Do it","no":"Not now","send_yes":"Yes, go ahead.","send_no":"No, not now."}
+```
+
+`choices` is a list of two to four short items with a question just before or
+after it; `number` is a question with a range ("from 0 to 100", "on a scale of
+1 to 5"); `confirm` is a question that starts "Should I", "Want me to", "Would
+you like me to" and the like. A `stream: false` body carries the same object as
+`jarvis_buttons`. A spoken answer and a crisis answer never get buttons.
+**A button is typing, never approving:** a tap sends the option's words, the
+number, or "Yes, go ahead." / "No, not now." as the owner's next typed message,
+so anything it leads to still raises its own card. The PC's main window and
+quick bar (`offerAnswerButtons()`, `answer-buttons.js`) and the phone
+(`net/AnswerButtons.kt`, Home) draw the same buttons; they go with the next
+message or after five minutes, and a half written message in the box is kept.
+
+**The owner's choices for answer buttons** (2026-12-15, `jarvis_answer_buttons.py`,
+`answer-buttons.json` beside manner.json). `GET /api/answer-buttons` answers
+`{"ok": true, "title", "defaults", "settings": [{key, title, value, choices:
+[{id, label}]}]}`; `POST /api/answer-buttons` takes ONE key per body
+(`{"count": "3"}`) and answers `{"ok", "said", ...state}`, or 400 for a key or
+value it does not know. Same token and origin checks as `/api/answer-style`,
+whose install() adds both routes. Eight keys, all cardless:
+
+| key | values (default first) | what it does |
+|---|---|---|
+| show | on, off | off: no buttons at all |
+| count | auto, 2, 3, 4, 5 | the style note asks the model for that many options |
+| detail | auto, names, short, full | names only, a short reason each, or pros and cons |
+| pick | auto, mark, none | mark: the model puts its pick first with "(recommended)", which the PC strips and sends as `"pick": <index>`; none: no pick is sent |
+| often | auto, less, more | how often the model ends by offering choices |
+| other | on, off | on: choices carry `"other": "Something else"` |
+| kinds | all, choices | choices: no slider and no Do it / Not now |
+| layout | auto, row, list | sent as `"layout"`; auto stacks choices and puts the rest side by side |
+
+So a choices line can read `{"kind":"choices","options":["Rome","Paris","Oslo"],
+"pick":0,"other":"Something else","layout":"row"}`; up to six options. The apps
+draw the pick with a star, and "Something else" sends nothing - it only clears
+the row (the desktop also puts the cursor in the box). Count, detail, pick and
+often add one sentence to the style note before the newest question, never on
+a spoken turn, and nothing when all four are on auto. Chat: "turn off/on answer
+buttons", and with standing words ("always", "from now on", "every time") "give
+me 3 options", "give me choices more often", "options less often", "pros and
+cons for each option", "just the option names", "short options", "recommend an
+option", "don't recommend an option"; plain "give me 3 options" stays a request
+for the current answer. The
+settings registry has the same eight rows (`answer_buttons_<key>`), so
+`change_setting` and "what is the answer button arrangement?" work too.
+
 **Asking before a big task** (2026-12-16, `jarvis_big_ask.py`, the owner's pick
 "Atlas asks before big tasks when a wrong guess would cost you"). After the
 fast path has declined a sentence, and before the model starts, four big-task
@@ -10694,6 +10751,83 @@ the change), so no restart is needed.
 - The desktop asks Windows Hello a second time for this card only if the
   owner chose "Every approval" in Security (the desktop's own check, then
   the backend's).
+
+### 32.6 Trust levels: the phone, a window you named, and a website you named (added 2026-12-12)
+
+The owner's request of 2026-12-12: choose how much Atlas asks. Money,
+bank logins, passwords and payments are not on this list and keep asking
+(or stay refused) at every level.
+
+- **`phone_everyday`** and **`phone_screen_read`** are two ordinary rows of
+  the short safe list, in a new "Your phone" group, both shipped `auto`.
+  The first lets Atlas open an app the owner named, or press a media key,
+  without a card. The second lets it read the screen of an app the owner
+  named without a card, and stops if that app is not the one in front.
+  Bank, wallet, password, messages, dialer and Settings apps are refused or
+  keep their card whatever these say. "Ask me first" is instant from both
+  apps; "stop asking" is the PC's card plus Windows Hello, as for any row.
+- **`computer_read_named`** is one more ordinary row, in a "Your PC" group,
+  and it **ships `"ask"`**, so nothing changes until the owner loosens it.
+  Loosened, a `control_computer` plan skips its card only when every step is
+  a read (never a click or typing), all in one window whose name the owner
+  wrote in their own words, the title does not look like a bank, wallet,
+  password manager, mail or messages app, nothing outside has been read in
+  the chat, and Lockdown is off. Each card-free run writes a
+  `computer.no_card` audit line.
+- **`browser_read_named`** is its own box with three choices, each with its
+  pros and cons on the page (`GET /api/asks_first` key `"browser"`:
+  `mode`, `on`, `label`, `detail`, `why`, `choices[{id,label,pros,cons}]`,
+  `file_help`, `waiting`, `last`, `can_loosen`):
+  - `"ask"` - **Always ask** (the default). Every browser step has a card.
+  - `"app"` - **Let me switch it on in the app.** One always-checked approval
+    card (Windows Hello on the PC, or the phone's own signed fingerprint or
+    PIN); it writes `browser_read_named = "auto"`.
+  - `"file"` - **Only while my settings file says so.** Choosing it is the
+    same card; it reads without a card only while the owner has typed
+    `browser_read_named = "auto"` into `[autonomy.tiers]` themselves.
+
+  `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}`.
+  `"ask"` is instant from anywhere and withdraws a waiting card. `"app"` and
+  `"file"` raise the one card from either app (`202`, the owner's pick of
+  2026-12-20, the same as "A phone may loosen with one card"; a phone's answer
+  says to approve it with its fingerprint or PIN) and are refused under
+  Lockdown (`409`). `can_loosen` is false only while Lockdown is on, and both
+  apps then say so (`BROWSER_LOCKED`). Turning Lockdown on puts the box back to
+  Always ask.
+  Even when it is on, a browser plan skips the card only when it has 1 to 10
+  read-only steps (open, read, scroll), every address is a site the owner
+  named in their own words (the whole host, or the site's own name as a
+  whole word), no address is a bank, wallet, password manager or webmail
+  site, and nothing outside has been read in the chat. Anything else keeps
+  its card. Each card-free run writes a `browser.no_card` audit line.
+- **`app_notes`** (2026-12-13) is "Remembering how to use an app": short
+  notes Atlas may keep about an app on the phone's app list (where its search
+  is, which tab holds the albums), never an address, code or password. Its own
+  box with three choices (`GET /api/asks_first` key `"app_notes"`: `mode`,
+  `why`, `label`, `detail`, `choices[{id,label,pros,cons}]`,
+  `notes[{id,app,text,how}]`, `waiting`, `last`, `can_loosen`):
+  - `"offer"` - **Offer to save, one card each time** (the default). Each note
+    waits for the owner's yes on its own card.
+  - `"auto"` - **Save automatically, with a Forget button.** One always-checked
+    approval card, asked for from either app. These notes come from what Atlas
+    saw on a screen, not the owner's words, so the choice says so on its card.
+  - `"off"` - **Don't remember.** Nothing is kept and saved notes are not used.
+
+  `POST /api/asks_first/tier {"action": "app_notes", "mode"}` or
+  `{"action": "app_notes", "forget": "<note id>"}`. `"offer"`, `"off"` and
+  Forget are instant from anywhere; `"auto"` raises the one card from either
+  app (2026-12-20) and is refused under Lockdown (`409`), which is also
+  checked before any note is offered. The desktop's Settings -> What asks
+  first shows the three choices and every saved note with a Forget behind "are
+  you sure?" (`set_app_notes`); the phone's Mind shows the same, with each
+  choice a button ("auto" held on a stale link like every loosening). Not
+  reachable by asking in chat yet.
+- **By asking** (chat and Atlas Live): "ask me first before reading websites I
+  name" is Always ask; "stop asking before reading websites I name" raises
+  the in-app choice's card, from either app. "Opening apps on my phone" and "reading
+  my phone screen" name the two phone rows, and "reading a window I name" the
+  PC row. The settings-file choice is only
+  chosen in Settings.
 
 ## 33. Lights, plugs and fans without a card (added 2026-09-26)
 
@@ -35216,7 +35350,15 @@ guessing.
   `jarvis_android_control_run` → `control_phone`, and `[autonomy.tiers]` still
   says `control_phone = "ask"`. One card per plan, printing every literal
   command; nothing is auto-approved; the tool stays in the agent's
-  `NEEDS_A_PERSON` set.
+  `NEEDS_A_PERSON` set. **One exception since 2026-12-12** (the owner: "stop
+  asking for harmless phone actions"): a plan that only opens apps on
+  `[phone_apps]`, searches inside them, or presses media and volume keys runs
+  with no card when `jarvis_android_control.everyday_problem` finds nothing
+  wrong - nothing from outside shaped the turn, the newest message is the
+  owner's own words and names each app in full, at most `MAX_EVERYDAY_STEPS`
+  steps, none heavy, and no bank, wallet, password, code, Settings, dialer or
+  messages app. Lockdown puts it back on its card. It writes a `phone.no_card`
+  audit line, and the gate is not called (`jarvis_agent.PHONE_WITHOUT_CARD`).
 - **Still opt-in.** `control_phone` is NOT in the shipped `[tools].enabled`, so
   a fresh install offers no tool that can touch a phone. To turn it on, add
   `"control_phone"` to `[tools].enabled` in `jarvis-framework.toml`, and add the
@@ -44942,6 +45084,49 @@ over its next 31 days. Only the Atlas calendar is compared, never Google. Chat a
 Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
 answers. Both apps already show `said` and hide it whole while titles are hidden.
 
+## Day counters (added 2026-12-12)
+
+The owner, 2026-12-12: "can atlas keep track of days with a day counter?" Nothing did: habits keep no
+streak on purpose and the focus timer counts minutes. This is a small store of named counters, several
+at once, in `day_counters.json` in the settings folder (at most 50). Module `jarvis_day_counters.py`,
+installed by the ready plug-in `plugins/ready/day-counters` (no patch).
+
+- **Two kinds.** `since` counts up from a start day ("No soda: 12 days"); `until` counts down to a day
+  ("Trip to Japan: 30 days to go"), says "today" on the day and "N days ago" after it, and is never
+  removed by itself. The PC's own local date decides today, so a phone in another time zone never
+  moves a count. A counter on its start day is 0 days.
+- **`GET /api/counters`** answers `{ok, today, counters: [{id, name, mode, date, days, said,
+  milestones, runs}], file_unreadable, limits: {counters, name}}`. `days` is signed: for `until` it is
+  negative once the day has passed. `runs` are the earlier lengths of a count-up counter, newest last.
+- **`POST /api/counters`** `{name, mode: "since"|"until", date?: "YYYY-MM-DD", milestones?: bool}`
+  makes one. A `since` counter with no date starts today; an `until` counter needs its date. A repeated
+  name (case ignored) is a 400.
+- **`POST /api/counters/edit`** `{id, name?, date?, milestones?}`; **`POST /api/counters/reset`**
+  `{id, date?}` starts a `since` counter again (today, or the day given) and keeps the run that ended
+  in `runs` (a countdown cannot be reset: 400); **`POST /api/counters/remove`** `{id}`. An unknown id
+  is a 404 with `{"ok": false, "error"}`. `id` may also be the counter's name.
+- **Milestone notes**, optional per counter and on by default: `since` at 7, 30, 100, 200 and 365
+  days and every whole year after; `until` at 30, 7 and 1 day to go and on the day. At most one a day
+  per counter, after 10:00 and outside the PC's quiet hours, as a `counters` event
+  `{state: "milestone", id, days, text, at}`. A mark already passed is never sent late. The phone
+  shows it as one quiet notification (channel `jarvis_counters`, LOW), with the counter's name kept off
+  the lock screen while private things are hidden there.
+- **No score, no streak word, no judgement**: a counter says a number of days. **No approval card**:
+  a counter changes nothing Atlas can do. Never learned from; nothing leaves this PC. A file that cannot
+  be read is reported and never overwritten.
+- **Chat and Atlas Live:** "start a day counter for no soda", "start a day counter for no soda from
+  March 3", "count down to my trip on June 5", "count down to the wedding in 3 weeks", "how many days
+  since no soda", "reset my no soda counter", "remove my no soda counter", "my day counters". A month
+  and day with no year means the next one for a countdown and the last one for a count-up start. "How
+  many days until christmas" is answered by the counter only when a counter by that name exists.
+- **Apps:** phone Brain, Habits, Day counters (`net/DayCounters.kt`, `DayCountersPlate.kt`,
+  `CounterNotifier.kt`); desktop Brain, Work, Habits, Day counters (`day_counters.rs`,
+  `day-counters.js`). Both: the days, Start again, the milestone switch, Remove (asks first) and a new
+  counter. The milestone note shows on the phone only (ARCHITECTURE section 8). A phone home-screen
+  widget is not built yet.
+- **Tests:** `backend/test_day_counters.py`, `DayCountersTest.kt`, `jarvis-desktop/tests/day-counters.mjs`.
+  **Not field-tested on a real phone.**
+
 ## Meetings recorded on the PC (added 2026-12-20)
 
 The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
@@ -45001,3 +45186,7 @@ removal card waits. The same checks run again after the yes. The result is read
 back in `last`.
 
 Chat: "what models take the most space" and "remove the model qwen3:8b".
+
+## 248. Testing one model at bigger windows ("test this model", 2026-12-21)
+
+No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".

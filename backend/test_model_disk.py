@@ -16,9 +16,12 @@ import _where  # noqa: F401 - puts the shipped modules on the path
 import jarvis_model_disk as D
 
 FAILED = []
+PASSED = []
 
 
 def check(name, ok, detail=""):
+    if ok:
+        PASSED.append(name)
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
     if not ok:
         FAILED.append(name)
@@ -194,5 +197,5 @@ for words in ("remove the data model", "delete the note called shopping", "remov
               "delete the model kit from my list"):
     check(f"'{words}' is not a model removal", Q._model_disk_intent(words) is None)
 
-print(f"\n{len(FAILED)} failed" if FAILED else "\nall passed")
+print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

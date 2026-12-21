@@ -15305,6 +15305,222 @@
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
     },
     {
+      "key": "answer_buttons_show",
+      "names": [
+        "the answer buttons",
+        "answer buttons",
+        "the buttons in answers",
+        "the tap to answer buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "On - tap to answer when Atlas asks you to choose (default)": "on",
+        "Off - type every answer": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "enabled": "on",
+        "false": "off",
+        "no": "off",
+        "disabled": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_show",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_count",
+      "names": [
+        "the number of answer choices",
+        "how many answer choices",
+        "the answer choice count",
+        "how many options atlas offers"
+      ],
+      "section": "manner",
+      "options": {
+        "Atlas decides, usually 2 to 4 (default)": "auto",
+        "2 options": "2",
+        "3 options": "3",
+        "4 options": "4",
+        "5 options": "5",
+        "auto": "auto",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "two": "2",
+        "three": "3",
+        "four": "4",
+        "five": "5",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_count",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_detail",
+      "names": [
+        "the answer choice detail",
+        "how much each answer choice says",
+        "the detail in answer choices"
+      ],
+      "section": "manner",
+      "options": {
+        "Atlas decides (default)": "auto",
+        "Just the names": "names",
+        "A name and one short line": "short",
+        "A name, one line, and pros and cons": "full",
+        "auto": "auto",
+        "names": "names",
+        "short": "short",
+        "full": "full",
+        "name": "names",
+        "just the names": "names",
+        "brief": "short",
+        "one line": "short",
+        "pros and cons": "full",
+        "detailed": "full",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_detail",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_pick",
+      "names": [
+        "the answer choice pick",
+        "atlas's pick in answer choices",
+        "the recommended answer choice"
+      ],
+      "section": "manner",
+      "options": {
+        "Atlas decides (default)": "auto",
+        "Put its pick first, with a star": "mark",
+        "No pick - just the options": "none",
+        "auto": "auto",
+        "mark": "mark",
+        "none": "none",
+        "recommend": "mark",
+        "recommended": "mark",
+        "on": "mark",
+        "off": "none",
+        "no pick": "none",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_pick",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_often",
+      "names": [
+        "how often atlas offers choices",
+        "how often atlas offers answer choices",
+        "the answer choice frequency"
+      ],
+      "section": "manner",
+      "options": {
+        "When it needs your decision (default)": "auto",
+        "Only when it can't go on without you": "less",
+        "Whenever a decision is yours": "more",
+        "auto": "auto",
+        "less": "less",
+        "more": "more",
+        "fewer": "less",
+        "rarely": "less",
+        "often": "more",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_often",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_other",
+      "names": [
+        "the something else button",
+        "the type my own answer button"
+      ],
+      "section": "manner",
+      "options": {
+        "Show it, to type your own answer (default)": "on",
+        "Don't show it": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_other",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_kinds",
+      "names": [
+        "which questions get answer buttons",
+        "the answer button kinds"
+      ],
+      "section": "manner",
+      "options": {
+        "Choices, yes or no, and number sliders (default)": "all",
+        "Only lists of choices": "choices",
+        "all": "all",
+        "choices": "choices",
+        "everything": "all",
+        "lists": "choices",
+        "only choices": "choices"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_kinds",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_layout",
+      "names": [
+        "the answer button arrangement",
+        "how answer buttons are arranged"
+      ],
+      "section": "manner",
+      "options": {
+        "Side by side when short, stacked when long (default)": "auto",
+        "Always side by side": "row",
+        "Always one under another": "list",
+        "auto": "auto",
+        "row": "row",
+        "list": "list",
+        "side by side": "row",
+        "stacked": "list",
+        "column": "list",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_layout",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
       "key": "chat_history_exchanges",
       "names": [
         "earlier questions",

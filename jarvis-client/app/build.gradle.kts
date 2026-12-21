@@ -161,6 +161,15 @@ fun gitCommitTime(): Long = runCatching {
     }.standardOutput.asText.get().trim().toLong()
 }.getOrDefault(0L)
 
+/**
+ * `-Pjarvis.abiSplits=true`: build one APK per ABI instead of one holding both.
+ * Only CI's release build sets it. The arm64 APK is the one published (about a
+ * third smaller, as no real phone uses the x86_64 libraries); the x86_64 one is
+ * what the emulator installs and starts. Both come out of one R8 run, and
+ * tools/check_apk_abi_split.py checks they differ in native libraries only.
+ */
+val abiSplits = providers.gradleProperty("jarvis.abiSplits").orNull == "true"
+
 android {
     namespace = "com.jarvis.client"
     compileSdk = 36
@@ -183,13 +192,15 @@ android {
         // tests, and never once launched it.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // The only native code in the app is ONNX Runtime (the "hey Jarvis"
-        // spotter). Two of its four ABIs: arm64 for the phone, x86_64 for the
-        // CI emulator that starts the release APK. 32-bit ARM and x86 would
-        // add ~13 MB for devices this app will never be installed on
-        // (minSdk 33 phones are 64-bit).
-        ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+        // Native code (ONNX Runtime, LiteRT, llama.cpp) for two ABIs: arm64
+        // for the phone, x86_64 for the CI emulator. 32-bit ARM and x86 are
+        // for devices this app will never be installed on (minSdk 33 phones
+        // are 64-bit). Not set when the APK is split (see `splits` below):
+        // AGP refuses both at once.
+        if (!abiSplits) {
+            ndk {
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
         }
 
         // Which commit this build is, for "a newer version is available"
@@ -226,6 +237,17 @@ android {
                 storePassword = "android"
                 keyAlias = "androiddebugkey"
                 keyPassword = "android"
+            }
+        }
+    }
+
+    splits {
+        abi {
+            isEnable = abiSplits
+            if (abiSplits) {
+                reset()
+                include("arm64-v8a", "x86_64")
+                isUniversalApk = false
             }
         }
     }
