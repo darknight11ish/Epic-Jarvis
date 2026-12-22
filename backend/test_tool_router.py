@@ -167,7 +167,7 @@ def t_an_off_only_match_loads_no_off_schema():
     # it is off too.
     enabled = [n for n in A.TOOLS
                if n not in ("product_check", "read_web_page", "read_web_pages",
-                            "read_web")]
+                            "read_web", "web_archive")]
     got = R.select_tools_for_turn("track the price of this monitor on Amazon for me",
                                   enabled, limit=8, off_tools=["product_check",
                                                                "read_web_page",
@@ -656,7 +656,8 @@ def t_on_sends_the_router_selection_and_never_off_tools():
 
 
 def t_on_off_capability_turn_uses_the_escape_set():
-    enabled = set(A.TOOLS) - {"product_check", "read_web_page", "read_web_pages"}
+    enabled = set(A.TOOLS) - {"product_check", "read_web_page", "read_web_pages",
+                              "web_archive"}
     with mock.patch.object(R, "routing_mode", return_value="on"):
         calls, result = _turn("track the price of this monitor on Amazon for me",
                               enabled_tools=enabled)

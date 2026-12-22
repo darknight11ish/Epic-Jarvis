@@ -658,6 +658,10 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
            # constants (DEF-096, 2026-11-25): same rule as the calendar's and
            # GitHub's - every caller passes its OWN target.
            "jarvis_email",
+           # A website login (2026-12-20): jarvis_web_tasks.store_login, which
+           # stores ONLY through jarvis_token_store.store_secret and keeps a
+           # non-secret index of site names (test_web_tasks.py proves both).
+           "jarvis_web_tasks",
            # Slack's one entry name is the messaging module's own constant
            # (2026-12-10), same rule: every caller passes its OWN target.
            "jarvis_messaging",

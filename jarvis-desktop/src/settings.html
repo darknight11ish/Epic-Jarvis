@@ -262,6 +262,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">What Atlas may do</span>
             <a href="#asks-first">What asks first</a>
+            <a href="#action-rules">Allow, ask or block</a>
             <a href="#reach">What Jarvis can reach</a>
             <a href="#skills-menu">Skills</a>
             <a href="#limits">Limits and frequency</a>
@@ -557,18 +558,13 @@
                  placeholder="leave blank to keep this on this machine only" />
         </label>
         <p class="note">
-          Only fill this in if you use Tailscale or NordVPN Meshnet and want
-          your phone to talk to Atlas too. Type this computer's own address
-          on that private network here — it looks like
-          <code>100.x.x.x</code>, and the Tailscale or NordVPN app shows it.
-          Leave it blank and nothing changes: Atlas stays reachable from
-          this computer alone, which is the default and the safe choice. This
-          never opens Atlas to the whole internet, or even to your home
-          Wi-Fi — only to your own devices on that private network.
+          Only for using Atlas from your phone over Tailscale or NordVPN Meshnet.
+          Type this computer's address on that network
+          (<code>100.x.x.x</code>). Blank keeps Atlas private to this PC, and
+          it is never opened to the internet or your home Wi-Fi.
           <strong>It works only when this app starts Atlas for you</strong>
           (Settings, More options, "Let Atlas Desktop start and stop
-          Atlas"): that is how the address reaches Atlas. An Atlas you start
-          yourself in PowerShell does not read it.
+          Atlas").
         </p>
         <p class="note" id="phone-address-note">
           <strong>On the phone, type this computer's name, not the number.</strong>
@@ -957,6 +953,52 @@
           </p>
         </div>
 
+        <!-- Thumbs under answers (2026-12-19, answer-thumbs.js). -->
+        <div class="field">
+          <span class="label" id="thumbs-label">Thumbs under answers</span>
+          <div class="choices" id="thumbs-choice" role="group" aria-labelledby="thumbs-label"></div>
+          <p class="note" id="thumbs-note">
+            Shows Right and Wrong under an answer in the Atlas bar as a thumbs up
+            and a thumbs down. Off keeps the words. Or ask Atlas: "turn on thumbs
+            under answers".
+          </p>
+        </div>
+
+        <!-- Job cards under answers (2026-12-19, job-card.js). -->
+        <div class="field">
+          <span class="label" id="job-card-label">Job cards under answers</span>
+          <div class="choices" id="job-card-choice" role="group" aria-labelledby="job-card-label"></div>
+          <p class="note" id="job-card-note">
+            While a long answer is being worked on, a small card under it in the Atlas
+            bar shows what your PC is doing for it, step by step, then "Done" with
+            how long it took. Stop stays the bar's own button. Or ask Atlas: "turn on
+            job cards".
+          </p>
+        </div>
+
+        <!-- The task board (2026-12-19, task-board.js). -->
+        <div class="field">
+          <span class="label" id="board-label">Task board</span>
+          <div class="choices" id="board-choice" role="group" aria-labelledby="board-label"></div>
+          <p class="note" id="board-note">
+            Puts four lanes over Brain, Work, Background jobs: Needs you, Working,
+            Stopped and Done, each with its count. Choose one to see only its jobs.
+            Or ask Atlas: "turn on the task board".
+          </p>
+        </div>
+
+        <!-- Steps under answers (2026-12-19, answer-steps.js). -->
+        <div class="field">
+          <span class="label" id="steps-label">Steps under answers</span>
+          <div class="choices" id="steps-choice" role="group" aria-labelledby="steps-label"></div>
+          <p class="note" id="steps-note">
+            Shows a short checklist of the tools Atlas used under an answer in the
+            Atlas bar, by name only, when it used any. If another window asks
+            Atlas something at the same moment, its steps can show here too. Or
+            ask Atlas: "turn on steps under answers".
+          </p>
+        </div>
+
         <!-- The floating face: a small, always-on-top window with just the
              face on it - no chat box, voice only. Off by default. Its own
              toggle, not inside "Sharpness and frame rate on this computer"
@@ -1279,6 +1321,19 @@
               <div class="choices" id="vt-live-end" role="group" aria-label="When Atlas Live ends on this PC, with App lock on"></div>
               <p class="note" id="vt-live-end-note"></p>
             </div>
+            <!-- Atlas Live's cloud and speak-up options (2026-12-19;
+                 live-cloud-settings.js, src-tauri/src/live_cloud.rs
+                 get_live_cloud/set_live_cloud; backend jarvis_live_cloud.py,
+                 GET/POST /api/live/cloud). Four PC settings, everything
+                 private to start. Toward more cloud the PC raises its ONE
+                 card; toward less is instant. The labels and the choices are
+                 the PC's own. The PC's own sentence
+                 under them says what is not connected yet. -->
+            <h3 class="subhead" id="lc-title">Atlas Live and the cloud</h3>
+            <p class="note" id="lc-detail">Where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. Memory and passwords never leave this PC. An email or a file's text can leave only if you choose it below, and then only after a card that shows you the text, every time.</p>
+            <div id="lc-groups"></div>
+            <p class="note" id="lc-wired"></p>
+            <p class="status" id="lc-status" role="status"></p>
             <!-- Talk-to-type on this PC (talk_type.rs; docs/JARVIS-API.md
                  section 72). This PC only: it types into this PC's programs,
                  so the phone has no such switch (ARCHITECTURE section 8). -->
@@ -2364,6 +2419,14 @@
         </label>
         <p class="note" id="hud-read-replies-status" role="status"></p>
 
+        <!-- What a press of the mic does while Atlas is busy (2026-12-21). One
+             value on the PC, shared with the phone; mic-press-settings.js. -->
+        <label class="mn-sync-row">
+          <span>Mic button while Atlas is busy</span>
+          <select id="mic-press" disabled></select>
+        </label>
+        <p class="note" id="mic-press-status" role="status"></p>
+
         <!-- The HUD's layouts (H1/H3 of the editable-HUD design; rulings
              23-28 and Q5): the seven built-in ones - Cockpit, Studio, Ambient,
              Quiet, Telemetry & Ops, Second Brain & Planner and Minimal - plus
@@ -2618,6 +2681,23 @@
              No card either way, and no switch removes a fact by itself: a
              tidy question still asks first. A chat or Atlas Live sentence
              changes the same values. -->
+        <!-- ── Atlas reviews itself (2026-12-21; self-review-settings.js,
+             src-tauri/src/self_review.rs get_self_review/self_review_do;
+             backend jarvis_review_runner.py, GET/POST /api/self_review).
+             Suggestions only: nothing here changes Atlas. -->
+        <div id="self-review">
+          <h3>Atlas reviews itself</h3>
+          <p class="note">
+            Atlas looks over its own tools and features and lists suggestions.
+            It never changes anything by itself. "Run now" always works.
+          </p>
+          <div id="sr-modes"></div>
+          <div id="sr-actions"></div>
+          <p class="note" id="sr-last"></p>
+          <div id="sr-findings"></div>
+          <span class="status" id="sr-status" role="status"></span>
+        </div>
+
         <div id="smart-memory">
           <h3>Smart memory</h3>
           <p class="note">
@@ -2685,8 +2765,7 @@
           <input id="wifi-reconnect-switch" type="checkbox" />
           <span>Reconnect Wi-Fi automatically
             <span class="toggle-detail" id="wifi-reconnect-detail">
-              On by default, as you asked; the switch shows whether it is on
-              right now. On: every 2 hours, only while this PC has no internet
+              On by default. On: every 2 hours, only while this PC has no internet
               and only with Lockdown off and the Wi-Fi radio left on, Atlas
               tries the saved password-protected networks that are in range - at
               most 3, verified for 10 seconds each - and says what happened.
@@ -2952,6 +3031,14 @@
             </span>
           </label>
           <p class="sc-line" id="ws-enabled-status" role="status"></p>
+
+          <label class="toggle">
+            <input id="ws-archive" type="checkbox" />
+            <span>
+              <span id="ws-archive-label">Look up old pages in the web archive</span>
+              <span class="toggle-detail" id="ws-archive-detail"></span>
+            </span>
+          </label>
 
           <fieldset class="theme-list" id="ws-provider-list">
             <legend class="label">Search with</legend>
@@ -3284,18 +3371,10 @@
       <section class="card" id="second-card">
         <h2>Second graphics card</h2>
         <p class="note">
-          With a second graphics card in this computer, Atlas can use it for
-          longer conversations, pictures and more. Which card everyday chat
-          runs on is Ollama's own choice unless you pin one - see "Everyday
-          chat runs on" below, which reads where the model really is.
-          Everything here is off until you turn it
-          on. Turning something on shows you an approval card first;
-          turning something off happens at once. Nothing here sends anything
-          off this computer. A smaller card can take some of these
-          (learning, the wiki, and pictures when no monitor is plugged into
-          it) but not longer conversations or browser control: it holds no
-          more conversation than your main card, so they would not help.
-          These sizes are worked out on paper, not measured yet.
+          An extra graphics card can take on longer conversations, pictures and
+          more. Everything here is off until you turn it on. Turning something
+          on asks first; turning it off is instant. Nothing leaves this
+          computer. These sizes are worked out on paper, not measured yet.
         </p>
 
         <p class="state" id="sc-state" role="status">Checking your graphics cards…</p>
@@ -4077,6 +4156,7 @@
         </p>
 
         <p class="state" id="update-state">—</p>
+        <p class="hint">Atlas is in beta.</p>
 
         <!-- The version handshake (2026-11-03). This executable's version and
              the backend's own `backend.version`, read back from GET /api/self
@@ -4489,6 +4569,25 @@
         </div>
       </section>
 
+      <!-- ── Allow, ask or block ──────────────────────────────────────────
+           The owner's "Start all 5" of 2026-12-19, item 5 (action-rules.js,
+           action-rules-settings.js; asks_first.rs get_asks_first and
+           set_asks_first with a choice; backend jarvis_asks_first.py
+           rule_for and request_choice). One choice per action: Run freely,
+           Ask first or Never. Never and Ask first are at once and never
+           held; Run freely and unblocking show one approval card, held on a
+           stale link. A locked choice shows the PC's reason. The phone's Mind
+           shows the same screen. -->
+      <section class="card" id="action-rules">
+        <h2>Allow, ask or block</h2>
+        <p class="note">For each kind of action, choose whether Atlas runs it freely, asks you first, or never does it. Asking first and blocking happen at once. Running freely, or unblocking something, shows one approval card first. A greyed-out choice is not open here, and the line under it says why.</p>
+        <p class="state" id="ar-state" role="status">Asking Atlas…</p>
+        <div id="ar-body" hidden>
+          <span class="status" id="ar-status" role="status"></span>
+          <div id="ar-groups"></div>
+        </div>
+      </section>
+
       <!-- ── What Jarvis can reach ─────────────────────────────────────────
            The Muse audit, 2026-09-25 (reach-settings.js; reach.rs get_reach;
            backend jarvis_reach.py). Every way Jarvis can reach something
@@ -4759,7 +4858,7 @@
         <dl class="about-facts">
           <div class="about-fact">
             <dt>Version</dt>
-            <dd id="about-version">—</dd>
+            <dd><span id="about-version">—</span> · Beta</dd>
           </div>
           <div class="about-fact">
             <dt>Made by</dt>
@@ -4883,6 +4982,7 @@
     <script type="module" src="reach-settings.js"></script>
 <script type="module" src="limits-settings.js"></script>
     <script type="module" src="asks-first-settings.js"></script>
+    <script type="module" src="action-rules-settings.js"></script>
     <script type="module" src="sky-settings.js"></script>
     <script type="module" src="animal-settings.js"></script>
     <script type="module" src="email-sending-settings.js"></script>
@@ -4900,6 +5000,7 @@
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="coaching-settings.js"></script>
+    <script type="module" src="live-cloud-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="answer-buttons-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
@@ -4926,6 +5027,7 @@
     <script type="module" src="hud-window-settings.js"></script>
     <script type="module" src="ability-tips-settings.js"></script>
     <script type="module" src="read-aloud-settings.js"></script>
+    <script type="module" src="mic-press-settings.js"></script>
     <script type="module" src="wifi-reconnect-settings.js"></script>
 <script type="module" src="pictures-settings.js"></script>
     <script type="module" src="sandbox-settings.js"></script>
@@ -4934,6 +5036,7 @@
 <script type="module" src="chat-history-settings.js"></script>
     <script type="module" src="learning-settings.js"></script>
     <script type="module" src="smart-memory-settings.js"></script>
+    <script type="module" src="self-review-settings.js"></script>
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
   </body>

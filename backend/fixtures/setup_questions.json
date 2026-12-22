@@ -413,7 +413,7 @@
         },
         {
           "id": "agentic",
-          "label": "Browser-and-forms, multi-step work",
+          "label": "Tasks, documents and multi-step work",
           "detail": ""
         },
         {
@@ -432,18 +432,8 @@
           "detail": ""
         },
         {
-          "id": "quick",
-          "label": "Quick, short answers",
-          "detail": ""
-        },
-        {
           "id": "pictures",
           "label": "Making and reading pictures",
-          "detail": ""
-        },
-        {
-          "id": "documents",
-          "label": "Documents, notes and long writing",
           "detail": ""
         }
       ],

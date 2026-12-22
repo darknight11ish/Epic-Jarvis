@@ -27,11 +27,16 @@ pub mod appearance;
 pub mod asks_first;
 pub mod attention;
 pub mod autostart;
+pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
+// GET/POST /api/live/cloud). Settings window only; toward more cloud the PC
+// raises its one card.
+pub mod live_cloud;
 // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
 // /api/memory/smart). Settings window only; cardless both ways.
 pub mod smart_memory;
@@ -40,6 +45,9 @@ pub mod smart_memory;
 // /api/coaching): how hard Atlas nudges about habits and goals (off, gentle,
 // firm) and a pause for all coaching. Settings window only; cardless.
 pub mod coaching;
+// Atlas's self-review (2026-12-21; jarvis_review_runner.py, GET/POST
+// /api/self_review): suggestions only.
+pub mod self_review;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -47,6 +55,9 @@ pub mod tutor_settings;
 // The answer-button choices (2026-12-14; jarvis_answer_buttons.py, GET/POST
 // /api/answer-buttons). Settings window only; cardless both ways.
 pub mod answer_buttons_settings;
+// "What left this PC" (2026-12-21; jarvis_outside_log.py, GET /api/outside-log):
+// one read for the Brain's Trust tab. No card, no write.
+pub mod outside_log;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
@@ -320,6 +331,13 @@ pub mod events {
     /// (`progress_box.rs`), for its Tasks panel (`task-progress.js`). Nothing
     /// that receives it acts on anything.
     pub const TASK_PROGRESS: &str = "task-progress";
+    /// Payload: the PC's own `now` item for the chat turn being worked on
+    /// (`{kind: "answer", title, step?, of?, percent?, seconds, ...}`), unless
+    /// it is marked as the phone's, or null. Sent to the quickbar only, on
+    /// every beat of the progress reader, for the job card under its answer
+    /// (job-card.js, off by default). Words and times only; nothing that
+    /// receives it acts on anything.
+    pub const ANSWER_WORK: &str = "answer-work";
     /// Payload: none. Open the daily brief. Sent by the tray's waiting row and
     /// by the widget — the panel itself lives in the quickbar, because the HUD
     /// window is the backend's own page and not ours to add sections to.
@@ -368,6 +386,10 @@ pub mod events {
     /// still playing, this is the moment to stop it, before the finished
     /// utterance (`VOICE_HEARD`, above) is anywhere close to ready.
     pub const VOICE_SPEECH_STARTED: &str = "voice-speech-started";
+    /// Payload: none. A spoken "stop" for which the PC also ended running
+    /// work (2026-12-15, `stopped_work`): the quickbar cancels the answer it
+    /// is still receiving, as the Stop button does.
+    pub const VOICE_STOPPED_WORK: &str = "voice-stopped-work";
     /// Payload: none. The talk button is about to open the microphone
     /// ([`crate::voice::start_voice_capture`]). Sent to every window: an
     /// animal's "Try it" playing in Settings stops at once, so the owner's
@@ -1714,18 +1736,26 @@ pub fn run() {
             // Settings window only.
             antislop::get_antislop,
             antislop::set_antislop,
+            mic_press::get_mic_press,
+            mic_press::set_mic_press,
             read_aloud::get_read_aloud,
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            live_cloud::get_live_cloud,
+            live_cloud::set_live_cloud,
             smart_memory::get_smart_memory,
             smart_memory::set_smart_memory,
             coaching::get_coaching,
             coaching::set_coaching,
+            self_review::get_self_review,
+            self_review::self_review_do,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             answer_buttons_settings::get_answer_buttons,
             answer_buttons_settings::set_answer_buttons,
+            answer_buttons_settings::get_needs_input,
+            outside_log::get_outside_log,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
             quotes_settings::get_quotes,

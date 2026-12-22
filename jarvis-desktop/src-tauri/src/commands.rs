@@ -2203,7 +2203,7 @@ pub fn jarvis_headers(app: &AppHandle) -> Result<reqwest::header::HeaderMap, Str
 /// `has_file` beside it - the HUD's own shape (section 163.1). Absent for
 /// every ordinary turn, which then sends exactly what it always did.
 ///
-/// Eleven arguments, four over clippy's line: each is a field main.js already
+/// Thirteen arguments, six over clippy's line: each is a field main.js already
 /// names at the top level of the call (the tests read them there), and
 /// folding some into a struct would change that call's shape for nothing.
 /// Adds the one chat-mode flag the turn needs: `private`, else `temporary`,
@@ -2224,6 +2224,41 @@ pub(crate) fn add_chat_mode_flags(
     }
     if cloud_yes {
         body.insert("cloud_yes".into(), serde_json::json!(true));
+    }
+}
+
+/// The most of a failed local answer the quiet offer's tap sends back for the
+/// PC's own re-check (2026-12-12). Long enough for any answer the check could
+/// call cut off or looping; short enough that a runaway buffer cannot bloat
+/// the request.
+pub(crate) const LOCAL_ANSWER_MAX_CHARS: usize = 16_000;
+
+/// The quiet offer's tap (2026-12-12; docs/JARVIS-API.md, "`offer_if_failed`
+/// in `X-Jarvis-Route`"): the local answer that FAILED its quick check, sent
+/// back as `local_answer` ONLY beside `cloud_yes`, so the PC re-checks it
+/// before an easy question may leave. The PC reads it for that check and
+/// sends it nowhere; without it, `cloud_yes` keeps an easy question local.
+/// Trimmed to [`LOCAL_ANSWER_MAX_CHARS`] characters (never mid-character).
+pub(crate) fn add_chat_local_answer(
+    body: &mut serde_json::Map<String, serde_json::Value>,
+    cloud_yes: bool,
+    local_answer: Option<&str>,
+) {
+    if !cloud_yes {
+        return;
+    }
+    if let Some(answer) = local_answer {
+        let kept: String = answer.chars().take(LOCAL_ANSWER_MAX_CHARS).collect();
+        body.insert("local_answer".into(), serde_json::json!(kept));
+    }
+}
+
+/// "Think harder and try again" (2026-12-12): `think: true` asks the PC to
+/// think about THIS one question first (`jarvis_thinking.asked_for_this_turn`,
+/// the field the phone's "Think" key already sends). Never sent as `false`.
+pub(crate) fn add_chat_think(body: &mut serde_json::Map<String, serde_json::Value>, think: bool) {
+    if think {
+        body.insert("think".into(), serde_json::json!(true));
     }
 }
 
@@ -2398,6 +2433,8 @@ pub async fn stream_chat(
     temporary: Option<bool>,
     private: Option<bool>,
     cloud_yes: Option<bool>,
+    local_answer: Option<String>,
+    think: Option<bool>,
     project: Option<String>,
     attachment: Option<ChatAttachment>,
     on_event: Channel<String>,
@@ -2454,6 +2491,8 @@ pub async fn stream_chat(
     if let Some(body) = payload.as_object_mut() {
         body.extend(chat_extras(conversation_id.as_deref(), device.as_deref()));
         add_chat_mode_flags(body, temporary, private, cloud_yes);
+        add_chat_local_answer(body, cloud_yes, local_answer.as_deref());
+        add_chat_think(body, think == Some(true));
         add_chat_project(body, project.as_deref(), private);
         // This build's own facts, for "is there an update?" and "update
         // Jarvis" answered in chat (2026-10-26). The value comes from Rust,
@@ -8524,6 +8563,40 @@ mod turn_tests {
         let mut ordinary = serde_json::Map::new();
         super::add_chat_mode_flags(&mut ordinary, false, false, false);
         assert!(ordinary.is_empty(), "{ordinary:?}");
+    }
+
+    /// The quiet offer's tap (2026-12-12): the failed local answer rides ONLY
+    /// beside the cloud yes, trimmed by characters, never mid-character.
+    #[test]
+    fn local_answer_rides_only_beside_the_cloud_yes() {
+        let mut without = serde_json::Map::new();
+        super::add_chat_local_answer(&mut without, false, Some("I don't know."));
+        assert!(without.is_empty(), "no cloud yes: nothing sent {without:?}");
+
+        let mut with = serde_json::Map::new();
+        super::add_chat_local_answer(&mut with, true, Some("I don't know."));
+        assert_eq!(with["local_answer"], serde_json::json!("I don't know."));
+
+        let mut absent = serde_json::Map::new();
+        super::add_chat_local_answer(&mut absent, true, None);
+        assert!(absent.is_empty(), "an ordinary tap sends nothing extra");
+
+        let long = "é".repeat(super::LOCAL_ANSWER_MAX_CHARS + 5);
+        let mut trimmed = serde_json::Map::new();
+        super::add_chat_local_answer(&mut trimmed, true, Some(&long));
+        let kept = trimmed["local_answer"].as_str().unwrap_or_default();
+        assert_eq!(kept.chars().count(), super::LOCAL_ANSWER_MAX_CHARS);
+    }
+
+    /// "Think harder and try again": `think` rides only when true.
+    #[test]
+    fn think_rides_only_when_asked() {
+        let mut yes = serde_json::Map::new();
+        super::add_chat_think(&mut yes, true);
+        assert_eq!(yes["think"], serde_json::json!(true));
+        let mut no = serde_json::Map::new();
+        super::add_chat_think(&mut no, false);
+        assert!(no.is_empty(), "{no:?}");
     }
 
     /// The app may know the PC treated the turn as private: the header's

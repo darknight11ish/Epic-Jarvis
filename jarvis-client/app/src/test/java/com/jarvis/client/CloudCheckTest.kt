@@ -67,4 +67,17 @@ class CloudCheckTest {
         assertFalse(CloudOffer.heldFromHeader(null))
         assertFalse(CloudOffer.heldFromHeader("not json"))
     }
+
+    /**
+     * "Think harder and try again" (2026-12-13): the local second try. Same
+     * words as the desktop's button, asked with the one-question think field,
+     * and offered only under an answer that failed its check.
+     */
+    @Test
+    fun `think harder is the desktop's words and only follows a failed answer`() {
+        assertEquals("Think harder and try again", CloudCheck.THINK_AGAIN)
+        assertEquals("think", com.jarvis.client.net.Thinking.ONE_SHOT)
+        assertFalse(CloudCheck.verdict("").ok)
+        assertTrue(CloudCheck.verdict("Paris is the capital of France.").ok)
+    }
 }

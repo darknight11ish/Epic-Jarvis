@@ -884,6 +884,7 @@ STATE_READERS = {
     "jarvis_calendar": _read_jarvis_calendar,
     "ask_before_every_search": lambda: _read_search("ask_every_time"),
     "web_search": lambda: _read_search("enabled"),
+    "web_archive": lambda: _read_search("archive"),
     "smartwatch_notifications": _read_watch_notify,
     "phone_notifications": _read_phone_notifications,
     "screen_picture": _read_screen_picture,
@@ -911,6 +912,14 @@ STATE_READERS = {
     # A plain "Hey Atlas" starts Atlas Live (2026-12-13): the reader the wake
     # path itself uses, so the answer is the value Atlas acts on.
     "live_wake_alone_starts": _read_live_wake_alone,
+    # "Search, then book" (2026-12-20), read through its limits row.
+    "forms_after_search": lambda: _read_notify("web_book_after_search"),
+    "website_logins": lambda: _read_notify("web_site_logins"),
+    "auto_tools": lambda: _read_notify("web_auto_tools"),
+    "live_view": lambda: _read_notify("web_live_view"),
+    "background_web_jobs": lambda: _read_notify("web_background"),
+    "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
+    "keep_next_model_ready": lambda: _read_notify("swap_warm"),
     "humor": _read_humor,
     "match_style": _read_match_style,
     "read_moment": _read_read_moment,
@@ -3109,6 +3118,16 @@ def tool_result(words) -> dict:
     got = find(text, loose=True)
     if got["kind"] == "group":
         return list_features(text)
+    if got["kind"] != "feature":
+        # Not a feature: a face, theme, screen or whole kind of thing
+        # (jarvis_self_catalogue, 2026-12-21).
+        try:
+            import jarvis_self_catalogue as SC
+            listed = SC.tool_lookup(text)
+        except Exception:                   # noqa: BLE001 - an older PC
+            listed = None
+        if listed:
+            return listed
     return explain(text)
 
 # --------------------------------------------------------------------------
@@ -3623,7 +3642,7 @@ OWN_CONTROLS = {
     "reach": ((), ("settings_tool",), {}),
     "topics": ((), ("topic_mode",), {}),
     "weather-sky": ((), ("animal_switch", "animal_sky", "animal_weather"), {}),
-    "web-search": (("web_search",), ("search_use", "settings_bool"), {}),
+    "web-search": (("web_search", "web_archive"), ("search_use", "settings_bool"), {}),
     "what-asks-first": ((), ("settings_asks_first",), {}),
     "write-like-me": (("write_like_me",), ("settings_bool",), {}),
     "talk-to-type": (("talk_to_type",), ("settings_bool",), {}),
@@ -4919,3 +4938,32 @@ def heritage_words(part: str) -> str:
 
 def heritage_digests() -> dict:
     return {key: str(row.get("digest") or "") for key, row in HERITAGE.items()}
+
+
+# --------------------------------------------------------------------------
+#   App-kept settings have a typed path (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+# The review found the guide still telling the owner these could not be changed
+# by asking: picture in picture, interrupting Atlas, the appearance theme and
+# Floating Atlas. Each now has one - an `app_setting` sentence that the app
+# which asked applies itself (jarvis_settings_registry.APP_SETTINGS) - so each
+# is a real adjust path, proven through the real matcher like every other row.
+# Appended at the end so the open pull requests that edit this file do not
+# meet it.
+FEATURE_ADJUST_PHRASES.update({
+    "phone-pip": ("pip-mode", "set picture in picture to the face"),
+    "interrupt": ("voice", "set interrupting atlas to by button only"),
+    "appearance": ("appearance-card", "switch to the light theme"),
+    "phone-floating": ("floating-avatar", "turn on the floating bubble"),
+})
+OWN_CONTROLS.update({
+    "phone-pip": ((), ("app_setting",), {}),
+    "interrupt": ((), ("app_setting",), {}),
+    "appearance": ((), ("app_setting",), {}),
+    "phone-floating": ((), ("app_setting",), {}),
+})
+EXTRA_ADJUST = {**EXTRA_ADJUST, "interrupt": tuple(EXTRA_ADJUST.get("interrupt", ())) + ("voice",)}
+# Their old "no typed path" excuses would now be false (test_feature_guide pins
+# that no excuse covers a controllable feature).
+for _fid in ("phone-pip", "interrupt", "appearance", "phone-floating"):
+    NO_COMMAND_REASON.pop(_fid, None)

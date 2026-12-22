@@ -58,7 +58,13 @@ from urllib.parse import parse_qs, urlsplit
 
 #: The gate action of the second card. Tier "ask" only.
 ACTION = "browser_form_submit"
+#: The PAY card's own action (jarvis_web_tasks.PAY_ACTION, kept equal by
+#: test_web_tasks.py). "ask" only, never "always allow".
+PAY_ACTION = "browser_pay_saved_card"
 PICTURE_ROUTE = "/api/form-review/picture"
+#: The live view of a website job (jarvis_web_tasks.LIVE_ROUTE, kept equal by
+#: test_web_tasks.py; this module imports nothing from it at load).
+LIVE_ROUTE = "/api/browser/live"
 
 MAX_SIDE = 1600
 JPEG_QUALITY = 70
@@ -73,6 +79,11 @@ CARD_LIMIT = 3900
 
 NO_WINDOW = "No picture - this browser has no window."
 NOT_SENT = "Nothing was sent."
+#: The card's line when a public web read came first (jarvis_web_tasks.py keeps
+#: the same words as CARD_AFTER_SEARCH; this module imports nothing from it).
+AFTER_SEARCH_LINE = ("Before this, Atlas read web search results in this request. Those "
+                     "are other people's words, so check that every word typed below is "
+                     "yours.")
 
 _ID_OK = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
@@ -329,6 +340,28 @@ def card_text(info: dict, *, has_picture: bool) -> str:
     lines = [f"Jarvis wants to submit a form on {site}. It goes only if you approve, and "
              "nothing was sent yet.", "",
              f"Site: {site}", "", "What Jarvis did on the page, in order:"]
+    pay = info.get("payment") if isinstance(info.get("payment"), dict) else None
+    if pay:
+        # The PAY card (jarvis_web_tasks.py part 5): the total and the card
+        # come from the page itself, read by code, never from the model.
+        card = str(pay.get("card") or "").strip()
+        lines[0:1] = [f"Atlas wants to PAY {pay.get('total')} on {site}. Nothing is paid "
+                      "unless you approve.", "",
+                      f"Total shown on the page: {pay.get('total')}",
+                      ("Card: " + card + ", saved by the website. Atlas never saw the card "
+                       "number." if card else
+                       "Card: whichever card the website has saved. Atlas never saw a card "
+                       "number."),
+                      "Check the total on the picture before you say yes."]
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): set only by the
+    # agent's own record of THIS turn, never by the model or the page.
+    if info.get("after_search"):
+        told = [AFTER_SEARCH_LINE]
+        found = str(info.get("found_by") or "").strip()
+        if found:
+            told.append(found[:300])
+        at = lines.index(f"Site: {site}") + 2
+        lines[at:at] = told + [""]
     earlier = info.get("earlier") or []
     if earlier:
         lines[-1:] = ["Earlier pages of this same form, already filled in on this site:"]
@@ -388,13 +421,16 @@ def make_review(checker: Callable, *, tier_of: Optional[Callable[[str], str]] = 
     def review(info: dict) -> dict:
         def refuse(reason: str) -> dict:
             return {"approved": False, "reason": reason}
+        # A click that PAYS (jarvis_web_tasks.py part 5, 2026-12-20) is asked
+        # under its own action, which must also stay "ask".
+        action = PAY_ACTION if info.get("payment") else ACTION
         if tier_of is not None:
             try:
-                tier = tier_of(ACTION)
+                tier = tier_of(action)
             except Exception:
                 tier = ""
             if tier != "ask":
-                return refuse(f"{ACTION} is not set to \"ask\", so no card could be raised - "
+                return refuse(f"{action} is not set to \"ask\", so no card could be raised - "
                               f"tell the owner ({NOT_SENT.lower()})")
         if cannot_ask is not None:
             why = cannot_ask()
@@ -414,7 +450,10 @@ def make_review(checker: Callable, *, tier_of: Optional[Callable[[str], str]] = 
                 detail["picture"] = pid
             if set_status:
                 set_status("approval")
-            verdict = checker(ACTION, detail, f"submit a form on {info.get('site') or 'a site'}")
+            verdict = checker(action, detail,
+                              (f"pay {info['payment'].get('total')} on {info.get('site') or 'a site'}"
+                               if info.get("payment") else
+                               f"submit a form on {info.get('site') or 'a site'}"))
             if card_answered:
                 card_answered(verdict)
             if set_status:
@@ -462,7 +501,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
 
     def do_GET(self):
         parsed = urlsplit(str(getattr(self, "path", "") or ""))
-        if parsed.path.rstrip("/") != PICTURE_ROUTE:
+        route = parsed.path.rstrip("/")
+        # The live view of a website job (jarvis_web_tasks.py part 4,
+        # 2026-12-20) is answered here too, with the same two checks, so it
+        # needs no patch of its own.
+        if route not in (PICTURE_ROUTE, LIVE_ROUTE):
             return get0(self)
         try:
             if not origin_ok(self):
@@ -472,7 +515,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         except Exception:
             return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
         try:
-            code, out = handle_get(parsed.query)
+            if route == LIVE_ROUTE:
+                import jarvis_web_tasks as WT
+                code, out = WT.handle_live_get(parsed.query)
+            else:
+                code, out = handle_get(parsed.query)
         except Exception:
             code, out = 404, {"ok": False}
         return self._send(code, out)

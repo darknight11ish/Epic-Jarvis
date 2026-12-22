@@ -370,7 +370,11 @@ def t_it_records_nothing_and_learns_nothing():
         last = AG._last_turn()
         check("what is remembered of the last turn holds no words",
               set(last) == {"url", "model", "tools", "temporary", "combined"}
-              and "hi" not in json.dumps(sorted(map(str, last.values()))), last)
+              # tool NAMES are not words from a conversation (and "web_archive"
+              # contains "hi"), so they are checked as names, not searched.
+              and set(last["tools"]) <= set(AG.TOOLS)
+              and "hi" not in json.dumps(sorted(str(v) for k, v in last.items()
+                                                if k != "tools")), last)
     finally:
         fake.close()
 

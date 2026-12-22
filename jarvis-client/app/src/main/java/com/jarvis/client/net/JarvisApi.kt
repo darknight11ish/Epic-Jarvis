@@ -613,6 +613,16 @@ class JarvisApi(
     suspend fun switchModel(ref: String): ApiResult<Unit> =
         postCard("/api/models/switch", """{"ref":${quote(ref)}}""")
 
+    /** `GET /api/models/disk` - each installed model's size on the PC. */
+    suspend fun modelDisk(): ApiResult<JsonObject> = probe(ModelDisk.DISK_PATH)
+
+    /**
+     * `POST /api/models/remove {"refs": [...]}` - raises ONE `remove_model`
+     * card; a success means the card is up, not that anything was removed.
+     */
+    suspend fun removeModel(ref: String): ApiResult<Unit> =
+        postCard(ModelDisk.REMOVE_PATH, """{"refs":[${quote(ref)}]}""")
+
     /** `POST /api/models/rollback {}` - tier `auto`, never waits. */
     suspend fun rollbackModel(): ApiResult<Unit> = postJson("/api/models/rollback", "{}")
 
@@ -689,13 +699,16 @@ class JarvisApi(
      * "Stop everything" - `backend/jarvis_stop_all.py`. The PC's answer is
      * `{"ok", "stopped": [sentences], "problems", "message"}`; see
      * [StopEverything]. Never a card, never gated on a stale link.
+     * [body] is `{}` for Stop everything, or
+     * [com.jarvis.client.voice.SpokenStop.BODY] for the smaller stop a
+     * spoken "stop" asks for (2026-12-15).
      */
-    suspend fun stopEverything(): ApiResult<JsonObject> =
+    suspend fun stopEverything(body: String = "{}"): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url("/api/stop_all") ?: return@withContext ApiResult.Failed(
                 noAddress(),
             )
-            val body = "{}".toRequestBody("application/json".toMediaType())
+            val body = body.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
                 shortCall.newCall(req).execute().use { resp ->
@@ -3112,6 +3125,18 @@ class JarvisApi(
     }
 
     /**
+     * `POST /api/asks_first/tier {"action", "choice"}` - "Allow, ask or block"
+     * ([ActionRules], 2026-12-19). "block" and a plain "ask" are done at once;
+     * "allow" and unblocking are 202 while ONE approval card waits, which this
+     * phone approves with its own fingerprint or PIN.
+     */
+    suspend fun setActionRule(action: String, choice: String): ApiResult<DesktopWrite.Outcome> {
+        val body = ActionRules.body(action, choice)
+            ?: return ApiResult.Failed(ApiError.Unreachable("That cannot be changed from the phone."))
+        return postWrite(AsksFirst.TIER_PATH, body)
+    }
+
+    /**
      * `POST /api/asks_first/lights {"enabled"}` - "Lights, plugs and fans
      * without a card". OFF is done at once; ON is 202 while ONE approval card
      * waits on the PC.
@@ -3573,6 +3598,12 @@ class JarvisApi(
     /** `GET /api/answer-buttons` (the answer button choices). A read. */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
 
+    /** `GET /api/needs-input`: the chats Atlas is waiting on ([NeedsInput]). A read. */
+    suspend fun needsInput(): ApiResult<JsonObject> = probe(NeedsInput.PATH)
+
+    /** `GET /api/outside-log?days=7`: what left the PC ([OutsideLog]). A read. */
+    suspend fun outsideLog(): ApiResult<JsonObject> = probe(OutsideLog.PATH + "?days=7")
+
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AnswerButtonsSettings.PATH, body)
@@ -3739,8 +3770,53 @@ class JarvisApi(
     // the POST carries ONE switch ([SmartMemory.body]) and the PC sends its
     // whole state back with its own sentence.
 
+    // Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py):
+    // four settings under Settings -> Live. `probe` reads; the POST carries ONE
+    // change ([LiveCloud.body]) and rides [cardCall], because a change toward
+    // more cloud waits on the PC's approval card.
+
+    /** `GET /api/live/cloud` - the four settings, in the PC's own words. */
+    suspend fun liveCloud(): ApiResult<JsonObject> = probe(LiveCloud.PATH)
+
+    /** `POST /api/live/cloud` with ONE change made by [LiveCloud.body]. */
+    suspend fun liveCloudPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(LiveCloud.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                cardCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
     suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)
+
+    /** `GET /api/self_review` - the suggestions and the ways to start it. */
+    suspend fun selfReview(): ApiResult<JsonObject> = probe(SelfReview.PATH)
+
+    /** `POST /api/self_review` with ONE action made by a [SelfReview] body. */
+    suspend fun selfReviewPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(SelfReview.PATH) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
 
     /** `POST /api/memory/smart` with ONE change made by [SmartMemory.body]. */
     suspend fun smartMemoryPost(json: String): ApiResult<JsonObject> =
@@ -4673,6 +4749,19 @@ class JarvisApi(
 
     // ------------------------------------------------------------ voice ----
 
+    /** The PC's "Mic button while Atlas is busy" choice (`GET /api/mic-press`). */
+    suspend fun micPress(): ApiResult<String> =
+        when (val r = probe("/api/mic-press")) {
+            is ApiResult.Ok -> ApiResult.Ok(
+                (r.value["mode"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(),
+            )
+            is ApiResult.Failed -> r
+        }
+
+    /** A tap on the phone's own Settings: no card (`POST /api/mic-press`). */
+    suspend fun setMicPress(mode: String): ApiResult<Unit> =
+        postJson("/api/mic-press", "{\"mode\":\"$mode\"}")
+
     /**
      * Call before offering a microphone button. §4.1.
      *
@@ -5269,6 +5358,8 @@ class JarvisApi(
         file: AttachFile.Ready? = null,
         /** The project this chat belongs to ([ChatProject]); its id, or null. */
         project: String? = null,
+        /** See [ChatHistory.requestBody]'s own doc on `localAnswer`. */
+        localAnswer: String? = null,
     ): Call? {
         val target = url("/api/chat") ?: return null
         val body = ChatHistory.requestBody(
@@ -5276,6 +5367,7 @@ class JarvisApi(
             interrupted = interrupted, temporary = temporary, private = private,
             cloudYes = cloudYes, live = live,
             screen = screen, think = think, file = file, project = project,
+            localAnswer = localAnswer,
         )
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed().build()

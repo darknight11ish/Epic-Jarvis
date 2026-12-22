@@ -441,7 +441,7 @@ class LiveService : Service() {
                 val speaking = voice.phase.value == VoiceSession.Phase.SPEAKING || voice.lineSpeaking
                 val may = LiveRules.listen(
                     status,
-                    stale = JarvisRuntime.stale.value,
+                    stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
                     // A card of THIS session closes the microphone at once -
                     // the service used to leave that to the PC's pause, a
                     // second later (the review's bug 3).
@@ -597,7 +597,9 @@ class LiveService : Service() {
         }
         val end = TurnEnd(
             graceSeconds = WINDOW_GRACE_SECONDS,
-            askAfterSeconds = LiveRules.TURN_ASK_AFTER_MS / 1000f,
+            // The PC's "How long Live waits after a sentence that sounds
+            // finished" (2026-12-19), read when this stretch starts.
+            askAfterSeconds = LiveRules.turnAskAfterMs(JarvisRuntime.liveStatus.value) / 1000f,
             // The PC's "How long Live waits for you to finish talking", read
             // when this stretch of listening starts (2026-12-12).
             maxPauseSeconds = if (turn != null) {
@@ -711,7 +713,7 @@ class LiveService : Service() {
         if (speaking != overReply && !(overReply && voice.replyStopped())) return false
         val may = LiveRules.listen(
             JarvisRuntime.liveStatus.value,
-            stale = JarvisRuntime.stale.value,
+            stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
             cardShown = JarvisRuntime.liveCardHolds(),
             answering = speaking,
             interrupt = JarvisRuntime.settings.interrupt.value,
@@ -812,7 +814,7 @@ class LiveService : Service() {
     private fun refreshNotification(status: kotlinx.serialization.json.JsonObject?) {
         val sign = LiveRules.sign(
             status,
-            stale = JarvisRuntime.stale.value,
+            stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
             cardShown = JarvisRuntime.liveCardHolds(),
         )
         val talking = JarvisRuntime.voice.phase.value == VoiceSession.Phase.SPEAKING &&

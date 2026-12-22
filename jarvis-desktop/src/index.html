@@ -1075,6 +1075,9 @@
         </section>
 
         <!-- ── Answer card ───────────────────────────────────────────────── -->
+        <!-- Messages spoken while Atlas was busy (main.js, the mic while busy). -->
+        <section class="mic-queue" id="mic-queue" hidden aria-label="Waiting to send"></section>
+
         <section class="card" id="card" hidden>
           <header class="card-head">
             <span class="card-status" id="card-status">
@@ -1206,6 +1209,21 @@
                       aria-expanded="false" aria-controls="answer-used-list"></button>
               <div class="answer-used-list" id="answer-used-list" hidden></div>
             </div>
+            <!-- The job card (2026-12-19, job-card.js): what the PC is doing
+                 for a long answer, in its own words, then "Done · took 48 s".
+                 Off by default; no buttons - Stop is the bar's own. -->
+            <div class="job-card" id="job-card" role="status" hidden>
+              <p class="job-card-title"></p>
+              <div class="job-card-bar" hidden><span></span></div>
+              <p class="job-card-meta"></p>
+            </div>
+            <!-- Steps under answers (2026-12-19, answer-steps.js): the
+                 tools Atlas used for this answer, by name only. Off by
+                 default; hidden when no tool was used. -->
+            <div class="answer-used answer-steps" id="answer-steps" hidden>
+              <p class="answer-used-title">What Atlas did</p>
+              <ul class="answer-steps-rows"></ul>
+            </div>
             <!-- "Where this came from" (feasibility I42/I132): the notes,
                  wiki pages, web results and files this answer actually
                  read, by reference, plus the quote check - fetched by
@@ -1224,6 +1242,14 @@
                  net/CloudOffer.kt, word for word. -->
             <!-- "Which one?" (2026-12-03): main.js paintChoices. -->
             <div class="answer-choices" id="answer-choices" hidden></div>
+            <!-- "Think harder and try again" (2026-12-12): the local second
+                 try, shown under an answer that failed its quick check, once
+                 per question and before any cloud offer. The same model on
+                 this PC, asked to think first; nothing leaves. Same words as
+                 the phone's net/CloudCheck.kt THINK_AGAIN. -->
+            <div class="answer-cloud-offer" id="answer-think-again" hidden>
+              <button class="text-button" type="button" id="think-again-try">Think harder and try again</button>
+            </div>
             <div class="answer-cloud-offer" id="answer-cloud-offer" hidden>
               <p class="answer-cloud-offer-label">A cloud model could give this one a second look.</p>
               <button class="text-button" type="button" id="cloud-offer-try">Try the cloud model</button>

@@ -81,6 +81,18 @@ object LiveRules {
     /** Said in the phone's own voice when the link to the PC drops during Live. */
     const val LINK_LOST_SAID = "I've lost the link to your PC."
 
+    /** Unanswered one-a-second status checks in a row before the link counts as down. */
+    const val LINK_DOWN_AFTER = 3
+
+    /**
+     * Whether Live should call the link down. One lost check is not a lost
+     * link: on a private network over Wi-Fi a single request goes missing
+     * often (field test 2026-12-21), and every false drop closed the
+     * microphone and spoke [LINK_LOST_SAID] over the owner.
+     */
+    fun linkDown(failures: Int, stale: Boolean, connected: Boolean): Boolean =
+        failures >= LINK_DOWN_AFTER || stale || !connected
+
     /** ...and when it comes back and the phone listens again. */
     const val LINK_BACK_SAID = "I'm back."
 
@@ -342,6 +354,25 @@ object LiveRules {
     fun earlyStart(status: JsonObject?): Boolean =
         ((status?.get("limits") as? JsonObject)?.get("early_start") as? JsonPrimitive)
             ?.takeIf { !it.isString }?.booleanOrNull == true
+
+    /** The PC's bounds on the end-of-sentence wait (`jarvis_live.live_limits()`). */
+    const val TURN_ASK_AFTER_LOW_MS = 200L
+    const val TURN_ASK_AFTER_HIGH_MS = 1500L
+
+    /**
+     * How long a quiet moment after a sentence that sounds finished lasts
+     * before Live sends it, in milliseconds: the PC's `limits.ask_after_ms`
+     * from Live's status ("How long Live waits after a sentence that sounds
+     * finished" in Settings, 0.5 s by default since 2026-12-19 - 0.2 s cut
+     * "eighteen times four point five, plus twelve" in two), held inside the
+     * PC's own bounds, or [TURN_ASK_AFTER_MS] when the PC says nothing (an
+     * older PC, or no status yet).
+     */
+    fun turnAskAfterMs(status: JsonObject?): Long {
+        val ms = limit(status, "ask_after_ms", -1)
+        if (ms < 0) return TURN_ASK_AFTER_MS
+        return ms.toLong().coerceIn(TURN_ASK_AFTER_LOW_MS, TURN_ASK_AFTER_HIGH_MS)
+    }
 
     /** How far Jarvis's voice drops while another voice is being checked. */
     const val DUCK_VOLUME = 0.3f

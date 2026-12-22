@@ -563,6 +563,31 @@ class Deps:
 DEPS = Deps()
 
 
+def archive_offer(url: str) -> str:
+    """The words that offer the web archive's copy of a page that is gone,
+    or "" when it must not be offered (switched off, or an address that is
+    never sent there). Words only: nothing is sent to archive.org here."""
+    try:
+        import jarvis_webarchive as WA
+        if not WA.enabled() or WA.archive_problem(url):
+            return ""
+    except Exception:
+        return ""
+    return ("The page may be gone. I can look for an old copy in the web archive if "
+            "you like (that tells archive.org the address) - say \"show the old "
+            f"version of {url}\".")
+
+
+def _is_gone(exc: Exception) -> bool:
+    """404, 410 or a site that cannot be reached. A refusal (403) or a broken
+    server (500) is a page that is still there."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in (404, 410)
+    if isinstance(exc, urllib.error.URLError):
+        return type(exc.reason).__name__ != "PrivateAddressRefused"
+    return isinstance(exc, (TimeoutError, ConnectionError))
+
+
 # --------------------------------------------------------------------------
 #   4. The page the owner handed over - prepare, the card, the read
 # --------------------------------------------------------------------------
@@ -603,7 +628,8 @@ def prepare(url, offset=0, *, whole_page=False, deps: Optional[Deps] = None) -> 
     import jarvis_local_http as LH
     problem = LH.private_fetch_problem(clean)
     if problem:
-        raise ReadError(problem)
+        offer = archive_offer(clean) if "could not be looked up" in problem else ""
+        raise ReadError(f"{problem} {offer}".strip())
     return Page(clean, at, whole_page is True)
 
 
@@ -652,8 +678,12 @@ def run(page: Page, *, deps: Optional[Deps] = None, chars: Optional[int] = None)
     try:
         body, kind = fetch(page.url)
     except Exception as exc:
-        return {"ok": False,
-                "why": f"that address did not answer ({type(exc).__name__}). Nothing was read."}
+        why = f"that address did not answer ({type(exc).__name__}). Nothing was read."
+        offer = archive_offer(page.url) if _is_gone(exc) else ""
+        if offer:
+            return {"ok": False, "gone": True, "why": f"{why} {offer}",
+                    "tell_the_owner": offer}
+        return {"ok": False, "why": why}
     cut_bytes = len(body) > MAX_BYTES
     if cut_bytes:
         body = body[:MAX_BYTES]

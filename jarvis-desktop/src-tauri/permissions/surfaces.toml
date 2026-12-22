@@ -1028,6 +1028,13 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # Atlas Live's cloud and speak-up options (2026-12-19): where Live thinks,
+  # who hears and answers, how a cloud send is approved and when Atlas may
+  # speak up, on GET/POST /api/live/cloud. Toward more cloud the PC raises its
+  # ONE change_own_config card first; toward less is instant. Settings window
+  # only; held on a stale link.
+  "allow-get-live-cloud",
+  "allow-set-live-cloud",
   # "Smart memory" (2026-12-13): the five yes/no switches inside the Learning
   # card, on GET/POST /api/memory/smart. No card either way, and no switch
   # removes a fact by itself. Settings window only.
@@ -1040,6 +1047,10 @@ permissions = [
   # same control in its own Settings.
   "allow-get-coaching",
   "allow-set-coaching",
+  # Atlas's self-review (2026-12-21): suggestions only, on GET/POST
+  # /api/self_review. Cardless. Settings window only.
+  "allow-get-self-review",
+  "allow-self-review-do",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
@@ -1459,6 +1470,10 @@ permissions = [
   "allow-brain-history-archive",
   "allow-brain-history-settings",
   "allow-brain-continue-chat",
+  # "Needs input" (2026-12-21): chats Atlas is waiting on, GET /api/needs-input.
+  "allow-get-needs-input",
+  # "What left this PC" (2026-12-21): the outside-connection list, GET /api/outside-log.
+  "allow-get-outside-log",
   "allow-write-clipboard-private",
 ]
 
@@ -2889,6 +2904,20 @@ permissions = [
   "allow-shell-version-sync",
 ]
 
+
+
+# ---------------------------------------------------------------------------
+# What the mic button does while Atlas is busy (2026-12-21): GET/POST
+# /api/mic-press. The bar reads it at each press; only Settings writes it.
+[[set]]
+identifier = "mic-press-read"
+description = "Read what the mic button does while Atlas is busy. Read-only."
+permissions = ["allow-get-mic-press"]
+
+[[set]]
+identifier = "mic-press-write"
+description = "Choose what the mic button does while Atlas is busy (Settings -> Voice)."
+permissions = ["allow-set-mic-press"]
 
 
 # ---------------------------------------------------------------------------

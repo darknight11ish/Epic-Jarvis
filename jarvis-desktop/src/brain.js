@@ -47,6 +47,9 @@ import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
+import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
+import { mountOutsideLog } from "./outside-log.js";
+import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -833,7 +836,7 @@ const VIEW_SECTIONS = {
   // The model advisor's last answer, for showing it when the view opens rather
   // than a blank panel: the GET is a read of what the PC last worked out, dated
   // by its own `checked_at`. A fresh check is the POST behind the one button.
-  faculties: ["models", "model_recommendations", "model_resources",
+  faculties: ["models", "model_disk", "model_recommendations", "model_resources",
               "model_measured", "compute",
               "skills", "memory", "memory_pending"],
   // memory_entities: the names under each fact, for "About <name>"
@@ -924,6 +927,7 @@ const dom = {
   models: $("models"),
   resources: $("resources"),
   measured: $("measured"),
+  modelDisk: $("model-disk"),
   compute: $("compute"),
   skills: $("skills"),
   memory: $("memory"),
@@ -1090,6 +1094,8 @@ const state = {
   /** What became of the last model request whose card left the queue
    *  without a `model` event: shown in its place until the next ask. */
   modelAskEnded: null,
+  // The line about a model download (model-advisor.js downloadLine), or null.
+  download: null,
   graph: null,
   trace: [],
 };
@@ -1517,6 +1523,7 @@ function render(name) {
       break;
     case "faculties":
       renderModels();
+      renderModelDisk();
       renderResources();
       renderMeasured();
       renderCompute();
@@ -1914,6 +1921,8 @@ function renderModels() {
     dom.models.append(el("p", "banner model-ask-ended", state.modelAskEnded));
   }
 
+  if (state.download) dom.models.append(downloadBanner(state.download));
+
   dom.models.append(installForm());
 
   // "Check for new models" (2026-10-28, the owner's ask): the candidates, the
@@ -1935,6 +1944,21 @@ function renderModels() {
       el("p", "note model-preset-suggestion", "Your card can hold the 14B at 32K — try the Smartest preset in Settings > Hardware and models.")
     );
   }
+}
+
+/** A download's line, and "Continue" after it stopped (a new approval card). */
+function downloadBanner(line) {
+  const wrap = el("div", "model-download");
+  wrap.append(el("p", "banner model-download-line", line.text));
+  if (line.canContinue) {
+    const go = button("Continue", () => modelAction("install", line.ref), {
+      title: `Ask to carry on downloading. You approve it ${APPROVE_WHERE}.`,
+      live: true,
+    });
+    go.id = "model-download-continue";
+    wrap.append(go);
+  }
+  return wrap;
 }
 
 /**
@@ -2862,6 +2886,18 @@ function learningCardWaiting(queue = currentQueue()) {
   return items.some((item) => item && item.action === "learning_enable");
 }
 let learningCardSeen = false;
+/** The task board's chosen lane (task-board.js), and the waiting cards it counts. */
+let boardLane = null;
+let boardCards = 0;
+onQueue((queue) => {
+  const items = (queue && Array.isArray(queue.items)) ? queue.items : [];
+  if (items.length === boardCards) return;
+  boardCards = items.length;
+  if (boardOn() && dom.jobs && state.data && state.data.jobs) renderJobs();
+});
+window.addEventListener("storage", (e) => {
+  if (e.key === "jarvis.taskBoard" && dom.jobs && state.data && state.data.jobs) renderJobs();
+});
 
 /** The learning card left the queue: read the switch after the backend has
  *  had a moment to apply an approval. On: the line goes (renderLearning).
@@ -2922,6 +2958,73 @@ async function modelAction(action, reference) {
       );
     }
     if (out) await load(["models"], { quiet: true });
+    render("faculties");
+  } catch (error) {
+    toast(String((error && error.message) || error), "bad");
+  }
+}
+
+/**
+ * Disk space (2026-12-21): every installed model with its size, the presets
+ * that use it, and Remove. The words come from the PC (`/api/models/disk`);
+ * Remove asks "are you sure?" here and then raises ONE approval card on the PC,
+ * which is what actually deletes. A model that is loaded or in use has no
+ * button, and the row says why.
+ */
+function renderModelDisk() {
+  const live = sectionState("model_disk");
+  const body = state.data.model_disk;
+  dom.modelDisk.replaceChildren();
+  if (!body || body.available === false || !Array.isArray(body.models)) {
+    const node = el("p", "empty",
+      live.kind === "reading" ? "Reading…" : "This PC has not reported its model sizes.");
+    if (live.kind === "failed") node.append(" ", retryButton("model_disk"));
+    dom.modelDisk.append(node);
+    return;
+  }
+  const total = [`Models take ${body.total_words}.`];
+  if (body.free_words) total.push(`${body.drive || "The model drive"} has ${body.free_words} free.`);
+  dom.modelDisk.append(el("p", "note", total.join(" ")));
+  if (body.pending && body.pending.length) {
+    dom.modelDisk.append(el("p", "note",
+      `Waiting for your approval to remove ${body.pending.join(", ")}.`));
+  } else if (body.last && body.last.said) {
+    dom.modelDisk.append(el("p", "note", body.last.said));
+  }
+  const dl = el("dl", "kv");
+  for (const m of body.models) {
+    const dt = el("dt", "", `${m.name} - ${m.size_words}`);
+    const dd = el("dd");
+    const facts = [m.presets.length ? `Used by ${m.presets.join(", ")}.` : "No preset uses it."];
+    if (m.last_seen) {
+      facts.push(`Last seen in memory ${new Date(m.last_seen * 1000).toLocaleDateString()}.`);
+    }
+    if (m.why_not) facts.push(m.why_not);
+    dd.append(el("span", "", facts.join(" ")));
+    if (m.removable) {
+      const button = el("button", "", "Remove");
+      button.type = "button";
+      button.disabled = Boolean(body.pending && body.pending.length);
+      button.addEventListener("click", () => removeModel(m));
+      dd.append(" ", button);
+    }
+    dl.append(dt, dd);
+  }
+  dom.modelDisk.append(dl);
+}
+
+async function removeModel(m) {
+  const losing = m.presets.length
+    ? `\n\nThese presets will stop working until you download it again: ${m.presets.join(", ")}.`
+    : "";
+  if (!window.confirm(
+    `Are you sure you want to remove ${m.name} (${m.size_words})?${losing}\n\n`
+    + "This cannot be undone except by downloading it again."
+  )) return;
+  try {
+    await invoke("brain_model", { action: "remove", reference: m.name });
+    toast(`Waiting for your approval. Approve it ${APPROVE_WHERE}: nothing is removed until you do.`, "ok");
+    await load(["model_disk"], { quiet: true });
     render("faculties");
   } catch (error) {
     toast(String((error && error.message) || error), "bad");
@@ -10913,6 +11016,12 @@ function scheduleEditorField(job, name, value) {
       : [["todo", MOVE_TO_TODO_LABEL]].concat(
         (upL.view && upL.view.lists ? upL.view.lists : [])
           .map((l) => [l.name, l.title || l.name]));
+    // A rule the three choices cannot say (every month, every 6 months, every
+    // year, every few hours) keeps its own choice, "As it is now", so opening
+    // the editor never quietly turns a yearly reminder into a daily one.
+    if (name === "Repeat" && value && !options.some(([v]) => v === value)) {
+      options.push([String(value), "As it is now"]);
+    }
     for (const [valueOf, words] of options) {
       const option = el("option", "", words);
       option.value = valueOf;
@@ -10981,8 +11090,19 @@ function changeFromEditor(job, form) {
       rule = { every: "week", at, days };
     } else if (every === "weekday") {
       rule = { every: "weekday", at };
-    } else {
+    } else if (every === "day") {
       rule = { every: "day", at };
+    } else {
+      // "As it is now": the same rule, only the time may change. A rule with
+      // several times a day is changed by asking in chat, not here.
+      const old = job.rule && typeof job.rule === "object" ? job.rule : {};
+      if (at === (old.at || "")) return out;
+      if (Array.isArray(old.times) && old.times.length > 1) {
+        toast("This one has several times a day. Ask Atlas in chat to change it.", "bad");
+        return null;
+      }
+      rule = Object.assign({}, old, { at });
+      delete rule.times;
     }
     // ONLY a rule that changed is sent: an unchanged repeat would raise the ONE
     // card for nothing (review 737 #2).
@@ -15823,7 +15943,13 @@ function renderJobs() {
     });
   };
 
-  const { needs, quiet } = partitionJobs(list);
+  // The task board (task-board.js, off by default): four lanes with
+  // counts over the same jobs; a chosen lane shows only its jobs below.
+  const board = boardOn();
+  if (!board) boardLane = null;
+  const shown = board ? inLane(list, boardLane) : list;
+  // Board off: the whole list, split by the shared predicate as before.
+  const { needs, quiet } = board ? partitionJobs(shown) : partitionJobs(list);
   // What `rows()` used to do for this container, now done explicitly: the card
   // is a form, then up to two sections, then the task list. There is no
   // "Needs you" node at all when `needs` is empty - zero pixels, not an empty
@@ -15832,9 +15958,16 @@ function renderJobs() {
   // The way in sits above the list, so starting a job is not something the
   // owner has to know to look for at the bottom.
   dom.jobs.append(renderJobStart(body));
+  if (board) {
+    dom.jobs.append(renderBoard(document, laneCounts(list, boardCards), boardLane, (lane) => {
+      boardLane = lane;
+      renderJobs();
+    }));
+  }
   if (needs.length) dom.jobs.append(renderNeedsYou(needs, paintJob));
   if (quiet.length) dom.jobs.append(renderQuietBar(quiet, paintJob));
   if (!list.length) dom.jobs.append(el("p", "empty", "No background jobs."));
+  else if (!shown.length) dom.jobs.append(el("p", "empty", "Nothing in this lane."));
   // Appended AFTER the Long Fuse list is painted, so this adds a section to
   // the same card without touching a line of the code above. Rebuilding it on
   // every render is why this is here and not in a render of its own.
@@ -18329,6 +18462,19 @@ followZoom(() => {
 startLink();
 // "Open the card": one line while an approval card waits (card-link.js).
 mountCardLink(document.getElementById("card-link"));
+// "Needs input" (needs-input.js): chats Atlas is waiting on, on History.
+{ const n = document.getElementById("needs-input-note"); if (n) n.textContent = NEEDS_INPUT.note; }
+mountNeedsInput(document.getElementById("needs-input"), {
+  invoke,
+  toast,
+  showing: () => state.view === "history" && !document.hidden,
+});
+// "What left this PC" (outside-log.js): the list of outside connections, on Trust.
+{ const n = document.getElementById("outside-log-note"); if (n) n.textContent = "Every time Atlas reached outside this PC: when, which feature, which service and how much. Never what was said, and never a password or key. This list stays on this PC."; }
+mountOutsideLog(document.getElementById("outside-log"), {
+  invoke,
+  showing: () => state.view === "trust" && !document.hidden,
+});
 // The floating "Atlas needs you" card (needs-you-card.js), when it is on.
 mountNeedsYouCard(document, { onQueue, openCard: openCardInBar });
 
@@ -18363,10 +18509,15 @@ onEvent((frame) => {
   const kind = String((frame && frame.kind) || "");
   // The next `model` event is the card being answered (or the download
   // moving), so the "waiting for your approval" line has done its job.
-  if (kind === "model" && (state.modelAsk || state.modelAskEnded)) {
-    state.modelAsk = null;
-    state.modelAskEnded = null;
-    if (state.view === "faculties") renderModels();
+  if (kind === "model") {
+    const line = Advisor.downloadLine(state.download, frame && frame.data);
+    const changed = JSON.stringify(line) !== JSON.stringify(state.download);
+    state.download = line;
+    if (state.modelAsk || state.modelAskEnded || changed) {
+      state.modelAsk = null;
+      state.modelAskEnded = null;
+      if (state.view === "faculties") renderModels();
+    }
   }
   // A deep question finished (`{id, state}` only - a doorbell): read the
   // list again, so the answer shows without polling. Off the Memory tab it

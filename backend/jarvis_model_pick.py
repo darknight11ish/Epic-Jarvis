@@ -67,7 +67,7 @@ from typing import Callable, Optional
 #: General runs: every sentence below names them from the preset's own model tag
 #: (short_name), so when the Everyday preset moves to another model (the owner
 #: picked Gemma 4 12B for it, 2026-12-13) auto-pick follows it with no change here.
-EVERYDAY = "agentic_vision"      # qwen3.5:9b today, one card
+EVERYDAY = "tasks_documents"     # qwen3.5:9b today, one card
 BIG = "general"                  # gemma4:26b-a4b-it-qat today, three cards
 PAIR = (EVERYDAY, BIG)
 

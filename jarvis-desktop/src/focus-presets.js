@@ -32,14 +32,11 @@
 export const TITLE = "Focus presets";
 export const KICKER = "What are you about to work on?";
 export const HOW_TO =
-  "Pick the preset closest to the work. The PC shows what each one is for, " +
-  "which model and graphics card it uses, and what it is honestly worse at " +
-  "before you choose anything.";
+  "Pick the preset closest to the work. Each one says what it is for, what it " +
+  "costs and what it is weak at.";
 export const ONE_CARD =
-  "Picking a local preset that is not heavy switches the model at once, and " +
-  "picking another switches straight back. A heavy preset (it pauses the " +
-  "other models first) and the cloud service row (it changes where your " +
-  "words go) still raise their one approval card on the PC.";
+  "Picking a preset switches at once, with no card, even a heavy preset. Asking for one in chat " +
+  "still asks you first. The cloud service row raises one approval card, because your words leave this PC.";
 export const ACTION = "Use this preset";
 export const CURRENT_WORDS = "Current";
 export const PICK_FIRST = "Pick a preset first.";
@@ -61,9 +58,8 @@ export const BEING_PREPARED = "Being prepared";
  *  sentence is what the owner reads before choosing it. The PC sends its own
  *  `heavy_words`; this is only the fallback for an older PC. */
 export const HEAVY_WORDS =
-  "This preset needs both cards at once as one pooled lane. While it runs, " +
-  "the other two models are paused - they come back when you apply " +
-  "another preset. Loading it takes about half a minute.";
+  "Uses all three cards. The everyday model is paused until you pick another " +
+  "preset.";
 export const APPLY_WAITING =
   "The apply/lane patch is not on the PC yet. Until it lands, no preset can " +
   "be applied; nothing changes here.";
@@ -191,7 +187,9 @@ function detailsOf(row) {
   const context = contextWords(row && row.context);
   const cost = field(row, ["cost", "cost_words", "costs"]);
   const worse = field(row, ["worse", "worse_at", "worseAt", "worse_words"]);
+  const whyModel = field(row, ["why_model", "whyModel"]);
   if (model) out.push({ label: "Model", value: model });
+  if (whyModel) out.push({ label: "Why this model", value: whyModel });
   if (lane) out.push({ label: "Lane", value: lane });
   if (context) out.push({ label: "Context", value: context });
   if (cost) out.push({ label: "Cost", value: cost });

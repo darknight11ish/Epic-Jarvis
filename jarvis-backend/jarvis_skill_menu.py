@@ -574,6 +574,51 @@ def needs_of(folder: Optional[Path], scripts: int = 0) -> dict:
         return skill_needs({}, scripts=scripts)
 
 
+# --- what a new skill can reach, in plain words (2026-12-21) -----------------
+_REACH = (
+    ("read", (("your files", r"\b(?:files?|folders?|documents?)\b"),
+              ("your email", r"\b(?:e-?mails?|inbox|gmail|outlook)\b"),
+              ("your calendar", r"\b(?:calendar|appointments?)\b"),
+              ("your notes", r"\b(?:notes?|obsidian|vault)\b"),
+              ("what you have saved about yourself", r"\bmemor(?:y|ies)\b"),
+              ("web pages", r"\b(?:web|website|browser|https?|url)\b"),
+              ("passwords or keys", r"\b(?:passwords?|api[_ -]?keys?|tokens?|credentials?)\b"))),
+    ("change", (("files", r"\b(?:write|edit|create|delete|remove|move|rename|save)\w*\b"
+                          r"[^\n.]{0,40}\bfiles?\b"),
+                ("your calendar or reminders", r"\b(?:add|create|change|delete)\w*\b"
+                                              r"[^\n.]{0,40}\b(?:event|appointment|reminder)s?\b"),
+                ("this PC (running commands)", r"\b(?:run|execute)\w*\b[^\n.]{0,40}"
+                                               r"\b(?:commands?|scripts?|powershell|shell)\b"),
+                ("smart home devices", r"\b(?:lights?|thermostat|home assistant)\b"))),
+    ("send", (("email", r"\bsend\w*\b[^\n.]{0,40}\be-?mails?\b"),
+              ("messages", r"\b(?:send|post|reply)\w*\b[^\n.]{0,40}\b(?:messages?|texts?|chat)\b"),
+              ("things to a website", r"\b(?:upload|post|submit|send)\w*\b[^\n.]{0,60}https?://"
+                                      r"|\b(?:upload|webhook)\b"))),
+)
+_REACH_WORDS = {"read": "Read", "change": "Change", "send": "Send"}
+
+
+def access_lines(text: str) -> list:
+    """What the skill's own words talk about reading, changing and sending.
+    A skill has no power of its own: it is instructions Atlas follows with its
+    own tools, and every change or send still asks. Never raises."""
+    lines = ["What it could read, change and send (from its own words - it has no power",
+             "of its own; Atlas uses its own tools, and every change or send still asks you):"]
+    text = str(text or "")[:200_000]
+    for kind, rows in _REACH:
+        hit = [name for name, rx in rows if re.search(rx, text, re.I)]
+        lines.append(f"  {_REACH_WORDS[kind]}: " + (", ".join(hit) if hit else "nothing mentioned"))
+    return lines
+
+
+def _skill_text(folder: Optional[Path]) -> str:
+    try:
+        return "\n".join(p.read_text(encoding="utf-8", errors="replace")[:100_000]
+                         for p in sorted(Path(folder).rglob("*.md"))[:20])
+    except Exception:
+        return ""
+
+
 def card_note(folder: Optional[Path], n: int, extra: str = "") -> str:
     """The ONE card's own lines: the owner's scripts/ sentence, then what the
     skill expects and why it may not work here, when it says. Text only - the
@@ -581,6 +626,7 @@ def card_note(folder: Optional[Path], n: int, extra: str = "") -> str:
     needs = needs_of(folder, scripts=n)
     lines = [inert_line(n) + (extra or "")]
     lines += [s for s in (needs["expects"], needs["wont_work"]) if s]
+    lines += access_lines(_skill_text(folder))
     return "\n".join(lines)
 
 

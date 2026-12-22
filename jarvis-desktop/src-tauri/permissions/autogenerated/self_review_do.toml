@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-self-review-do"
+description = "Enables the self_review_do command without any pre-configured scope."
+commands.allow = ["self_review_do"]
+
+[[permission]]
+identifier = "deny-self-review-do"
+description = "Denies the self_review_do command without any pre-configured scope."
+commands.deny = ["self_review_do"]

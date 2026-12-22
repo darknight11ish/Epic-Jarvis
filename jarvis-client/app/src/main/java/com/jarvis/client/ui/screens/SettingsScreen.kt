@@ -177,18 +177,15 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
 )
 
 /**
- * The Voice section's line about Android 17's assistant volume slider. Said
- * with its one exception: while "Listen on this phone" is on together with
- * "Interrupt Jarvis while it talks", an answer plays as a voice call
- * (WakeWordService -> Speaker.beginVoiceCall), so the call volume sets it.
- * The slider's name on the phone is Android's, not checked on a real
- * Android 17 phone - so the line does not quote one.
+ * The Voice section's line about how loud Atlas speaks. Since 2026-12-15
+ * every answer plays on the media volume (Speaker.usage, the owner's
+ * choice): no separate assistant or call volume, also while this phone
+ * listens over a reply.
  */
 internal const val ASSISTANT_VOLUME_LINE =
-    "On Android 17 and later, Atlas's spoken answers have their own volume " +
-        "slider for assistants in the phone's volume panel, apart from music. When " +
-        "this phone listens with \"Interrupt Jarvis while it talks\" on, answers play " +
-        "as a call, so the call volume sets them instead."
+    "Atlas's spoken answers follow your media volume, the same slider as music. " +
+        "With \"Interrupt Jarvis while it talks\" on, saying \"stop\" over an answer " +
+        "works best with headphones."
 
 @Composable
 fun SettingsScreen(
@@ -689,6 +686,11 @@ fun SettingsScreen(
                     // screen or classic. Kept on this phone (LiveLookStore).
                     Gap(12)
                     LiveLookSetting()
+                    // Atlas Live and the cloud (2026-12-19, the owner's picks):
+                    // where Live thinks, who hears and answers, how a cloud
+                    // question is approved, and when Atlas may speak up.
+                    Gap(12)
+                    LiveCloudSection(canAct = canAct)
                 }
             }
 
@@ -765,6 +767,8 @@ fun SettingsScreen(
                     // "Smart memory" (2026-12-13, jarvis_smart_memory.py): the
                     // five switches, under the same card as on the desktop.
                     SmartMemoryPlate(canAct = canAct)
+                    // "Atlas reviews itself" (2026-12-21): suggestions only.
+                    SelfReviewPlate(canAct = canAct)
                 }
             }
 
@@ -802,7 +806,9 @@ fun SettingsScreen(
 
             settingsHeading(SettingsJump.ALLOWED)
 
-            if (drawn("asks-first")) item(key = "asks-first") { AsksFirstSection(canAct = canAct) }
+            // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
+            // answer as "What asks first" and is found by the same search words.
+            if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
 
             if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }
 
@@ -888,6 +894,10 @@ fun SettingsScreen(
             settingsHeading(SettingsJump.SAFETY)
 
             if (drawn("security")) item(key = "security") {
+                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
+                // list, drawn with the Security row so it needs no row key of its own.
+                OutsideLogSection()
+                Gap(12)
                 Section("Security") {
                     Plate {
                         Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)

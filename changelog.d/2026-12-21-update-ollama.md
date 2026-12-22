@@ -1,0 +1,1 @@
+- **Atlas can update Ollama for you (2026-12-21).** Ask "is there a newer Ollama?" or "update Ollama". One approval card; Atlas downloads Ollama's official installer, checks Ollama signed it, pauses your local models, installs, starts them again and tells you how it went. Windows only. The old version is written down so you can go back.

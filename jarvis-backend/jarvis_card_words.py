@@ -154,6 +154,16 @@ TITLES = {
     # jarvis_skill_import.py (2026-12-19): ONE card before this PC downloads ONE
     # named skill from ClawHub or the official Hermes skills to scan it.
     "skill_market_fetch": "download one skill from an outside market to check it",
+    # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
+    "remove_model": "remove a model from this PC",
+    # jarvis_ollama_update.py (2026-12-21): ONE card per update.
+    "update_ollama": "update Ollama, the program that runs your local models",
+    # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
+    # voice hears a Live session; the card says what goes and to whom.
+    "live_cloud_voice": "send what you say in this Live session to Google's Gemini",
+    # jarvis_live_cloud_tools.py (2026-12-19): ONE card per tool result that
+    # would go to Live's free cloud brain; the card shows exactly that text.
+    "live_cloud_tool_result": "send one tool's result to Live's free cloud brain",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -181,6 +191,8 @@ TITLES = {
     # "page_read" above: that one is the watch's per-look fetch.
     "read_web_page": "read a web page out loud",
     "job_page_read": "read one job page to check it",
+    # jarvis_webarchive.py: ONE card per old copy looked up.
+    "web_archive": "look up an old web page copy",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
@@ -407,6 +419,12 @@ TITLES = {
     # file written - pictures into one PDF, or one picture into another format.
     "convert_images": "make a PDF from pictures, or change a picture's format",
     # --- helpers and anything else a tool asks for
+    # A saved website login, the first time it is used on its site
+    # (jarvis_web_tasks.py part 2, 2026-12-20). ONE card per site, ever.
+    "use_site_login": "type the login you saved for a website",
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    # 2026-12-20). ONE card per payment, showing the total.
+    "browser_pay_saved_card": "pay on a website with the card it saved",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -462,6 +480,12 @@ TITLES = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+    "family_book_write": "make a Word draft of a book from transcripts",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -539,6 +563,10 @@ SUMMARY = {
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
+    "remove_model": "remove a model",
+    "update_ollama": "update the Ollama program",
+    "live_cloud_voice": "use Gemini's voice for this Live session",
+    "live_cloud_tool_result": "send a tool's result to the cloud",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -571,6 +599,7 @@ SUMMARY = {
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
     "read_web_pages": "read up to three web pages",
+    "web_archive": "look up an old web page copy",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
     "product_check": "read a product page in your own browser",
@@ -715,6 +744,8 @@ SUMMARY = {
     # jarvis_history_purge.py (2026-11-04): the same act for a whole range.
     "history_purge": "delete old chats by date",
     # --- helpers and anything else a tool asks for
+    "use_site_login": "type your saved login, only on that website",
+    "browser_pay_saved_card": "pay with the website's saved card",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -759,6 +790,12 @@ SUMMARY = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+    "family_book_write": "make a Word draft of a book from transcripts",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

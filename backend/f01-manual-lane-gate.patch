@@ -35,7 +35,7 @@
                  # cloud-escalate.patch (2026-10-27): the HUD page sends
                  # `cloud_yes` while the PC's escalation box is on, so from
                  # the HUD it is a STANDING yes and counts only while this
-@@ -4769,10 +4788,12 @@ class Handler(BaseHTTPRequestHandler):
+@@ -4769,10 +4788,20 @@ class Handler(BaseHTTPRequestHandler):
                  # per-question tap it always was. The standing switch
                  # itself is read by jarvis_router.choose(), never from
                  # anything a client sent.
@@ -49,10 +49,18 @@
 +                            "X-Jarvis-Client") or "").strip().lower() != "hud"
 +                        or bool(__import__("jarvis_presets").escalate_on())))
 +                    or manual_pick),
++                # f01-manual-lane-gate.patch, 2026-12-12 (the quiet offer's
++                # tap): the app sends back the local answer that FAILED its
++                # quick check, so choose() re-checks it on this PC before an
++                # easy question may leave. It is read for that check only and
++                # sent nowhere; a cloud_yes WITHOUT it keeps an easy question
++                # here, so the HUD's standing box cannot send one.
++                local_answer=(body.get("local_answer") if isinstance(body.get("local_answer"), str) else None),
++                local_finish=str(body.get("local_finish") or "")[:40],
                  # screen.patch: a turn carrying the owner's screen never
                  # leaves this PC - not when it is long, not when a cloud lane
                  # is offered, not when the owner said yes to the cloud for
-@@ -4782,6 +4803,18 @@ class Handler(BaseHTTPRequestHandler):
+@@ -4782,6 +4811,18 @@ class Handler(BaseHTTPRequestHandler):
              if jarvis_side_memory and decision.gate == "unavailable":
                  decision.reason = "escalation off while Jarvis injects memory itself"
                  decision.gate = "privacy"
@@ -71,7 +79,7 @@
          else:
              tainted = _history_tainted(messages, body)
              chosen = body.get("lane") or local_model
-@@ -6145,24 +6178,105 @@ def _lane_names() -> list:
+@@ -6145,24 +6186,105 @@ def _lane_names() -> list:
          return []
  
  

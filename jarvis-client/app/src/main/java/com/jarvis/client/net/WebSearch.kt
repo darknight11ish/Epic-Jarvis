@@ -140,6 +140,10 @@ object WebSearch {
         val enabled: Boolean,
         val enabledLabel: String,
         val enabledDetail: String,
+        /** The web-archive switch; null from an older PC, so it is not shown. */
+        val archive: Boolean?,
+        val archiveLabel: String,
+        val archiveDetail: String,
         /** A card to turn web search back on is waiting / how the last one ended. */
         val enableWaiting: Boolean,
         val enableLast: String,
@@ -184,6 +188,9 @@ object WebSearch {
             enabled = body.flag("enabled") != false,
             enabledLabel = ENABLED_LABEL,
             enabledDetail = ENABLED_DETAIL,
+            archive = body.flag("archive"),
+            archiveLabel = body.text("archive_label") ?: "Look up old pages in the web archive",
+            archiveDetail = body.text("archive_detail") ?: "",
             enableWaiting = body.flag("enable_waiting") == true,
             enableLast = (body["enable_last"] as? JsonObject)?.text("message") ?: "",
             askLabel = body.text("ask_every_time_label") ?: ASK_LABEL,
@@ -227,6 +234,8 @@ object WebSearch {
     fun enabledBody(on: Boolean): String = JsonObject(mapOf("enabled" to JsonPrimitive(on))).toString()
 
     /** ONE change: "Ask before every web search". Off raises a card on the PC. */
+    fun archiveBody(on: Boolean): String = JsonObject(mapOf("archive" to JsonPrimitive(on))).toString()
+
     fun askBody(on: Boolean): String = JsonObject(mapOf("ask_every_time" to JsonPrimitive(on))).toString()
 
     /** A POST's status and body, the way [Hardware.classifyPost] reads them. */

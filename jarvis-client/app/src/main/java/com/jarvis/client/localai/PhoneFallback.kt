@@ -19,12 +19,11 @@ import kotlinx.coroutines.sync.withLock
 object PhoneFallbackWords {
 
     /** First thing in every answer given this way. */
-    const val PREFIX = "(Answered on this phone - your PC isn't answering, so no memory, files or tools.) "
+    const val PREFIX = "(From this phone: no memory, files or tools.) "
 
     /** Said under the box while the link is down and Send is still allowed. */
     const val HELD_LINE =
-        "Your PC isn't connected. You can still ask: the small model on this phone will try " +
-            "(no memory, files or tools)."
+        "PC not connected. Ask anyway: this phone will try."
 
     /** Shown while the phone's model loads and thinks. */
     const val WORKING = "Your PC isn't answering. Trying the model on this phone..."

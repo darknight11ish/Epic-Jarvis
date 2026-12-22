@@ -324,12 +324,9 @@ object Schedule {
     const val TELLME = "tellme"
     const val TELLME_TITLE = "Tell me when"
     const val TELLME_HINT =
-        "Say or type \"tell me when an email from Alex arrives\", \"tell me when the washing " +
-            "machine finishes\", \"tell me when a search for Kokoro voices shows something new\", " +
-            "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
-            "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
-            "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
-            "working, Atlas tells you once."
+        "Say \"tell me when an email from Alex arrives\" or \"tell me when the price on " +
+        "https://example.com/kettle drops below 25\". Add \"urgently\" to make it ring " +
+        "until you look. It asks once with an approval card, then only tells you."
     const val TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened."
 
     /**

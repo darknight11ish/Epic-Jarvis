@@ -149,7 +149,7 @@
     },
     {
       "name": "a long conversation, on the second card",
-      "header": "{\"lane\": \"qwen3:14b\", \"reason\": \"complexity 0.042 is under the threshold\", \"gate\": \"complexity\", \"complexity\": 0.042, \"inject_memory\": true, \"tainted\": false, \"offer\": \"\", \"auto\": false, \"where\": \"local\", \"second_card\": \"long_context\"}",
+      "header": "{\"lane\": \"qwen3:14b\", \"reason\": \"complexity 0.042 is under the threshold\", \"gate\": \"complexity\", \"complexity\": 0.042, \"inject_memory\": true, \"tainted\": false, \"offer\": \"\", \"auto\": false, \"offer_if_failed\": \"jarvis-escalate\", \"where\": \"local\", \"second_card\": \"long_context\"}",
       "expect": {
         "second_card": "long_context",
         "model": "qwen3:14b",
@@ -158,7 +158,7 @@
     },
     {
       "name": "an everyday answer, main card",
-      "header": "{\"lane\": \"jarvis-primary\", \"reason\": \"complexity 0.042 is under the threshold\", \"gate\": \"complexity\", \"complexity\": 0.042, \"inject_memory\": true, \"tainted\": false, \"offer\": \"\", \"auto\": false, \"where\": \"local\"}",
+      "header": "{\"lane\": \"jarvis-primary\", \"reason\": \"complexity 0.042 is under the threshold\", \"gate\": \"complexity\", \"complexity\": 0.042, \"inject_memory\": true, \"tainted\": false, \"offer\": \"\", \"auto\": false, \"offer_if_failed\": \"jarvis-escalate\", \"where\": \"local\"}",
       "expect": {
         "second_card": null,
         "model": null,

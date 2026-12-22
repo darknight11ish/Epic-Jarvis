@@ -1900,6 +1900,15 @@ def _restore_folder(backup: Path, folder: Path) -> bool:
         return False
 
 
+def _access_block(folder) -> str:
+    """"What it could read, change and send", for the install card."""
+    try:
+        import jarvis_skill_menu as menu
+        return "\n".join(menu.access_lines(menu._skill_text(folder))) + "\n\n"
+    except Exception:                                  # noqa: BLE001 - older menu
+        return ""
+
+
 def install_pack(source: Any, *, accept_warnings: bool = False,
                  origin: Optional[dict] = None, origin_note: str = "") -> dict:
     """Scan, then let `jarvis_skills.install()` raise the ONE card, then write.
@@ -2010,7 +2019,7 @@ def install_pack(source: Any, *, accept_warnings: bool = False,
                         "reason": (f"a safe copy of the installed one could not be "
                                    f"made ({type(exc).__name__}), so nothing was "
                                    f"swapped and the installed copy is unchanged")}
-        card = card_text(report)
+        card = _access_block(folder) + card_text(report)
         if origin_note:
             card = str(origin_note).strip() + "\n\n" + card
         try:

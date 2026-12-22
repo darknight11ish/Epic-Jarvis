@@ -84,17 +84,11 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "jarvis-live",
     q: "What is Jarvis Live, and how do I end it?",
-    a: "A back-and-forth voice conversation. Click Live in the Atlas bar (or say your " +
-      "wake phrase, then \"let's talk\") and just talk: no wake phrase before each " +
-      "sentence. Your voice is checked once for the Live session on this PC - one " +
-      "full sentence verifies you - and after that this session is not checked " +
-      "sentence by sentence; ending Live ends that trust. A card that comes up still " +
-      "waits for your click. A red dot on the tray icon and a small sign at the top " +
-      "of the screen " +
-      "show while it is on. To end it, click End Live on the sign, say \"Okay " +
-      "Atlas, that's all for now\", or just stop talking for 90 seconds. Mic off " +
-      "closes the microphone without ending it. Live needs your voice trained first " +
-      "(Settings, then Voice).",
+    a: "A back-and-forth voice conversation. Click Live in the Atlas bar and just " +
+      "talk, with no wake phrase. It needs your voice trained (Settings, then Voice). " +
+      "Your voice is checked once for the Live session on this PC. Cards still need " +
+      "a click. To end it, click End Live, say \"Okay Atlas, that's all for now\", " +
+      "or stay silent for 90 seconds.",
     where: "The Atlas bar, and Settings → Voice",
   },
   {
@@ -169,19 +163,10 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "quiet-and-standby",
     q: "What is the difference between Quiet and Standby?",
-    a: "Both are ways for Atlas to use less power while you are not using it. Quiet " +
-      "stops the things Atlas does on its own in the background, but keeps the " +
-      "model loaded, so it still answers you instantly. Standby also unloads the " +
-      "model from the graphics card - the real drop in power use - at the cost of a " +
-      "slower first answer (five to fifteen seconds) after you wake it back up. To " +
-      "switch, right-click the Atlas icon in the taskbar corner and choose Change " +
-      "power mode, or use the buttons on the phone's Brain screen. This needs the " +
-      "backend's power-mode patch; without it, you are told so. Waking from Standby " +
-      "loads the model again straight away, so the first answer after waking is " +
-      "quick. To go on Standby every night and wake every morning, set up a Standby " +
-      "schedule in the Brain, Work tab, under Coming up (the phone has it under " +
-      "Coming up on its Brain screen); it is set up at once, with no approval card, " +
-      "and deleting it is instant.",
+    a: "Quiet stops background work, but answers stay instant. Standby also frees the " +
+      "graphics card, so the model reloads when you wake it. Right-click the tray " +
+      "icon and choose Change power mode. For a nightly schedule: Brain, Work, " +
+      "Coming up.",
     where: "The tray icon, or Brain → Work → Coming up",
   },
   {
