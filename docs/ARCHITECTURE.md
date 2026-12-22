@@ -2115,6 +2115,8 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   fact fills the same one-at-a-time slot, the new fact replaces it at once;
   both apps show "Updated. Was: ..." with Undo (`docs/JARVIS-API.md`,
   "Corrections made at once"). Any doubt is the ordinary correction card.
+  One short plain correction is made right after the answer, by fixed rules
+  and the same checks; anything longer waits for the learner's quiet spell.
   These two are the only places automatic learning retires a fact.
 - **The overnight tidy raises cards and nothing else** (`jarvis_tidy.py`).
   It is ON in a fresh install (since 2026-12-11) and off on an existing PC until the owner's "Overnight memory tidying" switch is turned on; one

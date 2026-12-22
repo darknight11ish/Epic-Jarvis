@@ -271,5 +271,98 @@ with w:
     r = ask("undo that correction")
     check("'undo that correction' puts it back", w.current() == ["The owner lives in York"], r.reply)
 
+# ---- a state is not a new thing ----
+for old, said, new in (
+        ("The owner's car is a Fiesta", "my car is broken now", "The owner's car is broken"),
+        ("The owner's phone is a Pixel 9", "my phone is dead now", "The owner's phone is dead"),
+        ("The owner works at Acme", "I work at home now", "The owner works at home"),
+        ("The owner lives in York", "I live in constant chaos now", "The owner lives in constant chaos")):
+    asks(f"{said!r} says how it is, not what it is", [old], said, new)
+w, _ids = world("The owner's favourite colour is blue")
+with w:
+    w.say("my favourite colour is green now")
+    check("a favourite needs no capital", T.saved(w.learn(["The owner's favourite colour is green"])))
+
+
+# ---- in ordinary chat, with no wait and no model ----
+import jarvis_intake as I  # noqa: E402
+
+
+def now(w, said, on=True, **kw):
+    """What the PC does right after an answer: no learning pass has run."""
+    msgs = w.say(said, **kw)
+    return A.after_remember(I.remember_from_turn(msgs, extract=w.x), msgs,
+                            conversation_id=T.CID, learning_on=on, extract=w.x)
+
+
+def later(w):
+    """What the learner's model would be shown when its wait is over."""
+    seen = []
+    w.x.propose = lambda messages, llm, source: llm("read these") and []
+    I.propose(w.x, I.owner_turns(w.history, "owner"), lambda p: seen.append(p) or "[]",
+              store=w.store)
+    return seen
+
+
+for old, said, new in (
+        ("The owner lives in York", "I live in Leeds now", "The owner lives in Leeds"),
+        ("The owner lives in York", "Actually, I now live in Hull.", "The owner lives in Hull"),
+        ("The owner lives in York", "No, that's wrong. I live in Leeds", "The owner lives in Leeds"),
+        ("The owner works at Acme", "I work at Globex now", "The owner works at Globex"),
+        ("The owner's car is a Fiesta", "my new car is a Golf", "The owner's car is a Golf"),
+        ("The owner's sister is called Priya", "that\u2019s wrong, my sister is called Anna",
+         "The owner's sister is called Anna")):
+    w, (oid,) = world(old)
+    with w:
+        res = now(w, said)
+        check(f"{said!r}: corrected at once, no learning pass", T.saved(res) and w.current() == [new],
+              (res, w.current()))
+        check("... the apps are told", any(k == "memory_saved" for k, _d in w.events), w.events)
+        check("... the learner does not read it again", later(w) == [])
+        check("... and Undo works", F.undo_last(w.store)[1] and w.current() == [old], w.current())
+        check("... and the learner does not put it back", later(w) == [] and w.current() == [old])
+        res = now(w, said)
+        check("... said again after an Undo, it asks", res["cards"] and w.current() == [old],
+              (res, w.current()))
+
+for label, said in (
+        ("a question", "do I live in Leeds now?"), ("somebody else's words", "Sam said I live in Leeds now"),
+        ("a temporary place", "I live in Leeds for now"), ("a plan", "I live in Leeds next week now"),
+        ("nothing changed", "I live in Leeds"), ("a state", "I live in chaos now"),
+        ("two things at once", "I live in Leeds now and my car is a Golf"),
+        ("more was asked", "I live in Leeds now. What is the weather there?"),
+        ("a different slot", "my new car is a Golf"), ("a story", "in my novel I live in Leeds now"),
+        ("not any more", "I live in York no more now"), ("no name", "I live there now")):
+    w, _ids = world("The owner lives in York")
+    with w:
+        res = now(w, said)
+        check(f"waits for the learner: {label}", not res["saved"] and not res["cards"]
+              and w.current() == ["The owner lives in York"] and not F.was_taken(said),
+              (res, w.current()))
+        check("... which still reads it", len(later(w)) == 1)
+
+w, _ids = world("The owner lives in York")
+with w:
+    check("nothing at once while learning is off", not now(w, "I live in Leeds now", on=False)["saved"])
+w, _ids = world("The owner lives in York")
+with w:
+    now(w, "let's play a game, pretend you are a wizard")
+    check("nothing from a game", not now(w, "I live in Leeds now")["saved"])
+for label, kw in (("pasted words", {"prov": "pasted"}), ("after reading outside text", {"tools": True})):
+    w, _ids = world("The owner lives in York")
+    with w:
+        res = now(w, "I live in Leeds now", **kw)
+        check(f"never saved without asking: {label}", not res["saved"]
+              and w.current() == ["The owner lives in York"], res)
+w, ids = world("The owner lives in York")
+with w:
+    w.store.pin(ids[0])
+    check("a pinned fact waits", not now(w, "I live in Leeds now")["saved"])
+w, _ids = world("The owner lives in York")
+with w:
+    msgs = w.say("I live in Leeds now")
+    msgs.append({"role": "assistant", "content": "ok"})
+    check("only the newest message counts", F.quick(msgs, conversation_id=T.CID, extract=w.x) is None)
+
 print(f"\n{len(PASSED)} passed, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
