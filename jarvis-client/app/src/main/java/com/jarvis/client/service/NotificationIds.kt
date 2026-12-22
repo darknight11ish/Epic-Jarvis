@@ -70,6 +70,13 @@ object NotificationIds {
     // A quote from the owner's own list (2026-12-12, jarvis_quotes.py). One
     // notice that each new quote replaces, so a missed one never piles up.
     const val QUOTE = 0x3206
+    // A place reminder going off (2026-12-12, PlaceAlerts): tagged
+    // `place:<id>`, so each reminder has its own notice.
+    const val PLACE_REMINDER = 0x3209
+
+    // A call from an unknown number that Atlas silenced (2026-12-12,
+    // AtlasCallScreener): one notice, replaced by the next silenced call.
+    const val UNKNOWN_CALLER = 0x3208
 
     // A day counter's milestone (2026-12-12, jarvis_day_counters.py), tagged
     // `counter:<id>` so each counter keeps its own notice.
@@ -107,6 +114,8 @@ object NotificationIds {
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
         "COUNTER" to COUNTER,
+        "PLACE_REMINDER" to PLACE_REMINDER,
+        "UNKNOWN_CALLER" to UNKNOWN_CALLER,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

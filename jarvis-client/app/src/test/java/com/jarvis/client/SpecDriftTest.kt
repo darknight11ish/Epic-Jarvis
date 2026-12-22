@@ -315,6 +315,35 @@ class SpecDriftTest {
     }
 
     /**
+     * "More faces" (the owner's pick of 2026-12-12): the faces this phone
+     * puts away are exactly the ones the spec puts away (`faces[].archived`),
+     * so both apps hide the same two look-alikes - and the face in use is
+     * never hidden, so nobody's own face can vanish from the picker.
+     */
+    @Test
+    fun `the phone puts away the same faces the spec does and never the one in use`() {
+        val specAway = spec["faces"]!!.jsonArray
+            .map { it.jsonObject }
+            .filter { it["archived"]?.jsonPrimitive?.content == "true" }
+            .map { it["id"]!!.jsonPrimitive.content }
+            .toSet()
+        assertEquals(setOf("geodesic", "kirkwood"), specAway)
+        assertEquals(specAway, Faces.all.filter { it.archived }.map { it.id }.toSet())
+
+        val shown = Faces.shown("arc", more = false).map { it.id }
+        assertEquals(Faces.all.map { it.id }.filterNot { it in specAway }, shown)
+        assertEquals(Faces.all.map { it.id }, Faces.shown("arc", more = true).map { it.id })
+        assertEquals(2, Faces.extraCount("arc"))
+        // Wearing a put-away face keeps it in the picker.
+        assertTrue(Faces.shown("kirkwood", more = false).any { it.id == "kirkwood" })
+        assertEquals(1, Faces.extraCount("kirkwood"))
+        // The same words as the desktop's panel and Faces window.
+        assertEquals("Show 2 more faces", Faces.moreFacesWords(2, more = false))
+        assertEquals("Hide the 2 extra faces", Faces.moreFacesWords(2, more = true))
+        assertEquals("Show 1 more face", Faces.moreFacesWords(1, more = false))
+    }
+
+    /**
      * The faces the spec calls `heavy` stay out, unless they now render on a
      * real shader or a real GPU mesh.
      *

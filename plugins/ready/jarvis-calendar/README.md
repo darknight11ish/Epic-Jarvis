@@ -1,4 +1,4 @@
-# Jarvis Calendar - the calendar Jarvis owns
+# Atlas Calendar - the calendar Jarvis owns
 
 **What it is.** Your own events, kept by Jarvis on this PC. They are shown
 beside Google Calendar and iCal - never merged into either, never sent to
@@ -66,7 +66,7 @@ phone to use later; nothing in this slice rings.
 (and still counts what it keeps). An add or an act is refused in words. The
 file is never deleted, and turning it back on shows everything again.
 
-**By typing, too.** "Turn off the Jarvis calendar" / "turn on the Jarvis
+**By typing, too.** "Turn off the Atlas calendar" / "turn on the Jarvis
 calendar" work through the chat grammar from the day the store lands
 (`jarvis_quick`'s `CHANGE_BY_ASKING` -> `set_jarvis_calendar` -> this module's
 `handle_settings`, the same function the route calls). Its setting names are

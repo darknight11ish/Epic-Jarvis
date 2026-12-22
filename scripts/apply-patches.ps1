@@ -2349,11 +2349,19 @@ $SHIPPED = @(
     'jarvis_phone_updates.py'    # progress updates to the phone (2026-12-11): fixed short lines via the owner's own ntfy over Tailscale; off unless [progress_push] enabled is on
     'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
     'jarvis_helpers.py'          # helpers (2026-12-19): one long job split into read-only helpers behind ONE card; one after another on the loaded model; on unless [helpers] enabled is off
+    'jarvis_photo_search.py'     # photo search (2026-12-12): descriptions of one owner-named photos folder, written on this PC; off unless [photo_search] enabled is on
+    'jarvis_audio_episode.py'    # audio episodes (2026-12-12): a script and a spoken .wav made on this PC; nothing leaves it
+    'jarvis_wake_pc.py'          # wake my PC (2026-12-12): says this PC's network card address for the phone; changes nothing
+    'jarvis_payments.py'         # booking and buying (2026-12-12): payment switches, the cap, one card per purchase
+    'jarvis_prep_facts.py'       # the right fact at the right moment (2026-12-12): saved facts on the 2-minute prep cards
+    'jarvis_screen_history.py'   # screen history (2026-12-12): off by default, words only, encrypted, pause and delete
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
+    'jarvis_checkin_list.py'     # check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by plugins/ready/checkin-list - no patch; off by default, one card to turn on
+
     'jarvis_promise.py'          # promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer - no patch; offers a reminder for a promise in chat, only the owner's tap sets one
     'jarvis_lock_card.py'        # lock private files (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings - no patch; one ask card per change
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
@@ -2421,6 +2429,7 @@ $SHIPPED = @(
     'jarvis_personality_creator.py' # chat co-creation of a personality (2026-10-25): drafts with the LOCAL model in the conversation and saves through jarvis_manner; called from jarvis_quick.py, no patch
     'jarvis_antislop.py'         # the Anti-Slop filter (2026-10-28): miqdadbadjuber/anti-slop v3.2.23 (MIT) distilled into one module - a prompt block scoped by the copy/code/ui switches, a deterministic em-dash and code-comment scrub, and a HIGH/MEDIUM/LOW auditor. GET/POST /api/antislop and POST /api/antislop/audit come from its own install(), called by plugins/ready/antislop, so it needs no patch of its own. A cardless preference either way, like the prompt coach
     'jarvis_answer_style.py'     # how a TYPED answer is laid out (2026-11-25, the owner's "if atlas has a long response can it be put with bullet points"): auto / bullets / prose, one file beside manner.json, changed from Settings or through chat, and a note jarvis_agent.py puts just before the newest question - never on a spoken turn. GET/POST /api/answer-style come from its own install(), called by plugins/ready/answer-style, so it needs no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_answer_style.py was not copied in' without this line
+    'jarvis_coaching.py'         # the coaching dial and pause (2026-12-12, the owner's self-improvement pick): off / gentle / firm, and a pause for a few days or until resumed, for habit and goal nudges only. GET/POST /api/coaching come from its own install(), called by plugins/ready/coaching, so it needs no patch. jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless either way
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
     'jarvis_self_check.py'     # the learn-you self-check (2026-12-06): up to 40 questions made from the owner's own facts, the memory asked what it would hand the model for each, a numbers-only score file. Run by tools/self_check.py; no route, no screen, no model.
     'jarvis_cloud_check.py'    # the cloud answer check and the what-leaves preview (2026-12-11): pure, no socket. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
@@ -3483,8 +3492,13 @@ $SHIPPED = @(
     # three composites per the owner's ruling of 2026-11-29 21:45).
     'jarvis_vault_tools.py'
     'jarvis_hands_off.py'        # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
+
+    'jarvis_chat_fullness.py'    # how full is this chat: the line under the chat, its switch and the question (2026-12-13)
+    'jarvis_show_where.py'       # show me where to click: outline one control in another program, never click it (2026-12-13)
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_search_everywhere.py' # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+
+    'jarvis_routines.py'         # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_learn_mistakes.py'   # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)

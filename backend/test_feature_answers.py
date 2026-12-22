@@ -188,7 +188,7 @@ def t_the_calendar_answers_are_the_lists_own_rows():
           and got.intent == "feature_capabilities", got.intent if got else "the model")
     if got is not None:
         reply = got.reply or ""
-        check("Q2 names Jarvis Calendar's own adding rule",
+        check("Q2 names Atlas Calendar's own adding rule",
               says_row(reply, "jarvis-calendar") and
               "Adding, changing or deleting an event is that card" in reply, reply[:500])
         check("... and not the read-only iCal row, which cannot add anything",
@@ -597,8 +597,8 @@ def t_discussion_shapes_quote_the_rows_own_fields():
             ("feature_limits", "Protected from Jarvis", "executable name"),
         "what are the limits of lights, plugs and fans":
             ("feature_limits", "Lights, plugs and fans", "Locks, doors"),
-        "what are the limits of Jarvis Calendar":
-            ("feature_limits", "Jarvis Calendar", "Local only: no Google sync"),
+        "what are the limits of Atlas Calendar":
+            ("feature_limits", "Atlas Calendar", "Local only: no Google sync"),
     }
     for phrase, (want_intent, title, own_words) in cases.items():
         got, reply = reply_of(phrase)
@@ -609,9 +609,9 @@ def t_discussion_shapes_quote_the_rows_own_fields():
               reply[:300])
         check("... and not a model's invented limit",
               got is not None, reply[:200])
-    # The audit's specific wrong answer about Jarvis Calendar (the OTHER
+    # The audit's specific wrong answer about Atlas Calendar (the OTHER
     # calendar row): the local calendar's own Where must be the one quoted.
-    _got, reply = reply_of("what are the limits of Jarvis Calendar")
+    _got, reply = reply_of("what are the limits of Atlas Calendar")
     check("... and the local calendar is not called the read-only iCal row",
           "Settings, Accounts" not in reply, reply[:260])
     got, reply = reply_of("does protected from jarvis ask first?")

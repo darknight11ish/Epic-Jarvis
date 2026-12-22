@@ -174,6 +174,15 @@ overnight_research         = "ask"
 # piece and what each helper may read before any helper starts. Must stay
 # "ask". The switch and the numbers are `[helpers]` below.
 helpers_start              = "ask"
+# BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning
+# on a way of paying (phone pay, one-time cards, a saved card) or raising the
+# spending cap. purchase_page_read: reading the ONE shop page the owner typed.
+# purchase_approve: ONE card per purchase, with the shop, every item and the
+# price; any change needs a new card. All three must stay "ask": the module
+# refuses any other tier, so no standing rule can ever buy anything.
+payments_enable            = "ask"
+purchase_page_read         = "ask"
+purchase_approve           = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
@@ -1918,6 +1927,7 @@ stt_engine = "sherpa-onnx"
 # dictation_words = ["Atlas", "Tailscale", "cocoro=Kokoro"]   # your own words for talk-to-type: a plain word fixes its spelling and capitals when the model hears it one letter off (5+ letters); "heard=meant" replaces exactly what it tends to write. Also: say "new line", "new paragraph", "question mark", "exclamation point" or "full stop" while dictating.
 # tts_threads = 4                       # CPU threads for the voice (the same default)
 tts_provider = "cpu"                    # "cuda" makes the built-in voice on a graphics card. Needs the graphics card build of the speech library (sherpa-onnx "+cuda") and NVIDIA's CUDA files; without them it stays on the processor and says so. Off until timed (tools/measure_tts_gpu.py)
+tts_auto = "off"                        # Auto (2026-12-14): "on" uses a graphics card for the voice only once tools/measure_tts_gpu.py --save timed it on THIS PC and the card was faster. tts_provider = "cuda" still means always. Off until the owner's own timing exists
 # tts_speaker_id = 0                    # Kokoro voice, in the OLD numbering only: 0 = American female; 9 = British male (bm_george). Better: pick a voice by name in either app (Settings / Voices) - that choice wins over this line
 # tts_lang_british = "en-gb-x-rp"       # Kokoro v1.0 only: the espeak-ng voice the British voices (bf_*, bm_*) are asked for
 # vad_enabled = true                    # Silero VAD trims silence and drops clips with no speech
@@ -2660,6 +2670,15 @@ hold_words = "off"
 hold_s = 120
 think_hold_s = 0
 say_failures = "off"
+# A plain "Hey Atlas" starts Atlas Live (2026-12-13, the owner's choice). "off"
+# goes back to listening for one sentence. Settings row: live_wake_alone_starts.
+wake_alone_starts = "on"
+# Your own words that start Atlas Live, said after "Hey Atlas", separated by
+# ";" (for example: let's chat; we need to talk). The built-in "let's talk"
+# always works too. Up to 10 phrases, 2 to 8 words each. Settings > Limits
+# shows and changes this line, and so does asking Atlas ("add 'let's chat' to
+# my Live start words").
+start_words = ""
 # The persistent-stream switch (Slice G design, docs/DESIGN-PHONE-LIVE-STREAM.md,
 # 2026-10-21). OFF by default, and a missing key or a missing [live] table is
 # also OFF - never read as permission. This slice freezes the contract only:
@@ -2678,6 +2697,15 @@ stream = false
 # runs at a time on this PC. Nothing is dropped: both run after Live ends.
 # Not measured on the owner's PC yet, which is why it ships OFF.
 go_first = false
+# "Start working early" (2026-12-14, the owner's pick 3B: ON by default). While
+# Live waits to be sure the owner has finished a sentence that sounds unfinished,
+# the phone sends the clip so far as a DRAFT; the PC turns it into words and
+# keeps them for up to 10 seconds. The real turn, when it is the same clip, uses
+# them; a longer clip (the owner carried on) throws them away unread. A draft
+# never answers, checks, acts, ends Live or speaks. Settings row:
+# live_early_start. Not measured on the owner's phone yet - the owner chose ON
+# knowing that; docs/field-tests/2026-12-14-live-speed.md measures it.
+early_start = true
 
 # ------------------------------------------------------------------------
 # APP CONTROL - the PC side of the phone's accessibility option (2026-10-19)
@@ -2967,6 +2995,34 @@ enabled = "on"
 max_helpers = 3
 helper_minutes = 5
 helper_rounds = 4
+# PHOTO SEARCH (jarvis_photo_search.py, 2026-12-12)
+#
+# "Find photos of the dog at the lake." Name ONE folder of photos on this PC
+# (a full path, not a network share). "Index my photos" then has the Pictures
+# graphics-card lane describe each photo once, after the same safety door
+# every picture goes through (passwords, keys and card numbers painted
+# black; a photo that cannot be checked is skipped). The descriptions are
+# kept in photo-search-index.json in this settings folder; the photos are
+# never moved or changed, and nothing leaves this PC. OFF by default.
+# "Forget the photo index" deletes that file.
+# ------------------------------------------------------------------------
+[photo_search]
+enabled = "off"
+folder = ""
+
+# ------------------------------------------------------------------------
+# AUDIO EPISODES (jarvis_audio_episode.py, 2026-12-12)
+#
+# "Make an audio episode about how bees make honey", or "make an episode
+# from my research report". The everyday model on this PC writes a short
+# spoken script and Atlas's own voice reads it into ONE .wav file, saved
+# with its script (.txt) in the "episodes" folder inside this settings
+# folder, or in `folder` (a full path on this PC). Nothing leaves the PC and
+# no file is ever overwritten. On by default; "off" turns it off.
+# ------------------------------------------------------------------------
+[audio_episodes]
+enabled = "on"
+folder = ""
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)

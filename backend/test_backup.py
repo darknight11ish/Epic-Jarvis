@@ -710,7 +710,7 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
           not ({n for n in B.SOURCE_DBS} & {n for n in B.NOT_BACKED_UP}),
           "a database is in both lists")
     check("the databases this program names, split 24 + 13, are all accounted for",
-          len(B.SOURCE_DBS) == 24 and len(B.NOT_BACKED_UP) == 13,
+          len(B.SOURCE_DBS) == 24 and len(B.NOT_BACKED_UP) == 14,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
 
 

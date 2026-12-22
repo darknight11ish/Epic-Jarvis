@@ -465,7 +465,8 @@ class HudEditScreenTest {
         // 32, not 31, since 2026-12-14: Atlas Live's own section sits above it,
         // right after Hands-free.
         // 33, not 32, since 2026-12-15: "Search everywhere" (its own Settings row, at 9) sits above it too.
-        assertTrue("\"edit-hud\" to 33", settingsSrc.contains("\"edit-hud\" to 33"))
+        // 34, not 33: "Run routines by name" (its own Settings row, at 10) sits above it too.
+        assertTrue("\"edit-hud\" to 34", settingsSrc.contains("\"edit-hud\" to 34"))
         // The search index can find it by the words on the row.
         val search = source("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsSearch.kt")
         assertTrue("the search index has the row", search.contains("key = \"edit-hud\""))

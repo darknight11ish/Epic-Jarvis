@@ -52,6 +52,8 @@ export const SWITCHES = [
     detail: "Stroke the animal and it leans in. On the PC: on the Widget's face, or press and hold, then stroke, in the Faces window (the floating face and the HUD let clicks through). On the phone it is a long press on the face, which does not open the Brain." },
   { id: "cute_moments", label: "Cute idle moments", default: true, built: true,
     detail: "Now and then, after the face has rested a while, one of its two short cute moments plays, then it settles back. Never during an approval or an error." },
+  { id: "sleepy", label: "Doze in quiet hours", default: true, built: true,
+    detail: "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals fall asleep and the other faces dim to standby. It wakes the moment you talk to it or something needs you. Quiet hours are set under Notifications." },
   { id: "seasonal", label: "Seasonal touches", default: false, built: true,
     detail: "Small touches for the time of year, from the date on your device. Off by default." },
 ];
@@ -67,14 +69,30 @@ export const WORDS = {
   missing: "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.",
 };
 
-export const DEFAULTS = Object.freeze(Object.fromEntries(SWITCHES.map((s) => [s.id, s.default])));
+/** Not a switch: whether the face is dozing right now ("Doze in quiet hours"
+ *  on, inside the PC's quiet hours - jarvis_animal.DOZING). The PC works it out
+ *  from its own clock and sends it with the switches; nothing here sets it. */
+export const DOZING = "dozing";
+
+export const DEFAULTS = Object.freeze({
+  ...Object.fromEntries(SWITCHES.map((s) => [s.id, s.default])),
+  [DOZING]: false,
+});
 
 /** Only a real true/false is read; anything else is that switch's default. */
 export function normaliseAnimal(raw) {
   const v = raw && typeof raw === "object" ? raw : {};
   const out = {};
   for (const s of SWITCHES) out[s.id] = typeof v[s.id] === "boolean" ? v[s.id] : s.default;
+  out[DOZING] = v[DOZING] === true;
   return out;
+}
+
+/** The state a face shows: a resting face (idle) dozes while the PC says so -
+ *  standby, the same asleep pose and dim the power modes already use. Every
+ *  other state is shown as it is, so it wakes the moment anything happens. */
+export function dozeState(state, values) {
+  return state === "idle" && !!(values && values[DOZING] === true) ? "standby" : state;
 }
 
 /** What this computer last heard from the PC, or null (never heard). */
@@ -189,6 +207,66 @@ export function stepTuning(tuning, change) {
   if (typeof change === "string" && change.startsWith("frame_rate:") && RATES.some(([i]) => i === change.slice(11))) {
     const v = change.slice(11);
     return done({ ...out, frameRate: v, autoAdjust: false }, `Frame rate on {device}: ${labelOf(RATES, v)}.`);
+  }
+  return done({ ...out }, "");
+}
+
+// ---- Per device: the face's size and speed, by asking (owner, 2026-12-12) ----
+//
+// "Make the face smaller", "slow the face down": the PC names the change in
+// X-Jarvis-Route's `face_tuning` and THIS computer applies it with stepLook -
+// jarvis_animal.step_look, held to it by the fixture. The size is the HUD's
+// Small/Medium/Large (hud-presets.js, `jarvis.face.size`); the speed is
+// face-tuning.js's "All speeds", never above 1x.
+
+/** The `face_tuning` values for size and speed; anything else is ignored. */
+export const LOOK_CHANGES = ["bigger", "smaller", "slower", "faster", "speed:normal"];
+
+/** The speeds both apps offer, slowest first, with their words. */
+export const LOOK_SPEEDS = [[0.25, "0.25\u00d7"], [0.5, "0.5\u00d7"], [0.75, "0.75\u00d7"], [1, "1\u00d7"]];
+
+/** This computer's sizes, smallest first (hud-presets.js FACE_SIZES). */
+export const DESKTOP_SIZES = [["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
+export const DESKTOP_SIZE_DEFAULT = "medium";
+
+function snapSpeed(v) {
+  const n = Number(v);
+  if (v === null || v === undefined || v === "" || !Number.isFinite(n)) return 1;
+  let best = 1;
+  for (const [sp] of LOOK_SPEEDS) if (Math.abs(sp - n) < Math.abs(best - n)) best = sp;
+  return best;
+}
+
+/**
+ * `look` is {size, speed}; a size not on `sizes` counts as `fallback`, a
+ * speed snaps to the nearest offered. Returns {look, changed, line} with
+ * "{device}" in the line.
+ */
+export function stepLook(look, change, sizes = DESKTOP_SIZES, fallback = DESKTOP_SIZE_DEFAULT) {
+  const l = look && typeof look === "object" ? look : {};
+  const order = sizes.map(([i]) => i);
+  const size = order.includes(l.size) ? l.size : fallback;
+  const speed = snapSpeed(l.speed === undefined ? 1 : l.speed);
+  const out = { size, speed };
+  const done = (next, line) => ({ look: next, changed: next.size !== size || next.speed !== speed, line });
+  if (change === "bigger" || change === "smaller") {
+    const i = order.indexOf(size) + (change === "bigger" ? 1 : -1);
+    if (i < 0) return done({ ...out }, "The face is already as small as it goes on {device}.");
+    if (i >= order.length) return done({ ...out }, "The face is already as big as it goes on {device}.");
+    return done({ ...out, size: order[i] }, `Face size on {device}: ${labelOf(sizes, order[i])}.`);
+  }
+  const speeds = LOOK_SPEEDS.map(([sp]) => sp);
+  if (change === "slower" || change === "faster") {
+    const j = speeds.indexOf(speed) + (change === "faster" ? 1 : -1);
+    if (j < 0) return done({ ...out }, "The face already moves as slowly as it goes on {device}.");
+    if (j >= speeds.length) {
+      return done({ ...out }, "The face already moves at its normal speed on {device}; it never goes faster.");
+    }
+    return done({ ...out, speed: speeds[j] }, `Face speed on {device}: ${labelOf(LOOK_SPEEDS, speeds[j])}.`);
+  }
+  if (change === "speed:normal") {
+    if (speed === 1) return done({ ...out }, "The face already moves at its normal speed on {device}.");
+    return done({ ...out, speed: 1 }, "Face speed on {device}: 1\u00d7, normal.");
   }
   return done({ ...out }, "");
 }

@@ -66,7 +66,7 @@ object SettingsJump {
         "Voice, hands-free, Atlas Live, how replies sound, what is learned.",
         listOf(
             "voice", "handsfree", "live", "manner", "prompt-coach", "idle-new", "learning",
-            "search-everywhere", "setup-questionnaire",
+            "search-everywhere", "routines", "setup-questionnaire",
         ),
     )
     val ALLOWED = Group(
@@ -129,6 +129,8 @@ object SettingsJump {
         Entry("Learning", "learning"),
         // Which places one "search everywhere for ..." looks in (2026-12-13).
         Entry("Search everywhere", "search-everywhere"),
+        // The routines saved by chat or Atlas Live, and their switch (2026-12-13).
+        Entry("Routines", "routines"),
         // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).
         Entry("Personalize Jarvis", "setup-questionnaire"),
         // ── What Atlas may do ──
@@ -181,7 +183,7 @@ object SettingsJump {
         // The PC's own limits table (backend/jarvis_limits.py).
         Entry("Limits and how often Jarvis does things", "limits"),
         // The calendar's own ON/OFF switch.
-        Entry("Jarvis Calendar", "calendar"),
+        Entry("Atlas Calendar", "calendar"),
         Entry("All features and abilities", "all-features"),
     )
 }

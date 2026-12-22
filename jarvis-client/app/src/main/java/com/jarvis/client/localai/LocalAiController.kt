@@ -102,6 +102,8 @@ class LocalAiController(
     private val memory: MemoryProbe = MemoryProbe { 0L },
     private val stopwatchMillis: () -> Long = { System.nanoTime() / 1_000_000L },
     private val wallClockMillis: () -> Long = { System.currentTimeMillis() },
+    /** The owner's chosen personality, as last heard from the PC; null for plain Atlas. */
+    private val persona: () -> LocalPersona? = { null },
 ) {
 
     /** How the last successful load went, for the speed test to report. */
@@ -470,7 +472,9 @@ class LocalAiController(
             message = prompt,
             contextTokens = lastLoad?.contextTokens ?: tier.contextTokens,
             replyTokens = replyBudget,
-            systemPrompt = systemPrompt,
+            // The owner's personality follows them to the phone's model too
+            // (2026-12-12): one short sentence, wording only.
+            systemPrompt = LocalPersonaPrompt.system(systemPrompt, runCatching { persona() }.getOrNull()),
             chatTemplate = chatTemplateOf(current.loadedModel, current.models),
         )
         val promptForModel = fitted.prompt
