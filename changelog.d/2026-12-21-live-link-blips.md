@@ -1,0 +1,1 @@
+- **Atlas Live no longer stops for one lost message between the phone and the PC, and no longer hears itself:** it waits for three unanswered checks before saying the link is lost, keeps the microphone closed while it is, and never sends its own "I've lost the link to your PC" back as something you said.

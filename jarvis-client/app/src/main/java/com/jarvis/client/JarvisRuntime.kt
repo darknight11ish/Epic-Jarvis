@@ -11088,6 +11088,10 @@ object JarvisRuntime {
     @Volatile private var liveNoticeJob: Job? = null
     @Volatile private var liveMoveJob: Job? = null
     @Volatile private var liveWatch: Job? = null
+
+    /** The Live watcher has called the link down ([com.jarvis.client.voice.LiveRules.linkDown]). */
+    @Volatile var liveLinkDown: Boolean = false
+        private set
     @Volatile private var liveWarnJob: Job? = null
     @Volatile private var liveStopRetry: Job? = null
     @Volatile private var liveCallAsked: Boolean? = null
@@ -12681,6 +12685,7 @@ object JarvisRuntime {
         liveCallOverridden = false
         liveWarnJob?.cancel()
         if (cancelWatch) liveWatch?.cancel()
+        liveLinkDown = false
         if (was) {
             voice.speaker.playTone(
                 com.jarvis.client.voice.HeardSound.samples(com.jarvis.client.voice.LiveRules.END_TONE),
@@ -12715,11 +12720,15 @@ object JarvisRuntime {
                 }
                 val now = _liveStatus.value
                 val here = com.jarvis.client.voice.LiveRules.onHere(now)
-                val down = failures > 0 || _stale.value || _link.value != LinkState.CONNECTED
+                val down = com.jarvis.client.voice.LiveRules.linkDown(
+                    failures, _stale.value, _link.value == LinkState.CONNECTED,
+                )
+                // The Live microphone reads this: closed while the link is down.
+                liveLinkDown = down
                 if (down && !wasDown && here) {
-                    runCatching { voice.speaker.speakOnDevice(com.jarvis.client.voice.LiveRules.LINK_LOST_SAID) }
+                    runCatching { voice.sayOnDevice(com.jarvis.client.voice.LiveRules.LINK_LOST_SAID) }
                 }
-                if (!down && wasDown && here) {
+                if (!down && failures == 0 && wasDown && here) {
                     // Back: listening again (the service may have stopped).
                     appContext?.let { com.jarvis.client.service.LiveService.start(it) }
                     // The PC's quiet clock kept running through the drop, so
@@ -12729,7 +12738,8 @@ object JarvisRuntime {
                     runCatching { api.liveWrite(com.jarvis.client.voice.LiveRules.ACTIVE_BODY) }
                     voice.sayLine(com.jarvis.client.voice.LiveRules.LINK_BACK_SAID)
                 }
-                wasDown = down
+                // Down stays down until a check is answered, not merely "not three yet".
+                wasDown = down || (wasDown && failures > 0)
                 if (failures >= LIVE_WATCH_FAILURES) {
                     // Nothing is heard meanwhile; the watcher keeps looking,
                     // more slowly, for a while.

@@ -324,4 +324,13 @@ class LiveRulesTest {
         assertEquals(500L, LiveRules.turnMaxPauseMs(status(10)))
         assertEquals(4000L, LiveRules.turnMaxPauseMs(status(99999)))
     }
+
+    @Test
+    fun `one lost status check does not drop the link, a run of them does`() {
+        assertEquals(false, LiveRules.linkDown(0, stale = false, connected = true))
+        assertEquals(false, LiveRules.linkDown(LiveRules.LINK_DOWN_AFTER - 1, stale = false, connected = true))
+        assertEquals(true, LiveRules.linkDown(LiveRules.LINK_DOWN_AFTER, stale = false, connected = true))
+        assertEquals(true, LiveRules.linkDown(0, stale = true, connected = true))
+        assertEquals(true, LiveRules.linkDown(0, stale = false, connected = false))
+    }
 }

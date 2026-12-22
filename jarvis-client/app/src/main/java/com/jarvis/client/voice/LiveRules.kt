@@ -81,6 +81,18 @@ object LiveRules {
     /** Said in the phone's own voice when the link to the PC drops during Live. */
     const val LINK_LOST_SAID = "I've lost the link to your PC."
 
+    /** Unanswered one-a-second status checks in a row before the link counts as down. */
+    const val LINK_DOWN_AFTER = 3
+
+    /**
+     * Whether Live should call the link down. One lost check is not a lost
+     * link: on a private network over Wi-Fi a single request goes missing
+     * often (field test 2026-12-21), and every false drop closed the
+     * microphone and spoke [LINK_LOST_SAID] over the owner.
+     */
+    fun linkDown(failures: Int, stale: Boolean, connected: Boolean): Boolean =
+        failures >= LINK_DOWN_AFTER || stale || !connected
+
     /** ...and when it comes back and the phone listens again. */
     const val LINK_BACK_SAID = "I'm back."
 
