@@ -1,6 +1,6 @@
-# Simpler cloud settings: a design to approve
+# Simpler cloud settings: the approved design
 
-**Status: DESIGN. Nothing here is built.** Written 2026-12-22 from the code on
+**Status: APPROVED by the owner on 2026-12-22. Not built yet.** Written 2026-12-22 from the code on
 `main`. The owner asked to approve a design before any settings code changes, and
 answered its first two questions the same day (see "What you decided").
 
@@ -179,8 +179,9 @@ Each step gets tests, and an audit of both apps after step 4.
    on: later questions go without showing you the words first. Your answer:
    "OK, it's opt-in". "Ask every time" stays the starting choice.
 
-The details under "What "once per chat" covers" are this design's proposal; you
-have not been asked about them one by one.
+4. **What "once per chat" covers, and the design, are approved.** One yes covers
+   one chat and one kind of help, and it asks again after 2 hours, a restart or a
+   settings change. Your answer: "Yes, that's right".
 
 ## Not checked
 
