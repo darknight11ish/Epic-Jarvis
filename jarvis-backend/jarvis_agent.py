@@ -16410,7 +16410,15 @@ TOOL_HINTS = {
                    r"\bgoogle\b",
                    # Spoken (2026-12-13): "look up when the store closes".
                    r"\blook\s+(?:it\s+|that\s+|this\s+)?up\b",
-                   r"\bsearch\s+for\b"),
+                   r"\bsearch\s+for\b",
+                   # Current facts asked without "search" (field test 2026-12-22):
+                   # opening hours, prices, deals and "what's new".
+                   r"\bwhat time (?:does|do|is)\b(?!.*\b(?:my|i|we)\b).*\b(?:open|close|closing)",
+                   r"\b(?:opening|store|holiday) hours\b",
+                   r"\b(?:open|closed?) (?:on )?(?:christmas|thanksgiving|new year|easter)",
+                   r"\b(?:good|best|cheap\w*) (?:deal|price)s?\b", r"\bdeals? on\b",
+                   r"\bprice of\b", r"\bhow much (?:is|are|does|do) (?:a|an|the)\b",
+                   r"\bwhat(?:'?s| is) new (?:with|in)\b(?! (?:my|our)\b)"),
     "read_web_page": (r"web ?page", r"\burl\b", r"https?://", r"\blink\b", r"\barticle\b"),
     "read_web_pages": (r"web ?pages", r"look into", r"research", r"\barticles\b"),
     # `meetings?`/`appointments?` (2026-12-13): the plural "any meetings this

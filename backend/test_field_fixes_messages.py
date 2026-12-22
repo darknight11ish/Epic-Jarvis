@@ -208,6 +208,18 @@ def t_a_follow_up_is_told_the_file_is_gone():
     check("... and another chat is unchanged", A.with_file_gone_note(msgs, "chat-2") == msgs)
 
 
+def t_current_facts_are_offered_web_search():
+    for q in ("what time does costco close on Christmas eve",
+              "find me a good deal on a 1tb ssd",
+              "whats new with android this week"):
+        r = A.tool_diet_selection(q, list(A.TOOLS))
+        check(f"web search is offered for {q!r}",
+              not r["fallback"] and "web_search" in r["tools"], r["tools"][:8])
+    r = A.tool_diet_selection("what's new in my inbox", list(A.TOOLS))
+    check("the owner's own inbox is not a web question", "web_search" not in r["tools"],
+          r["tools"][:8])
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

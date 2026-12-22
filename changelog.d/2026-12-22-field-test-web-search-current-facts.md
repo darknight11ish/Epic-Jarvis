@@ -1,0 +1,1 @@
+- **Questions about opening hours, prices, deals and news are now offered web search.** You no longer have to say "search the web" for Atlas to be handed the search tool for them.
