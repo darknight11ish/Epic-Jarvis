@@ -1,9 +1,9 @@
 # Longer approval-card time limits: "save it and run it later"
 
-**Status: a design for the owner to approve. Nothing is built, and no time limit
-has changed.** Written 2026-12-22. To be built only after the Atlas Live pull
-requests (2218 to 2226, and 2319) have landed, because they edit the same file
-(`jarvis_gate.py`, the part that decides what needs your yes).
+**Status: approved by the owner on 2026-12-22. Nothing is built, and no time
+limit has changed.** To be built only after the Atlas Live pull requests (2218 to
+2226, and 2319) have landed, because they edit the same file (`jarvis_gate.py`,
+the part that decides what needs your yes).
 
 ## What you would notice
 
@@ -87,9 +87,8 @@ moment ago (`jarvis_agent.py`, "owed" steps).
    updates, the key vault) still match their cards.
 4. The usual follow-up audit of the new feature.
 
-## Two choices for you
+## The owner's two choices
 
-1. **Should a saved step survive a restart of the PC?**
-   Yes (recommended: a 24-hour card that vanishes on restart is not really 24
-   hours), or no.
-2. **Is the first list right?** As above (recommended), or only to-dos and notes.
+1. **A saved step survives a restart of the PC.** Yes.
+2. **The first list** is the one above: to-dos, adding to notes, editing a note,
+   new office documents and picture conversion.
