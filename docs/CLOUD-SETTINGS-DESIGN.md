@@ -1,7 +1,8 @@
 # Simpler cloud settings: a design to approve
 
 **Status: DESIGN. Nothing here is built.** Written 2026-12-22 from the code on
-`main`. The owner asked to approve a design before any settings code changes.
+`main`. The owner asked to approve a design before any settings code changes, and
+answered its first two questions the same day (see "What you decided").
 
 "The cloud" here means an AI model that runs on another company's computers
 (for example DeepSeek). Everything else Atlas does runs on your PC.
@@ -13,17 +14,18 @@ some of them do nothing. The design is **one main choice**, the same on the PC,
 the phone and in chat:
 
 ```
-Cloud help:   ( ) Off   (•) Ask me
+Cloud help:   ( ) Off   (•) Ask every time   ( ) Ask once per chat
 Service:      DeepSeek
 This month:   $0.42 of $5.00
 Advanced  >
 ```
 
-- **Off:** nothing you type is sent to a cloud AI.
-- **Ask me** (the starting choice): Atlas answers on your PC. When the cloud
-  could help, or you ask for it, you see the exact words and tap "Send it".
-
-Whether to have a third choice, "Ask once per chat", is Question 1 below.
+- **Off:** nothing is sent to a cloud AI, by anything.
+- **Ask every time** (the starting choice): Atlas answers on your PC. When the
+  cloud could help, or you ask for it, you see the exact words and tap "Send it".
+- **Ask once per chat:** you see the words and tap for the first one. Later
+  questions of that kind in the same chat go **without showing you the words
+  first**.
 
 ## What is wrong today
 
@@ -39,27 +41,33 @@ Whether to have a third choice, "Ask once per chat", is Question 1 below.
 | Choosing a cloud model by hand | Sends without showing you the words. |
 | "Send it, and yes for this session" | Later questions of that kind go without showing you the words, for 2 hours. |
 
-The last three go against your rule: **nothing is sent without you seeing the
-words and tapping.**
+The last three go against your rule that **nothing is sent without you seeing the
+words and tapping**. The design has one exception to that rule: "Ask once per chat", which you turn on yourself.
 
 ## The design
 
 ### 1. The main choice
 
-| | Off | Ask me |
-|---|---|---|
-| Atlas suggests the cloud | never | when your PC's answer failed or the question looks hard |
-| You type "send this to the cloud: ..." | told it is off, and where to change it | you see the words, then tap |
-| A private question, or a chat that read a web page, email or file | stays on the PC | stays on the PC |
+| | Off | Ask every time | Ask once per chat |
+|---|---|---|---|
+| Atlas suggests the cloud | never | when your PC's answer failed or the question looks hard | the same |
+| You type "send this to the cloud: ..." | told it is off, and where to change it | you see the words, then tap | you see the words and tap the first time |
+| A private question, or a chat that read a web page, email or file | stays on the PC | stays on the PC | stays on the PC |
+
+**What "once per chat" covers.** Your tap is for one chat and one kind (one row
+under Advanced). Every later question still goes through the privacy checks and
+the money limit, and its answer shows what was sent. It asks again in a new chat,
+after two hours, after a restart, or when you change the setting.
 
 The privacy checks are not settings. They always run, whatever you choose. One of
 them is a list of private words, and **a list can never be complete**. That is
-why you see the words before they go.
+why you see the words before they go. Under "once per chat" you see only the
+first ones, so a missed private word could be sent without you seeing it first.
 
-**Changing it.** Turning the cloud **down** happens at once, from anywhere.
-Turning it **up** needs one approval card on the PC, as the escalation switch
-does today. If Atlas cannot read the saved choice, it behaves as **Off** and
-says so.
+**Changing it.** Turning the cloud **down** happens at once, from anywhere
+(Off, or from "once per chat" back to "every time"). Turning it **up** needs one
+approval card on the PC, as the escalation switch does today. If Atlas cannot
+read the saved choice, it behaves as **Off** and says so.
 
 ### 2. What stays in view
 
@@ -83,15 +91,16 @@ Four rows instead of thirteen:
 
 Ask "what are my cloud settings?" and get one reply with all of it:
 
-> Cloud help is on "Ask me". Questions go to DeepSeek, and code goes to
+> Cloud help is on "Ask every time". Questions go to DeepSeek, and code goes to
 > OpenRouter. You see the exact words before anything is sent. This month:
 > $0.42 of $5.00. Research and writing go only when you ask. Lockdown is off.
 
-You could also say: "turn the cloud off" (at once), "set the cloud to ask me"
-(one card), "never use the cloud for code", "only use the cloud for writing when
+You could also say: "turn the cloud off" (at once), "set the cloud to ask every
+time" or "ask once per chat" (one card when it turns the cloud up), "never use the cloud for code", "only use the cloud for writing when
 I ask", "send code to OpenAI".
 
-The old sentences keep working. "Turn on cloud escalation" means "Ask me".
+The old sentences keep working. "Turn on cloud escalation" means "Ask every
+time".
 
 ### 5. What is removed
 
@@ -103,6 +112,7 @@ The old sentences keep working. "Turn on cloud escalation" means "Ask me".
 | "How much code to send" (3) | It does nothing today. A code card shows everything it sends anyway. |
 | `show_words_first` | It only exists to switch your rule off. |
 | Sending by hand-picking a model without a card | It shows the card instead. |
+| "Send it, and yes for this session" | "Ask once per chat" replaces it, chosen on purpose in settings. |
 | `degrade_chain` in the config file | There is only one cloud route now. |
 
 `complexity_threshold` (how hard a question must look) and the per-minute and
@@ -112,7 +122,8 @@ per-day limits stay in the config file as quiet safety settings.
 
 Atlas moves them once, and **never makes the cloud more open than it was**:
 
-- No service chosen: "Off". Service chosen: "Ask me", which is what happens today.
+- No service chosen: "Off". Service chosen: "Ask every time". Nobody is moved to
+  "Ask once per chat".
 - Each new Advanced row takes the **strictest** of the old kinds inside it.
 - You are told once, in plain words, what moved where.
 
@@ -121,9 +132,8 @@ Atlas moves them once, and **never makes the cloud more open than it was**:
 - **Atlas Live's cloud settings** (draft pull requests 2208 to 2226) add five
   more settings, including a "standing" approval that sends without a tap. They
   should follow the main choice before they are merged: Off means Live stays on
-  the PC, and "standing" is removed. How often Live asks while you are talking is
-  its own decision, to make before those merge. Sending your voice to Google
-  stays a separate yes.
+  the PC, "standing" is removed, and Live asks every time or once per chat as the
+  main choice says. Sending your voice to Google stays a separate yes.
 - **"How sure is Atlas" and the cloud second opinion** (pull requests 2289 and
   2290): a second opinion counts as a "second try" under Questions. It gets no
   new setting and uses the same money limit.
@@ -157,21 +167,16 @@ The code review card already does rules 1 to 3. Making it work is the first step
 
 Each step gets tests, and an audit of both apps after step 4.
 
-## Questions for you
+## What you decided (2026-12-22)
 
-**1. Should there be a third choice, "Ask once per chat"?** After your first
-tap in a chat, similar questions would go for up to two hours **without showing
-you the words**.
+1. **Both ways of asking are offered.** "Ask every time" is the starting choice,
+   and "Ask once per chat" can be chosen.
+2. **Off stops everything**, including cloud jobs such as Atlas chatting with
+   another AI service, cloud grading of a quiz and the cloud second opinion. Each
+   says the cloud is off and where to change it.
 
-- **No, two choices** (recommended): it keeps your rule with no exceptions.
-- **Yes, but never the starting choice:** fewer taps; each answer then shows
-  what was sent.
-
-**2. Should "Off" also stop cloud jobs you start yourself**, such as letting
-Atlas chat with another AI service, or cloud grading of a quiz?
-
-- **Yes, Off means off** (recommended).
-- **No:** those keep working, each with its own card.
+The details under "What \"once per chat\" covers" are this design's proposal; you
+have not been asked about them one by one.
 
 ## Not checked
 
