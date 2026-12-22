@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.material3.OutlinedTextField
+import com.jarvis.client.net.ChatBranch
 import com.jarvis.client.ui.theme.glassPage
 import android.app.Activity
 import android.content.Context
@@ -210,6 +212,8 @@ fun HistoryScreen(
     showPrivateBusy: Boolean = false,
     /** "Continue this chat": null when Home carried it on, or why not in words. */
     onContinue: suspend (String) -> String? = { null },
+    /** An incognito or cloud branch: Home takes it over. Null when it did, else why not. */
+    onBranch: (mode: String, got: ChatBranch.Result) -> String? = { _, _ -> null },
     /** "Forget a time frame…": the Brain's plate. */
     onOpenForgetRange: () -> Unit = {},
     /**
@@ -839,6 +843,7 @@ fun HistoryScreen(
                     id = open,
                     initialFind = findFirst,
                     onContinue = onContinue,
+                    onBranch = onBranch,
                     canAct = canAct,
                     notice = forkNote?.takeIf { it.first == open }?.second,
                     onForked = { newId, sentence ->
@@ -2440,6 +2445,7 @@ private fun Conversation(
     id: String,
     initialFind: String,
     onContinue: suspend (String) -> String?,
+    onBranch: (mode: String, got: ChatBranch.Result) -> String?,
     /** The link is up and fresh: "Fork from here" writes a new chat, so it waits for it (rule 4). */
     canAct: Boolean,
     /** A sentence to show at the top, e.g. what Fork from here just did. */
@@ -2487,6 +2493,26 @@ private fun Conversation(
     // the plain sentence a refusal left. The success sentence arrives as [notice].
     var forking by remember(id) { mutableStateOf<Int?>(null) }
     var forkSaid by remember(id) { mutableStateOf<String?>(notice) }
+    // Branch chats: the ticked turn numbers (null: not picking), the question
+    // for a cloud branch, and one request at a time.
+    var picked by remember(id) { mutableStateOf<Set<Int>?>(null) }
+    var cloudQuestion by rememberSaveable(id) { mutableStateOf("") }
+    var branching by remember(id) { mutableStateOf(false) }
+    var branchSaid by remember(id) { mutableStateOf<String?>(null) }
+    var branchEpoch by remember(id) { mutableStateOf(0) }
+    fun runBranch(path: String, json: String, done: (ChatBranch.Result) -> Unit) {
+        if (branching) return
+        branching = true
+        branchSaid = null
+        scope.launch {
+            try {
+                val got = JarvisRuntime.branchCall(path, json)
+                if (got.ok) done(got) else branchSaid = got.said
+            } finally {
+                branching = false
+            }
+        }
+    }
     // "New section here" (section 106): the turn numbers a divider sits above (the
     // PC's list, replaced by its answer after every change), which button's request
     // is running, and the polite sentence the last change left.
@@ -2715,6 +2741,77 @@ private fun Conversation(
                     continueSaid?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk,
                             modifier = Modifier.liveStatus())
+                    }
+                    // Branch chats (JARVIS-API section 18.12): merge back, undo, and pick.
+                    if (t.forkable) {
+                        val from = t.branchFrom
+                        if (from != null) {
+                            Text(ChatBranch.branchedFrom(t.branchTitle, t.branchNew),
+                                style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                            if (t.branchNew > 0) {
+                                listOf(false to ChatBranch.MERGE_BACK, true to ChatBranch.MERGE_SUMMARY)
+                                    .forEach { (summary, label) ->
+                                        Quiet(label, color = chrome.textHi, enabled = canAct && !branching,
+                                            onClick = {
+                                                runBranch(ChatBranch.MERGE_BACK_PATH,
+                                                    ChatBranch.mergeBody(id, summary)) {
+                                                    onForked(from, "Added to \"${t.branchTitle}\".")
+                                                }
+                                            })
+                                    }
+                            }
+                        }
+                        if (t.mergedBack > 0) {
+                            Quiet(ChatBranch.UNDO, color = chrome.textMid, enabled = canAct && !branching,
+                                onClick = {
+                                    runBranch(ChatBranch.UNMERGE_BACK_PATH, ChatBranch.undoBody(id)) {
+                                        branchSaid = "Merge undone."
+                                        branchEpoch++
+                                    }
+                                })
+                        }
+                        val chosen = picked
+                        if (chosen == null) {
+                            Quiet(ChatBranch.BUTTON, color = chrome.textMid, enabled = canAct,
+                                onClick = { picked = emptySet() })
+                        } else {
+                            Text(ChatBranch.PICK_HINT, style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid)
+                            fun start(mode: String) {
+                                when {
+                                    chosen.isEmpty() -> branchSaid = ChatBranch.NONE_PICKED
+                                    mode == ChatBranch.CLOUD && cloudQuestion.isBlank() ->
+                                        branchSaid = ChatBranch.NO_QUESTION
+                                    else -> runBranch(ChatBranch.BRANCH_PATH,
+                                        ChatBranch.body(id, chosen, mode, cloudQuestion)) { got ->
+                                        picked = null
+                                        val newId = got.id
+                                        if (mode == ChatBranch.NORMAL && newId != null) {
+                                            onForked(newId, "Branched into \"${got.title}\".")
+                                        } else {
+                                            branchSaid = onBranch(mode, got)
+                                        }
+                                    }
+                                }
+                            }
+                            Quiet(ChatBranch.NEW_CHAT, color = chrome.textHi, enabled = canAct && !branching,
+                                onClick = { start(ChatBranch.NORMAL) })
+                            Quiet(ChatBranch.INCOGNITO_CHAT, color = chrome.textHi,
+                                enabled = canAct && !branching, onClick = { start(ChatBranch.INCOGNITO) })
+                            OutlinedTextField(
+                                value = cloudQuestion,
+                                onValueChange = { cloudQuestion = it },
+                                label = { Text(ChatBranch.CLOUD_QUESTION) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Quiet(ChatBranch.CLOUD_CHAT, color = chrome.textHi, enabled = canAct && !branching,
+                                onClick = { start(ChatBranch.CLOUD) })
+                            Quiet(ChatBranch.CANCEL, color = chrome.textMid, onClick = { picked = null })
+                        }
+                        branchSaid?.let {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+                                modifier = Modifier.liveStatus())
+                        }
                     }
                     // "Fork from here" (JARVIS-API section 110): a chat that cannot be
                     // forked says why where the buttons would be; an older PC says nothing.
@@ -3015,6 +3112,19 @@ private fun Conversation(
                         modifier = Modifier.semantics { contentDescription = ChatLog.COPY_TITLE },
                         onClick = { PrivateClipboard.copy(context, turn.text) },
                     )
+                }
+                // Branch chats: a tick box beside each message while picking.
+                val chosen = picked
+                val pickAt = turn.idx
+                if (chosen != null && pickAt != null && (turn.role == "user" || answer)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = pickAt in chosen,
+                            onCheckedChange = { on -> picked = if (on) chosen + pickAt else chosen - pickAt },
+                        )
+                        Text(if (turn.role == "user") "Pick this question" else "Pick this answer",
+                            style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                    }
                 }
                 // "Fork from here" on the owner's messages and Jarvis's kept answers
                 // (never a support, chatbot or comparison record - not forkable).

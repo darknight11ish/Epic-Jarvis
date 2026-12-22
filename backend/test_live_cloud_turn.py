@@ -82,6 +82,8 @@ def body(text=EASY, live=True, private=False, convo="c-1"):
 
 # Every free service has a key, so the plan has one to name.
 LC._key_saved = lambda pid: True
+# ...and a monthly money limit, which a free service needs too.
+LC._money_why = lambda pid, company: ""
 
 
 def choose(text=EASY, **kw):

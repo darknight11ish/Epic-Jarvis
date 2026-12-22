@@ -1860,6 +1860,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if r.get("offer"):
             d = local_decision("offer", str(r.get("why") or ""))
             d.offer = lanes[0]
+            # "A tap every time" needs a button to tap: without this the apps
+            # show an offer only under an answer that failed its quick check.
+            d.show_words = True
             return d
         if not r.get("go"):
             return local_decision(str(r.get("gate") or "live_local"),

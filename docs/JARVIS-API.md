@@ -5974,6 +5974,32 @@ can be brought back. When the window is up it is deleted for good.
 ---
 
 
+### 18.12 Branch chats and merging back (added 2026-12-22)
+
+`docs/BRANCH-CHATS-DESIGN.md`. Three POST routes, served beside merge by
+`jarvis_self_portrait.py` (same token and origin checks, `423` while the lists
+are hidden, no approval card - they copy the owner's own kept words).
+
+| Route | Body | Answer |
+|---|---|---|
+| `/api/conversations/branch` | `{"id", "picks": [idx...], "mode": "normal"\|"incognito"\|"cloud", "question"?}` | normal: as a fork (`{"ok", "id", "title", "turns", "tag_id"}`, id `branch-...`). incognito: `{"ok", "title", "tainted", "messages": [{"role","content","provenance"?}]}`, nothing written. cloud: `{"ok", "id": "cloud-...", "title", "text"}` - the words for the message box; nothing is sent |
+| `/api/conversations/merge_back` | `{"id": "<branch>", "summary"?: bool}` | `{"ok", "id": "<original>", "added", "summary"}`. The branch is archived, not deleted. A summary is written by the model on this PC and added as one question-and-answer pair |
+| `/api/conversations/unmerge_back` | `{"id": "<original>"}` | `{"ok", "id", "branch"}` |
+
+`picks` are widened to whole question-and-answer pairs. Refusals are
+`{"ok": false, "error", "message"}`; cloud adds `read_outside`, `money`,
+`private` (with `turns`, the ones to untick) and `too_long`. Merge-back refuses
+with `not_branch`, `nothing_new`, `source_gone` or `no_summary`; undo with
+`not_merged_back` or `changed`.
+
+`GET /api/history/conversation` gains `branch_of` (`{"id", "title", "new"}` or
+null) and `merged_back` (how many messages the last merge-back added, 0 when
+there is none to undo).
+
+A cloud branch is sent by the app as an ordinary message with provenance
+`pasted`, starting "Send this to the cloud: <question>", so sections 4 and 18.1
+apply unchanged.
+
 ## 19. Automatic learning (added 2026-09-24)
 
 **What it is.** The owner decided on 2026-09-24 (CLAUDE.md): "Jarvis learns
