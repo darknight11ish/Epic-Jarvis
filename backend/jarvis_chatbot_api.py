@@ -1482,7 +1482,8 @@ def _card_money(pid: str) -> str:
 
 
 def _in_private_turn() -> bool:
-    """Is the current turn a private chat? Unreadable reads as private."""
+    """Is the current turn a private or Incognito chat, whose words must not
+    go to an AI service? Unreadable reads as private."""
     try:
         import jarvis_private_chat as pc
     except ImportError:
@@ -1490,7 +1491,7 @@ def _in_private_turn() -> bool:
     except Exception:
         return True
     try:
-        return bool(pc.in_private_turn())
+        return bool(pc.in_private_turn() or pc.in_incognito_turn())
     except Exception:
         return True
 

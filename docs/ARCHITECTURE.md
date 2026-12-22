@@ -1942,7 +1942,9 @@ list, not even the older word list; the FACTS block is replaced by one
 fixed line telling the model it is a temporary chat - is never offered to
 the learner (no proposal, no "Remember:", no automatic save), and is not
 kept in the chat history. Everything else about the turn is unchanged:
-tools, the gate and its cards, local-first routing. It needs no card, on or
+tools, the gate and its cards. **Since 2026-12-22 it also never uses the
+cloud** (no lane, no offer, nothing to an AI service; a web search is not the
+cloud). It needs no card, on or
 off, because it can only make a turn stricter; it is offered only when the
 running server says it has it (`capabilities.temporary_chat`), and
 `X-Jarvis-Route` says `"temporary": true` so an app never has to assume.
