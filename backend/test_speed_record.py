@@ -256,6 +256,10 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
     2026-11-16)."""
     require_shipped("jarvis_agent.py")
     import jarvis_agent as AG
+    import jarvis_confidence  # noqa: E402
+    # The "how sure" line is test_confidence.py's subject; left out here so these
+    # checks see the model's own answer (and a direct run writes no record).
+    jarvis_confidence.after_answer = lambda *a, **k: ""
 
     class Fake:
         def __init__(self, body):
