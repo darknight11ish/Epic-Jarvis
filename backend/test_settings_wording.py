@@ -100,12 +100,26 @@ def t_every_switch_answers_to_everyday_wording():
             for shape in shapes:
                 said = shape.format(n=n)
                 got = Q.match(said)
+                # Two sentences main already reads as a command of their own,
+                # which do the same job: they keep it.
+                if said in _OWN_COMMAND:
+                    check(f"{said!r} keeps its own command",
+                          got is not None and (got.name, got.f) == _OWN_COMMAND[said],
+                          (got and (got.name, got.f)))
+                    continue
                 check(f"{said!r} reaches {b.key} {'on' if on else 'off'}",
                       got is not None and key_of(got)[:3] == want[:3]
                       or (got is not None and got.name == "wifi_reconnect_set"
                           and b.key == "wifi_auto_reconnect"),
                       (got and (got.name, got.f), want))
 
+
+#: "start call recording" starts recording now; "stop coaching pause" is resume.
+_OWN_COMMAND = {
+    "start call recording": ("call_record", {"action": "arm"}),
+    "stop call recording": ("call_record", {"action": "stop"}),
+    "stop coaching pause": ("coaching_resume", {}),
+}
 
 CHOICE_SHAPES = ("make {n} {v}", "use {v} for {n}", "i want {n} to be {v}",
                  "{n} should be {v}", "change {n} to {v}")
@@ -137,6 +151,8 @@ def t_a_live_length_can_be_longer_or_shorter():
         if n.is_switch():
             continue
         row = n.limit()
+        if row.kind == "time":      # a clock time has no "longer"
+            continue
         name = bare(n.names[0])
         now = float(JL.value_of(row))
         for said, up in ((f"make {name} longer", True), (f"make {name} shorter", False),

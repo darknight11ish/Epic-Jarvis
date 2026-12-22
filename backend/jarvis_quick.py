@@ -12792,7 +12792,14 @@ def _settings_choice(s: str) -> Optional[Intent]:
     if m:
         setting = R.find_choice_setting(m.group(1))
         if setting is not None:
-            return one(setting.key, m.group(1), m.group(2))
+            value_words = m.group(2)
+            if R.choice_from_words(setting, value_words) is None:
+                # A value may itself end in what reads as a polite tail ("wait
+                # for me"): take the whole rest of the sentence when it is one.
+                rest = s[m.start(2):].strip(" .!?")
+                if R.choice_from_words(setting, rest) is not None:
+                    value_words = rest
+            return one(setting.key, m.group(1), value_words)
     return None
 
 
@@ -56425,6 +56432,13 @@ def _rp_candidates(R, s: str, depth: int = 0) -> list:
         m = pattern.fullmatch(s)
         if m and _rp_valued(R, m.group("x")):
             out.append((f"set {m.group('x')} to {m.group('y')}", True))
+    m = _RP_USE_FOR.fullmatch(s)
+    if m:
+        body = s[m.start("y"):]
+        for cut in re.finditer(r"\s+for\s+", body):
+            y, x = body[:cut.start()], body[cut.end():]
+            if _rp_valued(R, x):
+                out.append((f"set {x} to {y}", True))
     m = _RP_CHANGE_TO.fullmatch(s)
     if m:
         cand = "set " + m.group("rest")
