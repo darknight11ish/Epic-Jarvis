@@ -8399,10 +8399,10 @@ TOOLS: dict = {
     "vault_read": Tool(
         "vault_read",
         "Read the owner's Obsidian vault, read-only: `op` list (path, title, size), "
-        "read (ONE note's text plus the sha256 a later write needs), duplicates, "
-        "find (notes ABOUT `query`, by meaning too), links (what links to a note and "
-        "from it; no path = vault health), tags (tags the vault already uses that "
-        "fit a note), or tasks (the open to-dos, most pressing first). Paths it returns are what vault_write names.",
+        "read (ONE note's text and the sha256 a write needs), duplicates, "
+        "find (notes ABOUT `query`), links (to and from a note; no path = vault "
+        "health), tags (ones that fit a note), or tasks (open to-dos, most "
+        "pressing first). vault_write uses these paths.",
         {"type": "object", "properties": {
             "op": {"type": "string", "enum": ["list", "read", "duplicates", "find", "links", "tags", "tasks"]},
             "path": {"type": "string", "description": "a path from a list"},
