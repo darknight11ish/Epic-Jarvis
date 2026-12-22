@@ -1872,6 +1872,8 @@ pub fn run() {
             sky::set_sky,
             animal::get_animal,
             animal::set_animal,
+            animal::get_face_extras,
+            animal::set_face_extra,
             animal::migrate_animal_still,
             appearance::get_appearance,
             appearance::set_appearance,

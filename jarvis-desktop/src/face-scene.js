@@ -221,22 +221,80 @@
     fox: `<path d="M-15-12C-15-28-12-31-13-40L-5-32Q0-33 5-32L13-40C12-31 15-28 15-12Q15-5 8-5H-8Q-15-5-15-12Z"/>`,
     box: `<path d="M-1.5-33V-41H1.5V-33H9Q15-33 15-27V-11Q15-5 9-5H-9Q-15-5-15-11V-27Q-15-33-9-33Z"/><circle cy="-42" r="3.4"/>`,
     drop: `<path d="M0-41C4-33 15-27 15-17A15 12.5 0 0 1-15-17C-15-27-4-33 0-41Z"/>`,
-    moth: `<ellipse cy="-18" rx="11" ry="14"/><path d="M-4-30Q-7-38-12-39M4-30Q7-38 12-39" stroke-width="2.6" fill="none" class="k"/>`,
+    moth: `<ellipse cy="-18" rx="11" ry="14"/><path d="M-4-30Q-7-38-12-39M4-30Q7-38 12-39" stroke-width="2.6" fill="none" stroke="KK" stroke-linecap="round"/>`,
     sprout: `<ellipse cy="-17" rx="14.5" ry="12.5"/><path d="M-1.3-28V-34C-9-32-13-37-13-42C-6-43-1-40 0-35C1-41 6-45 13-44C13-37 8-33 1.3-34V-28Z"/>`,
     ghost: `<path d="M-14-6V-20A14 15 0 0 1 14-20V-6Q10.500-1 7-6Q3.500-1 0-6Q-3.500-1-7-6Q-10.500-1-14-6Z"/>`,
   };
   /* p: {t, walk 0..1, dir, eye 0..1, lx, ly, hand: ""|"up"|"both"|"work", carry: svg, squash, glide} */
   const helper = (kind, c, p) => {
     const s = Math.sin(p.t * 13), w = p.walk || 0, bob = w * Math.abs(s) * 2.6 + (w ? 0 : Math.sin(p.t * 2.1) * .5), fly = kind === "moth" || kind === "ghost", lift = fly ? 5 + 2 * Math.sin(p.t * 2.4) : 0;
-    const leg = (x, a) => `<path d="M${x}-7L${x + a * 5}-0.500" stroke-width="4.6" class="k"/>`;
-    const arm = (m) => { const k = p.hand === "both" || (p.hand === "up" && m > 0) ? -26 - 4 * Math.sin(p.t * 9 + m) : p.hand === "work" ? 3 * Math.sin(p.t * 15 + m) : 5 + 3 * w * s * m; return `<path d="M${12 * m}-17Q${18 * m} ${-16 + k * .25} ${19 * m} ${-15 + k * .62}" stroke-width="4.4" fill="none" class="k"/>`; };
+    const leg = (x, a) => `<path d="M${x}-7L${x + a * 5}-0.500" stroke-width="4.6" stroke="${c}" stroke-linecap="round"/>`;
+    const arm = (m) => { const k = p.hand === "both" || (p.hand === "up" && m > 0) ? -26 - 4 * Math.sin(p.t * 9 + m) : p.hand === "work" ? 3 * Math.sin(p.t * 15 + m) : 5 + 3 * w * s * m; return `<path d="M${12 * m}-17Q${18 * m} ${-16 + k * .25} ${19 * m} ${-15 + k * .62}" stroke-width="4.4" fill="none" stroke="${c}" stroke-linecap="round"/>`; };
     const wing = kind === "moth" ? [-1, 1].map((m) => `<g transform="translate(${7 * m}-22) scale(${m * (.55 + .45 * Math.abs(Math.sin(p.t * 16)))} 1)"><path d="M0 0C5-16 22-18 21-6C20 3 8 5 0 5Z" opacity=".62"/></g>`).join("") : "";
     const e = Math.max(.08, p.eye ?? 1), q = p.squash || 0;
-    const eyes = [-5, 5].map((x) => p.happy ? `<path d="M${x - 3}-17q3-4 6 0" fill="none" stroke="var(--eye)" stroke-width="2.2" stroke-linecap="round"/>` : `<ellipse cx="${x + (p.lx || 0) * 2}" cy="${-18 - (p.ly || 0) * 1.6}" rx="2.3" ry="${3.1 * e}" fill="var(--eye)"/>`).join("");
-    return `<g transform="scale(${1 + q * .18} ${1 - q * .22})"><g fill="${c}" stroke="none" style="--k:${c}">${fly ? "" : leg(-6, w * s) + leg(6, -w * s)}<g transform="translate(0 ${-bob - lift}) rotate(${w * 5 * (p.dir || 1)})">${wing}${kind === "moth" ? "" : arm(-1) + arm(1)}${BODY[kind]}${eyes}${p.carry ? `<g transform="translate(0 -47)">${p.carry}</g>` : ""}</g></g></g>`;
+    const eyes = [-5, 5].map((x) => p.happy ? `<path d="M${x - 3}-17q3-4 6 0" fill="none" stroke="#2b150a" stroke-width="2.2" stroke-linecap="round"/>` : `<ellipse cx="${x + (p.lx || 0) * 2}" cy="${-18 - (p.ly || 0) * 1.6}" rx="2.3" ry="${3.1 * e}" fill="#2b150a"/>`).join("");
+    return `<g transform="scale(${1 + q * .18} ${1 - q * .22})"><g fill="${c}" stroke="none">${fly ? "" : leg(-6, w * s) + leg(6, -w * s)}<g transform="translate(0 ${-bob - lift}) rotate(${w * 5 * (p.dir || 1)})">${wing}${kind === "moth" ? "" : arm(-1) + arm(1)}${BODY[kind].replaceAll("KK", c)}${eyes}${p.carry ? `<g transform="translate(0 -47)">${p.carry}</g>` : ""}</g></g></g>`;
+  };
+  const TINT = { fox: "#ff9d6b", box: "#f4b860", drop: "#7fc8f8", moth: "#c9a7ff", sprout: "#a8d672", ghost: "#f6ecdb" };
+  const CREW = ["fox", "moth", "sprout", "box", "drop", "ghost"];
+  const PAGE = `<path d="M-6-8H6V6H-6Z" fill="#fff6e4"/><path d="M-3-4H3M-3 0H3" stroke="#00000066" stroke-width="1.6"/>`;
+  /** The helpers in front of the face, in a 400 x 400 box: `n` of them, of one
+   *  `kind` or a "mix" (another set each day, `seed`). While Atlas works they
+   *  fetch and carry; otherwise they stroll, stop and look up. `t` in seconds,
+   *  held still for calm motion; `hush` 0..1: they stop and shut their eyes. */
+  const crew = (t, n, kind, working, seed, nap) => {
+    let out = "";
+    for (let i = 0; i < n; i++) {
+      const k = kind === "mix" ? CREW[(i * 2 + seed) % 6] : kind, L = [84, 318, 142][i], R = [166, 240, 220][i], q = nap ? 10 : (t + i * 4.1) % 14;
+      const go = (a) => { const e = cl(a / 3); return e * e * (3 - 2 * e); };
+      const x = q < 3 ? L + (R - L) * go(q) : q < 7 ? R : q < 10 ? R + (L - R) * go(q - 7) : L, walking = q < 3 || (q >= 7 && q < 10) ? 1 : 0;
+      const dir = (q < 7 ? R - L : L - R) < 0 ? -1 : 1, blink = nap ? 0 : (t + i) % 4.3 < .12 ? .1 : 1;
+      const hand = nap ? "" : working && q >= 3 && q < 7 ? "work" : working && q >= 7 && q < 10 ? "both" : !working && q >= 3 && q < 4.4 ? "up" : "";
+      const carry = working && q >= 7 && q < 10 ? PAGE : "", ly = !working && q >= 4.4 && q < 7 ? 1 : 0;
+      out += `<g transform="translate(${x.toFixed(1)} 392) scale(1.2)">${helper(k, TINT[k], { t: nap ? t * .4 : t, walk: walking, dir: dir, eye: blink, lx: walking ? dir * .6 : x < 200 ? .5 : -.5, ly: ly, hand: hand, carry: carry, happy: !working && q >= 3 && q < 4.4 })}</g>`;
+    }
+    return out;
   };
 
-  /* ---- the flat little animal: round Send, and in the small touches ---- */
+  /* ---- "Watch with me" on the face: its orb is a lens (docs/SCREEN-DESIGN.md) ---- */
+  /** `k` 0..1: how far the lens has come. `open` 0..1: shut while paused, wide
+   *  for the one moment it looks. */
+  const lens = (g, x, y, r, k, open, t) => {
+    if (k < .02) return;
+    const R = r * (.7 + .5 * k), q = open > 0 ? open + .02 * S(t * 1.4) : 0, w = open > .5 ? 1 : 0;
+    g.save(); g.translate(x, y); g.globalAlpha = Math.min(1, k * 1.4);
+    g.fillStyle = rad(g, 0, 0, R * 1.9, "#ff8a3d99", "#ff8a3d00"); dot(g, 0, 0, R * 1.9);
+    g.fillStyle = "#1a0f0a"; dot(g, 0, 0, R);
+    g.lineWidth = R * .2; g.strokeStyle = "#f6ecdb"; g.beginPath(); g.arc(0, 0, R, 0, T); g.stroke();
+    const p = (i, a, d) => [R * d * Math.cos(i * Math.PI / 3 + q * 1.4 + a), R * d * Math.sin(i * Math.PI / 3 + q * 1.4 + a)];
+    if (q > .02) poly(g, [0, 1, 2, 3, 4, 5].map((i) => p(i, 0, .86 * q)), w ? "#ffd3a6" : "#ffb070");
+    g.strokeStyle = "#ffb07088"; g.lineWidth = Math.max(1, R * .07);
+    for (let i = 0; i < 6; i++) { const a = p(i, 0, .86 * q), b = p(i, .9, .88); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    g.restore();
+  };
+  /** The last two minutes of watching: a small clock held up beside the head. */
+  const minutes = (g, s, a, t) => {
+    if (a < .02) return;
+    const x = s * .13, y = s * .22, r = s * .062, w = -Math.PI / 2;
+    g.save(); g.globalAlpha = a; g.fillStyle = "#fff6e4"; dot(g, x, y, r);
+    g.fillStyle = "#ff8a3d"; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r * .8, w, w + .8 - .1 * S(t * 2)); g.closePath(); g.fill();
+    g.restore();
+  };
+  /** Where a point of the animal's world is on its square picture, 0..1 across
+   *  and down (the shader's own camera, critters/common_tail.sksl). */
+  const CAM = { // [look at y, x], distance, pitch - each animal's .sksl
+    redpanda: [-.08, 0, 3.35, 0], monkey: [.055, -.08, 3.31, 0], pygmyowl: [-.12, 0, 3.35, 0], seaotter: [-.3, 0, 3.3, .5], robot: [-.05, 0, 3.25, .1],
+    cat: [-.08, 0, 3.35, 0], penguin: [-.1, 0, 3.35, 0], axolotl: [-.1, 0, 3.35, 0], dragon: [-.06, 0, 3.35, 0],
+  };
+  const project = (face, p, yaw, pit, zoom) => {
+    const c = CAM[face], C = { at: [c[1], c[0], 0], dist: c[2], pitch: c[3], focal: 3.1 }, a = pit + C.pitch, cp = Math.cos(a), sp = S(a), cy = Math.cos(yaw), sy = S(yaw);
+    const e = [C.at[0] - C.dist * cp * sy, C.at[1] + C.dist * sp, C.at[2] - C.dist * cp * cy], d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]];
+    const f = [cp * sy, -sp, cp * cy], r = [cy, 0, -sy], u = [sp * sy, cp, sp * cy];
+    const z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], k = C.focal * zoom / z;
+    return [.5 + .5 * k * (d[0] * r[0] + d[2] * r[2]), .5 - .5 * k * (d[0] * u[0] + d[1] * u[1] + d[2] * u[2])];
+  };
+
+/* ---- the flat little animal: round Send, and in the small touches ---- */
   const FUR = { redpanda: { f: "#d9622b", d: "#7a2b12", m: "#fff1de", b: "#3a1a10", n: "Red panda" }, monkey: { f: "#a94f22", d: "#7a3414", m: "#ffd9a6", b: "#7a3414" }, pygmyowl: { f: "#9a6236", d: "#6b4022", m: "#fff1de", b: "#6b4022" }, seaotter: { f: "#8a5a3c", d: "#5c3823", m: "#f2ddc0", b: "#5c3823" }, robot: { f: "#f1f4f6", d: "#25b9b7", m: "#1f3fbf", b: "#dfe6ea" }, cat: { f: "#9a9eac", d: "#565a6b", m: "#fff4e6", b: "#fff4e6" }, penguin: { f: "#30508a", d: "#1b2f58", m: "#fff4e6", b: "#30508a" }, axolotl: { f: "#f7a8b4", d: "#e0406a", m: "#ffd6d6", b: "#f7a8b4" }, dragon: { f: "#35b8a2", d: "#e5893a", m: "#f4dca0", b: "#35b8a2" } };
   // A head about 56 wide, centred on 0,0. eye: 0 shut .. 1 open; lx, ly: where it looks.
   const head = (k, o) => {
@@ -273,6 +331,20 @@
     return `<circle cx="${cx}" cy="${cy}" r="23" fill="#ff9356"/>${arrow}${round}<g transform="translate(56 ${hy}) rotate(${tilt}) scale(${.86 * br} ${.86 / br})">${head(k, s)}</g>${paw(43)}${paw(69)}${z}`;
   };
 
+  /** The same little animal round a button of any shape, `w` x `h` with corner
+   *  `r`, whose top left is (0, 0): its head and paws over the top edge, its
+   *  tail (or arms) round the rest. s: {t, push, sleep, lx, ly, eye, happy}. */
+  const hug = (k, w, h, r, s) => {
+    const c = FUR[k], arms = k === "robot" || k === "pygmyowl" || k === "penguin", sway = .04 * Math.sin(s.t * 1.4) * h;
+    const stroke = (d, col, sw, dash) => `<path d="${d}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="${dash ? "butt" : "round"}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    const tail = `M${w} ${h * .3}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${h * .55 + sway}`, ring = k === "redpanda" || k === "cat";
+    const body = arms ? [`M${r} 0A${r} ${r} 0 0 0 0 ${r}V${h * .6 + sway}`, `M${w - r} 0A${r} ${r} 0 0 1 ${w} ${r}V${h * .6 - sway}`].map((d) => stroke(d, c.f, 6)).join("")
+      : stroke(tail, k === "axolotl" ? c.d : c.f, 6.5) + (ring ? stroke(tail, c.d, 6.5, "4 6") : "");
+    const hy = -9 + 4 * s.sleep - 5 * s.push + .5 * Math.sin(s.t * 1.8), tilt = s.sleep * 9 + s.lx * 5, x = w / 2;
+    const paw = (q) => `<ellipse cx="${q}" cy="${1 + 3 * s.push}" rx="4.2" ry="3.2" fill="${c.b}" stroke="#00000044" stroke-width=".7"/>`;
+    return `${body}<g transform="translate(${x} ${hy}) rotate(${tilt}) scale(.56)">${head(k, s)}</g>${paw(x - 11)}${paw(x + 11)}`;
+  };
+
   /* ---- small things drawn over a trick: bubbles, a ring of light, sparks, drops ---- */
   const over = (g, face, tr, o, s, t) => {
     const off = 0;
@@ -303,5 +375,5 @@
     const h = H[id]; if (!h) return false;
     g.save(); g.scale(s / 560, s / 560); (front ? h.front : h.back)(g, 560, t); g.restore(); return true;
   }
-  root.JarvisScene = { P, HOME, H, HOLIDAYS, KINDS, FUR, place, theme, sky, pick, holiday, dateOf, helper, head, wrap, over };
+  root.JarvisScene = { P, HOME, H, HOLIDAYS, KINDS, FUR, place, theme, sky, pick, holiday, dateOf, helper, crew, TINT, head, wrap, hug, over, lens, minutes, project };
 })(typeof globalThis !== "undefined" ? globalThis : this);

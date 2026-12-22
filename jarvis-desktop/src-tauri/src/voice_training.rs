@@ -1284,9 +1284,11 @@ pub(crate) const PITCH_MAX: f64 = 4.0;
 
 fn animal_id(face: &str) -> Result<&'static str, String> {
     let face = face.trim();
-    ANIMALS.iter().copied().find(|a| *a == face).ok_or_else(|| {
-        "Choose one of the animals or the Robot.".to_string()
-    })
+    ANIMALS
+        .iter()
+        .copied()
+        .find(|a| *a == face)
+        .ok_or_else(|| "Choose one of the animals or the Robot.".to_string())
 }
 
 /// `semitones` if it is a pitch the PC takes (in range, whole half steps).

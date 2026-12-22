@@ -10,7 +10,7 @@
  * than inventing a second way to talk to that page.
  */
 
-import { currentLink, faceSignal, onEvent, onLink, onSerious, start as startLink } from "./jarvis-link.js";
+import { currentLink, faceSignal, noteWatch, onEvent, onLink, onSerious, start as startLink } from "./jarvis-link.js";
 import { faceWords } from "./face-words.js";
 import { relayFaceVoice } from "./face-voice.js";
 import { relayFaceMoments } from "./face-moments.js";
@@ -102,6 +102,8 @@ onLink(() => postFace());
 // change, so it has its own call to post again.
 onSerious(() => postFace());
 listen("appearance-changed", () => readFaceAppearance(false));
+// This app started, paused or stopped "Watch with me" itself (look.rs).
+listen("screen-status", (event) => { noteWatch(event && event.payload); });
 listen("talk-type-listening", (event) => {
   talkTypeListening = event && event.payload === true;
   postFace();

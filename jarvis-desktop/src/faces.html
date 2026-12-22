@@ -150,7 +150,9 @@ details.dev summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:
    above, is not touched. */
 html.display-mode, html.display-mode body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
 html.display-mode #display-canvas{display:block;width:100%;height:100%}
+#face-crew{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
+<link rel="stylesheet" href="face-studio.css">
 
 <div class="wrap">
 <header>
@@ -159,8 +161,26 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
   <a class="skip" href="#grid" id="skip-to-faces">Skip to the faces</a>
   <div class="lbl"><span id="face-n">24</span> faces · 50 colours · 12 patterns</div>
   <h1>Choose Atlas's face</h1>
-  <p class="lede">Click a face to see it large, then press <b>Use this face</b>. It is saved at once, and <b>Undo</b> puts the old one back. A chosen face is worn by the widget's open panel and the HUD window on this PC, and by the phone. To change the colour and pattern Atlas shows for each thing it is doing, open <b>Fine-tune</b>; press <b>Save</b> after changing those.</p>
+  <p class="lede">Pick a face, dress it, give it a place and say how free it is to move. The picture on the left is live, and every change is saved at once, here and on your phone.</p>
 </header>
+
+<div class="studio">
+<aside class="studio-see" aria-label="How it looks now">
+  <iframe id="studio-preview" src="faces.html?mode=display&feed=parent" title="Atlas's face, as it looks now"></iframe>
+  <div class="studio-name" id="studio-name"></div>
+  <div class="studio-why" id="studio-why" role="status"></div>
+  <div class="studio-ask" id="studio-ask" hidden>
+    <span id="studio-question"></span>
+    <div class="chips"><button class="chip" id="studio-yes" type="button">Yes, change it</button><button class="chip" id="studio-no" type="button">No, leave it</button></div>
+  </div>
+  <div class="chips" id="studio-states" role="group" aria-label="See it as"></div>
+  <div class="chips"><button class="chip" id="studio-trick" type="button">Do a trick</button></div>
+</aside>
+<div>
+<div class="studio-tabs" id="studio-tabs" role="tablist" aria-label="Face studio"></div>
+<div id="studio-panels">
+<div class="studio-panel" id="studio-face">
+<p>Click a face to see it large, then press <b>Use this face</b>. <b>Undo</b> puts the old one back. To change the colour and pattern Atlas shows for each thing it is doing, open <b>Fine-tune</b> and press <b>Save</b> after.</p>
 
 <details class="fine" id="fine-tune">
 <summary>Fine-tune <span>colours, patterns, quality and speed</span></summary>
@@ -223,6 +243,14 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
      away (faces[].archived) wait behind this one button, never removed. -->
 <div class="more-faces" id="more-faces-row" hidden>
   <button class="chip" id="more-faces" type="button" aria-pressed="false"></button>
+</div>
+</div>
+</div>
+<div class="studio-bar" id="studio-bar" hidden>
+  <span id="studio-said" role="status"></span><span class="spacer"></span>
+  <button class="chip" id="studio-undo" type="button" hidden>Undo</button>
+</div>
+</div>
 </div>
 
 <div id="solo" hidden role="dialog" aria-modal="true" aria-labelledby="solo-name">
@@ -322,7 +350,9 @@ const DISPLAY_MODE = new URLSearchParams(location.search).get("mode") === "displ
  * `makeSurface`): an opaque context would flatten every see-through pixel to
  * black however carefully it was drawn.
  */
-const CLEAR_BG = DISPLAY_MODE && new URLSearchParams(location.search).get("clear") === "1";
+const FLOATING = DISPLAY_MODE && new URLSearchParams(location.search).get("clear") === "1";
+// The same while the face walks about its window (a message, below).
+let CLEAR_BG = FLOATING;
 
 /* ============================ shared maths ============================ */
 const STATES = ["idle","listening","thinking","speaking"];
@@ -1460,6 +1490,10 @@ const FACE_ANIMAL = { nods: true, focus_buddy: true, acks: true, petting: true, 
  *  so it wakes the moment anything happens; a focus session's buddy stays
  *  awake. The same rule as animal-shared.js dozeState and the phone's
  *  RestingFace.dozing. */
+function restShown(state){
+  const s = dozeShown(state);
+  return hangNap(s, performance.now() / 1000) ? "standby" : s;
+}
 function dozeShown(state){
   return state === "idle" && FACE_ANIMAL.dozing && !LIVE_FOCUS ? "standby" : state;
 }
@@ -1506,19 +1540,21 @@ function wearsHere(s){ return DISPLAY_MODE || (typeof SOLO !== "undefined" && s 
 // where they are - and the holiday steps aside - for an approval, an error or
 // a serious moment; Still and reduced motion hold them too.
 function paintPlace(s, g, w, h, state){
-  const now = performance.now() / 1000, L = faceLook(s.theme.id);
-  const m = s.placeMem || (s.placeMem = { id: L.place, r: L.place ? 1 : 0, hol: "", hr: 0, clock: now % 1e4, at: now, worn: "", wr: 0 });
+  // `lookAs`: one of the Face studio's small pictures, always dressed so.
+  const now = performance.now() / 1000, as = s.lookAs, L = as || faceLook(s.theme.id);
+  const m = s.placeMem || (s.placeMem = { id: L.place, r: L.place ? 1 : 0, hol: as ? as.hol : "", hr: as && as.hol ? 1 : 0, clock: as ? 4 : now % 1e4, at: now,
+                                          worn: as ? as.item : "", wr: as && as.item ? 1 : 0 });
   const dt = Math.min(0.25, Math.max(0, now - m.at)); m.at = now;
   const grave = state === "approval" || state === "error" || faceSerious();
   if(!(grave || FACE_STILL || CALM.matches || (FACE_EXTRAS && FACE_EXTRAS.v.place_moves === false))) m.clock += dt;
   // One place fades out before the next fades in; the same for what is worn.
   const step = (id, r, want, sec) => id !== want ? (r - dt / sec > 0 && id ? [id, r - dt / sec] : [want, 0]) : [id, want ? Math.min(1, r + dt / sec) : 0];
   [m.id, m.r] = step(m.id, m.r, L.place, 0.35);
-  [m.worn, m.wr] = step(m.worn, m.wr, wearsHere(s) ? L.item : "", 0.3);
+  [m.worn, m.wr] = step(m.worn, m.wr, as || wearsHere(s) ? L.item : "", 0.3);
   if(m.hol !== L.hol){ m.hol = L.hol || m.hol; }
   m.hr = L.hol && !grave ? Math.min(1, m.hr + dt / 0.8) : Math.max(0, m.hr - dt / 0.8);
   s.view.wear = m.worn && m.wr > 0.01 ? { item: m.worn, r: m.wr, hol: L.hol, mem: m } : null;
-  window.__faceLook = { place: m.id, item: m.worn, hol: L.hol, r: m.r, hr: m.hr, clock: m.clock };
+  if(!as) window.__faceLook = { place: m.id, item: m.worn, hol: L.hol, r: m.r, hr: m.hr, clock: m.clock };
   // The floating face's own window shows the desktop, so no place there.
   if(CLEAR_BG || typeof JarvisScene === "undefined") return;
   const square = (k, a, draw) => { g.save(); g.globalAlpha = a; g.translate((w - k) / 2, (h - k) / 2); draw(k); g.restore(); };
@@ -1554,6 +1590,75 @@ function paintFront(s, g, w, h, state){
   g.globalAlpha = FACE_DIM * m.hr;
   if(m.hol && m.hr > 0) JarvisScene.theme(g, m.hol, k, m.clock, true);
   g.restore();
+}
+/* LITTLE HELPERS, HANGING OUT AND "WATCH WITH ME" (the owner, 2026-12-22),
+ * in display mode only. The drawing is face-scene.js's, the phone's too.
+ *
+ * WATCH: what the window around this frame says about screen watching
+ * ("watching", "paused", "ended"), never what is on the screen - it is not
+ * told. The orb becomes a lens, wide open for the moment it answers a
+ * question; paused, the animal turns its back; near the end it holds up a
+ * small clock. The plain sign (watch-badge.html) is there all the same.
+ *
+ * HELPERS: shown in front of the face while Atlas works, and in the floating
+ * window for as long as "Hang out on my screen" says so. Never during an
+ * approval, an error or a serious moment. */
+let FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
+const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "" };
+const fxv = (id) => FACE_EXTRAS ? FACE_EXTRAS.v[id] : undefined;
+/** The floating window, while it is there to keep the owner company. */
+const hanging = () => FLOATING && fxv("hang") === true;
+/** "When nothing happens: Naps" - after three quiet minutes, hanging out. */
+function hangNap(state, now){
+  if(state !== "idle" || POINTER_ON) IDLE_FROM = now;
+  if(!hanging()) return false;
+  if(fxv("hang_idle") === "small" && state === "idle" && !FACE_STILL && now - Math.max(HANG_AT, FACE_TRICK.at) > 55){ HANG_AT = now + 20 * Math.random(); faceTrick(); }
+  return fxv("hang_idle") === "nap" && now - IDLE_FROM > 180;
+}
+function lifeStep(s, state){
+  const now = performance.now() / 1000, dt = Math.min(0.25, Math.max(0, now - LIFE.at)); LIFE.at = now;
+  const grave = state === "approval" || state === "error" || faceSerious(), held = FACE_STILL || CALM.matches;
+  if(!held) LIFE.t += dt;
+  const to = (key, want, sec) => { const d = dt / sec; LIFE[key] += Math.max(-d, Math.min(d, want - LIFE[key])); };
+  const w = fxv("watch_face") !== false && FACE_WATCH ? FACE_WATCH : { state: "off" };
+  const on = w.state === "watching", paused = w.state === "paused";
+  to("k", (on || paused) && !grave ? 1 : 0, 0.5);
+  to("back", paused && !grave && !held ? 1 : 0, 0.6);
+  to("open", paused ? 0 : on && state === "thinking" ? 0.8 : 0.42, 0.35);
+  to("soon", on && w.ending && !grave ? 1 : 0, 0.4);
+  if(state === "thinking") LIFE.work = now;
+  const n = Math.max(0, Math.min(3, Number(fxv("helpers")) || 0)), who = fxv("hang_who");
+  const stay = hanging() && (who === "helper" || who === "both"), alone = hanging() && who === "helper";
+  // (Not on the bar's forty pixels: nobody could see them.)
+  const want = !grave && FACE_EXTRAS && innerWidth >= 90 && (n > 0 && now - LIFE.work < 4 || stay) ? 1 : 0;
+  to("crew", want, 0.4); to("hide", alone && !grave ? 1 : 0, 0.4);
+  LIFE.n = stay ? Math.max(1, n) : n;
+  LIFE.working = now - LIFE.work < 4;
+  LIFE.nap = !LIFE.working && state === "standby";
+  s.view.turn = Math.PI * LIFE.back * LIFE.back * (3 - 2 * LIFE.back);
+  window.__faceLife = { k: LIFE.k, back: LIFE.back, open: LIFE.open, soon: LIFE.soon, crew: LIFE.crew > 0 ? LIFE.n : 0, hide: LIFE.hide };
+}
+/** Over the face: the lens and the clock on its picture, the helpers on theirs. */
+function lifeDraw(s, g, w, h){
+  if(typeof JarvisScene === "undefined") return;
+  const k = Math.min(w, h), o = s.view.orb, a = (1 - LIFE.back * 2);
+  g.save(); g.translate((w - k) / 2, (h - k) / 2);
+  if(o && LIFE.k > 0.02 && a > 0){
+    const robot = s.theme.id === "robot";   // it has no orb: the light on its chest
+    const q = JarvisScene.project(s.theme.id, robot ? [0, -0.42, -0.3] : o, s.view.yaw, s.view.pitch, s.view.zoom || 1);
+    JarvisScene.lens(g, q[0] * k, q[1] * k, k * 0.06, LIFE.k * a, LIFE.open, LIFE.t);
+  }
+  JarvisScene.minutes(g, k, LIFE.soon, LIFE.t);
+  g.restore();
+  if(LIFE.crew <= 0.01){ if(LIFE.was && LIFE.el){ LIFE.el.innerHTML = LIFE.was = ""; } return; }
+  if(!LIFE.el){
+    LIFE.el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    LIFE.el.id = "face-crew"; LIFE.el.setAttribute("viewBox", "0 0 400 400"); LIFE.el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(LIFE.el);
+  }
+  const day = Math.floor(Date.now() / 864e5) % 6;
+  LIFE.was = JarvisScene.crew(LIFE.t, LIFE.n, JarvisScene.KINDS[fxv("helper_kind")] ? fxv("helper_kind") : "mix", LIFE.working, day, LIFE.nap);
+  LIFE.el.innerHTML = LIFE.was; LIFE.el.style.opacity = LIFE.crew.toFixed(2);
 }
 // The end of a scarf, a bell, a pompom: a soft spring behind the head.
 function wearSway(m, U){
@@ -2044,6 +2149,7 @@ function critterFace(o){
       // FACE_MOUTH: the mouth track of the voice being heard, or null (shut)
       // - see LIP-SYNC. The pose scales it by how much it is speaking.
       const U = this.species.uniforms(P, FACE_MOUTH);
+      VIEW.orb = U.uOrb;
       // The robot has no mouth: the same mouth track makes its eyes pulse
       // (its uniforms' uEyes2.w), so what it was handed is recorded the same.
       if(U.uMouth) window.__faceVoice.lastMouth = Array.from(U.uMouth);
@@ -2069,7 +2175,7 @@ function critterFace(o){
         // all, so its uncovered part is left see-through for the same reason -
         // that is what lets the desktop show through the window.
         if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, (SKY_UNDER || CLEAR_BG) ? 1 : 0);
-        G.uniform1f(L.uYaw, VIEW.yaw);
+        G.uniform1f(L.uYaw, VIEW.yaw + (VIEW.turn || 0));
         G.uniform1f(L.uPit, VIEW.pitch);
         G.uniform1f(L.uZoom, VIEW.zoom || 1);
         // Wrapped: PHASE grows for as long as the window is open, and a
@@ -2112,6 +2218,7 @@ function critterFace(o){
     },
     draw(g, w, h, t, st, amp){
       const P = this.pose(t, st, amp);
+      VIEW.orb = null;
       const at = this.species && this.species.point;
       VIEW.point = P && at ? (x, y, z) => { const q = at(P, [x, y, z], { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom || 1 }); return [0.5 + q.x / 2, 0.5 - q.y / 2]; } : null;
       // Whether one of its idle happenings is playing, for the frame pacer
@@ -2148,6 +2255,7 @@ function critterFace(o){
       window.__faceVoice.lastMouth = Array.from(M);
       // No pose script (it failed to load): a still, neutral pose rather
       // than an empty square.
+      if(P && this.species.uniforms && LIFE.k > 0) VIEW.orb = this.species.uniforms(P, null).uOrb;
       this.flat(g, w, h, st, P || this.restPose(st), M);
       this.dimOver(g, w, h, BG);
       this.drawZs(g, w, h, t, st, P);
@@ -5843,8 +5951,8 @@ function drawSurface(s, dt, state){
     // The sky behind an animal, when the owner has switched it on (paintSky).
     // A place of its own goes over the sky, and a holiday takes the season's turn.
     if(th.family === "critter"){
-      paintSky(g, w, h);
-      if(!faceLook(th.id).hol) paintSeason(s, g, w, h, state);
+      if(s.lookAs) SKY_UNDER = false; else paintSky(g, w, h);
+      if(!s.lookAs && !faceLook(th.id).hol) paintSeason(s, g, w, h, state);
       paintPlace(s, g, w, h, state);
     }
     else SKY_UNDER = false;
@@ -7951,7 +8059,7 @@ async function bootDisplay() {
     // not only on drawn ones - so a voice that starts while the face rests
     // at 2 or 15 a second turns it to speaking straight away.
     if (paced) lipStep();
-    const shownNow = dozeShown(lipState(LIVE_STATE));
+    const shownNow = restShown(lipState(LIVE_STATE));
     const rest = restFpsOf(surface, shownNow, TUNE.autoAdjust ? "auto" : TUNE.frameRate, headroom.on);
     // (A face switch playing is drawn at the full rate too.)
     const fresh = surface.fxState !== shownNow || (surface.fxAge || 0) < 0.6 || !!SWITCH.phase;
@@ -7966,15 +8074,20 @@ async function bootDisplay() {
       const t0 = performance.now();
       // (lipStep ran above.) The level every face moves with.
       stepAmp(dt);
-      const shown = dozeShown(lipState(LIVE_STATE));
+      const shown = restShown(lipState(LIVE_STATE));
       window.__faceVoice.lastState = shown;
       surface.offline = LIVE_OFFLINE;
       describe();
       // The watchdog's "slow" is measured against this loop's real budget.
       CLOCK.budget = 1000 / (hz / stride);
       stepSwitch();
-      drawSurface(surface, dt, shown);
+      lifeStep(surface, shown);
+      // Only a helper is out: the face itself is not drawn at all.
+      if (LIFE.hide > 0.99) surface.ctx.clearRect(0, 0, surface.w, surface.h);
+      else drawSurface(surface, dt, shown);
+      lifeDraw(surface, surface.ctx, surface.w, surface.h);
       switchOpacity();
+      if (LIFE.hide > 0) canvas.style.opacity = String((1 - LIFE.hide) * (Number(canvas.style.opacity) || 1));
       // Auto adjust judges the frame by whichever took longer: the script,
       // or the graphics card's own time for this face (a few frames old -
       // GPU WATCHDOG). The script alone reads well under a millisecond while
@@ -8013,6 +8126,9 @@ async function bootDisplay() {
       // A serious moment, if the embedding page passes the `wellbeing`
       // frame's `serious` on (section 38.1). Absent: unchanged.
       if (typeof data.serious === "boolean") setSerious(data.serious);
+      if (data.watch === null || (data.watch && typeof data.watch.state === "string")) FACE_WATCH = data.watch;
+      // Out of its box, walking about the window: no place behind it then.
+      if (typeof data.roaming === "boolean") CLEAR_BG = FLOATING || data.roaming;
       // How many things are waiting - banked's notches. Only a number counts.
       if (typeof data.waiting === "number" && data.waiting >= 0) HUD.waiting = data.waiting;
       if (data.appearance && typeof data.appearance === "object") {
@@ -8165,6 +8281,8 @@ function syncFaceChoice() {
   });
   // A put-away face that is in use stays on the grid.
   applyMoreFaces(SOLO_FACE);
+  // The Face studio's preview and tabs are this face's (face-studio.js).
+  if(window.__studio) window.__studio.wornFace(SOLO_FACE);
 }
 
 /**
@@ -8392,6 +8510,8 @@ async function answerOffer(answer) {
 // `bootDisplay()` above, against a page that no longer has any of these
 // elements — so none of this runs there.
 if (!DISPLAY_MODE) {
+  import("./face-studio.js").then((m) => { window.__studio = m; m.start(); syncFaceChoice(); })
+    .catch((error) => console.error("[faces] the Face studio could not start", error));
   $("save").onclick = saveAppearance;
 
   $("solo-use").onclick = async () => {

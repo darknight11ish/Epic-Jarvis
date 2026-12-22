@@ -113,6 +113,9 @@ export const EMAIL_SENDING = JSON.parse(fsSync.readFileSync(path.join(
 // cases (tools/gen_animal_cases.py).
 export const ANIMAL = JSON.parse(fsSync.readFileSync(path.join(
   path.dirname(fileURLToPath(import.meta.url)), "fixtures", "animal-cases.json"), "utf8"));
+// The Face studio's own answer (tools/gen_face_extras_cases.py).
+export const FACE_EXTRAS = JSON.parse(fsSync.readFileSync(path.join(
+  path.dirname(fileURLToPath(import.meta.url)), "fixtures", "face-extras.json"), "utf8"));
 export const FOLDERS = JSON.parse(fsSync.readFileSync(path.join(
   path.dirname(fileURLToPath(import.meta.url)), "fixtures", "folders-cases.json"),
   "utf8"));
@@ -619,7 +622,7 @@ export const UPDATE_BOTH = {
 };
 
 export function bridge({ link, pending, attention, digest, telemetry, prefs, answer, brain, theme, hotkeys, refuse, update, found, installFails, restartFails, appearance, noRoute, decideFails, amendFails, appearanceFails, memoryRefuses, eraseNotClean, learningFloor, learningWaits, apiSettings, browserQr, tokenSaveRefuses, bindAddressRefuses, bindAddressRefusalMessage, baseRefusals, chatReplies, heard, captureFails, speakFails, autoListenFails, speakDelayMs, taskActionFails, taskNoteFails, vision, noteJobs, noteTargets, secondCard, bigModel, deep, voice, caps, security, vt, history, auto, profile, shared, about, appLock, hardware, schedule, briefing, emailSending, focus, goals, life, quiz, progress, decks, topics,
-  folders, animal, chatbot, support, historyImport, widgets, devices, screen, spending, retirement, youtube, invokeFails, updateBoth,
+  folders, animal, faceExtras, chatbot, support, historyImport, widgets, devices, screen, spending, retirement, youtube, invokeFails, updateBoth,
   // 2026-11-09: the one learning-fault banner's "Retry now". `answers` are
   // the PC's own replies in order (the last one repeats); `calls` records
   // every press. An answer's `fault` REPLACES the scenario's
@@ -676,6 +679,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // animal.rs: GET /api/animal's answer (a scenario's, else a PC nobody has
   // changed), changed by set_animal like the PC would.
   window.__animal = animal ? JSON.parse(JSON.stringify(animal)) : null;
+  window.__faceExtras = faceExtras ? JSON.parse(JSON.stringify(faceExtras)) : null;
   // tutorials.rs: the catalogue answer (`get_tutorials`) and the shared
   // questions (`get_faq`). Unset, both are the SHAPE the Rust returns with
   // nothing in them - the desktop's own half of the FAQ is local
@@ -954,6 +958,23 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             a.values[key] = on;
             for (const sw of a.switches) if (sw.id === key) sw.on = on;
             return { ok: true, said: `Done - ${key} ${on ? "on" : "off"}.`, changed: true, view: JSON.parse(JSON.stringify(a)) };
+          }
+          // The Face studio (animal.rs): the PC's own answer on a fixed day
+          // (tests/fixtures/face-extras.json, given as `faceExtras`), and
+          // ONE change to it.
+          case "get_face_extras":
+            return window.__faceExtras ? JSON.parse(JSON.stringify(window.__faceExtras))
+              : { available: false, why: "Your PC's Atlas does not have the Face studio yet - run apply-patches.ps1 on the PC." };
+          case "set_face_extra": {
+            const [[key, value]] = Object.entries(args.change), fx = window.__faceExtras;
+            const opt = fx.options.find((o) => o.id === key);
+            if (opt) {
+              opt.value = value; fx.extras.v[key] = value;
+              if ((key === "item" || key === "place") && value !== "atlas") fx.extras.now[key] = value;
+            }
+            if (key === "trick") { fx.extras.trick = { n: fx.extras.trick.n + 1, at: Date.now() / 1000 }; }
+            if (key === "away_minutes") fx.extras.away_until = value ? Date.now() / 1000 + value * 60 : 0;
+            return { ok: true, said: `Done: ${key}.`, changed: true, view: JSON.parse(JSON.stringify(fx)) };
           }
           case "migrate_animal_still":
             window.__calls.push(["__migratedStill"]);
@@ -4402,6 +4423,7 @@ export async function open(browser, base, file, data, viewport) {
     secondCard: { status: SECOND_CARD.one_card },
     appearance: { face: null, bindings: {}, updated: 0, source: "default", shared: false },
     animal: ANIMAL.view,
+    faceExtras: FACE_EXTRAS.view,
     ...data,
     // A scenario names only what it changes; the real POST answers stay.
     hardware: { status: HARDWARE.today_one_card,
