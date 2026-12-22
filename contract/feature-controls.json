@@ -14874,6 +14874,48 @@
       "status": "planned",
       "owner": "voiceprint-wiring",
       "reason": "named choice setting newly wired; setter test/proof still pending"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_brain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_voice",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_approval",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_speak_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_tools",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_results",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     }
   ],
   "settings_only": [
@@ -17044,6 +17086,136 @@
       "handler": "jarvis_settings_registry.set_nudges_per_day",
       "status": "enforced",
       "proof": "backend/test_nudge_limit.py: 'set suggestions to one a day', 'set how often atlas suggests things to none' and 'set atlas's nudges to a few' resolve through jarvis_quick.match() to the settings_choice intent naming nudges_per_day with 1, 0 and 3; the setter writes through jarvis_limits.change, the same function both apps' Limits screens POST to, and jarvis_backoff.daily_cap() - the reader every offer goes through - reads the value back; backend/test_settings_tool.py changes it, undoes it and reads it back through the row's own reader."
+    },
+    {
+      "key": "live_cloud_brain",
+      "names": [
+        "the live cloud brain",
+        "live's cloud brain",
+        "the cloud brain in live",
+        "where live thinks",
+        "the live brain"
+      ],
+      "section": null,
+      "options": {
+        "local": "local",
+        "this pc": "local",
+        "private": "local",
+        "free": "free",
+        "free cloud": "free",
+        "free cloud brain": "free",
+        "free plus paid": "free_plus_paid",
+        "free plus cents": "free_plus_paid",
+        "paid hard questions": "free_plus_paid"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_brain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_voice",
+      "names": [
+        "the live cloud voice",
+        "live's voice model",
+        "the voice live uses",
+        "gemini's free live voice",
+        "the live voice model"
+      ],
+      "section": null,
+      "options": {
+        "local": "local",
+        "this pc": "local",
+        "private": "local",
+        "gemini": "gemini_free",
+        "gemini free": "gemini_free",
+        "gemini's free voice": "gemini_free"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_voice",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_approval",
+      "names": [
+        "the live cloud approval",
+        "approving cloud help in live",
+        "how live asks before the cloud",
+        "the live cloud taps"
+      ],
+      "section": null,
+      "options": {
+        "each time": "each_time",
+        "every time": "each_time",
+        "a tap every time": "each_time",
+        "once per session": "once_per_session",
+        "one tap per session": "once_per_session",
+        "once a session": "once_per_session",
+        "standing": "standing",
+        "no tap": "standing",
+        "never ask": "standing"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_approval",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_speak_up",
+      "names": [
+        "when atlas may speak up in live",
+        "the live speak up setting",
+        "live speaking up",
+        "when live may speak up"
+      ],
+      "section": null,
+      "options": {
+        "never": "never",
+        "only when i finish": "never",
+        "pauses": "pauses",
+        "at my pauses": "pauses",
+        "only at my pauses": "pauses",
+        "urgent": "urgent",
+        "mid-sentence": "urgent",
+        "mid sentence": "urgent"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_speak_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_tools",
+      "names": ["where live's tools run", "the live tools setting", "live's tools", "where live tools run", "tools in live"],
+      "section": null,
+      "options": {"on pc": "on_pc", "on this pc": "on_pc", "stay on pc": "on_pc", "tools stay on this pc": "on_pc", "local": "on_pc", "cloud asks": "cloud_asks", "cloud asks pc runs": "cloud_asks", "the cloud asks": "cloud_asks"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_tools",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it"
+    },
+    {
+      "key": "live_cloud_results",
+      "names": ["live's tool results", "the live tool results setting", "which tool results live sends", "live's cloud tool results"],
+      "section": null,
+      "options": {"private safe": "private_safe", "not private": "private_safe", "only results that aren't private": "private_safe", "only non-private results": "private_safe", "any result": "any_with_card", "any with a card": "any_with_card", "any result after a card": "any_with_card"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_results",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",

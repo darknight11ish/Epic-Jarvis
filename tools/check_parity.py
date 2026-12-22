@@ -220,6 +220,9 @@ CLASSIFICATION = {
     # "What left this PC" (2026-12-21): every outside connection, kept on the PC
     # (backend/jarvis_outside_log.py; inventory in docs/OUTSIDE-EXITS.md).
     "/api/outside-log": ("ported", "The list of every outside connection the PC's Atlas made (when, which feature, which service, how big; never content, never a secret) is kept on the PC and read-only on both apps, with the PC's own sentences about what it cannot see. Desktop: Brain, Trust, What left this PC (outside_log.rs get_outside_log, outside-log.js). Phone: Settings, What left this PC (net/OutsideLog.kt, OutsideLogSection.kt). Each app's own connections (the desktop's update check, the phone's update download) are not in it, and the screen says so."),
+    # Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
+    # src-tauri/src/live_cloud.rs). Both apps draw the groups in Settings.
+    "/api/live/cloud": ("ported", "Atlas Live's six cloud and speak-up settings (2026-12-19; backend jarvis_live_cloud.py): where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. GET reads all six in the PC's own words; POST is ONE {setting, choice}: toward more cloud the PC raises its ONE change_own_config card and writes nothing before the yes, toward less is instant. Desktop: Settings, Voice, under Atlas Live (src-tauri/src/live_cloud.rs get_live_cloud/set_live_cloud, live-cloud-settings.js). Phone: Settings, under Atlas Live (net/LiveCloud.kt, ui/screens/LiveCloudPlate.kt), the loosening change held on a stale link. The same values change by chat in both apps. Both apps show the PC's own sentence saying what is not connected yet."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on
@@ -1280,6 +1283,11 @@ BACKEND_ONLY = {
     # by itself after 120 minutes and when its kind is set to anything but
     # "offer". The route is for a later "end it now" control and the suites.
     "/api/cloud/session-end": "Ends every cloud session yes for one conversation at once (JARVIS-API 'Cloud help by kind'). No app has the button yet: a session yes already ends by itself after 120 minutes, and at once when its kind is set to anything but Offer. Kept for that later control and backend/test_cloud_kinds.py.",
+    # Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py).
+    # Backend only on BOTH apps today: chat changes the four settings through the
+    # registry; both apps' Settings rows are the next pull request, and these
+    # rows go when they land.
+    "/api/live/cloud/session-yes": "2026-12-19's \"yes for this Live session\" for a Live cloud send (jarvis_live_cloud.grant_session). The Live turn grants that yes itself when the owner taps the ordinary \"Try the cloud model\" offer, so no app has a button of its own that calls this route.",
     # The older uncarded delete (2026-12-08): the desktop moved to the carded
     # /api/conversations/clear, so no app calls this any more. The route stays
     # for old clients and the backend's own tests (backend/test_chat_log.py).

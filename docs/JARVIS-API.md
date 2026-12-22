@@ -2508,7 +2508,7 @@ neither app says it would.
 | `/api/memory/profile` | POST | `{"id": <int>, "pinned": true \| false}` and nothing else | `brain/profile.rs` `brain_memory_pin` (Pin / Unpin on every current fact in Saved automatically and What Jarvis knows about you, and Unpin in Always keep in mind), held on a stale link | `JarvisApi.pinFact` / `JarvisRuntime.pinFact` (Pin / Unpin in Brain, Saved automatically; Unpin in Always keep in mind), held on a stale link | **"Always keep in mind"** - pin or unpin ONE fact (the owner's decision, 2026-09-24). Only the id is stored (a `profile(fact_id, added, how)` table in memory.db); the words stay the fact's own, never summarised or rewritten. **No approval card and no confirm**: it is the owner's own tap on a fact they can see, like Forget, and Unpin takes it back. Pinning a sensitive fact is allowed - only the owner's tap can put one there. Same token and origin checks as forget. `200 {"ok": true, "id", "pinned", "changed", "chars", "limit", "note"}` (pinning a pinned fact, or unpinning one that is not, is `changed: false`); **`409`** `{"ok": false, "reason", "error", "chars", "limit"}` with `reason` `"too_long"` ("That would make the list too long - unpin something first"), `"fact_too_long"` (one fact over 1,200 characters on its own) or `"not_current"` (forgotten or erased) - both apps show `error` word for word; `404 {"ok": false, "reason": "no_such_fact"}` (told apart from a PC without the route, as for erase); `400` for anything but one integer `id` and one boolean `pinned`; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.pinned` / `memory.unpinned` with the id only. **No event** - forget and erase send none either; each app reads the list again after its own memory writes and when Memory / Brain is shown. |
 | `/api/memory/shared` | POST | `{"id": <int>, "shared": true \| false}` and nothing else | `brain_memory_shared` (Between-us toggle on every current fact in Saved automatically and What Jarvis knows about you, and Forget in Between us itself), held on a stale link | `JarvisApi.setShared` / `JarvisRuntime.setShared` (same toggle, same places) | **"Between us"** (§44) - tag or untag ONE fact as a shared joke or nickname (the owner's decision, 2026-09-27). Only `meta.kind` changes (`"shared"` or removed); the words stay the fact's own. **No approval card and no confirm** - the owner's own tap, like Pin. Same token and origin checks as forget. `200 {"ok": true, "id", "shared", "changed"}` (tagging a tagged fact, or untagging one that is not, is `changed: false`); `409 {"ok": false, "reason": "not_current", "error"}` (forgotten or erased); `404 {"ok": false, "reason": "no_such_fact"}`; `400` for anything but one integer `id` and one boolean `shared`; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.shared` / `memory.unshared` with the id only. **No event**, like pin. |
 | `/api/feedback/test-draft` | POST | `{"turn_id", "question"}` plus optional `"answer"`, `"wanted"`, and nothing else | `save_test_draft` ("Save question as a test" in the answer menu, shown only on a wrong-marked answer) | `JarvisApi.saveTestDraft` / `JarvisRuntime.saveTestDraft` (the same row in the answer menu) | **Wrong marks become draft tests** (the owner's choice, 2026-12-08). The owner's own yes on an answer already marked wrong keeps its question in `feedback.db`'s own `test_drafts` table, never memory. No approval card (nothing leaves the PC; the model cannot reach it). Same token and origin checks as `/api/feedback/mark`. `200 {"ok": true, "turn_id", "saved": true}`; `409` if the answer is not marked wrong; `404` unknown turn; `400` bad body. The reply never repeats the words. |
-| `/api/memory/feedback` | POST | `{"id": <int>, "kind": "wrong"}`, `{"id", "kind": "not_relevant", "question": <string>}` `{"id", "kind": "quiet", "on": true \| false}` or `{"id": <the NEW fact>, "kind": "undo_correction"}` (2026-12-22, "Corrections made at once" at the end) and nothing else | `brain_memory_feedback` ("Used in this answer" in the quickbar: Wrong, Not relevant here, Don't bring this up), held on a stale link | `JarvisApi.memoryFeedback` / `JarvisRuntime.memoryFeedback` (the same three taps on Home's "Used N memories" list; held on a stale link) | **Use memory only when it helps** (the owner's choice, 2026-12-06; `rebuilt/jarvis_memory.py` `handle_feedback`). The owner's own tap on ONE current fact shown under an answer. `wrong` retires it (history kept) and marks it; `not_relevant` stops the fact being offered to a question that shares at least half its word stems with the one given (only the stems are kept, at most 8 questions per fact); `quiet` offers it only when the question shares a word with it. A pinned fact is not affected. **No approval card**: each only makes Atlas say less. Same token and origin checks as `/api/memory/shared`. `200 {"ok": true, "id", "kind", "changed"}`; `409 {"reason": "not_current"}`; `404 {"reason": "no_such_fact"}`; `400` for anything else; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.feedback` with the id and kind only. |
+| `/api/memory/feedback` | POST | `{"id": <int>, "kind": "wrong"}`, `{"id", "kind": "not_relevant", "question": <string>}` `{"id", "kind": "quiet", "on": true \| false}` or `{"id": <the NEW fact>, "kind": "undo_correction"}` (2026-12-22, "Corrections made at once", before section 20) and nothing else | `brain_memory_feedback` ("Used in this answer" in the quickbar: Wrong, Not relevant here, Don't bring this up), held on a stale link | `JarvisApi.memoryFeedback` / `JarvisRuntime.memoryFeedback` (the same three taps on Home's "Used N memories" list; held on a stale link) | **Use memory only when it helps** (the owner's choice, 2026-12-06; `rebuilt/jarvis_memory.py` `handle_feedback`). The owner's own tap on ONE current fact shown under an answer. `wrong` retires it (history kept) and marks it; `not_relevant` stops the fact being offered to a question that shares at least half its word stems with the one given (only the stems are kept, at most 8 questions per fact); `quiet` offers it only when the question shares a word with it. A pinned fact is not affected. **No approval card**: each only makes Atlas say less. Same token and origin checks as `/api/memory/shared`. `200 {"ok": true, "id", "kind", "changed"}`; `409 {"reason": "not_current"}`; `404 {"reason": "no_such_fact"}`; `400` for anything else; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.feedback` with the id and kind only. |
 | `/api/about` | POST | ONE action: `{"action": "switch", "enabled"}`, `"propose"`, `"approve"`, `"reject"`, `{"action": "add", "text", "section"?}`, `{"action": "remove", "text"}`, `{"action": "check_answer", "text", "still_right"}`, `"check_later"`, `"check_done"` (and `"style"` with `lines`, desktop only) | `brain_about_act`, held on a stale link | `JarvisApi.aboutAct` / `JarvisRuntime.aboutAct` (same actions except `style`; held on a stale link) | **"About you" card** (owner's choice, 2026-12-06). **No approval card**: the owner's own tap on a card they can see, like `/api/memory/shared`; nothing here sends anything off the PC. Same token and origin checks. `200 {"ok": true, "action", "view", ...}` (`propose` adds `changed`, `added`, `removed`); `409 {"ok": false}` when it did not apply (nothing to approve, a line that is not on the card); `400` for a missing or wrong field; `503` memory not running (`propose` only). "Not any more" in the weekly check (`check_answer` with `still_right: false`) takes the line off AND retires its fact, so it leaves "Always keep in mind" too. The reply's `view` is the same body as the GET. Audit log: none carries the words. |
 | `/api/memory/edit` | POST | object | `brain.rs` `brain_memory_edit` | **no** | Refused while the stream is stale. Rewording supersedes (a new fact, the old one retired), so a pinned fact that is reworded leaves "Always keep in mind" - pin the new wording. |
 | `/api/memory/learning` | POST | `{"enabled": bool}` | `brain.rs` `brain_memory_learning` | `JarvisApi.setLearning` (Brain, "What Jarvis remembers") | **ON asks first** (`learning-asks.patch`, `jarvis_learning_switch.py`, 2026-09-24): **202** `{"ok": true, "waiting": true, "enabled": false, "message"}` while one approval card under the action `learning_enable` waits; it turns on (and starts the learner) only when that card is approved. A second ON while one waits: 202, no second card. A toml tier other than `ask`: **503**. **OFF**: 200 at once, never a card, and it withdraws a waiting ON. Both apps hold ON (not OFF) while the stream is stale, and say "waiting" until the card leaves the queue. A "Remember:" message makes a card even while learning is off. |
@@ -6490,7 +6490,7 @@ show as "Kept quiet" with "Bring it up again" (`POST /api/memory/feedback
 {"id", "kind": "quiet", "on": false}`, §6). No field otherwise. "Erase the
 words" drops `said` with the rest of the words. Since 2026-12-22 a fact that
 corrected another without a card carries `"replaced"` ("Corrections made at
-once", at the end).
+once", before section 20).
 
 `GET /api/memory/auto?quiet=1` (2026-12-13) - "Kept quiet": every current
 fact marked "Don't bring this up", whatever saved it (not only automatic
@@ -6652,6 +6652,25 @@ Where: desktop Settings -> Learning -> Smart memory (`smart_memory.rs`,
 and Atlas Live: "turn off skip passing questions", "turn on quieter recall"
 and so on (`jarvis_settings_registry` setters, `jarvis_quick`
 `CHANGE_BY_ASKING`). `ported` in `tools/check_parity.py`.
+
+## Asking Atlas about its own rules (added 2026-12-22)
+
+The owner's ask of 2026-12-22. `jarvis_rules.py` answers, in chat on both apps and without the model, what a built-in rule does, why, where it came from and whether it can be changed: "what are your rules?", "where did the rule about old chats come from?", "why do corrections need my yes?", "which rules can I change?", and "where did that rule come from?" for the last rule explained in the same chat (15 minutes, its id only, in memory).
+
+- **Not** the owner's own standing rules ("show my rules") or mode rules ("what rules do I have"); both keep their sentences.
+- **No route, no card, nothing changed.** The intent is `own_rules`. The model reaches the same words through `feature_guide` with `"rule: <subject>"`.
+- **Origins are checked.** Each rule names a file and words that must stand in it. When the record gives no reason, the answer says the reason is the likely one; when a session wrote the rule as a safety check, it says it was not the owner's own request.
+- **Tests:** `backend/test_rules.py`. **Not field-tested on a real PC or phone.**
+
+## Corrections made at once, with Undo (added 2026-12-22)
+
+The owner's "Act, then show me" (`docs/MEMORY-FOCUS-PLAN.md` step 1; `jarvis_memory_fix.py`). A plain correction no longer waits for a card: the new fact is saved, the old one is kept as history, and both apps show "Updated. Was: ..." with Undo.
+
+- **Only when all of this holds:** automatic learning is on and every one of its other checks passed; the old and new fact fill the same one-at-a-time slot (where the owner lives or works, what someone is called, "owner's car is"); exactly one saved fact does; the owner's own words say it changed or was wrong ("now", "moved", "actually", "that's wrong"; for someone's name only "wrong" words count); the old words say one short thing; and the old fact is not sensitive, not pinned and not in a topic switched off. A fact Atlas had to reword never replaces one by itself. **Anything else is the correction card it always was.**
+- **`replaced`** on a row of `GET /api/memory/auto` and `GET /api/memory/used`: `{"id": <old fact>, "text": "<its words>", "undo": true | false}`. The words are read from the old fact each time, so erasing it takes them away here too. `undo` is false once either fact has changed. No field otherwise. The `memory_saved` event is unchanged: ids only.
+- **Undo** is `POST /api/memory/feedback {"id": <new fact>, "kind": "undo_correction"}`, held on a stale link, no card. One transaction puts the old fact back and stops using the new one, which then counts as forgotten, so the same message does not teach it again. `200 {"ok", "id", "kind", "changed", "restored": <old fact>}`; `409 {"reason": "too_late"}` when either was erased, edited, forgotten or corrected since, and nothing changes. Audit: `memory.corrected`, `memory.correction_undone`, ids only.
+- **Everyday sentences** (chat in both apps, whole messages, no model): "what do you know about me?" (grouped; sensitive and quiet facts are counted, not said), "what did you just save?", "undo that correction", "delete that memory" (asks which, then the usual card), "turn off learning" / "turn on learning" (on still raises its card), "don't bring up my ex" / "you can mention my ex again" (the same mark as "Don't bring this up"; when nothing saved fits, the message goes to the model).
+- **Tests:** `backend/test_memory_fix.py`. **Not field-tested on a real PC or phone.**
 
 ## 20. Graphics cards and the three setups (added 2026-09-25)
 
@@ -46299,21 +46318,174 @@ No route yet: chat sentences through the normal chat (desktop and phone). `jarvi
 - **Switch:** Settings, Web search, "Look up old pages in the web archive" (both apps, and "turn off the web archive" in chat). On by default. Off: no tool, no offer, no lookup.
 - **Tests:** `backend/test_webarchive.py`, with every fetch replaced. **Not field-tested: archive.org has not been contacted from this code.**
 
-## Asking Atlas about its own rules (added 2026-12-22)
+## Atlas Live's cloud and speak-up options (added 2026-12-19)
 
-The owner's ask of 2026-12-22. `jarvis_rules.py` answers, in chat on both apps and without the model, what a built-in rule does, why, where it came from and whether it can be changed: "what are your rules?", "where did the rule about old chats come from?", "why do corrections need my yes?", "which rules can I change?", and "where did that rule come from?" for the last rule explained in the same chat (15 minutes, its id only, in memory).
+`jarvis_live_cloud.py`, routes installed by `jarvis_live.install`, behind the
+same origin and token checks as `/api/voice/live`.
 
-- **Not** the owner's own standing rules ("show my rules") or mode rules ("what rules do I have"); both keep their sentences.
-- **No route, no card, nothing changed.** The intent is `own_rules`. The model reaches the same words through `feature_guide` with `"rule: <subject>"`.
-- **Origins are checked.** Each rule names a file and words that must stand in it. When the record gives no reason, the answer says the reason is the likely one; when a session wrote the rule as a safety check, it says it was not the owner's own request.
-- **Tests:** `backend/test_rules.py`. **Not field-tested on a real PC or phone.**
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/live/cloud` | none | `{"settings": [...], "free_services": [...], "gemini_voice", "speak_up", "wired": false, "readable", "why", "file", "session_minutes"}` |
+| `POST /api/live/cloud` | `{"setting": "brain" \| "voice" \| "approval" \| "speak_up" \| "tools" \| "results", "choice": "..."}` | `{"ok", "changed", "card", "said", "state"}`. Toward more cloud (or letting Atlas speak up unasked) raises ONE `change_own_config` card first; toward less is instant. |
+| `POST /api/live/cloud/session-yes` | `{"session": "<Live session id>"}` | The owner's "yes for this Live session", 120 minutes, only while `approval` is `once_per_session`; 409 otherwise. Kept as a hash, never the id. |
 
-## Corrections made at once, with Undo (added 2026-12-22)
+The choices: `brain` local / free / free_plus_paid; `voice` local /
+gemini_free; `approval` each_time / once_per_session / standing; `speak_up`
+never / pauses / urgent; `tools` on_pc / cloud_asks; `results` private_safe /
+any_with_card. Defaults are the first of each, so everything online is off.
+The same six are named choices in chat (`live_cloud_brain`,
+`live_cloud_voice`, `live_cloud_approval`, `live_speak_up`,
+`live_cloud_tools`, `live_cloud_results`). `approval` covers the question's
+words and Gemini's voice only, never a private tool result.
 
-The owner's "Act, then show me" (`docs/MEMORY-FOCUS-PLAN.md` step 1; `jarvis_memory_fix.py`). A plain correction no longer waits for a card: the new fact is saved, the old one is kept as history, and both apps show "Updated. Was: ..." with Undo.
+`plan_turn(question, ...)` is the decision a Live turn asks: the route
+(local, free or paid), which free service is next (Groq, then OpenRouter's
+free models; a service that answered 429 is skipped until its retry time or
+the owner's next midnight), whether a card is needed, and what leaves the PC
+(the question's own words only). Private words, secrets, Lockdown and a
+tainted conversation always stay here. The desktop draws the four groups in
+Settings -> Voice, under Atlas Live (`src-tauri/src/live_cloud.rs`
+get_live_cloud/set_live_cloud, `live-cloud-settings.js`), and the phone draws
+the same six under Atlas Live in its Settings (`net/LiveCloud.kt`,
+`ui/screens/LiveCloudPlate.kt`, with `LiveCloudTest`), holding a step toward
+more cloud on a stale link. **Not yet wired:** the Live stream does not call
+Gemini's voice relay or the speak-up listener, and the paid hard-question part
+of `free_plus_paid` is not connected. `"wired": false` says so in every
+answer.
 
-- **Only when all of this holds:** automatic learning is on and every one of its other checks passed; the old and new fact fill the same one-at-a-time slot (where the owner lives or works, what someone is called, "owner's car is"); exactly one saved fact does; the owner's own words say it changed or was wrong ("now", "moved", "actually", "that's wrong"; for someone's name only "wrong" words count); the old words say one short thing; and the old fact is not sensitive, not pinned and not in a topic switched off. A fact Atlas had to reword never replaces one by itself. **Anything else is the correction card it always was.**
-- **`replaced`** on a row of `GET /api/memory/auto` and `GET /api/memory/used`: `{"id": <old fact>, "text": "<its words>", "undo": true | false}`. The words are read from the old fact each time, so erasing it takes them away here too. `undo` is false once either fact has changed. No field otherwise. The `memory_saved` event is unchanged: ids only.
-- **Undo** is `POST /api/memory/feedback {"id": <new fact>, "kind": "undo_correction"}`, held on a stale link, no card. One transaction puts the old fact back and stops using the new one, which then counts as forgotten, so the same message does not teach it again. `200 {"ok", "id", "kind", "changed", "restored": <old fact>}`; `409 {"reason": "too_late"}` when either was erased, edited, forgotten or corrected since, and nothing changes. Audit: `memory.corrected`, `memory.correction_undone`, ids only.
-- **Everyday sentences** (chat in both apps, whole messages, no model): "what do you know about me?" (grouped; sensitive and quiet facts are counted, not said), "what did you just save?", "undo that correction", "delete that memory" (asks which, then the usual card), "turn off learning" / "turn on learning" (on still raises its card), "don't bring up my ex" / "you can mention my ex again" (the same mark as "Don't bring this up"; when nothing saved fits, the message goes to the model).
-- **Tests:** `backend/test_memory_fix.py`. **Not field-tested on a real PC or phone.**
+## Gemini's free Live voice, relayed through the PC (added 2026-12-19)
+
+`jarvis_live_gemini.py`. No new route: the state rides on
+`GET /api/live/cloud`'s `gemini_voice` (chosen, `key_saved`, `relay_built`,
+model, host, `ready`, `wired`, and a plain `why`; never the key).
+
+- **The relay.** A stdlib TLS WebSocket client to the one pinned host,
+  `generativelanguage.googleapis.com:443`, path
+  `/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`.
+  The key goes only in the `x-goog-api-key` header, never in the address.
+  The setup asks for audio answers and both transcripts, carries a fixed
+  instruction and NO tools, and asks for proactive audio only when the Live
+  speak-up setting is not "never". Microphone audio goes as 16 kHz PCM;
+  Google's 24 kHz PCM, its transcripts, interruptions and `goAway` come back
+  as plain events.
+- **The card.** `live_cloud_voice` (tier "ask", a risky approval, no standing
+  rule from a denial). How often is the Live `approval` setting: every time
+  the voice opens, once per Live session, or standing. Lockdown always
+  refuses.
+- **The privacy guard.** The PC reads Google's transcript of what it heard;
+  the moment its own privacy check trips, it ends the microphone stream for
+  that turn, drops Google's reply for that turn and tells the caller to
+  answer on the PC.
+- **Free tier out.** A 429 at the handshake, or a close whose reason names a
+  quota, marks it used up until its Retry-After or the owner's next midnight,
+  and Live keeps the PC's own voice.
+- **The key.** The owner's own, from https://aistudio.google.com/apikey, in
+  Windows Credential Manager (`Jarvis Backend/Google Gemini API key`), saved
+  and removed from the command line only: `py -3 jarvis_live_gemini.py
+  save-key | forget-key | status`.
+
+**Not yet wired:** no Live turn opens the relay yet. Plugging it into the
+phone's Live stream is the same seam as the free cloud brain and lands with
+the Live turn wiring. Tests: `backend/test_live_gemini.py`.
+
+## Atlas speaking up on its own in Live (added 2026-12-19)
+
+`jarvis_live_speak_up.py`. No new route: the state rides on
+`GET /api/live/cloud`'s `speak_up` (the choice, `ready`, `wired`, and a plain
+`why`).
+
+- **never** (default): Atlas only answers when the owner finishes.
+- **pauses**: at a pause in the middle of a thought (Smart Turn says "only
+  paused", at least 700 ms), Atlas may say ONE short thing: a plain fact put
+  right, a missed step, the answer to a question the owner just asked
+  themselves. The PC's own urgent things wait for that pause too.
+- **urgent**: the same at pauses, and Atlas may cut in mid-sentence, but only
+  for the PC's own urgent things (`timer`, `alarm`, `reminder_due`,
+  `card_expiring`), in the PC's own words, never for an opinion.
+
+The "should I say something?" judge is one call to the model the PC already
+has loaded (`jarvis_sensitive.learner_model()`): the last 1,200 characters of
+what was said, a JSON answer `{"say": ""}` or one sentence of at most 25
+words, a 2.5 s deadline (a late answer is dropped), asked only with at least
+12 new words since the last ask. At most once every 45 seconds and four times
+in ten minutes. It never uses the cloud. Quiet, Standby and a locked session
+(the arbiter's "not now") silence it; it spends none of the daily attention
+budget, because the owner is in the conversation and turned it on. When Live's
+voice is Gemini's, Gemini's own proactive audio is used and this stays quiet.
+
+**Not yet wired:** no Live turn calls it yet; it lands with the Live turn
+wiring. Tests: `backend/test_live_speak_up.py`.
+
+## Atlas Live's free cloud brain in the Live turn (added 2026-12-19)
+
+No new route. A spoken Live question (the newest user message carries
+`"live": true`) now follows the Live settings in `jarvis_live_cloud.py`:
+
+- **The seam.** `jarvis_private_chat.is_private(body)`, read at the top of
+  every `/api/chat` turn before the router, hands the body to
+  `jarvis_live_cloud.note_turn()`, which remembers for that request's thread
+  whether it is a Live turn and its `conversation_id`. No HUD patch.
+- **The lane.** `jarvis_presets.cloud_lanes()` offers `jarvis-live-free`
+  (`LIVE_LANE`), and only it, during a Live turn whose `brain` is not
+  `local`. A typed turn, a Live turn with `brain: local` and a private Live
+  turn are unchanged. `jarvis_chatbot_api.lane_service()` resolves the lane
+  to the next ready free service (Groq's `openai/gpt-oss-20b`, then
+  OpenRouter's `openrouter/free`), never to the Presets provider and never
+  DeepSeek, and it is not held back for having no price.
+- **The decision.** `jarvis_router.choose()` gate 3c, after Lockdown, taint,
+  pictures, files, the screen, private words, secrets and questions about the
+  PC itself: a question that needs Atlas's tools stays here (`live_tools`);
+  `approval: each_time` returns `offer` (the apps' existing "Try the cloud
+  model" tap answers it as `cloud_yes`); `once_per_session` offers once per
+  conversation and the yes is kept as that session's grant; `standing` sends
+  with no tap. The complexity gate and the cloud budget do not apply to this
+  free lane. As on every cloud lane, only the newest user turn goes, never
+  memory or earlier answers.
+- **The `tools` setting** (also a chat choice, `live_cloud_tools`): `on_pc`
+  (default) keeps any question that needs a tool on this PC; `cloud_asks` is
+  the next section. A question whose kind is set to "Never" in the cloud
+  settings by kind stays here (`kind_never`).
+
+**Not yet:** a free service that runs out mid-day is answered on the PC for
+that turn, but is not marked used up from this
+path (the HUD's error path is in its patch stack); Gemini's voice and
+speaking up are not yet called from the Live stream. Tests:
+`backend/test_live_cloud_turn.py`.
+
+## "The cloud asks, this PC runs" in Atlas Live (added 2026-12-19)
+
+`jarvis_live_cloud_tools.py`. No new route; two Live settings (both also chat
+choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
+`any_with_card`, the owner's "Both, as a setting", private-safe first).
+
+- **When.** A Live question that needs one of Atlas's tools, with `tools:
+  cloud_asks`, after every privacy gate and the Live approval setting:
+  `jarvis_router.choose()` keeps it on this PC with gate `live_cloud_tools`
+  and `jarvis_live_cloud` marks the turn.
+- **How.** `jarvis_agent.run_local_turn` runs the turn as always (every tool
+  runs here, through the gate), but each round's request goes through
+  `Relay`: a clean request to Live's free service with a fixed instruction,
+  the owner's newest question as said, and this turn's tool calls and
+  results only - never the PC's rules, recalled facts or earlier answers.
+  The free service's address and key come from
+  `jarvis_chatbot_api.lane_state("jarvis-live-free")`; the request passes the
+  egress gate first. Anything that stops it (no ready service, a refusal, a
+  429 - which marks the service used up - or a failure) sends that round to
+  the local model.
+- **private_safe.** Only `SAFE_TOOLS` are offered (web search and reading,
+  the calculator, timers, reminders, Atlas's own help) and only their results
+  go, and not one that holds private words. Email, files, passwords and memory
+  never do.
+- **any_with_card** (the owner's ruling of 2026-12-22). Also offers the email
+  and file reading tools (`EMAIL_AND_FILE_TOOLS`), and nothing else private:
+  memory, notes, calendar, the screen, the phone and saved logins are never
+  offered or sent. Each result goes only after its own
+  `live_cloud_tool_result` card (tier "ask", risky) showing exactly the text
+  that would leave, cut to 3,500 characters or less so the whole card fits the
+  4,000 the gate keeps. Only a person's "approved" sends: there is no standing
+  or once-per-session yes, and a tier edited to "auto" or "notify" sends
+  nothing. A refusal sends a fixed sentence.
+- In both, a result that looks like a password, key or card number never goes.
+- Once a round is answered on the PC, the rest of that turn stays on the PC.
+
+Tests: `backend/test_live_cloud_tools.py`.

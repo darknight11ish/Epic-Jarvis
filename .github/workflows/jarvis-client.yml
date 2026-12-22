@@ -742,6 +742,21 @@ jobs:
             suite_ok=1
             run_suite || suite_ok=0
           fi
+          # A download server refusing us is not a test result. Gradle fetches
+          # the device-test tooling only when connectedDebugAndroidTest starts,
+          # and on 2026-12-22 Maven Central answered one of those files with 429
+          # ("too many requests"): the build failed in 5 seconds, no test ran,
+          # and no phone build was published. Only that case is retried - twice,
+          # with a wait - and a failing TEST is still never retried.
+          for wait in 60 180; do
+            if [ "$suite_ok" = 0 ] && ! emulator_gone \
+              && grep -qE "Could not (GET|HEAD) .*status code (429|5[0-9]{2})" smoke.log; then
+              echo "::warning::A download was refused (429 or a server error) before the tests could run. Trying again in ${wait}s."
+              sleep "$wait"
+              suite_ok=1
+              run_suite || suite_ok=0
+            fi
+          done
           if [ "$suite_ok" = 0 ]; then
             kill "$LOGCAT" 2>/dev/null || true
             # Ordered noisiest-first, so the thing worth reading is LAST.

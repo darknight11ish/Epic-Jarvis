@@ -171,7 +171,12 @@ field test.
 ## The five rules that are not negotiable
 
 1. Anything touching email, files, credentials or stored memory stays on the
-   local model. The app sends none of it anywhere.
+   local model. The app sends none of it anywhere. **One exception (the owner's
+   ruling of 2026-12-22):** the result of an email or file tool in Atlas Live
+   may go to a cloud model only after a card that shows that text, every time,
+   and only when the owner has turned that on (off by default). There is no
+   standing or approve-once approval for it; those apply only to the question's
+   words and to voice. Credentials and stored memory are not part of it.
 2. The app never opens a public tunnel. No ngrok, no Cloudflare Tunnel, no
    Tailscale Funnel, no "share my Jarvis".
 3. API keys are allowed in the app - the owner reversed the old blanket ban
