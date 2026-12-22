@@ -175,7 +175,11 @@ Each step gets tests, and an audit of both apps after step 4.
    another AI service, cloud grading of a quiz and the cloud second opinion. Each
    says the cloud is off and where to change it.
 
-The details under "What \"once per chat\" covers" are this design's proposal; you
+3. **The trade-off of "once per chat" is accepted** because you have to turn it
+   on: later questions go without showing you the words first. Your answer:
+   "OK, it's opt-in". "Ask every time" stays the starting choice.
+
+The details under "What "once per chat" covers" are this design's proposal; you
 have not been asked about them one by one.
 
 ## Not checked
