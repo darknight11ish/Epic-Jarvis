@@ -13,6 +13,7 @@ later merge that pushes an old entry out of the shipped module cannot fail it.
 """
 from __future__ import annotations
 
+import ast
 import datetime
 import os
 import re
@@ -202,8 +203,11 @@ def test_since_last_week_is_answered_with_no_model():
 
 
 def test_the_agent_adds_the_note():
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    assert "jarvis_atlas_facts.note_for(" in src
+    tree = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+    assert any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+               and n.func.attr == "note_for"
+               and getattr(n.func.value, "id", "") == "jarvis_atlas_facts"
+               for n in ast.walk(tree))
 
 
 def main() -> int:
