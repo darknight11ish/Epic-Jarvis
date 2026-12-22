@@ -1499,7 +1499,7 @@ export function mountHudPresets(options = {}) {
     box.appendChild(label);
     const why = el(doc, "p", "hud-presets-empty",
       escalate.why || (escalate.on
-        ? "On: a hard question may go to the cloud without asking you first. Private words, a picture or your screen still never leave this PC, and your monthly limit still applies."
+        ? "On: Atlas may offer the cloud on its own for a hard question. You see the exact words and tap before anything goes. Private words, a picture or your screen still never leave this PC, and your monthly limit still applies."
         : "When off, every question is answered on this PC first. Turning it on asks the PC for ONE approval card."));
     why.id = "hud-escalate-cloud-why";
     box.appendChild(why);

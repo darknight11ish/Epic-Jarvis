@@ -11,8 +11,8 @@ TWO JOBS, AND THEY ARE DELIBERATELY DIFFERENT.
 
      <settings>/cloud-choice.json      which cloud service is chosen
                                        (jarvis_presets.CLOUD_CHOICE_FILE)
-     <settings>/escalate-cloud.json    the standing "send hard questions
-                                       without asking first" switch
+     <settings>/escalate-cloud.json    the standing "offer hard questions
+                                       to the cloud" switch
      <settings>/chatbot/api-money.json the monthly money caps and the
                                        ledger of what has been spent
 
@@ -403,12 +403,12 @@ def _default_cap_service() -> str:
 
 
 def _sending_sentence(esc: dict) -> str:
-    """One honest sentence for whether Jarvis may send by itself, from the file
-    read. It never says "nothing is sent by itself" while the switch is ON."""
+    """One honest sentence about what the standing switch does, from the file
+    read. ON means the cloud is offered; the owner still taps to send."""
     if esc.get("on"):
-        return ("Sending is still decided for each turn: the standing switch is ON, so "
-                "a hard question can go without asking you first, after every privacy "
-                "check and the monthly cap.")
+        return ("The standing switch is ON, so a hard question is offered to the cloud "
+                "without you asking, after every privacy check and the monthly cap. The "
+                "switch by itself sends nothing: you see the exact words and tap Send it.")
     if esc.get("error"):
         return ("Nothing is sent by itself: the switch file cannot be read, so it counts "
                 "as off and every cloud turn waits for your yes.")
@@ -470,9 +470,9 @@ def _escalation_words() -> str:
     saved = esc.get("saved") or "no saved time readable"
     if esc.get("on"):
         who = (_company(st["provider"]) if st["provider"] else "the cloud service you chose")
-        tail = (f" It can go to {who}: a hard question may be sent without asking you "
-                f"first, so I may spend money and send that message's own words by "
-                f"myself." if st["provider"] else
+        tail = (f" For a hard question I offer {who} on my own and show you the exact "
+                f"words. They go, and money is spent, only when you tap Send it."
+                if st["provider"] else
                 " No cloud service is chosen, so there is nothing for it to send to "
                 "until one is picked in the Presets menu.")
         return (f"Escalation is ON: escalate-cloud.json ({saved}) says on.{tail} "
