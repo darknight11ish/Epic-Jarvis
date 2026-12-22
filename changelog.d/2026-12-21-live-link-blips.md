@@ -1,0 +1,1 @@
+- **Atlas Live copes better with a shaky link, and the offline words are shorter:** it waits for three unanswered checks before saying the link is lost, keeps the microphone closed while it is, and never sends its own "I've lost the link to your PC" back as something you said; when your PC is out of reach the phone says so in one short line instead of three long ones.
