@@ -2259,6 +2259,9 @@ SHIPPED = (
     "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
     "jarvis_model_quiz.py",  # the quiz the Test this model flow scores, with strict answer reading (2026-12-21) - no patch
     "jarvis_model_talk.py",  # choosing what to test, asking about results, the owner's own test questions (2026-12-21) - no patch
+    # Model downloads survive a dropped connection (2026-12-21): arm() wraps
+    # jarvis_models._pull_lines; jarvis_tool_updates calls it at start-up.
+    "jarvis_download_retry.py",
     "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
     "jarvis_picture_look.py",  # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     "jarvis_bench.py"

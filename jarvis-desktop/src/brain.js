@@ -1090,6 +1090,8 @@ const state = {
   /** What became of the last model request whose card left the queue
    *  without a `model` event: shown in its place until the next ask. */
   modelAskEnded: null,
+  // The line about a model download (model-advisor.js downloadLine), or null.
+  download: null,
   graph: null,
   trace: [],
 };
@@ -1914,6 +1916,8 @@ function renderModels() {
     dom.models.append(el("p", "banner model-ask-ended", state.modelAskEnded));
   }
 
+  if (state.download) dom.models.append(downloadBanner(state.download));
+
   dom.models.append(installForm());
 
   // "Check for new models" (2026-10-28, the owner's ask): the candidates, the
@@ -1935,6 +1939,21 @@ function renderModels() {
       el("p", "note model-preset-suggestion", "Your card can hold the 14B at 32K — try the Smartest preset in Settings > Hardware and models.")
     );
   }
+}
+
+/** A download's line, and "Continue" after it stopped (a new approval card). */
+function downloadBanner(line) {
+  const wrap = el("div", "model-download");
+  wrap.append(el("p", "banner model-download-line", line.text));
+  if (line.canContinue) {
+    const go = button("Continue", () => modelAction("install", line.ref), {
+      title: `Ask to carry on downloading. You approve it ${APPROVE_WHERE}.`,
+      live: true,
+    });
+    go.id = "model-download-continue";
+    wrap.append(go);
+  }
+  return wrap;
 }
 
 /**
@@ -18363,10 +18382,15 @@ onEvent((frame) => {
   const kind = String((frame && frame.kind) || "");
   // The next `model` event is the card being answered (or the download
   // moving), so the "waiting for your approval" line has done its job.
-  if (kind === "model" && (state.modelAsk || state.modelAskEnded)) {
-    state.modelAsk = null;
-    state.modelAskEnded = null;
-    if (state.view === "faculties") renderModels();
+  if (kind === "model") {
+    const line = Advisor.downloadLine(state.download, frame && frame.data);
+    const changed = JSON.stringify(line) !== JSON.stringify(state.download);
+    state.download = line;
+    if (state.modelAsk || state.modelAskEnded || changed) {
+      state.modelAsk = null;
+      state.modelAskEnded = null;
+      if (state.view === "faculties") renderModels();
+    }
   }
   // A deep question finished (`{id, state}` only - a doorbell): read the
   // list again, so the answer shows without polling. Off the Memory tab it
