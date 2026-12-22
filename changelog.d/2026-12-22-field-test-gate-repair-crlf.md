@@ -1,0 +1,1 @@
+- **The gate repair works on a file with Windows line endings:** it refused every row on such a file, saying the install had drifted, so new actions like the web archive showed as "Unclassified action" and asked for a fingerprint. It now reads either line ending and keeps the file's own.
