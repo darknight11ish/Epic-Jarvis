@@ -2593,12 +2593,9 @@ function pictureNoticeWords(check) {
   const model = check.model ? ` (${check.model})` : "";
   if (check.vision === false) {
     return (
-      `Your current model${model} can't see pictures, so it would answer as if ` +
-      `the picture were not there. A picture model such as qwen2.5vl can be ` +
-      `installed later - it needs more graphics memory; your planned second ` +
-      `graphics card would help (once it is in, turn on Pictures in Settings, ` +
-      `under Second graphics card). The picture is never sent to an online model ` +
-      `instead. Send your words without it?`
+      `Your current model${model} can't see pictures. The Pictures & Screens preset ` +
+      `is made for them. The picture is never sent to an online model. ` +
+      `Send your words without it?`
     );
   }
   return (

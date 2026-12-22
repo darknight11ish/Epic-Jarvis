@@ -2787,16 +2787,10 @@ def _here(here: Optional[bool], peer, local) -> bool:
 # ---------------------------------------------------------------------------
 
 TOOLS_LABEL = "Let the AI use this"
-TOOLS_DETAIL = ("Whether the AI model is offered each ability at all - a separate thing "
-               "from whether it asks you first, above. Since 2026-11-04 EVERY ability "
-               "the AI can be offered has a switch here, the raw and everyday ones "
-               "included; a few are not switches because their own switch decides them, "
-               "and the page names those. Turning one on shows ONE approval card that "
-               "names that one ability: approve it on the PC with Windows Hello, or on "
-               "your phone with its own fingerprint or PIN. Turning it off is instant, "
-               "from either app. One master switch, \"Offer GitHub tools to the AI "
-               "model\", turns all twenty tools of that group - the GitHub tools and both "
-               "local review gates - on or off together; its own card says so, and every tool.")
+TOOLS_DETAIL = ("Which abilities the AI can use at all. This is separate from asking first, "
+                "above. Turning one on needs an approval card (Windows Hello, or your phone's "
+                "fingerprint). Turning it off is instant. \"Offer GitHub tools to the "
+                "AI model\" turns all twenty of them on or off together.")
 TOOLS_PC_ONLY = ("Offering a tool to the AI model can only be turned on from the PC (Settings, "
                  "What asks first). It takes one approval card - approve it on the PC with "
                  "Windows Hello, or on your phone with its own fingerprint or PIN.")
@@ -4497,13 +4491,9 @@ LOCKDOWN_ACTIONS = frozenset({
 _LOCKDOWN_PREFIXES = ("mcp__",)
 
 LOCKDOWN_LABEL = "Lockdown"
-LOCKDOWN_DETAIL = ("One tap makes every way out of this PC ask you first, or stop: web search "
-                   "and research, sending or saving email, reading your calendar, email and "
-                   "Home Assistant, your smart home, news feeds and \"tell me when\" watches, "
-                   "plug-in programs, cloud AI models, chatbot conversations, the online "
-                   "weather behind the animal and checking for tool updates. Turning "
-                   "it on is instant, from either app. Turning it off is on the PC only, with "
-                   "an approval card and Windows Hello.")
+LOCKDOWN_DETAIL = ("One tap stops anything leaving your PC without asking: web, email, calendar, "
+                   "smart home, news, cloud AI, chatbots, online weather and the rest. Turning it off needs an approval "
+                   "card and Windows Hello on the PC.")
 LOCKDOWN_ON_SAYS = ("Lockdown is on: everything that would leave this PC asks you first, and "
                     "anything that runs by itself (\"tell me when\", news, the briefing's "
                     "calendar and email, chatbot conversations, the online weather) has "
