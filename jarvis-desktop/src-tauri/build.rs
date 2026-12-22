@@ -372,6 +372,9 @@ fn main() {
             "brain_message_pin",
             "brain_history_tag_suggest",
             "brain_history_fork",
+            "brain_branch",
+            "brain_merge_back",
+            "brain_unmerge_back",
             // "Continue this chat" (the chat audit, 2026-09-28): the Brain
             // tells the Jarvis bar which chat to carry on (the id only), and
             // the bar reads that one chat - never a support, chatbot or

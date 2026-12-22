@@ -15219,6 +15219,52 @@ object JarvisRuntime {
      * AI or a comparison is never carried on; a temporary chat is never in
      * History to begin with, and turning to a kept chat turns Temporary off.
      */
+    /** One branch, merge-back or undo request (JARVIS-API section 18.12),
+     *  held like every other History write. */
+    suspend fun branchCall(path: String, json: String): com.jarvis.client.net.ChatBranch.Result {
+        val words = com.jarvis.client.net.ChatBranch
+        actionBlocker()?.let { return words.result(null).copy(said = it) }
+        if (privateListsHidden) {
+            return words.result(null).copy(said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        return when (val r = api.branchWrite(path, json)) {
+            is ApiResult.Ok -> words.result(r.value.second)
+            is ApiResult.Failed -> words.result(null).copy(
+                said = if (r.error == ApiError.NotFound) words.OLD_PC else describe(r.error),
+            )
+        }
+    }
+
+    /**
+     * Home takes over an incognito or cloud branch. Null when it did, else why
+     * not. A cloud branch starts an empty chat under the PC's id; the caller
+     * puts the words in the box, unsent.
+     */
+    fun openBranch(mode: String, got: com.jarvis.client.net.ChatBranch.Result): String? {
+        val history = com.jarvis.client.net.ChatHistory
+        val words = com.jarvis.client.net.ChatBranch
+        if (chat.streaming.value) return history.CONTINUE_BUSY
+        if (liveOnHere()) return history.CONTINUE_LIVE
+        if (mode == words.CLOUD) {
+            val id = got.id ?: return words.FAILED
+            chat.setTemporary(false)
+            return if (chat.continueFrom(id, emptyList(), words.CLOUD_NOTE)) null else words.FAILED
+        }
+        // Incognito first: an older PC refuses, and nothing is carried into an ordinary chat.
+        chat.setTemporary(false)
+        chat.setTemporary(true)?.let { said -> if (!chat.temporary.value) return said }
+        val window = history.continueWindow(
+            got.messages.mapIndexed { i, m ->
+                com.jarvis.client.net.ChatLog.Turn(
+                    role = m.role, text = m.text, at = null, provenance = m.provenance,
+                    readOutside = false, idx = i,
+                )
+            },
+        ).window
+        chat.seed(window, words.CAME_WITH_YOU)
+        return null
+    }
+
     suspend fun continueChat(id: String): String? {
         val words = com.jarvis.client.net.ChatHistory
         if (chat.streaming.value) return words.CONTINUE_BUSY

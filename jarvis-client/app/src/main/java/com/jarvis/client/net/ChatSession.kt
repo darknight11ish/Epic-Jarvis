@@ -1599,6 +1599,14 @@ class ChatSession(
         return true
     }
 
+    /** An incognito branch: the picked messages, in the chat that just started. */
+    fun seed(window: List<ChatHistory.Exchange>, note: String) {
+        _history.value = window
+        _thread.value = window
+        lastTurnAt = System.currentTimeMillis()
+        _chatNote.value = note
+    }
+
     /**
      * Chats deleted elsewhere - Delete in History, "Erase the words" with
      * its chat, "Forget a time frame" approved, deleting a chat and the facts

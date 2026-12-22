@@ -4293,6 +4293,25 @@ class MainActivity : FragmentActivity() {
                         privateHidden = privateHidden,
                         onShowPrivate = ::showPrivateLists,
                         showPrivateBusy = ownerCheckBusy.value,
+                        // An incognito or cloud branch (section 18.12): Home takes
+                        // it over. A cloud branch only fills the box; nothing is sent.
+                        onBranch = { mode, got ->
+                            val cloud = mode == com.jarvis.client.net.ChatBranch.CLOUD
+                            val why = if (cloud && draft.isNotBlank()) {
+                                com.jarvis.client.net.ChatBranch.BOX_BUSY
+                            } else {
+                                JarvisRuntime.openBranch(mode, got)
+                            }
+                            if (why == null) {
+                                if (cloud) {
+                                    draft = got.text
+                                    // Copied words are never learned as typed ones.
+                                    draftPasted = true
+                                }
+                                nav.resetTo(Screen.HOME)
+                            }
+                            why
+                        },
                         // "Continue this chat" (the owner's decision,
                         // 2026-09-28): Home carries it on, and says so.
                         onContinue = { id ->

@@ -1465,7 +1465,7 @@ permissions = [
   "allow-brain-message-pins",
   "allow-brain-message-pin",
   "allow-brain-history-tag-suggest",
-  "allow-brain-history-fork",
+  "allow-brain-history-fork", "allow-brain-branch", "allow-brain-merge-back", "allow-brain-unmerge-back",
   "allow-brain-history-delete",
   "allow-brain-history-archive",
   "allow-brain-history-settings",
