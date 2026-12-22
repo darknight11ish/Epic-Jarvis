@@ -1220,7 +1220,8 @@ def cloud_lanes() -> list:
 
 
 def _private_turn() -> bool:
-    """Is the turn being served right now a PRIVATE chat? Then no cloud lane
+    """Is the turn being served right now a PRIVATE or INCOGNITO chat
+    (`"temporary": true`, since 2026-12-22)? Then no cloud lane
     exists for it and the standing escalation switch reads as off (A1, field
     run 2026-12-11: `private: true` was answered by the cloud because the
     switch was on). `jarvis_private_chat.is_private(body)` records the reading
@@ -1229,7 +1230,7 @@ def _private_turn() -> bool:
     second lock - and never raises."""
     try:
         import jarvis_private_chat as _pc
-        return bool(_pc.in_private_turn())
+        return bool(_pc.in_private_turn() or _pc.in_incognito_turn())
     except Exception:
         return False
 
