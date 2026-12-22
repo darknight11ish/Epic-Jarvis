@@ -492,8 +492,10 @@ def settings() -> list:
 #: the cap is 100 - still a bound, with room for the next few rows. The twelve
 #: settings pull requests merged together (2026-12-20) took it to 104 (70
 #: switches + 34 choices), so the cap is 130. The web task switches
-#: (jarvis_web_tasks.py) joined the same day.
-DIGEST_MAX = 130
+#: (jarvis_web_tasks.py) joined the same day. 2026-12-22: Atlas Live's six
+#: cloud and speak-up choices took it past 130 (135 switches + choices), so
+#: the cap is 150.
+DIGEST_MAX = 150
 
 
 def live_settings_digest() -> dict:
