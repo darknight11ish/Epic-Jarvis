@@ -44,6 +44,10 @@ export const WHOOGLE_WHY =
   "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025.";
 export const DEFAULT_WHY =
   "SearXNG is the default because it costs nothing, needs no key or account, and runs on this PC, so no single search company keeps a record of your searches.";
+export const ARCHIVE_LABEL = "Look up old pages in the web archive";
+export const ARCHIVE_DETAIL =
+  "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page " +
+  "is gone. Every lookup asks you first, because it tells archive.org the address.";
 export const ENABLED_LABEL = "Web search";
 export const ENABLED_DETAIL =
   "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.";
@@ -136,6 +140,10 @@ export function readSearch(answer) {
     enabled: a.enabled !== false,
     enabledLabel: ENABLED_LABEL,
     enabledDetail: ENABLED_DETAIL,
+    // The web-archive switch. An older PC does not send it: the box is hidden.
+    archive: typeof a.archive === "boolean" ? a.archive : null,
+    archiveLabel: String(a.archive_label || ARCHIVE_LABEL),
+    archiveDetail: String(a.archive_detail || ARCHIVE_DETAIL),
     enableWaiting: a.enable_waiting === true,
     enableLast:
       a.enable_last && typeof a.enable_last === "object" ? String(a.enable_last.message || "") : "",

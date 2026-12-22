@@ -1646,6 +1646,10 @@ def said_from(meta) -> bool:
     return isinstance(meta, dict) and meta.get("true_from") == TRUE_FROM_SAID
 
 
+def _short_hash(text) -> str:
+    return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()[:16]
+
+
 def _set_meta(c, fact_id: int, **values) -> None:
     """Set (or, with None, remove) keys in one fact's meta, inside the
     caller's transaction. Labels and dates only - never words. Never raises:
@@ -3747,6 +3751,93 @@ class MemoryStore:
             c.commit()
             return cur.rowcount > 0
 
+    # ---- a correction Atlas made by itself, and its Undo (2026-12-22) ------
+
+    def mark_corrected(self, new_id: int, old_id: int) -> bool:
+        """Note on the NEW fact which one it replaced, so both apps can show
+        "was: ..." and Undo. Ids, a time and a short hash of the new words
+        (so an Undo can tell they were edited since) - never the old words."""
+        with _LOCK, closing(self._connect()) as c:
+            new = c.execute("SELECT text FROM facts WHERE id=?", (int(new_id),)).fetchone()
+            old = c.execute("SELECT retired_at, retired_by FROM facts WHERE id=?",
+                            (int(old_id),)).fetchone()
+            if not new or not old or old["retired_by"] != int(new_id) \
+                    or old["retired_at"] is None:
+                return False
+            _set_meta(c, int(new_id), corrected={"id": int(old_id), "at": old["retired_at"],
+                                                 "hash": _short_hash(new["text"])})
+            c.commit()
+        _audit("memory.corrected", {"new": int(new_id), "old": int(old_id)})
+        return True
+
+    @staticmethod
+    def _undoable(new, old, mark, now: float) -> bool:
+        """Is everything still as that correction left it?"""
+        return bool(
+            new is not None and old is not None and isinstance(mark, dict)
+            and new["erased_at"] is None and new["valid_to"] is None
+            and old["erased_at"] is None and old["retired_by"] == new["id"]
+            and old["retired_at"] == mark.get("at") and float(old["retired_at"]) <= now
+            and mark.get("hash") == _short_hash(new["text"]))
+
+    def replaced_by(self, row: dict, blocked=frozenset()) -> Optional[dict]:
+        """{"id", "text", "undo"} for the fact `row` replaced without a card, or
+        None. The old words are read from the old fact, so erasing it (or
+        switching its topic off) takes them away here too."""
+        try:
+            mark = _meta_dict(row.get("meta")).get("corrected")
+            if not isinstance(mark, dict):
+                return None
+            new, old = self.get(int(row["id"])), self.get(int(mark["id"]))
+            if not old or old.get("erased_at") is not None or int(old["id"]) in blocked:
+                return None
+            return {"id": int(old["id"]), "text": str(old.get("text") or ""),
+                    "undo": self._undoable(new, old, mark, time.time())}
+        except Exception:
+            return None
+
+    def undo_correction(self, new_id: int) -> dict:
+        """Put back the fact a correction replaced, and stop using the new one.
+        Both or neither, in one transaction, and only while nothing about
+        either has changed since (erased, edited, corrected or forgotten).
+        Returns {"ok", "id", "kind", "changed"} + "restored", or "reason":
+        "no_such_fact" / "too_late". The new fact counts as forgotten, so the
+        same words are not learned again by themselves."""
+        fid, now = int(new_id), time.time()
+        out = {"ok": False, "id": fid, "kind": UNDO_CORRECTION, "changed": False}
+        with _LOCK, closing(self._connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                new = c.execute("SELECT * FROM facts WHERE id=?", (fid,)).fetchone()
+                if new is None:
+                    c.execute("ROLLBACK")
+                    return {**out, "reason": "no_such_fact"}
+                mark = _meta_dict(new["meta"]).get("corrected")
+                old = c.execute("SELECT * FROM facts WHERE id=?",
+                                (int(mark["id"]),)).fetchone() if isinstance(mark, dict) else None
+                if not self._undoable(new, old, mark, now):
+                    c.execute("ROLLBACK")
+                    return {**out, "reason": "too_late"}
+                c.execute("UPDATE facts SET valid_to=?, retired_at=?, retired_by=NULL"
+                          " WHERE id=?", (now, now, fid))
+                c.execute("UPDATE facts SET valid_to=NULL, retired_at=NULL, retired_by=NULL"
+                          " WHERE id=?", (int(old["id"]),))
+                _set_meta(c, fid, corrected=None, forgotten_at=now)
+                self._unlink_safely(c, fid)
+                self._link_safely(c, int(old["id"]), str(old["text"]))
+                c.execute("COMMIT")
+            except Exception:
+                try:
+                    c.execute("ROLLBACK")
+                except _DB_ERRORS:
+                    pass
+                raise
+        said_in = _fact_conversation_id(new["meta"])
+        if said_in:
+            _tell_learner_forgotten(said_in, erased=False)
+        _audit("memory.correction_undone", {"new": fid, "old": int(old["id"])})
+        return {**out, "ok": True, "changed": True, "restored": int(old["id"])}
+
     def known_at(self, when: float, limit: int = 400, topics: str = "visible") -> list[dict]:
         """What this machine BELIEVED at a past moment, right or wrong.
 
@@ -5378,6 +5469,10 @@ def handle_shared(body) -> tuple:
 NOT_FOR_MAX = 8
 NOT_FOR_SHARE = 0.5
 FEEDBACK_KINDS = ("wrong", "not_relevant", "quiet")
+#: Undo a correction Atlas made by itself (2026-12-22, jarvis_memory_fix.py):
+#: the old fact comes back and the new one stops being used. A tap, no card.
+UNDO_CORRECTION = "undo_correction"
+UNDO_TOO_LATE = "One of the two facts has changed since, so nothing was undone"
 FEEDBACK_NO_SUCH_FACT = "no fact with that id"
 FEEDBACK_NOT_CURRENT = "That fact is no longer in use"
 _STEM_LEN = 5
@@ -5417,6 +5512,7 @@ def handle_feedback(body) -> tuple:
     {"id": <fact id>, "kind": "wrong"}
     {"id": <fact id>, "kind": "not_relevant", "question": "<the question>"}
     {"id": <fact id>, "kind": "quiet", "on": true|false}
+    {"id": <the NEW fact's id>, "kind": "undo_correction"}
 
     ONE fact per request, nothing else in the body. The reply never carries
     the words.
@@ -5431,7 +5527,7 @@ def handle_feedback(body) -> tuple:
     fid, kind = body.get("id"), body.get("kind")
     if not isinstance(fid, int) or isinstance(fid, bool):
         return 400, {"ok": False, "error": "need an integer id"}
-    if kind not in FEEDBACK_KINDS:
+    if kind not in FEEDBACK_KINDS + (UNDO_CORRECTION,):
         return 400, {"ok": False, "error": 'say what is wrong: the fact is wrong, not useful here, or should stay quiet'}
     allowed = {"id", "kind"} | ({"question"} if kind == "not_relevant" else
                                 {"on"} if kind == "quiet" else set())
@@ -5447,12 +5543,17 @@ def handle_feedback(body) -> tuple:
         if not isinstance(on, bool):
             return 400, {"ok": False, "error": '"on" must be true or false'}
     try:
-        out = store().feedback(fid, kind, question=question, on=on)
+        if kind == UNDO_CORRECTION:
+            out = store().undo_correction(fid)
+        else:
+            out = store().feedback(fid, kind, question=question, on=on)
     except Exception as exc:
         return 500, {"ok": False, "error": type(exc).__name__}
     reason = out.get("reason")
     if reason == "no_such_fact":
         return 404, {"ok": False, "reason": reason, "error": FEEDBACK_NO_SUCH_FACT}
+    if reason == "too_late":
+        return 409, {**out, "error": UNDO_TOO_LATE}
     if reason:
         return 409, {**out, "error": FEEDBACK_NOT_CURRENT}
     return 200, out
@@ -5554,6 +5655,10 @@ def used_view(ids, st: Optional["MemoryStore"] = None,
         if int(row["id"]) in left_out:
             item["text"] = ""
             item["left_out"] = True
+        elif current:
+            was = st.replaced_by(row, left_out)
+            if was:
+                item["replaced"] = was
         facts.append(item)
     return {"facts": facts, "missing": missing}
 

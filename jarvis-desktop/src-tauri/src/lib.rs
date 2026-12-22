@@ -33,6 +33,10 @@ pub mod read_aloud;
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
+// GET/POST /api/live/cloud). Settings window only; toward more cloud the PC
+// raises its one card.
+pub mod live_cloud;
 // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
 // /api/memory/smart). Settings window only; cardless both ways.
 pub mod smart_memory;
@@ -327,6 +331,13 @@ pub mod events {
     /// (`progress_box.rs`), for its Tasks panel (`task-progress.js`). Nothing
     /// that receives it acts on anything.
     pub const TASK_PROGRESS: &str = "task-progress";
+    /// Payload: the PC's own `now` item for the chat turn being worked on
+    /// (`{kind: "answer", title, step?, of?, percent?, seconds, ...}`), unless
+    /// it is marked as the phone's, or null. Sent to the quickbar only, on
+    /// every beat of the progress reader, for the job card under its answer
+    /// (job-card.js, off by default). Words and times only; nothing that
+    /// receives it acts on anything.
+    pub const ANSWER_WORK: &str = "answer-work";
     /// Payload: none. Open the daily brief. Sent by the tray's waiting row and
     /// by the widget — the panel itself lives in the quickbar, because the HUD
     /// window is the backend's own page and not ours to add sections to.
@@ -1731,6 +1742,8 @@ pub fn run() {
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            live_cloud::get_live_cloud,
+            live_cloud::set_live_cloud,
             smart_memory::get_smart_memory,
             smart_memory::set_smart_memory,
             coaching::get_coaching,

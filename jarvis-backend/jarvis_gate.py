@@ -4662,6 +4662,21 @@ _RISK.update({
     "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
 })
 
+
+# An old or deleted page from the Internet Archive (jarvis_webarchive.py). At
+# the END of the file and through tools/repair_live_backend_gaps.py to the
+# owner's install, never a patch (the owner's ruling of 2026-11-14). The tool's
+# own name IS the action name; a denied card answers that one card.
+_RISK.update({
+    "web_archive": ("no", "outbound", "makes this PC tell the Internet Archive (archive.org) the address on the card and fetch its saved copy; archive.org will see the address and this PC's address, which cannot be taken back, and the words are outside text - never learned, never acted on"),
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "web_archive",  # jarvis_webarchive.py acts only on tier "ask": ONE card per old copy; a denial answers that one card and must not become a standing rule
+}
+_TOOL_ACTIONS.update({
+    "web_archive": "web_archive",
+})
+
 # --------------------------------------------------------------------------
 #   Removing a local model (jarvis_model_disk.py, 2026-12-21)
 # --------------------------------------------------------------------------
@@ -4747,4 +4762,59 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 }
 _RISK.update({
     "family_book_write": ("yes", "local", "writes ONE NEW Word document beside the transcripts in one folder, with one chapter per transcript Atlas made, built from their own words by fixed rules (no model writes or rewrites anything); the transcripts are not changed, no existing file is overwritten, nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+})
+
+# --------------------------------------------------------------------------
+#   Gemini's free Live voice (jarvis_live_gemini.py, 2026-12-19)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the cloud review block above:
+# no patch's hunk claims this region, so no new patch is needed and
+# `unknown-risk-approvable.patch` stays the last patch that writes this file.
+#
+# WHAT THE CARD IS. The owner's pick of 2026-12-19 made Gemini's own Live
+# voice one of Atlas Live's four free cloud routes. Before the relay opens,
+# ONE card says exactly what goes: everything the owner says in this Live
+# session, as sound, to generativelanguage.googleapis.com, until the session
+# ends; that on Google's free tier Google may use it and people may read it;
+# and that memory, email, files, passwords and settings are never sent (the
+# relay opens Gemini with no tools, and a private question is answered on
+# the PC). How often the card comes is the owner's own `approval` setting in
+# jarvis_live_cloud.py: every time, once per Live session, or standing.
+#
+# WHY "no" AND "outbound". Spoken words cannot be unsaid once they reach
+# Google, so the card is a risky approval (Windows Hello on the PC, the
+# phone's own signed approval).
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers this one session - "not now" -
+# and must not write a standing rule against ever offering the voice again.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "live_cloud_voice",  # jarvis_live_gemini.py acts only on this card: a denial answers that one Live session (2026-12-19)
+}
+_RISK.update({
+    "live_cloud_voice": ("no", "outbound", "sends everything you say in this one Live session, as sound, to Google's Gemini Live voice at generativelanguage.googleapis.com until the session ends, where on Google's free tier Google may use it and people may read it; memory, email, files, passwords and your settings are never sent, anything private you ask is answered on this PC instead, and what is said cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   A tool's result for Live's free cloud brain (jarvis_live_cloud_tools.py,
+#   2026-12-19)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+#
+# WHAT THE CARD IS. With Live's `tools` setting on "the cloud asks, this PC
+# runs" and its `results` setting on "any result, after a card" (the owner's
+# own picks of 2026-12-19), the result of a tool that is not on the
+# not-private list goes to the free cloud service only after ONE card per
+# result that shows exactly the text that would leave this PC - a file's text
+# or an email included. This bends Atlas's first rule one result at a time,
+# by the owner's choice; the private-safe choice, which is the starting one,
+# never raises this card because it never sends such a result.
+#
+# WHY "no" AND "outbound". What is sent cannot be taken back.
+# WHY `_NO_RULE_FROM_DENIAL`. A denial keeps that one result here; the cloud is
+# told one fixed sentence instead, and no standing rule is written.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "live_cloud_tool_result",  # jarvis_live_cloud_tools.py acts only on this card: a denial keeps that one result on this PC (2026-12-19)
+}
+_RISK.update({
+    "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
 })

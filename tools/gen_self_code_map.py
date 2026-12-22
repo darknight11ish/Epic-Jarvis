@@ -196,7 +196,7 @@ SUBSYSTEMS = (
                    "how it is recalled and how it is forgotten - learned from the "
                    "owner's own words, never from pages or tool output.",
         "modules": (
-            "jarvis_intake", "jarvis_auto_learn", "jarvis_entities", "jarvis_past",
+            "jarvis_intake", "jarvis_auto_learn", "jarvis_memory_fix", "jarvis_entities", "jarvis_past",
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_search_everywhere", "jarvis_routines",
             "jarvis_chat_fullness",
@@ -232,6 +232,7 @@ SUBSYSTEMS = (
             "jarvis_presets", "jarvis_download_retry", "jarvis_ollama_update", "jarvis_reversible_ui", "jarvis_second_card",
             "jarvis_big_model", "jarvis_big_coder", "jarvis_bench", "jarvis_bakeoff",
             "jarvis_model_recommender", "jarvis_preset_advisor", "jarvis_model_pick",
+            "jarvis_swap_warm",
             "jarvis_speed", "jarvis_energy", "jarvis_hardware", "jarvis_profiles",
             "jarvis_ollama_contract", "jarvis_work", "jarvis_auto_router",
             "jarvis_thinking", "jarvis_hf_inspect", "jarvis_tripwire",
@@ -283,7 +284,7 @@ SUBSYSTEMS = (
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
-            "jarvis_standing_rules",
+            "jarvis_standing_rules", "jarvis_rules",
             "jarvis_habit_offers",
             "jarvis_first_use",
             "jarvis_big_ask",
@@ -610,6 +611,7 @@ SUBSYSTEMS = (
             "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
             "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
+            "jarvis_live_cloud", "jarvis_live_gemini", "jarvis_live_speak_up", "jarvis_live_cloud_tools",
             "jarvis_live_stream", "jarvis_live_photo_test", "jarvis_handsfree",
             "jarvis_stopword",
             # The automatic read-aloud switch (Wave-9, 2026-11-07): the PC/phone
@@ -692,7 +694,7 @@ SUBSYSTEMS = (
                    "came from.",
         "modules": (
             "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage", "jarvis_shared_chat",
-            "jarvis_readpages", "jarvis_youtube", "jarvis_research", "jarvis_sources",
+            "jarvis_readpages", "jarvis_webarchive", "jarvis_youtube", "jarvis_research", "jarvis_sources",
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",
             "jarvis_forecast", "jarvis_parking", "jarvis_price_radar",
@@ -702,6 +704,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_readpage", "jarvis_search", "jarvis_research",
                         "jarvis_price_radar"),
         "tests": ("backend/test_readpage.py", "backend/test_readpages.py",
+                  "backend/test_webarchive.py",
                   "backend/test_web_search.py",
                   "backend/test_research.py", "backend/test_price_radar.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/DESIGN-PRODUCT-RESEARCH.md",

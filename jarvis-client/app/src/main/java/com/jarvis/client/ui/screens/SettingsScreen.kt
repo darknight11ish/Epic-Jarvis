@@ -686,6 +686,11 @@ fun SettingsScreen(
                     // screen or classic. Kept on this phone (LiveLookStore).
                     Gap(12)
                     LiveLookSetting()
+                    // Atlas Live and the cloud (2026-12-19, the owner's picks):
+                    // where Live thinks, who hears and answers, how a cloud
+                    // question is approved, and when Atlas may speak up.
+                    Gap(12)
+                    LiveCloudSection(canAct = canAct)
                 }
             }
 
@@ -801,7 +806,9 @@ fun SettingsScreen(
 
             settingsHeading(SettingsJump.ALLOWED)
 
-            if (drawn("asks-first")) item(key = "asks-first") { AsksFirstSection(canAct = canAct) }
+            // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
+            // answer as "What asks first" and is found by the same search words.
+            if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
 
             if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }
 

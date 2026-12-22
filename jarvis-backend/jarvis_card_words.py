@@ -158,6 +158,12 @@ TITLES = {
     "remove_model": "remove a model from this PC",
     # jarvis_ollama_update.py (2026-12-21): ONE card per update.
     "update_ollama": "update Ollama, the program that runs your local models",
+    # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
+    # voice hears a Live session; the card says what goes and to whom.
+    "live_cloud_voice": "send what you say in this Live session to Google's Gemini",
+    # jarvis_live_cloud_tools.py (2026-12-19): ONE card per tool result that
+    # would go to Live's free cloud brain; the card shows exactly that text.
+    "live_cloud_tool_result": "send one tool's result to Live's free cloud brain",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -185,6 +191,8 @@ TITLES = {
     # "page_read" above: that one is the watch's per-look fetch.
     "read_web_page": "read a web page out loud",
     "job_page_read": "read one job page to check it",
+    # jarvis_webarchive.py: ONE card per old copy looked up.
+    "web_archive": "look up an old web page copy",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
@@ -557,6 +565,8 @@ SUMMARY = {
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",
     "update_ollama": "update the Ollama program",
+    "live_cloud_voice": "use Gemini's voice for this Live session",
+    "live_cloud_tool_result": "send a tool's result to the cloud",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -589,6 +599,7 @@ SUMMARY = {
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
     "read_web_pages": "read up to three web pages",
+    "web_archive": "look up an old web page copy",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
     "product_check": "read a product page in your own browser",

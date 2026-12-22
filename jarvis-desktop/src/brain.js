@@ -49,6 +49,7 @@ import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
 import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
 import { mountOutsideLog } from "./outside-log.js";
+import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -734,8 +735,12 @@ import {
   readUsed,
   REMEMBERED_LINE_TITLE,
   REMEMBERED_TITLE,
+  replacedLine,
   rowActions,
   SHOW_ALL,
+  UNDO_CORRECTION,
+  UNDO_DONE,
+  UNDO_TITLE,
 } from "./memory-used.js";
 import {
   ABOUT_EMPTY,
@@ -2885,6 +2890,18 @@ function learningCardWaiting(queue = currentQueue()) {
   return items.some((item) => item && item.action === "learning_enable");
 }
 let learningCardSeen = false;
+/** The task board's chosen lane (task-board.js), and the waiting cards it counts. */
+let boardLane = null;
+let boardCards = 0;
+onQueue((queue) => {
+  const items = (queue && Array.isArray(queue.items)) ? queue.items : [];
+  if (items.length === boardCards) return;
+  boardCards = items.length;
+  if (boardOn() && dom.jobs && state.data && state.data.jobs) renderJobs();
+});
+window.addEventListener("storage", (e) => {
+  if (e.key === "jarvis.taskBoard" && dom.jobs && state.data && state.data.jobs) renderJobs();
+});
 
 /** The learning card left the queue: read the switch after the backend has
  *  had a moment to apply an approval. On: the line goes (renderLearning).
@@ -8535,8 +8552,9 @@ function savedFactsNode() {
         state: f.current ? "ok" : "idle",
         title: f.erasedAt ? erasedLine(f.erasedAt)
           : f.leftOut ? Topics.WORDS.used_left_out : (f.text || "(no text)"),
-        meta: marks,
+        meta: [replacedLine(f), ...marks].filter(Boolean),
         actions: past ? [] : [
+          ...(acts.undo ? [undoCorrectionButton(f)] : []),
           ...(acts.forget ? [button("Forget", () => forgetSaved(f),
             { danger: true, live: true, title: "Stop this being recalled. There is no undo." })] : []),
           ...(acts.erase ? [button(ERASE_LABEL, () => eraseSaved(f),
@@ -8843,11 +8861,12 @@ function paintAutoList() {
       state: "ok",
       title: f.text || "(no text)",
       // 2026-12-13: the owner's own words it was learned from, when kept.
-      meta: [factMeta(f), topicMark(f), saidLine(f)],
+      meta: [factMeta(f), topicMark(f), saidLine(f), replacedLine(f)],
       // Nothing is changed while the pane shows a past moment (memoryWrite).
       actions: past ? [] : [
         ...[pinButton(f)].filter(Boolean),
         ...[shareButton(f)].filter(Boolean),
+        ...(f.replaced && f.replaced.undo ? [undoCorrectionButton(f)] : []),
         ...(f.quiet ? [unquietButton(f)] : []),
         button("Forget", () => forgetAuto(f),
           { danger: true, live: true, title: "Stop this being recalled. There is no undo." }),
@@ -9452,6 +9471,14 @@ async function loadQuiet() {
     return;
   }
   if (state.view === "memory") paintQuiet();
+}
+
+/** Undo a correction Atlas made at once: the old fact comes back. */
+function undoCorrectionButton(f) {
+  return button(UNDO_LABEL,
+    () => memoryWrite("brain_memory_feedback", { id: Number(f.id), kind: UNDO_CORRECTION },
+      UNDO_DONE),
+    { live: true, title: UNDO_TITLE });
 }
 
 /** "Bring it up again": one fact, the owner's own tap, like Pin. */
@@ -15930,7 +15957,13 @@ function renderJobs() {
     });
   };
 
-  const { needs, quiet } = partitionJobs(list);
+  // The task board (task-board.js, off by default): four lanes with
+  // counts over the same jobs; a chosen lane shows only its jobs below.
+  const board = boardOn();
+  if (!board) boardLane = null;
+  const shown = board ? inLane(list, boardLane) : list;
+  // Board off: the whole list, split by the shared predicate as before.
+  const { needs, quiet } = board ? partitionJobs(shown) : partitionJobs(list);
   // What `rows()` used to do for this container, now done explicitly: the card
   // is a form, then up to two sections, then the task list. There is no
   // "Needs you" node at all when `needs` is empty - zero pixels, not an empty
@@ -15939,9 +15972,16 @@ function renderJobs() {
   // The way in sits above the list, so starting a job is not something the
   // owner has to know to look for at the bottom.
   dom.jobs.append(renderJobStart(body));
+  if (board) {
+    dom.jobs.append(renderBoard(document, laneCounts(list, boardCards), boardLane, (lane) => {
+      boardLane = lane;
+      renderJobs();
+    }));
+  }
   if (needs.length) dom.jobs.append(renderNeedsYou(needs, paintJob));
   if (quiet.length) dom.jobs.append(renderQuietBar(quiet, paintJob));
   if (!list.length) dom.jobs.append(el("p", "empty", "No background jobs."));
+  else if (!shown.length) dom.jobs.append(el("p", "empty", "Nothing in this lane."));
   // Appended AFTER the Long Fuse list is painted, so this adds a section to
   // the same card without touching a line of the code above. Rebuilding it on
   // every render is why this is here and not in a render of its own.

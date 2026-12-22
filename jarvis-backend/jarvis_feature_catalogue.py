@@ -3,7 +3,7 @@
 The owner's feature list, as data: 192 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 353f7d10badd5283053191657e1f86bf908c76d23688a3ebde9569847311e5af); the apps' Features pages read their own
+`features/features.json` (sha256 d61d4aaca1bf8f04e176090ad18472bb777abc37b2ee6697ba3c144541e25bdf); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "353f7d10badd5283053191657e1f86bf908c76d23688a3ebde9569847311e5af"
+SOURCE_SHA256 = "d61d4aaca1bf8f04e176090ad18472bb777abc37b2ee6697ba3c144541e25bdf"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1091,7 +1091,7 @@ FEATURES = (
         "group": "Money and health",
         "title": "Habit check-ins",
         "what": "A repeating thing you want to do - walk, stretch, practise - with a nudge at the time you picked and one tap that records it happened that day.",
-        "where": "In chat, on the PC or the phone: say \"start tracking a habit of stretching\", \"I did stretching\", \"show my habits\" or \"stop tracking stretching\" and it answers at once, with no model. The same routes are GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Both apps also have a Habits card with the same buttons (a row of the last days, Done today, Undo and Stop tracking, and a field for a new habit): PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits. It is a chat phrase and a card only: the model is never given a habit tool.",
+        "where": "Ask in chat, for example \"start tracking a habit of stretching\", \"I did stretching\" or \"show my habits\". Or use the Habits card. PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits.",
         "asks": "No card for logging: a new habit and a tick are the cardless plain_repeat class, and stopping is immediate.",
         "limit": "No score, streak, percentage or chart of judgement anywhere in it - the record is one row per habit per day, and stopping keeps every row.",
         "surface": "both",
@@ -1103,7 +1103,7 @@ FEATURES = (
         "group": "Money and health",
         "title": "Mood log",
         "what": "Your own log of how the day felt: one 1-5 tap and optional words, kept on this PC, with a history you can look at.",
-        "where": "In chat, on the PC or the phone: say \"log my mood as 4\", \"show my mood\" or \"clear today's mood\" and it answers at once, with no model (chat takes the 1-5 number only; the optional words stay on the app's own field). The same routes are GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. Both apps also have a Mood card - tap 1 to 5 for today, add a few words, clear today, and see the last days as plain rows with no average or chart of judgement: PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood. It is a chat phrase and a card only: the model is never given a mood tool.",
+        "where": "Ask in chat, for example \"log my mood as 4\" or \"show my mood\". Or use the Mood card, where you can add a few words. PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood.",
         "asks": "No card for logging: a mood entry is personal logging, like ticking a to-do.",
         "limit": "One row per day, and a second entry that day replaces the first. It is excluded from learning entirely - mood data never becomes a fact, by construction rather than by a card - and it is never the crisis path.",
         "surface": "both",
@@ -1115,7 +1115,7 @@ FEATURES = (
         "group": "Money and health",
         "title": "Trackers",
         "what": "Your own running record of any number - gas money, hours of sleep, cups of coffee - with an optional note on each entry, and a plain total for any day, week, month or year.",
-        "where": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "where": "Ask in chat, for example \"keep track of how much I spend on gas\", \"log 40 dollars of gas\" or \"show my gas tracker\". Or use the Trackers card. PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers.",
         "asks": "No card: an entry is personal logging, like ticking a to-do. Deleting a whole tracker asks \"are you sure\" in the app first, and chat never deletes a tracker that still has entries.",
         "limit": "A total is the plain sum of what you logged - no score, goal, streak or comment. Hours and minutes convert; other units do not. Kept with your lists on the PC, backed up and locked with them, and never learned from.",
         "surface": "both",
@@ -1127,9 +1127,9 @@ FEATURES = (
         "group": "Money and health",
         "title": "Workout coach",
         "what": "A workout coach built around your own style: you describe how you train in your own words, and it keeps that, your settings and a log of what you did on this PC. You can log by voice mid-workout or by chat afterward, and see your bests and history for each exercise.",
-        "where": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. To keep a log, say \"log 3 sets of 8 squats at 185\", \"I did 20 push ups\", \"log 5 rounds on the bag, felt hard\", \"show today's workout\" or \"undo my last workout entry\". For progress, say \"show my workout progress\", \"what's my best bench press\" or \"how am I doing on squats\". Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. The same card has a Log a workout part: what you did, sets, reps, weight, minutes, rounds and how it felt, with the last week's entries and a Delete on each, and a Progress part with each exercise's bests and history from the last 90 days. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile, GET/POST /api/workout/log and GET /api/workout/progress in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+        "where": "Ask in chat, for example \"I train 4 days a week\", \"log 3 sets of 8 squats at 185\" or \"show my workout progress\". Or use the Workout coach card. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach.",
         "asks": "No card: your style, settings and log are your own words and choices, like a note.",
-        "limit": "Steps one to three of seven: your style, your settings, your log and your bests. A best is only a number you logged; nothing is estimated or compared with anyone. It gives no medical advice, never pushes you harder, and your words are never learned as facts.",
+        "limit": "Keeps only your style, settings, log and bests. No medical advice, never pushes you harder, and your words are never learned as facts.",
         "surface": "both",
         "aliases": ["workout coach", "training style", "workout style", "fitness coach"],
         "covers": ["brain.work.workout"],
@@ -1138,10 +1138,10 @@ FEATURES = (
         "id": "product-check",
         "group": "Money and health",
         "title": "Check a product's reviews",
-        "what": "A read-only product check: give Jarvis one Amazon product link and it reads that page in your own signed-in browser, then reports what the reviews themselves show - Verified Purchase and Vine badges, incentive wording, near-duplicate text, review-date bursts, the rating shape, generic prose and reviews that do not match the product - with counts, examples and every review set aside and why.",
+        "what": "Give it one Amazon product link. It reads the page in your own signed-in browser and reports warning signs in the reviews, such as paid wording or copied text, with examples.",
         "where": "Ask in chat - \"check this product for sponsored reviews: <Amazon link>\", \"product check this: <Amazon link>\", \"is the product check on?\". It is off by default; say \"turn on the product check\" and ONE approval card turns it on - nothing is read until you approve that card, and turning it off is instant. The PC also answers POST /api/product/check with the same report.",
-        "asks": "Turning it on raises ONE approval card (on either app); nothing is written or read until you approve it, and turning it off is instant. Then ONE card naming the product page, on the PC only: \"Read this product page in your own browser session? Read-only; nothing is bought or added to a cart.\" A cart, checkout, order, account, payment or sign-in address is refused before any card, and a non-Amazon address is refused too.",
-        "limit": "Off by default. Amazon only, and it reads the sample Amazon chose to show - never all of the reviews, so the report's caveat comes first. It never buys, orders, adds to a cart, signs in, types or clicks, solves a CAPTCHA, follows a link or stores the page; it says plainly what it could not check. There is no trust score and no fake/real verdict for any review - the report is evidence, counts and reasons.",
+        "asks": "Turning it on raises one card; turning it off is instant. Each check then asks on the PC: \"Read this product page in your own browser session?\" Cart, checkout, account, sign-in and non-Amazon links are refused.",
+        "limit": "Off by default. Amazon only, and only the reviews Amazon shows. It never buys, clicks or signs in, and there is no trust score or fake/real verdict.",
         "surface": "desktop",
         "surface_reason": "The visible browser window it reads in, and the sign-in that window keeps, are on the PC, so the card can only be approved there; the phone has no tool, no switch and no report screen for the product check yet (docs/ARCHITECTURE.md section 8).",
         "aliases": ["product check", "check a product", "sponsored reviews", "fake reviews", "unbiased product research", "product research"],
@@ -1856,10 +1856,10 @@ FEATURES = (
         "id": "restart-the-model-lane",
         "group": "The PC itself",
         "title": "Jarvis starts the local model again by itself when it dies",
-        "what": "When the local model server stops answering, Jarvis itself starts it again - on the PC, in the background, with nobody pressing anything. It runs the SAME one action the button above runs: the owner's own Windows logon task for the lane the chat uses. It looks every 30 seconds, the look is one small question to the lane on this PC (no model call, nothing spent), and when the lane is back both apps say so in plain words: \"Jarvis started the local model again at 08:19, because it was not running.\"",
+        "what": "If the local model stops answering, your PC starts it again by itself and both apps tell you.",
         "where": "Nothing to press: the line appears by itself in the Jarvis bar and the widget on the PC, and on Home's status line on the phone. It carries one button, \"Don't restart it for me\", which turns the automatic restarting off at once - and \"Restart it automatically again\" while it is off.",
-        "asks": "No card, in either direction. It runs the same task the owner's own logon already runs unattended, so a card would only be stricter than the thing it duplicates; turning it back on is the same action the Start button beside it takes in the same second. The owner asked for it in these words on 2026-10-14: \"Also restart the lane automatically when it dies.\"",
-        "limit": "Bounded, and it stops rather than hammering: a minute of being down before the first try, at most 3 tries in one episode, 5 minutes and then 10 between them, and then it gives up - only the standing warning remains, with the Start button still there. It never starts a second copy while one is starting, and never touches a lane that is answering. A lane stopped on purpose cannot be told from one that crashed: if Jarvis starts it again, it says so, and the button is how the owner says \"not that one\".",
+        "asks": "No card to turn it on or off. It only runs the same start task your PC already runs when you log on.",
+        "limit": "Waits a minute, tries at most 3 times, then stops and leaves a warning. If you stopped the model on purpose, press \"Don't restart it for me\".",
         "surface": "both",
         "aliases": ["restart the model", "restart the local model"],
         "covers": [],
@@ -2051,10 +2051,10 @@ FEATURES = (
         "id": "model-knowledge",
         "group": "The PC itself",
         "title": "Ask which model is answering",
-        "what": "Ask which AI model is answering right now and which preset is in force, what else this PC has installed, how fast each one was measured here, and which model suits a job. From the same chat you can start a benchmark - the current model, or one named preset's model - ask what has been measured (speed runs and the five suite scorecards), which model each preset uses, and whether a better model is only an estimate. A named preset or model can be switched to from the same question.",
+        "what": "Ask which model is answering, which preset is on, what else is installed, how fast each was measured here and which suits a job. You can also start a benchmark, ask for measured speeds and suite scorecards, or switch preset.",
         "where": "Just ask in chat - \"what model are you running?\", \"which model should I use for coding?\", \"what have you measured?\", \"what models do the current presets use?\", \"start a benchmark\", \"start the benchmark suites\", \"benchmark the coding model\", \"switch to the Coding preset\".",
         "asks": "Answering asks nothing. Asking Jarvis to apply a preset or switch a model raises one approval card, the same one the model switch already uses; nothing is downloaded or swapped until you approve it. That card is for the chat path - picking a preset in either app's own list switches at once instead.",
-        "limit": "A model's release date is not recorded on this tree, so a question about one gets an honest answer instead of a made-up date. A speed or score is only stated when this PC measured it, with its date; a candidate model is labelled MEASURED ON THIS PC or ESTIMATED FIT (run benchmark to verify) and is never called better for a preset until a benchmark measured it there. A benchmark uses a throwaway model server on a spare port, never a live lane's own server directly; it may pause the lane it needs and puts the active preset back, refuses while an answer is streaming, and only one runs at a time. The phone still has no list of models to browse.",
+        "limit": "It only quotes speeds measured on this PC, and labels anything else ESTIMATED FIT (run benchmark to verify). Only one speed test runs at a time. The phone has no list of models to browse.",
         "surface": "both",
         "aliases": ["model knowledge", "which model is answering", "what model is answering", "what ai model", "the model you are running", "tells me which model is answering", "model benchmarks", "benchmark the models"],
         "covers": ["model-page"],

@@ -1333,6 +1333,38 @@
     },
     {
       "card_only": true,
+      "message": "Atlas wants to look up an old web page copy\nx",
+      "name": "card only: web_archive",
+      "risky": true,
+      "row": {
+        "action": "web_archive",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-web_archive",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to look up an old web page copy.",
+          "title": "Atlas wants to look up an old web page copy",
+          "weight": "heavy"
+        },
+        "prompt": "tool web_archive {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
       "message": "Atlas wants to change something in your home\nx",
       "name": "card only: a home change that is only lights, plugs and fans",
       "risky": true,

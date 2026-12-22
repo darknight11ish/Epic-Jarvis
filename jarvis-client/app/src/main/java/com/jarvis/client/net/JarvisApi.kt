@@ -3125,6 +3125,18 @@ class JarvisApi(
     }
 
     /**
+     * `POST /api/asks_first/tier {"action", "choice"}` - "Allow, ask or block"
+     * ([ActionRules], 2026-12-19). "block" and a plain "ask" are done at once;
+     * "allow" and unblocking are 202 while ONE approval card waits, which this
+     * phone approves with its own fingerprint or PIN.
+     */
+    suspend fun setActionRule(action: String, choice: String): ApiResult<DesktopWrite.Outcome> {
+        val body = ActionRules.body(action, choice)
+            ?: return ApiResult.Failed(ApiError.Unreachable("That cannot be changed from the phone."))
+        return postWrite(AsksFirst.TIER_PATH, body)
+    }
+
+    /**
      * `POST /api/asks_first/lights {"enabled"}` - "Lights, plugs and fans
      * without a card". OFF is done at once; ON is 202 while ONE approval card
      * waits on the PC.
@@ -3757,6 +3769,32 @@ class JarvisApi(
     // switches under Settings -> Learning. No card either way. `probe` reads;
     // the POST carries ONE switch ([SmartMemory.body]) and the PC sends its
     // whole state back with its own sentence.
+
+    // Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py):
+    // four settings under Settings -> Live. `probe` reads; the POST carries ONE
+    // change ([LiveCloud.body]) and rides [cardCall], because a change toward
+    // more cloud waits on the PC's approval card.
+
+    /** `GET /api/live/cloud` - the four settings, in the PC's own words. */
+    suspend fun liveCloud(): ApiResult<JsonObject> = probe(LiveCloud.PATH)
+
+    /** `POST /api/live/cloud` with ONE change made by [LiveCloud.body]. */
+    suspend fun liveCloudPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(LiveCloud.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                cardCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
 
     /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
     suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)

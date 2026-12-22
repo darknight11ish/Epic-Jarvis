@@ -922,6 +922,13 @@ SHIPPED = (
     # the owner stops talking; no patch - jarvis_live.install answers its four
     # `do` values on POST /api/voice/live.
     "jarvis_live_errands.py",
+    # Atlas Live's cloud and speak-up options (2026-12-19): the settings, the
+    # card rule, the free-brain service order and what leaves the PC. Routes
+    # installed by jarvis_live.install; Live turns do not call it yet.
+    "jarvis_live_cloud.py",
+    "jarvis_live_gemini.py",
+    "jarvis_live_speak_up.py",
+    "jarvis_live_cloud_tools.py",
     # "Forget a time frame" (2026-09-28): a checked list, ONE card, 10
     # minutes to undo; GET/POST /api/memory/forget_range (forget-range.patch)
     "jarvis_forget_range.py",
@@ -1028,6 +1035,8 @@ SHIPPED = (
     # "Read these few pages" (2026-12-02): the model's read_web_pages tool - up
     # to three addresses a search found behind ONE card, the same guarded fetch.
     "jarvis_readpages.py",
+    # An old or deleted page from the Wayback Machine: ONE card per lookup.
+    "jarvis_webarchive.py",
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",
@@ -1665,6 +1674,11 @@ SHIPPED = (
     # with their size, and ONE card to delete some. Served by chaining from the
     # recommendation module's install(), so no new patch.
     "jarvis_model_disk.py",
+    # Keep the next model ready in memory (2026-12-14, the owner's pick): after
+    # a preset loads, the next likely model's FILE is read into the OS file
+    # cache, never loaded, so only one model runs. Same position as its entry
+    # in the script's $SHIPPED.
+    "jarvis_swap_warm.py",
     # A real two-way Google Calendar (2026-10-28, the owner chose "both at
     # once"): the private iCal link (read-only) or a Google sign-in over a
     # LOOPBACK redirect with PKCE and a checked `state` (read/write), one
@@ -2252,6 +2266,8 @@ SHIPPED = (
 
     "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
+    "jarvis_memory_fix.py", # corrects an everyday fact at once, with Undo, and the everyday memory sentences (2026-12-22)
+    "jarvis_rules.py",      # Atlas's own rules: what each does, why, and where it came from (2026-12-22)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)
     "jarvis_workout.py",    # workout coach: your own training style, kept on this PC, never learned (2026-12-12)

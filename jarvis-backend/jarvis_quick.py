@@ -344,6 +344,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+# Loaded with this module, not inside the owner's first sentence: compiling
+# their patterns there made that one match several milliseconds slower.
+try:
+    import jarvis_rules  # noqa: F401
+except Exception:                           # noqa: BLE001 - absent or broken: its lane stays quiet
+    pass
+try:
+    import jarvis_memory_fix  # noqa: F401
+except Exception:                           # noqa: BLE001 - the same
+    pass
+
 # Python remembers only 512 compiled patterns, and this file's grammar uses about 2,900.
 # So the first "turn on <ability>" after a start compiled the same ones over and over,
 # holding up every other chat meanwhile. Remembering them all cut that first request from
@@ -4976,6 +4987,22 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- Atlas's OWN rules (jarvis_rules.py, 2026-12-22) -------------------------
+    # "what are your rules?", "where did the rule about old chats come from?",
+    # "why do corrections need my yes?". After the owner's own standing rules, so
+    # "show my rules" keeps its meaning. Read from the RAW text: the normaliser
+    # drops "can you", which would turn a question into an order.
+    got = _own_rules(text)
+    if got is not None:
+        return got
+
+    # --- everyday sentences about memory (jarvis_memory_fix.py, 2026-12-22) ------
+    # "what do you know about me?", "undo that correction", "delete that memory",
+    # "turn off learning", "don't bring up my ex". Whole sentences, raw text.
+    got = _memory_talk(text)
+    if got is not None:
+        return got
+
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
@@ -5400,6 +5427,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # when this page changes" is a WATCH on a page, so the watcher must have
     # first refusal. `_read_link_intent` refuses a watch-shaped sentence itself
     # too, so the two orders agree rather than merely happening to work.
+    got = _web_archive_intent(text, s, conversation)
+    if got is not None:
+        return got
     got = _read_link_intent(text, s, conversation)
     if got is not None:
         return got
@@ -9538,6 +9568,45 @@ def _read_link_kept(conversation, now: Optional[float] = None) -> Optional[dict]
             _READ_LINK_KEPT.pop(str(conversation), None)
             return None
         return dict(kept)
+
+
+#: "show the old version of <address> [from <date>]", "what did this page say
+#: before" - jarvis_webarchive.py. Read BEFORE read_link, or "show ..." would
+#: read the page as it is now.
+_WEB_ARCHIVE_WANT = re.compile(
+    r"\b(?:old|older|earlier|previous|archived|cached|saved)\s+(?:version|copy|copies)\s+"
+    r"(?:of|at)\b|"
+    r"\bwhat\s+did\s+(?:this|that|the)\s+(?:page|site|article|link)\s+(?:say|used\s+to\s+say)|"
+    r"\bwhat\s+(?:this|that|the)\s+(?:page|site|article)\s+(?:used\s+to\s+say|said\s+before)|"
+    r"\b(?:wayback|web\s+archive)\b")
+_WEB_ARCHIVE_DATE = re.compile(
+    r"\b(?:from|in|on|as\s+of|before|around|back\s+in|dated)\s+"
+    r"((?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?)?(?:[a-z]{3,9}\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?)?"
+    r"(?:19|20)\d\d(?:-\d\d(?:-\d\d)?)?)\b", re.I)
+
+
+def _web_archive_intent(text, s: str, conversation: Optional[str] = None) -> Optional[Intent]:
+    raw = str(text or "")
+    low = str(s or "").lower()
+    if not _WEB_ARCHIVE_WANT.search(low):
+        return None
+    m = _READ_LINK_URL.search(raw)
+    url = ""
+    if m is not None:
+        url = m.group(0).rstrip(".,;:!?]}'\u2019\u201d\")")
+    else:
+        url = spoken_web_address(raw) or ""
+        if not url:
+            kept = _read_link_kept(conversation)
+            if kept is None or not re.search(r"\b(?:this|that|the)\s+(?:page|site|article|link)\b", low):
+                return None
+            url = str(kept.get("url") or "")
+    # The date is read from the words outside the address.
+    rest = raw.replace(m.group(0), " ") if m is not None else raw
+    found = _WEB_ARCHIVE_DATE.search(rest)
+    if not url or len(url) > 500:
+        return None
+    return Intent("web_archive", {"url": url, "date": found.group(1) if found else ""})
 
 
 def _read_link_intent(text, s: str,
@@ -23568,6 +23637,8 @@ CHANGE_BY_ASKING = frozenset({
     # and reads back through its limits row (`_read_notify`). The one mode
     # setting (2026-12-19) is a choice setting, not a switch.
     "model_switch_every_time",
+    # 2026-12-14: keeping the next model ready in memory - instant both ways.
+    "keep_next_model_ready",
     # Everything below asks on ONE direction through its OWN module's card
     # (and is immediate on the narrowing direction). The lane does not decide
     # that - the setter does, exactly as it does for the Settings switch.
@@ -23600,7 +23671,7 @@ CHANGE_BY_ASKING = frozenset({
     # the feature guide) answers a real True/False, so the receipt below is a
     # read and not a claim.
     "wifi_auto_reconnect",
-    "web_search", "smartwatch_notifications", "phone_notifications",
+    "web_search", "web_archive", "smartwatch_notifications", "phone_notifications",
     "screen_picture", "headless_browser", "sandbox_exec", "media_index",
     "briefing_senders", "big_coder", "better_voice", "chat_history",
     "write_like_me", "big_model", "big_model_wiki",
@@ -24880,6 +24951,84 @@ def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
         said = None
     return Result(said or "I could not change your standing rules just now. Nothing was "
                   "changed.", intent.name)
+def _memory_talk(text: str) -> Optional[Intent]:
+    """An everyday sentence about saved memory (jarvis_memory_fix.py)."""
+    try:
+        import jarvis_memory_fix as MF
+        got = MF.parse(text)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("memory_talk", dict(got))
+
+
+def _run_memory_talk(f: dict, conversation, now: float) -> Optional[Result]:
+    n = "memory_talk"
+    act = f.get("act")
+    if act in ("on", "off"):
+        import jarvis_settings_registry as SR
+        out = SR.set_background_learning(act == "on")
+        return Result(str(out.said), n)
+    hidden, withheld = _calendar_hidden()
+    if hidden and act in ("about", "last", "which", "undo"):
+        return Result(withheld or "Your memory lists are hidden right now, so I won't read them "
+                      "out here. Unlock Atlas to see them.", n)
+    try:
+        import jarvis_memory as JM
+        import jarvis_memory_fix as MF
+        st = JM.store()
+        if act in ("quiet", "loud"):
+            found = MF.naming(st, str(f.get("words") or ""))
+            if not found:
+                return None                 # nothing saved about it: ordinary chat
+            if len(found) > 10:
+                return Result("More saved facts fit that than I can be sure of, so nothing "
+                              "changed. Say a little more, like a name.", n)
+            done = MF.set_quiet(st, found, act == "quiet")
+            what = "1 saved fact" if done == 1 else f"{done} saved facts"
+            if act == "loud":
+                return Result(f"All right. I can use {what} about that again.", n)
+            return Result(f"All right. I will not bring up {what} about that unless your question "
+                          "mentions it. Nothing was deleted. Brain, Memory lists what is kept "
+                          "quiet.", n)
+        if act == "which":
+            rows = MF.recent(st, CHOICE_MOST)
+            if not rows or not conversation:
+                return Result("Which one? Say \"forget that\" and a few of its words, like "
+                              "\"forget that I like jazz\". Nothing was forgotten.", n)
+            options = [(x["text"], "Puts up a card to forget this one fact",
+                        Intent("forget_fact", {"id": x["id"], "text": x["text"]})) for x in rows]
+            res = _ask_choice(conversation, "Which one should I forget? These are the newest I "
+                              "saved.", options, now, intent=n)
+            res.private = True
+            res.facts = [x["id"] for x in rows]
+            return res
+        words, ids = {"about": MF.about, "last": MF.last_words, "undo": MF.undo_last}[act](st)
+    except Exception as exc:                # noqa: BLE001 - said, not hidden
+        return Result(f"Your saved facts could not be read ({type(exc).__name__}), so nothing "
+                      "changed.", n)
+    return Result(words, n, private=bool(ids), facts=ids)
+
+
+def _own_rules(text: str) -> Optional[Intent]:
+    """A question about a rule Atlas itself follows (jarvis_rules.py)."""
+    try:
+        import jarvis_rules as RULES
+        got = RULES.parse(text)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("own_rules", dict(got))
+
+
+def _run_own_rules(intent: Intent, conversation: Optional[str]) -> Result:
+    """Fixed words and live switches. No model, no card, nothing changed."""
+    try:
+        import jarvis_rules as RULES
+        said = RULES.answer(intent.f, conversation or "")
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = "I could not read my rules just now."
+    return Result(said, intent.name)
+
+
 def _habit_offers(s: str) -> Optional[Intent]:
     """A sentence about a HABIT OFFER (jarvis_habit_offers.py). Whole sentences only."""
     try:
@@ -44203,6 +44352,35 @@ def _read_link_find(text: str, needle: str, span: int = 400) -> str:
     return ""
 
 
+def _run_web_archive_link(f: dict, *, gate=None, tier_of=None) -> Result:
+    """One card built from `jarvis_webarchive.describe`, then the old copy."""
+    n = "web_archive"
+    try:
+        import jarvis_webarchive as WA
+        look = WA.prepare(f.get("url"), f.get("date"))
+    except Exception as exc:
+        said = str(exc) if type(exc).__name__ == "ArchiveError" else READ_LINK_UNAVAILABLE
+        return Result(said, n)
+    gate = gate or _update_gate
+    tier_of = tier_of or _update_tier
+    detail = {"what": "look up an old copy of a page", "url": look.url,
+              "to": "archive.org", "leaves_this_pc": True}
+    verdict, no = _read_link_ask(WA.ACTION, detail, WA.describe(look), gate, tier_of)
+    if verdict is None:
+        return Result(no, n)
+    out = WA.run(look)
+    if not out.get("ok"):
+        return Result(str(out.get("why")), n)
+    said = (f"Archived copy from the web archive, captured on {out['captured']}:\n"
+            f"{out['archive_url']}\n\n")
+    if str(out.get("text") or "").strip():
+        said += f'It begins: "{_read_link_excerpt(out["text"])}"'
+    else:
+        said += "It has no readable words on it."
+    said += " These are outside words: Atlas never learns facts from them."
+    return Result(said, n, read=["web_archive"])
+
+
 def _run_read_link_q(f: dict, conversation: Optional[str] = None,
                      now: Optional[float] = None) -> Result:
     """A follow-up answered from the page this chat already read.
@@ -48831,6 +49009,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # "read this link" (2026-11-03): YouTube's captions or one page's words,
     # ONE card per link, raised through the reader's own action. It adds no
     # route and no model tool, and it never follows a link it read.
+    if n == "web_archive":
+        return _run_web_archive_link(f)
     if n == "read_link":
         return _run_read_link(f, conversation=conversation)
     if n == "read_link_q":
@@ -49484,6 +49664,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_modes(intent)
     if n == "standing_rules":
         return _run_standing_rules(intent, temporary)
+    if n == "memory_talk":
+        return _run_memory_talk(intent.f, conversation, now)
+    if n == "own_rules":
+        return _run_own_rules(intent, conversation)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
     if n == "chat_tidy":
@@ -50836,6 +51020,8 @@ READ_ONLY_INTENTS = frozenset({
     # two-setting warning are read-only for the same reason: the warning CHANGES
     # NOTHING, it only says the interaction and asks for one setting at a time.
     "how_running", "how_context", "how_fast", "how_memory", "how_jobs",
+    # A question about one of Atlas's own rules (jarvis_rules.py): fixed words.
+    "own_rules",
     # "how many tokens did this chat use" (2026-12-06): counted from the speed
     # record's numbers, changes nothing.
     "token_report",

@@ -1205,6 +1205,17 @@ def cloud_lanes() -> list:
     """
     if _private_turn():
         return []
+    # Atlas Live's free cloud brain (2026-12-19, the owner's picks): during a
+    # spoken Live turn whose brain is not "local", Live's own lane is the ONLY
+    # cloud lane - never the paid provider chosen here - and the router decides
+    # it at its own gate, after every privacy gate. A broken module reads as
+    # "not a Live cloud turn", which is what this function answered before.
+    try:
+        import jarvis_live_cloud as _lc
+        if _lc.live_lane_offered():
+            return [_lc.LIVE_LANE]
+    except Exception:
+        pass
     return [CLOUD_LANE] if cloud_chosen() else []
 
 
@@ -3946,6 +3957,26 @@ def _warm_after_apply(got) -> None:
         return
 
 
+def _swap_warm_after_apply(got, previous) -> None:
+    """After a preset really loaded, have the model it is most likely to swap
+    to next read into normal memory in the background (jarvis_swap_warm,
+    2026-12-14): the owner's "keep the waiting model in normal memory so swaps
+    take seconds". It never talks to Ollama and never loads a second model, so
+    his rule "Only one model should run at once. Ever" holds. Best effort:
+    never raises, never delays the apply's answer."""
+    try:
+        code, body = got
+        if code not in (200, 202) or not isinstance(body, dict) or body.get("ok") is not True:
+            return
+        current = choice()
+        if not current:
+            return
+        import jarvis_swap_warm
+        jarvis_swap_warm.after_apply(current, previous or "")
+    except Exception:                            # noqa: BLE001 - a speed-up, never a failure
+        return
+
+
 def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
     """`apply_from_body` with the road named; private on purpose.
 
@@ -3971,6 +4002,7 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         saved_code, saved = set_window(body.get("preset"), body.get("context"))
         if saved_code != 200:
             return saved_code, saved
+    previous = choice()
     with _Loading(body.get("preset"), timed=owner_ui) as mark:
         if keep_alive is None:
             got = apply_preset(body.get("preset"), provider=provider,
@@ -3980,6 +4012,7 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
                             owner_ui=owner_ui, keep_alive=keep_alive)
         mark.result(got)
         _warm_after_apply(got)
+        _swap_warm_after_apply(got, previous)
         return got
 
 

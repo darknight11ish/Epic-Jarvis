@@ -2603,6 +2603,10 @@ CLOUD_LANES = {
 #: model, the owner's 2026-10-06 choice.
 DEFAULT_LANE = ("deepseek_api", "deepseek-flash")
 
+#: Atlas Live's free cloud lane (jarvis_live_cloud.LIVE_LANE, 2026-12-19). Not
+#: in CLOUD_LANES on purpose: it names no fixed service, `lane_service()`
+#: resolves it to the next ready free service, and it is never DeepSeek.
+LIVE_LANE = "jarvis-live-free"
 #: The one service whose every request asks for zero data retention
 #: (`provider.zdr`, ApiChatbot._request; 2026-12-19).
 ZDR_PRESET = "openrouter_api"
@@ -2703,6 +2707,17 @@ def lane_service(lane: str) -> tuple:
 
     Reads only that one small choice file; opens no socket and touches no key."""
     name = str(lane or "")
+    # Atlas Live's free cloud brain (2026-12-19): its lane is resolved by
+    # jarvis_live_cloud to the next ready FREE service and model, and never to
+    # the provider chosen in Presets or an owner model line - the owner chose a
+    # free brain for Live and said he will not pay per hour of talk.
+    if name == LIVE_LANE:
+        try:
+            import jarvis_live_cloud as _lc
+            pid, model = _lc.live_lane_service()
+        except Exception:
+            return "", ""
+        return (pid, model) if pid in PRESETS and model else ("", "")
     if name not in CLOUD_LANES:
         return "", ""
     pid, model = CLOUD_LANES[name]
@@ -2739,7 +2754,9 @@ def cloud_lane(lane: str, *, chars: int = LANE_ASSUMED_CHARS, messages: int = 1)
     chars, messages = max(0, int(chars)), max(1, int(messages))
     why = ready_for(pid)
     cap = 0
-    if not why:
+    if not why and str(lane or "") != LIVE_LANE:
+        # Live's free lane spends nothing (a free tier, or OpenRouter's free
+        # models), so it has no price to check; every other lane is paid for.
         why, cap = money_check(pid, model, next_chars=chars, next_messages=messages)
     if why:
         return None

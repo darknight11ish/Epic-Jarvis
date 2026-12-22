@@ -2592,6 +2592,10 @@ $SHIPPED = @(
     'jarvis_live_stream.py'      # the phone's persistent Live stream (Slice G/G2): the minimal RFC 6455 transport behind `[live] stream` (OFF by default) on the frozen /api/live/stream route; no audio is read while the switch is off
     'jarvis_live_turn.py'        # one whole turn over that stream (Slice G/G2b): one WAV in -> the one-shot hear() check -> the PC's own /api/chat over 127.0.0.1 (message marked live) -> say() -> 16 kHz PCM frames out; the speech hand-off is whole-WAV for now (first-fragment TTS streaming is a later phase)
     'jarvis_live_errands.py'     # Live errands (2026-12-19): "in the background, ..." in Live starts a job that keeps running after the owner stops talking - the PC's own /api/chat over 127.0.0.1 with the app's token, its status (working / waiting for your tap / done) in GET /api/voice/live; no patch, jarvis_live.install answers its `do` values
+    'jarvis_live_cloud.py'       # Atlas Live's cloud and speak-up options (2026-12-19): four settings, the one card toward more cloud, the free-brain service order, what leaves the PC; routes via jarvis_live.install; Live turns do not call it yet
+    'jarvis_live_gemini.py'      # Gemini's free Live voice relayed through the PC (2026-12-19): the hand-rolled TLS WebSocket client to the one pinned Google host, the key in Credential Manager (command line only), the one live_cloud_voice card, the privacy guard on what Google heard; Live turns do not open it yet
+    'jarvis_live_speak_up.py'    # Atlas speaking up on its own in Live (2026-12-19): one short JSON judge on the PC's loaded model at a mid-thought pause, cooldown and per-window cap, the PC's own urgent things only for cutting in; Live turns do not call it yet
+    'jarvis_live_cloud_tools.py' # "the cloud asks, this PC runs" for Live (2026-12-19): the clean round request to Live's free service, the tools its results setting allows, the per-result card in "any result, after a card"
     # --- "Forget a time frame" (2026-09-28): a checked list, ONE card, 10 minutes to undo ---
     'jarvis_forget_range.py'     # forget-range.patch: GET/POST /api/memory/forget_range, /preview and /undo; jarvis_quick.py (already SHIPPED) calls it for "forget what you learned last week"
     # --- "Chat with customer support for me" (2026-09-28): Groupon first; the details card, an offer card per offer, identity checks and "are you a bot?" handed to the owner ---
@@ -2642,6 +2646,7 @@ $SHIPPED = @(
     'jarvis_readpage.py'         # readpage.patch: the model's read_web_page tool - ONE card per address (read_web_page, tier ask, risky: the PC contacts that one site), then ONE plain GET and the words a reader would see, handed back as outside text; never a link on the page, never a second page, no new dependency
     'jarvis_shared_chat.py'      # shared AI chats: a Gemini, ChatGPT or Claude share link read once through the page reader's own card and GET, its turns shown so Atlas carries on from it (2026-12-15)
     'jarvis_readpages.py'        # the model's read_web_pages tool - up to three addresses behind ONE card (read_web_pages, tier ask, risky), the same guarded fetch as read_web_page; never a link on a page, never a fourth page, no new dependency
+    'jarvis_webarchive.py'       # the model's web_archive tool: an old or deleted page from the Wayback Machine, ONE card per lookup (web_archive, tier ask), archive.org only, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card
     # --- "open Notion", "open settings", "open Jarvis settings" (2026-10-10, the owner's request; no patch) ---
@@ -3035,6 +3040,10 @@ $SHIPPED = @(
 # Model disk space and removal (2026-12-21): the installed models' sizes, and
 # ONE card to delete some. Same position as its entry in backend/_where.py.
 'jarvis_model_disk.py'
+# Keep the next model ready in memory (2026-12-14): reads the next likely
+# model's file into the OS file cache and never loads it. Same position as
+# its entry in backend/_where.py's SHIPPED.
+'jarvis_swap_warm.py'
 # A real two-way Google Calendar (2026-10-28, the owner chose "both at once"):
 # the private iCal link (read-only) or a Google sign-in over a LOOPBACK redirect
 # with PKCE and a checked state (read/write), one active at a time. Its routes
@@ -3516,6 +3525,8 @@ $SHIPPED = @(
 
     'jarvis_routines.py'         # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
+    'jarvis_memory_fix.py'       # corrects an everyday fact at once, with Undo, and the everyday memory sentences (2026-12-22)
+    'jarvis_rules.py'            # Atlas's own rules: what each does, why, and where it came from; read-only (2026-12-22)
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_learn_mistakes.py'   # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)
     'jarvis_workout.py'          # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
