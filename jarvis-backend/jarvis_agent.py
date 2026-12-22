@@ -15942,19 +15942,11 @@ _SMALL_TAG = re.compile(r"[:\-_](?:0?\.\d+|[1-4](?:\.\d+)?)b\b", re.I)
 
 
 def small_model(model) -> bool:
-    """True for the Fast preset's own model, or any model whose tag says four
-    billion parameters or fewer ("llama3.2:3b", "qwen3.5:4b"). Never raises."""
+    """True for any model whose tag says four billion parameters or fewer
+    ("llama3.2:3b", "qwen3.5:4b"). Never raises."""
     ref = str(model or "").strip().lower()
     if not ref:
         return False
-    try:
-        import jarvis_presets as _P
-        fast = next((p for p in _P.PRESETS if getattr(p, "id", "") == "fast"), None)
-        fref = str(getattr(fast, "model", "") or "").lower()
-        if fref and ref in (fref, fref + ":latest"):
-            return True
-    except Exception:           # noqa: BLE001 - fall back to the tag alone
-        pass
     return bool(_SMALL_TAG.search(ref))
 
 #: An action word a multi-step prompt uses at least twice (check ... then set).
@@ -16647,7 +16639,10 @@ NAMED_ACTION_TOOLS = (
     # (the owner's own word for the thing, the read-only tools that answer
     # about it). Order is irrelevant: the shown list keeps `allowed` order.
     (r"\b(?:repos?|repositories|repository)\b", ("github_list",)),
-    (r"\bpull requests?\b|\bprs?\b", ("github_pr_scan", "github_pr_detail")),
+    # "poll requests" / "pole requests" is speech-to-text's "pull requests",
+    # and "failing tests" here means a pull request's checks (2026-12-21).
+    (r"\b(?:pull|poll|pole) requests?\b|\bprs?\b|\bfailing (?:tests?|checks?)\b",
+     ("github_pr_scan", "github_pr_detail")),
     (r"\bcommits?\b", ("github_ci_status",)),
     (r"\bbranches?\b", ("github_pr_scan",)),
     (r"\bdefects?\b|\bdefect register\b", ("check_records",)),

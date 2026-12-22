@@ -12,8 +12,13 @@ it and, when the answer ends by asking the owner something with an obvious set
 of answers, returns ONE small description of buttons:
 
   * ``{"kind": "choices", "options": ["Tuesday", "Thursday"]}`` - the answer
-    listed two to four short options and asked which. A tap sends that option's
-    words as the owner's next message.
+    listed two to six short options and asked which. The apps draw a QUESTION
+    CARD (2026-12-21, the owner's "question cards like Claude's"): the owner
+    selects, then ticks Send, or presses Skip; what is sent is only words.
+    ``descriptions`` (the text after each option's name, when the answer wrote
+    any) sits under each choice, ``multi: true`` (the question says to pick
+    several) allows more than one, and ``question`` (on every kind) is the
+    card's heading.
   * ``{"kind": "number", "min": 1, "max": 10, "step": 1, "value": 5}`` - the
     question asks for a number in a range ("from 1 to 10", "between 0 and
     100", "on a scale of 1 to 5"). The apps draw a slider and a Send button;
@@ -22,6 +27,11 @@ of answers, returns ONE small description of buttons:
     "send_no": ...}`` - the answer ends with "Should I ...?", "Want me to
     ...?" and the like. "Do it" sends "Yes, go ahead." and "Not now" sends
     "No, not now."
+
+NEEDS INPUT (2026-12-21). `GET /api/needs-input` lists the kept chats whose
+LAST message is Atlas asking something - the same test as above, run over the
+chat history (`jarvis_chat_log.last_answers`), so nothing new is stored. An
+app answers one by continuing that chat and sending the words.
 
 A BUTTON IS TYPING, NEVER APPROVING. Every button only puts words in the box
 and sends them, exactly as the owner could type them, so the conversation reads
@@ -102,10 +112,19 @@ TAIL_CHARS = 1200
 # ---------------------------------------------------------------------------
 
 FILE_NAME = "answer-buttons.json"
+NEEDS_PATH = "/api/needs-input"
+#: What Skip sends. Words only, like every other button.
+SKIP_WORDS = "Skip that question."
+#: The longest description under a choice, and the longest card heading.
+MAX_DESC_CHARS = 300
+MAX_QUESTION_CHARS = 200
+#: The Needs input list looks at this many newest chats, no older than this.
+NEEDS_CHATS = 20
+NEEDS_DAYS = 14
 STATE_PATH = "/api/answer-buttons"
 
 #: The "Something else" button: it sends nothing, it only opens typing.
-OTHER_LABEL = "Something else"
+OTHER_LABEL = "Type your answer"
 
 CHOICES = {
     "show": ("on", "off"),
@@ -122,12 +141,12 @@ DEFAULTS = {"show": "on", "count": "auto", "detail": "auto", "pick": "auto",
 KEYS = tuple(CHOICES)
 
 TITLE = "Answer buttons"
-DETAIL = ("When Atlas asks you to choose, its answer shows buttons you can tap "
-          "instead of typing. A tap only sends those words, so anything it starts "
-          "still asks first.")
+DETAIL = ("When Atlas asks you to choose, its answer shows a question card: pick, "
+          "then press Send, or Skip. It only sends those words, so anything it "
+          "starts still asks first.")
 LABELS = {
-    "show": {"title": "Answer buttons",
-             "on": "On - tap to answer when Atlas asks you to choose (default)",
+    "show": {"title": "Question cards",
+             "on": "On - pick an answer when Atlas asks you to choose (default)",
              "off": "Off - type every answer"},
     "count": {"title": "How many options",
               "auto": "Atlas decides, usually 2 to 4 (default)",
@@ -145,8 +164,8 @@ LABELS = {
               "auto": "When it needs your decision (default)",
               "less": "Only when it can't go on without you",
               "more": "Whenever a decision is yours"},
-    "other": {"title": "\"Something else\" button",
-              "on": "Show it, to type your own answer (default)",
+    "other": {"title": "\"Type your answer\" line",
+              "on": "Show it, to write your own answer (default)",
               "off": "Don't show it"},
     "kinds": {"title": "Which questions get buttons",
               "all": "Choices, yes or no, and number sliders (default)",
@@ -165,7 +184,8 @@ _NOTES = {
     ("count", "4"): "When you offer the owner options to choose from, give 4 options.",
     ("count", "5"): "When you offer the owner options to choose from, give 5 options.",
     ("detail", "names"): "Give each option as a short name only, with no explanation.",
-    ("detail", "short"): "Give each option a short name, then a colon and one short sentence.",
+    ("detail", "short"): ("When you offer the owner options to choose from, give each a short "
+                          "name, then a colon and one short sentence."),
     ("detail", "full"): ("Give each option a short bold name, then a colon, one sentence on "
                          "what it means, then Pros and Cons in a few words each - all on "
                          "that option's one line."),
@@ -178,7 +198,8 @@ _NOTES = {
 }
 _NOTE_ORDER = ("often", "count", "detail", "pick")
 _LIST_SHAPE = ("Write the options as a list after the question, one per line, each "
-               "starting with \"- \".")
+               "starting with \"- \". If more than one can be picked, say \"pick any\" in "
+               "the question.")
 
 _LOCK = threading.Lock()
 _PICK_MARK = re.compile(r"\s*[(\[]\s*(?:recommended|my pick|my recommendation|best)\s*[)\]]\s*"
@@ -332,7 +353,38 @@ def handle_set(body) -> tuple:
     return True, "Saved. Your next answers will use these."
 
 
+def needs_input(chats: Optional[list] = None, prefs: Optional[dict] = None) -> dict:
+    """The kept chats whose last message is Atlas asking something, newest
+    first. `chats` (tests) is `jarvis_chat_log.last_answers`'s list."""
+    p = prefs if isinstance(prefs, dict) else _prefs_or_defaults()
+    out = {"ok": True, "items": [], "count": 0, "hidden": False, "why": ""}
+    if p.get("show") == "off":
+        out["why"] = "Question cards are off (Settings, Answer buttons)."
+        return out
+    if chats is None:
+        try:
+            import jarvis_chat_log
+            got = jarvis_chat_log.last_answers(limit=NEEDS_CHATS, days=NEEDS_DAYS)
+        except Exception as exc:                          # noqa: BLE001 - words, never a 500
+            out["why"] = f"Chat history could not be read ({type(exc).__name__})."
+            return out
+        out["hidden"] = bool(got.get("hidden"))
+        out["why"] = str(got.get("why") or "")
+        chats = got.get("chats") or []
+    for chat in chats:
+        buttons = buttons_for(str(chat.get("text") or ""), prefs=p)
+        if not buttons:
+            continue
+        out["items"].append({"id": chat.get("id"), "title": chat.get("title") or "",
+                             "at": int(chat.get("at") or 0),
+                             "question": buttons.get("question") or "", "buttons": buttons})
+    out["count"] = len(out["items"])
+    return out
+
+
 def handle_get(route: str, query: str = "") -> tuple:
+    if route == NEEDS_PATH:
+        return 200, needs_input()
     if route != STATE_PATH:
         return 404, {"ok": False, "error": "not_found"}
     return 200, state()
@@ -368,6 +420,13 @@ _MARKUP = re.compile(r"[*_`]")
 _NOT_AN_OPTION = re.compile(r"https?://|[\\/]\w+[\\/]|`|^\s*[{\[<]")
 
 
+#: A question that asks for more than one of the options.
+_MULTI = re.compile(
+    r"\bwhich ones\b|\ball that apply\b|\bone or (?:more|several)\b|\bany of (?:these|them|those)\b"
+    r"|\b(?:pick|choose|select|tick)\s+(?:any|all|as many|several|more than one)\b",
+    re.IGNORECASE)
+
+
 def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", _MARKUP.sub("", text)).strip()
 
@@ -388,6 +447,28 @@ def _option_label(item: str) -> Optional[str]:
     if not label or len(label) > MAX_OPTION_CHARS:
         return None
     return label
+
+
+def _description(item: str) -> str:
+    """What one list item says after its name, for under the choice ("" when
+    the item is only a name)."""
+    text = item.strip()
+    bold = _BOLD.match(text)
+    if bold:
+        rest = text[bold.end():]
+    else:
+        parts = re.split(r":\s|\s[-–—]\s(?!\s*recommended\s*$)", text, maxsplit=1)
+        rest = parts[1] if len(parts) > 1 else ""
+    rest = _PICK_MARK.sub(" ", _clean(rest)).strip().lstrip(":-–—,. ").strip()
+    if len(rest) > MAX_DESC_CHARS:
+        rest = rest[:MAX_DESC_CHARS - 1].rstrip() + "\u2026"
+    return rest
+
+
+def _question(line: str) -> str:
+    """The card's heading: the whole line that asks (a one-line question, maybe
+    with "Pick any." after it), cut to a card's width."""
+    return _clean(line)[:MAX_QUESTION_CHARS]
 
 
 def _is_pick(item: str) -> bool:
@@ -427,6 +508,14 @@ def _choices(lines: list) -> Optional[dict]:
     if len({lab.lower() for lab in labels}) != len(labels):
         return None
     found = {"kind": "choices", "options": labels}
+    question = _question(lines[-1] if question_after else lines[start - 1])
+    if question:
+        found["question"] = question
+        if _MULTI.search(question):
+            found["multi"] = True
+    descriptions = [_description(it) for it in items]
+    if any(descriptions):
+        found["descriptions"] = descriptions
     picks = [i for i, it in enumerate(items) if _is_pick(it)]
     if len(picks) == 1:
         found["pick"] = picks[0]
@@ -494,9 +583,10 @@ def _raw_buttons(text: str) -> Optional[dict]:
     question = _clean(_last_sentence(last))
     found = _number(question)
     if found:
-        return found
+        return {**found, "question": question[:MAX_QUESTION_CHARS]}
     if _CONFIRM.match(question):
-        return {"kind": "confirm", "yes": YES_LABEL, "no": NO_LABEL,
+        return {"kind": "confirm", "question": question[:MAX_QUESTION_CHARS],
+                "yes": YES_LABEL, "no": NO_LABEL,
                 "send_yes": SEND_YES, "send_no": SEND_NO}
     return None
 

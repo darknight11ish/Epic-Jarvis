@@ -5094,6 +5094,10 @@ def _preset_choices() -> dict:
         if title:
             out[_bare(title)] = pid
             out[_bare(f"{title} preset")] = pid
+            if "&" in title:            # "tasks and documents" is how it is said
+                said = title.replace("&", "and")
+                out[_bare(said)] = pid
+                out[_bare(f"{said} preset")] = pid
     return out
 
 

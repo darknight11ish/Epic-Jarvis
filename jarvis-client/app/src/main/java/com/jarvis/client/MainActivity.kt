@@ -4185,6 +4185,16 @@ class MainActivity : FragmentActivity() {
                         // More menu, the owner's choice of 2026-10-30): the same
                         // PinnedScreen one tap away, not a copy of it.
                         onOpenPins = { nav.go(Screen.PINS) },
+                        // "Needs input": carry that chat on, then send the owner's
+                        // answer as typed words. It approves nothing.
+                        onAnswerNeedsInput = { id, words ->
+                            JarvisRuntime.continueChat(id).also { why ->
+                                if (why == null) {
+                                    nav.resetTo(Screen.HOME)
+                                    scope.launch { chat.pickAnswerButton(words) }
+                                }
+                            }
+                        },
                         // "Hide memory lists and chat history" hides the conversations too.
                         privateHidden = privateHidden,
                         onShowPrivate = ::showPrivateLists,

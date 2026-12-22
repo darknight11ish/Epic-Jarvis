@@ -4246,3 +4246,19 @@ thead .st-cell {
   color: inherit;
   cursor: pointer;
 }
+
+/* The question card (2026-12-21; answer-buttons.js drawButtons). */
+.answer-choices .qc-question { margin: 0 0 4px; font-weight: 600; }
+.answer-choices .qc-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; }
+.answer-choices .qc-option .qc-desc { font-size: 0.85em; opacity: 0.75; font-weight: 400; }
+.answer-choices .qc-option.qc-picked { outline: 2px solid currentColor; }
+.answer-choices .qc-type { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; }
+.answer-choices .qc-foot { display: flex; gap: 8px; justify-content: flex-end; width: 100%; margin-top: 4px; }
+.answer-choices .qc-send[disabled] { opacity: 0.4; cursor: default; }
+.answer-choices.qc-row { flex-direction: row; flex-wrap: wrap; }
+.answer-choices.qc-row .qc-option { width: auto; }
+.answer-choices.qc-row .qc-question, .answer-choices.qc-row .qc-foot { width: 100%; }
+/* Needs input (needs-input.js). */
+.needs-input-item { border: 1px solid currentColor; border-radius: 10px; padding: 10px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.needs-input-title { font-weight: 600; margin: 0; }
+.needs-input-item .answer-choices { margin-top: 4px; width: 100%; }
