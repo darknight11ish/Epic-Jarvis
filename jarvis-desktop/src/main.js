@@ -6550,6 +6550,15 @@ listen("voice-speech-started", () => {
   stopSpeaking();
 });
 
+// A spoken "stop" for which the PC also ended running work (2026-12-15,
+// `stopped_work`; voice.rs emits it after "voice-speech-started"): the answer
+// still arriving is cancelled too, as the Stop button does. The PC has
+// already stopped its tools and any running task.
+listen("voice-stopped-work", () => {
+  abortStream();
+  silenceStoppedAnswer();
+});
+
 /** "Hey Atlas" was heard at the start of what you are saying (voice.rs
  *  `VOICE_WAKE_SPOTTED`, at the first short pause): the mic shows "heard
  *  you" for a moment, as the phone buzzes. Light only, no sound - a chime

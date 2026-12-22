@@ -699,13 +699,16 @@ class JarvisApi(
      * "Stop everything" - `backend/jarvis_stop_all.py`. The PC's answer is
      * `{"ok", "stopped": [sentences], "problems", "message"}`; see
      * [StopEverything]. Never a card, never gated on a stale link.
+     * [body] is `{}` for Stop everything, or
+     * [com.jarvis.client.voice.SpokenStop.BODY] for the smaller stop a
+     * spoken "stop" asks for (2026-12-15).
      */
-    suspend fun stopEverything(): ApiResult<JsonObject> =
+    suspend fun stopEverything(body: String = "{}"): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url("/api/stop_all") ?: return@withContext ApiResult.Failed(
                 noAddress(),
             )
-            val body = "{}".toRequestBody("application/json".toMediaType())
+            val body = body.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
                 shortCall.newCall(req).execute().use { resp ->

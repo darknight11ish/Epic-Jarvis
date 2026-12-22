@@ -375,6 +375,10 @@ pub mod events {
     /// still playing, this is the moment to stop it, before the finished
     /// utterance (`VOICE_HEARD`, above) is anywhere close to ready.
     pub const VOICE_SPEECH_STARTED: &str = "voice-speech-started";
+    /// Payload: none. A spoken "stop" for which the PC also ended running
+    /// work (2026-12-15, `stopped_work`): the quickbar cancels the answer it
+    /// is still receiving, as the Stop button does.
+    pub const VOICE_STOPPED_WORK: &str = "voice-stopped-work";
     /// Payload: none. The talk button is about to open the microphone
     /// ([`crate::voice::start_voice_capture`]). Sent to every window: an
     /// animal's "Try it" playing in Settings stops at once, so the owner's

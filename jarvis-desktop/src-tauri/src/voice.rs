@@ -147,7 +147,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::commands::{jarvis_base, jarvis_client, jarvis_headers};
 use crate::events::{
     VOICE_BARGE_ONSET, VOICE_BARGE_VERDICT, VOICE_HEARD, VOICE_LEVEL, VOICE_LISTENING,
-    VOICE_SPEECH_STARTED, VOICE_WAKE_SPOTTED,
+    VOICE_SPEECH_STARTED, VOICE_STOPPED_WORK, VOICE_WAKE_SPOTTED,
 };
 
 /// Total round-trip budget for one utterance: speaker verification plus a
@@ -600,6 +600,9 @@ struct HeardRaw {
     awake_seconds: f64,
     #[serde(default)]
     stop: bool,
+    /// The PC also ended running work for that "stop" (2026-12-15).
+    #[serde(default)]
+    stopped_work: bool,
     /// Since the stricter voice check (docs/JARVIS-API.md section 16): the
     /// clip was too short to be sure it was the owner, and `reason` says so.
     #[serde(default)]
@@ -699,8 +702,12 @@ pub struct HeardReply {
     pub awake: bool,
     pub awake_seconds: f64,
     /// The clip was the stop word ("stop", "Jarvis, stop"): silence the
-    /// reply being spoken, and nothing else.
+    /// reply being spoken.
     pub stop: bool,
+    /// For that "stop", the PC also ended the running task and the answer's
+    /// tools (2026-12-15, `jarvis_stop_all.stop_work`): the answer being
+    /// written is cancelled here too.
+    pub stopped_work: bool,
     /// Too short to check; `reason` says how much more to say. Not "that
     /// did not sound like you".
     pub too_short: bool,
@@ -785,6 +792,7 @@ impl From<HeardRaw> for HeardReply {
             awake: raw.awake,
             awake_seconds: raw.awake_seconds,
             stop: raw.stop,
+            stopped_work: raw.stopped_work,
             too_short: raw.too_short,
             silent: raw.silent,
             private_aloud: raw.private_aloud,
@@ -2774,10 +2782,15 @@ fn run_vad_loop(
                             let _ = app.emit(VOICE_HEARD, reply);
                         }
                         Ok(reply) if reply.stop => {
-                            // "Stop": silence the reply being spoken, and
-                            // nothing else - no voice check was needed for
-                            // that, and nothing is sent to the chat.
+                            // "Stop": silence the reply being spoken - no
+                            // voice check was needed for that, and nothing
+                            // is sent to the chat. When the PC also ended
+                            // running work, the answer being written here
+                            // is cancelled too (2026-12-15).
                             let _ = app.emit(VOICE_SPEECH_STARTED, ());
+                            if reply.stopped_work {
+                                let _ = app.emit(VOICE_STOPPED_WORK, ());
+                            }
                         }
                         Ok(reply) if reply.live == "started" => {
                             // "Hey Jarvis, let's talk": the PC started Jarvis

@@ -225,12 +225,20 @@ class Speaker(private val context: Context) {
 
     @Volatile private var leaveCall: (() -> Unit)? = null
 
-    /** Before a reply is spoken: play it as a voice call (see [voiceCall]). */
-    fun beginVoiceCall() {
-        if (voiceCall) return
-        voiceCall = true
-        leaveCall = enterCall()
-    }
+    /**
+     * Before a reply is spoken. NOT a voice call any more (the owner's choice,
+     * 2026-12-15): "I only want Atlas's speaking voice to be based on my
+     * phone volume". A voice call is set by the call volume, a second slider,
+     * so every answer now plays on the media volume, the same slider as
+     * music ([usage]). The cost, told to the owner and accepted: on the
+     * loudspeaker Android's echo canceller no longer has Jarvis's voice on
+     * the call path, so "stop" or the owner's voice over a reply is heard
+     * less reliably (headphones: no echo, no difference). Kept as a call so
+     * the listeners stay unchanged; [voiceCall] stays false, so nothing
+     * takes Jarvis's own playback for a phone call. [enterCall] is kept for
+     * if this is ever made a setting.
+     */
+    fun beginVoiceCall() = Unit
 
     /** After it: everything back as it was. Safe to call twice. */
     fun endVoiceCall() {
@@ -240,8 +248,15 @@ class Speaker(private val context: Context) {
         undo?.invoke()
     }
 
+    /**
+     * USAGE_MEDIA, so the media volume - the slider music uses - sets how
+     * loud every answer is (the owner's choice, 2026-12-15). It was
+     * USAGE_ASSISTANT, which Android 17 gives a volume slider of its own,
+     * and USAGE_VOICE_COMMUNICATION (the call volume) while the phone
+     * listened over a reply. Audio focus still dips music while Jarvis talks.
+     */
     private fun usage(): Int =
-        if (voiceCall) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT
+        if (voiceCall) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
 
     /** Enters communication mode on the loudspeaker; returns how to undo it, or null. */
     private fun enterCall(): (() -> Unit)? {
@@ -419,7 +434,7 @@ class Speaker(private val context: Context) {
 
         // Audio focus, asked for and given back. Without it Jarvis spoke over
         // music and phone calls and was neither ducked nor paused by them:
-        // USAGE_ASSISTANT describes the stream to the mixer, it does not ask
+        // The usage describes the stream to the mixer, it does not ask
         // the other apps to make room. TRANSIENT_MAY_DUCK is the assistant
         // shape - music dips while he talks and comes back when he stops.
         // A refused request still plays; focus is a courtesy to other apps,

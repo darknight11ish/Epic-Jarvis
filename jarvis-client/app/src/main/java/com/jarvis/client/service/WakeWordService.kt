@@ -40,6 +40,7 @@ import com.jarvis.client.voice.MicNow
 import com.jarvis.client.voice.MicOwner
 import com.jarvis.client.voice.NearMiss
 import com.jarvis.client.voice.SpeechRun
+import com.jarvis.client.voice.SpokenStop
 import com.jarvis.client.voice.VoiceFlow
 import com.jarvis.client.voice.OrtTurnModel
 import com.jarvis.client.voice.OrtWakeModels
@@ -736,6 +737,10 @@ class WakeWordService : Service() {
         beforeOtherMic: suspend () -> Unit = {},
     ): ShortArray? {
         val voice = JarvisRuntime.voice
+        // Before the reply is spoken, "stop" alone is listened for (2026-12-15):
+        // the PC still has the clip, or the answer is being written. Heard, it
+        // ends this turn and the PC's running work (see [listenForStopFirst]).
+        if (stopHead != null && listenForStopFirst(answering, models, stopHead)) return null
         while (running && answering() && voice.phase.value != VoiceSession.Phase.SPEAKING) delay(50)
         if (!running || !answering()) return null
         // The hold on the wake microphone (Hold) ends before this one opens,
@@ -840,6 +845,9 @@ class WakeWordService : Service() {
                     ) {
                         BargeIn.Action.STOP_SPEAKING -> {
                             voice.stopSpeaking()
+                            // And whatever the PC is still doing for this
+                            // answer: its tools, a running task (2026-12-15).
+                            scope.launch { JarvisRuntime.stopSpokenWork() }
                             return null
                         }
                         BargeIn.Action.WAKE -> {
@@ -862,6 +870,64 @@ class WakeWordService : Service() {
             runCatching { rec.stop() }
             rec.release()
             runCatching { canceller?.release() }
+        }
+    }
+
+    /**
+     * While the answer is on its way and nothing is spoken yet
+     * ([SpokenStop.listensFor]: the PC has the clip, or is writing the
+     * answer), listens for "stop" alone on the ordinary microphone - nothing
+     * is playing, so there is no echo to cancel. Heard (and not something
+     * Atlas itself said in the last few seconds, as [BargeIn.decide] checks),
+     * it ends this turn on the phone ([VoiceSession.interruptForWake]: the
+     * chat stream is cancelled, the answer so far stays on screen) and asks
+     * the PC to stop its running work ([JarvisRuntime.stopSpokenWork]).
+     * "Hey Atlas" is not listened for here. Returns true when it stopped;
+     * false when the reply started, the turn ended or the microphone could
+     * not be had, so the caller carries on as before.
+     *
+     * Cost: the same front end and stop head the barge-in listener runs, only
+     * for the seconds the PC takes to answer.
+     */
+    private suspend fun listenForStopFirst(
+        answering: () -> Boolean,
+        models: OrtWakeModels,
+        stopHead: StopHead,
+    ): Boolean {
+        val voice = JarvisRuntime.voice
+        if (!running || !answering() || !SpokenStop.listensFor(voice.phase.value)) return false
+        val rec = openRecorder() ?: return false
+        try {
+            rec.startRecording()
+            val spotter = WakeSpotter(models)
+            val buf = ShortArray(WakeSpotter.CHUNK)
+            val stops = ArrayList<Float>(4)
+            while (running && answering() && SpokenStop.listensFor(voice.phase.value)) {
+                if (!readFully(rec, buf)) return false
+                stops.clear()
+                spotter.feed(buf, buf.size) { w -> stops.add(stopHead.score(w)) }
+                if (stops.none { it >= StopHead.THRESHOLD }) continue
+                val said = voice.recentlySpoken()
+                val heard = stops.any {
+                    BargeIn.decide(
+                        stopScore = it,
+                        wakeScore = 0f,
+                        stopThreshold = StopHead.THRESHOLD,
+                        wakeThreshold = Float.MAX_VALUE,
+                        speakingText = null,
+                        recentlySaid = said,
+                    ) == BargeIn.Action.STOP_SPEAKING
+                }
+                if (heard) {
+                    voice.interruptForWake()
+                    scope.launch { JarvisRuntime.stopSpokenWork() }
+                    return true
+                }
+            }
+            return false
+        } finally {
+            runCatching { rec.stop() }
+            rec.release()
         }
     }
 
