@@ -552,7 +552,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_answer_buttons", "jarvis_model_compare", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_answer_buttons", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
         ),
@@ -756,6 +756,7 @@ SUBSYSTEMS = (
             "grade-peers", "run_phrase_tests", "run_suites",
         ),
         "paths": ("backend/test_*.py", "backend/test_*.json",
+                  "backend/test_rows_manifest.txt",
                   "backend/fixtures/*", "backend/tests/*",
                   "backend/test_files/*", "backend/sensitive_cases/*",
                   "backend/topic_cases/*", "backend/eval/*",

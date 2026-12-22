@@ -1,0 +1,1 @@
+- **Pull requests stop conflicting over counts (2026-12-21, tools).** The generated feature directory no longer carries the source hash or the total, and five settings suites compare rows by name against `backend/test_rows_manifest.txt` (one sorted line per row) in place of typed counts. No app behaviour changes.
