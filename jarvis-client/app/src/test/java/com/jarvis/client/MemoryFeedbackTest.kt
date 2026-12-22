@@ -40,6 +40,7 @@ class MemoryFeedbackTest {
         for (words in listOf(
             MemoryFeedback.WRONG_LABEL, MemoryFeedback.NOT_RELEVANT_LABEL, MemoryFeedback.QUIET_LABEL,
             MemoryFeedback.WRONG_DONE, MemoryFeedback.NOT_RELEVANT_DONE, MemoryFeedback.QUIET_DONE,
+            "\"${MemoryFeedback.UNDO_LABEL}\"", MemoryFeedback.UNDO_DONE, "Updated. Was: ",
         )) {
             assertTrue("the desktop does not say: $words", js.contains(words))
         }
@@ -55,6 +56,25 @@ class MemoryFeedbackTest {
         assertEquals("{\"id\":7,\"kind\":\"quiet\",\"on\":true}", MemoryFeedback.body(7, MemoryFeedback.QUIET, null))
         assertEquals("{\"id\":7,\"kind\":\"quiet\",\"on\":false}",
             MemoryFeedback.body(7, MemoryFeedback.QUIET, null, on = false))
+    }
+
+    @Test
+    fun aCorrectionMadeAtOnceSaysWhatItWasAndUndoSendsOneId() {
+        assertEquals("{\"id\":7,\"kind\":\"undo_correction\"}",
+            MemoryFeedback.body(7, MemoryFeedback.UNDO_CORRECTION, "ignored"))
+        assertTrue(MemoryFeedback.isKind(MemoryFeedback.UNDO_CORRECTION))
+        assertEquals(true to MemoryFeedback.UNDO_DONE,
+            MemoryFeedback.said(reply(200, "{\"ok\":true}"), MemoryFeedback.UNDO_CORRECTION))
+        val was = "{\"id\":3,\"text\":\"Owner lives in York\",\"undo\":true}"
+        val row = "{\"id\":7,\"text\":\"Owner lives in Leeds\",\"current\":true,\"replaced\":$was}"
+        val body = obj("{\"facts\":[$row,{\"id\":8,\"text\":\"Owner likes jazz\",\"current\":true}]}")
+        val used = com.jarvis.client.net.MemoryUsed.parse(body)!!.facts
+        assertEquals("Updated. Was: Owner lives in York", MemoryFeedback.replacedLine(used[0].replaced!!))
+        assertTrue(used[0].replaced!!.undo)
+        assertNull(used[1].replaced)
+        val listed = com.jarvis.client.net.AutoLearn.page(body).facts
+        assertEquals(used[0].replaced, listed[0].replaced)
+        assertNull(MemoryFeedback.replaced(obj("{\"id\":3,\"text\":\"\"}")))
     }
 
     @Test

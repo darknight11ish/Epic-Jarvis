@@ -38,6 +38,7 @@
 import { readChatFacts, whenWords } from "./history-view.js";
 import { DELETE_STAYS } from "./chat-history.js";
 import { cardLines, trueFromLine } from "./memory-words.js";
+import { readReplaced } from "./memory-used.js";
 
 /** Section 5's words, word for word. The phone says the same. */
 export const AUTO_LABEL = "Learn automatically";
@@ -495,6 +496,8 @@ export function readAuto(answer, status = null) {
         // the owner asked Atlas not to bring it up ("Kept quiet").
         said: text(f.said).trim(),
         quiet: f.quiet === true,
+        // 2026-12-22: the fact this one corrected at once; absent for most.
+        ...(readReplaced(f.replaced) ? { replaced: readReplaced(f.replaced) } : {}),
       })),
   };
 }

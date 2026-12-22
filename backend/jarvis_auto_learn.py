@@ -3199,7 +3199,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 # Every other check below still runs; only the correction
                 # check is skipped, and the older place is ended by
                 # apply_move() once this one is saved.
-                move = None if why else _moved_from(c, row, fact, st)
+                move = None if why else (_moved_from(c, row, fact, st)
+                                         or _corrects(c, row, fact, src, st))
                 if move is not None:
                     moves[pid] = move
                 why = why or ("" if move is not None else check_not_correction(row)) \
@@ -3238,6 +3239,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                         # (Gemini Q1, 2026-11-03).
                         if not paraphrase_here:
                             why = grounded
+                        elif (moves.get(pid) or {}).get("fix"):
+                            why = CHANGES_A_FACT    # Atlas's words never replace a fact alone
                         elif reworded_left > 0:
                             reworded = True
                             reworded_left -= 1
@@ -3387,6 +3390,30 @@ def _moved_from(c, row: dict, fact: str, store) -> Optional[dict]:
         return None
 
 
+def _corrects(c, row: dict, fact: str, turns: list, store) -> Optional[dict]:
+    """The one saved fact this plain correction replaces at once (the owner's
+    "act, then show me", 2026-12-22; jarvis_memory_fix.py says when), or
+    None: then it is a card, as every correction was. Like _moved_from, the
+    proposal's own "replaces" marks come off so accept_auto can save it, and
+    _card_names puts them back if it ends up a card. Never raises."""
+    try:
+        import jarvis_memory_fix as CO
+        old = CO.correctable(fact, turns, store)
+        if old is None:
+            return None
+        rid = row.get("replaces_id")
+        if rid and int(rid) != int(old["id"]):
+            return None
+        if row.get("replaces") and not rid and CO._slot(row["replaces"]) != CO._slot(old["text"]):
+            return None
+        c.execute("UPDATE proposals SET replaces=NULL, replaces_id=NULL, replaces_text=NULL"
+                  " WHERE id=? AND state='pending'", (int(row["id"]),))
+        c.commit()
+        return {"id": int(old["id"]), "text": old["text"], "fix": True}
+    except Exception:
+        return None
+
+
 def _card_names(c, pid: int, old: dict) -> None:
     """A move that stays a card names the older place it would replace."""
     try:
@@ -3402,6 +3429,14 @@ def _apply_move(store, new_id: int, old: dict) -> str:
     looked up AGAIN, now: two places for one thing in the same pass ("in the
     drawer", then "in the desk") must each replace the one before, not both
     the place that was stored when the pass began."""
+    if old.get("fix"):
+        try:
+            import jarvis_memory_fix as CO
+            done = CO.apply(store, int(new_id), int(old["id"]))
+        except Exception as exc:            # noqa: BLE001
+            note_failure("correction", exc)
+            done = ""
+        return {"moved": "corrected"}.get(done, done)
     try:
         import jarvis_places
         new = store.get(int(new_id))
@@ -3469,13 +3504,17 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
             if row is None or row.get("state") != "pending":
                 return result
             fact = str(row.get("text") or "")
+            fix = None
             if not why:
                 why = (check_source(row.get("source"))
                        or ("" if row.get("source") == "remember" else "not from something you said")
-                       or check_not_correction(row) or check_instruction(fact)
+                       or ("" if (fix := _corrects(c, row, fact, [content], st)) is not None
+                           else check_not_correction(row)) or check_instruction(fact)
                        or sensitive_why(fact, [content], settings().get("auto_sensitive") is True)
                        or _topic_remember(fact, st))
-            if not why:
+            if why and fix is not None:
+                _card_names(c, pid, fix)
+            if not why and fix is None:
                 # The memory and health review of 2026-12-12: "Remember: I
                 # live in Seattle" was saved beside "The owner lives in Leeds"
                 # and both stayed current, because only the learner's pass
@@ -3503,9 +3542,13 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
         if fid is None:
             result["cards"][pid] = "could not be saved automatically"
             with closing(st._connect()) as c:
+                if fix is not None:
+                    _card_names(c, pid, fix)
                 _note_card(c, pid, result["cards"][pid], prov, conversation_id=conversation_id)
             return result
         result["saved"].append(fid)
+        if fix is not None:
+            _apply_move(st, fid, fix)
         try:
             import jarvis_intake
             if isinstance(jarvis_intake._remember_last, dict):
@@ -3593,6 +3636,12 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
         if m.get("reworded"):
             row["reworded"] = True
         _said_and_quiet(row, m)
+        # 2026-12-22: a fact that corrected another without a card says what it
+        # replaced, so both apps can show "was: ..." and Undo.
+        if m.get("corrected"):
+            was = store.replaced_by({"id": fid, "meta": meta}, hide)
+            if was:
+                row["replaced"] = was
         if again.get(int(fid)):
             row["said_again"] = {"count": again[int(fid)]["count"],
                                  "last": int(again[int(fid)]["last"])}

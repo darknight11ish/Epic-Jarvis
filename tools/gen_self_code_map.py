@@ -196,7 +196,7 @@ SUBSYSTEMS = (
                    "how it is recalled and how it is forgotten - learned from the "
                    "owner's own words, never from pages or tool output.",
         "modules": (
-            "jarvis_intake", "jarvis_auto_learn", "jarvis_entities", "jarvis_past",
+            "jarvis_intake", "jarvis_auto_learn", "jarvis_memory_fix", "jarvis_entities", "jarvis_past",
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_search_everywhere", "jarvis_routines",
             "jarvis_chat_fullness",
@@ -284,7 +284,7 @@ SUBSYSTEMS = (
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
-            "jarvis_standing_rules",
+            "jarvis_standing_rules", "jarvis_rules",
             "jarvis_habit_offers",
             "jarvis_first_use",
             "jarvis_big_ask",

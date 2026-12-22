@@ -239,6 +239,8 @@ object MemoryUsed {
         val leftOut: Boolean = false,
         /** When it was saved, seconds since 1970 (`created`); null when the PC sent none. */
         val created: Double? = null,
+        /** 2026-12-22: the fact this one corrected at once, or null. */
+        val replaced: MemoryFeedback.Replaced? = null,
     ) {
         /** Forget only on a fact still in use: a forgotten one has nothing to forget. */
         val canForget: Boolean get() = current && erasedAt == null
@@ -276,6 +278,7 @@ object MemoryUsed {
                 erasedAt = erasedAt,
                 leftOut = erasedAt == null && o.flag("left_out") == true,
                 created = o.number("created")?.doubleOrNull?.takeIf { it.isFinite() && it > 0 },
+                replaced = if (current) MemoryFeedback.replaced(o["replaced"]) else null,
             )
         }
         val missing = (body["missing"] as? JsonArray).orEmpty().mapNotNull {
