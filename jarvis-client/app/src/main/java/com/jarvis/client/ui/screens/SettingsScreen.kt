@@ -928,6 +928,7 @@ fun SettingsScreen(
                         }
                     }
                 }
+                com.jarvis.client.watch.AppleWatchEntry() // APPLE-WATCH-BRIDGE
             }
 
             if (menus.shows("settings.backup")) if (drawn("backup")) if (menus.shows("settings.backup")) item(key = "backup") { MenuFrame(menus, "settings.backup") { BackupSection(canAct = canAct) } }

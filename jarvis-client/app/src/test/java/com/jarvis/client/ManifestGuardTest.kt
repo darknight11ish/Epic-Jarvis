@@ -110,8 +110,20 @@ class ManifestGuardTest {
             .toSet()
         assertEquals(
             "exported activities: $exported",
-            setOf(".MainActivity", ".ShareToLive", ".assistant.AskAtlasActivity"),
+            setOf(".MainActivity", ".ShareToLive", ".assistant.AskAtlasActivity",
+                // APPLE-WATCH-BRIDGE: Health Connect's required privacy page;
+                // the permission check below keeps it Android-only.
+                ".watch.WatchPrivacyAlias"),
             exported,
+        )
+        // APPLE-WATCH-BRIDGE: exported, so it must be guarded by a permission
+        // only the system holds.
+        assertEquals(
+            "android.permission.START_VIEW_PERMISSION_USAGE",
+            attr(
+                exportedActivities.single { attr(it, "name") == ".watch.WatchPrivacyAlias" },
+                "permission",
+            ),
         )
         // MainActivity is the launcher, i.e. the exported activity the system
         // starts; the test above shows nothing ELSE is exported.

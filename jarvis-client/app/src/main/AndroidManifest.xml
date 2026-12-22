@@ -205,6 +205,21 @@
          open the app. BOOT_COMPLETED is itself an explicit FGS start exemption. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- APPLE-WATCH-BRIDGE (start: permissions). Writing health records into
+         Health Connect, for docs/APPLE-WATCH-BRIDGE.md. WRITE only: Atlas reads
+         nobody's health records. Declaring them grants nothing; Android asks
+         the owner only when he turns that switch on. -->
+    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+    <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
+    <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.WRITE_FLOORS_CLIMBED" />
+    <uses-permission android:name="android.permission.health.WRITE_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.WRITE_RESPIRATORY_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_SLEEP" />
+    <!-- APPLE-WATCH-BRIDGE (end: permissions) -->
+
     <!-- Android 14+'s back-swipe preview. NavBackHandler already goes
          through Compose's own BackHandler, which supports predictive back
          the moment the platform is told this app wants it; without this
@@ -856,5 +871,42 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/send_file_paths" />
         </provider>
+
+        <!-- APPLE-WATCH-BRIDGE (start: components). -->
+        <!-- Holds port 8484 open for the iPhone's uploads, only while the
+             owner's own switch is on (off by default). -->
+        <service
+            android:name=".watch.WatchReceiverService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Receives health readings the owner's own iPhone sends over his private network, while his switch is on." />
+        </service>
+        <!-- Brings the receiver back after a restart, only if the switch is on. -->
+        <receiver
+            android:name=".watch.WatchBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".watch.WatchPrivacyActivity"
+            android:exported="false" />
+        <!-- Health Connect will not show its permission screen unless the app
+             has this page. Only Android itself can open it (the permission). -->
+        <activity-alias
+            android:name=".watch.WatchPrivacyAlias"
+            android:exported="true"
+            android:targetActivity=".watch.WatchPrivacyActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+        <!-- APPLE-WATCH-BRIDGE (end: components) -->
     </application>
 </manifest>

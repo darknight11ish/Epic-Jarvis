@@ -447,7 +447,8 @@ object SettingsSearch {
             // person would type for it ("approval key").
             label = "Paired devices; each device's own key; pair a phone; remove a device; " +
                 "signed approvals; approval key; turn on signed approvals; " +
-                "approve risky cards from this phone",
+                "approve risky cards from this phone; " +
+                "Apple Watch; iPhone health readings", // APPLE-WATCH-BRIDGE
             // The two buttons the card really draws (DevicesPlate.kt, whose
             // words are net/Devices.kt's own constants - the row names that
             // file for the same reason `browser-engine` names

@@ -36,6 +36,9 @@ object NotificationIds {
     // recorded - armed, then recording with the clock, then Stop.
     const val CALL_RECORD = 0x4A5A
 
+    // APPLE-WATCH-BRIDGE: the receiver's foreground-service notice.
+    const val APPLE_WATCH = 0x4A5B
+
     // Hands-free (2026-11-04): the service's own ongoing line, the card waiting
     // to be answered, and the one line about a text message. Three numbers,
     // never one: cancelling the card's notification must not take the
@@ -92,6 +95,7 @@ object NotificationIds {
         "WAKE_WORD" to WAKE_WORD,
         "AVATAR_OVERLAY" to AVATAR_OVERLAY,
         "SCREEN_WATCH" to SCREEN_WATCH,
+        "APPLE_WATCH" to APPLE_WATCH, // APPLE-WATCH-BRIDGE
         "PHONE_UPDATE" to PHONE_UPDATE,
         "READ_ALOUD" to READ_ALOUD,
         "CALL_RECORD" to CALL_RECORD,
