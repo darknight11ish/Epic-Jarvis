@@ -1990,6 +1990,8 @@ class _Owners:
                 return self.state[row.key]
             if getattr(row, "key", None) in live_rows:
                 return self.state[row.key]
+            if getattr(row, "key", None) == "nudges_per_day":
+                return self.state["nudges_per_day"]
             if getattr(row, "key", None) in mine:
                 return self.state[mine[row.key]]
             return real_lim.value_of(row)
@@ -2000,6 +2002,8 @@ class _Owners:
                 return self._history_limit(body, peer=peer, local=local)
             if key in live_rows:
                 return self._limit_change(body, peer=peer, local=local)
+            if key == "nudges_per_day":
+                return self._limits_change(body, peer=peer, local=local)
             if key not in mine:
                 return real_lim.change(body, peer=peer, local=local)
             row = real_lim.find(key)

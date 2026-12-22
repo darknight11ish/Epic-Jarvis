@@ -154,6 +154,7 @@ choice model_pick_idle
 choice model_pick_mode
 choice model_pick_move_up
 choice model_pick_pin
+choice nudges_per_day
 choice personality
 choice small_approvals
 choice todo_carryover

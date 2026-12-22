@@ -16806,6 +16806,68 @@
       "handler": "jarvis_settings_registry.set_recall_total",
       "status": "enforced",
       "proof": "backend/test_recall_total.py (the choice setting 'remembered text' writes the same jarvis_limits row both apps' Settings -> Limits screens draw, and the cap holds the About card, pinned and found facts together) and backend/test_settings_tool.py (change, undo, read back)"
+    },
+    {
+      "key": "mic_press",
+      "names": [
+        "the mic button while atlas is busy",
+        "the mic button while atlas is talking",
+        "what the mic button does",
+        "what the mic does while atlas is talking",
+        "the microphone button while atlas is busy"
+      ],
+      "section": "voice",
+      "options": {
+        "queue": "queue",
+        "queue my message": "queue",
+        "queue it": "queue",
+        "stop speaking and listen": "stop",
+        "stop and listen": "stop",
+        "stop speaking": "stop",
+        "interrupt": "stop",
+        "do nothing": "wait",
+        "do nothing until finished": "wait",
+        "wait": "wait",
+        "wait until finished": "wait"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_mic_press",
+      "status": "enforced",
+      "proof": "backend/test_mic_press.py (the sentences resolve to the settings_choice intent naming mic_press, the setter raises the one card through jarvis_mic_press.request_from_chat, and the value both apps read is the one written)"
+    },
+    {
+      "key": "nudges_per_day",
+      "names": [
+        "how often atlas suggests things",
+        "atlas's own suggestions",
+        "suggestions atlas makes on its own",
+        "how often atlas nudges me",
+        "atlas's nudges",
+        "the nudges",
+        "nudges",
+        "suggestions"
+      ],
+      "section": "limits",
+      "options": {
+        "no suggestions": 0,
+        "none": 0,
+        "off": 0,
+        "never": 0,
+        "one a day": 1,
+        "once a day": 1,
+        "one": 1,
+        "up to three a day": 3,
+        "a few": 3,
+        "a few a day": 3,
+        "three": 3,
+        "up to three": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_nudges_per_day",
+      "status": "enforced",
+      "proof": "backend/test_nudge_limit.py: 'set suggestions to one a day', 'set how often atlas suggests things to none' and 'set atlas's nudges to a few' resolve through jarvis_quick.match() to the settings_choice intent naming nudges_per_day with 1, 0 and 3; the setter writes through jarvis_limits.change, the same function both apps' Limits screens POST to, and jarvis_backoff.daily_cap() - the reader every offer goes through - reads the value back; backend/test_settings_tool.py changes it, undoes it and reads it back through the row's own reader."
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
