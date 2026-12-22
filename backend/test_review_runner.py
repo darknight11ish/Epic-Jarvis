@@ -20,7 +20,9 @@ R._config_dir = lambda: __import__("pathlib").Path(TMP)
 FAILS = []
 
 
+RAN = []
 def check(name, cond):
+    RAN.append(name)
     print(("  ok   " if cond else "  FAIL ") + name)
     if not cond:
         FAILS.append(name)
@@ -116,5 +118,5 @@ check("the pre-push review keeps its own words", Q.match("review my branch").nam
 check("a number that is not there is said plainly", "that number" in R.chat("no", 99))
 
 print()
-print(f"{len(FAILS)} failed" if FAILS else "all passed")
+print(f"{len(RAN) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

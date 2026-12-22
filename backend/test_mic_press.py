@@ -17,7 +17,9 @@ import jarvis_mic_press as MP            # noqa: E402
 FAILS = []
 
 
+RAN = []
 def check(name, ok):
+    RAN.append(name)
     print(("PASS  " if ok else "FAIL  ") + name)
     if not ok:
         FAILS.append(name)
@@ -92,7 +94,6 @@ MP._gate = lambda a, d, p: V(True, "approved")
 held[0]()
 check("...which on yes sets it", MP.mode() == "wait")
 
+print(f"\n{len(RAN) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 if FAILS:
-    print(f"\n{len(FAILS)} failed")
     sys.exit(1)
-print("\nall passed")

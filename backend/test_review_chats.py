@@ -19,7 +19,9 @@ R._config_dir = lambda: Path(TMP)
 FAILS = []
 
 
+RAN = []
 def check(name, cond):
+    RAN.append(name)
     print(("  ok   " if cond else "  FAIL ") + name)
     if not cond:
         FAILS.append(name)
@@ -97,5 +99,5 @@ R.register_step("tidy", "Tidy", lambda c: S.tidy(c, night=night2), needs_model=T
 out = R.run("asked", standby=lambda: True)
 check("on standby the tidy step is skipped, so no model is loaded", "tidy" in out["skipped"] and not out["ran"])
 print()
-print(f"{len(FAILS)} failed" if FAILS else "all passed")
+print(f"{len(RAN) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

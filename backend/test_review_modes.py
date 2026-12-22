@@ -21,7 +21,9 @@ R._config_dir = lambda: Path(TMP)
 FAILS = []
 
 
+RAN = []
 def check(name, cond):
+    RAN.append(name)
     print(("  ok   " if cond else "  FAIL ") + name)
     if not cond:
         FAILS.append(name)
@@ -131,5 +133,5 @@ check("the route can go back to only when asked",
 check("the route refuses a made-up mode", R.handle_post({"do": "mode", "mode": "x", "on": True})[0] == 400)
 check("the view carries every word both apps draw", len(R.view()["auto"]["switches"]) == 2 and R.view()["line"])
 print()
-print(f"{len(FAILS)} failed" if FAILS else "all passed")
+print(f"{len(RAN) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
