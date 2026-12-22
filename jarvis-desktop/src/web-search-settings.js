@@ -71,6 +71,9 @@ const ws = {
   enabledLabel: $("ws-enabled-label"),
   enabledDetail: $("ws-enabled-detail"),
   enabledStatus: $("ws-enabled-status"),
+  archive: $("ws-archive"),
+  archiveLabel: $("ws-archive-label"),
+  archiveDetail: $("ws-archive-detail"),
   ask: $("ws-ask"),
   askLabel: $("ws-ask-label"),
   askDetail: $("ws-ask-detail"),
@@ -237,6 +240,11 @@ function paint() {
         : "",
     view.enabled ? null : "bad",
   );
+  ws.archive.closest("label").hidden = view.archive === null;
+  ws.archive.checked = view.archive === true;
+  ws.archive.dataset.live = "true";
+  ws.archiveLabel.textContent = view.archiveLabel;
+  ws.archiveDetail.textContent = view.archiveDetail;
   ws.ask.checked = view.askEveryTime;
   ws.ask.dataset.live = "true";
   ws.askLabel.textContent = view.askLabel;
@@ -349,6 +357,7 @@ if (ws.section) {
     if (view) ws.enabled.checked = view.enabled;
     change({ enabled: on });
   });
+  ws.archive.addEventListener("change", () => change({ archive: ws.archive.checked }));
   ws.test.addEventListener("click", runTest);
 }
 onLink(() => syncButtons());

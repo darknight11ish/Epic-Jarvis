@@ -2087,6 +2087,8 @@ class MainActivity : FragmentActivity() {
         // drawn, which reserves nothing and changes no layout.
         var waitingLinePx by remember { mutableIntStateOf(0) }
         val pending by JarvisRuntime.pending.collectAsState()
+        val answerStepRows by JarvisRuntime.answerSteps.collectAsState()
+        val jobCardShown by JarvisRuntime.jobCard.collectAsState()
         // The floating "Atlas needs you" card (net/NeedsYouCard.kt): the cards
         // the owner closed with its X. Forgotten once they stop waiting, so a
         // card that arrives later always shows.
@@ -2464,6 +2466,32 @@ class MainActivity : FragmentActivity() {
                 }
                 // The floating "Atlas needs you" card (2026-12-19): a choice
                 // in the Look record, the same save the Appearance switch makes.
+                // Dots on the tabs row and thumbs under answers (2026-12-19).
+                "tab_dots" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.tabDots == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(tabDots = on))
+                }
+                "answer_thumbs" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.answerThumbs == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(answerThumbs = on))
+                }
+                "job_card" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.jobCard == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(jobCard = on))
+                }
+                "task_board" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.taskBoard == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(taskBoard = on))
+                }
+                "answer_steps" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.answerSteps == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(answerSteps = on))
+                }
                 "needs_you_card" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.needsYouCard == on) JarvisRuntime.setNotice(already)
@@ -3930,6 +3958,7 @@ class MainActivity : FragmentActivity() {
                             notice = notice,
                             onDismissNotice = { JarvisRuntime.clearNotice() },
                             onRetry = { scope.launch { JarvisRuntime.refreshInbox() } },
+                            board = look.taskBoard,
                         )
                     }
 
@@ -4950,6 +4979,21 @@ class MainActivity : FragmentActivity() {
                             faceSize = faceSize,
                             faceFraction = look.faceFraction,
                             navAlwaysShown = look.navAlwaysShown,
+                            // Dots on the tabs row and thumbs under answers (2026-12-19).
+                            tabDots = com.jarvis.client.ui.TabDots.dotted(
+                                enabled = look.tabDots,
+                                pendingCards = pending.size,
+                                attention = attention.pending,
+                                liveOn = com.jarvis.client.voice.LiveRules.onHere(pipLiveStatus, "phone") ||
+                                    com.jarvis.client.voice.LiveRules.onHere(pipLiveStatus, "desktop"),
+                            ),
+                            answerThumbs = look.answerThumbs,
+                            jobCard = if (look.jobCard) jobCardShown else null,
+                            answerSteps = if (look.answerSteps) {
+                                com.jarvis.client.net.AnswerSteps.lines(answerStepRows)
+                            } else {
+                                emptyList()
+                            },
                             makeRoomForApprovals = look.makeRoomForApprovals,
                             shrinkWhileTyping = look.shrinkWhileTyping,
                             followReply = look.followReply,

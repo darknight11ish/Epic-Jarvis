@@ -40,15 +40,10 @@ const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 const $ = (id) => document.getElementById(id);
 
-const DETAIL = "Atlas can write one locked backup file - your memory, chat history, " +
-  "settings and notes, encrypted - into a folder you pick. A NordLocker or similar " +
-  "cloud-synced folder is fine for that file: that program uploads it, as it does anything " +
-  "else you put there, and the file itself stays locked either way. Atlas keeps the " +
-  "newest 5 backups there and deletes older ones. A backup is made only when you press " +
-  "Back up now, and each one is locked with its own recovery code, shown once. " +
-  "The folder you pick here is also where the weekly personal-data snapshots go: those are " +
-  "plain files unless you seal them, so a folder a cloud program syncs will upload them " +
-  "too. Pick a folder on this PC if you would rather it did not.";
+const DETAIL = "Press Back up now to write one encrypted backup to a folder you pick, with " +
+  "its own recovery code, shown once. Keeps the newest 5. Weekly snapshots go " +
+  "there too, and those are not encrypted unless you seal them, so a " +
+  "cloud-synced folder will upload them as plain files.";
 /** The folder the picker cannot accept, in the owner's words. The words
  * themselves come from Rust (backup.rs destination_problem), because that is
  * where the rule is checked - this only decides how they are shown. */

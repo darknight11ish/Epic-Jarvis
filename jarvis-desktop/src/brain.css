@@ -4350,3 +4350,9 @@ mark.find-current {
 .outside-log-list, .outside-cannot { list-style: none; margin: 6px 0; padding: 0; }
 .outside-log-row { display: grid; grid-template-columns: 9em 1fr 1fr 1fr; gap: 4px 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
 .outside-cannot li { margin: 4px 0; }
+
+/* The task board (task-board.js, 2026-12-19): lanes over Work's jobs. */
+.board-lanes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.board-lane { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text); font-size: var(--text-xs); }
+.board-lane[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.board-lane-needs { color: var(--warn); }

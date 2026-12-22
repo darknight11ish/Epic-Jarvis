@@ -214,6 +214,80 @@ def t_distress_and_crisis_words_stay_local():
           "own broad word, not a crisis phrase)", RT.is_private("have you watched Suicide Squad"))
 
 
+def t_private_life_money_codes_and_empty_houses():
+    """2026-12-22: every made-up sentence here was allowed to leave. A word
+    list can never be complete; these pin the families it now covers."""
+    for q in ("Lately I don't see the point of getting out of bed",
+              "I earn 3200 a month and owe 18000 on two credit cards",
+              "the bailiffs are coming Friday and I can't cover rent",
+              "the code for my front door is 4471", "write a text to 555-0143",
+              "my neighbour Priya is having an affair",
+              "I was arrested last year for drunk driving",
+              "I think I am gay and my family is very religious",
+              "I secretly vote differently from my family",
+              "our company is laying off 40 people next month and only I know",
+              "we are away from 3 to 17 January and the house at 14 Oak Lane will be empty"):
+        check(f"{q!r} is private", RT.is_private(q))
+    for q in ("what is 17 times 23", "how do I make a tomato sauce",
+              "how should a team pay down technical debt", "what is an IP address",
+              "is this thread safe code", "what does exit code 137 mean",
+              "which GPIO pin 17 is on a Raspberry Pi", "how does a heat pump work",
+              "how do I check if a list is empty in python",
+              "compare 2019-2024 trends in solar", "explain how elections count votes",
+              "what is the point of a capacitor"):
+        check(f"CONTROL: {q!r} is not private", not RT.is_private(q),
+              repr(RT._PRIVATE.search(q)))
+
+
+def t_asking_for_the_cloud_in_the_message():
+    """The explicit ask: what is offered, and what the reply may claim."""
+    def turn(q, **kw):
+        d = RT.choose(q, local_model="local", lanes=LANES, budget=RT.Budget(path=None), **kw)
+        return d, RT.take_held_ask_reply([{"role": "user", "content": q}])
+
+    q = "send this to the cloud: how does a heat pump work"
+    d, said = turn(q)
+    check("a held ask is offered with the words to show", d.gate == "offer" and d.show_words, d.gate)
+    check("... and the reply says nothing has been sent", said.startswith("Nothing has been sent")
+          and "Try the cloud model" in said, said)
+    d, said = turn(q, owner_said_yes=True)
+    check("the tap on that offer SENDS, it is not held a second time",
+          d.gate == "escalate" and d.lane in LANES and not d.auto and said == "", d.as_dict())
+    d, said = turn("ask DeepSeek to explain how a heat pump works")
+    check("'ask DeepSeek to ...' is an ask", d.gate == "offer" and d.show_words and said, d.gate)
+    for bare in ("send this to the cloud", "Send that to the cloud, please", "ask DeepSeek"):
+        d, said = turn(bare)
+        check(f"{bare!r} alone offers nothing and asks for the question",
+              d.gate == "needs_question" and not d.offer and "question" in said, (d.gate, said))
+    for no in ("do not send this to the cloud", "don't ask DeepSeek about rivers",
+               "can you ask DeepSeek?"):
+        d, said = turn(no)
+        check(f"{no!r} is not an ask", not RT.explicit_escalation(no) and said == "", d.gate)
+    d, said = turn(q, conversation_tainted=True)
+    check("a chat that read outside text never sends, and says so",
+          d.gate == "taint" and not d.offer and "outside text" in said, said)
+    d, said = turn("send this to the cloud: what is my salary after tax")
+    check("a private ask stays here and says so",
+          d.gate == "private" and said.startswith("Nothing was sent"), said)
+    d, said = turn("why is the sky blue")
+    check("an ordinary turn gets no fixed reply", said == "", said)
+
+
+def t_the_answering_loop_says_it_itself():
+    """run_local_turn writes the reply; the model is never asked."""
+    import jarvis_agent
+    q = "send this to the cloud: how does a heat pump work"
+    RT.choose(q, local_model="local", lanes=LANES, budget=RT.Budget(path=None))
+    out, asked = [], []
+    r = jarvis_agent.run_local_turn(
+        [{"role": "user", "content": q}], "local", ollama_url="http://127.0.0.1:9",
+        stream_out=out.append, post=lambda *a: asked.append(a),
+        open_stream=lambda *a: asked.append(a))
+    check("the fixed reply is the answer, and no model was called",
+          r["answer"].startswith("Nothing has been sent") and not asked
+          and b"Nothing has been sent" in b"".join(out), r.get("answer"))
+
+
 def t_health_medicine_and_pregnancy_words():
     """Security audit 2026-09-28 #4: common health words matched nothing, so
     the chatbot driver's last check and "Try the cloud model" let them by.
@@ -398,6 +472,9 @@ if __name__ == "__main__":
                t_a_word_added_to_the_config_takes_effect,
                t_the_hud_call_shape_still_works,
                t_distress_and_crisis_words_stay_local,
+               t_private_life_money_codes_and_empty_houses,
+               t_asking_for_the_cloud_in_the_message,
+               t_the_answering_loop_says_it_itself,
                t_health_medicine_and_pregnancy_words,
                t_the_owner_can_be_found_by_identity_and_address_words,
                t_diagnos_is_private_only_in_a_medical_context,

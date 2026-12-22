@@ -54,8 +54,7 @@ await check("a text-only model: nothing is sent, and the notice says why in plai
   assert.equal(out.notice, true);
   assert.match(out.text, /can't see pictures/);
   assert.match(out.text, /qwen3:8b/);
-  assert.match(out.text, /qwen2\.5vl/);
-  assert.match(out.text, /second graphics card/);
+  assert.match(out.text, /Pictures & Screens preset/);
   assert.match(out.text, /never sent to an online model/);
   assert.equal(out.anyway, false, "no 'send it anyway' to a model known not to see pictures");
   assert.equal(out.prompt, "What am I looking at?", "the owner's words were lost");

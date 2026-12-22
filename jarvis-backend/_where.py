@@ -1028,6 +1028,8 @@ SHIPPED = (
     # "Read these few pages" (2026-12-02): the model's read_web_pages tool - up
     # to three addresses a search found behind ONE card, the same guarded fetch.
     "jarvis_readpages.py",
+    # An old or deleted page from the Wayback Machine: ONE card per lookup.
+    "jarvis_webarchive.py",
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",
@@ -1665,6 +1667,11 @@ SHIPPED = (
     # with their size, and ONE card to delete some. Served by chaining from the
     # recommendation module's install(), so no new patch.
     "jarvis_model_disk.py",
+    # Keep the next model ready in memory (2026-12-14, the owner's pick): after
+    # a preset loads, the next likely model's FILE is read into the OS file
+    # cache, never loaded, so only one model runs. Same position as its entry
+    # in the script's $SHIPPED.
+    "jarvis_swap_warm.py",
     # A real two-way Google Calendar (2026-10-28, the owner chose "both at
     # once"): the private iCal link (read-only) or a Google sign-in over a
     # LOOPBACK redirect with PKCE and a checked `state` (read/write), one

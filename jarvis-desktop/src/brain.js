@@ -49,6 +49,7 @@ import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
 import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
 import { mountOutsideLog } from "./outside-log.js";
+import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -2885,6 +2886,18 @@ function learningCardWaiting(queue = currentQueue()) {
   return items.some((item) => item && item.action === "learning_enable");
 }
 let learningCardSeen = false;
+/** The task board's chosen lane (task-board.js), and the waiting cards it counts. */
+let boardLane = null;
+let boardCards = 0;
+onQueue((queue) => {
+  const items = (queue && Array.isArray(queue.items)) ? queue.items : [];
+  if (items.length === boardCards) return;
+  boardCards = items.length;
+  if (boardOn() && dom.jobs && state.data && state.data.jobs) renderJobs();
+});
+window.addEventListener("storage", (e) => {
+  if (e.key === "jarvis.taskBoard" && dom.jobs && state.data && state.data.jobs) renderJobs();
+});
 
 /** The learning card left the queue: read the switch after the backend has
  *  had a moment to apply an approval. On: the line goes (renderLearning).
@@ -15941,7 +15954,13 @@ function renderJobs() {
     });
   };
 
-  const { needs, quiet } = partitionJobs(list);
+  // The task board (task-board.js, off by default): four lanes with
+  // counts over the same jobs; a chosen lane shows only its jobs below.
+  const board = boardOn();
+  if (!board) boardLane = null;
+  const shown = board ? inLane(list, boardLane) : list;
+  // Board off: the whole list, split by the shared predicate as before.
+  const { needs, quiet } = board ? partitionJobs(shown) : partitionJobs(list);
   // What `rows()` used to do for this container, now done explicitly: the card
   // is a form, then up to two sections, then the task list. There is no
   // "Needs you" node at all when `needs` is empty - zero pixels, not an empty
@@ -15950,9 +15969,16 @@ function renderJobs() {
   // The way in sits above the list, so starting a job is not something the
   // owner has to know to look for at the bottom.
   dom.jobs.append(renderJobStart(body));
+  if (board) {
+    dom.jobs.append(renderBoard(document, laneCounts(list, boardCards), boardLane, (lane) => {
+      boardLane = lane;
+      renderJobs();
+    }));
+  }
   if (needs.length) dom.jobs.append(renderNeedsYou(needs, paintJob));
   if (quiet.length) dom.jobs.append(renderQuietBar(quiet, paintJob));
   if (!list.length) dom.jobs.append(el("p", "empty", "No background jobs."));
+  else if (!shown.length) dom.jobs.append(el("p", "empty", "Nothing in this lane."));
   // Appended AFTER the Long Fuse list is painted, so this adds a section to
   // the same card without touching a line of the code above. Rebuilding it on
   // every render is why this is here and not in a render of its own.

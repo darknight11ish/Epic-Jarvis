@@ -1255,7 +1255,7 @@ def t_settings_and_the_card_to_ask_less():
     s = WS.settings()
     check("no file: SearXNG on this PC, asking only when private things could slip in",
           s == {"provider": "searxng", "searxng_url": "http://127.0.0.1:8888",
-                "ask_every_time": False, "enabled": True, "why": ""}, s)
+                "ask_every_time": False, "enabled": True, "archive": True, "why": ""}, s)
     WS.settings_path().parent.mkdir(parents=True, exist_ok=True)
     WS.settings_path().write_text("{nope", encoding="utf-8")
     s = WS.settings()

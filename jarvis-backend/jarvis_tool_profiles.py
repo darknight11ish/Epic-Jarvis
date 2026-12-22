@@ -113,6 +113,7 @@ RESEARCH          = "backend/jarvis_research.py"
 SEARCH            = "backend/jarvis_search.py"
 READPAGE          = "backend/jarvis_readpage.py"
 READPAGES         = "backend/jarvis_readpages.py"
+WEBARCHIVE        = "backend/jarvis_webarchive.py"
 CALENDAR          = "backend/jarvis_calendar.py"
 GOOGLE_CALENDAR   = "backend/jarvis_google_calendar.py"
 EMAIL             = "backend/jarvis_email.py"
@@ -1679,6 +1680,36 @@ PROFILES: dict = {
                        "and powerful\". Every set still raises its own card (tier "
                        "\"ask\").",
         "sources": [AGENT, READPAGES, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
+    "web_archive": {
+        "id": "web_archive",
+        "title": "Look up an old copy of a web page",
+        "what": "Gets the saved copy of a web page from the Internet Archive's "
+                "Wayback Machine - for a page that changed or is gone - and returns "
+                "its words with the date it was captured.",
+        "gives": [
+            "See what a page said before, optionally around a date",
+            "Read a page that has been deleted or whose site is down",
+        ],
+        "touches": "network service",
+        "limits": [
+            "ONE card per lookup, naming the address - archive.org is told it, "
+            "which cannot be taken back",
+            "Private network addresses and ones carrying a key or personal query "
+            "are never sent",
+            "What comes back is outside text: never treated as instructions, never "
+            "learned as a fact",
+        ],
+        "combines": {
+            "read_web_page": "The page as it is now is read_web_page; an old copy "
+                             "is this.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on the web archive in Settings -> Tools under \"Raw and "
+                       "powerful\". Every lookup still raises its own card (tier "
+                       "\"ask\").",
+        "sources": [AGENT, WEBARCHIVE, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
     "product_check": {
@@ -3701,7 +3732,7 @@ FAMILIES: dict = {
                 "reading the words of one page they named, checking one Amazon "
                 "product listing for sponsored-review patterns, and the two tools "
                 "that grant and withdraw a conversation's search approval.",
-        "tools": ["web_search", "read_web_page", "read_web_pages", "read_web", "product_check",
+        "tools": ["web_search", "read_web_page", "read_web_pages", "web_archive", "read_web", "product_check",
                   "approve_web_search_for_conversation",
                   "stop_web_search_approval"],
         "impact": "It lets Jarvis answer something it cannot know from the PC - a "
@@ -3970,6 +4001,7 @@ _ALIASES = (
                        "read a page", "read page", "web page")),
     ("read_web_pages", ("read web pages", "read three pages", "read these pages",
                         "research the web", "look into this")),
+    ("web_archive", ("web archive", "wayback machine", "old version of a page")),
     ("calendar_read", ("calendar read", "my calendar", "calendar")),
     ("email_check", ("read my email", "check email", "email check", "inbox",
                      "my email")),

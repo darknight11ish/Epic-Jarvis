@@ -1045,6 +1045,34 @@ LIMITS: tuple = (
                "this long before it answers. Shorter answers sooner but may cut "
                "you off; longer gives you time to think. 1.5 seconds by default.",
           says=_finish_pause_says),
+    # LIVE SPEED (2026-12-19, the owner's "All three" after the 2026-12-18
+    # field test, where Live's delay ran 4.5 to 23 seconds and "eighteen times
+    # four point five, plus twelve" was cut into two questions).
+    # `[live].go_first` was already read by jarvis_live.background_waits() and
+    # shipped OFF with no screen; it is now a row, ON by default: while Live is
+    # on, the PC's own background model work (the learning pass, the job
+    # queue's tick) waits, because only one model call runs at a time and a
+    # spoken question must not queue behind it. Nothing is dropped - both run
+    # after Live ends - and neither direction lets Atlas do more.
+    Limit("live_goes_first", "live", "go_first",
+          "Background work waits while Atlas Live is on", "bool", True,
+          app="both",
+          note="On by default. While Live is on, Atlas's own background model "
+               "work (learning, queued jobs) waits until Live ends, so your "
+               "spoken question never waits behind it."),
+    # `[live].ask_after_ms`: how long a quiet moment after a sentence that
+    # SOUNDS finished must last before Live sends it. Both apps used a fixed
+    # 0.2 s, which cut "eighteen times four point five, plus twelve" after
+    # "four point five". 0.5 s by default; each answer starts that much later.
+    Limit("live_sentence_end_ms", "live", "ask_after_ms",
+          "How long Live waits after a sentence that sounds finished",
+          "int", 500, low=200, high=1500, step=100, app="both",
+          unit="milliseconds",
+          note="After you stop on a sentence that sounds finished, Live waits "
+               "this long before it answers. Shorter answers sooner but may cut "
+               "a sum or a list in two; longer gives you time to add \"plus "
+               "twelve\". Half a second by default.",
+          says=_finish_pause_says),
     # THE VOICE ON A GRAPHICS CARD (2026-12-12). `[voice].tts_provider` -
     # "cuda" or "cpu" - is what `jarvis_speech._tts_provider()` already reads;
     # it existed since 2026-12-05 with no screen (a line in the file only).
@@ -1203,6 +1231,19 @@ LIMITS: tuple = (
                "are plainly several steps. 3: also longer writing, summaries and "
                "reviews, and messages over 30 words. Suggestions use the same rule.",
           says=_pick_move_up_says),
+    # KEEP THE NEXT MODEL READY IN MEMORY (the owner's pick, 2026-12-14,
+    # jarvis_swap_warm.py): after a preset loads, the file of the model most
+    # likely next is read into Windows' file cache, so that swap reads memory
+    # instead of the disk. It never loads a model (his rule: one model at a
+    # time, ever) and nothing leaves the PC, so neither direction asks.
+    Limit("swap_warm", "swap_warm", "enabled",
+          "Keep the next model ready in memory", "bool", True, app="both",
+          note="On by default. After a model loads, Atlas reads the file of the model "
+               "you are most likely to switch to next into the PC's normal memory, "
+               "without loading it, so that switch reads memory instead of the disk. "
+               "Only one model ever runs. Windows gives that memory back to any "
+               "program that needs it, and Atlas skips it when free memory is low. "
+               "How many seconds it saves on your PC is not measured yet."),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",
