@@ -435,6 +435,23 @@ def t_the_other_private_files_lock_the_same_way():
         check("the key names are the documented ones",
               sorted(stores) == sorted(["Jarvis Backend/schedule key", "Jarvis Backend/habits key",
                                         "Jarvis Backend/mood key", "Jarvis Backend/receipts key"]))
+        # A PC RESTART (2026-12-22): each store's schema step runs once per
+        # process, so without forgetting that here this test never opened a
+        # locked file the way the next start does - and four stores answered
+        # "file is not a database" there while this suite was green.
+        import jarvis_corrections as CO
+        import jarvis_sqlite as JS
+        os.environ["JARVIS_CORRECTIONS_DB"] = str(d / "corrections.db")
+        CO._connect().close()
+        check("corrections.db: lock succeeds", S.seal(d / "corrections.db").get("ok"))
+        JS.reset_initialized_for_tests()
+        c = CO._connect()
+        check("corrections: opens after a restart",
+              c.execute("SELECT count(*) FROM corrections").fetchone()[0] == 0)
+        c.close()
+        with JS.session(d / "habits.db") as c:
+            check("a session opens a locked file too",
+                  c.execute("SELECT count(*) FROM habits").fetchone()[0] == 1)
         # the modules still read AND write
         sched2 = SC.Scheduler(path=d / "schedule.db")
         check("schedule: the to-do is still listed", WORD in json.dumps(sched2.listed_of("todo"), default=str))

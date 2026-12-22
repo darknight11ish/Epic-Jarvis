@@ -89,16 +89,27 @@ def connect(path, timeout: float = 30) -> sqlite3.Connection:
     # the owner locks one - takes the line below exactly as before. A locked
     # file whose key is missing raises `Locked` in plain words, never an empty
     # database.
-    try:
-        import jarvis_sealed_db as _sealed
-    except Exception:                                      # noqa: BLE001 - optional
-        _sealed = None
-    if _sealed is not None and _sealed.is_locked(path):
-        conn = _sealed.locked_connect(path, timeout=timeout)
-    else:
+    conn = _open_locked(path, timeout=timeout)
+    if conn is None:
         conn = sqlite3.connect(path, timeout=timeout, factory=_ClosingConnection)
     apply_pragmas(conn)
     return conn
+
+
+def _open_locked(path, **kwargs):
+    """The keyed connection when `path` is a LOCKED file, else None.
+
+    EVERY open in this module asks here first (2026-12-22). `ensure_schema` and
+    `session` used to call `sqlite3.connect` straight, so once the owner locked
+    Habits, Mood notes, Receipts or Corrections and the PC restarted, the first
+    read failed with "file is not a database" - the schema step runs once per
+    process, which is why locking looked fine until the next start.
+    """
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                                      # noqa: BLE001 - optional
+        return None
+    return _sealed.locked_connect(path, **kwargs)
 
 
 # --------------------------------------------------------------------------
@@ -225,7 +236,11 @@ def ensure_schema(path, run) -> bool:
     with _INIT_LOCK:
         if key in _INITIALIZED_DB_PATHS:
             return False
-        conn = sqlite3.connect(os.fspath(path), timeout=30)
+        # A locked file's connection DOES close at the end of a `with c:`, so a
+        # callback for a lockable store must not use that block (none does).
+        conn = _open_locked(path, timeout=30)
+        if conn is None:
+            conn = sqlite3.connect(os.fspath(path), timeout=30)
         apply_pragmas(conn)
         try:
             run(conn)
@@ -315,7 +330,9 @@ def session(path, *, timeout: float = 30, isolation_level=_UNSET):
         kwargs = {"timeout": timeout}
         if isolation_level is not _UNSET:
             kwargs["isolation_level"] = isolation_level
-        conn = sqlite3.connect(os.fspath(path), **kwargs)
+        conn = _open_locked(path, **kwargs)
+        if conn is None:
+            conn = sqlite3.connect(os.fspath(path), **kwargs)
         apply_pragmas(conn)
         entry = [conn, 0]
         table[key] = entry
