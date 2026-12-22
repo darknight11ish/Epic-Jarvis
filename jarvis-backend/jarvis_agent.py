@@ -16913,10 +16913,10 @@ CASUAL_HINTS = {
                           r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b",
                           # 2026-12-22: "summarize what you told me yesterday"
                           # was told there was no record of past messages.
-                          r"\b(?:you|we|i)\s+(?:told|said|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
-                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|said|sent|talked)\b"),
-    "conversation_open": (r"\b(?:you|we|i)\s+(?:told|said|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
-                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|said|sent|talked)\b"),
+                          r"\b(?:you|we|i)\s+(?:told|tell|said|say|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|tell|said|say|sent|talked)\b"),
+    "conversation_open": (r"\b(?:you|we|i)\s+(?:told|tell|said|say|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|tell|said|say|sent|talked)\b"),
     "goal_add": (r"\bambitions?\b", r"\baspirations?\b", r"\bresolutions?\b",
                  r"\b(?:new|a) (?:goal|target|ambition)\b",
                  r"\bby (?:spring|summer|autumn|fall|winter|the end of|next year)\b"),
