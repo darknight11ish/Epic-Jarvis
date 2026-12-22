@@ -142,7 +142,7 @@ export function approvalsNote(where) {
     "file to your phone) are approved by the card alone; say \"check the small " +
     `approvals too\" to change that. Cards are approved ${where}; Windows Hello ` +
     "checks it is you, and risky approvals are refused without it. Deny never " +
-    "asks, and a notification can only deny.";
+    "asks, and a notification can deny but never approve.";
 }
 
 /**
