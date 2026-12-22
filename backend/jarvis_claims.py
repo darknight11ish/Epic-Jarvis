@@ -651,6 +651,14 @@ CLAIMS_GITHUB_DONE = re.compile(
     r"(?:fix|commit|commits|changes|branch)\b", re.I)
 
 
+#: "I've drafted the goal in your Brain" with no tool run (field test
+#: 2026-12-22). Only when it names a place Atlas keeps it: a draft written
+#: out in the answer itself is honest.
+_CLAIMS_DRAFTED = re.compile(
+    _I_DID + r"drafted\s+(?:(?:an?|the|that|this|your|new)\s+)?(?:goal|project|plan)\b"
+    r"[^.!?\n]*\bin\s+your\s+(?:brain|goals?|projects?)\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -672,6 +680,7 @@ def sentence_claims_action(sentence: str) -> bool:
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
             or CLAIMS_GITHUB_DONE.search(sentence)
+            or _CLAIMS_DRAFTED.search(sentence)
             or delegated
             or _passive_claim(sentence)):
         return False
@@ -879,7 +888,7 @@ _PROMISE_VERBS = (
     r"post|draft|switch|turn(?:\s+on|\s+off)?|enable|disable|cancel|quiz|"
     # 2026-12-15, the owner's chat: "I will now perform a web search." and the
     # turn ended. "perform" and "carry out" name an action as surely as "run".
-    r"perform|carry\s+out|escalate|forward|"
+    r"perform|carry\s+out|escalate|forward|raise(?=\s+an?\s+approval\s+card)|"
     r"go\s+through)")
 _PROMISE = re.compile(
     r"^\W*(?:(?:ok(?:ay)?|sure|alright|got\s+it)\W+)?"

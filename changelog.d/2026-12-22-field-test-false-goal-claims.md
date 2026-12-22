@@ -1,0 +1,1 @@
+- **Atlas is caught when it says it made a goal that it did not.** "I've drafted the goal in your Brain" and "I'll raise an approval card now" with nothing done now get the usual "nothing was done" correction.
