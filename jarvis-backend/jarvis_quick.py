@@ -25654,10 +25654,12 @@ _GITHUB_OVERVIEW = re.compile(
     r"|what(?:'s|\s+is)\s+(?:the\s+status\s+of|up\s+with|happening\s+with)\s+"
     r"(?:(?:the|my|all)\s+)*(?:open\s+)?" + _PRS + r")"
     + _REPO_TAIL + r"(?:\s+(?:please|now|right\s+now|today))?\s*\??")
+# "fix the failing test" (singular, no pull request named) is a coding ask for
+# the model, so only the plural is the worker's (2026-12-21).
 _GITHUB_FIX_PRS = re.compile(
     r"(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?(?:go\s+)?fix\s+"
     r"(?:(?:the|my|any|all|those|these)\s+)*(?:(?:failing|failed|broken|red)\s+"
-    r"(?:tests?|checks?|ci|" + _PRS + r")(?:\s+(?:on|in)\s+(?:(?:the|my)\s+)?" + _PRS + r")?"
+    r"(?:tests|checks|ci|" + _PRS + r")(?:\s+(?:on|in)\s+(?:(?:the|my)\s+)?" + _PRS + r")?"
     r"|(?:tests?|checks?)\s+(?:on|in)\s+(?:(?:the|my)\s+)?" + _PRS + r")"
     + _REPO_TAIL + r"(?:\s+(?:please|now))?\s*\??")
 #: "Which pull requests on Epic-Jarvis are ready to merge?" is a READINESS
