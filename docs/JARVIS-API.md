@@ -25476,11 +25476,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Forty-six of them (`jarvis_limits.LIMITS` holds these
-forty-six written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Forty-seven of them (`jarvis_limits.LIMITS` holds these
+forty-seven written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-fifty-four rows long. Only the forty-six are listed here; the eight are built from
+fifty-five rows long. Only the forty-seven are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
