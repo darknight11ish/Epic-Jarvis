@@ -39745,7 +39745,7 @@ def _run_preset_switch(name, context=None) -> Result:
     if worker.is_alive():
         return Result(f'Still applying the "{preset.get("title")}" preset - a big '
                       "model takes a while. If an approval card is up on your PC, "
-                      'it is waiting for you. Ask "is the preset loaded" to check.',
+                      'it is waiting for you. I will tell you when it has finished.',
                       "preset_switch")
     return Result(_PRESET_JOB.get("words")
                   or "The preset could not be applied on this PC.", "preset_switch")
