@@ -19333,9 +19333,14 @@ _PRIVACY_REMOVE_FROM_BROKERS = re.compile(
     r"(?:remove|delete|erase|scrub|wipe|take down|take|get(?: me)?)"
     r"(?: my| our)?"
     r"(?: personal)?"
-    r" (?:data|info|information|details)"
+    # "identity", "name", "address" and a trailing "online" joined 2026-12-22:
+    # "can you remove my identity from data brokers online" fell to the model,
+    # which said it could not.
+    r" (?:data|info|information|details|identity|name|address)"
     r"(?: (?:removed|deleted|erased|taken down|down|off|out))?"
-    r" (?:from|off) (?:the )?data brokers?"
+    r" (?:from|off) (?:the |all )?(?:online )?data brokers?"
+    r"(?: (?:online|on the internet|on the web|websites|sites))?"
+    r"(?: for me)?"
     r"(?: please)?")
 
 

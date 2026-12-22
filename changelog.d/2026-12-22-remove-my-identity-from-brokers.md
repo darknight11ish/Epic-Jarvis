@@ -1,0 +1,1 @@
+- **"Remove my identity from data brokers" is understood:** asking it that way now gets the data removal tool's answer instead of the AI model saying it cannot help.
