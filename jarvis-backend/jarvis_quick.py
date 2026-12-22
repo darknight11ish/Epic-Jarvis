@@ -53621,8 +53621,11 @@ def _safe_todo_carryover_words() -> Optional[str]:
         path = Path(JS.db_path())
         if not path.exists():
             return None
-        conn = sqlite3.connect("file:" + str(path).replace("\\", "/") + "?mode=ro",
-                               uri=True)
+        import jarvis_sealed_db as _sealed
+        conn = _sealed.locked_connect(path)     # None when the file is not locked
+        if conn is None:
+            conn = sqlite3.connect("file:" + str(path).replace("\\", "/") + "?mode=ro",
+                                   uri=True)
         try:
             row = conn.execute(
                 "SELECT value FROM meta WHERE key = 'todo_mode'").fetchone()

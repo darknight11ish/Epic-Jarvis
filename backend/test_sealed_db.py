@@ -452,6 +452,18 @@ def t_the_other_private_files_lock_the_same_way():
         with JS.session(d / "habits.db") as c:
             check("a session opens a locked file too",
                   c.execute("SELECT count(*) FROM habits").fetchone()[0] == 1)
+        import jarvis_quick as Q
+        import jarvis_tellme as T
+        sched_t = SC.Scheduler(path=d / "schedule.db")
+        T._save("watch-1", sched_t, looked_at=7.0)
+        check("email watches still work once the reminders file is locked",
+              T._state("watch-1", sched_t).get("looked_at") == 7.0)
+        sched_t.set_todo_mode(SC.TODO_MODE_DAY)
+        os.environ["JARVIS_SCHEDULE_DB"] = str(d / "schedule.db")
+        try:
+            check("the to-do carryover choice is still read", bool(Q._safe_todo_carryover_words()))
+        finally:
+            os.environ.pop("JARVIS_SCHEDULE_DB", None)
         # the modules still read AND write
         sched2 = SC.Scheduler(path=d / "schedule.db")
         check("schedule: the to-do is still listed", WORD in json.dumps(sched2.listed_of("todo"), default=str))
@@ -483,6 +495,37 @@ def t_the_other_private_files_lock_the_same_way():
         S._credential = real_cred
         for k in ("JARVIS_HABITS_DB", "JARVIS_MOOD_DB", "JARVIS_RECEIPTS_DB"):
             os.environ.pop(k, None)
+
+
+def t_a_power_cut_while_locking_never_leaves_an_empty_file():
+    """2026-12-22: the plain file used to be moved away first and the locked one
+    moved in second. A power cut between the two left nothing at the path, and
+    the next start made a fresh EMPTY file there."""
+    for step in ("seal", "unseal"):
+        d = fresh("powercut-" + step)
+        p = d / "habits.db"
+        c = sqlite3.connect(p)
+        c.execute("CREATE TABLE t (x)")
+        c.execute("INSERT INTO t VALUES ('kept')")
+        c.commit()
+        c.close()
+        shared, fac = keystore()
+        if step == "unseal":
+            check("locked first", S.seal(p, store_factory=fac).get("ok"))
+        real, there = os.replace, []
+
+        def watching(a, b):
+            real(a, b)
+            there.append(p.exists())
+
+        S.os.replace = watching
+        try:
+            r = getattr(S, step)(p, store_factory=fac)
+        finally:
+            S.os.replace = real
+        check(f"{step}: worked", r.get("ok") and r.get("changed"), str(r))
+        check(f"{step}: there is a file at the path after every single step",
+              there and all(there), str(there))
 
 
 def t_no_library_says_so_plainly():
@@ -536,7 +579,8 @@ TESTS = [t_the_key_is_read_from_windows_once, t_state_reads_the_header_only, t_n
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
          t_the_switch_is_off_by_default, t_plain_copies_and_their_deletion,
          t_backup_snapshot_of_a_locked_file, t_backup_and_health_know_a_locked_file,
-         t_the_other_private_files_lock_the_same_way]
+         t_the_other_private_files_lock_the_same_way,
+         t_a_power_cut_while_locking_never_leaves_an_empty_file]
 
 
 def main() -> int:

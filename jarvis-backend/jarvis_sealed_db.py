@@ -570,24 +570,25 @@ def seal(path, *, store_factory: Optional[Callable] = None,
             _rm(tmp)
             return {"ok": False, "changed": False, "backup": str(backup),
                     "message": f"Nothing was changed: {why}."}
+        shutil.copyfile(p, plain_keep)   # the original, byte for byte, kept beside it
     except Locked:
         raise
     except (OSError, *db_errors()) as exc:
         _rm(tmp)
+        _rm(plain_keep)
         return {"ok": False, "changed": False,
                 "message": f"Nothing was changed: the lock could not be made "
                            f"({type(exc).__name__})."}
-    # 4. swap, and swap back if the new file will not open
+    # 4. swap in ONE step, and swap back if the new file will not open. The plain
+    #    file used to be moved away first, so a power cut between the two moves
+    #    left nothing here and the next start made a fresh EMPTY file.
     try:
         for s in _sidecars(p):
             _rm(s)
-        os.replace(p, plain_keep)
         os.replace(tmp, p)
-    except OSError as exc:
-        with contextlib.suppress(OSError):
-            if plain_keep.exists() and not p.exists():
-                os.replace(plain_keep, p)
+    except OSError as exc:           # `p` itself was never moved
         _rm(tmp)
+        _rm(plain_keep)
         return {"ok": False, "changed": False, "retry": True,
                 "message": "Nothing was changed: the file is in use (close Atlas "
                            f"and try again) ({type(exc).__name__})."}
@@ -599,7 +600,7 @@ def seal(path, *, store_factory: Optional[Callable] = None,
             t.close()
     except Exception:
         with contextlib.suppress(OSError):
-            os.replace(p, p.with_name(p.name + ".failed-lock"))
+            shutil.copyfile(p, p.with_name(p.name + ".failed-lock"))
             os.replace(plain_keep, p)
         return {"ok": False, "changed": False,
                 "message": "The locked file would not open, so the original was "
@@ -645,12 +646,10 @@ def unseal(path, *, store_factory: Optional[Callable] = None,
         for s in _sidecars(p):
             _rm(s)
         try:
-            os.replace(p, keep)
+            shutil.copyfile(p, keep)     # a copy, so `p` is never missing
             os.replace(tmp, p)
         except OSError as exc:
-            with contextlib.suppress(OSError):
-                if keep.exists() and not p.exists():
-                    os.replace(keep, p)
+            _rm(keep)                # `p` itself was never moved
             _rm(tmp)
             return {"ok": False, "changed": False, "retry": True,
                     "message": "Nothing was changed: the file is in use (close Atlas "
