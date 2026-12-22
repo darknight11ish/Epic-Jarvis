@@ -23124,6 +23124,20 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     steps: list = []
     watch = _TurnWatch(messages, request)
     watch.off_record = bool(watch.off_record or private)   # jarvis_chat_tidy.py
+    # "Send this to the cloud" that the router kept on this PC: code answers,
+    # not the model, which used to say it had sent it (2026-12-22).
+    if not watch.crisis:
+        try:
+            import jarvis_router
+            _held = jarvis_router.take_held_ask_reply(messages)
+            if _held:
+                import jarvis_quick
+                _sent = _Out(stream_out, sse=bool(stream))
+                _sent.send(jarvis_quick.reply_bytes(_held, bool(stream)))
+                return {"finish_reason": "stop", "client_gone": _sent.gone,
+                        "rounds": 0, "answer": _held, "tools_ran": []}
+        except ImportError:
+            pass
     if private:
         # private-chat.patch (H10; the round-3 review's blocker): the Write
         # Like Me drafting block is SKIPPED ENTIRELY in a private turn. It
