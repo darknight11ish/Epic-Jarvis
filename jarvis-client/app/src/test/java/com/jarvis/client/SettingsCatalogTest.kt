@@ -75,7 +75,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `there are 43 desktop toggles and 3 phone rows`() {
+    fun `there are 44 desktop toggles and 3 phone rows`() {
         // The number this work was briefed with was 19, which is the count of
         // rows spelled exactly `<label class="toggle">` - it misses the seven
         // that also carry a label id. Pinned here so it cannot quietly move.
@@ -96,18 +96,19 @@ class SettingsCatalogTest {
         // through) are five more desktop toggles, 36 to 41.
         // 2026-12-14: "Keep the progress box on screen when nothing is
         // running" and "Show the model servers' windows", two more (41 to 43).
-        assertEquals(43, rows.count { it.s("owner") == "desktop" })
+        // "Look up old pages in the web archive" (2026-12-21): 43 to 44.
+        assertEquals(44, rows.count { it.s("owner") == "desktop" })
         assertEquals(3, rows.count { it.s("owner") == "phone" })
-        assertEquals(46, rows.size)
-        assertEquals(46, doc["counts"]!!.jsonObject.i("all"))
-        assertEquals(43, doc["counts"]!!.jsonObject.i("desktop"))
+        assertEquals(47, rows.size)
+        assertEquals(47, doc["counts"]!!.jsonObject.i("all"))
+        assertEquals(44, doc["counts"]!!.jsonObject.i("desktop"))
         assertEquals(3, doc["counts"]!!.jsonObject.i("phone"))
     }
 
     @Test
-    fun `every order is unique and the desktop rows run 1 to 43`() {
+    fun `every order is unique and the desktop rows run 1 to 44`() {
         val desktop = rows.filter { it.s("owner") == "desktop" }.map { it.i("order") }
-        assertEquals((1..43).toList(), desktop)
+        assertEquals((1..44).toList(), desktop)
         assertEquals(rows.size, SettingsCatalog.ROWS.map { it.id }.toSet().size)
     }
 
@@ -211,7 +212,8 @@ class SettingsCatalogTest {
         // 32 after the sandbox, 34 after Learning, 35 after Wave B.)
         // 43 since the five personality touches joined (2026-12-13); 45 with
         // the two 2026-12-14 desktop rows.
-        assertEquals(45, SettingsCatalog.SETTING_ROWS.size)
+        // 46 with the web archive switch (2026-12-21).
+        assertEquals(46, SettingsCatalog.SETTING_ROWS.size)
         // ...and it is hidden, because it is the spending screen's accept-all
         // control rather than a preference.
         assertTrue(rows.first { it.s("id") == "spd-accept" }.b("hidden"))

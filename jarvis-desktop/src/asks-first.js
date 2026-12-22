@@ -188,7 +188,8 @@ export const TOOLS_LABEL = "Let the AI use this";
 export const TOOLS_DETAIL =
   "Which abilities the AI can use at all. This is separate from asking first, " +
   "above. Turning one on needs an approval card (Windows Hello, or your phone's " +
-  "fingerprint). Turning it off is instant.";
+  "fingerprint). Turning it off is instant. \"Offer GitHub tools to the AI model\" turns " +
+  "all twenty of them on or off together.";
 export const TOOLS_PC_ONLY =
   "Offering a tool to the AI model can only be turned on from the PC (Settings, What asks " +
   "first). It takes one approval card - approve it on the PC with Windows Hello, or on " +
