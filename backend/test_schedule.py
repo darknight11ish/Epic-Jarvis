@@ -655,7 +655,9 @@ NOT_OURS = [
     "check the oven", "wake me up when september ends",
     "I have to do my taxes", "what should I add to my list", "the timer on my oven is broken",
     "my alarm didn't go off this morning", "what's the best way to remember things",
-    "remind me to", "cancel", "add it to my to-do list",
+    "remind me to", "add it to my to-do list",
+    # "cancel" on its own left this list on 2026-12-21: the owner's ruling
+    # (decisions.d chat failures) makes it drop the request with a short reply.
     # "stop" is deliberately NOT here any more (2026-11-16): it is now the
     # stop-everything intent (jarvis_quick._STOP_EVERYTHING, the same action
     # the tray's "Stop everything" reaches). It must still never be a
@@ -675,6 +677,9 @@ NOT_OURS = [
 def t_the_grammar_knows_these():
     use_tz("Europe/London")
     now = local(2026, 9, 25, 12, 0)
+    got = Q.match("cancel", now)
+    check("'cancel' alone takes back or drops, never a new reminder",
+          got is not None and got.name == "undo", got and (got.name, got.f))
     for text, (name, fields) in OURS.items():
         got = Q.match(text, now)
         ok = got is not None and got.name == name and all(

@@ -227,7 +227,8 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_model_knowledge", "jarvis_model_lanes",
             "jarvis_model_recommendations", "jarvis_model_resources",
-            "jarvis_presets", "jarvis_reversible_ui", "jarvis_second_card",
+            "jarvis_model_disk",
+            "jarvis_presets", "jarvis_download_retry", "jarvis_reversible_ui", "jarvis_second_card",
             "jarvis_big_model", "jarvis_big_coder", "jarvis_bench", "jarvis_bakeoff",
             "jarvis_model_recommender", "jarvis_preset_advisor", "jarvis_model_pick",
             "jarvis_speed", "jarvis_energy", "jarvis_hardware", "jarvis_profiles",
@@ -390,6 +391,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_documents", "jarvis_project_read", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
+            "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",
         ),
         "paths": (),
@@ -419,8 +421,12 @@ SUBSYSTEMS = (
             # the owner does here - they read a checkout on this PC, never the
             # network, and write nothing.
             "jarvis_review",
+            # "Review this conversation" (2026-12-21): its report goes out as a
+            # pull request, so it sits with the GitHub work; reviews/ holds
+            # the reports those pull requests add.
+            "jarvis_conversation_review",
         ),
-        "paths": (),
+        "paths": ("reviews/*",),
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
@@ -555,9 +561,10 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
+            "jarvis_self_catalogue", "jarvis_self_catalogue_data",
         ),
         "paths": ("VERSION",),
         "key_modules": ("jarvis_self_portrait", "jarvis_self_code",

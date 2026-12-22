@@ -24,6 +24,9 @@ use super::guardian::SNAPSHOTS_PATH;
 const READ_ROUTES: &[(&str, &str)] = &[
     ("status", "/api/status"),
     ("models", "/api/models"),
+    // Disk space each installed model takes (2026-12-21). A READ; removing one
+    // is the carded `brain_model` action "remove".
+    ("model_disk", "/api/models/disk"),
     // The model advisor's last answer (2026-10-28, the owner's ask): the models a
     // Hugging Face lookup found, the graphics cards it measured against, and the
     // preset changes it recommends - plus when it last checked. This is a READ of
@@ -176,6 +179,7 @@ mod tests {
             "/api/models/install",
             "/api/models/switch",
             "/api/models/rollback",
+            "/api/models/remove",
             // The model advisor's four questions (2026-10-28) are POSTs, so they
             // can never be reached with the read grant: a check reaches the
             // internet, a benchmark loads a model, and an opinion is the owner's

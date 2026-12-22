@@ -1566,9 +1566,9 @@ system and one approval place rather than a second tool beside it.
 
 gary23w/f-ck_data_brokers - https://github.com/gary23w/f-ck_data_brokers
 License: MIT, the same MIT terms as every other MIT entry in this file (the full
-text is in section 5; the project's own LICENSE carries its author's copyright
-line, which the copy read for this work did not include, so no copyright line is
-invented here). Adapted into backend/jarvis_privacy_removal.py and shipped as
+text is in section 5). The project's LICENSE reads:
+Copyright (c) 2026 The fuck_data_brokers contributors
+Adapted into backend/jarvis_privacy_removal.py and shipped as
 data: the law-by-place table (the paragraphs a letter quotes and the regulator
 each one answers to), the reply/excuse table (nine kinds, what each means and
 the letter back), and the broker registry itself - kept whole, byte for byte,

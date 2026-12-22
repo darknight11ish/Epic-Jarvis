@@ -234,6 +234,16 @@ ALLOWED = {
         "the data-broker directory reader (one public JSON file on GitHub's raw"
         " host) - found when raw.githubusercontent.com joined this census on"
         " 2026-12-19; NOT wired by that change; listed for the next egress lane",
+    "backend/jarvis_conversation_review.py":
+        "opens the chat-review pull request through the GitHub sender, only after its"
+        " own tier-ask card that shows the whole file (2026-12-21); same standing as"
+        " jarvis_github.py",
+    "backend/jarvis_outside_log.py":
+        "host names used only to label rows of the \"What left this PC\" list; it opens"
+        " no connection of its own",
+    "backend/test_outside_log.py":
+        "test fixtures: host names fed to the outside log's labelling; the test connects"
+        " only to this PC",
     "tools/gen_secret_rules.py":
         "a desk-side generator a developer runs by hand to rebuild"
         " backend/jarvis_secret_rules.py from gitleaks' public rules file; it is"

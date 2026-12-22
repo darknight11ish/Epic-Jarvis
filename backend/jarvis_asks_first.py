@@ -1437,6 +1437,9 @@ HARD_LIMITS = frozenset({
     # page must name it - removing pairing rows must never become a standing
     # yes. It is a one-off action the owner starts from Settings, Devices.
     "devices_cleanup",
+    # Removing a model (jarvis_model_disk.py, 2026-12-21): it cannot be undone
+    # except by downloading again, and the module refuses any tier but "ask".
+    "remove_model",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review",
     "read_web_page", "read_web_pages",
@@ -1803,7 +1806,7 @@ GROUPS = (
                                 # 5.6, 2026-11-21): the owner starts it with
                                 # the button in Settings, Devices; it always
                                 # asks, and the card lists the rows that go.
-                                "devices_cleanup",
+                                "devices_cleanup", "remove_model",
                                 # The app builder's last two steps (2026-10-30):
                                 # ONE card each, on this PC only, and the card
                                 # carries the exact command it will run.

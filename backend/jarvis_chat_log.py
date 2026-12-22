@@ -2602,6 +2602,47 @@ class ChatLog:
             out["conversations"].append(row)
         return out
 
+    def last_answers(self, limit=20, days=14) -> dict:
+        """For the Needs input list (jarvis_answer_buttons.needs_input): each
+        of the newest chats that can be continued and ENDS on Atlas's answer,
+        with that answer's words. Only the last line of each is opened."""
+        self._housekeeping()
+        out = {"chats": [], "why": "", "hidden": False}
+        if _private_view()["locked"]:
+            out.update(hidden=True, why="Your private lists are hidden. Press Show first.")
+            return out
+        if not self.db_path.exists():
+            return out
+        try:
+            aead = self._cipher()
+        except KeyUnavailable as exc:
+            out["why"] = str(exc)
+            return out
+        since = self._clock() - max(1, int(days)) * 86400
+        kinds = sorted(CONTINUABLE)
+        with self._lock, closing(self._connect()) as c:
+            rows = c.execute(
+                "SELECT c.id, c.title, c.updated, t.idx, t.role, t.text FROM conversations c"
+                " JOIN turns t ON t.conversation_id=c.id AND t.idx=("
+                "   SELECT MAX(idx) FROM turns WHERE conversation_id=c.id)"
+                " WHERE c.archived_at IS NULL AND c.updated >= ?"
+                f"   AND COALESCE(c.kind, 'chat') IN ({','.join('?' * len(kinds))})"
+                " ORDER BY c.updated DESC LIMIT ?",
+                [since, *kinds, max(1, int(limit))]).fetchall()
+        for cid, title_blob, updated, idx, role, blob in rows:
+            if role != "assistant":
+                continue
+            title = self._title(aead, cid, title_blob)
+            if title == CRISIS_TITLE:
+                continue
+            try:
+                text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+            except Exception:
+                continue
+            out["chats"].append({"id": cid, "title": title, "at": int(updated or 0),
+                                 "text": text})
+        return out
+
     def _title(self, aead, cid, blob) -> str:
         try:
             return self._open(aead, blob, self._aad(cid, "title")).decode("utf-8")
@@ -4574,6 +4615,10 @@ def use(log: Optional[ChatLog]) -> None:
 def record_turn(body, *, lane: str = "", turn: Optional[dict] = None,
                 at: Optional[float] = None) -> dict:
     return _log().record_turn(body, lane=lane, turn=turn, at=at)
+
+
+def last_answers(limit=20, days=14) -> dict:
+    return _log().last_answers(limit=limit, days=days)
 
 
 def note_transcript(text: str, *, strictness, model, mode, source: str = "") -> None:

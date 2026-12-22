@@ -117,7 +117,6 @@ OWNER_SENTENCES = {
     "start the benchmark suites": "bench_suites",
     "benchmark the coding model": "bench_run",
     "run the coding benchmark": "bench_run",
-    "start a benchmark on the fast model": "bench_run",
     "how do i start a benchmark": "bench_how",
     "what does a benchmark measure": "bench_how",
     # 3. current models for the presets
@@ -128,7 +127,7 @@ OWNER_SENTENCES = {
     "what are the preset models": "preset_models",
     "which preset uses which model": "preset_models",
     "what model does the coding preset use": "preset_model",
-    "what model does fast use": "preset_model",
+    "what model does the pictures preset use": "preset_model",
     # 4. better models for the presets
     "what are the best models for the current presets": "preset_best_all",
     "what better models are there for my presets": "preset_best_all",
@@ -136,7 +135,7 @@ OWNER_SENTENCES = {
     "which model is better for coding": "preset_best",
     "which model is best for coding": "preset_best",
     "what should i use for coding": "preset_best",
-    "what is the best model for the fast preset": "preset_best",
+    "what is the best model for the medical preset": "preset_best",
     "is there a better model for general": "preset_best",
     # 5. current / previous model
     "what is the current model": "model_current",
@@ -443,7 +442,6 @@ def t_starting_uses_the_real_runner_with_consent():
     seed_stores()
     P._write_choice("coding")
     coding = K.preset_by_name("coding") or {}
-    fast = K.preset_by_name("fast") or {}
     state = _TMP / "bench-run.json"
     saved_path = Q._bench_state_path
     Q._bench_state_path = lambda: str(state)
@@ -494,15 +492,6 @@ def t_starting_uses_the_real_runner_with_consent():
             check("... the suite kind is written for progress",
                   written.get("kind") == "suites" and written.get("run_id") == "suite-run-3",
                   written)
-
-            double = BenchDouble(run_id="fast-run-4")
-            with bench_double(double):
-                res = Q.answer_turn(body("start a benchmark on the fast model"))
-            sent = double.calls[0][1] if double.calls else {}
-            check("a fast-model benchmark uses the fast preset's model and the "
-                  "everyday lane",
-                  sent.get("model") == fast.get("model") and sent.get("lane") == "everyday",
-                  sent)
     finally:
         Q._bench_state_path = saved_path
 
@@ -705,7 +694,7 @@ def t_the_answers_are_the_same_on_every_preset():
     seed_stores()
     replies = {}
     with no_model(), no_socket(), fake_recommender():
-        for preset in ("general", "coding", "fast", "general_uncensored"):
+        for preset in ("general", "coding", "tasks_documents", "general_uncensored"):
             P._write_choice(preset)
             replies[preset] = {
                 sentence: (Q.answer_turn(body(sentence)) or None)

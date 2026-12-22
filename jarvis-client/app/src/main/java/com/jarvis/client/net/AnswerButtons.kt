@@ -27,6 +27,11 @@ object AnswerButtons {
 
     const val STREAM_MARK = ": jarvis-buttons "
 
+    /** What Skip sends: plain words, like every other tap. */
+    const val SKIP_WORDS = "Skip that question."
+    private const val MAX_DESC = 300
+    private const val MAX_QUESTION = 200
+
     /** How long the buttons stay - the same five minutes as "Which one?". */
     const val TTL_MS = 5L * 60 * 1000
 
@@ -37,6 +42,9 @@ object AnswerButtons {
     private const val MAX_LABEL = 60
 
     sealed interface Buttons {
+        /** The card's heading (the question Atlas asked), or null. */
+        val question: String?
+
         /**
          * One button per option; a tap sends the option's own words. The
          * owner's choices (2026-12-15) can add [pick] (the index of the option
@@ -49,6 +57,11 @@ object AnswerButtons {
             val pick: Int? = null,
             val other: String? = null,
             val layout: String? = null,
+            /** The words under each option (same order; "" for none). Question cards, 2026-12-21. */
+            val descriptions: List<String> = emptyList(),
+            /** More than one option may be picked. */
+            val multi: Boolean = false,
+            override val question: String? = null,
         ) : Buttons
 
         /** "Do it" / "Not now"; a tap sends [sendYes] or [sendNo]. */
@@ -57,10 +70,17 @@ object AnswerButtons {
             val no: String = "Not now",
             val sendYes: String = "Yes, go ahead.",
             val sendNo: String = "No, not now.",
+            override val question: String? = null,
         ) : Buttons
 
         /** A slider and Send; Send sends the number on it. */
-        data class Number(val min: Int, val max: Int, val step: Int, val value: Int) : Buttons {
+        data class Number(
+            val min: Int,
+            val max: Int,
+            val step: Int,
+            val value: Int,
+            override val question: String? = null,
+        ) : Buttons {
             /** Material's `steps`: the stops BETWEEN the two ends. */
             val stops: Int get() = ((max - min) / step - 1).coerceIn(0, 999)
         }
@@ -78,7 +98,17 @@ object AnswerButtons {
 
     /** One checked [Buttons], or null. Anything this app does not know is
      *  dropped, so a newer PC cannot make an older phone draw something odd. */
-    fun fromObject(obj: JsonObject): Buttons? = when (obj.str("kind")) {
+    fun fromObject(obj: JsonObject): Buttons? {
+        val question = obj.str("question")?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_QUESTION)
+        return when (val b = fromKind(obj)) {
+            is Buttons.Choices -> b.copy(question = question)
+            is Buttons.Confirm -> b.copy(question = question)
+            is Buttons.Number -> b.copy(question = question)
+            null -> null
+        }
+    }
+
+    private fun fromKind(obj: JsonObject): Buttons? = when (obj.str("kind")) {
         "choices" -> {
             val options = (obj["options"] as? JsonArray).orEmpty()
                 .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull?.trim() }
@@ -91,6 +121,13 @@ object AnswerButtons {
                     pick = obj.int("pick")?.takeIf { it in options.indices },
                     other = obj.label("other"),
                     layout = obj.str("layout")?.takeIf { it == "row" || it == "list" },
+                    descriptions = (obj["descriptions"] as? JsonArray).orEmpty().let { arr ->
+                        // Same length as the options kept: a missing or odd one reads as none.
+                        val raw = arr.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull?.trim().orEmpty().take(MAX_DESC) }
+                        val padded = List(options.size) { raw.getOrElse(it) { "" } }
+                        if (padded.any { it.isNotEmpty() }) padded else emptyList()
+                    },
+                    multi = (obj["multi"] as? JsonPrimitive)?.let { !it.isString && it.contentOrNull == "true" } == true,
                 )
             } else {
                 null

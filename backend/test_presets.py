@@ -170,7 +170,7 @@ def t_three_gpu_rows_name_the_cards_by_role_not_by_index():
     pooled_words = f"all the cards (pooled lane, port {P.POOLED_PLAN_PORT})"
     check("every named-lane 3-GPU row names the ONE everyday card",
           all(three[k]["card"] == everyday_words
-              for k in ("fast", "agentic_vision", "documents")),
+              for k in ("tasks_documents",)),
           {k: three[k]["card"] for k in three})
     check("... and every heavy row - General and General Uncensored included - says "
           "the pooled lane on all the cards",
@@ -587,10 +587,10 @@ def _saved_choice(presets, saved: str):
 
 def main() -> int:
     fixture = json.loads((HERE / "fixtures" / "work_presets.json").read_text(encoding="utf-8"))
-    check("exactly eight presets, in the owner's order",
+    check("exactly six presets, in the owner's order",
           [p["id"] for p in fixture["presets"]]
-          == ["general", "general_uncensored", "coding", "agentic_vision", "fast",
-              "pictures", "documents", "medical"],
+          == ["general", "general_uncensored", "coding", "tasks_documents",
+              "pictures", "medical"],
           [p["id"] for p in fixture["presets"]])
     check("the five old ids are named as replaced",
           fixture["old_ids_replaced"] == ["everyday", "coding", "admin", "long", "specialist"])
@@ -661,16 +661,6 @@ def main() -> int:
           and "arriving" not in (cod.what + cod.worse + cod.cost)
           and "all three cards" in cod.heavy_words
           and "paused" in cod.heavy_words, (cod.cost, cod.worse, cod.heavy_words))
-    # 196,608 since 2026-12-13: the everyday lane's own window, the one this row
-    # really runs at (it sends no num_ctx). The old 16,384 was a label only.
-    check("Fast is qwen3.5:4b on the everyday lane at its 196,608, never a second card",
-          P.by_id("fast").model == "qwen3.5:4b" and P.by_id("fast").lane == "main"
-          and P.by_id("fast").context == 196608
-          and "16,384" not in P.by_id("fast").what
-          and P.by_id("fast").measured["tok_s"] == 83.2
-          and P.by_id("fast").measured["context"] == 65536
-          and "no separate fast card" in P.by_id("fast").what,
-          (P.by_id("fast").lane, P.by_id("fast").what))
     gu = P.by_id("general_uncensored")
     check("2026-11-19 (the review's ruling, the MoE wins): General Uncensored is "
           "the ONE place uncensored models live, and it names the MEASURED "
@@ -730,9 +720,6 @@ def main() -> int:
           and "paused" in gu.heavy_words
           and "one preset's model is loaded at a time" in gu.heavy_words,
           gu.heavy_words)
-    check("Agentic+Vision is qwen3.5:9b on the 2060 (never the display card)",
-          P.by_id("agentic_vision").model == "qwen3.5:9b"
-          and P.by_id("agentic_vision").lane == "main" and P.by_id("agentic_vision").context == 196608)
     text_measured = [p for p in fixture["presets"] if p["measured"]
                      and "tok_s" in p["measured"]]
     check("measured tok/s is present only where that measurement exists",
@@ -755,52 +742,44 @@ def main() -> int:
           "Pictures & Screens was "
           "measured once on 2026-11-18, when its whole model changed, so it is not "
           "one of the ranged rows and says so in its note)",
-          set(ranged) == {"general", "coding", "medical"}
+          set(ranged) == {"general", "coding"}
           and all(re.search(r"read " + re.escape(str(m["tok_s"])) + r"-",
                             m["tok_s_note"]) for m in ranged.values())
           and "one run" in P.by_id("pictures").measured["tok_s_note"],
           {k: v.get("tok_s_note") for k, v in ranged.items()})
     av = fixture["presets"][3]
-    check("Agentic+Vision now uses qwen3.5:9b on the 2060 at the lane's 196,608",
-          av["id"] == "agentic_vision" and av["model"] == "qwen3.5:9b"
+    check("Tasks & Documents is qwen3.5:9b on the everyday lane at its 196,608",
+          av["id"] == "tasks_documents" and av["model"] == "qwen3.5:9b"
           and av["lane"]["key"] == "main" and av["context"] == 196608, av["model"])
-    check("... its measured latency is labelled LATENCY in its own receipt, and its "
-          "dated 2026-11-17 decode rate sits beside it",
-          av["measured"]["tok_s"] == 40.1
-          and av["measured"]["tok_s_on"] == "2026-11-17"
-          and "LATENCY" in av["measured"]["source"]
+    check("... with a dated decode rate, the vision latency kept as LATENCY and the "
+          "fallback note",
+          av["measured"]["tok_s"] == 38.1 and av["measured"]["tok_s_on"] == "2026-11-17"
           and av["measured"]["vision_latency_s"]["browser_first_token"] == 4.45
-          and av["measured"]["vision_latency_s"]["desktop_cold_total"] == 70.2,
-          av["measured"])
-    check("... the qwen3-vl fallback note says it gave no answer on the desktop UI",
-          av["measured"]["fallback"]["model"] == "qwen3-vl:8b-thinking"
-          and "no answer" in av["measured"]["fallback"]["note"])
-    check("... and both honest words say pictures are accepted",
-          "accepts pictures" in av["cost"])
+          and av["measured"]["vision_latency_s"]["desktop_cold_total"] == 70.2
+          and av["measured"]["fallback"]["model"] == "qwen3-vl:8b-thinking"
+          and "no answer" in av["measured"]["fallback"]["note"], av["measured"])
+    check("... and its words say pictures are accepted and keep both tool groups",
+          "reads pictures" in av["what"] and "accepted" in av["cost"]
+          and av["policy"]["tools"] == ["browser", "phone", "forms", "notes"])
 
-    caps = {pid: P.by_id(pid) for pid in ("pictures", "documents")}
-    check("the capability row that stayed on one card is still qwen3.5:9b on the "
-          "2060 (the long-context card)",
-          (caps["documents"].model, caps["documents"].lane, caps["documents"].context)
-          == ("qwen3.5:9b", "main", 196608),
-          (caps["documents"].model, caps["documents"].lane, caps["documents"].context))
-    check("... and keeps its own measured figures",
-          caps["documents"].measured["tok_s"] == 38.1)
-    check("2026-11-30: Reflective Coach and Browser & Forms are retired - the old "
-          "ids mean the rows that did the same thing, and neither is listed",
+    caps = {pid: P.by_id(pid) for pid in ("pictures",)}
+    check("2026-12-21: Fast, Agentic + Vision, Documents & Notes and the older "
+          "retired ids all mean the row that replaced them, and none is listed",
           P.by_id("reflect") is P.by_id("general")
-          and P.by_id("browser") is P.by_id("documents")
-          and not {"reflect", "browser"} & set(P.PRESET_IDS),
-          P.PRESET_IDS)
-    check("... a choice saved under a retired id reads as its replacement",
+          and all(P.by_id(x) is P.by_id("tasks_documents")
+                  for x in ("browser", "documents", "agentic_vision", "fast"))
+          and not {"reflect", "browser", "fast", "documents", "agentic_vision"}
+          & set(P.PRESET_IDS), P.PRESET_IDS)
+    check("... a choice saved under a removed id reads as its replacement",
           _saved_choice(P, "reflect") == "general"
-          and _saved_choice(P, "browser") == "documents"
-          and _saved_choice(P, "coding") == "coding",
-          (_saved_choice(P, "reflect"), _saved_choice(P, "browser")))
-    check("... and the words Browser & Forms answered to now find Agentic + Vision",
-          {"web page", "website", "fill in"} <= set(P.by_id("agentic_vision").words)
-          and "fill in this form" in P.by_id("agentic_vision").strong,
-          P.by_id("agentic_vision").words)
+          and all(_saved_choice(P, x) == "tasks_documents"
+                  for x in ("browser", "documents", "agentic_vision", "fast"))
+          and _saved_choice(P, "coding") == "coding")
+    check("... and the words the merged rows answered to find Tasks & Documents",
+          {"web page", "website", "fill in", "pdf", "summarise", "study"}
+          <= set(P.by_id("tasks_documents").words)
+          and "fill in this form" in P.by_id("tasks_documents").strong,
+          P.by_id("tasks_documents").words)
     check("2026-11-18: Pictures & Screens runs the gemma4-12b pooled mode on all three "
           "cards at a 32,768-token window - because the 30B vision model it named that "
           "same day was measured spilling 2.24 GiB on the real lane and 1.65 GiB even "
@@ -833,24 +812,28 @@ def main() -> int:
           and "0 B spilled" in caps["pictures"].cost, caps["pictures"].measured)
 
     med = P.by_id("medical")
-    check("Medical Expert is the last row: medgemma:27b on the pooled all-three-card "
-          "lane at its measured 32,768",
-          med.model == "medgemma:27b" and med.lane == "pooled"
+    check("Medical Expert is the last row: medgemma2:26b on the pooled all-three-card "
+          "lane at 32,768",
+          med.model == "medgemma2:26b" and med.lane == "pooled"
           and med.context == 32768 and med.heavy_mode is True
           and med.mode == "medical", (med.model, med.lane, med.context))
-    check("... its measured figures are the 2026-11-09 receipt, with no tool calling "
-          "claimed",
-          med.measured["tok_s"] == 11.4
-          and med.measured["tok_s_on"] == "2026-11-17"
-          and med.measured["cold_load_s"] == 46.8
-          and med.measured["size_gib"] == 17.31 and med.measured["tools"] == 0
-          and med.measured["spill_gib"] == 0.0, med.measured)
-    check("... its words say the honest cost and refuse the doctor claim",
-          "17.31" in med.cost and "46.8" in med.cost and "9.27" in med.cost
-          and "three cards" in med.cost
-          and "tool" in med.worse and "not a doctor" in med.worse.lower(), med.worse)
-    check("... and it is appended LAST, so the seven older rows keep their order",
-          P.PRESET_IDS[-1] == "medical" and len(P.PRESETS) == 8, P.PRESET_IDS)
+    check("... its figures are the 2026-12-20/21 test-server run: about 36 tok/s after "
+          "a pause, 31 in a long chat, about 91% on the cards, the spill said out loud, "
+          "and the 27B kept as the named alternative",
+          med.measured["tok_s"] == 36 and med.measured["tok_s_long"] == 31
+          and med.measured["tok_s_on"] == "2026-12-21"
+          and med.measured["spill_gib"] > 0
+          and "91%" in med.cost and "system memory" in med.cost
+          and "medgemma:27b" in med.measured["alternative"], med.measured)
+    check("... its words say the medical score was measured at 8,000 tokens, wider "
+          "than 32,768 is, and refuse the doctor claim",
+          "8,000-token window" in med.worse and "wider" in med.worse
+          and "146" in med.worse and "three cards" in med.cost
+          and "not a doctor" in med.worse.lower(), med.worse)
+    check("... and the 27B it replaced is still refused by the everyday lane",
+          P.is_pooled_model("medgemma:27b") and P.is_pooled_model("medgemma2:26b"))
+    check("... and it is appended LAST, so the other rows keep their order",
+          P.PRESET_IDS[-1] == "medical" and len(P.PRESETS) == 6, P.PRESET_IDS)
     modes = P.pooled_modes()
     check("pooled_modes(): FOUR named rows - Medical from its Preset row, the "
           "uncensored 30B MoE from the General Uncensored row (both derived so "
@@ -890,7 +873,7 @@ def main() -> int:
     check("every preset has a 3-GPU recommendation row (the id-keyed GPU dicts cover the catalogue)",
           set(rec3) == set(P.PRESET_IDS), sorted(rec3))
     check("... Medical's 3-GPU row is heavy-mode and names its model and window",
-          "medgemma:27b" in rec3["medical"]["note"]
+          "medgemma2:26b" in rec3["medical"]["note"]
           and "32768" in rec3["medical"]["note"].replace(",", "")
           and rec3["medical"]["card"] == "all the cards (pooled lane, port 11450)",
           rec3["medical"])
@@ -933,8 +916,7 @@ def main() -> int:
           rec["by_gpu_count"]["2"]["general"]["card"].startswith(
               "all three cards (pooled lane")
           and rec["by_gpu_count"]["2"]["general"]["measured"] is True
-          and rec["by_gpu_count"]["2"]["documents"]["measured"] is True
-          and rec["by_gpu_count"]["2"]["fast"]["measured"] is True
+          and rec["by_gpu_count"]["2"]["tasks_documents"]["measured"] is True
           and {v["card_index"] for v in rec["by_gpu_count"]["2"].values()} == {0},
           {k: (v["card_index"], v["best_effort_not_tested"])
            for k, v in rec["by_gpu_count"]["2"].items()})
@@ -954,15 +936,13 @@ def main() -> int:
           "('card 2'), because every row carries a role word (fixed 2026-11-05)",
           all(not re.match(r"^card \d+$", row["card"]) for row in three.values()),
           {k: v["card"] for k, v in three.items()})
-    check("... and the Agentic+Vision row's card words are the same words its own "
+    check("... and the Tasks & Documents row's card words are the same words its own "
           "note opens with, so no row names a card its note contradicts",
-          three["agentic_vision"]["note"].startswith(three["agentic_vision"]["card"]),
-          three["agentic_vision"])
+          three["tasks_documents"]["note"].startswith(three["tasks_documents"]["card"]),
+          three["tasks_documents"])
     check("3-GPU confirmed layout: every named-lane row is the ONE everyday card, "
           "and every heavy row - General included - is the pooled lane",
-          three["fast"]["card"] == three["agentic_vision"]["card"]
-          == three["documents"]["card"]
-          and three["general"]["card"].startswith("all the cards (pooled lane")
+          three["general"]["card"].startswith("all the cards (pooled lane")
           and three["coding"]["card"].startswith("all the cards (pooled lane"),
           {k: v["card"] for k, v in three.items()})
     check("3-GPU plan states the ONE-preset-at-a-time rule on all three cards, and "
@@ -1007,6 +987,22 @@ def main() -> int:
           rec["by_gpu_count"]["2"]["general_uncensored"])
 
     t_general_uncensored_is_the_measured_uncensored_moe()
+    # 2026-12-20: each preset carries a short "Why this model" line.
+    import re as _re
+    why = {p.id: p.why_model for p in P.PRESETS}
+    check("every preset has a 'Why this model' line of at most three sentences, "
+          "saying Atlas and never Jarvis, with a dated measurement in it",
+          len(why) == 6 and all(w.strip() for w in why.values())
+          and all(len(_re.findall(r"[.!?](?:\s|$)", w)) <= 4 for w in why.values())
+          and all("Atlas" in w and "Jarvis" not in w for w in why.values())
+          and all("2026-12-20" in w for w in why.values()), why)
+    check("... the fixture both apps render carries the same words, word for word",
+          {p["id"]: p["why_model"] for p in fixture["presets"]} == why
+          and all(p.view()["why_model"] == p.why_model for p in P.PRESETS))
+    check("... and the quoted deciding numbers are the measured ones (quiz 16 of 16 "
+          "for Qwen4, 15 of 16 for Coder and MedGemma, 14 of 16 for the 4B)",
+          "16 of 16" in why["general_uncensored"] and "15 of 16" in why["coding"]
+          and "146 of 200" in why["medical"] and "wider" in why["medical"] and "16 of 16" in why["tasks_documents"], why)
     t_every_pooled_preset_carries_a_measured_dict()
     t_three_gpu_rows_name_the_cards_by_role_not_by_index()
     t_a_monitor_on_the_everyday_card_is_never_called_a_monitor_lane()

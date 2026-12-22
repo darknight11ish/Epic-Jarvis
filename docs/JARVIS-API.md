@@ -2425,7 +2425,7 @@ neither app says it would.
 | `/api/watch/remove` | POST | object | `brain.rs:228` | **no** | |
 | `/api/watch/seen` | POST | object | `brain.rs:248` | **no** | The consume, vs the GET peek. |
 | `/api/skills/decide` | POST | `{"name": …, "remove": true}` | `brain.rs:258` | **no** | **Removal only.** There is deliberately no install route: installing runs the scanner and the gate inside the module. |
-| `/api/models/install` | POST | `{"ref": …}` | `brain.rs:434` | `JarvisApi.kt:326` | Allowed from the phone since the 2026-09-20 amendment: tier `ask`, same shape as switch. No catalogue - the ref is typed in, never browsed. |
+| `/api/models/install` | POST | `{"ref": …}` | `brain.rs:434` | `JarvisApi.kt:326` | Allowed from the phone since the 2026-09-20 amendment: tier `ask`, same shape as switch. No catalogue - the ref is typed in, never browsed. A dropped connection is retried under the same one card (since 2026-12-21, `jarvis_download_retry.py`: 8 failures in a row with no new bytes, about nine minutes of waiting, then it stops); progress arrives as `model` events `{ref, status, completed, total, pct}`, and a lost connection as `{ref, words, download: {state: "reconnecting" \| "downloading" \| "stopped" \| "failed", try, of}}`. Both apps show `words`; "Continue" after "stopped" is this same route again, so a new card. |
 | `/api/models/switch` | POST | `{"ref": …}` | `brain.rs:435` | `JarvisApi.kt:310` | Allowed from the phone since the 2026-09-18 amendment: tier `ask`, so success means "a card was raised". |
 | `/api/models/rollback` | POST | `{}` | `brain.rs:436` | `JarvisApi.kt:314` | Tier `auto`; never waits. |
 | `/api/memory/decide` | POST | `{"id": <int>, "accept": bool}` | `brain.rs:283` | `JarvisApi.kt:417` | One id, one decision. **No list form anywhere** — a "keep all" would be an approve-all with another name. Since 2026-11-09 the HUD's Memory tab sends this same decision for ONE plain new fact (no flags, no replacement, not a retire card, not the sleep offer) through the Brain's own `brain_memory_decide`, granted by `hud-memory-keep`; every other card is still decided in the Brain. |
@@ -28718,6 +28718,14 @@ The design and measurements are in `docs/MEDIA-READ-DESIGN.md`.
 
 ## 145. Focus presets: the one read route both apps render (added 2026-10-19)
 
+**Lineup since 2026-12-21** (the dated text below is history): General, General
+Uncensored, Coding, **Tasks & Documents** (`tasks_documents`, `qwen3.5:9b` on the
+everyday lane, 196,608), Pictures & Screens and Medical Expert. Fast was removed,
+and Agentic + Vision and Documents & Notes were merged; a saved `fast`,
+`agentic_vision`, `documents` or `browser` choice means `tasks_documents`
+(`jarvis_presets.RETIRED_IDS`). Each row also carries `why_model`, two or three
+plain sentences on why that model, shown under the row's explain-more fold.
+
 Owner decision, 2026-10-18: replace the five work setups with **focus presets -
 General, General Uncensored, Coding, Agentic + Vision and Fast** - one
 selector in both apps' chat bars and a Settings page. The contract is the file
@@ -45886,3 +45894,114 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## 252. Chat: never mind, screenshots, pull requests (added 2026-12-21)
+
+Deterministic chat answers (no model) on the fast path, both apps:
+
+- **"never mind", "ignore this", "cancel", "forget I asked"** (alone or joined,
+  "never mind, ignore this"): takes back what was just set here; with nothing
+  to take back it answers "Okay, never mind. I did nothing." and never goes to
+  the model. "forget that" stays memory's word.
+- **"allow me to take screenshots in app"** and similar: the existing
+  `screenshots` route field, so the phone turns on its own "Allow screenshots
+  while locked" after its fingerprint or PIN.
+- **"are PRs ready", "show me open pull requests", "check the poll requests"**
+  (speech-to-text's "pull"): every open pull request of Atlas's own repository,
+  read by `jarvis_pr_worker.overview()` - no cap, each with its age and check
+  status, ready ones first. Needs a saved GitHub token and card-free GitHub
+  reads, as before.
+- **"fix failing tests"**: with the pull request worker on, starts one look now;
+  with it off, says so (turning it on keeps its own approval card).
+- **"which repo is yours", "where is your code"**: answered from the code map.
+
+## 253. Chat: "review this conversation" (added 2026-12-21)
+
+Chat only, so both apps have it with no screen of their own; the card appears
+in both. Module `jarvis_conversation_review.py`, local model only.
+
+- **Start:** "review this conversation", "review today's chat", "review the
+  conversation from 2026-12-21", "review the chat about the boiler". Atlas says
+  what went wrong and what should have happened.
+- **While the review is open** (one hour, this chat): "correction: ...",
+  "actually ...", "it should have ..."; "draft the fix"; "cancel the review".
+- **"draft the fix"** writes a report (`reviews/<date>-<name>.md`) with a
+  made-up example and raises ONE card showing the whole file, tier `ask`
+  (action `github_open_pr`). Approved, it makes a branch, adds that one file
+  and opens a pull request. It does not change code.
+- **Privacy:** the report is refused if it repeats six words in a row from the
+  chat, a capitalised name, or anything that looks like a number, email, path or
+  key. Temporary chats cannot review.
+- "what happened with the review?" says how the card went.
+
+## 254. Safety: attack tests, virus check, what a new tool can reach (added 2026-12-21)
+
+- **Planted instructions.** `jarvis_injection` also sees hidden characters,
+  spaced-out letters, HTML tags and entities, claimed approvals, requests to
+  put a key in a reply, "forward the whole inbox", data-carrying picture links,
+  "download and run", and German, Spanish and French overrides. It still only
+  adds a warning line; `backend/test_attack_suite.py` holds the examples.
+- **Virus check.** A file that arrives from the phone (`/api/upload/finish`)
+  is scanned by Windows Defender (`jarvis_defender.py`); the answer is added to
+  `said`, with `virus_scan`: `clean`, `threat`, `unavailable` or `failed`.
+  In chat: "scan my latest download", "is Windows Defender on?". A scan that
+  could not run is never reported as clean.
+- **New tools.** The install cards for a skill or skill pack and the start card
+  for an MCP plug-in list what it can read, change and send. A skill's list is
+  read from its own words; an MCP program's is everything the Windows account
+  can do.
+
+## 255. Model disk space and removal (added 2026-12-21)
+
+`jarvis_model_disk.py`, chained from `jarvis_model_recommendations.install()`
+(no new patch). Both routes take the usual origin and token checks; a paired
+phone may use both.
+
+`GET /api/models/disk` (read-only):
+
+```json
+{"ok": true, "count": 2, "total_words": "11.4 GB", "total_bytes": 12240000000,
+ "store": "D:\\Jarvis Models\\Ollama\\store", "drive": "D:",
+ "free_bytes": 3000000000000, "free_words": "2794.0 GB",
+ "pending": [], "last": null,
+ "models": [{"name": "qwen3:8b", "size_bytes": 5200000000, "size_words": "4.8 GB",
+   "downloaded": "2026-12-01", "loaded": false, "last_seen": 1797800000.0,
+   "presets": ["General"], "in_use": false, "previous": false,
+   "removable": true, "why_not": ""}]}
+```
+
+`last_seen` is when this PC last saw the model in memory while answering this
+route (Ollama does not record a last-used time); `null` means never seen.
+`total_words` ends in "at most" when the model store could not be read, so
+shared layers could not be counted once.
+
+`POST /api/models/remove` with `{"refs": ["qwen3:8b"]}` (or `{"ref": "..."}`,
+at most 10). Answers **202** `{"waiting": true, "preview": "<the card's words>"}`
+and raises ONE `remove_model` card (tier `ask`; the module refuses any other
+tier) naming every model, the space freed, the presets that lose their model,
+and that only a new download brings it back. **409** with `error`, and no card,
+for a model that is not installed, is loaded now, is the one chat uses, belongs
+to the chosen preset, when the PC cannot tell what is loaded, or while another
+removal card waits. The same checks run again after the yes. The result is read
+back in `last`.
+
+Chat: "what models take the most space" and "remove the model qwen3:8b".
+
+No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
+
+## 256. Question cards and Needs input (2026-12-21)
+
+The `: jarvis-buttons {json}` line (and `jarvis_buttons` on a `stream: false` body) now also carries what a **question card** needs. Old apps ignore the new fields; new apps read an old PC's line unchanged.
+
+- Every kind may carry `question` - the heading (the question Atlas asked, at most 200 characters).
+- `choices` may carry `descriptions` (the words under each option, same order, `""` for none, each at most 300 characters) and `multi: true` (the question said to pick several).
+- `other` (a string) now means a **"Type your answer"** line under the choices, not a button.
+- The apps draw one card: pick (this only selects), then tick **Send**, or **Skip**. Send sends the picked words (several are joined with `, `; a typed line is added or, when only one answer is allowed, replaces the pick). Skip sends the plain words `Skip that question.` Nothing a card sends is an approval - it is the same words the owner could type, so anything they lead to still raises its own card. The card stays until the owner answers, skips or asks something else (it has no timer).
+
+`GET /api/needs-input` (served by the answer-style drop-in, same token and origin checks) lists the kept chats whose **last message is Atlas asking something with a card**, newest first, from the 20 newest chats of the last 14 days: `{"ok": true, "count": n, "hidden": false, "why": "", "items": [{"id", "title", "at", "question", "buttons": {...the same object as above}}]}`. It is worked out from the chat history on every read and stores nothing. It is empty, with `why`, when question cards are off, when the private lists are hidden (`hidden: true`) or when chat history cannot be read. Temporary chats are never kept, so are never listed. Desktop: Brain, History, "Needs input"; phone: the top of History. Answering one continues that chat (the existing "Continue this chat") and sends the words as typed.
+
+## 257. What left this PC (2026-12-21)
+
+`GET /api/outside-log?days=7` (1 to 30; served by the answer-style drop-in, same token and origin checks; read-only) lists every outside connection the backend process made, from `jarvis_outside_log.py`'s hook on `socket.connect`. It never lists a connection to this PC itself, and it holds **no words and no keys**: only the minute, the feature (the nearest `jarvis_*` module that was running), the host name, whether it was `home` (your own network or a tailnet) or `internet`, how many connections, and bytes out and in (the words and files handed to the connection, not the exact bytes on the wire). Kept 30 days in `outside-log.jsonl` beside the other settings; never sent anywhere.
+
+`{"ok": true, "title", "note", "days", "running", "total", "bytes_out", "bytes_in", "none", "why", "cannot_see": ["...plain sentences..."], "items": [{"at": <unix seconds>, "feature", "service", "host", "where": "internet"|"home", "connections", "bytes_out", "bytes_in"}]}`, newest first, one row per feature, host and hour. `cannot_see` is what the apps print under the list: other programs' own connections (the desktop app's update check, Ollama's model downloads, `git`, `pip`), the phone's own connections, a page in the owner's own browser, exact sizes, and anything behind a proxy or VPN. `docs/OUTSIDE-EXITS.md` is the inventory those sentences come from; `backend/test_outside_exits.py` fails when a backend module starts using a network library the inventory does not name. Desktop: Brain, Trust. Phone: Settings.

@@ -319,7 +319,7 @@ private fun FocusPresetList(
         // that can come back stuck.
         var show by remember { mutableStateOf(false) }
         val helper = FocusPresets.helperLine(p)
-        val hasDetail = p.what.isNotBlank() || helper != null || p.cost.isNotBlank() || p.worse.isNotBlank()
+        val hasDetail = p.what.isNotBlank() || helper != null || p.cost.isNotBlank() || p.worse.isNotBlank() || p.whyModel.isNotBlank()
         // The mark says what the PC's own lane says: "Current" only while the
         // saved preset's lane IS the lane its chat uses; when the PC restarted
         // and reconciled onto another lane, the row says that instead. The
@@ -366,6 +366,10 @@ private fun FocusPresetList(
             Text(p.cost, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             Text(FocusPresets.WORSE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Text(p.worse, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+            if (p.whyModel.isNotBlank()) {
+                Text(FocusPresets.MODEL_REASON, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                Text(p.whyModel, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            }
         }
         // A heavy preset is offered like every other one (2026-11-02): the PC's
         // pooled three-card lane applies it. What it costs - all three cards, the other
