@@ -42,7 +42,7 @@ all, so none is built here. What "only from the owner's own words" buys:
     nothing here can be made to ask.
 
 WHAT IT NEVER DOES
-Seek, change the volume, change shuffle or repeat, open an app, or choose
+Seek, change shuffle or repeat, open an app, or choose
 WHICH app's session to control (it always asks Windows for "the current
 session" - the one Windows itself judges most relevant right now, the same
 one the hardware media keys on a keyboard would control). Titles and
@@ -51,6 +51,12 @@ never saved: `now_playing()` marks its own answer as having read OUTSIDE
 TEXT (READ_MARK below), because whatever is playing put that title there,
 not the owner - the same reasoning jarvis_briefing.py gives for a calendar
 title or an email's From line.
+
+THE VOLUME (2026-12-22)
+"Turn the volume down" used to reach the AI model, which has no tool for it.
+`volume()` presses the PC's own volume keys, the same keys a keyboard has, under
+the same rule as pause and next: only from the owner's own words, no model tool,
+no card. It cannot read the volume, so it never says what the volume now is.
 
 WINDOWS-ONLY, AND GRACEFUL WITHOUT IT
 The real work is Windows' Global System Media Transport Controls, reached
@@ -189,6 +195,28 @@ def _default_now_playing() -> dict:
         return {"ok": False, "reason": type(exc).__name__}
 
 
+#: Windows' own virtual key codes for the three volume keys.
+_VOLUME_KEYS = {"mute": 0xAD, "unmute": 0xAD, "down": 0xAE, "up": 0xAF}
+#: One press moves Windows' volume by 2 out of 100, so "down" is about 10.
+VOLUME_PRESSES = 5
+
+
+def _default_volume(action: str) -> dict:
+    """Presses this PC's volume key. Mute is one key that flips either way."""
+    import sys
+    if sys.platform != "win32":
+        return {"ok": False, "reason": "not_windows"}
+    try:
+        import ctypes
+        key = _VOLUME_KEYS[action]
+        for _ in range(VOLUME_PRESSES if action in ("up", "down") else 1):
+            ctypes.windll.user32.keybd_event(key, 0, 0x0001, 0)
+            ctypes.windll.user32.keybd_event(key, 0, 0x0001 | 0x0002, 0)
+        return {"ok": True}
+    except Exception as exc:
+        return {"ok": False, "reason": type(exc).__name__}
+
+
 @dataclass
 class Deps:
     #: (action) -> {"ok": bool, "reason"?: str}. None: the real winrt call.
@@ -196,6 +224,8 @@ class Deps:
     #: () -> {"ok": bool, "playing"?: bool, "title"?: str, "artist"?: str,
     #: "reason"?: str}. None: the real winrt call.
     now_playing: Callable[[], dict] = _default_now_playing
+    #: ("up"/"down"/"mute"/"unmute") -> {"ok": bool, "reason"?: str}.
+    volume: Callable[[str], dict] = _default_volume
 
 
 DEPS = Deps()
@@ -221,6 +251,35 @@ def control(action: str, *, deps: Optional[Deps] = None) -> dict:
         return {"ok": True, "said": _SAID[action]}
     return {"ok": False, "said": _REASON_WORDS.get(str(out.get("reason") or ""),
                                                     _UNKNOWN_REASON)}
+
+
+_VOLUME_SAID = {
+    "up": "Turned this PC's volume up a little. To change it back, say \"turn the volume down\".",
+    "down": "Turned this PC's volume down a little. To change it back, say \"turn the volume up\".",
+    "mute": ("Pressed this PC's mute key. It is one key for both, so if the sound was already "
+             "off it is on again now - say it once more to flip it back."),
+}
+_VOLUME_SAID["unmute"] = _VOLUME_SAID["mute"].replace("already off it is on again",
+                                                      "already on it is off")
+
+
+def volume(action: str, *, deps: Optional[Deps] = None) -> dict:
+    """This PC's volume, up, down, mute or unmute. Never a card, never raises:
+    always {"ok", "said"}."""
+    deps = deps or DEPS
+    action = str(action or "").strip().lower()
+    if action not in _VOLUME_KEYS:
+        return {"ok": False, "said": "Atlas can turn this PC's volume up, down or mute it, "
+                                     "but it cannot set an exact number."}
+    try:
+        out = deps.volume(action)
+    except Exception as exc:
+        out = {"ok": False, "reason": type(exc).__name__}
+    if out.get("ok"):
+        return {"ok": True, "said": _VOLUME_SAID[action]}
+    if out.get("reason") == "not_windows":
+        return {"ok": False, "said": "Changing the PC's volume only works on Windows."}
+    return {"ok": False, "said": "Atlas could not change this PC's volume just now."}
 
 
 def now_playing(*, deps: Optional[Deps] = None) -> dict:

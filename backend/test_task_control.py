@@ -396,6 +396,10 @@ def t_amend_notes_are_bounded_in_number():
 def _fake_turn(fake_mod, gate, *, press=None, tool_args=None):
     """Drive jarvis_agent.run_local_turn with the fake module as control_computer."""
     import jarvis_agent as AG
+    import jarvis_confidence  # noqa: E402
+    # The "how sure" line is test_confidence.py's subject; left out here so these
+    # checks see the model's own answer (and a direct run writes no record).
+    jarvis_confidence.after_answer = lambda *a, **k: ""
     sys.modules["fake_task_mod"] = fake_mod
     old_tool = AG.TOOLS["control_computer"]
     old_map = dict(AG._TASK_MODULES)

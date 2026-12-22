@@ -126,7 +126,11 @@ BROWSER_CONTROL_IMPORTERS = (
     "test_browser_engine.py", "test_duet_d2.py", "test_form_review.py",
     # 2026-12-20 (trust levels, PR #2240): reads only the pure checks
     # site_named, read_named_problem and the Plan/Step records - no launch.
-    "test_browser_trust.py")
+    "test_browser_trust.py",
+    # 2026-12-20: search-then-book and website logins (jarvis_web_tasks.py). Its
+    # plans read a fake page (`Form.read`) and its one real run injects
+    # read/act/observe, so it never reaches the module's own launch.
+    "test_web_tasks.py")
 
 #: The workflow whose backend jobs run the suites on a machine with no
 #: Playwright browser, and must therefore carry the opt-in. The sweep job is

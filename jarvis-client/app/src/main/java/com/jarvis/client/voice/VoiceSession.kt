@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * One turn of the voice loop: hold, speak, release, hear.
@@ -67,13 +69,18 @@ class VoiceSession(
      */
     private val heardSoundOn: () -> Boolean = { false },
     /**
-     * "Stop speaking when I press the mic" on this phone ([MicBargeIn]) - ON by
-     * default, the owner's ask of 2026-11-13. Read at the press, so a switch
-     * changed while Jarvis is talking applies to the very next press. See
-     * [begin]. Off, a press during speech is refused exactly as it was before
-     * this setting existed.
+     * What a press does while Atlas is busy ([MicPress]); the PC's one value,
+     * as this phone last heard it. Read at the press.
      */
-    private val micBargeInOn: () -> Boolean = { MicBargeIn.DEFAULT },
+    private val micPress: () -> MicPress.Mode = { MicPress.DEFAULT },
+    /** A typed answer is arriving, or the waiting list is handing one over. */
+    private val chatBusy: () -> Boolean = { false },
+    /** A queued clip was heard: its words join the follow-up list. */
+    private val onQueued: (String, com.jarvis.client.net.FollowUpQueue.Spoken, Int) -> Unit = { _, _, _ -> },
+    /** How many times Stop has been pressed (read when a queued clip starts). */
+    private val stopCount: () -> Int = { 0 },
+    /** A voice turn ended on its own; true when its answer did not come. */
+    private val onTurnEnded: (Boolean) -> Unit = {},
     /**
      * "Read out answers that use what Jarvis remembers" on this phone
      * (ClientSettings, [MemoryAloud]). OFF unless the owner turned it on, and
@@ -387,6 +394,7 @@ class VoiceSession(
      * that speech to [judgeBargeIn]. Null: nothing paused, send nothing.
      */
     fun bargeOnset(): Long? {
+        if (_queueRecording.value) return null
         val turn = current ?: return null
         val allowed = flow.bargeInUsable && linkBlocker() == null && !turn.silenced &&
             _phase.value == Phase.SPEAKING
@@ -521,7 +529,7 @@ class VoiceSession(
      * on (the answer still arrives on screen); only the voice stops, for the
      * rest of this turn. The one thing the stop word may do.
      *
-     * Also the silence a mic press asks for when it barges in ([MicBargeIn],
+     * Also the silence a mic press asks for when it barges in ([MicPress.Mode.STOP],
      * the owner's setting of 2026-11-13): that caller then ALSO cancels the old
      * turn, because the press is a new question rather than a "stop" over an
      * answer still worth finishing. One function either way, so the two cannot
@@ -654,6 +662,12 @@ class VoiceSession(
         /** The PC's fixed "I couldn't answer" line for this Live turn ("" = switch off). */
         @Volatile var failSay = ""
 
+        /** The answer to this turn's question did not come (stopped or failed). */
+        @Volatile var replyMissing = false
+
+        /** A queued clip that was slid away: nothing of it is sent. */
+        @Volatile var discarded = false
+
         /** The reply has made a sound: a second thought no longer joins the question. */
         @Volatile var sounded = false
 
@@ -674,6 +688,17 @@ class VoiceSession(
     }
 
     private var current: Turn? = null
+
+    /** The queued clip being recorded, beside whatever turn is running. */
+    @Volatile private var queueTurn: Turn? = null
+
+    private val _queueRecording = MutableStateFlow(false)
+
+    /** The microphone is open for a queued message ([beginQueued]). */
+    val queueRecording: StateFlow<Boolean> = _queueRecording.asStateFlow()
+
+    /** Queued clips are sent to the PC one at a time, in the order spoken. */
+    private val queueLock = Mutex()
 
     // The guard the [Turn] doc above promises ("a turn now only ever writes
     // the shared phase while it IS current"), actually applied to every
@@ -1239,34 +1264,29 @@ class VoiceSession(
             return
         }
         val previous = job
-        if (previous != null && !previous.isCompleted) {
-            // "Stop speaking when I press the mic" ([MicBargeIn], ON by default
-            // - the owner's ask of 2026-11-13). A press while the previous
-            // reply is still being SPOKEN stops it now and starts this new
-            // turn, which is what the desktop's own talk button has always
-            // done (`main.js` `startPushToTalk`: `noteCutOff(); stopSpeaking()`).
-            //
-            // The silence is [stopSpeaking], the one the "stop" word calls, and
-            // the old turn is dropped the way [interruptForWake] drops one - so
-            // no more of its reply is spoken and one still arriving from the PC
-            // never starts again here. The whole decision is made in this ONE
-            // pass that reads `previous`: a handler that silenced the reply and
-            // then called `begin` again would race this very guard (the old
-            // turn may not have unwound yet) and refuse half the presses.
-            if (MicBargeIn.press(
-                    on = micBargeInOn(),
-                    // Only a reply really being SPOKEN can be interrupted.
-                    // THINKING and VERIFYING make no sound, so there is nothing
-                    // to stop there and they keep today's words.
-                    speaking = _phase.value == Phase.SPEAKING,
-                    stopSpeech = ::stopSpeaking,
-                    dropOldTurn = { previous.cancel() },
-                ) == MicBargeIn.Press.REFUSED
-            ) {
-                // Not silent. The old guard returned having done nothing — no
-                // notice, no phase change — so after a 30-second capture hit its
-                // cap the button was simply inert for the several seconds the
-                // desktop spent verifying, with nothing on screen saying why.
+        // The owner's three-way choice ([MicPress]) for a press while Atlas is
+        // busy. Decided in this ONE pass that reads `previous`, so an
+        // interrupt cannot race the "still finishing" answer below.
+        when (MicPress.decide(
+            mode = micPress(),
+            turnRunning = previous != null && !previous.isCompleted,
+            capturing = _phase.value == Phase.CAPTURING || _queueRecording.value,
+            speaking = _phase.value == Phase.SPEAKING,
+            chatBusy = chatBusy(),
+        )) {
+            MicPress.Press.NORMAL -> Unit
+            MicPress.Press.QUEUE -> {
+                beginQueued(source, unlockedAtPress)
+                return
+            }
+            MicPress.Press.INTERRUPT -> {
+                // Silence first, on this thread (the stop word's own function),
+                // then drop the old turn the way [interruptForWake] does.
+                stopSpeaking()
+                previous?.cancel()
+            }
+            MicPress.Press.REFUSED -> {
+                // Not silent: a press that does nothing says why.
                 _notice.value = "Still finishing the last one."
                 return
             }
@@ -1306,82 +1326,7 @@ class VoiceSession(
             // buffer, per [releasing]'s own doc comment on why `read()`
             // cannot be interrupted any faster than that.
             releasing?.join()
-            val maxSeconds = status.value.audioIn.maxSeconds.toFloat()
-            val stTurn = status.value.turn
-            val smartTurn = if (turnModel != null && TurnSettings.useModel(stTurn, true)) {
-                SmartTurn(turnModel!!, TurnSettings.threshold(stTurn))
-            } else {
-                null
-            }
-            val turnEnd = TurnEnd(
-                graceSeconds = 4.0f,
-                askAfterSeconds = TurnSettings.askAfterSeconds(stTurn),
-                maxPauseSeconds = if (smartTurn != null) {
-                    TurnSettings.maxPauseSeconds(stTurn)
-                } else {
-                    TurnEnd.PAUSE_WITHOUT_MODEL
-                },
-                maxSeconds = maxSeconds,
-                useModel = smartTurn != null,
-            )
-            val captured = recorder.record(
-                maxSeconds = maxSeconds,
-                onLevel = { setMicLevel(turn, it) },
-                stopWhen = { turn.releaseRequested },
-                onBuffer = { buf, n, samples, count, rate ->
-                    val seconds = n / rate.toFloat()
-                    val rms = Wav.rms(buf, n)
-                    val step = turnEnd.push(rms, seconds)
-                    // A HELD TALK BUTTON OUTRANKS THE PAUSE (the owner's
-                    // report, 2026-11-06: "I'm holding down the mic manual
-                    // button and ... it keeps cutting me off ... even when I'm
-                    // still speaking"). While the finger is down and has not
-                    // been released, a pause that would end a tap does not end
-                    // this capture - the owner is thinking, not finishing -
-                    // and the Smart Turn model is not asked, because it exists
-                    // only to end the clip on that pause. A release (or a
-                    // slide-away, which is [cancel] and sets the same flag)
-                    // stops exactly as it always did, and a tap never sets
-                    // `holdStarted`, so tap-to-talk is unchanged. The whole
-                    // decision is [HoldEndRule], tested off-device.
-                    //
-                    // The physical cap still bites, deliberately: this does
-                    // not touch `Recorder.record`'s own `maxSeconds` read-loop
-                    // stop, and `TurnEnd` is given that same number, so a held
-                    // capture ends at the server's cap however long the finger
-                    // stays down. A finger left on the button can never hold
-                    // the microphone open past it.
-                    when (HoldEndRule.move(turn.holdStarted, turn.releaseRequested, step)) {
-                        HoldEndRule.Move.STOP -> true
-                        HoldEndRule.Move.CONTINUE -> false
-                        HoldEndRule.Move.ASK -> {
-                            val model = smartTurn
-                            if (model == null) {
-                                // push() only returns ASK with a model in use;
-                                // no model means nothing to ask.
-                                false
-                            } else {
-                                val samples16k = if (rate == Wav.SAMPLE_RATE) {
-                                    samples.copyOf(count)
-                                } else {
-                                    Wav.resample(samples.copyOf(count), rate)
-                                }
-                                val finished = runCatching {
-                                    model.complete(samples16k, samples16k.size)
-                                }.getOrDefault(false)
-                                // The model's own answer goes through the SAME
-                                // rule: a finger that came down while it was
-                                // thinking still owns the capture.
-                                HoldEndRule.move(
-                                    turn.holdStarted,
-                                    turn.releaseRequested,
-                                    turnEnd.answer(finished),
-                                ) == HoldEndRule.Move.STOP
-                            }
-                        }
-                    }
-                },
-            )
+            val captured = capture(turn) { setMicLevel(turn, it) }
             setMicLevel(turn, null)
 
             when (captured) {
@@ -1410,9 +1355,195 @@ class VoiceSession(
                 if (current === turn) {
                     _micLevel.value = null
                     if (_phase.value != Phase.OFF) _phase.value = Phase.OFF
+                    onTurnEnded(turn.replyMissing)
                 }
             }
         }
+    }
+
+    /** One held or tapped utterance, ended by release or a pause ([TurnEnd]). */
+    private suspend fun capture(turn: Turn, onLevel: (Float) -> Unit): Recorder.Result {
+        val maxSeconds = status.value.audioIn.maxSeconds.toFloat()
+        val stTurn = status.value.turn
+        val smartTurn = if (turnModel != null && TurnSettings.useModel(stTurn, true)) {
+            SmartTurn(turnModel!!, TurnSettings.threshold(stTurn))
+        } else {
+            null
+        }
+        val turnEnd = TurnEnd(
+            graceSeconds = 4.0f,
+            askAfterSeconds = TurnSettings.askAfterSeconds(stTurn),
+            maxPauseSeconds = if (smartTurn != null) {
+                TurnSettings.maxPauseSeconds(stTurn)
+            } else {
+                TurnEnd.PAUSE_WITHOUT_MODEL
+            },
+            maxSeconds = maxSeconds,
+            useModel = smartTurn != null,
+        )
+        return recorder.record(
+            maxSeconds = maxSeconds,
+            onLevel = onLevel,
+            stopWhen = { turn.releaseRequested },
+            onBuffer = { buf, n, samples, count, rate ->
+                val seconds = n / rate.toFloat()
+                val rms = Wav.rms(buf, n)
+                val step = turnEnd.push(rms, seconds)
+                // A HELD TALK BUTTON OUTRANKS THE PAUSE (the owner's
+                // report, 2026-11-06: "I'm holding down the mic manual
+                // button and ... it keeps cutting me off ... even when I'm
+                // still speaking"). While the finger is down and has not
+                // been released, a pause that would end a tap does not end
+                // this capture - the owner is thinking, not finishing -
+                // and the Smart Turn model is not asked, because it exists
+                // only to end the clip on that pause. A release (or a
+                // slide-away, which is [cancel] and sets the same flag)
+                // stops exactly as it always did, and a tap never sets
+                // `holdStarted`, so tap-to-talk is unchanged. The whole
+                // decision is [HoldEndRule], tested off-device.
+                //
+                // The physical cap still bites, deliberately: this does
+                // not touch `Recorder.record`'s own `maxSeconds` read-loop
+                // stop, and `TurnEnd` is given that same number, so a held
+                // capture ends at the server's cap however long the finger
+                // stays down. A finger left on the button can never hold
+                // the microphone open past it.
+                when (HoldEndRule.move(turn.holdStarted, turn.releaseRequested, step)) {
+                    HoldEndRule.Move.STOP -> true
+                    HoldEndRule.Move.CONTINUE -> false
+                    HoldEndRule.Move.ASK -> {
+                        val model = smartTurn
+                        if (model == null) {
+                            // push() only returns ASK with a model in use;
+                            // no model means nothing to ask.
+                            false
+                        } else {
+                            val samples16k = if (rate == Wav.SAMPLE_RATE) {
+                                samples.copyOf(count)
+                            } else {
+                                Wav.resample(samples.copyOf(count), rate)
+                            }
+                            val finished = runCatching {
+                                model.complete(samples16k, samples16k.size)
+                            }.getOrDefault(false)
+                            // The model's own answer goes through the SAME
+                            // rule: a finger that came down while it was
+                            // thinking still owns the capture.
+                            HoldEndRule.move(
+                                turn.holdStarted,
+                                turn.releaseRequested,
+                                turnEnd.answer(finished),
+                            ) == HoldEndRule.Move.STOP
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    /**
+     * Records a message for the follow-up list while the current turn carries
+     * on, untouched. Atlas's voice is held while the microphone is open, so it
+     * is not on the clip, and carries on after. The clip then goes through the
+     * same route and the same checks as any voice message.
+     */
+    private fun beginQueued(source: String, unlockedAtPress: Boolean) {
+        val turn = Turn()
+        turn.unlockedAtPress = unlockedAtPress
+        queueTurn = turn
+        _queueRecording.value = true
+        speaker.holdForRecording(true)
+        val stopsBefore = stopCount()
+        _notice.value = MicPress.RECORDING
+        scope.launch {
+            var wav: ByteArray? = null
+            var waited: Long? = null
+            try {
+                releasing?.join()
+                when (val captured = capture(turn) { if (queueTurn === turn) _micLevel.value = it }) {
+                    is Recorder.Result.Refused -> _notice.value = describe(captured.why)
+                    is Recorder.Result.Captured -> if (!turn.discarded) {
+                        wav = captured.wav
+                        waited = runCatching {
+                            VoiceFlow.trailingQuietMs(Wav.decode(captured.wav), Wav.rateOf(captured.wav))
+                        }.getOrNull()
+                    }
+                }
+            } finally {
+                speaker.holdForRecording(false)
+                if (queueTurn === turn) {
+                    queueTurn = null
+                    _queueRecording.value = false
+                    _micLevel.value = null
+                }
+            }
+            val clip = wav ?: return@launch
+            heardYou()
+            queueLock.withLock { queueClip(turn, clip, source, waited, stopsBefore) }
+        }
+    }
+
+    /** [deliver]'s checks for a queued clip; the words wait instead of being answered now. */
+    private suspend fun queueClip(turn: Turn, wav: ByteArray, source: String, waitedMs: Long?, stopsBefore: Int) {
+        val result = api.utterance(wav, source, waitedMs)
+        if (result is ApiResult.Failed) {
+            _notice.value = "Could not reach the desktop to hear that. Nothing was queued."
+            return
+        }
+        val heard = (result as ApiResult.Ok).value
+        if (heard.outcome != Heard.Outcome.TRANSCRIBED) {
+            _notice.value = heard.message()
+            return
+        }
+        val text = heard.text.trim()
+        if (text.isEmpty()) {
+            _notice.value = "Nothing came back to send."
+            return
+        }
+        _notice.value = null
+        onQueued(
+            text,
+            com.jarvis.client.net.FollowUpQueue.Spoken(
+                heard = heard,
+                talkButton = source == JarvisApi.SOURCE_PUSH_TO_TALK && heard.mode == PrivateAloud.QUICK_MESSAGE,
+                unlockedAtPress = turn.unlockedAtPress,
+            ),
+            stopsBefore,
+        )
+    }
+
+    /** Waits until no voice turn is running. */
+    suspend fun awaitIdle() {
+        while (true) {
+            val running = job ?: return
+            if (running.isCompleted) return
+            running.join()
+        }
+    }
+
+    /**
+     * A queued message's turn has come: the same answer path a spoken turn
+     * takes, so it is read aloud under the same rules. False when its answer
+     * did not come (the list then holds).
+     */
+    suspend fun runQueued(text: String, spoken: com.jarvis.client.net.FollowUpQueue.Spoken): Boolean {
+        awaitIdle()
+        val turn = Turn()
+        turn.talkButton = spoken.talkButton
+        turn.unlockedAtPress = spoken.unlockedAtPress
+        current = turn
+        turnStarting()
+        _notice.value = null
+        val running = scope.launch {
+            try {
+                answer(turn, spoken.heard, text)
+            } finally {
+                if (current === turn && _phase.value != Phase.OFF) _phase.value = Phase.OFF
+            }
+        }
+        job = running
+        running.join()
+        return !turn.replyMissing && !running.isCancelled
     }
 
     /**
@@ -1421,7 +1552,10 @@ class VoiceSession(
      * Also what ends a held capture: while the finger is down a pause may not
      * end it ([holdStarted], [HoldEndRule]), but the release always does.
      */
-    fun release() { current?.releaseRequested = true }
+    fun release() {
+        val queued = queueTurn
+        if (queued != null) queued.releaseRequested = true else current?.releaseRequested = true
+    }
 
     /**
      * The talk button has become a HOLD: the finger is still down, so no pause
@@ -1434,7 +1568,7 @@ class VoiceSession(
      * same window [release]/[cancel] already accept, and only a press on a
      * fresh install can land in it.
      */
-    fun holdStarted() { current?.holdStarted = true }
+    fun holdStarted() { (queueTurn ?: current)?.holdStarted = true }
 
     /**
      * Slide-away, or a second thought. Nothing is sent and nothing is kept.
@@ -1448,6 +1582,13 @@ class VoiceSession(
      * nothing on the way back.
      */
     fun cancel() {
+        // A queued clip slid away: only it is dropped, not the running turn.
+        queueTurn?.let {
+            it.discarded = true
+            it.releaseRequested = true
+            _notice.value = null
+            return
+        }
         // Its OWN flag, and it stays set. Nothing resets it afterwards, so the
         // recorder this turn is holding still stops even though a new turn may
         // begin before this one has unwound.
@@ -1963,6 +2104,7 @@ class VoiceSession(
                 }
             }
             lastAnswer = reply.orEmpty()
+            turn.replyMissing = reply.isNullOrBlank()
             val sideTalk = turn.live && LiveRules.isSideTalk(reply)
             if (sideTalk) onLiveSideTalk()
             val remainder = (if (sideTalk) "" else reply.orEmpty())

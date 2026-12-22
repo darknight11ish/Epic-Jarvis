@@ -384,7 +384,13 @@ def t_every_entry_says_which_direction_loosens():
     `model_pick_auto` joined them on 2026-12-13: ON lets Atlas switch between
     the 9B and the 26B by itself, without a card each time, so ON asks one card
     and OFF is immediate (jarvis_model_pick.py). On 2026-12-19 it became one
-    choice of `model_pick_mode`: only "pick by itself" (3) asks."""
+    choice of `model_pick_mode`: only "pick by itself" (3) asks.
+
+    `web_book_after_search`, `web_site_logins`, `web_auto_tools`,
+    `web_live_view` and `web_pay_saved_card` joined them on 2026-12-20
+    (jarvis_web_tasks.py): each lets Atlas do more on a website - fill in a
+    form after a web search, type a saved login - so ON asks one card and OFF
+    is immediate."""
     directions = {limit.key: limit.loosening for limit in L.LIMITS}
     check("every entry names a direction this module understands",
           bool(directions) and set(directions.values()) <= {"up", "down", "none"},
@@ -396,7 +402,9 @@ def t_every_entry_says_which_direction_loosens():
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
           == ["approval_wait", "memory_people", "model_pick_mode", "trusted_actions",
-              "undo_window", "voice_graphics_card_auto", "voice_on_graphics_card"], directions)
+              "undo_window", "voice_graphics_card_auto", "voice_on_graphics_card",
+              "web_auto_tools", "web_book_after_search", "web_live_view",
+              "web_pay_saved_card", "web_site_logins"], directions)
     check("the voice check's bar is the one that goes down",
           directions.get("voice_bar") == "down", directions)
     shown = {r["key"]: r["loosen_up"] for r in L.view()["limits"]}

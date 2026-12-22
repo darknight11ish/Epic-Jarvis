@@ -70,6 +70,10 @@ sys.modules["jarvis_framework"] = _fw
 
 require_shipped("jarvis_agent.py")
 import jarvis_agent as AG  # noqa: E402
+import jarvis_confidence  # noqa: E402
+# The "how sure" line (jarvis_confidence, its own suite test_confidence.py) is
+# left out here: these checks compare the model's own answer exactly.
+jarvis_confidence.after_answer = lambda *a, **k: ""
 import jarvis_thinking as JT  # noqa: E402
 import _ollama_wire as W  # noqa: E402
 

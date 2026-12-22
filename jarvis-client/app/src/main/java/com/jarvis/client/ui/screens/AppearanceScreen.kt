@@ -1049,7 +1049,7 @@ private val FACE_SHARES = listOf(0.20f, 0.35f, 0.50f, 0.65f, 0.75f, 0.85f)
 private val GLOWS = listOf(0.25f, 0.40f, 0.60f, 0.80f, 1f)
 
 /** Text size, on top of the phone's own. 110% is Outdoor's. */
-private val TEXT_SCALES = listOf(0.90f, 1f, 1.10f, 1.20f, 1.30f)
+private val TEXT_SCALES = com.jarvis.client.net.AppSettingRoute.TEXT_SCALES
 
 /**
  * Close enough to count as the same choice. A dragged face share is any

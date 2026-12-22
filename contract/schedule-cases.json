@@ -671,6 +671,13 @@
       "kind_module": "jarvis_focus",
       "states": {}
     },
+    "self_review": {
+      "listed": false,
+      "tag": "self-review",
+      "snoozable": false,
+      "kind_module": "jarvis_review_modes",
+      "states": {}
+    },
     "tidy": {
       "listed": false,
       "tag": "overnight tidy",

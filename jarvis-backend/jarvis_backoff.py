@@ -38,6 +38,18 @@ off. Four rules, the same for every offer:
      (test_backoff_rule.py reads them). No offer made today asks for any of
      these - this rule guards the future ("connect your bank?").
 
+  5. A daily cap and the quiet hours (2026-12-12, the owner's "make sure it
+     doesn't become annoying"). The owner chooses how many suggestions Atlas
+     may make on its own in a day - none, one, or a few (up to 3; the
+     default) - in `[nudges].per_day`, the `nudges_per_day` row of the one
+     limits table, changeable in both apps' Settings, by chat and by Live.
+     And while the owner's notification quiet hours are on and it is inside
+     them, an offer waits until they end. Both only hold an offer back for
+     later; neither is ever counted as a "no". The count of offers handed
+     out today is kept in memory, so a restart can let one through early but
+     never hides one for good. None of this touches what the owner set up:
+     their own reminders, alarms and timers are not offers and never ask here.
+
 WHAT IT MUST NEVER DO
   * Approve, act, or change a tier. Nothing here calls the gate. It is
     consulted only by the code that would raise an OFFER, before it asks.
@@ -119,7 +131,61 @@ REASONS = {
              "again.",
     "mode_unknown": "Jarvis could not tell whether it is in Quiet mode, so it keeps "
                     "this for later.",
+    "nudges_off": "You asked Atlas to make no suggestions of its own, so it keeps "
+                  "quiet. You can change that in Settings.",
+    "daily_cap": "Atlas has already made today's suggestions, as many as you allowed, "
+                 "so this waits for another day.",
+    "quiet_hours": "It is inside your quiet hours, so this waits until they end.",
 }
+
+#: Where the owner's daily cap lives: `[nudges].per_day` in the settings file,
+#: the `nudges_per_day` row of jarvis_limits.LIMITS (which owns its words and
+#: both apps' controls). The values and the default are repeated here only so
+#: this module still holds offers back on a backend without that row.
+NUDGES_SECTION = "nudges"
+NUDGES_KEY = "per_day"
+NUDGES_CHOICES = (0, 1, 3)
+NUDGES_DEFAULT = 3
+
+
+def daily_cap() -> int:
+    """How many offers Atlas may hand out today: 0, 1 or 3. A missing or
+    nonsense value reads as the default, never as "more"."""
+    try:
+        cfg = dict(fw.load_framework() or {}) if fw is not None else {}
+        node = cfg.get(NUDGES_SECTION)
+        raw = node.get(NUDGES_KEY) if isinstance(node, dict) else None
+        if isinstance(raw, bool):
+            return NUDGES_DEFAULT
+        val = int(raw)
+        return val if val in NUDGES_CHOICES else NUDGES_DEFAULT
+    except Exception:
+        return NUDGES_DEFAULT
+
+
+def _minutes(hhmm: str) -> int:
+    h, m = str(hhmm).split(":")
+    return int(h) * 60 + int(m)
+
+
+def in_quiet_hours(now: float) -> bool:
+    """True while the owner's notification quiet hours are ON and `now` falls
+    inside them (jarvis_notify_prefs owns the window; a window past midnight,
+    22:00 to 07:00, wraps). Anything unreadable reads as "not quiet hours",
+    because the power-mode rule above already holds offers in Quiet."""
+    try:
+        import jarvis_notify_prefs as NP
+        prefs = NP.read()
+        if not prefs.get("quiet_enabled"):
+            return False
+        start, end = _minutes(prefs["quiet_start"]), _minutes(prefs["quiet_end"])
+    except Exception:
+        return False
+    t = time.localtime(now)
+    at = t.tm_hour * 60 + t.tm_min
+    if start == end:
+        return False
+    return start <= at < end if start < end else (at >= start or at < end)
 
 #: The power modes in which no offer is made (jarvis_power's words).
 HOLDING_MODES = ("quiet", "standby")
@@ -266,10 +332,16 @@ class Backoff:
     """The three rules. `clock` and `path` are replaceable for the tests."""
 
     def __init__(self, path: Optional[Path] = None, *, clock: Callable[[], float] = time.time,
-                 mode: Optional[Callable[[], str]] = None):
+                 mode: Optional[Callable[[], str]] = None,
+                 cap: Optional[Callable[[], int]] = None,
+                 quiet: Optional[Callable[[float], bool]] = None):
         self._path = Path(path) if path is not None else None
         self.now = clock
         self.mode = mode if mode is not None else power_mode
+        self.cap = cap if cap is not None else daily_cap
+        self.quiet = quiet if quiet is not None else in_quiet_hours
+        self._day = ""                    # the local date `_today` counts
+        self._today = 0                   # offers handed out on that date
         self._lock = threading.RLock()
         self._last_chat: Optional[float] = None
         self._waiting: dict = {}          # fingerprint -> when it was handed out
@@ -368,6 +440,17 @@ class Backoff:
                 return False, "quiet"
         except Exception:
             return False, "mode_unknown"
+        try:
+            cap = int(self.cap())
+        except Exception:
+            cap = NUDGES_DEFAULT
+        if cap <= 0:
+            return False, "nudges_off"
+        try:
+            if self.quiet(now):
+                return False, "quiet_hours"
+        except Exception:
+            pass
         with self._lock:
             try:
                 offers = self._load()
@@ -383,12 +466,29 @@ class Backoff:
                 return False, "waiting"
             if len(self._waiting) >= MAX_WAITING:
                 return False, "too_many"
+            if self._count_today(now) >= cap:
+                return False, "daily_cap"
             return True, ""
 
+    @staticmethod
+    def _date(at: float) -> str:
+        return time.strftime("%Y-%m-%d", time.localtime(at))
+
+    def _count_today(self, now: float) -> int:
+        return self._today if self._day == self._date(now) else 0
+
     def opened(self, fp: str, now: Optional[float] = None) -> None:
-        """The offer was handed to the owner and now waits for an answer."""
+        """The offer was handed to the owner and now waits for an answer. It
+        counts once toward today's cap; handing the same offer out again while
+        it is still waiting does not count twice."""
         with self._lock:
-            self._waiting[fp] = self.now() if now is None else now
+            at = self.now() if now is None else now
+            if fp not in self._waiting:
+                day = self._date(at)
+                if day != self._day:
+                    self._day, self._today = day, 0
+                self._today += 1
+            self._waiting[fp] = at
 
     def closed(self, fp: str) -> None:
         """The offer was answered (in any way), or withdrawn."""
@@ -439,7 +539,14 @@ class Backoff:
                 offers, readable = {}, False
         with self._lock:
             refused, last = self._refused, dict(self._last_refused or {}) or None
+        try:
+            cap = int(self.cap())
+        except Exception:
+            cap = NUDGES_DEFAULT
+        with self._lock:
+            today = self._count_today(now)
         return {"readable": readable, "waiting": waiting, "max_waiting": MAX_WAITING,
+                "per_day": cap, "offered_today": today,
                 "quiet_for": round(self.quiet_for(now), 1),
                 "silenced": sum(1 for r in offers.values() if r["until"] > now),
                 "silence_days": list(SILENCE_DAYS), "quiet_after_chat": QUIET_AFTER_CHAT,

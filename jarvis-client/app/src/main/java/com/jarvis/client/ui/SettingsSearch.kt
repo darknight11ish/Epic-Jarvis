@@ -157,7 +157,7 @@ object SettingsSearch {
             // typing them finds Voice - the 2026-10-13 rule that a switch is
             // findable by the words on it.
             label = "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
-                "Stop speaking when I press the mic; interrupt Atlas; barge in; " +
+                "Mic button while Atlas is busy; queue my message; stop speaking; interrupt Atlas; barge in; " +
                 "When you talk over Atlas in Live; Pause at once; Lower its voice first",
             quotes = listOf(
                 "Whether Atlas knows your voice, how strict that check is, and ",
@@ -250,17 +250,18 @@ object SettingsSearch {
             key = "learning", title = "Learning",
             label = "Learning; background learning; learn automatically; learn by itself; " +
                 "remember; saved facts; sensitive topics; automatic learning; smart memory; " +
-                "skip passing questions; quieter recall; old trivia; facts said twice",
+                "skip passing questions; quieter recall; old trivia; facts said twice; " +
+                "self-review; review itself; suggestions",
             titles = listOf("Background learning"),
             // "Smart memory" (2026-12-13): the five switches drawn under this
             // card by SmartMemoryPlate.kt, whose title is SmartMemory.TITLE.
             quotes = listOf(
                 "never from web pages, emails, documents or notes. These are the same ",
-                "Smart memory",
+                "Smart memory", "Atlas reviews itself",
             ),
             source = listOf(
                 "ui/screens/LearningSettingsPlate.kt", "ui/screens/SmartMemoryPlate.kt",
-                "net/SmartMemory.kt",
+                "net/SmartMemory.kt", "ui/screens/SelfReviewPlate.kt", "net/SelfReview.kt",
             ),
         ),
         Row(

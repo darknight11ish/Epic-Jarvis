@@ -43,6 +43,12 @@ object AppSettingRoute {
         "toggle_style" to listOf("importance", "charge", "drop", "plain"),
         // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
         "needs_you_card" to ON_OFF,
+        // Text size, and this phone's media volume (2026-12-22).
+        "text_size" to listOf("90", "100", "120", "130", "150", "bigger", "smaller"),
+        "phone_volume" to listOf(
+            "up", "down", "mute", "unmute",
+            "0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100",
+        ),
         "floating_bubble" to ON_OFF,
         // The Overlay's small floating icon, and its size (2026-12-16).
         "floating_icon" to ON_OFF,
@@ -51,7 +57,36 @@ object AppSettingRoute {
         "app_lock" to ON_OFF,
         "private_lists" to ON_OFF,
         "swipe_to_decide" to ON_OFF,
+        // The phone's own voice, look and update settings, by asking
+        // (2026-12-20, the settings review; the owner's "7b").
+        "interrupt" to listOf("voice", "tap", "off"),
+        "live_talk_over" to listOf("pause", "lower"),
+        "haptics" to listOf("off", "light", "normal", "strong"),
+        "activity_panel" to listOf("off", "devices", "always"),
+        "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
+        "wake_away" to ON_OFF,
+        "quick_stop" to ON_OFF,
+        "update_checks" to ON_OFF,
+        "live_look" to listOf("full", "classic"),
     )
+
+    /** The Text size buttons on the Appearance screen, smallest first. */
+    val TEXT_SCALES = listOf(0.90f, 1f, 1.10f, 1.20f, 1.30f)
+
+    /**
+     * The text size after [value] ("bigger", "smaller" or a percent), given
+     * the size [now], or null when nothing would change.
+     */
+    fun nextTextScale(value: String, now: Float): Float? = when (value) {
+        "bigger" -> TEXT_SCALES.firstOrNull { it > now + 0.001f }
+        "smaller" -> TEXT_SCALES.lastOrNull { it < now - 0.001f }
+        else -> value.toFloatOrNull()?.div(100f)
+            ?.let { want -> TEXT_SCALES.minByOrNull { kotlin.math.abs(it - want) } }
+            ?.takeIf { kotlin.math.abs(it - now) > 0.001f }
+    }
+
+    /** Shown when Android refuses a volume change. */
+    const val VOLUME_REFUSED = "This phone would not let Atlas change the volume. Nothing changed."
 
     /** The change the header names, or null. */
     fun fromRoute(header: String?): Change? {
@@ -83,6 +118,7 @@ object AppSettingRoute {
     /** The line shown when the setting was already that way, so nothing changed. */
     fun alreadyLine(change: Change): String = when (change.key) {
         "theme" -> "That theme is already on."
+        "text_size" -> "The text is already that size. Nothing changed."
         "glass" -> "The glass look is already set that way."
         "toggle_style" -> "Switches already move that way."
         "motion" -> "Motion is already set that way."
@@ -92,6 +128,8 @@ object AppSettingRoute {
             "smaller" -> "The small floating icon is already as small as it goes. Nothing changed."
             else -> "The small floating icon is already that size."
         }
+        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look" ->
+            "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }
 }

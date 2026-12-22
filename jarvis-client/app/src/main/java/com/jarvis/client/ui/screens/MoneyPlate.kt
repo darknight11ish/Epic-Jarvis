@@ -207,5 +207,9 @@ private fun MoneyServiceBlock(service: Money.Service) {
             Gap(2)
             Text(service.cap, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
+        if (service.privacy.isNotEmpty()) {
+            Gap(2)
+            Text(service.privacy, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+        }
     }
 }

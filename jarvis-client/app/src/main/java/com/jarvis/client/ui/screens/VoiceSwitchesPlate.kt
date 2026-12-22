@@ -27,7 +27,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.HeardSound
 import com.jarvis.client.voice.LiveRules
-import com.jarvis.client.voice.MicBargeIn
+import com.jarvis.client.voice.MicPress
 import com.jarvis.client.voice.OneMoment
 import com.jarvis.client.voice.QuickStop
 import com.jarvis.client.voice.WakeMic
@@ -85,14 +85,9 @@ internal fun WakeWordSwitchesCard(
     onHeardSound: ((Boolean) -> Unit)? = null,
     hapticLevel: com.jarvis.client.ui.HapticLevel? = null,
     onHapticLevel: ((com.jarvis.client.ui.HapticLevel) -> Unit)? = null,
-    /**
-     * "Stop speaking when I press the mic" - the owner's ask of 2026-11-13,
-     * on THIS phone only and **ON by default** ([MicBargeIn.DEFAULT]). Null
-     * only in a preview/test that does not own the setting; the real screen
-     * always passes it.
-     */
-    micBargeIn: Boolean? = null,
-    onMicBargeIn: ((Boolean) -> Unit)? = null,
+    /** "Mic button while Atlas is busy" ([MicPress]); null hides the row. */
+    micPress: MicPress.Mode? = null,
+    onMicPress: ((MicPress.Mode) -> Unit)? = null,
     /**
      * "Read out answers that use what Jarvis remembers" - the owner's setting
      * of 2026-11-05, on THIS phone only and ON by default since his decision
@@ -322,43 +317,33 @@ internal fun WakeWordSwitchesCard(
             }
         }
 
-        // THE OWNER'S 2026-11-13 ASK: "when I use the top mic button ... and
-        // jarvis is still speaking out from a previous response, I want it to
-        // interrupt its response and process the new thing I said. also add
-        // this to the settings as a changeable Default" - so ON is the default.
-        // It sits beside "Interrupting Jarvis" because both are about cutting a
-        // reply short, but they are different controls: that one is the phone
-        // LISTENING by itself while Jarvis talks, this one is the microphone
-        // BUTTON the owner presses. The note under it says so.
-        if (micBargeIn != null && onMicBargeIn != null) {
+        // What a press of the mic does while Atlas is busy (2026-12-21): one
+        // choice of three, the PC's value, shared with the desktop.
+        if (micPress != null && onMicPress != null) {
             Gap(12)
             Text(
-                MicBargeIn.NAME,
+                MicPress.NAME,
                 style = MaterialTheme.typography.labelLarge,
                 color = chrome.textHi,
             )
-            Gap(2)
-            Text(
-                MicBargeIn.SUBTITLE,
-                style = MaterialTheme.typography.labelSmall,
-                color = chrome.textMid,
-            )
             Gap(4)
             Text(
-                MicBargeIn.describe(micBargeIn),
+                MicPress.describe(micPress),
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
-            Gap(6)
-            Secondary(
-                text = if (micBargeIn) MicBargeIn.TURN_OFF else MicBargeIn.TURN_ON,
-                enabled = true,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onMicBargeIn(!micBargeIn) },
-            )
+            MicPress.Mode.entries.forEach { mode ->
+                Gap(6)
+                Secondary(
+                    text = if (mode == micPress) "${mode.label} (chosen)" else mode.label,
+                    enabled = mode != micPress,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onMicPress(mode) },
+                )
+            }
             Gap(4)
             Text(
-                MicBargeIn.NOTE,
+                MicPress.NOTE,
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textMid,
             )

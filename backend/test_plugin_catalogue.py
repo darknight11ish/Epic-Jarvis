@@ -50,6 +50,8 @@ FAILED, PASSED, SKIPPED = [], [], []
 #: put it here too.
 NO_PATCH = {
     "antislop",
+    # The mic button while Atlas is busy (2026-12-21, jarvis_mic_press.py).
+    "mic-press",
     # Hands-free mode (2026-11-04, jarvis_handsfree.py): its four routes come
     # from the module's own install(), called by the drop-in loader, so the
     # folder is the whole of its wiring and no patch is added to
@@ -113,6 +115,9 @@ NO_PATCH = {
     # comes from jarvis_smart_memory.install(), called by the drop-in loader,
     # so the folder is the whole of its wiring and no patch is added.
     "smart-memory",
+    # Atlas's self-review (2026-12-21): GET/POST /api/self_review from
+    # jarvis_review_runner.install(), called by the drop-in loader.
+    "self-review",
     "vault",
     "vault-organizer",
     "voiceprint",
@@ -200,6 +205,10 @@ NO_PATCH = {
     # Day counters (2026-12-12, jarvis_day_counters.py): GET/POST /api/counters
     # from its own install(), no patch, the same shape.
     "day-counters",
+    # Recording transcripts carry on after a restart (2026-12-12,
+    # jarvis_transcripts.py step 2): its install() adds no route at all, it only
+    # picks the transcript list back up, so no patch is added.
+    "transcripts",
 }
 
 

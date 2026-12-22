@@ -373,6 +373,42 @@ def t_nights_that_do_nothing():
     switch(False)
 
 
+def t_idle_gates_and_run_now():
+    """2026-12-21: the self-review's idle rules ride on the tidy as HOLDS and
+    STOPS, and "Run now" (asked) looks again without them."""
+    st = store()
+    seed_until(st, WHEN, 2)
+    switch(True)
+    backoff()
+    saved = (list(T.HOLDS), list(T.STOPS))
+    try:
+        T.HOLDS[:] = [lambda: "the PC is in use"]
+        out = T.run_night(now=WHEN, store=st, ask=lambda p: "{}")
+        check("a hold keeps the night for later, raising nothing",
+              out["why"] == "the PC is in use" and not out["ran"] and not cards(st), out)
+        T.HOLDS[:] = [lambda: 1 / 0]
+        out = T.run_night(now=WHEN, store=st, ask=lambda p: "{}")
+        check("a gate that raises means carry on",
+              out["ran"] is True, out)
+        T.HOLDS[:] = [lambda: "the PC is in use"]
+        out = T.run_night(now=WHEN + 60, store=st, ask=lambda p: "{}", asked=True)
+        check("asked looks again today and ignores the holds (the owner is at the PC)",
+              out["ran"] is True and out["why"] != "the PC is in use", out)
+        switch(False)
+        out = T.run_night(now=WHEN + 120, store=st, ask=lambda p: "{}", asked=True)
+        check("asked still needs the owner's switch", out["why"] == "off" and not out["ran"], out)
+        switch(True)
+        T.HOLDS[:] = []
+        T.STOPS[:] = [lambda: "you started using the PC"]
+        check("the stop gate is what the look asks between its parts",
+              T._stopper(None)() is True and T._stopper(backoff())() is True)
+        T.STOPS[:] = []
+        check("with no stop gate and no chat it carries on", T._stopper(backoff())() is False)
+    finally:
+        T.HOLDS[:], T.STOPS[:] = saved
+        switch(False)
+
+
 #: The one moment this suite pretends it is. NOT the real clock, and not
 #: "today": `noon_today()` used to read `time.localtime()`, which made two
 #: checks answer differently on a CI runner than on the owner's PC. Both

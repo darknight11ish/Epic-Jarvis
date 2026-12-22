@@ -235,6 +235,7 @@ function moneyRow(entry, m) {
   }
 
   if (m.cap) box.append(node("p", "note", m.cap));
+  if (m.privacy) box.append(node("p", "note", m.privacy));
   return box;
 }
 
