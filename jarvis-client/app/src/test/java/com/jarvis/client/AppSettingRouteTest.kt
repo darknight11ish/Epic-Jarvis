@@ -86,4 +86,34 @@ class AppSettingRouteTest {
         assertEquals("That setting is already off.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("app_lock", "off")))
         assertEquals("That theme is already on.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("theme", "reactor")))
     }
+
+    /** The phone's own voice, look and update settings (2026-12-20): every value the PC
+     *  may send is one this phone's own setting really takes, so nothing is silently
+     *  turned into a default. */
+    @Test
+    fun everyNewPhoneValueIsOneThePhoneKeeps() {
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("interrupt")) {
+            assertTrue(v, com.jarvis.client.voice.LiveRules.INTERRUPT.any { it.id == v })
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("live_talk_over")) {
+            assertEquals(v, com.jarvis.client.voice.LiveRules.bargeStyle(v))
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("haptics")) {
+            assertEquals(v, com.jarvis.client.ui.HapticLevel.from(v).key)
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("activity_panel")) {
+            assertEquals(v, com.jarvis.client.data.ActivityPanelMode.fromWire(v).wire)
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("idle_new")) {
+            assertEquals(v, com.jarvis.client.net.ChatHistory.idleNewChoice(v))
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("live_look")) {
+            assertEquals(v, com.jarvis.client.ui.LiveLook.parse(v).key)
+        }
+        assertEquals(AppSettingRoute.Change("haptics", "off"), AppSettingRoute.fromRoute(route("haptics", "off")))
+        assertNull(AppSettingRoute.fromRoute(route("haptics", "max")))
+        assertEquals(AppSettingRoute.Change("update_checks", "off"), AppSettingRoute.fromRoute(route("update_checks", "off")))
+        assertEquals("That setting is already set that way.",
+            AppSettingRoute.alreadyLine(AppSettingRoute.Change("live_look", "full")))
+    }
 }

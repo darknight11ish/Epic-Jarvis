@@ -26491,6 +26491,11 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     # refusal is what filler phrasings get and nothing is changed.
     if R.find_not_by_asking_words(asked) is not None:
         return stop(R.cannot_change_setting_words(asked))
+    # A setting an app keeps itself (the theme, vibration, interrupting Atlas):
+    # the sentence that changes it, never the general "cannot" list (2026-12-20).
+    app_words = getattr(R, "app_setting_tool_words", lambda _w: None)(asked)
+    if app_words:
+        return stop(app_words)
     setting = R.find_bool_setting_words(asked)
     choice = None if setting is not None else R.find_choice_setting_words(asked)
     wake_word = bool(setting is None and choice is None and R.wake_word_from_words(asked))

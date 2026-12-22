@@ -9017,3 +9017,221 @@ def chat_change_card(setting, value) -> str:
         return ""
     return _CHAT_CARD_REFUSED.get(getattr(verdict, "outcome", None),
                                   "That was not approved, so nothing was changed.")
+
+
+#   "Atlas" in a setting's name, and a Limits row is not its neighbour
+#   (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+#
+# APPENDED AT THE END ON PURPOSE: about twenty open pull requests edit this
+# file, and the end is the one place none of their hunks claim.
+#
+# 1. THE ATLAS NAME. The product is Atlas (the owner's ruling of 2026-11-18),
+#    but twelve rows still spell a name "Jarvis ..." with no Atlas twin, so
+#    "set when Atlas Live ends to Windows lock" named nothing while the Jarvis
+#    sentence worked. The exact finders below accept the Atlas spelling of any
+#    Jarvis name: a sentence that already matches is untouched, and only a miss
+#    is tried again with "atlas" read as "jarvis". The row tables and their
+#    first names are unchanged, so nothing that pins them moves.
+#
+# 2. A LIMITS ROW IS NOT ITS NEIGHBOUR. The tolerant matcher accepts words that
+#    CONTAIN a switch's whole name, so "keep Atlas quiet during my hours" - the
+#    Limits row "Keep Jarvis quiet during my hours", word for word - contained
+#    "quiet hours" and turned on the PC's notification quiet hours instead. A
+#    sentence that IS another Limits row's own title now names no switch here:
+#    it is refused (the model is told it cannot change it this way), never
+#    turned into a different setting.
+
+_ATLAS_WORD = re.compile(r"\batlas('s|s)?\b")
+
+
+def _jarvis_twin(words: str) -> str:
+    return _ATLAS_WORD.sub(lambda m: "jarvis" + (m.group(1) or ""),
+                           " ".join(str(words or "").lower().split()))
+
+
+def _with_atlas_twin(finder):
+    def find(words):
+        got = finder(words)
+        if got is None:
+            twin = _jarvis_twin(words)
+            if twin and twin != " ".join(str(words or "").lower().split()):
+                got = finder(twin)
+        return got
+
+    find.__name__ = finder.__name__
+    find.__doc__ = finder.__doc__
+    find.__wrapped__ = finder
+    return find
+
+
+for _finder_name in ("find_bool_setting", "find_choice_setting", "find_number_setting",
+                     "find_app_setting", "find_section"):
+    if _finder_name in globals():
+        globals()[_finder_name] = _with_atlas_twin(globals()[_finder_name])
+
+
+def _limits_row_named(words: str):
+    """The `jarvis_limits` row whose own title `words` is, or None."""
+    try:
+        import jarvis_limits as JL
+    except Exception:                       # noqa: BLE001 - older PC
+        return None
+    text = _setting_words(_jarvis_twin(words))
+    if not text:
+        return None
+    for row in tuple(getattr(JL, "LIMITS", ()) or ()):
+        title = re.sub(r"\(on your pc\)", " ", str(getattr(row, "title", "")).lower())
+        if title and _setting_words(_jarvis_twin(title)) == text:
+            return row
+    return None
+
+
+def _not_a_neighbouring_limit(finder, linked):
+    def find(words):
+        got = finder(words)
+        if got is None:
+            return None
+        row = _limits_row_named(words)
+        if row is not None and row.key != linked(got):
+            return None
+        return got
+
+    find.__name__ = finder.__name__
+    find.__doc__ = finder.__doc__
+    find.__wrapped__ = finder
+    return find
+
+
+find_bool_setting_words = _not_a_neighbouring_limit(
+    find_bool_setting_words, lambda b: _NOTIFY_LIMIT.get(b.key, b.key))
+find_number_setting_words = _not_a_neighbouring_limit(
+    find_number_setting_words, lambda n: n.limit_key)
+find_choice_setting_words = _not_a_neighbouring_limit(
+    find_choice_setting_words, lambda c: c.key)
+#   The phone's own settings, by asking (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+#
+# The review found about fifteen settings the phone keeps for itself with no
+# chat or Live path at all - interrupting Atlas, what Live does when you talk
+# over it, vibration, full-screen Live, update checks - and one the desktop
+# keeps too (when a new conversation starts). The owner chose to bring them in
+# ("7b", 2026-12-20). They are APP settings like the theme: the PC changes
+# nothing, the answer names the wish in X-Jarvis-Route's `app_setting`, and the
+# app that asked applies it through the same code its Settings screen uses
+# (AppSettingRoute.kt `PHONE_KEYS`, app-settings-route.js `PC_KEYS`).
+#
+# Left out on purpose: the quick tile and Home widget slots (several values at
+# once - Settings is clearer), and nothing here touches security, so none of
+# these rows asks for the fingerprint.
+#
+# APPENDED AT THE END ON PURPOSE (about twenty open pull requests edit this
+# file); the lookup tables are rebuilt from the longer tuple below.
+
+_PHONE_ONLY_APP_SETTINGS: tuple = (
+    AppSetting("interrupt", "Interrupting Atlas", (APP_PHONE,),
+               ("interrupting atlas", "interrupting", "interrupting atlas while it talks",
+                "interrupting atlas on this phone", "talking over atlas", "barge in",
+                "interrupt atlas while it talks", "interrupt by voice"),
+               choices=(("by voice", "voice"), ("voice", "voice"),
+                        ("talking over it", "voice"), ("by button", "tap"),
+                        ("by button only", "tap"), ("button only", "tap"), ("tap", "tap"),
+                        ("off", "off"), ("never", "off"), ("don't interrupt", "off")),
+               on_value="voice", off_value="off",
+               noun="interrupting Atlas"),
+    AppSetting("live_talk_over", "When you talk over Atlas in Live", (APP_PHONE,),
+               ("when i talk over atlas in live", "talking over atlas in live",
+                "what live does when i talk over it", "live talk over",
+                "when i talk over atlas", "the live barge in style"),
+               choices=(("pause", "pause"), ("pause at once", "pause"),
+                        ("go quiet", "pause"), ("stop talking", "pause"),
+                        ("lower its voice first", "lower"), ("lower its voice", "lower"),
+                        ("lower", "lower"), ("quieter", "lower"), ("keep talking quietly", "lower")),
+               noun="what Live does when you talk over Atlas"),
+    AppSetting("haptics", "Vibration", (APP_PHONE,),
+               ("vibration", "vibrations", "the vibration", "haptics", "the haptics",
+                "haptic feedback", "the haptic feedback", "vibration strength",
+                "the vibration strength", "how strongly the phone buzzes", "buzzing"),
+               choices=(("off", "off"), ("none", "off"), ("light", "light"),
+                        ("gentle", "light"), ("soft", "light"), ("normal", "normal"),
+                        ("medium", "normal"), ("default", "normal"), ("strong", "strong"),
+                        ("high", "strong"), ("stronger", "strong")),
+               on_value="normal", off_value="off",
+               noun="vibration"),
+    AppSetting("mic_stops_speech", "Stop speaking when I press the mic", (APP_PHONE,),
+               ("stop speaking when i press the mic", "the mic stops atlas talking",
+                "mic barge in", "stopping atlas with the mic button",
+                "the mic button stops atlas"),
+               noun="stopping Atlas's reply when you press the mic"),
+    AppSetting("activity_panel", "Live activity panel", (APP_PHONE,),
+               ("the activity panel", "activity panel", "the live activity panel",
+                "live activity panel", "the work panel"),
+               choices=(("off", "off"), ("never", "off"), ("driving devices", "devices"),
+                        ("devices", "devices"), ("when atlas drives a device", "devices"),
+                        ("any work", "always"), ("always", "always"), ("all work", "always")),
+               on_value="devices", off_value="off",
+               noun="the live activity panel"),
+    AppSetting("idle_new", "A new conversation starts after", (APP_PC, APP_PHONE),
+               ("a new conversation starts after", "when a new conversation starts",
+                "when a new chat starts", "the new chat wait", "the new conversation wait",
+                "starting a new chat when idle", "starting a new conversation when idle",
+                "the idle new chat time"),
+               choices=(("30 minutes", "30m"), ("half an hour", "30m"), ("30m", "30m"),
+                        ("10 minutes", "10m"), ("ten minutes", "10m"), ("10m", "10m"),
+                        ("1 hour", "1h"), ("an hour", "1h"), ("one hour", "1h"), ("1h", "1h"),
+                        ("4 hours", "4h"), ("four hours", "4h"), ("4h", "4h"),
+                        ("never", "never"), ("off", "never")),
+               on_value="30m", off_value="never",
+               noun="when a new conversation starts"),
+    AppSetting("wake_away", "Listen while my PC is off", (APP_PHONE,),
+               ("listen while my pc is off", "listening while my pc is off",
+                "listening while the pc is off", "hey atlas while my pc is off",
+                "the wake word while my pc is off"),
+               noun="listening for \"Hey Atlas\" while your PC is off"),
+    AppSetting("quick_stop", "Quick phrase \"Stop\"", (APP_PHONE,),
+               ("quick stop", "the quick stop", "quick phrase stop", "the quick phrase stop",
+                "saying stop without hey atlas", "the stop phrase"),
+               noun="the quick phrase \"Stop\""),
+    AppSetting("update_checks", "Check for new versions", (APP_PHONE,),
+               ("update checks", "the update checks", "checking for updates",
+                "check for new versions", "checking for new versions",
+                "update notifications"),
+               noun="checking for new versions"),
+    AppSetting("live_look", "How Live looks", (APP_PHONE,),
+               ("how live looks", "the live look", "live layout", "the live layout",
+                "the live screen", "full screen live", "live full screen"),
+               choices=(("full screen", "full"), ("full", "full"), ("fullscreen", "full"),
+                        ("classic", "classic"), ("the old look", "classic"), ("boxed", "classic")),
+               on_value="full", off_value="classic",
+               noun="how Live looks"),
+)
+
+APP_SETTINGS = APP_SETTINGS + _PHONE_ONLY_APP_SETTINGS
+_APP_BY_KEY = {a.key: a for a in APP_SETTINGS}
+_APP_BY_ROW = {a.pc_row: a for a in APP_SETTINGS if a.pc_row}
+
+
+def app_setting_tool_words(words: str) -> Optional[str]:
+    """For the model's settings tool: the plain answer when `words` name one of
+    the settings an app keeps itself, or None.
+
+    The tool cannot change these - the app applies the change from the answer's
+    route, which is sent before a model turn runs - so it says which sentence
+    does, instead of the general "cannot change" list (2026-12-20, the settings
+    review). Exact names after filler is removed; never a guess."""
+    text = _setting_words(words)
+    if not text:
+        return None
+    found = [a for a in APP_SETTINGS
+             if any(_setting_words(n) == text for n in a.names)]
+    if len(found) != 1:
+        return None
+    a = found[0]
+    where = " and ".join(_APP_WORDS[x] for x in a.apps)
+    if a.choices:
+        say = f"set {a.names[0]} to {a.value_words(a.choices[0][1])}"
+    else:
+        say = f"{a.say_on()}\" or \"{a.say_off()}"
+    return (f"\"{a.label}\" is kept by {where} itself, so this tool cannot change it "
+            f"and nothing was changed. Tell the owner to say \"{say}\" - typed or in "
+            "Live - and the app that keeps it changes it.")
