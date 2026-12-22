@@ -344,6 +344,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+# Loaded with this module, not inside the owner's first sentence: compiling
+# their patterns there made that one match several milliseconds slower.
+try:
+    import jarvis_rules  # noqa: F401
+except Exception:                           # noqa: BLE001 - absent or broken: its lane stays quiet
+    pass
+
 # Python remembers only 512 compiled patterns, and this file's grammar uses about 2,900.
 # So the first "turn on <ability>" after a start compiled the same ones over and over,
 # holding up every other chat meanwhile. Remembering them all cut that first request from
