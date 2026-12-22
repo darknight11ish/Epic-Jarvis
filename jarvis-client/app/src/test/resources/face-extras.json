@@ -597,7 +597,7 @@
     "id": "tricks",
     "section": "touches",
     "label": "Tricks when tapped",
-    "detail": "Tap the face and it does one of its own tricks.",
+    "detail": "Tap the face and it does one of its own tricks. On the phone, tap twice to open the Brain.",
     "kind": "switch",
     "default": true,
     "value": true

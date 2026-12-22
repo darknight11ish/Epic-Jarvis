@@ -153,6 +153,7 @@
   }());
 </script>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="face-life.css">
 
 <style>
 /* ------------------------------------------------------------------ *
@@ -507,6 +508,11 @@ html[data-face-size="large"]{--face-scale:1.5;}
 #reactor{width:calc(232px * var(--face-scale, 1)); height:calc(232px * var(--face-scale, 1));
          display:block; border:0; background:transparent;
          border-radius:50%; pointer-events:none;}
+/* An animal has feet, helpers beside them and a place behind: a softer frame. */
+#reactor.reactor-animal{border-radius:22%;}
+/* The face page has no colour scheme of its own; without this the browser
+   paints a white sheet behind it on a dark page. */
+#reactor{color-scheme:normal;}
 .reactor-state{
   position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
   font-family:var(--f-mono); font-size:12px; letter-spacing:.28em;
@@ -5563,6 +5569,12 @@ const reactor = (() => {
   const SERIOUS_NET_MS = 900000;
   let seriousAt = null, seriousTimer = null;
   const serious = () => seriousAt !== null && Date.now() - seriousAt < SERIOUS_NET_MS;
+  // "Watch with me" (the `screen_watch` event): only on, paused or nearly over
+  // goes to the face - its orb is a lens meanwhile. Over by itself with the
+  // session, as jarvis-link.js noteWatch.
+  let watch = null, watchTimer = null;
+  // Out of its box, walking about this window (face-life.js).
+  let roaming = false, life = null;
 
   let appearance = null;   // the owner's document, once the shell pushes one
   let ready = false;       // false until we know which face to load
@@ -5586,7 +5598,7 @@ const reactor = (() => {
     const st = faceState();
     if (w) w.postMessage({ type:"jarvis-hud-face", state:st, offline:S.online === false,
                            focus: S.online === true && st === "idle" && S.power === "quiet" && S.powerBy === "focus",
-                           serious:serious(), appearance }, "/");
+                           serious:serious(), watch, roaming, appearance }, "/");
   }
 
   /* Loads, reloads or unloads the frame to match what should be showing.
@@ -5612,7 +5624,9 @@ const reactor = (() => {
     const want = ready && visible ? url : "about:blank";
     const colours = JSON.stringify((appearance && appearance.bindings) || {});
     const key = want === "about:blank" ? want : want + "\n" + colours;
+    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"].includes(face));
     if (key === shown) return;
+    if (life) life.home();
     // Only the face changed, on a frame already showing one: tell it rather
     // than reload it, so the leaving animal can say goodbye and the new one
     // hello (the owner's decision of 2026-09-28; faces.html switchFace).
@@ -5650,6 +5664,24 @@ const reactor = (() => {
     // (measured 2026-10-29 by tests/hud.mjs and hud-galaxy-looks.mjs).
   }
   window.addEventListener("jarvis-appearance", e => adopt(e.detail));
+
+  // The face outside its box: the pet round Send, and walking to a card this
+  // page points out (face-life.js). Pictures only: neither takes a click.
+  const quiet = () => serious() || S.online === false || ["approval", "error"].includes(faceState())
+                      || Boolean(document.querySelector("#approvals .appr, dialog[open], [role=alertdialog]:not([hidden])"));
+  Promise.all([import("./face-life.js"), import("./animal-shared.js")]).then(([m, a]) => {
+    const keep = (doc) => { if (doc && doc.animal) a.storeAnimal(doc.animal); };
+    keep(appearance);
+    window.addEventListener("jarvis-appearance", e => keep(e.detail));
+    m.startSendPet({ button:$("send"), input:$("input"), face:() => (appearance && appearance.face) || "", quiet });
+    life = m.startRoaming({
+      frame,
+      now: () => ({ state: quiet() ? "approval" : faceState(), serious: serious(), offline: builtin || S.online === false }),
+      post: (on) => { roaming = on; post(); },
+      perches: () => Array.from(document.querySelectorAll("[data-hud-card], .rail-section, .composer")),
+    });
+    window.addEventListener("jarvis:hud-point", e => life.point(e.detail));
+  }).catch(() => { /* the face stays in its box */ });
 
   // Lip-sync: Jarvis's voice (played by the Jarvis bar) and the owner's
   // microphone level, passed into the face - face-voice.js, the same relay
@@ -5708,6 +5740,15 @@ const reactor = (() => {
       if (seriousTimer) { clearTimeout(seriousTimer); seriousTimer = null; }
       seriousAt = on === true ? Date.now() : null;
       if (seriousAt !== null) seriousTimer = setTimeout(() => { seriousTimer = null; post(); }, SERIOUS_NET_MS + 50);
+      post();
+    },
+    /** A `screen_watch` event: the face's lens opens, shuts or goes. */
+    setWatch(d){
+      if (!d || typeof d.state !== "string") return;
+      if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+      const on = d.state === "watching" || d.state === "paused";
+      watch = on ? { state: d.state, ending: d.ending_soon === true } : null;
+      if (on) watchTimer = setTimeout(() => { watch = null; post(); }, Math.min(7200, Math.max(0, Number(d.left_s ?? 7200) || 0)) * 1000 + 5000);
       post();
     },
     /** The PC's power mode: "active", "quiet" or "standby". */
@@ -12667,6 +12708,7 @@ function subscribe(){
     const d = dataOf(m);
     if (typeof d.serious === "boolean") reactor.setSerious(d.serious);
   });
+  es.addEventListener("screen_watch", (m) => reactor.setWatch(dataOf(m)));
   es.addEventListener("power", (m) => {
     const d = dataOf(m);
     reactor.setPower(typeof d.value === "string" ? d.value : d.mode);
@@ -13014,6 +13056,8 @@ subscribe();
     el.classList.remove("hud-nav-flash");
     void el.offsetWidth;               // restart the pulse on a second press
     el.classList.add("hud-nav-flash");
+    // The face may walk over and point at it (face-life.js).
+    window.dispatchEvent(new CustomEvent("jarvis:hud-point", { detail: el }));
   }
 
   function hudNavRoute(key) {

@@ -78,7 +78,7 @@ abstract class CritterFace(
     open fun talkingAt(t: Float): Boolean = false
 
     /** How long each of its tricks lasts, in seconds (a tap, or "do a trick": the next one in turn). */
-    abstract val trickLens: FloatArray
+    open val trickLens: FloatArray = FloatArray(0)
 
     /** Where a point of its head is in this frame's picture, 0..1 across and down; null: it does not say. */
     protected open fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float): FloatArray? = null

@@ -208,5 +208,15 @@ sys.path.insert(0, str(ROOT / "tools"))
 import gen_critters as G  # noqa: E402
 check("each animal's own thing is the generator's", {a: o[0] for a, o in FE.OWN.items()} == G.OWN)
 
+# "Take off the hat" on a holiday, when the day put it there: it really comes off.
+fresh(dt.datetime(2026, 12, 25, 12, 0))
+r = go("take off the hat")
+check("a holiday's clothes come off when asked, and it says how to have them back",
+      FE.options()["hol_christmas"] is False and FE.now()["holiday"] == "" and "Christmas look" in r.reply, (r and r.reply, FE.now()))
+fresh(dt.datetime(2026, 12, 25, 12, 0))
+FE.set_option("item", "beanie")
+go("take off the hat")
+check("... but what you put on yourself is all that goes", FE.options()["item"] == "none" and FE.options()["hol_christmas"] is True)
+
 print(f"\n{len(FAILS)} failed: {FAILS}" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

@@ -258,7 +258,8 @@ SECTIONS: tuple = (
     # desktop-help.js) and the card is gone, so there is no `faq` section left
     # for "open the faq" to name. The questions BOTH apps answer were never
     # this card - the backend serves those at GET /api/faq, exactly as before.
-    Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face")),
+    Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face",
+                                "the face studio", "face studio")),
     # "Approval cards" (the owner's request of 2026-10-09): how much of an
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".

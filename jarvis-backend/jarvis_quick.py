@@ -5208,7 +5208,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Before the generic "turn on/off <a setting>": "turn off the weather"
     # and "stop the animal's nodding" are ours; a tail that names no animal
     # option falls through untouched.
-    got = _animal(s)
+    # What the face wears, where it is, holidays, helpers, hanging out
+    # (jarvis_face_extras.py, 2026-12-22): "put on a beanie", "go away for an hour".
+    got = _face_extra(s) or _animal(s)
     if got is not None:
         return got
 
@@ -24229,7 +24231,7 @@ def _feature_guide_body(s: str, raw: str, said_guide: bool) -> Optional[Intent]:
 
 #: What "the animal" may be called: the word itself, one of the four, or the robot.
 _BEAST = (r"(?:the\s+|my\s+)?(?:animal|animals|animal\s+face|red\s+panda|panda|owl|sea\s+otter"
-          r"|otter|monkey|robot)")
+          r"|otter|monkey|robot|cat|penguin|axolotl|dragon)")
 _BEASTS = _BEAST + r"(?:'s|s')?"
 #: The face itself may be named too, for the per-device look ("make the face
 #: sharper", "make the face smaller") - the robot and the other faces have
@@ -24359,6 +24361,17 @@ def _source_of(word: str) -> Optional[str]:
     if w in ("off", "nothing", "none", "no weather"):
         return "off"
     return None
+
+
+def _face_extra(s: str) -> Optional[Intent]:
+    """What the face wears, where it is, hanging out, holidays, helpers:
+    jarvis_face_extras.hear reads the sentence against its own table."""
+    try:
+        import jarvis_face_extras as FE
+        got = FE.hear(s)
+    except Exception:
+        return None
+    return Intent("face_extra", {"body": got}) if got else None
 
 
 def _animal(s: str) -> Optional[Intent]:
@@ -46796,6 +46809,8 @@ def _restore_settings_change(before, peer=None, local=None):
         out = setting.set(value, peer=peer, local=local)
     elif kind == "animal_switch":
         out = R.set_animal_switch(key, bool(value), peer=peer, local=local)
+    elif kind == "face_extra":
+        out = R.set_face_extra({key: value})
     elif kind == "sky_show":
         out = R.set_sky_show(bool(value), peer=peer, local=local)
     elif kind == "weather_source":
@@ -47893,6 +47908,19 @@ def _run_animal(n: str, f: dict, peer, local,
                 {"kind": "animal_switch", "key": key, "value": bool(f["on"])},
                 f"Turned {label} {'on' if f['on'] else 'off'}", since=since,
                 label=label)
+    elif n == "face_extra":
+        import jarvis_face_extras as FE
+        before = FE.options()
+        since = _newest_receipt_id()
+        out = R.set_face_extra(dict(f["body"]))
+        changed = {k: v for k, v in FE.options().items() if v != before[k]}
+        if getattr(out, "ok", False) and len(changed) == 1:
+            (key, value), = changed.items()
+            _settings_receipt(
+                conversation, None,
+                {"kind": "face_extra", "key": key, "value": before[key]},
+                {"kind": "face_extra", "key": key, "value": value},
+                FE.label_of(key, value), since=since, label=FE.label_of(key, value))
     elif n == "animal_sky":
         before = R.sky_show_value()
         since = _newest_receipt_id()
@@ -49494,7 +49522,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                                   live=live, conversation=conversation)
     if n == "feature_switch_refused":
         return _run_feature_switch_refused(f)
-    if n.startswith("animal_"):
+    if n.startswith("animal_") or n == "face_extra":
         return _run_animal(n, f, peer, local, conversation=conversation)
     if n == "manner_from_now_on":
         return _run_from_now_on(f, conversation, temporary)

@@ -7,9 +7,12 @@ What the two apps have, read from their own source. Each row is
 FACES = (
     ('Accretion', 'both'),
     ('Arc', 'both'),
+    ('Axolotl', 'both'),
     ('Cascade', 'both'),
+    ('Cat', 'both'),
     ('Comb', 'both'),
     ('Coreplate', 'both'),
+    ('Dragon', 'both'),
     ('Fullerene', 'both'),
     ('Geodesic', 'phone'),
     ('Iris', 'both'),
@@ -19,6 +22,7 @@ FACES = (
     ('Nucleus', 'both'),
     ('Orbit', 'both'),
     ('Orbital', 'both'),
+    ('Penguin', 'both'),
     ('Pygmy Owl', 'both'),
     ('Red Panda', 'both'),
     ('Rime', 'both'),
@@ -33,7 +37,11 @@ FACES = (
 )
 
 ANIMALS = (
+    ('Axolotl', 'both'),
+    ('Cat', 'both'),
+    ('Dragon', 'both'),
     ('Monkey', 'both'),
+    ('Penguin', 'both'),
     ('Pygmy Owl', 'both'),
     ('Red Panda', 'both'),
     ('Sea Otter', 'both'),
@@ -86,6 +94,7 @@ SCREENS = (
     ('Brain', 'phone'),
     ('Crash', 'phone'),
     ('Edit HUD', 'phone'),
+    ('Face Studio', 'phone'),
     ('FAQ', 'phone'),
     ('Features', 'phone'),
     ('Find', 'phone'),

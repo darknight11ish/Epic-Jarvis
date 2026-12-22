@@ -228,7 +228,7 @@ OPTIONS = (
            "switch", True, (), ("pet round the send button", "pet around the send button", "send button pet", "send pet",
                                 "pet on the send button"),
            ("the pet is back round Send", "Send is a plain button now")),
-    Option("tricks", "touches", "Tricks when tapped", "Tap the face and it does one of its own tricks.", "switch", True, (),
+    Option("tricks", "touches", "Tricks when tapped", "Tap the face and it does one of its own tricks. On the phone, tap twice to open the Brain.", "switch", True, (),
            ("tricks", "tricks when tapped", "tap tricks"), ("tap me for a trick", "no tricks when tapped")),
     Option("watch_face", "touches", "Show \"Watch with me\" on the face",
            "While you share your screen its orb becomes a small lens. The plain sign always stays too.",
@@ -915,4 +915,12 @@ def act(body: dict) -> tuple:
         set_option("place", "atlas")
         code, out = set_option("item", "atlas")
         return code, {**out, "said": "I'll pick the place and what to wear.", "changed": True} if out.get("ok") else out
+    day = now()["holiday"]
+    if body == {"item": "none"} and day and options()["item"] in ("none", "atlas"):
+        # What it wears today came with the holiday, not from "Wearing".
+        set_option("item", "none")
+        code, out = set_option(f"hol_{day}", False)
+        name = HOLIDAYS[day][0]
+        return code, {**out, "said": f"Took it off. The {name} look is off now; say \"turn on the {name} look\" "
+                                     "to have it back."} if out.get("ok") else out
     return handle_post(body)

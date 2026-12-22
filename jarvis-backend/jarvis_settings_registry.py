@@ -258,7 +258,8 @@ SECTIONS: tuple = (
     # desktop-help.js) and the card is gone, so there is no `faq` section left
     # for "open the faq" to name. The questions BOTH apps answer were never
     # this card - the backend serves those at GET /api/faq, exactly as before.
-    Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face")),
+    Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face",
+                                "the face studio", "face studio")),
     # "Approval cards" (the owner's request of 2026-10-09): how much of an
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".
@@ -8970,6 +8971,17 @@ def set_animal_switch(key: str, on: bool, *, peer=None, local=None) -> Outcome:
     except Exception:
         return _missing("the animal options")
     code, out = AN.set_switch(key, bool(on))
+    return _say(code, out)
+
+
+def set_face_extra(body: dict) -> Outcome:
+    """What the face wears, where it is and how free it is to move: at once,
+    no card - the same jarvis_face_extras function POST /api/face-extras calls."""
+    try:
+        import jarvis_face_extras as FE
+    except Exception:
+        return _missing("the face options")
+    code, out = FE.act(body)
     return _say(code, out)
 
 
