@@ -368,7 +368,7 @@ SUBSYSTEMS = (
             "jarvis_notes", "jarvis_notes_edit", "jarvis_note_capture",
             "jarvis_wiki", "jarvis_notion_obsidian", "jarvis_vault_organizer",
             "jarvis_call_notes", "jarvis_tag_suggest", "jarvis_places",
-            "jarvis_vault_graph", "jarvis_vault_find",
+            "jarvis_vault_graph", "jarvis_vault_find", "jarvis_note_tasks",
         ),
         "paths": ("obsidian-plugin/*",),
         "key_modules": ("jarvis_notes", "jarvis_notes_edit", "jarvis_wiki",

@@ -2226,7 +2226,10 @@ pub fn run() {
             // `logfile::log` is a no-op and a release build has no console, so
             // anything that goes wrong below would be lost exactly the way the
             // backend's startup errors used to be.
-            match logfile::init(&handle) {
+            let logs = logfile::init(&handle);
+            // Before the first line is logged, so the saved tail is the last run's.
+            crash_notes::start_session();
+            match logs {
                 // The commit is in this line because it is the ONE place the
                 // app says what it is, and `build.rs` already knows it (it is
                 // read at BUILD time, so it is the commit this binary really
@@ -2595,6 +2598,7 @@ pub fn run() {
             app.state::<windows::FloatingState>().flush(app);
             app.state::<notifications::NotificationState>().flush(app);
             sidecar::stop_on_exit(app);
+            crash_notes::end_session();
         }
 
         _ => {}

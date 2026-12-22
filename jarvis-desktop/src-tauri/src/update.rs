@@ -1566,6 +1566,8 @@ const BEFORE_INSTALLER: [BeforeInstaller; 2] =
 /// The updater's `on_before_exit` hook: the last code of ours that runs on
 /// Windows, immediately before the crate launches the installer and exits.
 fn before_installer_runs(app: &AppHandle, path: &Path) {
+    // The installer ends this process itself; that is not a crash.
+    crate::crash_notes::end_session();
     for step in BEFORE_INSTALLER {
         match step {
             BeforeInstaller::StopBackend => stop_sidecar_for_installer(app),

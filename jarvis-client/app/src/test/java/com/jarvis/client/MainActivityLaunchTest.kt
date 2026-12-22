@@ -66,6 +66,16 @@ class MainActivityLaunchTest {
     }
 
     @Test
+    fun `a headset voice command only opens the Live screen, proof or no proof`() {
+        for (proof in listOf(null, "x")) {
+            assertEquals(
+                InternalLaunch.Launch.OPEN_LIVE_SCREEN,
+                InternalLaunch.decide("android.intent.action.VOICE_COMMAND", proof, "x", true),
+            )
+        }
+    }
+
+    @Test
     fun `the widget Mic intent only opens Home and never the microphone`() {
         val src = source("MainActivity.kt")
         val body = block(

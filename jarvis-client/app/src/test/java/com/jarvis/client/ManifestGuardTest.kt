@@ -106,7 +106,7 @@ class ManifestGuardTest {
     }
 
     @Test
-    fun `exported activities are only the launcher and the two text aliases`() {
+    fun `exported activities are only the launcher, the two text aliases and Ask Atlas`() {
         val exportedActivities = elements(manifest, "activity") + elements(manifest, "activity-alias")
         val exported = exportedActivities.filter { attr(it, "exported") == "true" }
             .map { attr(it, "name") }
@@ -114,8 +114,20 @@ class ManifestGuardTest {
         assertEquals(
             "exported activities: $exported",
             // ShareToLive: the Share sheet. RewriteWithAtlas: the text-selection menu (2026-12-12).
-            setOf(".MainActivity", ".ShareToLive", ".RewriteWithAtlas"),
+            setOf(".MainActivity", ".ShareToLive", ".RewriteWithAtlas", ".assistant.AskAtlasActivity",
+                // APPLE-WATCH-BRIDGE: Health Connect's required privacy page;
+                // the permission check below keeps it Android-only.
+                ".watch.WatchPrivacyAlias"),
             exported,
+        )
+        // APPLE-WATCH-BRIDGE: exported, so it must be guarded by a permission
+        // only the system holds.
+        assertEquals(
+            "android.permission.START_VIEW_PERMISSION_USAGE",
+            attr(
+                exportedActivities.single { attr(it, "name") == ".watch.WatchPrivacyAlias" },
+                "permission",
+            ),
         )
         // MainActivity is the launcher, i.e. the exported activity the system
         // starts; the test above shows nothing ELSE is exported.

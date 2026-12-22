@@ -1,0 +1,1 @@
+- **Ask Atlas what went wrong:** the PC app now notes when it did not shut down properly, and asking "what went wrong?" in chat lists the recent problems it noted, without using the AI model.

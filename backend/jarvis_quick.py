@@ -5455,6 +5455,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    got = _went_wrong_intent(text)
+    if got is not None:
+        return got
+
     # --- a capability question the catalogue answers (2026-11-06) -------------
     # LAST, beside `_notion` and `_open` and for the same reason: every action
     # matcher above has already declined, so a sentence that asks Jarvis to DO
@@ -14302,6 +14306,71 @@ _CARD_DIAGNOSIS_SHAPES = (
 )
 
 
+#: "what went wrong?" about Atlas itself, answered from the desktop app's crash
+#: notes without the model. Whole sentences only.
+_WENT_WRONG = re.compile(
+    r"(?:why did (?:you|atlas|the app) (?:crash|close|stop working)|"
+    r"did (?:you|atlas|the app) (?:just )?crash|what (?:just )?crashed|"
+    r"what went wrong with (?:you|atlas|the app)|show (?:me )?(?:the )?crash notes)"
+    r"(?: (?:last time|earlier|today))?")
+#: These could be about anything, so they are only taken when a note is recent.
+_WENT_WRONG_BARE = ("what went wrong", "what went wrong last time", "what happened last time")
+_RECENT_NOTE_SECONDS = 24 * 3600
+
+
+def _crash_notes() -> Optional[list]:
+    """The desktop app's notes, newest last; None when they cannot be read here."""
+    folder = os.environ.get("JARVIS_DESKTOP_LOG_DIR") or ""
+    if not folder:
+        local = os.environ.get("LOCALAPPDATA") or ""
+        folder = os.path.join(local, "com.jarvis.desktop", "logs") if local else ""
+    if not folder or not os.path.isdir(folder):
+        return None
+    try:
+        with open(os.path.join(folder, "crash-notes.json"), encoding="utf-8") as fh:
+            got = json.load(fh)
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError):
+        return None
+    return [n for n in got if isinstance(n, dict)] if isinstance(got, list) else None
+
+
+def _went_wrong_intent(raw) -> Optional[Intent]:
+    text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
+    if _WENT_WRONG.fullmatch(text):
+        return Intent("went_wrong", {})
+    if text in _WENT_WRONG_BARE:
+        notes = _crash_notes()
+        if notes and time.time() - float(notes[-1].get("when") or 0) <= _RECENT_NOTE_SECONDS:
+            return Intent("went_wrong", {})
+    return None
+
+
+def _run_went_wrong(temporary: bool) -> Optional["Result"]:
+    if temporary:
+        return None
+    notes = _crash_notes()
+    if notes is None:
+        return Result("I can't read the desktop app's crash notes from here. They are on your PC in "
+                      "Settings, under \"Hang and crash notes\".", "went_wrong")
+    if not notes:
+        return Result("I have no crash or hang noted. That covers only what the desktop app saw.",
+                      "went_wrong")
+    lines = ["Here is what the desktop app noted, newest first:"]
+    what = {"panic": "crashed", "crash": "crashed", "hang": "stopped answering",
+            "start": "could not start", "bad_shutdown": "did not close properly"}
+    for note in reversed(notes[-3:]):
+        who = "The desktop app" if note.get("source") == "desktop" else "Atlas on the PC"
+        when = time.strftime("%d %b %H:%M", time.localtime(float(note.get("when") or 0)))
+        detail = " ".join(str(note.get("detail") or "").split())
+        if len(detail) > 220:
+            detail = detail[:220] + "..."
+        lines.append(f"- {when}: {who} {what.get(note.get('kind'), 'had a problem')}. {detail}")
+    lines.append("More is in Settings, under \"Hang and crash notes\", on your PC.")
+    return Result("\n".join(lines), "went_wrong")
+
+
 def _card_diagnosis_intent(raw) -> Optional[Intent]:
     """"Why are approval cards not showing?" -> read the real queue, or None."""
     text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
@@ -19780,9 +19849,14 @@ _PRIVACY_REMOVE_FROM_BROKERS = re.compile(
     r"(?:remove|delete|erase|scrub|wipe|take down|take|get(?: me)?)"
     r"(?: my| our)?"
     r"(?: personal)?"
-    r" (?:data|info|information|details)"
+    # "identity", "name", "address" and a trailing "online" joined 2026-12-22:
+    # "can you remove my identity from data brokers online" fell to the model,
+    # which said it could not.
+    r" (?:data|info|information|details|identity|name|address)"
     r"(?: (?:removed|deleted|erased|taken down|down|off|out))?"
-    r" (?:from|off) (?:the )?data brokers?"
+    r" (?:from|off) (?:the |all )?(?:online )?data brokers?"
+    r"(?: (?:online|on the internet|on the web|websites|sites))?"
+    r"(?: for me)?"
     r"(?: please)?")
 
 
@@ -47596,6 +47670,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # the undo record behaves exactly as for every other non-read answer.
     if n == "stop_all":
         return _run_stop_everything()
+    if n == "went_wrong":
+        return _run_went_wrong(temporary)
     if n == "card_diagnosis":
         # "Why are approval cards not showing?" (2026-11-28): read the gate's
         # queue and its expired rows, write nothing, raise nothing.
@@ -48450,6 +48526,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_tools_waiting_count(intent)
     if n == "tool_can_do":
         return _run_tool_can_do(f)
+    if n == "notes_todo":
+        return _run_notes_todo(intent)
+    if n == "notes_todo_scan":
+        return _run_notes_todo_scan(intent)
+    if n == "notes_todo_add":
+        return _run_notes_todo_add(intent, sched)
     if n == "notes_comprehension_help":
         return _run_notes_comprehension(intent)
     if n == "notes_read_aloud_help":
@@ -49495,6 +49577,8 @@ READ_ONLY_INTENTS = frozenset({
     # "cancel that" would undo, and a private chat hands it to the model rather
     # than quoting this PC's card queue back (see `_run_card_diagnosis`).
     "card_diagnosis",
+    # "Why did you crash?": reads the desktop's crash notes, writes nothing.
+    "went_wrong",
 
     # "How do I activate Hey Jarvis on my Android app?" (2026-11-13): the answer
     # only reads the catalogue row and says its where/asks, so it must not take
@@ -49922,6 +50006,7 @@ READ_ONLY_INTENTS = frozenset({
     # notes store and writes nothing - no card, no model, no file.
     "tools_switched_on", "tools_waiting_count", "tool_can_do",
     "notes_comprehension_help", "notes_read_aloud_help", "tool_how_use",
+    "notes_todo",
     "wake_phrase_state", "home_lights_help"})
 
 
@@ -53777,6 +53862,106 @@ _TOOLQ2_NOTES_ALOUD = re.compile(
     r"|(?:read|speak|say)\s+(?:my|the|these)\s+notes?"
     r"\s+(?:out\s+loud|aloud|to\s+me|for\s+me)$")
 
+#: The to-dos inside the owner's notes (jarvis_note_tasks, 2026-12-22).
+_NOTE_TASKS = re.compile(
+    r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
+    r"(?:(?:go|look)\s+through\s+my\s+notes?\s+and\s+(?:determine|tell\s+me|work\s+out|figure\s+out|find)\s+"
+    r"what\s+(?:should\s+be|is|needs\s+to\s+be)\s+on\s+my\s+(?:near[\s-]term\s+)?to[\s-]?do\s+list"
+    r"|what(?:'s|\s+is|\s+should\s+be)\s+on\s+my\s+(?:near[\s-]term\s+)?to[\s-]?do\s+list\s+(?:in|from)\s+my\s+notes?"
+    r"|(?:what|show|list|find)(?:\s+me)?(?:\s+(?:are|the))?(?:\s+open)?\s+(?:to[\s-]?dos|tasks)\s+"
+    r"(?:are\s+)?(?:in|from)\s+my\s+(?:notes?|vault|obsidian)"
+    r"|what\s+do\s+my\s+notes\s+say\s+i\s+(?:need|have)\s+to\s+do)"
+    r"(?:\s+next|\s+soon|\s+this\s+week|\s+please)?")
+_NOTE_TASKS_SCAN = re.compile(
+    r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
+    r"(?:(?:find|look\s+for|show\s+me)\s+(?:the\s+)?(?:hidden|unwritten)\s+(?:to[\s-]?dos|tasks)\s+in\s+my\s+notes?"
+    r"|(?:find|look\s+for)\s+(?:to[\s-]?dos|tasks)\s+i\s+(?:did\s+not|didn't|never)\s+(?:write|tick|list)"
+    r"(?:\s+(?:down|as\s+(?:boxes|tasks)))?(?:\s+in\s+my\s+notes?)?)(?:\s+please)?")
+_NOTE_TASKS_ADD = re.compile(
+    r"add\s+(?:numbers?\s+)?(?P<numbers>\d+(?:\s*(?:,|and|&)\s*(?:number\s+)?\d+)*)"
+    r"\s+(?:from\s+(?:my\s+|the\s+)?notes?\s+)?to\s+my\s+to[\s-]?do\s+list")
+
+#: The last list shown, so "add 2 to my to-do list" means those words.
+_NOTE_TASKS_SHOWN: dict = {"at": 0.0, "rows": []}
+NOTE_TASKS_FRESH_S = 900.0
+
+
+def _run_notes_todo(intent: Intent) -> Result:
+    """The near-term list from the notes' own boxes. No model, no change."""
+    try:
+        import jarvis_note_tasks as NT
+        out = NT.near_term_now()
+        found = NT.scan_state()
+    except Exception:                       # noqa: BLE001 - half-deployed
+        return Result("I cannot read the to-dos in your notes on this PC.", intent.name)
+    if not out.get("ok"):
+        return Result(f"I cannot read your notes: {out.get('why')}.", intent.name)
+    rows = [dict(t) for t in out["tasks"]]
+    suggested = NT.near_term(found["found"], limit=5) if found["found"] else []
+    rows += suggested
+    _NOTE_TASKS_SHOWN.update(at=time.time(), rows=rows)
+    lines = []
+    for i, t in enumerate(rows, 1):
+        notes = [w for w in (t.get("why"), "suggested, not written as a box"
+                             if t.get("suggested") else "",
+                             "from outside text" if t.get("outside") else "") if w]
+        lines.append(f"{i}. {t['text']} ({t['path']}" + (": " + "; ".join(notes) if notes else "") + ")")
+    if not rows:
+        said = "I found no unticked boxes in your notes."
+    else:
+        said = (f"Your notes hold {out['open']} open to-do{'' if out['open'] == 1 else 's'}. "
+                "The most pressing:\n" + "\n".join(lines)
+                + "\nSay \"add 1 and 3 to my to-do list\" to keep any of these.")
+    if found["running"]:
+        said += f"\nStill reading for unwritten ones: {found['read']} of {found['of']} notes."
+    elif not found["finished"]:
+        said += "\nSay \"find to-dos I didn't write as boxes\" to look in ordinary sentences too."
+    outside = ["notes_search"] if any(t.get("outside") for t in rows) else []
+    return Result(said, intent.name, private=True, read=outside)
+
+
+def _run_notes_todo_scan(intent: Intent) -> Result:
+    try:
+        import jarvis_note_tasks as NT
+        state = NT.scan_state()
+        if state["running"]:
+            return Result(f"I am already reading: {state['read']} of {state['of']} notes. "
+                          "Ask what is on your to-do list in your notes to see them.", intent.name)
+        out = NT.start_scan()
+    except Exception:                       # noqa: BLE001
+        return Result("I cannot read your notes on this PC.", intent.name)
+    if not out.get("ok"):
+        return Result(f"I cannot read your notes: {out.get('why')}.", intent.name)
+    return Result("I am reading your recent notes one at a time with the AI model on this PC. "
+                  "It can take a few minutes. Then ask \"what is on my to-do list in my "
+                  "notes\". Nothing is changed.", intent.name)
+
+
+def _run_notes_todo_add(intent: Intent, sched) -> Result:
+    rows = _NOTE_TASKS_SHOWN["rows"]
+    if not rows or time.time() - _NOTE_TASKS_SHOWN["at"] > NOTE_TASKS_FRESH_S:
+        return Result("Ask what is on your to-do list in your notes first, then give "
+                      "the numbers.", intent.name)
+    picked = [n for n in dict.fromkeys(intent.f.get("numbers") or []) if 1 <= n <= len(rows)]
+    if not picked:
+        return Result(f"That list has numbers 1 to {len(rows)}.", intent.name)
+    made, already = [], 0
+    for n in picked:
+        try:
+            j = sched.add_todo(rows[n - 1]["text"], source="quick")
+        except (ValueError, OverflowError) as exc:
+            return Result(S._sentence(exc), intent.name)
+        if j.get("already"):
+            already += 1
+        else:
+            made.append(j["id"])
+    said = f"Added {len(made)} to your to-do list."
+    if already:
+        said += f" {already} {'was' if already == 1 else 'were'} already on it."
+    return Result(said, intent.name, list(made), made=list(made),
+                  what="the items just added to your to-do list", nouns=("item", "items"))
+
+
 #: "can you comprehend my notes and answer questions about what is in them".
 #: The honest answer: search snippets, duplicates, one note at a time - never a
 #: whole-notebook summariser, which this build does not have. A bare "read my
@@ -53967,6 +54152,17 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
     text = text.rstrip(" ?!.")
     if not text:
         return None
+    if _NOTE_TASKS_SCAN.fullmatch(text):
+        return Intent("notes_todo_scan")
+    if _NOTE_TASKS.fullmatch(text):
+        return Intent("notes_todo")
+    m = _NOTE_TASKS_ADD.fullmatch(text)
+    # "add 2 to my to-do list" is a to-do called "2" unless a notes list was
+    # just shown, or the words name the notes.
+    if m is not None and ("note" in text
+                          or time.time() - _NOTE_TASKS_SHOWN["at"] <= NOTE_TASKS_FRESH_S):
+        return Intent("notes_todo_add", {"numbers": [
+            int(x) for x in re.findall(r"\d+", m.group("numbers"))]})
     if _TOOLQ2_NOTES_ALOUD.fullmatch(text):
         return Intent("notes_read_aloud_help")
     if (_TOOLQ2_NOTES_UNDERSTAND.fullmatch(text)

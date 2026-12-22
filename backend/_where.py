@@ -973,6 +973,8 @@ SHIPPED = (
     # ... and the first thing built on it (2026-12-02): finds notes by meaning as well as
     # words, through the existing local meaning model. Read-only; nothing leaves the PC.
     "jarvis_vault_find.py",
+    # The to-dos inside the owner's notes (2026-12-22).
+    "jarvis_note_tasks.py",
     # ... and the script that checks the quiz's marking against the real local
     # model (quiz_grader_cases.json is copied beside it, apply-patches.ps1 step 3b)
     "eval_quiz_grader.py",
