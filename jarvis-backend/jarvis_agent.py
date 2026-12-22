@@ -16630,7 +16630,10 @@ NAMED_ACTION_TOOLS = (
     # (the owner's own word for the thing, the read-only tools that answer
     # about it). Order is irrelevant: the shown list keeps `allowed` order.
     (r"\b(?:repos?|repositories|repository)\b", ("github_list",)),
-    (r"\bpull requests?\b|\bprs?\b", ("github_pr_scan", "github_pr_detail")),
+    # "poll requests" / "pole requests" is speech-to-text's "pull requests",
+    # and "failing tests" here means a pull request's checks (2026-12-21).
+    (r"\b(?:pull|poll|pole) requests?\b|\bprs?\b|\bfailing (?:tests?|checks?)\b",
+     ("github_pr_scan", "github_pr_detail")),
     (r"\bcommits?\b", ("github_ci_status",)),
     (r"\bbranches?\b", ("github_pr_scan",)),
     (r"\bdefects?\b|\bdefect register\b", ("check_records",)),

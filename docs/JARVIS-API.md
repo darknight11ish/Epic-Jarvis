@@ -45894,3 +45894,23 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## 252. Chat: never mind, screenshots, pull requests (added 2026-12-21)
+
+Deterministic chat answers (no model) on the fast path, both apps:
+
+- **"never mind", "ignore this", "cancel", "forget I asked"** (alone or joined,
+  "never mind, ignore this"): takes back what was just set here; with nothing
+  to take back it answers "Okay, never mind. I did nothing." and never goes to
+  the model. "forget that" stays memory's word.
+- **"allow me to take screenshots in app"** and similar: the existing
+  `screenshots` route field, so the phone turns on its own "Allow screenshots
+  while locked" after its fingerprint or PIN.
+- **"are PRs ready", "show me open pull requests", "check the poll requests"**
+  (speech-to-text's "pull"): every open pull request of Atlas's own repository,
+  read by `jarvis_pr_worker.overview()` - no cap, each with its age and check
+  status, ready ones first. Needs a saved GitHub token and card-free GitHub
+  reads, as before.
+- **"fix failing tests"**: with the pull request worker on, starts one look now;
+  with it off, says so (turning it on keeps its own approval card).
+- **"which repo is yours", "where is your code"**: answered from the code map.
