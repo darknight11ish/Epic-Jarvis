@@ -24834,6 +24834,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # the last line of the answer that redid it - after the filter's flush,
         # so the filter never rewrites it, and above the claim and crisis lines,
         # which stay last. Only when the model really answered.
+        _follow_line = None
         if learned and learned.get("said") and "".join(model_words).strip():
             _learned_line = "\n\n" + str(learned["said"])
             model_words.append(_learned_line)
@@ -24994,7 +24995,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # can be checked - looked up or not, tools, the check above, saved facts,
         # past marks - never the model's own feeling. Says nothing for an ordinary
         # confident answer; one plain line when unsure or when it matters.
-        if not private and not watch.crisis and not out.gone and not claimed_undone:
+        # Not under a follow-through question (at most one such line, and that
+        # one stays last), and not on a retirement what-if turn, whose words are
+        # code's own with their own disclaimer.
+        if (not private and not watch.crisis and not out.gone and not claimed_undone
+                and not _follow_line
+                and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):
             try:
                 import jarvis_confidence as _JC
                 _jc_line = _JC.after_answer(
