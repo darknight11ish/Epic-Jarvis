@@ -369,14 +369,10 @@ data class HomeState(
     val bindings: Bindings,
     /** OFF unless a voice turn is in flight. */
     val voicePhase: VoiceSession.Phase,
-    /**
-     * "Stop speaking when I press the mic" - this phone's own switch
-     * ([com.jarvis.client.voice.MicBargeIn]), ON by default (the owner's ask of
-     * 2026-11-13). With it on and a reply being spoken, the microphone stays
-     * usable while an answer streams too, because the press stops the speech
-     * instead of waiting for it. See [micPressStopsSpeech].
-     */
-    val micBargeIn: Boolean = com.jarvis.client.voice.MicBargeIn.DEFAULT,
+    /** "Mic button while Atlas is busy" - the PC's one choice ([com.jarvis.client.voice.MicPress]). */
+    val micPress: com.jarvis.client.voice.MicPress.Mode = com.jarvis.client.voice.MicPress.DEFAULT,
+    /** The microphone is open for a queued message. */
+    val queueRecording: Boolean = false,
     /**
      * Whether to show the microphone at all.
      *
@@ -876,19 +872,12 @@ data class HomeState(
 )
 
 /**
- * Will a press of the microphone stop the reply being spoken right now?
- *
- * ONLY when this phone's "Stop speaking when I press the mic" is on
- * ([com.jarvis.client.voice.MicBargeIn], ON by default) AND a voice turn is
- * really SPEAKING - a reply that is THINKING or VERIFYING makes no sound, so
- * there is nothing to stop. That one answer keeps the microphone usable while
- * an answer streams (the press is the way out now), and it drops the "Jarvis is
- * answering. Tap Stop..." line for exactly that press - see [MicWords.heldLine]
- * and [com.jarvis.client.voice.VoiceSession.begin].
+ * May the mic be pressed while an answer streams? One rule with the press
+ * itself: [com.jarvis.client.voice.MicPress].
  */
-internal fun HomeState.micPressStopsSpeech(): Boolean =
-    com.jarvis.client.voice.MicBargeIn.interrupts(
-        micBargeIn,
+internal fun HomeState.micPressWorksWhileBusy(): Boolean =
+    com.jarvis.client.voice.MicPress.pressable(
+        micPress,
         voicePhase == VoiceSession.Phase.SPEAKING,
     )
 
@@ -6096,8 +6085,8 @@ private fun Composer(
                 // it the greyed button made the press impossible, which was
                 // half of what the owner was reporting.
                 enabled = (state.link == LinkState.CONNECTED || state.phoneHearsAway) && !handsfreeNow.listening &&
-                    (!state.streaming || state.micPressStopsSpeech()),
-                capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
+                    (!state.streaming || state.micPressWorksWhileBusy()),
+                capturing = state.voicePhase == VoiceSession.Phase.CAPTURING || state.queueRecording,
                 micLevel = micLevel,
                 onBegin = actions.onVoiceBegin,
                 onHoldStarted = actions.onVoiceHoldStarted,
@@ -6169,7 +6158,7 @@ private fun Composer(
             voiceOffered = state.voiceOffered,
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
-            bargeIn = state.micPressStopsSpeech(),
+            bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Text(
@@ -6397,8 +6386,8 @@ private fun VoiceBar(
                         VoiceButton(
                             enabled = state.voiceOffered &&
                                 (state.link == LinkState.CONNECTED || state.phoneHearsAway) &&
-                                (!state.streaming || state.micPressStopsSpeech()),
-                            capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
+                                (!state.streaming || state.micPressWorksWhileBusy()),
+                            capturing = state.voicePhase == VoiceSession.Phase.CAPTURING || state.queueRecording,
                             micLevel = micLevel,
                             onBegin = actions.onVoiceBegin,
                             onHoldStarted = actions.onVoiceHoldStarted,
@@ -6444,7 +6433,7 @@ private fun VoiceBar(
             voiceOffered = state.voiceOffered,
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
-            bargeIn = state.micPressStopsSpeech(),
+            bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Gap(6)

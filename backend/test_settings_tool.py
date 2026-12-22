@@ -1498,6 +1498,7 @@ class _Owners:
         #: really stores (the mode id, the voice id, ...). `small_approvals` is
         #: the BOOL its signature asks for, mapped to a mode by the stand-in.
         self.state = {
+            "mic_press": "queue",
             "handoff_mode": "keep_offering",
             "handoff_front": "bring_to_front",
             "voice_speed": "normal",
@@ -1574,6 +1575,10 @@ class _Owners:
         self._saved = {}
 
     # ---- the stand-in modules' functions -------------------------------
+    def _mic_press(self, mode):
+        self.state["mic_press"] = str(mode)
+        return True, False, "Changed."
+
     def _handoff(self, which, mode):
         self.calls.append((which, mode))
         if mode not in self.MODES[which]:
@@ -1770,6 +1775,11 @@ class _Owners:
         import types
         import dataclasses as _dc
         out = {}
+
+        mp = types.ModuleType("jarvis_mic_press")
+        mp.mode = lambda: self.state["mic_press"]
+        mp.request_from_chat = self._mic_press
+        out["jarvis_mic_press"] = mp
 
         hm = types.ModuleType("jarvis_handoff_mode")
         hm.view = lambda: {"mode": self.state["handoff_mode"]}

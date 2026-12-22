@@ -46014,3 +46014,15 @@ The `: jarvis-buttons {json}` line (and `jarvis_buttons` on a `stream: false` bo
 `GET /api/outside-log?days=7` (1 to 30; served by the answer-style drop-in, same token and origin checks; read-only) lists every outside connection the backend process made, from `jarvis_outside_log.py`'s hook on `socket.connect`. It never lists a connection to this PC itself, and it holds **no words and no keys**: only the minute, the feature (the nearest `jarvis_*` module that was running), the host name, whether it was `home` (your own network or a tailnet) or `internet`, how many connections, and bytes out and in (the words and files handed to the connection, not the exact bytes on the wire). Kept 30 days in `outside-log.jsonl` beside the other settings; never sent anywhere.
 
 `{"ok": true, "title", "note", "days", "running", "total", "bytes_out", "bytes_in", "none", "why", "cannot_see": ["...plain sentences..."], "items": [{"at": <unix seconds>, "feature", "service", "host", "where": "internet"|"home", "connections", "bytes_out", "bytes_in"}]}`, newest first, one row per feature, host and hour. `cannot_see` is what the apps print under the list: other programs' own connections (the desktop app's update check, Ollama's model downloads, `git`, `pip`), the phone's own connections, a page in the owner's own browser, exact sizes, and anything behind a proxy or VPN. `docs/OUTSIDE-EXITS.md` is the inventory those sentences come from; `backend/test_outside_exits.py` fails when a backend module starts using a network library the inventory does not name. Desktop: Brain, Trust. Phone: Settings.
+
+## 258. The mic button while Atlas is busy (added 2026-12-21)
+
+`GET /api/mic-press` answers `{"ok": true, "mode": "queue"|"stop"|"wait", "default": "queue", "label": "...", "choices": [{"id", "label"}]}`. `POST /api/mic-press {"mode": "..."}` is a Settings tap: it changes at once, anything else is `400`. Both need the token. A change raises the `mic_press` event (`{"mode": ...}`); both apps re-read it. A PC without `jarvis_mic_press.py` answers `404`.
+
+- **queue** (default): a press while Atlas is thinking, checking or speaking records a new message beside the turn. It is sent to the same voice route with the same checks, and the words join the app's waiting list (at most 5, removable), then go one at a time when the current answer ends. Stop or a failed answer holds the list. The app pauses its own playback while the microphone is open, so its voice is not on the clip.
+- **stop**: stop speaking and listen (the phone's old behaviour).
+- **wait**: do nothing until the answer is finished.
+
+**By chat or voice** ("set the mic button while Atlas is busy to do nothing"), a change raises ONE approval card (`change_own_config`, tier ask) in either direction, and nothing changes until it is approved. A tier that is not ask never counts as a yes. No model tool writes it.
+
+- **Tests:** `backend/test_mic_press.py`, `MicPressTest`, `jarvis-desktop/tests/mic-queue.mjs` and a queue case in `voice-capture.mjs`. **Not tried with a real microphone.**

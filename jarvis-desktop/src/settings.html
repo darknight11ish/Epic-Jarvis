@@ -2364,6 +2364,14 @@
         </label>
         <p class="note" id="hud-read-replies-status" role="status"></p>
 
+        <!-- What a press of the mic does while Atlas is busy (2026-12-21). One
+             value on the PC, shared with the phone; mic-press-settings.js. -->
+        <label class="mn-sync-row">
+          <span>Mic button while Atlas is busy</span>
+          <select id="mic-press" disabled></select>
+        </label>
+        <p class="note" id="mic-press-status" role="status"></p>
+
         <!-- The HUD's layouts (H1/H3 of the editable-HUD design; rulings
              23-28 and Q5): the seven built-in ones - Cockpit, Studio, Ambient,
              Quiet, Telemetry & Ops, Second Brain & Planner and Minimal - plus
@@ -4926,6 +4934,7 @@
     <script type="module" src="hud-window-settings.js"></script>
     <script type="module" src="ability-tips-settings.js"></script>
     <script type="module" src="read-aloud-settings.js"></script>
+    <script type="module" src="mic-press-settings.js"></script>
     <script type="module" src="wifi-reconnect-settings.js"></script>
 <script type="module" src="pictures-settings.js"></script>
     <script type="module" src="sandbox-settings.js"></script>

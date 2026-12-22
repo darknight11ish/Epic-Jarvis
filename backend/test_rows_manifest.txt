@@ -149,6 +149,7 @@ choice live_finish_wait
 choice live_phone_open_apps
 choice live_speed
 choice memory_total_chars
+choice mic_press
 choice model_pick_idle
 choice model_pick_mode
 choice model_pick_move_up

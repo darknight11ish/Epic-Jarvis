@@ -692,6 +692,8 @@ fn main() {
             // ONE cardless write from Settings. A typed question is never read
             // automatically, so this is about VOICE answers only; the private
             // rule keeps a private answer on screen whatever it says.
+            "get_mic_press",
+            "set_mic_press",
             "get_read_aloud",
             "set_read_aloud",
             // The typed answer's layout (2026-11-25; jarvis_answer_style.py,

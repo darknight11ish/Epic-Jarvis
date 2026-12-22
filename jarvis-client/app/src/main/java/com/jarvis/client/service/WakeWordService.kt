@@ -290,6 +290,8 @@ class WakeWordService : Service() {
                 if (voice.phase.value == VoiceSession.Phase.CAPTURING ||
                     JarvisRuntime.liveOnHere() ||
                     MicNow.callRecordingHolds() ||
+                    // A queued message is being recorded beside a running turn.
+                    voice.queueRecording.value ||
                     !MicNow.mayOpen(MicOwner.Use.WAKE).allowed
                 ) {
                     _state.value = WakeListen.Paused
@@ -308,6 +310,7 @@ class WakeWordService : Service() {
                     goForeground(if (outage) WakeRules.OUTAGE_LISTENING else getString(R.string.wake_listening_text))
                     val buf = ShortArray(WakeSpotter.CHUNK)
                     while (running && voice.phase.value == VoiceSession.Phase.OFF &&
+                        !voice.queueRecording.value &&
                         !JarvisRuntime.liveOnHere() &&
                         // Call recording, the talk button or the hands-free
                         // answer window: the recorder is dropped for them on the
@@ -470,7 +473,8 @@ class WakeWordService : Service() {
                 // and "Hey Atlas" meanwhile when barge-in is on.
                 val answering = {
                     voice.phase.value != VoiceSession.Phase.OFF &&
-                        voice.phase.value != VoiceSession.Phase.CAPTURING
+                        voice.phase.value != VoiceSession.Phase.CAPTURING &&
+                        !voice.queueRecording.value
                 }
                 if (running && answering() && bargeInOn()) {
                     try {
@@ -541,6 +545,7 @@ class WakeWordService : Service() {
                     if (held.full ||
                         phase == VoiceSession.Phase.SPEAKING ||
                         phase == VoiceSession.Phase.CAPTURING ||
+                        JarvisRuntime.voice.queueRecording.value ||
                         JarvisRuntime.liveOnHere() ||
                         MicNow.callRecordingHolds() ||
                         !MicNow.mayOpen(MicOwner.Use.WAKE).allowed

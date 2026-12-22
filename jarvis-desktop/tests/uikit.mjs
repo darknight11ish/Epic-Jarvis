@@ -873,7 +873,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                 // at that point in the answer - a `step` event on the bus,
                 // say, or the link going stale - the other road into the
                 // window, interleaved the way the real app sees them.
-                if (chunk && typeof chunk === "object" && typeof chunk.emit === "string") {
+                // `{waitMs}` holds the answer open, for a scenario that acts
+                // while Atlas is still busy.
+                if (chunk && typeof chunk === "object" && typeof chunk.waitMs === "number") {
+                  await new Promise((r) => setTimeout(r, chunk.waitMs));
+                } else if (chunk && typeof chunk === "object" && typeof chunk.emit === "string") {
                   window.__emit(chunk.emit, chunk.payload);
                 } else {
                   onmessage(chunk);

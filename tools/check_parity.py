@@ -191,6 +191,7 @@ CLASSIFICATION = {
     # apps cannot disagree about a switch that only exists to control the PC's
     # speakers. Backend: jarvis_read_aloud.py, installed by the read-aloud
     # ready plug-in; desktop: src/read-aloud.js + src-tauri/src/read_aloud.rs.
+    "/api/mic-press": ("ported", "What the mic button does while Atlas is busy (2026-12-21): one value on the PC, shown and changed by both apps (desktop mic_press.rs and mic-press-settings.js; phone JarvisApi.micPress/setMicPress and the Voice settings row). A chat change raises one card either way (jarvis_mic_press.py)."),
     "/api/read-aloud": ("deliberate", "The automatic read-aloud switch controls the DESKTOP HUD's own speakers for voice-turn answers; it is PC-only. The phone has its own on-device switch for remembered answers (MemoryAloud) and its own per-answer Read out loud action, and never calls this route, so no phone change can silence or unmute the PC by accident (ARCHITECTURE section 8, JARVIS-API read-aloud section)."),
     # The typed answer's layout (2026-11-25; the owner's "if atlas has a long
     # response can it be put with bullet points", "and adjust it in the settings
