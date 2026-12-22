@@ -47,6 +47,7 @@ import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
+import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -18417,6 +18418,13 @@ followZoom(() => {
 startLink();
 // "Open the card": one line while an approval card waits (card-link.js).
 mountCardLink(document.getElementById("card-link"));
+// "Needs input" (needs-input.js): chats Atlas is waiting on, on History.
+{ const n = document.getElementById("needs-input-note"); if (n) n.textContent = NEEDS_INPUT.note; }
+mountNeedsInput(document.getElementById("needs-input"), {
+  invoke,
+  toast,
+  showing: () => state.view === "history" && !document.hidden,
+});
 // The floating "Atlas needs you" card (needs-you-card.js), when it is on.
 mountNeedsYouCard(document, { onQueue, openCard: openCardInBar });
 

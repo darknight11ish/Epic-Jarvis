@@ -425,7 +425,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             import jarvis_answer_buttons as JAB
         except Exception:                         # noqa: BLE001 - an older backend
             return None
-        return JAB if route == JAB.STATE_PATH else None
+        return JAB if route in (JAB.STATE_PATH, getattr(JAB, "NEEDS_PATH", None)) else None
 
     def _allowed(self) -> bool:
         try:

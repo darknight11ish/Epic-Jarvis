@@ -213,6 +213,9 @@ CLASSIFICATION = {
     # the coaching ready plug-in): Off / Gentle / Firm and a pause for every
     # habit and goal nudge, cardless both ways, on both apps.
     "/api/coaching": ("ported", "How hard Atlas nudges about habits and goals (Off, Gentle or Firm) and a pause for every coaching nudge are one PC-wide setting, cardless, one change per tap. Desktop: Settings, Coaching (coaching.rs get_coaching/set_coaching, coaching-settings.js). Phone: the same dial and pause buttons under How Atlas talks (net/Coaching.kt, CoachingPlate.kt), held on a stale link. Chat and Atlas Live change the same file (jarvis_quick.py)."),
+    # "Needs input" (2026-12-21): the chats where Atlas asked something and is
+    # waiting, with the same question card. Backend: jarvis_answer_buttons.py.
+    "/api/needs-input": ("ported", "The chats where Atlas asked you something and is waiting are listed with their question cards, and an answer carries that chat on with the words typed for you. Desktop: Brain, History, Needs input (needs-input.js, get_needs_input, brain_continue_chat with a reply). Phone: the top of History (net/NeedsInput.kt, QuestionCard.kt). A card only sends words; anything it starts still asks first."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on

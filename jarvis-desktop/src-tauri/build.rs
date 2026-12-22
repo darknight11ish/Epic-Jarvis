@@ -725,6 +725,8 @@ fn main() {
             // Settings; a button only ever types words, so nothing is approved.
             "get_answer_buttons",
             "set_answer_buttons",
+            // "Needs input" (2026-12-21): the chats Atlas is waiting on, one read.
+            "get_needs_input",
             // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock):
             // ONE read and ONE request for Settings. The request only asks; the PC
             // raises an approval card and nothing locks without a person's yes.
