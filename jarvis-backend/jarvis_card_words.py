@@ -54,6 +54,8 @@ Standard library only. No I/O.
 """
 from __future__ import annotations
 
+import json
+
 import re
 
 #: What Atlas wants to do, finishing the sentence "Atlas wants to ...".
@@ -1076,6 +1078,29 @@ def _short_enough(words: str) -> bool:
     longer than this on purpose, and fall through to the card's first sentence
     instead."""
     return len(str(words or "").split()) <= SUMMARY_MAX_WORDS
+
+
+#: A model's name as Ollama writes it: no spaces, so no sentence can ride in it.
+_MODEL_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
+
+
+def name_the_model(item, notice: dict) -> dict:
+    """`notice` with the new model's name in the title and the short line, for
+    the switch card only (the owner's choice, 2026-12-22: it also shows on the
+    lock screen). Anything that is not a plain model name leaves it unchanged."""
+    try:
+        if str(item.get("action") or "") != "switch_model":
+            return notice
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        to = str(detail.get("to") or "")
+        if not _MODEL_REF.fullmatch(to):
+            return notice
+        return dict(notice, title='Atlas wants to switch to the AI model "%s"' % to,
+                    summary="Atlas wants to switch to the AI model %s." % to)
+    except Exception:                               # noqa: BLE001
+        return notice
 
 
 def summary_for(action, full: str = "") -> str:

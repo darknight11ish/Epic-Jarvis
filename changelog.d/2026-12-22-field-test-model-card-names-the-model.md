@@ -1,0 +1,1 @@
+- **The model-switch card names the new model:** you no longer need "Explain more" to see which model you are approving. The name also shows on the lock screen. An installed PC needs `tools/repair_live_backend_gaps.py` run once.

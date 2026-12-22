@@ -2790,6 +2790,15 @@ PHONE_NO_RULE_ROWS = Repair(
         "offer to remember 'no' as a standing rule",
 )
 
+MODEL_CARD_NAME = Repair(
+    name="model-card-name",
+    filename="jarvis_gate.py",
+    probes=("jarvis_card_words.name_the_model(item, notice)",),
+    anchor='        "approve_ok": False,\n    }\n',
+    replace_with='        "approve_ok": False,\n    }\n\n\n# --------------------------------------------------------------------------\n#   The model-switch card names the new model (the owner\'s choice, 2026-12-22)\n# --------------------------------------------------------------------------\n# The second card that names its subject (see notice_for\'s own note on the\n# first). jarvis_card_words.name_the_model takes only a plain model name.\n_notice_without_model = notice_for\n\n\ndef notice_for(item: dict) -> dict:\n    notice = _notice_without_model(item)\n    try:\n        import jarvis_card_words\n        return jarvis_card_words.name_the_model(item, notice)\n    except Exception:\n        return notice\n',
+    why="the model-switch card does not name the new model",
+)
+
 REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2817,7 +2826,7 @@ REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, WEB_ARCHIVE_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
                               SKILL_IMPORT_RISK, SKILL_IMPORT_NO_RULE,
-                              IMAGE_AND_CALL_ROWS, PHONE_NO_RULE_ROWS,
+                              IMAGE_AND_CALL_ROWS, PHONE_NO_RULE_ROWS, MODEL_CARD_NAME,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 

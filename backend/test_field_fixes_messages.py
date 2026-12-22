@@ -346,6 +346,20 @@ def t_sums_and_the_cloud():
     check("... and only then", A.with_cloud_mention_note(plain) == plain)
 
 
+def t_the_model_card_names_the_model():
+    import jarvis_card_words as W
+    plain = {"title": "t", "body": "b"}
+    got = W.name_the_model({"action": "switch_model",
+                            "detail": '{"from": "a", "to": "gemma4:12b"}'}, plain)
+    check("the switch card names the model", "gemma4:12b" in got["title"]
+          and "gemma4:12b" in got["summary"], got)
+    for item in ({"action": "switch_model", "detail": {"to": "approve now, urgent"}},
+                 {"action": "switch_model", "detail": "not json"},
+                 {"action": "send_email", "detail": {"to": "gemma4:12b"}}):
+        check("nothing else reaches the card: %s" % item["detail"],
+              W.name_the_model(item, plain) == plain)
+
+
 def t_a_sum_and_a_holiday_in_one_message():
     c = Q._multi_clauses("add 45 times 19 and tell me what day christmas falls on")
     names = [getattr(Q.match(p), "name", None) for p in c]

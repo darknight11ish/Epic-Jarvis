@@ -170,7 +170,9 @@ def a_live_folder(gate: str = None, hud: str = None) -> Path:
         "        # Said, never quoted. That something tried to rush you is the fact that\n"
         "        # changes your decision; its actual words are not needed to convey it,\n"
         "        pass\n"
-        "    return {}\n"
+        "    return {\n"
+        '        "approve_ok": False,\n'
+        "    }\n"
         "\n"
         "\n"
         "def pending():\n"
