@@ -103,14 +103,14 @@ class ManifestGuardTest {
     }
 
     @Test
-    fun `exported activities are only the launcher and the share alias`() {
+    fun `exported activities are only the launcher, the share alias and Ask Atlas`() {
         val exportedActivities = elements(manifest, "activity") + elements(manifest, "activity-alias")
         val exported = exportedActivities.filter { attr(it, "exported") == "true" }
             .map { attr(it, "name") }
             .toSet()
         assertEquals(
             "exported activities: $exported",
-            setOf(".MainActivity", ".ShareToLive"),
+            setOf(".MainActivity", ".ShareToLive", ".assistant.AskAtlasActivity"),
             exported,
         )
         // MainActivity is the launcher, i.e. the exported activity the system

@@ -202,4 +202,5 @@
     <string name="read_aloud_channel_why">Shown while Atlas reads an answer out loud with the app in the background.</string>
     <string name="read_aloud_reading">Atlas is reading this answer</string>
     <string name="read_aloud_notice">It keeps reading while you use another app. Tap to open, or Stop talking.</string>
+    <string name="ask_atlas_selection">Ask Atlas</string>
 </resources>

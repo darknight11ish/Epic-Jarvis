@@ -340,6 +340,23 @@
             </intent-filter>
         </activity>
 
+        <!-- "Ask Atlas" in the menu that appears when text is selected in
+             another app (owner, 2026-12-22). It only hands the words to the
+             normal share path below: held in the composer, outside text,
+             sent only when the owner taps Send. No permission, no window. -->
+        <activity
+            android:name=".assistant.AskAtlasActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/ask_atlas_selection"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- "Talk about this in Live" (the Jarvis Live extras, 2026-09-28):
              a SECOND entry in another app's Share sheet, text only. It is
              the same MainActivity (an alias, no new code path), which sees
