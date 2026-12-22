@@ -1895,8 +1895,14 @@ class MainActivity : FragmentActivity() {
         // Settings, this phone only - one of ChatHistory.IDLE_NEW_CHOICES' five
         // ids, 30 minutes (the default) unless the owner chose another.
         val idleNewChoice by JarvisRuntime.settings.idleNewChoice.collectAsState()
-        LaunchedEffect(floatingAvatar, tick) {
-            if (floatingAvatar == FloatingAvatarMode.OVERLAY &&
+        // "Hang out on my screen" (data/HangOut.kt) uses the same window; the
+        // service itself decides what is in it and when it steps aside.
+        val hangClosed by JarvisRuntime.settings.hangClosed.collectAsState()
+        val hanging = remember(animalShared) {
+            com.jarvis.client.face.FaceExtras.of(animalShared?.extras)?.on("hang") == true
+        }
+        LaunchedEffect(floatingAvatar, hanging, hangClosed, tick) {
+            if ((floatingAvatar == FloatingAvatarMode.OVERLAY || (hanging && !hangClosed)) &&
                 Settings.canDrawOverlays(this@MainActivity)
             ) {
                 AvatarOverlayService.start(this@MainActivity)

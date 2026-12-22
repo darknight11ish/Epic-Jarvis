@@ -1971,7 +1971,11 @@ object JarvisRuntime {
                 val values = (shared ?: com.jarvis.client.net.AnimalOptions.Shared()).values
                 com.jarvis.client.face.AnimalNow.apply(values, stored = shared != null)
                 com.jarvis.client.face.SeasonNow.on = values["seasonal"] == true
-                com.jarvis.client.face.ExtrasNow.apply(com.jarvis.client.face.FaceExtras.of(shared?.extras))
+                val extras = com.jarvis.client.face.FaceExtras.of(shared?.extras)
+                com.jarvis.client.face.ExtrasNow.apply(extras)
+                // "Hang out" is off again: a "Turn off" pressed on this phone
+                // is spent, so asking for it again brings the face back here.
+                if (extras != null && !extras.on("hang")) settings.setHangClosed(false)
             }
         }
 

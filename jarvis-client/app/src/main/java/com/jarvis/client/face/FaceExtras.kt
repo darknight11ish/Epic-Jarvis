@@ -78,7 +78,7 @@ data class SceneFacts(
 /** What ONE animal shows now: "" for none. */
 data class Look(val place: String = "", val item: String = "", val hol: String = "")
 
-/** The one thing only this animal has (critter-wear.json's `own`; CritterWearTest checks it). */
+/** The one thing only this animal has (critter-wear.json's `own`; FaceExtrasTest checks it). */
 val OWN_ITEM = mapOf(
     "redpanda" to "leafcrown", "monkey" to "garland", "pygmyowl" to "gradcap", "seaotter" to "starfish",
     "robot" to "propeller", "cat" to "bell", "penguin" to "bowtie", "axolotl" to "lily", "dragon" to "crown",

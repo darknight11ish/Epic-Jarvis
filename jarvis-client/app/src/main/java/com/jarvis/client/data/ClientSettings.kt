@@ -278,6 +278,22 @@ class ClientSettings(context: Context) : HostSource {
         _floatingIconSize.value = size
     }
 
+    private val _hangClosed = MutableStateFlow(prefs.getBoolean(KEY_HANG_CLOSED, false))
+
+    /**
+     * "Hang out on my screen" was turned off on THIS phone, from its own
+     * notification: the choice itself is shared with the PC and stays on
+     * there. Forgotten once the choice is turned off, so turning it on again
+     * brings the face back here too ([HangOut]).
+     */
+    val hangClosed: StateFlow<Boolean> = _hangClosed.asStateFlow()
+
+    fun setHangClosed(value: Boolean) {
+        if (_hangClosed.value == value) return
+        prefs.edit { putBoolean(KEY_HANG_CLOSED, value) }
+        _hangClosed.value = value
+    }
+
     private val _floatingIconMotion = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_ICON_MOTION, true))
 
     /**
@@ -607,6 +623,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_KEEP_ALIVE_PENDING = "keep_alive_pending"
         const val KEY_FLOATING_AVATAR = "floating_avatar"
         const val KEY_FLOATING_ICON_SIZE = "floating_icon_size"
+        const val KEY_HANG_CLOSED = "hang_closed"
         const val KEY_FLOATING_ICON_MOTION = "floating_icon_motion"
         const val KEY_PIP_MODE = "pip_mode"
         const val KEY_ACTIVITY_PANEL = "activity_panel"
