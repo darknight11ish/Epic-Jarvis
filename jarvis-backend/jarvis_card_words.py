@@ -156,6 +156,8 @@ TITLES = {
     "skill_market_fetch": "download one skill from an outside market to check it",
     # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
     "remove_model": "remove a model from this PC",
+    # jarvis_ollama_update.py (2026-12-21): ONE card per update.
+    "update_ollama": "update Ollama, the program that runs your local models",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -542,6 +544,7 @@ SUMMARY = {
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",
+    "update_ollama": "update Ollama",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes

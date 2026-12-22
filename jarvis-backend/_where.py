@@ -2270,6 +2270,9 @@ SHIPPED = (
     "jarvis_download_retry.py",
     "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
     "jarvis_picture_look.py",  # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
+    # Noticing and updating Ollama itself on one card (2026-12-21); started by
+    # jarvis_tool_updates, reached by chat.
+    "jarvis_ollama_update.py",
     "jarvis_bench.py"
 )
 

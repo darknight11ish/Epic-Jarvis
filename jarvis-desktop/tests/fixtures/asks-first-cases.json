@@ -1350,6 +1350,17 @@
        "windows_hello": false
       },
       {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -4800,6 +4811,17 @@
        "windows_hello": false
       },
       {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -8243,6 +8265,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
        "windows_hello": false
       },
       {
@@ -11701,6 +11734,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
        "windows_hello": false
       },
       {
@@ -15163,6 +15207,17 @@
        "windows_hello": false
       },
       {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -18618,6 +18673,17 @@
        "windows_hello": false
       },
       {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -22064,6 +22130,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
        "windows_hello": false
       },
       {
@@ -25518,6 +25595,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
        "windows_hello": false
       },
       {
@@ -28986,6 +29074,17 @@
        "windows_hello": false
       },
       {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -32438,6 +32537,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
        "windows_hello": false
       },
       {
@@ -35903,6 +36013,17 @@
        "windows_hello": false
       },
       {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
+       "windows_hello": false
+      },
+      {
        "action": "handoff_keep_offering",
        "confirmations": 1,
        "fixed": false,
@@ -39355,6 +39476,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Download one skill from an outside market to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "update_ollama",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "update_ollama",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Update Ollama, the program that runs your local models",
        "windows_hello": false
       },
       {

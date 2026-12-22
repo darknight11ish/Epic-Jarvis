@@ -3892,6 +3892,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _chat_restore(s)
     if got is not None:
         return got
+    # --- updating Ollama itself (2026-12-21) ---------------------------------
+    for _pattern, _name in _OLLAMA_UPDATE:
+        if _pattern.match(s):
+            return Intent(_name, {})
 
     # --- what Atlas is built from (2026-12-20) -------------------------------
     # Asked early: "github projects ..." is otherwise passed to the model by a
@@ -13946,6 +13950,21 @@ _TOOL_UPDATE_ASK = re.compile(
     r"|what\s+is\s+new\s+in\s+(?:the\s+)?tool\s+updates?"
     r")(?:\s+please)?\??$")
 
+#: Updating Ollama, the program that runs the local models (2026-12-21,
+#: jarvis_ollama_update.py). Whole sentences only; "update" raises a card.
+_OLLAMA_LEAD = r"^(?:(?:can|could|would|will)\s+(?:you|atlas)\s+)?(?:please\s+)?"
+_OLLAMA_UPDATE = tuple((re.compile(_OLLAMA_LEAD + p + r"(?:\s+please)?\??$"), n) for p, n in (
+    (r"(?:(?:is|are)\s+there\s+(?:a\s+|any\s+)?(?:new(?:er)?\s+(?:version\s+of\s+)?ollama"
+     r"(?:\s+version)?|ollama\s+updates?)|is\s+ollama\s+up[\s-]to[\s-]date"
+     r"|check\s+(?:for\s+)?(?:(?:an?\s+)?ollama\s+updates?|updates?\s+(?:for|to)\s+ollama))",
+     "ollama_update_check"),
+    (r"(?:update|upgrade)\s+ollama(?:\s+itself)?", "ollama_update_run"),
+    (r"(?:how\s+is\s+the\s+ollama\s+update(?:\s+going)?|did\s+(?:the\s+)?ollama\s+"
+     r"(?:update\s+work|get\s+updated))", "ollama_update_status"),
+    (r"stop\s+checking\s+for\s+(?:new\s+)?ollama(?:\s+(?:updates?|versions?))?",
+     "ollama_update_off"),
+))
+
 #: "What are you built from?" - versions, GitHub projects, plug-ins and skills.
 _TOOL_LIST_ASK = re.compile(
     r"^(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:"
@@ -15089,6 +15108,23 @@ def _capability_words(row: dict, *, ask: bool, verdict: str) -> str:
 #: The newest tool-update report is "fresh" for this long: asked again inside
 #: it, chat reads the report instead of starting another check.
 TOOL_UPDATES_FRESH_SECONDS = 3600
+
+
+def _run_ollama_update_chat(n: str) -> "Result":
+    """Look for, install or ask about a newer Ollama. Installing only ever
+    happens after that update's own card (jarvis_ollama_update)."""
+    try:
+        import jarvis_ollama_update as OU
+        words = {"ollama_update_check": OU.request_check,
+                 "ollama_update_run": OU.request_update,
+                 "ollama_update_status": OU.progress_words,
+                 "ollama_update_off": OU.stop_checking}[n]()
+    except ImportError:
+        words = ("Updating Ollama is not installed on this PC yet, so nothing was done. "
+                 "Updating Atlas brings it.")
+    except Exception as exc:
+        words = f"I could not do that ({type(exc).__name__}), so nothing was changed."
+    return Result(words, n)
 
 
 def _run_tool_updates_chat(f: dict) -> "Result":
@@ -48427,6 +48463,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_tool_updates_models_chat(f)
     if n == "tool_updates_run":
         return _run_tool_updates_chat(f)
+    if n.startswith("ollama_update_"):
+        return _run_ollama_update_chat(n)
     if n == "tool_updates_apply":
         return _run_tool_updates_apply_chat(f)
     if n == "tool_updates_undo":
