@@ -346,7 +346,7 @@ SUBSYSTEMS = (
             "jarvis_home",
             "jarvis_support", "jarvis_support_widget", "jarvis_tool_updates",
             "jarvis_repomap", "jarvis_handoff", "jarvis_handoff_front",
-            "jarvis_handoff_mode", "jarvis_rea", "jarvis_form_review",
+            "jarvis_handoff_mode", "jarvis_rea", "jarvis_form_review", "jarvis_web_tasks",
             "jarvis_companion", "jarvis_obfuscation", "jarvis_hands_off",
         ),
         "paths": (),

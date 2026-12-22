@@ -95,6 +95,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1605,6 +1606,7 @@ fun HomeScreen(
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
+        HomeWebJobStrip()
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
@@ -3057,6 +3059,70 @@ private fun HomeLiveStrip(onOpen: () -> Unit) {
         }
         if (on) Quiet(rules.END_LIVE, onClick = { com.jarvis.client.JarvisRuntime.liveEndNow("owner") })
         Quiet(if (sign.move) "Move it here" else "Open", onClick = onOpen)
+    }
+}
+
+/**
+ * Watching a website job (2026-12-20, net/BrowserLive.kt). While Atlas works on
+ * a website, one line says where and which step; Watch shows a picture of that
+ * browser tab, asked for only while it is open and held for this screen only.
+ * The PC's own words; nothing here acts on the job.
+ */
+@Composable
+private fun HomeWebJobStrip() {
+    var status by remember { mutableStateOf<com.jarvis.client.net.BrowserLive.Status?>(null) }
+    var watching by remember { mutableStateOf(false) }
+    LaunchedEffect(watching) {
+        while (true) {
+            val now = com.jarvis.client.JarvisRuntime.readBrowserLive(watching)
+            status = now
+            if (watching && now?.running != true) {
+                watching = false
+                break
+            }
+            delay(com.jarvis.client.net.BrowserLive.pollMs(watching))
+        }
+    }
+    val s = status ?: return
+    if (!s.running) return
+    val chrome = LocalChrome.current
+    Column(Modifier.fillMaxWidth().background(chrome.surface1).padding(start = 16.dp, end = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                s.words,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+            )
+            Quiet(
+                if (watching) com.jarvis.client.net.BrowserLive.HIDE else com.jarvis.client.net.BrowserLive.WATCH,
+                onClick = { watching = !watching },
+            )
+        }
+        if (watching) {
+            val picture = remember(s.jpeg) {
+                s.jpeg?.let { data ->
+                    runCatching {
+                        val bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT)
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+            if (picture != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = picture,
+                    contentDescription = com.jarvis.client.net.BrowserLive.PICTURE_LABEL,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+            } else if (s.pictureWords.isNotEmpty()) {
+                Text(
+                    s.pictureWords,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
+        }
     }
 }
 

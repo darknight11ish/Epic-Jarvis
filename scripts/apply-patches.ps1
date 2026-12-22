@@ -2584,6 +2584,7 @@ $SHIPPED = @(
     'jarvis_obscura.py'          # the driver for Obscura, a browser with no window: started over standard input/output (no port), --stealth always, no proxy, allow-listed tools only, one program at a time, hard limits; the owner's install line and check
     'jarvis_browser_engine.py'   # which browser Jarvis uses (visible or headless), the switch (off by default, ON is one card), the mode rule, GET/POST /api/browser/engine (browser-engine.patch)
     'jarvis_form_review.py'      # "fill in the form, show me, then send it": the second card (browser_form_submit), the picture of the page held in memory only while that card waits, GET /api/form-review/picture (form-review.patch)
+    'jarvis_web_tasks.py'        # jobs on a website, start to finish (2026-12-20): search then book, logins for named websites, tools turned on for a request - each its own [web_tasks] switch, off by default
     'jarvis_chatbot_compare.py'  # "Ask several and compare": 2 or more chatbots, ONE card listing every one, one after another, ONE summary; routes in jarvis_chatbot_routes.py
     # --- Jarvis Live (2026-09-28): talking back and forth; the camera off until the second card passes the photo test ---
     'jarvis_live.py'             # the Live session (start, stop, time limit, quiet, pauses), the source=live rules jarvis_speech follows, GET/POST /api/voice/live (live.patch)

@@ -1675,10 +1675,10 @@ def t_the_record_shape_is_pinned_where_ci_can_see_it():
          "box": (0, 0, 5, 5)},
         {"bid": 11, "parent": 2, "tag": "input", "role": "textbox", "name": "Two",
          "box": (0, 10, 50, 20), "attrs": {"type": "password"}}))
-    check("a record's keys are exactly the ten the live suite asserts "
+    check("a record's keys are exactly the eleven the live suite asserts "
           "(a new key must be added in BOTH suites)",
           len(made) == 2 and all(set(e) == {"role", "name", "text", "enabled",
-                                            "interactive", "sensitive", "password",
+                                            "interactive", "sensitive", "password", "card",
                                             "within_role", "within_name", "box"}
                                  for e in made.values()),
           repr([sorted(e) for e in made.values()]))

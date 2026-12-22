@@ -911,6 +911,13 @@ STATE_READERS = {
     # A plain "Hey Atlas" starts Atlas Live (2026-12-13): the reader the wake
     # path itself uses, so the answer is the value Atlas acts on.
     "live_wake_alone_starts": _read_live_wake_alone,
+    # "Search, then book" (2026-12-20), read through its limits row.
+    "forms_after_search": lambda: _read_notify("web_book_after_search"),
+    "website_logins": lambda: _read_notify("web_site_logins"),
+    "auto_tools": lambda: _read_notify("web_auto_tools"),
+    "live_view": lambda: _read_notify("web_live_view"),
+    "background_web_jobs": lambda: _read_notify("web_background"),
+    "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
     "humor": _read_humor,
     "match_style": _read_match_style,
     "read_moment": _read_read_moment,

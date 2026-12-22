@@ -3101,6 +3101,16 @@ backend routes, in both directions; the rest are listed here only.
   desktop app. On the phone "record this meeting" starts nothing and says to
   ask Atlas on the PC; the PC refuses a meeting start from any other device.
   The phone's own call recorder (section 188) is unchanged.
+- **A website login is typed on the PC only** (2026-12-20; `jarvis_web_tasks.py`
+  part 2, JARVIS-API section 123.1 `web_site_logins`). Saving a login for one
+  website is the PC's connect card (kind `site_login`): the username and
+  password are typed on the PC and go straight into Windows Credential Manager,
+  the same rule every other key follows (rule 3, `jarvis_connect_account.py`),
+  so no password ever travels from the phone. Everything else is on both apps:
+  the switch is a Limits row on both, and listing ("what website logins have
+  you saved") and forgetting ("forget my login for example.com") work by
+  asking, in chat or Atlas Live, from either. The first-use card is an ordinary
+  approval card, answered on either app.
 - **Cloud help by kind is set on the PC only** (2026-12-19; `docs/JARVIS-API.md`,
   "Cloud help by kind"). The per-kind list (level, and for code its route and
   amount) is drawn in the desktop HUD's Presets menu, beside the standing cloud

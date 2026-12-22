@@ -11822,6 +11822,120 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "forms_after_search",
+      "names": [
+        "forms after a web search",
+        "filling in forms after a web search",
+        "fill in a form after a web search",
+        "booking after a web search",
+        "search then book",
+        "search and book"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on forms after a web search",
+      "turn_off": "turn off forms after a web search",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "website_logins",
+      "names": [
+        "website logins",
+        "web site logins",
+        "logins for websites",
+        "site logins",
+        "saved website logins",
+        "website sign-ins"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on website logins",
+      "turn_off": "turn off website logins",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "auto_tools",
+      "names": [
+        "turning on tools for a request",
+        "automatic tools",
+        "auto tools",
+        "tools turning on by themselves",
+        "turning on the tools a request needs",
+        "tools on demand"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on automatic tools",
+      "turn_off": "turn off automatic tools",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "live_view",
+      "names": [
+        "the live view",
+        "live view",
+        "watching website jobs",
+        "the website live view",
+        "watching atlas on a website",
+        "the browser live view"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the live view",
+      "turn_off": "turn off the live view",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "background_web_jobs",
+      "names": [
+        "website jobs in the background",
+        "background website jobs",
+        "background mode",
+        "the background mode",
+        "running website jobs in the background",
+        "the minimized browser"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on background mode",
+      "turn_off": "turn off background mode",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "pay_saved_card",
+      "names": [
+        "paying with a saved card",
+        "pay with a saved card",
+        "paying with the website's saved card",
+        "paying on websites",
+        "website payments",
+        "saved card payments"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on paying with a saved card",
+      "turn_off": "turn off paying with a saved card",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "gap_watch",
       "names": [
         "the checks between briefings",

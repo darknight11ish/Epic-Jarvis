@@ -491,7 +491,8 @@ def settings() -> list:
 #: measured total to 83 (55 switches + 28 choices), past the old cap of 80, so
 #: the cap is 100 - still a bound, with room for the next few rows. The twelve
 #: settings pull requests merged together (2026-12-20) took it to 104 (70
-#: switches + 34 choices), so the cap is 130.
+#: switches + 34 choices), so the cap is 130. The web task switches
+#: (jarvis_web_tasks.py) joined the same day.
 DIGEST_MAX = 130
 
 

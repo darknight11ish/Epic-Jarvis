@@ -63,6 +63,10 @@
       "title": "Atlas wants to send a form you were shown on a website"
     },
     {
+      "action": "browser_pay_saved_card",
+      "title": "Atlas wants to pay on a website with the card it saved"
+    },
+    {
       "action": "browser_read_named",
       "title": "Atlas wants to open and read a website you named"
     },
@@ -743,6 +747,10 @@
       "title": "Atlas wants to update Ollama, the program that runs your local models"
     },
     {
+      "action": "use_site_login",
+      "title": "Atlas wants to type the login you saved for a website"
+    },
+    {
       "action": "user_profile_manage",
       "title": "Atlas wants to change your profile"
     },
@@ -915,6 +923,18 @@
         "summary": "Atlas wants to send a form you were shown.",
         "full": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
         "body": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "browser_pay_saved_card",
+      "notice": {
+        "title": "Atlas wants to pay on a website with the card it saved",
+        "summary": "Atlas wants to pay with the website's saved card.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -2953,6 +2973,18 @@
       "notice": {
         "title": "Atlas wants to update Ollama, the program that runs your local models",
         "summary": "Atlas wants to update the Ollama program.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "use_site_login",
+      "notice": {
+        "title": "Atlas wants to type the login you saved for a website",
+        "summary": "Atlas wants to type your saved login, only on that website.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
