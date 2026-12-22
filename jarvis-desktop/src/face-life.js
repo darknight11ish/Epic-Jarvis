@@ -127,7 +127,14 @@ export function startRoaming({ frame, now, post, perches }) {
   function seat(card) {
     const r = card.getBoundingClientRect(), s = Math.max(96, Math.min(150, r.width * 0.45));
     if (r.width < 60 || r.height < 24 || r.bottom < 0 || r.top > innerHeight) return null;
-    return { x: Math.max(4, Math.min(innerWidth - s - 4, r.right - s * 0.95)), y: Math.max(4, Math.min(innerHeight - s - 4, r.top - s * 0.86)), s };
+    const into = (n, most) => Math.max(4, Math.min(most - s - 4, n));
+    // No room above it: beside it instead, on whichever side has some.
+    if (r.top < s * 0.86) {
+      const left = r.left > innerWidth - r.right;
+      if (left ? r.left > s * 0.7 : innerWidth - r.right > s * 0.7)
+        return { x: into(left ? r.left - s * 0.92 : r.right - s * 0.08, innerWidth), y: into(r.top + Math.min(0, (r.height - s) / 2), innerHeight), s };
+    }
+    return { x: into(r.right - s * 0.95, innerWidth), y: into(r.top - s * 0.86, innerHeight), s };
   }
   async function visit(card, why, stay) {
     const to = may(why) && card && seat(card);

@@ -510,6 +510,9 @@ html[data-face-size="large"]{--face-scale:1.5;}
          border-radius:50%; pointer-events:none;}
 /* An animal has feet, helpers beside them and a place behind: a softer frame. */
 #reactor.reactor-animal{border-radius:22%;}
+/* The face page has no colour scheme of its own; without this the browser
+   paints a white sheet behind it on a dark page. */
+#reactor{color-scheme:normal;}
 .reactor-state{
   position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
   font-family:var(--f-mono); font-size:12px; letter-spacing:.28em;
@@ -5665,7 +5668,7 @@ const reactor = (() => {
   // The face outside its box: the pet round Send, and walking to a card this
   // page points out (face-life.js). Pictures only: neither takes a click.
   const quiet = () => serious() || S.online === false || ["approval", "error"].includes(faceState())
-                      || Boolean(document.querySelector("#approvals .card, dialog[open], [role=alertdialog]:not([hidden])"));
+                      || Boolean(document.querySelector("#approvals .appr, dialog[open], [role=alertdialog]:not([hidden])"));
   Promise.all([import("./face-life.js"), import("./animal-shared.js")]).then(([m, a]) => {
     const keep = (doc) => { if (doc && doc.animal) a.storeAnimal(doc.animal); };
     keep(appearance);
@@ -5675,7 +5678,7 @@ const reactor = (() => {
       frame,
       now: () => ({ state: quiet() ? "approval" : faceState(), serious: serious(), offline: builtin || S.online === false }),
       post: (on) => { roaming = on; post(); },
-      perches: () => Array.from(document.querySelectorAll(".rail-card, .panel, .composer")),
+      perches: () => Array.from(document.querySelectorAll("[data-hud-card], .rail-section, .composer")),
     });
     window.addEventListener("jarvis:hud-point", e => life.point(e.detail));
   }).catch(() => { /* the face stays in its box */ });

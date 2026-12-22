@@ -2931,6 +2931,18 @@ object JarvisRuntime {
             // A Live errand started or ended (2026-12-19, LiveErrands): `{id,
             // state, device}` - never the question and never the answer.
             com.jarvis.client.voice.LiveErrands.EVENT -> onLiveErrandEvent(event)
+            // An answer ended with things to pick from (2026-12-22): told only
+            // while the app is not in sight, and taken back once answered.
+            com.jarvis.client.service.ChoiceNotifier.EVENT -> {
+                val waiting = com.jarvis.client.service.ChoiceNotifier.waiting(event.data)
+                val app = appContext
+                when {
+                    app == null || waiting == null -> Unit
+                    waiting == 0 -> com.jarvis.client.service.ChoiceNotifier.cancel(app)
+                    !replayed && !com.jarvis.client.ui.Haptics.appVisible ->
+                        com.jarvis.client.service.ChoiceNotifier.post(app, waiting)
+                }
+            }
             "activity" -> {
                 // The one field read straight off an event rather than
                 // re-fetched: the progress line is ephemeral and travels on

@@ -115,6 +115,7 @@ pub mod hands_off;
 // Hands-free mode (2026-11-04, JARVIS-API section 191): the one switch on its
 // Settings card. ON is one approval card answered in the app, OFF is immediate.
 pub mod handsfree;
+mod hangout;
 pub mod hardware;
 pub mod hotkeys;
 pub mod hud_calendar;
@@ -2372,6 +2373,8 @@ pub fn run() {
                     eprintln!("[jarvis] the floating face could not be reopened: {err}");
                 }
             }
+            // "Hang out on my screen" (hangout.rs): off by default.
+            hangout::start(&handle);
 
             // The owner's notification switches, read from disk before the
             // first toast can be posted (notifications.rs). There is nothing

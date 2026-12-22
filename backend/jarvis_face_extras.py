@@ -468,9 +468,10 @@ def pick(c: dict, v: dict) -> dict:
 
 def now(v: Optional[dict] = None) -> dict:
     """What the face shows at this moment: {"place", "item", "why",
-    "holiday", "ask"?}. A holiday wins over both for its day, unless the
-    owner picked "Nothing" for that part - never over an owner's own pick of
-    a place."""
+    "holiday", "ask"?}. On its day a holiday dresses the face and decorates
+    the place, whichever that is; a thing the owner picked to wear stays on
+    and takes the holiday's colours. The apps put all of it aside for an
+    approval, an error or a serious moment."""
     v = v or options()
     c = context(v)
     got = pick(c, v)
@@ -524,6 +525,25 @@ def public() -> dict:
 
 
 _WATCH: dict = {"thread": None, "last": None}
+
+
+def choice_waiting(n: int) -> bool:
+    """An answer ended with `n` things to pick from (0: it did not, so an
+    earlier question has been answered). The `choice` event says only whether
+    and how many - never the question, the options or the chat: a notification
+    can be read by anyone. jarvis_agent calls it once per kept answer. True
+    when something was sent."""
+    n = max(0, min(9, int(n or 0)))
+    with _LOCK:
+        was, _NOW["choice"] = _NOW.get("choice", 0), n
+    if n and not options()["choice_ready"] or not n and not was:
+        return False
+    try:
+        import jarvis_events
+        jarvis_events.BUS.publish("choice", {"state": "waiting" if n else "gone", "n": n})
+        return True
+    except Exception:                                      # noqa: BLE001 - never costs the answer
+        return False
 
 
 def tick() -> bool:

@@ -1641,9 +1641,36 @@ pub struct FloatingState {
     /// `None` again if it ever says it cannot — both keep every click on the
     /// window, which is the safe way round.
     hit_mask: Mutex<Option<Vec<bool>>>,
+    /// The last few spots hangout.rs walked it to, and when the owner last
+    /// moved it themselves: a move to any other spot is theirs.
+    walked: Mutex<std::collections::VecDeque<(i32, i32)>>,
+    owner_moved: Mutex<Option<std::time::Instant>>,
 }
 
 impl FloatingState {
+    /// hangout.rs is about to move it here.
+    pub fn walked_to(&self, x: i32, y: i32) {
+        let mut spots = self.walked.lock().unwrap_or_else(|p| p.into_inner());
+        spots.push_back((x, y));
+        while spots.len() > 40 {
+            spots.pop_front();
+        }
+    }
+
+    fn was_walked_to(&self, x: i32, y: i32) -> bool {
+        self.walked
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .contains(&(x, y))
+    }
+
+    pub fn moved_by_owner_within(&self, time: Duration) -> bool {
+        self.owner_moved
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some_and(|at| at.elapsed() < time)
+    }
+
     pub fn snapshot(&self) -> FloatingPrefs {
         self.prefs
             .lock()
@@ -1968,7 +1995,17 @@ pub fn show_floating(app: &AppHandle) -> Result<(), String> {
 fn attach_floating_listeners(app: &AppHandle, window: &WebviewWindow) {
     let handle = app.clone();
     window.on_window_event(move |event| match event {
+        // A walk of its own (hangout.rs) is not a spot to remember.
+        WindowEvent::Moved(position)
+            if handle
+                .state::<FloatingState>()
+                .was_walked_to(position.x, position.y) => {}
         WindowEvent::Moved(position) => {
+            *handle
+                .state::<FloatingState>()
+                .owner_moved
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()) = Some(std::time::Instant::now());
             handle.state::<FloatingState>().update(|prefs| {
                 prefs.x = Some(position.x as f64);
                 prefs.y = Some(position.y as f64);
@@ -1982,6 +2019,7 @@ fn attach_floating_listeners(app: &AppHandle, window: &WebviewWindow) {
             handle
                 .state::<FloatingState>()
                 .update(|prefs| prefs.enabled = false);
+            crate::hangout::by_hand(false);
             // So Settings' own checkbox repaints (bug audit 2026-09-27,
             // finding #5) - this path turns the face off without going
             // through `set_floating` or `toggle_floating` at all.
@@ -2012,6 +2050,7 @@ pub fn toggle_floating(app: &AppHandle) -> Result<bool, String> {
     }
     app.state::<FloatingState>()
         .update(|prefs| prefs.enabled = !visible);
+    crate::hangout::by_hand(!visible);
     // So Settings' own checkbox repaints (bug audit 2026-09-27, finding #5).
     crate::emit_all(app, crate::events::FLOATING_CHANGED, !visible);
     Ok(!visible)

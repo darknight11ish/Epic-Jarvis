@@ -353,6 +353,8 @@ const DISPLAY_MODE = new URLSearchParams(location.search).get("mode") === "displ
 const FLOATING = DISPLAY_MODE && new URLSearchParams(location.search).get("clear") === "1";
 // The same while the face walks about its window (a message, below).
 let CLEAR_BG = FLOATING;
+// Fed by the window around it, which may let it out of its box later.
+const CAN_ROAM = DISPLAY_MODE && new URLSearchParams(location.search).get("feed") === "parent";
 
 /* ============================ shared maths ============================ */
 const STATES = ["idle","listening","thinking","speaking"];
@@ -1658,6 +1660,8 @@ function lifeDraw(s, g, w, h){
   }
   const day = Math.floor(Date.now() / 864e5) % 6;
   LIFE.was = JarvisScene.crew(LIFE.t, LIFE.n, JarvisScene.KINDS[fxv("helper_kind")] ? fxv("helper_kind") : "mix", LIFE.working, day, LIFE.nap);
+  // One helper out by itself is drawn twice as big: there is nothing else to see.
+  LIFE.el.setAttribute("viewBox", LIFE.hide > 0.5 && LIFE.n === 1 ? "25 200 200 200" : "0 0 400 400");
   LIFE.el.innerHTML = LIFE.was; LIFE.el.style.opacity = LIFE.crew.toFixed(2);
 }
 // The end of a scarf, a bell, a pompom: a soft spring behind the head.
@@ -2379,7 +2383,7 @@ function cubFlat(id){
       if(id === "axolotl"){ g.strokeStyle = F.d; g.lineWidth = R(.07); g.lineCap = "round";
         for(const [y0, y1] of [[.2, .42], [.06, .14], [-.08, -.12]]){ g.beginPath(); g.moveTo(X(m * .42), Y(hy + y0)); g.lineTo(X(m * (.70 + .08 * fan(m))), Y(hy + y1)); g.stroke(); } }
     }
-    if(id === "axolotl") ell(0, hy - .02, .58 * hs, .35 * hs, F.f); else ell(0, hy, .49 * hs, .39 * hs, F.f);
+    if(id === "axolotl") ell(0, hy - .01, .53 * hs, .41 * hs, F.f); else ell(0, hy, .49 * hs, .39 * hs, F.f);
     if(bird){ ell(-.17, hy, .22, .24, F.m); ell(.17, hy, .22, .24, F.m); ell(0, hy - .14, .32, .18, F.m); }
     else if(id !== "axolotl") ell(0, ny + .2 * hs, .22 * hs, .13 * hs, F.m);
     if(bird) tri([[-.08, hy - .02], [.08, hy - .02], [0, hy - .13]], "#f29b2e");
@@ -5479,7 +5483,7 @@ function makeSurface(theme, canvas, fpsEl){
     // see-through (CLEAR_BG, floating.html) cannot simply stop filling its
     // background - an opaque context flattens every see-through pixel to
     // black. The flag is false in every other window, so nothing else changes.
-    ctx: canvas.getContext("2d", { alpha: CLEAR_BG }),
+    ctx: canvas.getContext("2d", { alpha: CLEAR_BG || CAN_ROAM }),
     view:{ yaw:0, pitch:0, zoom:1 },
     touch:{ x:0, y:0, on:0, hover:0, f:0 },
     speed:1, clock:0, last:0, vis:true,
@@ -8161,6 +8165,7 @@ async function bootDisplay() {
       // while Jarvis cannot be reached, never "approval" while Approve is
       // blocked (rule 4), and banked's waiting count.
       const f = typeof faceSignal === "function" ? faceSignal(link) : { state: specState(link), offline: false, waiting: 0 };
+      FACE_WATCH = f.watch || null;
       LIVE_STATE = f.state; LIVE_OFFLINE = f.offline; LIVE_FOCUS = f.focus === true; HUD.waiting = f.waiting;
     });
     start();

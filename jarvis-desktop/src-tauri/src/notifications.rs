@@ -204,6 +204,11 @@ pub enum Kind {
     /// for it and an unknown event string still falls to [`Kind::Other`]. It
     /// can wait for the owner to be awake, so quiet hours hold it.
     Setup,
+    /// An answer ended with things to pick from (`stream.rs` `toast_choice`).
+    /// Its switch is the PC's own ("Tell me when a choice is waiting", the
+    /// Face studio's little extras), which stops the event itself; it can
+    /// wait for the morning, so quiet hours hold it.
+    Choice,
     /// A toast with no switch of its own: a plain (non-urgent) "tell me
     /// when" match, a "tell me when" that cannot look, and the line a Snooze
     /// press is answered with. Nothing here turns it off, because Settings
@@ -234,13 +239,14 @@ impl Kind {
             "reminder" | "timer" | "todo" => Kind::Reminder,
             "briefing" => Kind::Briefing,
             "handoff" => Kind::Handoff,
+            "choice" => Kind::Choice,
             _ => Kind::Other,
         }
     }
 
     /// Whether quiet hours may hold this kind back.
     ///
-    /// FOUR kinds, named one by one on purpose - see the module doc. An
+    /// FIVE kinds, named one by one on purpose - see the module doc. An
     /// alarm is not one of them (the owner set it to ring), and neither is an
     /// approval (`Kind::Approval`), which must always reach him. A single
     /// change here - adding `| Kind::Alarm`, say - is the edit the module's
@@ -248,7 +254,7 @@ impl Kind {
     pub fn waits_for_quiet_hours(self) -> bool {
         matches!(
             self,
-            Kind::Reminder | Kind::Briefing | Kind::Handoff | Kind::Setup
+            Kind::Reminder | Kind::Briefing | Kind::Handoff | Kind::Setup | Kind::Choice
         )
     }
 }
@@ -285,7 +291,8 @@ pub fn verdict(prefs: &NotificationPrefs, kind: Kind, minutes: Option<u32>) -> V
         // The two with no switch. `Other`: Settings never offered to turn it
         // off. `Approval`: it must always reach the owner - there is no hour
         // and no combination of switches at which this may become false.
-        Kind::Other | Kind::Approval => true,
+        // `Choice`: switched off on the PC, before it is ever sent.
+        Kind::Other | Kind::Approval | Kind::Choice => true,
     };
     if !switched_on {
         // Absolute, and checked before quiet hours so an off switch stays
@@ -812,7 +819,7 @@ mod tests {
     }
 
     #[test]
-    fn quiet_hours_hold_back_the_four_that_can_wait_and_nothing_else() {
+    fn quiet_hours_hold_back_the_five_that_can_wait_and_nothing_else() {
         let prefs = quiet();
         for minutes in every_minute() {
             let inside = !(7 * 60..22 * 60).contains(&minutes);
@@ -825,6 +832,8 @@ mod tests {
                 // the ruling Q4 refuses - `Kind::Other` would have posted it,
                 // which is why it is not `Kind::Other`.
                 Kind::Setup,
+                // A question at the end of an answer can wait too.
+                Kind::Choice,
             ] {
                 let want = if inside {
                     Verdict::QuietHours
@@ -1075,7 +1084,7 @@ mod tests {
 
     #[test]
     fn a_quiet_time_holds_what_quiet_hours_hold_and_ends_by_itself() {
-        for kind in [Kind::Reminder, Kind::Briefing, Kind::Handoff, Kind::Setup] {
+        for kind in [Kind::Reminder, Kind::Briefing, Kind::Handoff, Kind::Setup, Kind::Choice] {
             assert!(held_by_quiet_time(1_000, 999, kind), "{kind:?}");
             assert!(
                 !held_by_quiet_time(1_000, 1_000, kind),
