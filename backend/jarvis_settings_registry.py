@@ -415,6 +415,11 @@ SECTIONS: tuple = (
                               "starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
+    # "Allow, ask or block" (2026-12-19, jarvis_asks_first.rule_for): its own
+    # card on the desktop; on the phone it is drawn inside the "asks-first"
+    # row, so OpenPlace.kt sends it there.
+    Section("action-rules", ("allow ask or block", "allow, ask or block",
+                             "run freely or block", "block an action")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
     # Hands off, you take over (2026-12-19, jarvis_hands_off.py): it listens to
     # the PC's own mouse and keyboard, so its card is the PC's alone.

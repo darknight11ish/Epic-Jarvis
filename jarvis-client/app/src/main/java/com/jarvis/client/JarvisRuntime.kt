@@ -4570,6 +4570,26 @@ object JarvisRuntime {
     }
 
     /**
+     * "Allow, ask or block" (2026-12-19, [com.jarvis.client.net.ActionRules]):
+     * one press - "allow", "ask" or "block" - for ONE action. The screen holds
+     * the presses that show a card while the link is stale; "block" and a plain
+     * "ask" only make Atlas do less, so they are never held.
+     * @return the sentence to show.
+     */
+    suspend fun setActionRule(action: String, choice: String): String {
+        val r = api.setActionRule(action, choice)
+        return when (r) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.ActionRules.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    /**
      * FULL GITHUB MODE OFF (2026-11-25): one tap, from either app, no card - it
      * only takes something away, so it is never held on a stale link. The phone
      * never sends ON: turning it on is ONE card plus Windows Hello on the PC,
