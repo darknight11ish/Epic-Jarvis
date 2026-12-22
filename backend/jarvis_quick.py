@@ -7176,10 +7176,20 @@ _HOLIDAYS = {"christmas": (12, 25, "Christmas Day"), "christmas day": (12, 25, "
              "valentine's day": (2, 14, "Valentine's Day"),
              "valentines day": (2, 14, "Valentine's Day")}
 _HOLIDAY_DAY = re.compile(
-    r"(?:tell\s+me\s+)?(?:what|which)\s+(?:day(?:\s+of\s+the\s+week)?|weekday)\s+"
-    r"(?:(?:is|does|will)\s+)?"
+    r"(?:tell\s+me\s+)?(?:(?:on\s+)?(?:what|which)\s+(?:day(?:\s+of\s+the\s+week)?|weekday)\s+"
+    r"(?:(?:is|does|will)\s+)?|when(?:\s+is|'s|s)\s+)"
     r"(?P<h>" + "|".join(sorted(map(re.escape, _HOLIDAYS), key=len, reverse=True)) + r")"
     r"(?:\s+(?:falls?(?:\s+on)?|is|be(?:\s+on)?|on))?(?:\s+(?P<y>this\s+year|next\s+year|\d{4}))?")
+
+
+#: "what day of the week is March 3rd", worked out by the PC's calendar.
+_DATE_DAY = re.compile(
+    r"(?:tell\s+me\s+)?(?:on\s+)?(?:what|which)\s+(?:day\s+of\s+the\s+week|weekday|day)\s+"
+    r"(?:(?:is|does|will|was)\s+)?"
+    r"(?P<mon>january|february|march|april|may|june|july|august|september|october|"
+    r"november|december)\s+(?:the\s+)?(?P<d>\d{1,2})(?:st|nd|rd|th)?"
+    r"(?:\s+(?:falls?(?:\s+on)?|is|be(?:\s+on)?|on))?"
+    r"(?:\s+(?P<y>this\s+year|next\s+year|\d{4}))?")
 
 
 def _clock(s: str) -> Optional[Intent]:
@@ -7201,6 +7211,10 @@ def _clock(s: str) -> Optional[Intent]:
     m = _HOLIDAY_DAY.fullmatch(s)
     if m:
         return Intent("holiday_day", {"holiday": m.group("h"), "year": m.group("y") or ""})
+    m = _DATE_DAY.fullmatch(s)
+    if m:
+        return Intent("holiday_day", {"date": (_MONTHS.index(m.group("mon")) + 1,
+                                               int(m.group("d"))), "year": m.group("y") or ""})
     return None
 
 
@@ -7226,7 +7240,11 @@ def _run_clock(intent: Intent, now: float) -> Result:
             sign, out = "\u00d7", a * b
         return Result(f"{a} {sign} {b} = {out}.", n)
     if n == "holiday_day":
-        mon, dom, title = _HOLIDAYS[intent.f["holiday"]]
+        if "date" in intent.f:
+            mon, dom = intent.f["date"]
+            title = f"{dom} {_MONTHS[mon - 1].capitalize()}"
+        else:
+            mon, dom, title = _HOLIDAYS[intent.f["holiday"]]
         said = intent.f["year"]
         year = (int(said) if said.isdigit() else lt.tm_year + 1 if said.startswith("next")
                 else lt.tm_year)
@@ -7238,8 +7256,8 @@ def _run_clock(intent: Intent, now: float) -> Result:
         except ValueError:
             return None
         verb = "was" if day < datetime.date(lt.tm_year, lt.tm_mon, lt.tm_mday) else "is"
-        return Result(f"{title} {year} {verb} on a {_WEEKDAYS[day.weekday()].capitalize()}, "
-                      f"{dom} {_MONTHS[mon - 1].capitalize()}.", n)
+        tail = "" if "date" in intent.f else f", {dom} {_MONTHS[mon - 1].capitalize()}"
+        return Result(f"{title} {year} {verb} on a {_WEEKDAYS[day.weekday()].capitalize()}{tail}.", n)
     weekday = _WEEKDAYS[lt.tm_wday].capitalize()
     month = _MONTHS[lt.tm_mon - 1].capitalize()
     day = f"{weekday} {lt.tm_mday} {month}"

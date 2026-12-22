@@ -16910,7 +16910,13 @@ CASUAL_HINTS = {
                           r"banging on|discussing)\b",
                           r"\b(?:talked|chatted|spoke) (?:about|with you)\b",
                           r"\blast (?:time|week|month) (?:we|i) (?:talked|chatted|spoke)\b",
-                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b"),
+                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b",
+                          # 2026-12-22: "summarize what you told me yesterday"
+                          # was told there was no record of past messages.
+                          r"\b(?:you|we|i)\s+(?:told|said|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|said|sent|talked)\b"),
+    "conversation_open": (r"\b(?:you|we|i)\s+(?:told|said|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|said|sent|talked)\b"),
     "goal_add": (r"\bambitions?\b", r"\baspirations?\b", r"\bresolutions?\b",
                  r"\b(?:new|a) (?:goal|target|ambition)\b",
                  r"\bby (?:spring|summer|autumn|fall|winter|the end of|next year)\b"),
@@ -22295,6 +22301,49 @@ def with_date_note(msgs: list, now: Optional[float] = None) -> list:
     return list(msgs[:at]) + [msg] + list(msgs[at:])
 
 
+#: A request to sum up THIS chat (field test of 2026-12-22: after three turns,
+#: "a summary of all the messages you sent me since we started" was answered
+#: "I don't have access to a log of our past messages").
+_RECAP_CHAT = re.compile(
+    r"\b(?:summari[sz]e|summary|recap|sum\s+up)\b[\s\S]{0,80}?"
+    r"(?:\bsince we (?:started|began)\b|\b(?:this|our) (?:chat|conversation)\b"
+    r"|\b(?:messages?|everything|all)\b[\s\S]{0,20}?\byou(?:'ve| have)? (?:sent|said|told)\b"
+    r"|\bwhat (?:you|we)(?:'ve| have)? (?:said|told|talked|discussed)\b)", re.I)
+_RECAP_OTHER_DAY = re.compile(r"\b(?:yesterday|last (?:week|month|night|time)|(?:other|past|old|"
+                              r"previous|earlier) (?:chats?|conversations?|day))\b", re.I)
+_RECAP_NOTE = ("Your earlier replies in this chat are in the messages above, and you can read "
+               "them. Answer from them. Do not say you have no log or access to them.")
+
+
+def with_recap_note(msgs: list) -> list:
+    """A copy with that note, only when the chat really holds earlier replies."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if (not users or not text or not _RECAP_CHAT.search(text) or _RECAP_OTHER_DAY.search(text)
+            or not any(isinstance(m, dict) and m.get("role") == "assistant" and m.get("content")
+                       for m in msgs[:users[-1]])):
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [{"role": "system", "content": _RECAP_NOTE}] + list(msgs[at:])
+
+
+#: The "how sure" line this PC adds under an answer, at the end of an earlier one.
+_OLD_SURE_LINES = re.compile(
+    r"(?:\s*\b(?:Unsure|Not sure|Fairly sure): from memory, I didn't look it up\.)+\s*$")
+
+
+def without_old_sure_lines(msgs: list) -> list:
+    """Earlier answers without that line, so the model does not learn to write
+    it itself and have it appear twice (field test of 2026-12-22)."""
+    out = []
+    for m in msgs:
+        if (isinstance(m, dict) and m.get("role") == "assistant"
+                and isinstance(m.get("content"), str) and _OLD_SURE_LINES.search(m["content"])):
+            m = dict(m, content=_OLD_SURE_LINES.sub("", m["content"]))
+        out.append(m)
+    return out
+
+
 def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
@@ -22315,6 +22364,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # See the block above tidy_assistant_whitespace - the warm-up and the real
     # turn must both go through here, or their prefixes differ.
     out = tidy_assistant_whitespace(msgs)
+    out = without_old_sure_lines(out)
     # The real cloud connection state, so the local model cannot deny an API
     # that is chosen and has a saved key (owner-reported bug, 2026-10-31).
     out = with_cloud_state_note(out)
@@ -22323,6 +22373,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     out = with_pc_facts_note(out)
     # Today's date and the time, only for a question that needs them.
     out = with_date_note(out)
+    out = with_recap_note(out)
     # The tool dossier (2026-11-04): only for a turn about one of its own tools,
     # and "" on every other turn - so this adds nothing and the warm-up sends
     # exactly what it sent before. Reference material, not instruction, so it
@@ -25182,7 +25233,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _jc_line = _JC.after_answer(
                     _newest_user_text(messages), "".join(model_words), steps,
                     getattr(watch, "facts", ()), _conf_verdict)
-                if _jc_line:
+                if _jc_line and _jc_line not in "".join(model_words):
                     tell_owner(_jc_line)
             except ClientGone:
                 raise

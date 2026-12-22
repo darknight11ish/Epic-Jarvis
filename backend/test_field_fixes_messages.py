@@ -11,6 +11,7 @@ wrong (a holiday's weekday).
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 import time
@@ -275,6 +276,31 @@ def t_a_past_page_and_tool_steps_in_other_words():
     r = Q.match("show tool steps under answers")
     check("'tool steps under answers' is the steps setting",
           r is not None and r.f.get("key") == "answer_steps" and r.f.get("value") is True, r)
+
+
+def t_recap_sure_line_and_plain_dates():
+    import jarvis_agent as A
+    now = time.mktime((2026, 12, 22, 10, 0, 0, 0, 0, -1))
+    for said, want in (("what day of the week is Christmas this year", "Friday"),
+                       ("when is christmas", "Friday, 25 December"),
+                       ("what day of the week is march 3rd", "3 March 2027 is on a Wednesday"),
+                       ("what is 8 times 7", "56")):
+        r = Q.answer(said, now=now)
+        check(said, r is not None and want in r.reply, r and r.reply)
+    old = "56 Unsure: from memory, I didn't look it up."
+    chat = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": old},
+            {"role": "user", "content": "give me a simple summary of all the messages you "
+                                        "sent me since we started"}]
+    check("a recap is told the earlier replies are there",
+          A._RECAP_NOTE in [m["content"] for m in A.with_recap_note(chat)])
+    check("no note when there is nothing earlier",
+          A.with_recap_note(chat[-1:]) == chat[-1:])
+    check("an old sure line is not shown to the model again",
+          A.without_old_sure_lines(chat)[1]["content"] == "56")
+    said = "now summarize what you told me yesterday"
+    for name in ("conversation_find", "conversation_open"):
+        check(name + " is hinted for yesterday's answers",
+              any(re.search(p, said, re.I) for p in A.TOOL_HINTS[name]))
 
 
 def t_a_sum_and_a_holiday_in_one_message():

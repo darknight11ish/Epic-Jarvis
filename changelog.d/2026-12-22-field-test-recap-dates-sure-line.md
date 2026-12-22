@@ -1,0 +1,1 @@
+- **Recaps, dates and a doubled note:** asking Atlas to sum up this chat, or what it told you yesterday, no longer gets "I don't have a log" from the start; "when is Christmas" and "what day of the week is March 3rd" are worked out by the PC's own calendar; the "from memory, I didn't look it up" note is no longer printed twice.
