@@ -1,0 +1,1 @@
+- **2026-12-22 — The owner approved merging website booking:** asked whether to merge Atlas searching and booking on websites (saving website passwords on the PC in Windows' password store and paying with a card the website saved, after a yes), the owner picked "Merge it". It stays off by default and each payment is still one card.
