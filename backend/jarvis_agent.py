@@ -16909,21 +16909,32 @@ def tool_diet(question: str, allowed, *, limit: int = TOOL_DIET_LIMIT,
 
 
 def _outside_tool_hints(tool) -> tuple:
-    """Compiled word hints for one plug-in tool, from its OWN description.
+    """Compiled word hints for one plug-in tool, from its name and its OWN
+    description.
 
-    The description is server-written text; only whole words of 4+ letters are
-    used as hints, never sent anywhere, and the tool is hidden entirely unless
-    the owner pinned it. This is what lets jarvis_mcp tools ride the same
-    top-K selector as the built-ins (F4): a question naming "git status" can
-    show `mcp_repo__git_status`; a question matching nothing falls back to the
-    full list, as tool_diet_selection already says.
+    The words are server-written, never sent anywhere, and the tool is hidden
+    entirely unless the owner pinned it. This is what lets jarvis_mcp tools
+    ride the same top-K selector as the built-ins (F4): a question naming "git
+    status" can show `mcp_repo__git_status`.
+
+    The name's words come first (3+ letters, so "git" counts), then the
+    description's in the order they were written (4+ letters), at most
+    OUTSIDE_HINT_WORDS. Until 2026-12-22 they were the first 12 in
+    ALPHABETICAL order, so a word late in the alphabet was dropped.
     """
-    text = str(getattr(tool, "description", "") or "")
-    words = sorted({w for w in re.findall(r"[A-Za-z]{4,24}", text.lower())
-                    if w not in getattr(_outside_tool_hints, "_stop", ())})
-    return tuple(re.compile(r"\b" + re.escape(w) + r"\b", re.I) for w in words[:12])
+    stop = getattr(_outside_tool_hints, "_stop", ())
+    name = str(getattr(tool, "name", "") or "").lower()
+    text = str(getattr(tool, "description", "") or "").lower()
+    words = dict.fromkeys(
+        w for w in (re.findall(r"[a-z]{3,24}", name)
+                    + re.findall(r"[a-z]{4,24}", text))
+        if w != "mcp" and w not in stop)
+    return tuple(re.compile(r"\b" + re.escape(w) + r"\b", re.I)
+                 for w in list(words)[:OUTSIDE_HINT_WORDS])
 
 
+#: How many words of a plug-in tool the picker listens for.
+OUTSIDE_HINT_WORDS = 20
 _outside_tool_hints._stop = frozenset({"this", "that", "with", "from", "into", "your",
                                        "tool", "tools", "call", "when", "them", "then",
                                        "they", "have", "will", "does", "does", "reads"})
