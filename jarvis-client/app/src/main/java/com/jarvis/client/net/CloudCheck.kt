@@ -32,6 +32,14 @@ object CloudCheck {
     /** The card's fixed words: the same sentence on the bar, the HUD and here. */
     const val CARD_LABEL = "This exact text would be sent to the cloud:"
     const val SEND = "Send it"
+
+    /**
+     * The local second try (2026-12-12): shown under an answer that failed its
+     * quick check, once per question, before any cloud offer. It asks the SAME
+     * model on this PC to think first ([Thinking.ONE_SHOT]) and sends nothing
+     * anywhere else. Word for word the desktop's.
+     */
+    const val THINK_AGAIN = "Think harder and try again"
     const val CANCEL = "Cancel"
 
     fun notSentLine(): String = "Not sent: " + NOT_SENT.joinToString(", ") + "."

@@ -1825,12 +1825,18 @@ html[data-state="error"] .pulse {
 }
 .answer-used-line { color: var(--text-muted); }
 .answer-used-list { margin-top: 6px; }
+.job-card { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); font-size: var(--text-xs); }
+.job-card-title { margin: 0; color: var(--text); font-weight: 600; }
+.job-card-bar { height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.job-card-bar > span { display: block; height: 100%; width: 0; background: var(--accent); }
+.job-card-meta { margin: 0; color: var(--text-muted); }
+.answer-steps-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .answer-used-title { margin: 0 0 4px; font-weight: 650; color: var(--text-muted); }
 .answer-used-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .answer-used-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .answer-used-text { color: var(--text); }
 .answer-used-text.erased { color: var(--text-faint); font-style: italic; }
-.answer-used-mark { color: var(--text-faint); }
+.answer-used-mark, .answer-used-was { color: var(--text-faint); }
 .answer-used-actions { display: flex; gap: 10px; margin-left: auto; }
 .answer-used-empty, .answer-used-done { margin: 4px 0 0; color: var(--text-faint); }
 .answer-used-empty.failed { color: var(--bad); }
@@ -4246,3 +4252,28 @@ thead .st-cell {
   color: inherit;
   cursor: pointer;
 }
+
+/* The question card (2026-12-21; answer-buttons.js drawButtons). */
+.answer-choices .qc-question { margin: 0 0 4px; font-weight: 600; }
+.answer-choices .qc-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; }
+.answer-choices .qc-option .qc-desc { font-size: 0.85em; opacity: 0.75; font-weight: 400; }
+.answer-choices .qc-option.qc-picked { outline: 2px solid currentColor; }
+.answer-choices .qc-type { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; }
+.answer-choices .qc-foot { display: flex; gap: 8px; justify-content: flex-end; width: 100%; margin-top: 4px; }
+.answer-choices .qc-send[disabled] { opacity: 0.4; cursor: default; }
+.answer-choices.qc-row { flex-direction: row; flex-wrap: wrap; }
+.answer-choices.qc-row .qc-option { width: auto; }
+.answer-choices.qc-row .qc-question, .answer-choices.qc-row .qc-foot { width: 100%; }
+/* Needs input (needs-input.js). */
+.needs-input-item { border: 1px solid currentColor; border-radius: 10px; padding: 10px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.needs-input-title { font-weight: 600; margin: 0; }
+.needs-input-item .answer-choices { margin-top: 4px; width: 100%; }
+
+
+/* Messages waiting to go once Atlas finishes (the mic while busy). */
+.mic-queue { padding: 6px 12px; font-size: 0.85em; }
+.mic-queue[hidden] { display: none; }
+.mic-queue .fq-title { font-weight: 600; opacity: 0.85; }
+.mic-queue .fq-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.mic-queue .fq-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mic-queue .fq-note { opacity: 0.6; }

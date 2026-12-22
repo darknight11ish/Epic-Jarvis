@@ -1367,6 +1367,13 @@ html.hud-window-hidden *::after{
 :is(#secret-handoff,#connect-account) .sh-go{ background:var(--ok-fill); border-color:var(--ok-edge); color:var(--ok-text); }
 :is(#secret-handoff,#connect-account) .sh-hint{ font-size:12px; line-height:1.45; color:var(--text-muted); }
 :is(#secret-handoff,#connect-account) .sh-status{ margin-top:8px; font-size:12.5px; color:var(--text-muted); }
+/* Watching a website job (2026-12-20): one quiet line, and a picture on Watch. */
+#web-job{ margin:8px 0; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+#web-job .wj-head{ display:flex; align-items:center; gap:8px; justify-content:space-between; }
+#web-job .wj-words{ font-size:12.5px; color:var(--text); }
+#web-job button{ font-size:12px; }
+#web-job img{ display:block; max-width:100%; margin-top:8px; border-radius:6px; }
+#web-job .wj-note{ margin-top:6px; font-size:12px; color:var(--text-muted); }
 
 /* ---- initiative & memory cards --------------------------------------- */
 #initiative{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px; }
@@ -3584,6 +3591,15 @@ html[data-hud-shell="split-stage"] .dock-label{
   .answer-choices .answer-other{font-style:italic;opacity:.85}
   .answer-slider{display:flex;align-items:center;gap:8px}
   .answer-slider output{min-width:3ch;font-variant-numeric:tabular-nums}
+  .answer-choices .qc-question{margin:0 0 4px;font-weight:600}
+  .answer-choices .qc-option{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%}
+  .answer-choices .qc-option .qc-desc{font-size:.85em;opacity:.75}
+  .answer-choices .qc-option.qc-picked{outline:2px solid currentColor}
+  .answer-choices .qc-type{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px}
+  .answer-choices .qc-foot{display:flex;gap:8px;justify-content:flex-end;width:100%;margin-top:4px}
+  .answer-choices .qc-send[disabled]{opacity:.4;cursor:default}
+  .answer-buttons-row .qc-option{width:auto}
+  .answer-buttons-row .qc-question,.answer-buttons-row .qc-foot{width:100%}
 </style>
 
 <!-- ==================================================================== *
@@ -3992,6 +4008,19 @@ html[data-hud-shell="split-stage"] .dock-label{
         <button id="ca-cancel" type="button">Cancel</button>
       </div>
       <div id="ca-status" class="sh-status" hidden></div>
+    </section>
+    <!-- Watching a website job (2026-12-20, jarvis_web_tasks.py part 4). While
+         Atlas works on a website, one line says where and which step; Watch
+         shows a picture of that browser tab after every step, asked for only
+         while it is open. Off on the PC: the line still shows, Watch says how
+         to turn the pictures on. Ignoring it changes nothing about the job. -->
+    <section id="web-job" hidden aria-live="polite">
+      <div class="wj-head">
+        <span class="wj-words" id="wj-words"></span>
+        <button id="wj-watch" type="button">Watch</button>
+      </div>
+      <img id="wj-picture" alt="The website Atlas is working on" hidden>
+      <div id="wj-note" class="wj-note" hidden></div>
     </section>
     <!-- §2.2 (2026-11-09): the ONE compact notification pill bar. Instead of
          stacked multi-line banners, one ~40px row: [ N Approval Waiting -
@@ -8420,21 +8449,22 @@ function offerChoices(node, route){
   setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
-/** BUTTONS INSIDE ANSWERS (jarvis_answer_buttons.py, 2026-12-12). When an
- *  answer ends by asking something with an obvious set of answers, the PC
- *  says so with `: jarvis-buttons {json}` and this draws: one button per
- *  option ("choices"), a slider and Send ("number"), or Do it / Not now
- *  ("confirm"). A tap only types words and sends them, exactly as typing
- *  them would - it never approves anything, and anything it leads to still
- *  raises its own card. A half written message in the box is kept. The row
- *  goes with the next message, and after 5 minutes. */
+/** QUESTION CARDS INSIDE ANSWERS (jarvis_answer_buttons.py, 2026-12-12; a card
+ *  since 2026-12-21). When an answer ends by asking something with an obvious
+ *  set of answers, the PC says so with `: jarvis-buttons {json}` and this
+ *  draws one card: the question, each choice with its description under it, a
+ *  "Type your answer" line, then Skip and a tick that sends. Picking only
+ *  SELECTS; nothing goes until the tick. What goes is only words the owner
+ *  could have typed - it never approves anything, and anything it leads to
+ *  still raises its own card. A half written message in the box is kept. The
+ *  card stays until the owner answers, skips, or asks something else. */
 function offerAnswerButtons(node, b){
   const bubble = node && node.closest(".msg");
   if(!bubble || !b || typeof b !== "object") return;
   const row = document.createElement("div");
   row.className = "answer-choices answer-buttons";
   row.setAttribute("role", "group");
-  row.setAttribute("aria-label", "Quick answers");
+  row.setAttribute("aria-label", "Question");
   const say = (words) => {
     row.remove();
     const draft = $("input").value;
@@ -8443,62 +8473,109 @@ function offerAnswerButtons(node, b){
     send();                     // reads and empties the box before it waits
     $("input").value = draft;
   };
-  const button = (label, words, title) => {
-    const el = document.createElement("button");
-    el.type = "button";
-    el.textContent = String(label);
-    if(title) el.title = title;
-    el.addEventListener("click", () => say(typeof words === "function" ? words() : words));
-    row.appendChild(el);
+  const mk = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if(cls) el.className = cls;
+    if(text !== undefined) el.textContent = text;
     return el;
   };
+  if(typeof b.question === "string" && b.question.trim()) row.appendChild(mk("p", "qc-question", b.question.trim().slice(0, 200)));
+  let options = [];     // [label, description, words]
+  let multi = false;
+  let slider = null;
+  let typed = null;
   if(b.kind === "choices" && Array.isArray(b.options)){
     // The owner's choices (2026-12-15): `pick` stars the option Atlas
-    // recommends; `other` adds a last button that only puts the cursor in the
-    // box so the owner types their own answer - it sends nothing.
+    // recommends; `other` adds the "Type your answer" line; `layout` "row".
+    multi = b.multi === true;
     b.options.slice(0, 6).forEach((o, i) => {
       if(typeof o !== "string" || !o.trim()) return;
       const words = o.slice(0, 60);
-      if(i === b.pick) button("\u2605 " + words, words, "Atlas recommends this. Sends “" + words + "”");
-      else button(words, words, "Sends “" + words + "”");
+      const d = Array.isArray(b.descriptions) && typeof b.descriptions[i] === "string" ? b.descriptions[i].slice(0, 300) : "";
+      options.push([(i === b.pick ? "\u2605 " : "") + words, d, words]);
     });
-    if(typeof b.other === "string" && b.other.trim() && row.querySelector("button")){
-      const own = document.createElement("button");
-      own.type = "button";
-      own.className = "answer-other";
-      own.textContent = b.other.slice(0, 60);
-      own.title = "Type your own answer";
-      own.addEventListener("click", () => { row.remove(); $("input").focus(); });
-      row.appendChild(own);
-    }
     if(b.layout === "row") row.classList.add("answer-buttons-row");
   } else if(b.kind === "confirm"){
-    button(b.yes || "Do it", b.send_yes || "Yes, go ahead.", "Sends “" + (b.send_yes || "Yes, go ahead.") + "” - anything it starts still asks first");
-    button(b.no || "Not now", b.send_no || "No, not now.");
-    row.classList.add("answer-buttons-row");
+    options = [[b.yes || "Do it", "Anything it starts still asks first.", b.send_yes || "Yes, go ahead."],
+               [b.no || "Not now", "", b.send_no || "No, not now."]];
   } else if(b.kind === "number" && Number.isFinite(b.min) && Number.isFinite(b.max) && b.max > b.min){
     const step = Number.isFinite(b.step) && b.step > 0 ? b.step : 1;
     const value = Number.isFinite(b.value) ? b.value : b.min;
-    const wrap = document.createElement("label");
-    wrap.className = "answer-slider";
-    const slider = document.createElement("input");
+    const wrap = mk("label", "answer-slider");
+    slider = document.createElement("input");
     slider.type = "range";
     slider.min = String(b.min); slider.max = String(b.max); slider.step = String(step);
     slider.value = String(value);
     slider.setAttribute("aria-label", "Pick a number from " + b.min + " to " + b.max);
-    const shown = document.createElement("output");
-    shown.textContent = slider.value;
-    slider.addEventListener("input", () => { shown.textContent = slider.value; });
+    const shown = mk("output", "", slider.value);
+    slider.addEventListener("input", () => { shown.textContent = slider.value; update(); });
     wrap.append(slider, shown);
     row.appendChild(wrap);
-    button("Send", () => slider.value, "Sends the number");
-    row.classList.add("answer-buttons-row");
+  } else {
+    return;
   }
-  if(b.layout === "list") row.classList.remove("answer-buttons-row");
-  if(!row.querySelector("button")) return;
+  if(!slider && options.length < 2) return;
+  const picked = new Set();
+  const rows = [];
+  const words = () => {
+    if(slider) return slider.value;
+    const chosen = options.filter((_, i) => picked.has(i)).map((o) => o[2]);
+    const own = typed ? String(typed.value || "").trim() : "";
+    if(multi) return chosen.concat(own ? [own] : []).join(", ");
+    return own || chosen[0] || "";
+  };
+  let tick = null;
+  function update(){
+    rows.forEach((r, i) => {
+      r.setAttribute("aria-pressed", picked.has(i) ? "true" : "false");
+      r.classList.toggle("qc-picked", picked.has(i));
+    });
+    if(tick) tick.disabled = !words();
+  }
+  options.forEach((opt, i) => {
+    const el = mk("button", "qc-option");
+    el.type = "button";
+    el.appendChild(mk("span", "qc-name", opt[0]));
+    if(opt[1]) el.appendChild(mk("span", "qc-desc", opt[1]));
+    el.setAttribute("role", multi ? "checkbox" : "radio");
+    el.addEventListener("click", () => {
+      if(picked.has(i)) picked.delete(i);
+      else {
+        if(!multi) picked.clear();
+        picked.add(i);
+        if(!multi && typed) typed.value = "";
+      }
+      update();
+    });
+    rows.push(el);
+    row.appendChild(el);
+  });
+  if(b.kind === "choices" && typeof b.other === "string" && b.other.trim()){
+    typed = mk("input", "qc-type");
+    typed.type = "text";
+    typed.placeholder = b.other.slice(0, 60);
+    typed.setAttribute("aria-label", typed.placeholder);
+    typed.addEventListener("input", () => {
+      if(!multi && String(typed.value || "").trim()) picked.clear();
+      update();
+    });
+    typed.addEventListener("keydown", (e) => { if(e.key === "Enter" && words()) say(words()); });
+    row.appendChild(typed);
+  }
+  const foot = mk("div", "qc-foot");
+  const skip = mk("button", "qc-skip", "Skip");
+  skip.type = "button";
+  skip.title = "Sends \u201cSkip that question.\u201d";
+  skip.addEventListener("click", () => say("Skip that question."));
+  tick = mk("button", "qc-send", "\u2713 Send");
+  tick.type = "button";
+  tick.title = "Sends your answer as typed words - anything it starts still asks first";
+  tick.addEventListener("click", () => { const w = words(); if(w) say(w); });
+  foot.append(skip, tick);
+  row.appendChild(foot);
+  update();
   bubble.appendChild(row);
   $("log").scrollTop = $("log").scrollHeight;
-  setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
 /*FQ-PURE-BEGIN*/
@@ -11422,6 +11499,54 @@ async function caCancel(){
   if(cancel) cancel.addEventListener("click", caCancel);
   caPoll();
   CA.pollTimer = setInterval(caPoll, 2000);
+})();
+
+/* Watching a website job (2026-12-20, jarvis_web_tasks.py part 4). The line is
+ * read every few seconds and carries no picture; a picture is asked for only
+ * while Watch is open, and dropped from the page when it closes or the job ends.
+ * The PC's own words are shown as text, never as markup. */
+const WJ = { watching:false, inflight:false, tick:0 };
+function wjPaint(d){
+  const box = document.getElementById("web-job");
+  const words = document.getElementById("wj-words");
+  const btn = document.getElementById("wj-watch");
+  const img = document.getElementById("wj-picture");
+  const note = document.getElementById("wj-note");
+  if(!box || !words || !btn || !img || !note) return;
+  if(!d || d.running !== true){
+    box.hidden = true; WJ.watching = false;
+    img.hidden = true; img.removeAttribute("src"); note.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  words.textContent = String(d.words || "Atlas is working on a website.");
+  btn.textContent = WJ.watching ? "Hide" : "Watch";
+  if(!WJ.watching){ img.hidden = true; img.removeAttribute("src"); note.hidden = true; return; }
+  if(typeof d.jpeg === "string" && /^[A-Za-z0-9+/=]+$/.test(d.jpeg)){
+    img.src = "data:image/jpeg;base64," + d.jpeg;
+    img.hidden = false; note.hidden = true;
+  }else{
+    img.hidden = true; img.removeAttribute("src");
+    note.textContent = String(d.picture_words || "");
+    note.hidden = !d.picture_words;
+  }
+}
+async function wjPoll(){
+  if(WJ.inflight || document.hidden) return;
+  WJ.inflight = true;
+  try{
+    const r = await jfetch("/api/browser/live" + (WJ.watching ? "?picture=1" : ""), {
+      cache:"no-store", headers:{"X-Jarvis-Client":"hud"}});
+    if(!r.ok) return;
+    wjPaint(await r.json());
+  }catch(e){ return; }
+  finally{ WJ.inflight = false; }
+}
+(function(){
+  const btn = document.getElementById("wj-watch");
+  if(btn) btn.addEventListener("click", function(){ WJ.watching = !WJ.watching; wjPoll(); });
+  // Every 1.5 s while watching; every 3 s otherwise (every other beat).
+  setInterval(function(){ WJ.tick += 1; if(WJ.watching || WJ.tick % 2 === 0) wjPoll(); }, 1500);
 })();
 
 setInterval(apprTick, 1000);
@@ -14426,11 +14551,21 @@ subscribe();
       fields.push(fieldRow("Date", inputOf("date", due.date, "date")));
       fields.push(fieldRow("Time", timeField(due.time)));
     } else if ((job.kind === "alarm" || job.kind === "reminder") && job.repeats) {
-      var rep = selectOf([
+      var repOpts = [
         { value: "day", label: "Every day" },
         { value: "weekday", label: "Every weekday" },
         { value: "custom", label: "Custom days" }
-      ], rule.every === "week" ? "custom" : rule.every, "repeat");
+      ];
+      // A rule these three cannot say (every month, every 6 months, every
+      // year, every few hours) keeps its own choice, so opening the editor
+      // never quietly turns a yearly reminder into a daily one (2026-12-12).
+      if (rule.every && rule.every !== "week" && rule.every !== "day"
+          && rule.every !== "weekday") {
+        repOpts.push({ value: "keep", label: "As it is now" });
+      }
+      var rep = selectOf(repOpts, rule.every === "week" ? "custom"
+        : (rule.every === "day" || rule.every === "weekday") ? rule.every
+        : (rule.every ? "keep" : rule.every), "repeat");
       fields.push(fieldRow("Repeat", rep));
       fields.push(fieldRow("Time", timeField(rule.at)));
       var daysBox = el("div", "rem-edit-field");
@@ -14545,6 +14680,21 @@ subscribe();
       var days = [];
       Array.prototype.forEach.call(form.querySelectorAll('[data-rem-field="days"] input:checked'),
         function (c) { days.push(parseInt(c.value, 10)); });
+      if (every === "keep") {
+        // The same rule; only its time may change. One with several times a
+        // day is changed by asking in chat.
+        var whole = job.rule && typeof job.rule === "object" ? job.rule : {};
+        if (at !== oldRule.at) {
+          if (Array.isArray(whole.times) && whole.times.length > 1) {
+            showError(new Error("This one has several times a day. Ask Atlas in chat to change it."));
+            return;
+          }
+          var kept = {};
+          Object.keys(whole).forEach(function (k) { if (k !== "times") kept[k] = whole[k]; });
+          kept.at = at;
+          out.repeat = kept;
+        }
+      } else {
       var rule = { every: every === "custom" ? "week" : every, at: at };
       if (rule.every === "week") {
         if (!days.length) {
@@ -14555,6 +14705,7 @@ subscribe();
         rule.days = days;
       }
       if (!sameRule(rule, oldRule)) out.repeat = rule;
+      }
     }
     var api = phase2Words();
     // A routine's parts (2026-11-03): sent ONLY when the owner actually changed

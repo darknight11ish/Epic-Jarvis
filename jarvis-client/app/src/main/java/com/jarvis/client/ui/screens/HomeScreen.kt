@@ -34,6 +34,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -95,6 +97,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -369,14 +372,10 @@ data class HomeState(
     val bindings: Bindings,
     /** OFF unless a voice turn is in flight. */
     val voicePhase: VoiceSession.Phase,
-    /**
-     * "Stop speaking when I press the mic" - this phone's own switch
-     * ([com.jarvis.client.voice.MicBargeIn]), ON by default (the owner's ask of
-     * 2026-11-13). With it on and a reply being spoken, the microphone stays
-     * usable while an answer streams too, because the press stops the speech
-     * instead of waiting for it. See [micPressStopsSpeech].
-     */
-    val micBargeIn: Boolean = com.jarvis.client.voice.MicBargeIn.DEFAULT,
+    /** "Mic button while Atlas is busy" - the PC's one choice ([com.jarvis.client.voice.MicPress]). */
+    val micPress: com.jarvis.client.voice.MicPress.Mode = com.jarvis.client.voice.MicPress.DEFAULT,
+    /** The microphone is open for a queued message. */
+    val queueRecording: Boolean = false,
     /**
      * Whether to show the microphone at all.
      *
@@ -463,6 +462,21 @@ data class HomeState(
      * place a reader looks.
      */
     val navAlwaysShown: Boolean = true,
+    /**
+     * The tabs that wear a dot (2026-12-19, [com.jarvis.client.ui.TabDots]);
+     * empty while "Dots on tabs" is off.
+     */
+    val tabDots: Set<String> = emptySet(),
+    /** Thumbs up and down right under the answer (2026-12-19), not only in its menu. */
+    val answerThumbs: Boolean = false,
+    /**
+     * Steps under answers (2026-12-19, net/AnswerSteps.kt): the lines to show
+     * under this answer, already worded and capped. Empty while the setting is
+     * off or no tool was used, and then nothing is drawn.
+     */
+    val answerSteps: List<String> = emptyList(),
+    /** The job card under this answer (net/JobCard.kt); null while off or for a quick answer. */
+    val jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     /**
      * Shrink the face to its smallest when the first approval arrives or one
      * is opened from a notification, and give the owner's split back once
@@ -773,6 +787,13 @@ data class HomeState(
      */
     val thinkOffered: Boolean = false,
     /**
+     * May the answer on screen get "Think harder and try again" (2026-12-12)?
+     * True only when this PC understands the one-question think field AND the
+     * answer on screen was not already a thought one, so it is offered once.
+     * It is still drawn only when that answer FAILED its quick check.
+     */
+    val thinkAgain: Boolean = false,
+    /**
      * The facts the answer on screen used, by id, for "Used 2 memories"
      * under it ([com.jarvis.client.net.MemoryUsed]). Ids only.
      */
@@ -876,19 +897,12 @@ data class HomeState(
 )
 
 /**
- * Will a press of the microphone stop the reply being spoken right now?
- *
- * ONLY when this phone's "Stop speaking when I press the mic" is on
- * ([com.jarvis.client.voice.MicBargeIn], ON by default) AND a voice turn is
- * really SPEAKING - a reply that is THINKING or VERIFYING makes no sound, so
- * there is nothing to stop. That one answer keeps the microphone usable while
- * an answer streams (the press is the way out now), and it drops the "Jarvis is
- * answering. Tap Stop..." line for exactly that press - see [MicWords.heldLine]
- * and [com.jarvis.client.voice.VoiceSession.begin].
+ * May the mic be pressed while an answer streams? One rule with the press
+ * itself: [com.jarvis.client.voice.MicPress].
  */
-internal fun HomeState.micPressStopsSpeech(): Boolean =
-    com.jarvis.client.voice.MicBargeIn.interrupts(
-        micBargeIn,
+internal fun HomeState.micPressWorksWhileBusy(): Boolean =
+    com.jarvis.client.voice.MicPress.pressable(
+        micPress,
         voicePhase == VoiceSession.Phase.SPEAKING,
     )
 
@@ -1164,6 +1178,8 @@ data class HomeActions(
     val onAnswerButtonsExpired: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
+    /** "Think harder and try again" ([com.jarvis.client.net.ChatSession.thinkAgainForLast]). */
+    val onThinkAgain: () -> Unit = {},
     /**
      * Undo the inbox tidy on [HomeState.inboxTidy] - one tap, no card
      * ([com.jarvis.client.JarvisRuntime.inboxTidyUndoDetached]). Held on a
@@ -1607,6 +1623,7 @@ fun HomeScreen(
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
+        HomeWebJobStrip()
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
@@ -2174,6 +2191,9 @@ private fun ConversationList(
                 // nothing is sent over a link that cannot be confirmed live.
                 canMark = state.link == LinkState.CONNECTED && !state.stale,
                 onMark = actions.onMarkAnswer,
+                answerThumbs = state.answerThumbs,
+                answerSteps = state.answerSteps,
+                jobCard = state.jobCard,
                 onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
                 onNewConversation = actions.onNewConversation,
@@ -2207,6 +2227,8 @@ private fun ConversationList(
                 onTryCloud = actions.onTryCloud,
                 onTryCloudSession = actions.onTryCloudSession,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
+                thinkAgain = state.thinkAgain,
+                onThinkAgain = actions.onThinkAgain,
                 used = UsedAnswer(
                     ids = state.usedIds,
                     canAct = state.link == LinkState.CONNECTED && !state.stale,
@@ -2666,6 +2688,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
                             color = if (state.attention.pending > 0) chrome.warnInk else chrome.textMid,
                             onClick = actions.onOpenInbox,
                             modifier = Modifier.weight(1f),
+                            dot = if (tab in state.tabDots) com.jarvis.client.ui.TabDots.spoken(tab) else "",
                         )
                     }
                     com.jarvis.client.ui.NavTabs.LIVE -> {
@@ -2674,6 +2697,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
                             label = "Live",
                             onClick = actions.onOpenLive,
                             modifier = Modifier.weight(1f),
+                            dot = if (tab in state.tabDots) com.jarvis.client.ui.TabDots.spoken(tab) else "",
                         )
                     }
                     com.jarvis.client.ui.NavTabs.REMINDERS -> {
@@ -3057,6 +3081,70 @@ private fun HomeLiveStrip(onOpen: () -> Unit) {
         }
         if (on) Quiet(rules.END_LIVE, onClick = { com.jarvis.client.JarvisRuntime.liveEndNow("owner") })
         Quiet(if (sign.move) "Move it here" else "Open", onClick = onOpen)
+    }
+}
+
+/**
+ * Watching a website job (2026-12-20, net/BrowserLive.kt). While Atlas works on
+ * a website, one line says where and which step; Watch shows a picture of that
+ * browser tab, asked for only while it is open and held for this screen only.
+ * The PC's own words; nothing here acts on the job.
+ */
+@Composable
+private fun HomeWebJobStrip() {
+    var status by remember { mutableStateOf<com.jarvis.client.net.BrowserLive.Status?>(null) }
+    var watching by remember { mutableStateOf(false) }
+    LaunchedEffect(watching) {
+        while (true) {
+            val now = com.jarvis.client.JarvisRuntime.readBrowserLive(watching)
+            status = now
+            if (watching && now?.running != true) {
+                watching = false
+                break
+            }
+            delay(com.jarvis.client.net.BrowserLive.pollMs(watching))
+        }
+    }
+    val s = status ?: return
+    if (!s.running) return
+    val chrome = LocalChrome.current
+    Column(Modifier.fillMaxWidth().background(chrome.surface1).padding(start = 16.dp, end = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                s.words,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+            )
+            Quiet(
+                if (watching) com.jarvis.client.net.BrowserLive.HIDE else com.jarvis.client.net.BrowserLive.WATCH,
+                onClick = { watching = !watching },
+            )
+        }
+        if (watching) {
+            val picture = remember(s.jpeg) {
+                s.jpeg?.let { data ->
+                    runCatching {
+                        val bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT)
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+            if (picture != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = picture,
+                    contentDescription = com.jarvis.client.net.BrowserLive.PICTURE_LABEL,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+            } else if (s.pictureWords.isNotEmpty()) {
+                Text(
+                    s.pictureWords,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
+        }
     }
 }
 
@@ -4159,6 +4247,9 @@ private fun NavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = LocalChrome.current.textMid,
+    // A small dot on the icon while something there waits (TabDots), and what
+    // a screen reader hears about it.
+    dot: String = "",
 ) {
     Column(
         modifier
@@ -4166,10 +4257,23 @@ private fun NavItem(
             .pressable(onClick = onClick)
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
-            .minimumInteractiveComponentSize(),
+            .minimumInteractiveComponentSize()
+            .then(if (dot.isNotEmpty()) Modifier.semantics { stateDescription = dot } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        icon()
+        Box {
+            icon()
+            if (dot.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-2).dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(LocalChrome.current.warnMark),
+                )
+            }
+        }
         Gap(2)
         Text(
             label,
@@ -4216,6 +4320,12 @@ private fun Reply(
     onMenuRequestServed: (Int) -> Unit = {},
     canMark: Boolean = false,
     onMark: (turnId: String, tapped: AnswerMark) -> Unit = { _, _ -> },
+    // Thumbs right under the answer (2026-12-19), when the owner turned them on.
+    answerThumbs: Boolean = false,
+    // Steps under answers (2026-12-19): worded lines, empty for none.
+    answerSteps: List<String> = emptyList(),
+    // The job card (2026-12-19): what the PC is doing for a long answer.
+    jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
@@ -4265,6 +4375,9 @@ private fun Reply(
     onTryCloud: () -> Unit = {},
     onTryCloudSession: (String) -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
+    // "Think harder and try again" (2026-12-12): the local second try.
+    thinkAgain: Boolean = false,
+    onThinkAgain: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
@@ -4447,19 +4560,26 @@ private fun Reply(
                 }
                 // Buttons inside the answer: a tap types words and sends
                 // them, exactly as typing would; it never approves anything.
+                // Since 2026-12-21 a question card: pick, then tick Send (or Skip).
+                // It stays until the owner answers or asks something else; the
+                // chat also shows under "Needs input" in History.
                 if (choices.isEmpty() && answerButtons != null && !crisis) {
-                    androidx.compose.runtime.LaunchedEffect(answerButtons) {
-                        kotlinx.coroutines.delay(com.jarvis.client.net.AnswerButtons.TTL_MS)
-                        onAnswerButtonsExpired()
-                    }
                     Gap(6)
-                    AnswerButtonsRow(answerButtons, onAnswerButton, onOther = onAnswerButtonsExpired)
+                    QuestionCard(answerButtons, onAnswerButton)
                 }
                 // 2026-12-11, "local self-check first": an offer that only LOOKED
                 // earned is shown when the local answer FAILED its quick check
                 // ([com.jarvis.client.net.CloudCheck], the PC's own rule), or
                 // when the owner asked for the cloud and the PC held the send
                 // (`held`). A finished, good local answer simply stands.
+                // The local second try comes first (2026-12-12): under an answer
+                // that failed its check, once, before any cloud offer.
+                if (thinkAgain && !crisis && answerAtMs != null &&
+                    !com.jarvis.client.net.CloudCheck.verdict(text).ok
+                ) {
+                    Gap(6)
+                    Quiet(com.jarvis.client.net.CloudCheck.THINK_AGAIN, onClick = onThinkAgain)
+                }
                 val cloudWorth = cloudCard != null && (cloudCard.held ||
                     (answerAtMs != null && !com.jarvis.client.net.CloudCheck.verdict(text).ok))
                 if (cloudOffer != null && !crisis && cloudWorth) {
@@ -4701,6 +4821,23 @@ private fun Reply(
                 // answer, tap again to take it back, never a change to memory -
                 // and now live in [MessageMenu], behind the chevron on this
                 // answer's own "Atlas" line above, beside Pin message.
+                //
+                // Thumbs (2026-12-19, the owner chose "thumbs on answers" from
+                // the Claude Duet ideas): the SAME two marks, as a small thumbs
+                // up and down under the answer - only when the owner turns
+                // "Thumbs under answers" on in Appearance, so the 2026-10-27
+                // request stands for everyone who leaves it off.
+                if (answerThumbs && !streaming && feedback != null && !feedback.unavailable) {
+                    AnswerThumbs(feedback = feedback, canMark = canMark, onMark = onMark)
+                }
+                // Steps under answers (2026-12-19, net/AnswerSteps.kt): the
+                // tools this answer used, by name, ticked off as they finish.
+                if (jobCard != null) {
+                    JobCardPlate(jobCard)
+                }
+                if (answerSteps.isNotEmpty()) {
+                    AnswerStepsList(answerSteps)
+                }
             }
             // Follow-ups carry the conversation so far, so there has to be a
             // plain way to start again without it. Not while an answer is
@@ -5253,6 +5390,110 @@ private fun MessageMenu(
                 Quiet(MoreMenuWords.CLOSE, color = chrome.textMid, onClick = onDismiss)
             }
         }
+        }
+    }
+}
+
+/**
+ * Thumbs up and down under one finished answer (2026-12-19, off unless the
+ * owner turns on "Thumbs under answers"). They ARE the Right and Wrong marks -
+ * the same [onMark], the same answer id, tap again to take it back - drawn
+ * small. A wrong mark's "why" and correction stay in the answer's menu.
+ */
+/** The job card (2026-12-19, net/JobCard.kt): the PC's own words for a long answer, then Done. */
+@Composable
+private fun JobCardPlate(shown: com.jarvis.client.JarvisRuntime.JobShown) {
+    val chrome = LocalChrome.current
+    val accent = com.jarvis.client.ui.theme.LocalAccent.current
+    val card = shown.card
+    val meta = if (shown.done) com.jarvis.client.net.JobCard.doneLine(card) else card.meta
+    Column(
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .border(1.dp, chrome.hairline, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(card.title, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+        val fraction = card.fraction
+        if (!shown.done && fraction != null) {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(chrome.hairline),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(4.dp)
+                        .background(accent),
+                )
+            }
+        }
+        Text(meta, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+}
+
+/** Steps under answers (2026-12-19): a small checklist of the tools used, by name. */
+@Composable
+private fun AnswerStepsList(lines: List<String>) {
+    val chrome = LocalChrome.current
+    Column(
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            com.jarvis.client.net.AnswerSteps.HEADING,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textLo,
+        )
+        for (line in lines) {
+            Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
+    }
+}
+
+@Composable
+private fun AnswerThumbs(
+    feedback: AnswerFeedback,
+    canMark: Boolean,
+    onMark: (turnId: String, tapped: AnswerMark) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    val enabled = canMark && !feedback.busy
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+        for ((mark, glyph, words) in listOf(
+            Triple(AnswerMark.RIGHT, "👍", "Mark this answer right"),
+            Triple(AnswerMark.WRONG, "👎", "Mark this answer wrong"),
+        )) {
+            val on = feedback.mark == mark
+            Box(
+                Modifier
+                    .clip(LocalRadii.current.chipShape)
+                    .background(if (on) chrome.surface2 else Color.Transparent)
+                    .pressable(enabled = enabled, onClick = { onMark(feedback.turnId, mark) })
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .semantics {
+                        contentDescription = words
+                        stateDescription = if (on) "marked" else "not marked"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(glyph, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (feedback.mark == AnswerMark.WRONG) {
+            Text(
+                "Open the menu to say why.",
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.padding(start = 6.dp),
+            )
         }
     }
 }
@@ -6097,8 +6338,8 @@ private fun Composer(
                 // it the greyed button made the press impossible, which was
                 // half of what the owner was reporting.
                 enabled = (state.link == LinkState.CONNECTED || state.phoneHearsAway) && !handsfreeNow.listening &&
-                    (!state.streaming || state.micPressStopsSpeech()),
-                capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
+                    (!state.streaming || state.micPressWorksWhileBusy()),
+                capturing = state.voicePhase == VoiceSession.Phase.CAPTURING || state.queueRecording,
                 micLevel = micLevel,
                 onBegin = actions.onVoiceBegin,
                 onHoldStarted = actions.onVoiceHoldStarted,
@@ -6170,7 +6411,7 @@ private fun Composer(
             voiceOffered = state.voiceOffered,
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
-            bargeIn = state.micPressStopsSpeech(),
+            bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Text(
@@ -6398,8 +6639,8 @@ private fun VoiceBar(
                         VoiceButton(
                             enabled = state.voiceOffered &&
                                 (state.link == LinkState.CONNECTED || state.phoneHearsAway) &&
-                                (!state.streaming || state.micPressStopsSpeech()),
-                            capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
+                                (!state.streaming || state.micPressWorksWhileBusy()),
+                            capturing = state.voicePhase == VoiceSession.Phase.CAPTURING || state.queueRecording,
                             micLevel = micLevel,
                             onBegin = actions.onVoiceBegin,
                             onHoldStarted = actions.onVoiceHoldStarted,
@@ -6445,7 +6686,7 @@ private fun VoiceBar(
             voiceOffered = state.voiceOffered,
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
-            bargeIn = state.micPressStopsSpeech(),
+            bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Gap(6)
@@ -7260,58 +7501,3 @@ private fun MoreRow(
     }
 }
 
-/**
- * Buttons inside answers ([com.jarvis.client.net.AnswerButtons], 2026-12-12):
- * the same three kinds the desktop draws - one button per option, Do it /
- * Not now, or a slider with Send. Every one only sends words.
- */
-@Composable
-private fun AnswerButtonsRow(
-    buttons: com.jarvis.client.net.AnswerButtons.Buttons,
-    onWords: (String) -> Unit,
-    onOther: () -> Unit = {},
-) {
-    when (buttons) {
-        is com.jarvis.client.net.AnswerButtons.Buttons.Choices -> {
-            // The owner's choices (2026-12-15): a star on Atlas's pick, a
-            // "Something else" that sends nothing (the row goes, so they type
-            // their own answer), and side by side or stacked.
-            val drawOptions: @Composable () -> Unit = {
-                buttons.options.forEachIndexed { i, option ->
-                    val shown = if (i == buttons.pick) com.jarvis.client.net.AnswerButtons.PICK_MARK + option else option
-                    Quiet(shown, onClick = { onWords(option) })
-                }
-                buttons.other?.let { Quiet(it, onClick = onOther) }
-            }
-            if (buttons.layout == "row") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { drawOptions() }
-            } else {
-                drawOptions()
-            }
-        }
-        is com.jarvis.client.net.AnswerButtons.Buttons.Confirm -> {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Quiet(buttons.yes, onClick = { onWords(buttons.sendYes) })
-                Quiet(buttons.no, onClick = { onWords(buttons.sendNo) })
-            }
-        }
-        is com.jarvis.client.net.AnswerButtons.Buttons.Number -> {
-            var position by androidx.compose.runtime.remember(buttons) {
-                androidx.compose.runtime.mutableFloatStateOf(buttons.value.toFloat())
-            }
-            val picked = com.jarvis.client.net.AnswerButtons.snap(buttons, position)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Slider(
-                    value = position,
-                    onValueChange = { position = it },
-                    valueRange = buttons.min.toFloat()..buttons.max.toFloat(),
-                    steps = buttons.stops,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { contentDescription = "Pick a number from ${buttons.min} to ${buttons.max}" },
-                )
-                Quiet("Send $picked", onClick = { onWords(picked.toString()) })
-            }
-        }
-    }
-}

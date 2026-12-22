@@ -91,6 +91,48 @@ pub async fn get_answer_buttons(app: AppHandle) -> Result<serde_json::Value, Str
     view_settings(status, &body)
 }
 
+pub(crate) const NEEDS_INPUT_PATH: &str = "/api/needs-input";
+
+/// "Needs input" (2026-12-21): the kept chats whose last message is Atlas
+/// asking something, `GET /api/needs-input`. A read. While the private lists are
+/// hidden nothing is listed (the titles are the owner's words); an older PC
+/// without the route reads as an empty list.
+pub(crate) fn needs_input_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| v.get("items").is_some_and(|s| s.is_array()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 {
+        return Ok(
+            serde_json::json!({ "ok": true, "items": [], "count": 0, "hidden": false,
+                                     "why": ANSWER_BUTTONS_MISSING }),
+        );
+    }
+    Err(backend_refusal(status, body))
+}
+
+#[tauri::command]
+pub async fn get_needs_input(app: AppHandle) -> Result<serde_json::Value, String> {
+    if crate::lock::private_hidden(&app) {
+        return Ok(
+            serde_json::json!({ "ok": true, "items": [], "count": 0, "hidden": true,
+                                     "why": "Your private lists are hidden. Press Show first." }),
+        );
+    }
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{NEEDS_INPUT_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    needs_input_answer(status, &body)
+}
+
 /// ONE change. Cardless.
 #[tauri::command]
 pub async fn set_answer_buttons(
@@ -128,6 +170,15 @@ mod tests {
         let view: serde_json::Value = serde_json::from_str(VIEW).unwrap();
         assert_eq!(view_settings(200, VIEW).unwrap(), view);
         assert_eq!(ANSWER_BUTTONS_PATH, "/api/answer-buttons");
+    }
+
+    #[test]
+    fn needs_input_reads_a_list_and_an_older_pc_reads_as_empty() {
+        let ok = r#"{"ok": true, "items": [], "count": 0}"#;
+        assert!(super::needs_input_answer(200, ok).is_ok());
+        assert!(super::needs_input_answer(200, "{}").is_err());
+        assert_eq!(super::needs_input_answer(404, "").unwrap()["count"], 0);
+        assert_eq!(super::NEEDS_INPUT_PATH, "/api/needs-input");
     }
 
     #[test]

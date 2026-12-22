@@ -40,18 +40,10 @@ const $ = (id) => document.getElementById(id);
 export const LABEL = "Hands-free mode";
 
 export const DETAIL =
-  "Off (the default): every card needs a tap, exactly as it always has. " +
-  "On: every approval card that starts waiting is read out to your phone, and " +
-  "one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, " +
-  "deny, cancel, stop, don't - answers THAT one card, within a minute of " +
-  "hearing it. It also answers the cards that would otherwise wait for Windows " +
-  "Hello or your phone's fingerprint; that is the part to understand before " +
-  "turning it on. The words are made on your PC, never by the phone; Atlas " +
-  "checks the voice is yours BEFORE it turns the clip into words; with no " +
-  "voice trained it will not take a spoken yes at all; and one card gets one " +
-  "decision - an unclear answer is asked once more and then treated as a no. " +
-  "Turning it on raises one approval card. Turning it off is instant and asks " +
-  "nothing.";
+  "Off by default. Approval cards are read to your phone and you answer yes or " +
+  "no. This also covers cards that would normally need your fingerprint or " +
+  "Windows Hello. Only your trained voice counts, and an unclear answer counts " +
+  "as no. Turning it on needs a card; turning it off is instant.";
 
 export const HEADING = "Hands-free mode";
 

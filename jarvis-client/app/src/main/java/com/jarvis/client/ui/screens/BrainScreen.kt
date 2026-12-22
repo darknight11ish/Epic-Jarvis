@@ -1503,6 +1503,8 @@ fun BrainScreen(
                                     request = brain.modelRequest,
                                     onOpenApprovals = onOpenApprovals,
                                 )
+                                Gap(12)
+                                ModelDiskSection(canAct = canAct)
                             }
                         }
                     }
@@ -1918,6 +1920,15 @@ private fun ModelsPlate(
     Plate {
         if (request != null) {
             ApprovalWaiting(request, onOpenApprovals)
+            Gap(12)
+        }
+        val download by com.jarvis.client.JarvisRuntime.modelDownload.collectAsState()
+        download?.let { line ->
+            Text(line.text, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+            if (line.canContinue) {
+                Gap(6)
+                Quiet("Continue", enabled = !busy && canAct, onClick = { onInstall(line.ref) })
+            }
             Gap(12)
         }
         when (view) {

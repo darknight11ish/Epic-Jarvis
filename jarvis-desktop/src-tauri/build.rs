@@ -377,6 +377,8 @@ fn main() {
             // the bar reads that one chat - never a support, chatbot or
             // comparison record.
             "brain_continue_chat",
+            // "What left this PC" (2026-12-21): the list of outside connections, a read.
+            "get_outside_log",
             // "Erase the words" names the chat it would also delete: a read.
             "brain_fact_chat",
             "chat_continue_open",
@@ -690,6 +692,8 @@ fn main() {
             // ONE cardless write from Settings. A typed question is never read
             // automatically, so this is about VOICE answers only; the private
             // rule keeps a private answer on screen whatever it says.
+            "get_mic_press",
+            "set_mic_press",
             "get_read_aloud",
             "set_read_aloud",
             // The typed answer's layout (2026-11-25; jarvis_answer_style.py,
@@ -700,6 +704,13 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // Atlas Live's cloud and speak-up options (2026-12-19;
+            // jarvis_live_cloud.py, GET/POST /api/live/cloud): ONE read and ONE
+            // write of one setting for Settings. Toward more cloud the PC raises
+            // its ONE change_own_config card and writes nothing before the yes;
+            // held on a stale link.
+            "get_live_cloud",
+            "set_live_cloud",
             // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
             // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
             // write of one yes/no value for Settings; no switch removes a fact.
@@ -712,6 +723,11 @@ fn main() {
             // reminder, opens no way out of the PC and takes no action.
             "get_coaching",
             "set_coaching",
+            // Atlas's self-review (2026-12-21; jarvis_review_runner.py,
+            // GET/POST /api/self_review). ONE cardless read and ONE cardless
+            // action for Settings; the review only suggests.
+            "get_self_review",
+            "self_review_do",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;
@@ -725,6 +741,8 @@ fn main() {
             // Settings; a button only ever types words, so nothing is approved.
             "get_answer_buttons",
             "set_answer_buttons",
+            // "Needs input" (2026-12-21): the chats Atlas is waiting on, one read.
+            "get_needs_input",
             // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock):
             // ONE read and ONE request for Settings. The request only asks; the PC
             // raises an approval card and nothing locks without a person's yes.

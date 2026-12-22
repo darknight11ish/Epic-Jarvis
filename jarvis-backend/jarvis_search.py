@@ -352,10 +352,10 @@ def settings() -> dict:
         raw = settings_path().read_text(encoding="utf-8")
     except FileNotFoundError:
         return {"provider": DEFAULT_PROVIDER, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": False, "enabled": True, "why": ""}
+                "ask_every_time": False, "enabled": True, "archive": True, "why": ""}
     except OSError as exc:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True,
+                "ask_every_time": True, "enabled": True, "archive": False,
                 "why": f"the web search settings file could not be read "
                        f"({type(exc).__name__}), so Jarvis searches nothing"}
     try:
@@ -364,7 +364,8 @@ def settings() -> dict:
             raise ValueError
     except Exception:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True, "why": _DAMAGED}
+                "ask_every_time": True, "enabled": True, "archive": False,
+                "why": _DAMAGED}
     provider = doc.get("provider", DEFAULT_PROVIDER)
     url = doc.get("searxng_url", DEFAULT_SEARXNG_URL)
     ask = doc.get("ask_every_time", False)
@@ -381,8 +382,12 @@ def settings() -> dict:
     if not isinstance(enabled, bool):
         # Fails closed: a switch nobody can read is treated as off.
         enabled, why = False, why or _DAMAGED
+    # The web-archive switch (jarvis_webarchive.py) lives in the same file.
+    archive = doc.get("archive", True)
+    if not isinstance(archive, bool):
+        archive, why = False, why or _DAMAGED
     return {"provider": provider, "searxng_url": url, "ask_every_time": ask,
-            "enabled": enabled, "why": why}
+            "enabled": enabled, "archive": archive, "why": why}
 
 
 def _save(**changes) -> dict:
@@ -393,7 +398,8 @@ def _save(**changes) -> dict:
         new = {"provider": cur["provider"],
                "searxng_url": cur["searxng_url"],
                "ask_every_time": cur["ask_every_time"],
-               "enabled": cur["enabled"]}
+               "enabled": cur["enabled"],
+               "archive": cur["archive"]}
         new.update(changes)
         new["changed"] = time.time()
         p = settings_path()
@@ -1863,6 +1869,24 @@ def tool_result(out: dict) -> dict:
 #   The apps: GET /api/search, POST /api/search/settings, /api/search/test
 # --------------------------------------------------------------------------
 
+def _archive_words() -> tuple:
+    import jarvis_webarchive as WA
+    return WA.SWITCH_LABEL, WA.SWITCH_DETAIL
+
+
+def set_archive(on: bool) -> tuple:
+    """The web-archive switch. Immediate both ways, no card: on only lets
+    jarvis_webarchive raise its own card before every single lookup."""
+    try:
+        _save(archive=bool(on))
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    _audit("web_search.archive", {"on": bool(on)})
+    said = ("Looking up old pages in the web archive is on. Every lookup still asks you."
+            if on else "Looking up old pages in the web archive is off.")
+    return 200, {"ok": True, "waiting": False, "said": said, **view()}
+
+
 def view() -> dict:
     s = settings()
     providers = []
@@ -1902,6 +1926,9 @@ def view() -> dict:
         "enabled_label": ENABLED_LABEL,
         "enabled_detail": ENABLED_DETAIL,
         **enable_card_state(),
+        "archive": s["archive"],
+        "archive_label": _archive_words()[0],
+        "archive_detail": _archive_words()[1],
         "ask_every_time": s["ask_every_time"],
         "ask_every_time_label": ASK_EVERY_TIME_LABEL,
         "ask_every_time_detail": ASK_EVERY_TIME_DETAIL,
@@ -1922,15 +1949,21 @@ def handle_settings(body) -> tuple:
        {"ask_every_time": true}    immediate (stricter)
        {"ask_every_time": false}   202, ONE approval card (ACTION_ASK_LESS)
        {"enabled": false}          immediate (web search off)
-       {"enabled": true}           202, ONE approval card (ACTION_ENABLE)"""
+       {"enabled": true}           202, ONE approval card (ACTION_ENABLE)
+       {"archive": true|false}     immediate (the web-archive switch)"""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request must be a JSON object"}
-    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled") if k in body]
+    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive")
+            if k in body]
     if len(keys) != 1:
         return 400, {"ok": False, "error": ('send exactly one of {"provider": ...}, '
                                             '{"searxng_url": ...}, {"ask_every_time": ...} '
-                                            'or {"enabled": ...}')}
+                                            '{"enabled": ...} or {"archive": ...}')}
     k = keys[0]
+    if k == "archive":
+        if not isinstance(body["archive"], bool):
+            return 400, {"ok": False, "error": "archive must be true or false"}
+        return set_archive(body["archive"])
     if k == "enabled":
         if not isinstance(body["enabled"], bool):
             return 400, {"ok": False, "error": "enabled must be true or false"}

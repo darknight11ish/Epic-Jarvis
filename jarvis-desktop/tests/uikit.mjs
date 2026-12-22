@@ -873,7 +873,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                 // at that point in the answer - a `step` event on the bus,
                 // say, or the link going stale - the other road into the
                 // window, interleaved the way the real app sees them.
-                if (chunk && typeof chunk === "object" && typeof chunk.emit === "string") {
+                // `{waitMs}` holds the answer open, for a scenario that acts
+                // while Atlas is still busy.
+                if (chunk && typeof chunk === "object" && typeof chunk.waitMs === "number") {
+                  await new Promise((r) => setTimeout(r, chunk.waitMs));
+                } else if (chunk && typeof chunk === "object" && typeof chunk.emit === "string") {
                   window.__emit(chunk.emit, chunk.payload);
                 } else {
                   onmessage(chunk);
@@ -1110,6 +1114,8 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "stop_automatic_listening":
             window.__voiceCalls.push("auto-stop");
             return null;
+          case "get_mic_press":
+            return { mode: window.__micPress || "queue" };
           case "speak_reply":
             window.__voiceCalls.push(["speak", args.text]);
             if (window.__speakDelayMs) {
@@ -3562,6 +3568,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // only); the bar reads it itself (chat_continue_open) - refused,
           // as Rust refuses, for a record that is not a chat or a Live
           // session, and while the private lists are hidden.
+          // "Needs input" (needs-input.js; get_needs_input): nothing waiting.
+          case "get_needs_input":
+            return { ok: true, items: [], count: 0, hidden: false, why: "" };
+          // "What left this PC" (outside-log.js; get_outside_log): an empty list.
+          case "get_outside_log":
+            return { ok: true, days: 7, items: [], cannot_see: [], bytes_out: 0, bytes_in: 0 };
           case "brain_continue_chat": {
             const h = window.__history;
             h.continued = h.continued || [];

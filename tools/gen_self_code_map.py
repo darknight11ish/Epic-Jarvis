@@ -196,11 +196,12 @@ SUBSYSTEMS = (
                    "how it is recalled and how it is forgotten - learned from the "
                    "owner's own words, never from pages or tool output.",
         "modules": (
-            "jarvis_intake", "jarvis_auto_learn", "jarvis_entities", "jarvis_past",
+            "jarvis_intake", "jarvis_auto_learn", "jarvis_memory_fix", "jarvis_entities", "jarvis_past",
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_search_everywhere", "jarvis_routines",
             "jarvis_chat_fullness",
             "jarvis_tidy", "jarvis_smart_memory",
+            "jarvis_review_runner", "jarvis_review_steps", "jarvis_review_modes", "jarvis_test_with_me",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
             "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
@@ -227,9 +228,11 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_model_knowledge", "jarvis_model_lanes",
             "jarvis_model_recommendations", "jarvis_model_resources",
-            "jarvis_presets", "jarvis_reversible_ui", "jarvis_second_card",
+            "jarvis_model_disk",
+            "jarvis_presets", "jarvis_download_retry", "jarvis_ollama_update", "jarvis_reversible_ui", "jarvis_second_card",
             "jarvis_big_model", "jarvis_big_coder", "jarvis_bench", "jarvis_bakeoff",
             "jarvis_model_recommender", "jarvis_preset_advisor", "jarvis_model_pick",
+            "jarvis_swap_warm",
             "jarvis_speed", "jarvis_energy", "jarvis_hardware", "jarvis_profiles",
             "jarvis_ollama_contract", "jarvis_work", "jarvis_auto_router",
             "jarvis_thinking", "jarvis_hf_inspect", "jarvis_tripwire",
@@ -281,7 +284,7 @@ SUBSYSTEMS = (
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
-            "jarvis_standing_rules",
+            "jarvis_standing_rules", "jarvis_rules",
             "jarvis_habit_offers",
             "jarvis_first_use",
             "jarvis_big_ask",
@@ -344,7 +347,7 @@ SUBSYSTEMS = (
             "jarvis_home",
             "jarvis_support", "jarvis_support_widget", "jarvis_tool_updates",
             "jarvis_repomap", "jarvis_handoff", "jarvis_handoff_front",
-            "jarvis_handoff_mode", "jarvis_rea", "jarvis_form_review",
+            "jarvis_handoff_mode", "jarvis_rea", "jarvis_form_review", "jarvis_web_tasks",
             "jarvis_companion", "jarvis_obfuscation", "jarvis_hands_off",
         ),
         "paths": (),
@@ -390,6 +393,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_documents", "jarvis_project_read", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
+            "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",
         ),
         "paths": (),
@@ -419,8 +423,12 @@ SUBSYSTEMS = (
             # the owner does here - they read a checkout on this PC, never the
             # network, and write nothing.
             "jarvis_review",
+            # "Review this conversation" (2026-12-21): its report goes out as a
+            # pull request, so it sits with the GitHub work; reviews/ holds
+            # the reports those pull requests add.
+            "jarvis_conversation_review",
         ),
-        "paths": (),
+        "paths": ("reviews/*",),
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
@@ -555,9 +563,10 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
+            "jarvis_identity", "jarvis_confidence", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
+            "jarvis_self_catalogue", "jarvis_self_catalogue_data",
         ),
         "paths": ("VERSION",),
         "key_modules": ("jarvis_self_portrait", "jarvis_self_code",
@@ -602,18 +611,22 @@ SUBSYSTEMS = (
             "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
             "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
+            "jarvis_live_cloud", "jarvis_live_gemini", "jarvis_live_speak_up", "jarvis_live_cloud_tools",
             "jarvis_live_stream", "jarvis_live_photo_test", "jarvis_handsfree",
             "jarvis_stopword",
             # The automatic read-aloud switch (Wave-9, 2026-11-07): the PC/phone
             # setting the HUD/quickbar obey, with one GET/POST route.
             "jarvis_read_aloud",
+            # What the mic button does while Atlas is busy (2026-12-21).
+            "jarvis_mic_press",
         ),
         "paths": ("backend/rebuilt/jarvis_voice.py",),
         "key_modules": ("jarvis_speech", "jarvis_wakeword", "jarvis_live",
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
                   "backend/test_live.py", "backend/test_voice_flow.py", "backend/test_polish.py",
-                  "backend/test_voices.py", "backend/test_read_aloud.py"),
+                  "backend/test_voices.py", "backend/test_read_aloud.py",
+                  "backend/test_mic_press.py"),
         "docs": ("docs/DESIGN-VOICE-BARGE-IN.md", "docs/VOICESTUDIO.md", "docs/ARCHITECTURE.md"),
     },
     {
@@ -681,7 +694,7 @@ SUBSYSTEMS = (
                    "came from.",
         "modules": (
             "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage", "jarvis_shared_chat",
-            "jarvis_readpages", "jarvis_youtube", "jarvis_research", "jarvis_sources",
+            "jarvis_readpages", "jarvis_webarchive", "jarvis_youtube", "jarvis_research", "jarvis_sources",
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",
             "jarvis_forecast", "jarvis_parking", "jarvis_price_radar",
@@ -691,6 +704,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_readpage", "jarvis_search", "jarvis_research",
                         "jarvis_price_radar"),
         "tests": ("backend/test_readpage.py", "backend/test_readpages.py",
+                  "backend/test_webarchive.py",
                   "backend/test_web_search.py",
                   "backend/test_research.py", "backend/test_price_radar.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/DESIGN-PRODUCT-RESEARCH.md",

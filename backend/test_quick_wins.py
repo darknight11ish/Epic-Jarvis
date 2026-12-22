@@ -435,7 +435,10 @@ def t_cancel_that_takes_back_only_the_last_thing_set_here():
     check("more than two minutes later: said, nothing cancelled",
           r.reply.startswith("That was more than 2 minutes ago, so nothing was cancelled")
           and len(w.s.listed()) == 1, r.reply)
-    check("... and 'never mind' then is not ours", say(w, "never mind") is None)
+    check("... and 'never mind' then is dropped, not handed to the model (2026-12-21)",
+          say(w, "never mind").reply == Q.DISMISSED and len(w.s.listed()) == 1)
+    check("... as is 'never mind, ignore this'",
+          say(w, "never mind, ignore this").reply == Q.DISMISSED)
     w.clock.t = now + 600
     say(w, "set an alarm for 7am")
     r = say(w, "delete that reminder")

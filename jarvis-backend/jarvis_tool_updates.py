@@ -1403,6 +1403,16 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             code, out = 503, {"available": False, "error": type(exc).__name__}
         return self._send(code, out)
 
+    try:
+        import jarvis_download_retry
+        print(jarvis_download_retry.arm())
+    except Exception:                                        # noqa: BLE001
+        pass
+    try:
+        import jarvis_ollama_update
+        jarvis_ollama_update.start_watching()
+    except Exception:                                        # noqa: BLE001
+        pass
     do_GET._jarvis_tool_updates = True
     do_POST._jarvis_tool_updates = True
     handler_cls.do_GET = do_GET
@@ -1420,7 +1430,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 #     * an Ollama model   -> card action `download_model` (the same card the
 #       model installer raises), then a re-pull of the same name
 #   WHAT IS NOT UPDATED, ON PURPOSE, AND SAID SO: Rust crates (they need the
-#   desktop app rebuilt), Ollama itself (restarting it is the owner's call),
+#   desktop app rebuilt), Ollama itself (jarvis_ollama_update.py, its own card),
 #   skills (a skill is copied from a folder the owner picked; there is no
 #   upstream to compare with) and connectors (MCP servers are installed once
 #   by hand; jarvis_mcp refuses npx/uvx). Those stay "check and tell me".
@@ -1432,9 +1442,9 @@ APPLY_ROUTE = "/api/tool_updates/apply"
 PIP_TIMEOUT = 900.0
 SEVEN_DAYS_WORDS = ("released less than seven days ago (or the date is unknown), so it is "
                     "waiting out your seven-day rule")
-NOT_UPDATED_WORDS = ("Rust building blocks need the desktop app rebuilt, Ollama itself is "
-                     "yours to restart, and skills and connectors have no upstream Atlas "
-                     "can compare with - those are only ever checked and reported.")
+NOT_UPDATED_WORDS = ("Rust building blocks need the desktop app rebuilt, Ollama itself has "
+                     "its own update (say \"update Ollama\"), and skills and connectors have no "
+                     "upstream Atlas can compare with - those are only ever checked and reported.")
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 _VER_RE = re.compile(r"^[0-9][0-9A-Za-z.!+_-]{0,39}$")

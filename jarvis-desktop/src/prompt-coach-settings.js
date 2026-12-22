@@ -59,20 +59,9 @@ const $ = (id) => document.getElementById(id);
 
 export const LABEL = "Prompt coach";
 export const DETAIL =
-  "Off (the default): nothing is read and there is no Coach this button. " +
-  "On: a Coach this button appears beside the box where you type. Pressing it " +
-  "asks the model on your own PC what is missing from your question - a score, " +
-  "up to four gaps, and a rewritten version you can send instead of yours. It " +
-  "never sends anything by itself, it never changes your words unless you pick " +
-  "the rewritten one, and it is only ever advice: a low score does not stop you " +
-  "sending what you wrote. The model on this PC is small, so its advice is " +
-  "sometimes wrong and it misses things a bigger model would catch. Turning " +
-  "this on or off happens at once - no approval card, because nothing here " +
-  "leaves the PC and nothing is acted on. Beside this switch are four more: " +
-  "when it speaks up, how blunt it is, what it coaches on, and whether your " +
-  "phone behaves the same. It also coaches for the AI you are sending to - the " +
-  "model on this PC, or a cloud service - using what Atlas knows about that " +
-  "one; when it does not know an AI it says so instead of guessing.";
+  "Off by default. Adds a \"Coach this\" button that suggests a better version of " +
+  "your question. It never sends or changes anything by itself. It runs on your " +
+  "PC, and its advice can be wrong.";
 export const HEADING = "Prompt coach";
 export const BUTTON = "Coach this";
 export const SEND_MINE = "Send mine";

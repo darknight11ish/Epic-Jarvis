@@ -191,6 +191,7 @@ CLASSIFICATION = {
     # apps cannot disagree about a switch that only exists to control the PC's
     # speakers. Backend: jarvis_read_aloud.py, installed by the read-aloud
     # ready plug-in; desktop: src/read-aloud.js + src-tauri/src/read_aloud.rs.
+    "/api/mic-press": ("ported", "What the mic button does while Atlas is busy (2026-12-21): one value on the PC, shown and changed by both apps (desktop mic_press.rs and mic-press-settings.js; phone JarvisApi.micPress/setMicPress and the Voice settings row). A chat change raises one card either way (jarvis_mic_press.py)."),
     "/api/read-aloud": ("deliberate", "The automatic read-aloud switch controls the DESKTOP HUD's own speakers for voice-turn answers; it is PC-only. The phone has its own on-device switch for remembered answers (MemoryAloud) and its own per-answer Read out loud action, and never calls this route, so no phone change can silence or unmute the PC by accident (ARCHITECTURE section 8, JARVIS-API read-aloud section)."),
     # The typed answer's layout (2026-11-25; the owner's "if atlas has a long
     # response can it be put with bullet points", "and adjust it in the settings
@@ -213,6 +214,15 @@ CLASSIFICATION = {
     # the coaching ready plug-in): Off / Gentle / Firm and a pause for every
     # habit and goal nudge, cardless both ways, on both apps.
     "/api/coaching": ("ported", "How hard Atlas nudges about habits and goals (Off, Gentle or Firm) and a pause for every coaching nudge are one PC-wide setting, cardless, one change per tap. Desktop: Settings, Coaching (coaching.rs get_coaching/set_coaching, coaching-settings.js). Phone: the same dial and pause buttons under How Atlas talks (net/Coaching.kt, CoachingPlate.kt), held on a stale link. Chat and Atlas Live change the same file (jarvis_quick.py)."),
+    # "Needs input" (2026-12-21): the chats where Atlas asked something and is
+    # waiting, with the same question card. Backend: jarvis_answer_buttons.py.
+    "/api/needs-input": ("ported", "The chats where Atlas asked you something and is waiting are listed with their question cards, and an answer carries that chat on with the words typed for you. Desktop: Brain, History, Needs input (needs-input.js, get_needs_input, brain_continue_chat with a reply). Phone: the top of History (net/NeedsInput.kt, QuestionCard.kt). A card only sends words; anything it starts still asks first."),
+    # "What left this PC" (2026-12-21): every outside connection, kept on the PC
+    # (backend/jarvis_outside_log.py; inventory in docs/OUTSIDE-EXITS.md).
+    "/api/outside-log": ("ported", "The list of every outside connection the PC's Atlas made (when, which feature, which service, how big; never content, never a secret) is kept on the PC and read-only on both apps, with the PC's own sentences about what it cannot see. Desktop: Brain, Trust, What left this PC (outside_log.rs get_outside_log, outside-log.js). Phone: Settings, What left this PC (net/OutsideLog.kt, OutsideLogSection.kt). Each app's own connections (the desktop's update check, the phone's update download) are not in it, and the screen says so."),
+    # Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
+    # src-tauri/src/live_cloud.rs). Both apps draw the groups in Settings.
+    "/api/live/cloud": ("ported", "Atlas Live's six cloud and speak-up settings (2026-12-19; backend jarvis_live_cloud.py): where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. GET reads all six in the PC's own words; POST is ONE {setting, choice}: toward more cloud the PC raises its ONE change_own_config card and writes nothing before the yes, toward less is instant. Desktop: Settings, Voice, under Atlas Live (src-tauri/src/live_cloud.rs get_live_cloud/set_live_cloud, live-cloud-settings.js). Phone: Settings, under Atlas Live (net/LiveCloud.kt, ui/screens/LiveCloudPlate.kt), the loosening change held on a stale link. The same values change by chat in both apps. Both apps show the PC's own sentence saying what is not connected yet."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on
@@ -280,6 +290,7 @@ CLASSIFICATION = {
     "/api/voiceprint/types": ("ported", "Write Like Me: add a kind of writing (text messages, emails, job applications, cover letters are built in; more can be added). The paired phone may add since 2026-12-10."),
     "/api/voiceprint/types/remove": ("ported", "Write Like Me: remove a kind he added; its samples are kept under 'Anything else'. This PC only on the PC (audit 2C), so the phone shows the PC's own sentence; the desktop asks first."),
     "/api/big-model": ("ported", "The big model (slow) with colibri: what was found and its three switches, each ON an approval card (backend/big-model.patch, 2026-09-24). Desktop: Settings, Big model (slow) (get_big_model / set_big_model, settings window only). Phone: Brain, Big model (slow) (BigModelPlate.kt)."),
+    "/api/browser/live": ("ported", "Watching a website job (2026-12-20; backend/jarvis_web_tasks.py part 4; answered beside the Submit card's picture route by jarvis_form_review.install, no patch): the one-line status (where, which step, waiting for a card) with no picture, and `?picture=1` - ONE picture of the visible browser tab after the last step, held on the PC in memory for the owner's own apps, never saved, dropped when the plan ends; `[web_tasks] live_view` (off by default, ON is one card) decides whether a picture is kept at all. Read-only. Desktop: the HUD's 'web-job' line and Watch view (jarvis_hud.html; hud_proxy.rs lists the path and its one query). Phone: Home's web job line and Watch view (net/BrowserLive.kt, HomeScreen.kt HomeWebJobStrip)."),
     "/api/hardware": ("ported", "The graphics cards and the three setups for them (backend/hardware.patch, docs/HARDWARE-PROFILES.md, 2026-09-25). Desktop: Settings, Hardware and models (hardware.rs get_hardware, settings window only). Phone: Brain, Hardware (HardwarePlate.kt, net/Hardware.kt): names and memory, what runs now, the three setups as the PC's words - never a model list or a picker (CLAUDE.md)."),
     "/api/hands-off": ("deliberate", "Hands off, you take over: the switch and what happens after a takeover only (GET reads them, POST {enabled} or {after} changes one at once, no card). The listening itself is the PC backend's, only while Atlas runs a job in another program on the PC (jarvis_hands_off.py). Desktop: Settings, the Hands off card (settings.html, src/hands-off-settings.js, src-tauri/src/hands_off.rs). Phone: no row by design - it listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen, so the phone changes it by asking (\"turn off hands off\")."),
 
@@ -402,6 +413,7 @@ CLASSIFICATION = {
                        "line. The answer and result routes are PHONE-ONLY below."),
     # Smart memory (2026-12-13; JARVIS-API section 19; backend
     # jarvis_smart_memory.py): five yes/no switches, no card either way.
+    "/api/self_review": ("ported", "Atlas's self-review (2026-12-21; JARVIS-API section 259; backend jarvis_review_runner.py, plugin install=handler): suggestions only - run, stop, mark a suggestion, choose when it may start by itself. Both apps draw it under Settings -> Learning, no card either way."),
     "/api/memory/smart": ("ported", "Smart memory's five switches (2026-12-13; JARVIS-API section 19; backend jarvis_smart_memory.py, plugin install=handler): skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice. GET reads all five with the PC's own titles and details; POST is ONE switch at once ({switch, on}), with no approval card either way, because no switch removes a fact by itself - the tidy cards still ask. Desktop: Settings, Learning, Smart memory (src-tauri/src/smart_memory.rs get_smart_memory/set_smart_memory, src/smart-memory-settings.js). Phone: Settings, Learning, Smart memory (net/SmartMemory.kt, ui/screens/SmartMemoryPlate.kt, JarvisRuntime setSmartMemory), held on a stale link. The same five change by chat and Atlas Live (jarvis_quick CHANGE_BY_ASKING)."),
     "/api/antislop": ("ported", "The Anti-Slop filter (2026-10-28; JARVIS-API section 159; backend jarvis_antislop.py, vendoring the MIT-licensed miqdadbadjuber/anti-slop ruleset). GET reads the whole state (enabled, mode, scopes, dials, show_delivery_gate_on_ui_tasks); POST is ONE change at once, with no approval card either way and no model call - it filters the wording of an answer, opens no way out of the PC, reads no folder and takes no action. OFF costs 0 prompt tokens and rewrites nothing. Desktop: Settings, How Jarvis talks, Anti-Slop filter (src-tauri/src/antislop.rs get_antislop/set_antislop, settings window only; the card is src/antislop-settings.js + src/antislop.js). Phone: Settings, How Jarvis talks (net/Antislop.kt, ui/screens/AntislopPlate.kt, JarvisRuntime setAntislop/setAntislopMode), the master switch, the During/After mode and the em-dash box - the three scopes, the Delivery Gate switch and the dials are the desktop card on purpose (ARCHITECTURE section 8). The read-only POST /api/antislop/audit is in BACKEND_ONLY below."),
     # The Jarvis-owned local calendar's four routes are declared ONCE, at the END
@@ -534,25 +546,6 @@ CLASSIFICATION = {
                                        "body comes back so the owner sees the "
                                        "PC's own sentence (said, or error for a "
                                        "refusal)."),
-    # The PC's own notification choices, read BY the PC (2026-10-09). Not a
-    # feature either app shows: `notifications.rs`'s toast gate reads this route
-    # so a choice made on the PHONE reaches the toasts without anyone opening
-    # the desktop's Settings window - an alarm switched on from the phone did
-    # not ring until that card was opened, and one switched off from the phone
-    # still rang. The desktop's own Settings page still writes through
-    # `set_notification_prefs`, which applies at once.
-    #
-    # "todo" and not "ported" because there is nothing here for the phone to
-    # call: the phone's control is the limits routes above (the seven
-    # `[notifications]` rows ride `/api/limits`), and this is the read half the
-    # PC's own toast engine needs. The route itself lands with that workstream's
-    # backend (`jarvis_notify_prefs.py` + its `[notifications]` section); until
-    # it is applied, the refresh answers 404 and nothing changes - which is
-    # exactly what happened before this call existed.
-    "/api/notifications": ("todo", "Read by the PC's own toast gate, not a screen: "
-                                   "a change made on the phone reaches the toasts "
-                                   "without the desktop's Settings window being "
-                                   "opened."),
     "/api/memory/decide": ("ported", "The review queue: one card, one decision."),    "/api/memory/edit": ("deliberate", "Rewording stored facts is deep memory editing; it stays on the desktop's Memory tab."),
     "/api/memory/entities": ("ported", "\"People and things\" (owner, 2026-09-30, docs/GALAXY-PANEL-DESIGN.md option B): the phone gets a plain grouped LIST of the names saved facts are linked to and the facts behind each (Brain, read-only, net/Entities.kt and ui/screens/EntitiesPlate.kt), hidden under Hide memory lists and chat history. **Widened 2026-10-11 (owner): the list now shows the Galaxy's CONNECTIONS too, in words.** The owner asked to see the Galaxy on his phone and chose a light, read-only version, so Entities.connections reports the other names that appear in the same saved facts - the desktop dot-to-dot line, said as \"Priya, 4 shared facts\" - worked out from this same read by intersecting fact_ids. No third route, no /api/graph, and no merge and no write of any kind from this screen; since 2026-10-26 it also draws a READ-ONLY Galaxy picture (at most 48 names, deterministic, tap opens the existing facts view) with no new route. The merge card, the names under each fact and About <name> stay the desktop's. Backend: memory-entities.patch."),
     "/api/memory/export": ("deliberate", "A copy of everything Jarvis knows does not belong on a phone that can be lost."),
@@ -636,6 +629,8 @@ CLASSIFICATION = {
     "/api/models/measured": ("ported", "The benchmark results ALREADY stored on this PC: the speed runs and the five-suite scorecards from the two stores jarvis_bench writes (JARVIS-API section 205), newest first, with an honest reason when a store is empty. Desktop: the Brain Model pane's 'Measured results' plate (model-results.js, brain_read section 'model_measured'). Phone (2026-12-12): the Brain's Measured results plate shows the PC's own words and up to five stored rows, read-only (net/ModelStatus.kt MEASURED_PATH, ui/screens/ModelStatusPlate.kt); starting a benchmark stays on the PC. ARCHITECTURE section 8, JARVIS-API section 160.2."),
     "/api/models/check": ("deliberate", "Ask the PC to look on Hugging Face for newer models that fit its graphics cards (POST, because it reaches the internet). Desktop: the Brain's Model card, one button, no card and no download (brain.rs brain_model_recommend). Phone: none, deliberately - CLAUDE.md keeps the model catalogue off the phone and this IS a catalogue, and the owner's 2026-09-20 decision makes the phone's install a typed name. ARCHITECTURE.md section 8."),
     "/api/models/benchmark": ("ported", "Load a model that is ALREADY installed and measure it on this PC: tokens a second, graphics memory and context. Desktop: the Brain's Model card, on an installed model only, and held on a stale link. Phone (since 2026-12-12): \"Measure it\" on the \"Preset suggestions\" plate, for a model name the owner types (the typed-name shape of installing from the phone - nothing to browse), held on a stale link (JarvisRuntime.benchmarkModel's actionBlocker). The PC refuses a model it does not have with 409, so it is no catalogue. JARVIS-API section 160.3."),
+    "/api/models/disk": ("ported", "Each installed model's size on disk, the presets that use it, whether it is loaded and the free space on the model drive (jarvis_model_disk.py). Desktop: the Brain Model card's Disk space list. Phone: the same list in the Brain's Models plate. Installed models only, so it is no catalogue."),
+    "/api/models/remove": ("ported", "Remove installed models, behind ONE remove_model approval card naming each one (2026-12-21). Both apps ask 'are you sure?' first."),
     "/api/models/install": ("ported", "Allowed by the owner 2026-09-20: a typed name, raising an approval card."),
     "/api/models/rollback": ("ported", ""),
     "/api/models/switch": ("ported", "Allowed by the owner 2026-09-18, raising an approval card."),
@@ -1288,6 +1283,11 @@ BACKEND_ONLY = {
     # by itself after 120 minutes and when its kind is set to anything but
     # "offer". The route is for a later "end it now" control and the suites.
     "/api/cloud/session-end": "Ends every cloud session yes for one conversation at once (JARVIS-API 'Cloud help by kind'). No app has the button yet: a session yes already ends by itself after 120 minutes, and at once when its kind is set to anything but Offer. Kept for that later control and backend/test_cloud_kinds.py.",
+    # Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py).
+    # Backend only on BOTH apps today: chat changes the four settings through the
+    # registry; both apps' Settings rows are the next pull request, and these
+    # rows go when they land.
+    "/api/live/cloud/session-yes": "2026-12-19's \"yes for this Live session\" for a Live cloud send (jarvis_live_cloud.grant_session). The Live turn grants that yes itself when the owner taps the ordinary \"Try the cloud model\" offer, so no app has a button of its own that calls this route.",
     # The older uncarded delete (2026-12-08): the desktop moved to the carded
     # /api/conversations/clear, so no app calls this any more. The route stays
     # for old clients and the backend's own tests (backend/test_chat_log.py).

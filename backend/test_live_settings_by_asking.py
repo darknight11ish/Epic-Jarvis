@@ -36,7 +36,9 @@ PASSED: list = []
 FAILED: list = []
 
 NEW_ROWS = ("live_finish_pause_ms", "live_hold_seconds", "live_think_hold_seconds",
-            "live_hold_words", "live_say_failures", "voice_on_graphics_card")
+            "live_hold_words", "live_say_failures", "voice_on_graphics_card",
+            # Live speed, 2026-12-19.
+            "live_goes_first", "live_sentence_end_ms")
 
 
 def check(name, cond, detail=""):
@@ -84,10 +86,12 @@ def t_every_live_row_is_in_the_table():
         check(f"{key} names a real limits row", setting.limit() is not None)
         check(f"{key} has a 'the ...' name for the example sentence",
               any(str(n).startswith("the ") for n in setting.names), setting.names)
-    for key in ("live_hold_words", "live_say_failures", "voice_on_graphics_card"):
+    for key in ("live_hold_words", "live_say_failures", "voice_on_graphics_card",
+                "live_goes_first"):
         check(f"{key} is a switch", row(key).is_switch())
         check(f"{key} has no range", row(key).range_words() == "")
-    for key in ("live_finish_pause_ms", "live_hold_seconds", "live_think_hold_seconds"):
+    for key in ("live_finish_pause_ms", "live_hold_seconds", "live_think_hold_seconds",
+                "live_sentence_end_ms"):
         check(f"{key} is a length", not row(key).is_switch())
     owners: dict = {}
     for s in R.NUMBER_SETTINGS:
@@ -157,6 +161,10 @@ def t_the_grammar_reaches_each_row_by_its_own_name():
         ("turn off the live failure line", "live_say_failures", False),
         ("turn on the voice on the graphics card", "voice_on_graphics_card", True),
         ("set the gpu voice to off", "voice_on_graphics_card", False),
+        ("turn off live goes first", "live_goes_first", False),
+        ("turn on the live goes first switch", "live_goes_first", True),
+        ("set the live sentence wait to 0.8 seconds", "live_sentence_end_ms", 0.8),
+        ("set the live end of sentence wait to 500 milliseconds", "live_sentence_end_ms", 0.5),
     ]
     for phrase, key, value in cases:
         got = Q.match(phrase)

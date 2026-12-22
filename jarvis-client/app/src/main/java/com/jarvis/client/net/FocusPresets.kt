@@ -178,17 +178,14 @@ object FocusPresets {
      * instead of a composable hiding the words where no test can read them.
      */
     const val HOW_PICKING_WORKS =
-        "Presets choose the local model and card for the work you are about to do. " +
-            "Picking one applies the change straight away, with no approval card: the " +
-            "old model stops first, and cold loads on this PC measured about 12 " +
-            "seconds to about a minute. A heavy preset also fills all three cards " +
-            "while it runs - its row says what that costs. Asking for the same " +
-            "preset in chat still asks you first; Cloud is the one row whose own " +
-            "pick still raises one card, and it is chosen on the PC's menu or in " +
-            "chat, never from this list."
+        "Picking a preset switches straight away, with no approval card. Loading takes " +
+        "12 seconds to a minute. Asking for one in chat asks you first. Cloud is " +
+        "picked on the PC or in chat, and raises one card."
     const val WHY = "What it is for:"
     const val COST = "What it costs:"
     const val WORSE = "What it is worse at:"
+    /** The PC's own two or three sentences on why this model was picked (2026-12-20). */
+    const val MODEL_REASON = "Why this model:"
     /** The row's unit; the short form the owner asked to see (`38.1 tok/s`). */
     const val TOK_S = "tok/s"
     /**
@@ -234,9 +231,8 @@ object FocusPresets {
      * carry.
      */
     const val HEAVY_COST =
-        "This preset needs all three cards at once as one pooled lane. While it runs, " +
-            "the everyday model is paused - it comes back when you apply another " +
-            "preset. Loading it takes up to about a minute."
+        "Uses all three cards. The everyday model is paused until you pick another " +
+        "preset."
     const val APPLY_UNPUBLISHED =
         "The PC has not published this preset's apply action yet, so nothing can be asked here."
     const val STALE =
@@ -319,6 +315,8 @@ object FocusPresets {
         val apply: Apply,
         /** The memory-size slider's measured stops (2026-12-02), or null when the preset has none. */
         val windows: Windows? = null,
+        /** Two or three plain sentences on why this model, with only the deciding numbers; "" when the PC sends none. */
+        val whyModel: String = "",
     )
 
     /** One measured memory size: [ctx] tokens, its short [label] ("64K") and the PC's plain [words]. */
@@ -440,6 +438,7 @@ object FocusPresets {
                 heavyWords = o.str("heavy_words").orEmpty(),
                 apply = apply,
                 windows = parseWindows(o.obj("windows")),
+                whyModel = o.str("why_model").orEmpty(),
             )
         }
         if (presets.isEmpty()) return null

@@ -922,6 +922,8 @@ private fun ThisAppCard(
         Text("This app", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
         Gap(6)
         Field("Build", UpdateCheck.ownSha(BuildConfig.GIT_SHA)?.take(7) ?: "unknown", machine = true)
+        Gap(6)
+        Field("Status", "Beta")
         // The certificate of the running APK (release safety, 2026-10-18):
         // public data, and the one fact that makes a key rotation visible here.
         val signer = remember(context) { com.jarvis.client.platform.AppSignature.installed(context) }

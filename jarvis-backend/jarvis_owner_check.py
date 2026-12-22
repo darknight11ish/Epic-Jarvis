@@ -528,6 +528,7 @@ def asks_for_small() -> bool:
 CARD_ONLY_ACTIONS = frozenset({
     "read_web_page",
     "read_web_pages",
+    "web_archive",
     "send_file_to_phone",
     "draft_email",
     "tidy_inbox",

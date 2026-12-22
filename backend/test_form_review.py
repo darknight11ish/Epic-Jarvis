@@ -802,7 +802,11 @@ def t_the_agent_refuses_a_final_step_on_an_outside_text_turn_or_a_non_local_mode
     check("a tainted conversation is refused", AG._form_review_refusal(args, w) == AG.FORM_REVIEW_OUTSIDE)
     w = _watch(AG)
     w.read["web_search"] = 1
-    check("a turn that read outside text is refused", AG._form_review_refusal(args, w) == AG.FORM_REVIEW_OUTSIDE)
+    # A web search is a PUBLIC read: with "fill in a form after a web search"
+    # off (the default, jarvis_web_tasks.py) it is refused, and the refusal
+    # names the switch. test_web_tasks.py proves the switched-on half.
+    check("a turn that read outside text is refused",
+          AG._form_review_refusal(args, w) == __import__("jarvis_web_tasks").REFUSED_SWITCH_OFF)
     check("a pasted message is refused",
           AG._form_review_refusal(args, _watch(AG, provenance="pasted")) == AG.FORM_REVIEW_OUTSIDE)
     w = _watch(AG)
@@ -927,7 +931,8 @@ def t_reading_the_forms_own_page_does_not_block_submit_but_other_reads_do():
     check("reads by browser_control alone do not refuse a final step",
           AG._form_review_refusal(args, w) == "")
     w.read["web_search"] = 1
-    check("a web search as well: refused", AG._form_review_refusal(args, w) == AG.FORM_REVIEW_OUTSIDE)
+    check("a web search as well: refused (the switch is off)",
+          AG._form_review_refusal(args, w) == __import__("jarvis_web_tasks").REFUSED_SWITCH_OFF)
     w = _watch(AG)
     w.read["browser_control"] = 1
     w.read["read_email"] = 1
