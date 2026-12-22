@@ -1,0 +1,1 @@
+- **The desktop chat history updates by itself.** A chat started on your phone now appears without pressing Refresh.
