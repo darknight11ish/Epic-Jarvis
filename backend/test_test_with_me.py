@@ -24,7 +24,9 @@ T._rows = lambda: ROWS
 FAILS = []
 
 
+RAN = []
 def check(name, cond):
+    RAN.append(name)
     print(("  ok   " if cond else "  FAIL ") + name)
     if not cond:
         FAILS.append(name)
@@ -53,5 +55,7 @@ check("route works", T.handle_post({"act": "start"})[0] == 200
 check("the runner route reaches it", R.handle_post({"do": "test", "act": "stop"})[0] == 200
       and "test" in R.view())
 check("no apply function exists", not any(n in dir(T) for n in ("apply", "install_change")))
-print("\n%s" % ("all passed" if not FAILS else "FAILED: %s" % FAILS))
+if FAILS:
+    print("\nFAILED: %s" % FAILS)
+print(f"\n{len(RAN) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
