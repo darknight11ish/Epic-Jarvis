@@ -4114,6 +4114,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Overnight research (2026-12-15): "tonight, research X", "what's queued for tonight",
     # "what did you find overnight"; ONE approval card inside jarvis_overnight.
     got = _overnight_phrase(text)
+    if got is not None:
+        return got
     # Place reminders (2026-12-12) live on the phone; the PC says where, and sets nothing.
     got = _place_reminder_phrase(text)
     if got is not None:

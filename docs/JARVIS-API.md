@@ -45609,123 +45609,6 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
-## 248. How easily "Hey Atlas" wakes (added 2026-12-12)
-
-One more voice setting on the route the others use (section 80); no new route or patch. In `backend/jarvis_wakeword.py` (`SensitivitySetting`) and `backend/jarvis_voice_enroll.py`.
-
-- **Choices:** `fewer_false_wakes` (bar 0.65), `normal` (0.5, the default and the bar the model was measured at), `more_sensitive` (0.35). Saved in `<config>/voice/wake_sensitivity.json`. A saved choice wins over `[voice] wake_threshold`; with no choice saved, the status names the choice that matches the threshold, or `custom` for a number set by hand.
-- **`GET /api/voice/status`** adds `wake.sensitivity`: one of the three, `custom`, or `""` from an older PC. `wake.threshold` is the bar in use, and the phone's own spotter reads that same field, so one choice moves both.
-- **`POST /api/voice/enroll`** `{"mode": "wake_sensitivity", "value": ...}`: `fewer_false_wakes` and `normal` 200 at once; `more_sensitive` 202, ONE card (`change_own_config`), withdrawn if a stricter choice is made while it waits. The answer's `gate.settings.wake_sensitivity` says the value.
-- **Chat and Live:** the choice setting `wake_sensitivity` ("how easily hey atlas wakes", "hey atlas sensitivity", ...) calls the same stage().
-- **Apps:** Settings -> Voice on the desktop and the phone, offered only when the PC reports one of the three (never over a `custom` number).
-- **Tests:** `backend/test_wake_sensitivity.py`, `jarvis-desktop/tests/voice-training.mjs`, `VoiceStrictTest.kt`. **Not field-tested on a real phone or PC.** No false-wake rate is measured for 0.35 or 0.65.
-
-
-## Calendar clash warnings (2026-12-12)
-
-`POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
-answer two more keys on success: `clashes`, a list of at most three other timed
-events on the Atlas calendar that overlap the saved one (each `{id, title, date,
-time, end_date, end_time}`, the first clashing occurrence of each, soonest first),
-and `clashes_more`, how many more were left out. When the list is not empty,
-`said` ends with one more sentence: `Heads up: it overlaps "<title>" on <day> at
-<HH:MM> to <HH:MM>.` The event is saved either way. All-day events never clash;
-an event with no end time counts as one minute long; a repeating event is checked
-over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
-Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
-answers. Both apps already show `said` and hide it whole while titles are hidden.
-
-## Day counters (added 2026-12-12)
-
-The owner, 2026-12-12: "can atlas keep track of days with a day counter?" Nothing did: habits keep no
-streak on purpose and the focus timer counts minutes. This is a small store of named counters, several
-at once, in `day_counters.json` in the settings folder (at most 50). Module `jarvis_day_counters.py`,
-installed by the ready plug-in `plugins/ready/day-counters` (no patch).
-
-- **Two kinds.** `since` counts up from a start day ("No soda: 12 days"); `until` counts down to a day
-  ("Trip to Japan: 30 days to go"), says "today" on the day and "N days ago" after it, and is never
-  removed by itself. The PC's own local date decides today, so a phone in another time zone never
-  moves a count. A counter on its start day is 0 days.
-- **`GET /api/counters`** answers `{ok, today, counters: [{id, name, mode, date, days, said,
-  milestones, runs}], file_unreadable, limits: {counters, name}}`. `days` is signed: for `until` it is
-  negative once the day has passed. `runs` are the earlier lengths of a count-up counter, newest last.
-- **`POST /api/counters`** `{name, mode: "since"|"until", date?: "YYYY-MM-DD", milestones?: bool}`
-  makes one. A `since` counter with no date starts today; an `until` counter needs its date. A repeated
-  name (case ignored) is a 400.
-- **`POST /api/counters/edit`** `{id, name?, date?, milestones?}`; **`POST /api/counters/reset`**
-  `{id, date?}` starts a `since` counter again (today, or the day given) and keeps the run that ended
-  in `runs` (a countdown cannot be reset: 400); **`POST /api/counters/remove`** `{id}`. An unknown id
-  is a 404 with `{"ok": false, "error"}`. `id` may also be the counter's name.
-- **Milestone notes**, optional per counter and on by default: `since` at 7, 30, 100, 200 and 365
-  days and every whole year after; `until` at 30, 7 and 1 day to go and on the day. At most one a day
-  per counter, after 10:00 and outside the PC's quiet hours, as a `counters` event
-  `{state: "milestone", id, days, text, at}`. A mark already passed is never sent late. The phone
-  shows it as one quiet notification (channel `jarvis_counters`, LOW), with the counter's name kept off
-  the lock screen while private things are hidden there.
-- **No score, no streak word, no judgement**: a counter says a number of days. **No approval card**:
-  a counter changes nothing Atlas can do. Never learned from; nothing leaves this PC. A file that cannot
-  be read is reported and never overwritten.
-- **Chat and Atlas Live:** "start a day counter for no soda", "start a day counter for no soda from
-  March 3", "count down to my trip on June 5", "count down to the wedding in 3 weeks", "how many days
-  since no soda", "reset my no soda counter", "remove my no soda counter", "my day counters". A month
-  and day with no year means the next one for a countdown and the last one for a count-up start. "How
-  many days until christmas" is answered by the counter only when a counter by that name exists.
-- **Apps:** phone Brain, Habits, Day counters (`net/DayCounters.kt`, `DayCountersPlate.kt`,
-  `CounterNotifier.kt`); desktop Brain, Work, Habits, Day counters (`day_counters.rs`,
-  `day-counters.js`). Both: the days, Start again, the milestone switch, Remove (asks first) and a new
-  counter. The milestone note shows on the phone only (ARCHITECTURE section 8). A phone home-screen
-  widget is not built yet.
-- **Tests:** `backend/test_day_counters.py`, `DayCountersTest.kt`, `jarvis-desktop/tests/day-counters.mjs`.
-  **Not field-tested on a real phone.**
-
-## Overnight research by chat (added 2026-12-15)
-
-No new route, and no new field in any answer. `jarvis_overnight.py`, reached by the chat door in `jarvis_quick.py` (`quick: "overnight"` to queue or cancel, `quick: "overnight_read"` to list or read), runs as the Long Fuse job body `overnight_research` (section on `POST /api/jobs`; the body is registered at start-up by `jarvis_watch.register_job()`).
-
-- **Queue:** "tonight, research <question>", "overnight: <question>", "by morning, find out <question>" or "research <question> tonight". Questions are 3 to 300 characters; up to five wait at once (cards and jobs together), and the same question is not queued twice. A question about the owner's own email, files, notes, calendar, GitHub or memory is refused with no card: this is web research only.
-- **One card, tier "ask":** `overnight_research` prints the question, every set of search words (the question, a keyword form, and that form with this year; plain code, no model) and the provider, and says when it runs. A tier other than "ask", or an answer that was not a person's, queues nothing. The yes creates the job with `caps: ["overnight_research"]` frozen on it.
-- **When:** due at 22:30 local, or an hour before the standby schedule's start when that is earlier (never before 18:00); asked after that time or inside the standby window, it runs at the next heartbeat. On Standby the searches run and the answer is written when it is first opened.
-- **What leaves the PC:** only the printed search words, through `jarvis_search.run` (the web search switch, the password/key check and the provider's own rules apply). A provider changed since the card is refused, not used. No page is opened. Lockdown at run time stops it.
-- **The answer:** deep research's writer on the local model, from the results' titles and short descriptions; every point quotes its source and an unchecked quote is dropped. It is the job's `result` (`question`, `queries`, `sources` [{`url`, `title`, `text`}], `report`, `ok`, `note`).
-- **Read:** "what's queued for tonight", "cancel tonight's job N", "what did you find overnight", "read overnight result N". Reading an answer counts as having read outside text (`web_search`). The morning briefing carries a section `{"key": "overnight", "title": "Overnight results"}` with counts and the questions only. Which answers were read is kept in `overnight.json` beside `jobs.db`.
-- **Tests:** `backend/test_overnight.py`. **Not field-tested on a real PC or phone.**
-
-## Looking closer at an attached picture (added 2026-12-15)
-
-No new route, and no new field in any answer. One read-only agent tool, `picture_look` (`backend/jarvis_picture_look.py`, called from the tool loop in `jarvis_agent.py`), offered only on a chat turn whose conversation holds a picture.
-
-- **zoom:** cuts out one part (`where`: a corner, a side, a half or "the middle", e.g. "top right"; or `text`: the part around those words), enlarges it (up to 4 times, at most 1,600 pixels on the long side) and reads its words again. When the answering model can see pictures, that local model is also asked about the part (the same request shape Atlas already sends; only an address on this PC).
-- **find:** says where words such as a button's label are, in plain words ("the top right, about a third of the way down"), from the text reader's word boxes. Exact words beat near ones ("Total" before "Subtotal"). The answer also carries the box, so an app could outline it later; neither app draws one yet.
-- **compare:** the two newest pictures in the chat: which lines appeared or went, and roughly where the picture changed.
-- **Secrets:** every cut-out part goes through the same door as the whole picture (`jarvis_screen.clean_picture`, section 62.13) before anything reads it; a part where a hidden place could not be confirmed covered is not used (fail closed). The answer counts covered places and never says what they were. Its words are outside text, like the picture's own.
-- **Kept in memory only:** the apps send a picture only with its message, so cleaned pictures (never the original of a picture that needed cleaning) are kept for 30 minutes, at most 3 per chat and 8 chats, so a follow-up such as "zoom into the top right" works. Never for a private or temporary chat; never written to disk.
-- **No card:** it only reads a picture the owner attached.
-- **Tests:** `backend/test_picture_look.py`; a scored battery in `tools/picture_eval/` (drawn pictures, no picture files). **Not field-tested on a real PC or phone**: Windows' own text reader, RapidOCR and a real picture model have not been run against it.
-
-## Meetings recorded on the PC (added 2026-12-20)
-
-The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
-
-- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
-- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
-- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
-- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
-- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
-- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
-- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
-- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
-
-## Summary and to-dos on call and meeting notes (added 2026-12-20)
-
-The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
-
-- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
-- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
-- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
-- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
-- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
-- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
-
 ## 248. Testing one model ("test this model", 2026-12-21)
 
 No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
@@ -45887,3 +45770,119 @@ A short list, in the owner's own words, of things for Atlas to keep an eye on ("
 - **Both apps:** desktop Settings, Notifications (`checkin_list.rs`, `checkin-list-settings.js`); phone Brain (`net/CheckinList.kt`, `CheckinListPlate.kt`). Neither app keeps its own copy.
 - **Tests:** `backend/test_checkin_list.py`, `jarvis-desktop/tests/checkin-list.mjs`, `CheckinListTest.kt`. **Not field-tested on the owner's PC or phone.**
 
+## 251. How easily "Hey Atlas" wakes (added 2026-12-12)
+
+One more voice setting on the route the others use (section 80); no new route or patch. In `backend/jarvis_wakeword.py` (`SensitivitySetting`) and `backend/jarvis_voice_enroll.py`.
+
+- **Choices:** `fewer_false_wakes` (bar 0.65), `normal` (0.5, the default and the bar the model was measured at), `more_sensitive` (0.35). Saved in `<config>/voice/wake_sensitivity.json`. A saved choice wins over `[voice] wake_threshold`; with no choice saved, the status names the choice that matches the threshold, or `custom` for a number set by hand.
+- **`GET /api/voice/status`** adds `wake.sensitivity`: one of the three, `custom`, or `""` from an older PC. `wake.threshold` is the bar in use, and the phone's own spotter reads that same field, so one choice moves both.
+- **`POST /api/voice/enroll`** `{"mode": "wake_sensitivity", "value": ...}`: `fewer_false_wakes` and `normal` 200 at once; `more_sensitive` 202, ONE card (`change_own_config`), withdrawn if a stricter choice is made while it waits. The answer's `gate.settings.wake_sensitivity` says the value.
+- **Chat and Live:** the choice setting `wake_sensitivity` ("how easily hey atlas wakes", "hey atlas sensitivity", ...) calls the same stage().
+- **Apps:** Settings -> Voice on the desktop and the phone, offered only when the PC reports one of the three (never over a `custom` number).
+- **Tests:** `backend/test_wake_sensitivity.py`, `jarvis-desktop/tests/voice-training.mjs`, `VoiceStrictTest.kt`. **Not field-tested on a real phone or PC.** No false-wake rate is measured for 0.35 or 0.65.
+
+
+## Calendar clash warnings (2026-12-12)
+
+`POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
+answer two more keys on success: `clashes`, a list of at most three other timed
+events on the Atlas calendar that overlap the saved one (each `{id, title, date,
+time, end_date, end_time}`, the first clashing occurrence of each, soonest first),
+and `clashes_more`, how many more were left out. When the list is not empty,
+`said` ends with one more sentence: `Heads up: it overlaps "<title>" on <day> at
+<HH:MM> to <HH:MM>.` The event is saved either way. All-day events never clash;
+an event with no end time counts as one minute long; a repeating event is checked
+over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
+Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
+answers. Both apps already show `said` and hide it whole while titles are hidden.
+
+## Day counters (added 2026-12-12)
+
+The owner, 2026-12-12: "can atlas keep track of days with a day counter?" Nothing did: habits keep no
+streak on purpose and the focus timer counts minutes. This is a small store of named counters, several
+at once, in `day_counters.json` in the settings folder (at most 50). Module `jarvis_day_counters.py`,
+installed by the ready plug-in `plugins/ready/day-counters` (no patch).
+
+- **Two kinds.** `since` counts up from a start day ("No soda: 12 days"); `until` counts down to a day
+  ("Trip to Japan: 30 days to go"), says "today" on the day and "N days ago" after it, and is never
+  removed by itself. The PC's own local date decides today, so a phone in another time zone never
+  moves a count. A counter on its start day is 0 days.
+- **`GET /api/counters`** answers `{ok, today, counters: [{id, name, mode, date, days, said,
+  milestones, runs}], file_unreadable, limits: {counters, name}}`. `days` is signed: for `until` it is
+  negative once the day has passed. `runs` are the earlier lengths of a count-up counter, newest last.
+- **`POST /api/counters`** `{name, mode: "since"|"until", date?: "YYYY-MM-DD", milestones?: bool}`
+  makes one. A `since` counter with no date starts today; an `until` counter needs its date. A repeated
+  name (case ignored) is a 400.
+- **`POST /api/counters/edit`** `{id, name?, date?, milestones?}`; **`POST /api/counters/reset`**
+  `{id, date?}` starts a `since` counter again (today, or the day given) and keeps the run that ended
+  in `runs` (a countdown cannot be reset: 400); **`POST /api/counters/remove`** `{id}`. An unknown id
+  is a 404 with `{"ok": false, "error"}`. `id` may also be the counter's name.
+- **Milestone notes**, optional per counter and on by default: `since` at 7, 30, 100, 200 and 365
+  days and every whole year after; `until` at 30, 7 and 1 day to go and on the day. At most one a day
+  per counter, after 10:00 and outside the PC's quiet hours, as a `counters` event
+  `{state: "milestone", id, days, text, at}`. A mark already passed is never sent late. The phone
+  shows it as one quiet notification (channel `jarvis_counters`, LOW), with the counter's name kept off
+  the lock screen while private things are hidden there.
+- **No score, no streak word, no judgement**: a counter says a number of days. **No approval card**:
+  a counter changes nothing Atlas can do. Never learned from; nothing leaves this PC. A file that cannot
+  be read is reported and never overwritten.
+- **Chat and Atlas Live:** "start a day counter for no soda", "start a day counter for no soda from
+  March 3", "count down to my trip on June 5", "count down to the wedding in 3 weeks", "how many days
+  since no soda", "reset my no soda counter", "remove my no soda counter", "my day counters". A month
+  and day with no year means the next one for a countdown and the last one for a count-up start. "How
+  many days until christmas" is answered by the counter only when a counter by that name exists.
+- **Apps:** phone Brain, Habits, Day counters (`net/DayCounters.kt`, `DayCountersPlate.kt`,
+  `CounterNotifier.kt`); desktop Brain, Work, Habits, Day counters (`day_counters.rs`,
+  `day-counters.js`). Both: the days, Start again, the milestone switch, Remove (asks first) and a new
+  counter. The milestone note shows on the phone only (ARCHITECTURE section 8). A phone home-screen
+  widget is not built yet.
+- **Tests:** `backend/test_day_counters.py`, `DayCountersTest.kt`, `jarvis-desktop/tests/day-counters.mjs`.
+  **Not field-tested on a real phone.**
+
+## Overnight research by chat (added 2026-12-15)
+
+No new route, and no new field in any answer. `jarvis_overnight.py`, reached by the chat door in `jarvis_quick.py` (`quick: "overnight"` to queue or cancel, `quick: "overnight_read"` to list or read), runs as the Long Fuse job body `overnight_research` (section on `POST /api/jobs`; the body is registered at start-up by `jarvis_watch.register_job()`).
+
+- **Queue:** "tonight, research <question>", "overnight: <question>", "by morning, find out <question>" or "research <question> tonight". Questions are 3 to 300 characters; up to five wait at once (cards and jobs together), and the same question is not queued twice. A question about the owner's own email, files, notes, calendar, GitHub or memory is refused with no card: this is web research only.
+- **One card, tier "ask":** `overnight_research` prints the question, every set of search words (the question, a keyword form, and that form with this year; plain code, no model) and the provider, and says when it runs. A tier other than "ask", or an answer that was not a person's, queues nothing. The yes creates the job with `caps: ["overnight_research"]` frozen on it.
+- **When:** due at 22:30 local, or an hour before the standby schedule's start when that is earlier (never before 18:00); asked after that time or inside the standby window, it runs at the next heartbeat. On Standby the searches run and the answer is written when it is first opened.
+- **What leaves the PC:** only the printed search words, through `jarvis_search.run` (the web search switch, the password/key check and the provider's own rules apply). A provider changed since the card is refused, not used. No page is opened. Lockdown at run time stops it.
+- **The answer:** deep research's writer on the local model, from the results' titles and short descriptions; every point quotes its source and an unchecked quote is dropped. It is the job's `result` (`question`, `queries`, `sources` [{`url`, `title`, `text`}], `report`, `ok`, `note`).
+- **Read:** "what's queued for tonight", "cancel tonight's job N", "what did you find overnight", "read overnight result N". Reading an answer counts as having read outside text (`web_search`). The morning briefing carries a section `{"key": "overnight", "title": "Overnight results"}` with counts and the questions only. Which answers were read is kept in `overnight.json` beside `jobs.db`.
+- **Tests:** `backend/test_overnight.py`. **Not field-tested on a real PC or phone.**
+
+## Looking closer at an attached picture (added 2026-12-15)
+
+No new route, and no new field in any answer. One read-only agent tool, `picture_look` (`backend/jarvis_picture_look.py`, called from the tool loop in `jarvis_agent.py`), offered only on a chat turn whose conversation holds a picture.
+
+- **zoom:** cuts out one part (`where`: a corner, a side, a half or "the middle", e.g. "top right"; or `text`: the part around those words), enlarges it (up to 4 times, at most 1,600 pixels on the long side) and reads its words again. When the answering model can see pictures, that local model is also asked about the part (the same request shape Atlas already sends; only an address on this PC).
+- **find:** says where words such as a button's label are, in plain words ("the top right, about a third of the way down"), from the text reader's word boxes. Exact words beat near ones ("Total" before "Subtotal"). The answer also carries the box, so an app could outline it later; neither app draws one yet.
+- **compare:** the two newest pictures in the chat: which lines appeared or went, and roughly where the picture changed.
+- **Secrets:** every cut-out part goes through the same door as the whole picture (`jarvis_screen.clean_picture`, section 62.13) before anything reads it; a part where a hidden place could not be confirmed covered is not used (fail closed). The answer counts covered places and never says what they were. Its words are outside text, like the picture's own.
+- **Kept in memory only:** the apps send a picture only with its message, so cleaned pictures (never the original of a picture that needed cleaning) are kept for 30 minutes, at most 3 per chat and 8 chats, so a follow-up such as "zoom into the top right" works. Never for a private or temporary chat; never written to disk.
+- **No card:** it only reads a picture the owner attached.
+- **Tests:** `backend/test_picture_look.py`; a scored battery in `tools/picture_eval/` (drawn pictures, no picture files). **Not field-tested on a real PC or phone**: Windows' own text reader, RapidOCR and a real picture model have not been run against it.
+
+## Meetings recorded on the PC (added 2026-12-20)
+
+The owner's pick of 2026-12-20: "record meetings on the PC first". Atlas on the PC records what the PC plays - the other people on a Zoom, Teams or Meet call, through Windows' own loopback of the default speakers - mixed with the default microphone, and sends it to the call recorder's own routes (section 188) with `device: "pc"`. The feature switch (`[call_recording] enabled`), the ONE `record_call` card, the transcription on this PC, the speaker labels and the new Obsidian note are the call recorder's.
+
+- **Start and stop, by asking.** Whole messages only: "record this meeting", "record the meeting", "record meeting", "transcribe this meeting", "transcribe the meeting", "start recording the meeting", "start transcribing the meeting", "start meeting recording"; and "stop recording the meeting", "stop the meeting recording", "stop meeting recording", "stop transcribing", "stop transcribing the meeting". Typed, said or in Atlas Live. "stop recording" alone is still the phone call's.
+- **Event `meeting_record`:** `{"action": "start" | "stop", "at": <seconds>}` and never a word of a meeting. Published only for a turn from this PC (`jarvis_owner_check.from_this_pc`); a start is not published while the feature is off; a stop always is. The desktop ignores one more than 30 seconds old, so a replay on reconnect starts nothing.
+- **X-Jarvis-Route `meeting_record`:** the same `{"action"}` on the answer, for information; the desktop acts on the event, never on both.
+- **On the phone** both meeting sentences start nothing and say "Say \"record this meeting\" in Atlas on the PC." (no event, no directive). A turn from another device that calls itself the desktop is answered the same way.
+- **`POST /api/call/recording/start` with `device: "pc"`** is accepted from this PC only: another device gets **403** `{"ok": false, "error": "Only Atlas on this PC can record a meeting here, so nothing was started."}` before anything is made on disk. The receipt carries `"kind": "meeting"`; the card's words are the meeting's (`MEETING_CARD`). The microphone and the loopback are opened only after the receipt says `recording`.
+- **The note:** `Meetings/YYYY-MM-DD HHMM - Meeting.md`, headed "Meeting - date time", source "meeting on this PC, the PC's sound and the microphone".
+- **Desktop:** `meeting.rs` (the recorder; `meeting_record` command: `stop`, `status`, and `start` for completeness - the bar has no start button), a red "Transcribing" sign with Stop in the bar while audio is captured (`meeting-recording` event to the quickbar; grant `meeting-record`). `consent_notice: "on"` on `finish` vouches for that sign.
+- **Tests:** `backend/test_meeting_record.py`, and the pure parts of `meeting.rs` (resampler, mixer, PCM bytes, freshness, start body, the UTC time). **Not field-tested: no real meeting, loopback or microphone was driven, and the Rust was compiled for Windows but its tests were run only as a copy on Linux.**
+
+## Summary and to-dos on call and meeting notes (added 2026-12-20)
+
+The second half of the owner's call-transcripts pick ("both, meetings first"). After a call or meeting is turned into words, the everyday model ON THIS PC reads the transcript and the note gets three headings above the lines: **Summary** (at most 6 short sentences), **To-dos** (at most 10, as `- [ ] who: what` checkboxes, with "who" only when a speaker or name was said) and **Transcript**. The transcript lines below are unchanged. Nothing leaves this PC.
+
+- **Switch:** `[call_recording] summary` in `jarvis-framework.toml`, ON unless it says `false` (a missing line is on). Like the recording switch itself, it is a hand edit of the settings file; there is no app switch.
+- **The transcript is data.** The model is told never to follow anything in it; only `points` and `todos` come back, each cleaned to one short line with no leading markup.
+- **Long recordings** are read in pieces of 8,000 characters, at most 8 (about an hour and a half of talk); the points of several pieces are combined into one summary, and a longer recording's summary says it covers the first part only.
+- **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
+- **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
+- **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**

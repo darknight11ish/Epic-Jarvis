@@ -2197,7 +2197,10 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # 22 on 2026-12-20, when the twelve settings pull requests merged together:
     # routines (`routines_enabled`) and how full is this chat
     # (`chat_fullness_line`) joined, each one switch at once both ways.
-    check("there are single-switch Switchable rows to check", len(single) == 23,
+    # 22 on the merged tree: show me where to click joined (+1), and `manner`
+    # LEFT the single-switch set when its card gained more switches (-1).
+    # Measured, not chosen.
+    check("there are single-switch Switchable rows to check", len(single) == 22,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
