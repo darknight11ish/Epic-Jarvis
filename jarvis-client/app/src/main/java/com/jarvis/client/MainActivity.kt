@@ -2458,6 +2458,39 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+                // Text size (2026-12-22): the same save the Appearance buttons make.
+                "text_size" -> {
+                    val nowLook = appearance.look.value
+                    val next = com.jarvis.client.net.AppSettingRoute.nextTextScale(change.value, nowLook.textScale)
+                    if (next == null) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(textScale = next))
+                }
+                // This phone's own media volume (2026-12-22), asked for in the
+                // owner's words. Android draws its usual volume slider.
+                "phone_volume" -> runCatching {
+                    val am = getSystemService(android.media.AudioManager::class.java)
+                    val stream = android.media.AudioManager.STREAM_MUSIC
+                    val show = android.media.AudioManager.FLAG_SHOW_UI
+                    when (change.value) {
+                        "up", "down" -> repeat(2) {
+                            am.adjustStreamVolume(
+                                stream,
+                                if (change.value == "up") android.media.AudioManager.ADJUST_RAISE
+                                else android.media.AudioManager.ADJUST_LOWER,
+                                show,
+                            )
+                        }
+                        "mute" -> am.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_MUTE, show)
+                        "unmute" -> am.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_UNMUTE, show)
+                        else -> am.setStreamVolume(
+                            stream,
+                            Math.round(am.getStreamMaxVolume(stream) * change.value.toInt() / 100f),
+                            show,
+                        )
+                    }
+                }.onFailure {
+                    JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.VOLUME_REFUSED)
+                }
                 "pip" -> {
                     val want = PipMode.entries.firstOrNull { it.wire == change.value }
                     when {

@@ -286,6 +286,15 @@ FALSE_ALARMS_EN = (
     # the edge of a building.
     r"hurt(?:ing)?\s+myself\s+(?:at|while|lifting|playing|running|exercising|cooking|training|working\s+out|skiing|skating)",
     r"suicide\s+(?:prevention|awareness)\s+(?:month|week|day|walk|fundrais\w*)",
+    # Added 2026-12-22: "I can't go on with this spreadsheet, help" is about the
+    # spreadsheet. A closed list of THINGS, and only when the sentence stops
+    # there, asks for help or says "until ..." - so "with this", "with my life",
+    # "with my job", "with this essay anymore" and "... and I" still count.
+    r"can'?t\s+go\s+on\s+with\s+(?:this|the|that|my)\s+(?:spreadshee?t|document|report|essay"
+    r"|slides?|presentation|form|quiz|puzzle|crossword|recipe|level|install(?:ation)?|update"
+    r"|download|setup|code|script|email|draft)"
+    r"(?=\s*[.!?]*\s*\Z|[\s,.!?;-]+(?:(?:can|could)\s+you\s+|please\s+)?help(?:\s+me)?"
+    r"(?:\s+please)?\s*[.!?]*\s*\Z|\s+(?:until|till|unless)\s+(?:you|it|the|this)\b)",
 )
 _FALSE_ALARM_RX = _words(FALSE_ALARMS_EN)
 

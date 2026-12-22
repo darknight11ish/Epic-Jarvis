@@ -82,6 +82,17 @@ class AppSettingRouteTest {
     }
 
     @Test
+    fun textSizeMovesOneButtonOrToTheNearest() {
+        assertEquals(1.10f, AppSettingRoute.nextTextScale("bigger", 1f))
+        assertEquals(0.90f, AppSettingRoute.nextTextScale("smaller", 1f))
+        assertEquals(null, AppSettingRoute.nextTextScale("bigger", 1.30f))
+        assertEquals(null, AppSettingRoute.nextTextScale("smaller", 0.90f))
+        assertEquals(1.20f, AppSettingRoute.nextTextScale("120", 1f))
+        assertEquals("150 is more than this phone offers", 1.30f, AppSettingRoute.nextTextScale("150", 1f))
+        assertEquals(null, AppSettingRoute.nextTextScale("100", 1f))
+    }
+
+    @Test
     fun alreadyLinesAreSaid() {
         assertEquals("That setting is already off.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("app_lock", "off")))
         assertEquals("That theme is already on.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("theme", "reactor")))

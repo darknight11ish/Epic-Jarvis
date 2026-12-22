@@ -27,6 +27,23 @@ const check = async (name, fn) => {
   }
 };
 
+await check("text size moves one button, or to the nearest one", async () => {
+  assert.equal(A.nextTextSize("bigger", 1), 1.15);
+  assert.equal(A.nextTextSize("bigger", 1.75), null);
+  assert.equal(A.nextTextSize("smaller", 1.75), 1.5);
+  assert.equal(A.nextTextSize("smaller", 0.9), null);
+  assert.equal(A.nextTextSize("130", 1), 1.3);
+  assert.equal(A.nextTextSize("100", 1), null);
+  const change = A.parseAppSetting({ app_setting: { key: "text_size", value: "bigger" } });
+  let set = null;
+  const deps = { textSize: () => 1, setTextSize: (z) => { set = z; } };
+  assert.equal(await A.applyAppSetting(change, deps), "");
+  assert.equal(set, 1.15);
+  assert.match(await A.applyAppSetting(change, { ...deps, textSize: () => 1.5 }), /already that size/);
+  const buttons = read("src/settings.js").match(/TEXT_SIZES = \[([^\]]+)\]/)[1].split(",").map(Number);
+  assert.deepEqual([...A.TEXT_SIZES], buttons);
+});
+
 /** A fake Tauri: records each call, answers get_* from `state`. */
 function fakeDeps(state = {}, refuse = "") {
   const calls = [];

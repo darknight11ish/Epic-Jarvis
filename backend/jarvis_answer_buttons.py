@@ -143,7 +143,7 @@ LABELS = {
              "none": "No pick - just the options"},
     "often": {"title": "How often Atlas offers choices",
               "auto": "When it needs your decision (default)",
-              "less": "Only when it can't go on without you",
+              "less": "Only when it has to ask you",
               "more": "Whenever a decision is yours"},
     "other": {"title": "\"Something else\" button",
               "on": "Show it, to type your own answer (default)",

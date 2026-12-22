@@ -5467,6 +5467,7 @@ object JarvisRuntime {
         // takes its copy of the window from it too (PhoneQuiet): a change made
         // on this card holds on this phone at once, not at the next poll.
         com.jarvis.client.net.PhoneQuiet.fromLimits(body)?.let { keepPhoneQuiet(it) }
+        phoneQuietUntilMs = com.jarvis.client.net.PhoneQuiet.quietUntilMs(body)
     }
 
     /**
@@ -5476,6 +5477,9 @@ object JarvisRuntime {
      */
     @Volatile private var phoneQuietWindow: com.jarvis.client.net.PhoneQuiet.Window? = null
 
+    /** When "be quiet for an hour" ends, or 0 ([com.jarvis.client.net.PhoneQuiet.quietUntilMs]). */
+    @Volatile private var phoneQuietUntilMs = 0L
+
     /**
      * True while the PC's quiet hours run, on this phone's clock. The
      * notifiers for everyday alerts (reminders, finished jobs, "coming up",
@@ -5483,6 +5487,7 @@ object JarvisRuntime {
      * alarm and an approval never ask it.
      */
     fun phoneQuietNow(): Boolean {
+        if (System.currentTimeMillis() < phoneQuietUntilMs) return true
         val t = java.time.LocalTime.now()
         return com.jarvis.client.net.PhoneQuiet.inside(phoneQuietWindow, t.hour * 60 + t.minute)
     }

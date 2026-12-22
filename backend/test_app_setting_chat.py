@@ -81,7 +81,8 @@ for said, other in (("turn on the kitchen light", "app_setting"),
                     ("turn off web search", "app_setting"),
                     ("hide the finance menu", "app_setting"),
                     ("make the face bigger", "app_setting"),
-                    ("make the text bigger", "app_setting")):
+                    ("make the text red", "app_setting"),
+                    ("make the text of my note bigger", "app_setting")):
     intent = Q.match(said)
     check(f"{said!r} is not an app setting", intent is None or intent.name != other)
 
@@ -147,14 +148,14 @@ def sent(app):
 
 js = (REPO / "jarvis-desktop/src/app-settings-route.js").read_text(encoding="utf-8")
 block = js[js.index("export const PC_KEYS"):js.index("});", js.index("export const PC_KEYS"))]
-pc = {k: sorted(re.findall(r'"([a-z]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
+pc = {k: sorted(re.findall(r'"([a-z0-9]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
 check("the PC app reads exactly the PC's keys and values", pc == sent(R.APP_PC))
 
 kt = (REPO / "jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt").read_text(encoding="utf-8")
 body = kt[kt.index("val PHONE_KEYS"):kt.index(")\n\n", kt.index("val PHONE_KEYS"))]
 phone = {}
 for k, v in re.findall(r'"(\w+)" to (ON_OFF|listOf\([^)]*\))', body):
-    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z]+)"', v))
+    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z0-9]+)"', v))
 check("the phone reads exactly the phone's keys and values", phone == sent(R.APP_PHONE))
 
 print(f"{passed} passed, 0 skipped, {failed} failed")

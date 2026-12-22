@@ -3900,6 +3900,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # theme": settings the APP keeps itself. Before the menu block ("hide ...")
     # and the page-only guard further down, which used to refuse these.
     got = _app_setting(s)
+    if got is None:
+        got = _volume_phrase(s) or _quiet_time(s, now) or _backup_phrase(s)
     if got is not None:
         return got
 
@@ -9666,6 +9668,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         if value is not None:
             return Intent("app_setting", {"key": "theme", "value": value})
         return None
+    value = _text_size_value(s)
+    if value is not None:
+        return Intent("app_setting", {"key": "text_size", "value": value})
     m = _APP_SET.fullmatch(s)
     if m:
         setting = R.find_app_setting(m.group("name"))
@@ -9695,6 +9700,268 @@ def _app_setting(s: str) -> Optional[Intent]:
             return None
         return Intent("app_setting", {"key": setting.key, "value": value})
     return Intent("app_setting", {"key": setting.key, "value": on})
+
+
+#: "Make the text bigger", "increase the font size", "set the text size to 130%"
+#: (2026-12-22): each app's own Text size, `text_size` in APP_SETTINGS.
+_TEXT = r"(?:the |my |your |all the )?(?:text|font|letters)(?: size)?"
+_TEXT_LITTLE = r"(?:(?:a )?(?:little|bit|little bit|lot|much|one size) )?"
+_TEXT_SIZE = re.compile(
+    r"(?:please )?(?:"
+    r"(?:make|set|change|put|turn) " + _TEXT + r" (?:back )?(?:to |into )?" + _TEXT_LITTLE
+    + r"(?P<value>[a-z]+(?: large)?|\d{2,3} ?(?:%|percent)?)(?: size)?"
+    r"|(?P<up>(?:increase|raise|enlarge) " + _TEXT + r")"
+    r"|(?P<down>(?:decrease|reduce|lower|shrink) " + _TEXT + r")"
+    r"|(?:the |this |your )?(?:text|font)(?: size)? is (?:too|way too|a bit too) "
+    r"(?P<wrong>small|tiny|little|big|large)"
+    r"|(?:i want |use |give me )?(?P<bare>bigger|larger|smaller) (?:text|font|letters)"
+    r")" + _APP_TAIL)
+
+
+def _text_size_value(s: str) -> Optional[str]:
+    m = _TEXT_SIZE.fullmatch(s)
+    if m is None:
+        return None
+    if m.group("up"):
+        return "bigger"
+    if m.group("down"):
+        return "smaller"
+    if m.group("wrong"):
+        return "smaller" if m.group("wrong") in ("big", "large") else "bigger"
+    word = m.group("bare") or m.group("value")
+    digits = re.match(r"\d+", word)
+    if digits:
+        n = int(digits.group())
+        if not 50 <= n <= 300:
+            return None
+        return min(("90", "100", "120", "130", "150"), key=lambda v: abs(int(v) - n))
+    import jarvis_settings_registry as R
+    return dict(R.TEXT_SIZE_CHOICES).get(word)
+
+
+# --- everyday sentences that used to reach the model with no tool (2026-12-22) ---
+# The volume, a quiet time that ends by itself, and backups. Whole sentences
+# only, so "back up my photos" and "turn the lights down" stay what they were.
+#: Never a bare "turn it down": "it" may be the lamp or the heating.
+_VOL = r"(?:the |my )?(?:(?P<w1>pc|computer|laptop|phone)(?:'?s)? )?(?:volume|sound)"
+_VOL_ON = r"(?: (?:on|of) (?:the |my |this )?(?P<w2>pc|computer|laptop|phone))?"
+_VOLUME = re.compile(
+    r"(?:please )?(?:"
+    r"(?:turn|put|bring) " + _VOL + r" (?P<d1>up|down)"
+    r"|(?:turn|put) (?P<d2>up|down) " + _VOL.replace("w1", "w3")
+    + r"|volume (?P<d4>up|down)"
+    r"|(?P<r1>raise|increase|lower|decrease|reduce) " + _VOL.replace("w1", "w4")
+    + r"|make (?:it|the (?:volume|sound|music)) (?P<l1>louder|quieter)"
+    r"|(?P<mu>mute|unmute) (?:" + _VOL.replace("w1", "w5")
+    + r"|(?:the |my |this )(?P<w6>pc|computer|laptop|phone))"
+    r"|set " + _VOL.replace("w1", "w7") + r" to (?P<n>\d{1,3}) ?(?:%|percent)?"
+    r")(?: a (?:bit|little|little bit|lot))?" + _VOL_ON + r"(?: please)?")
+
+
+def _volume_phrase(s: str) -> Optional[Intent]:
+    m = _VOLUME.fullmatch(s)
+    if m is None:
+        return None
+    g = m.groupdict()
+    if g["n"] is not None:
+        if int(g["n"]) > 100:
+            return None
+        do = str(int(int(g["n"]) / 10 + 0.5) * 10)
+    elif g["mu"]:
+        do = g["mu"]
+    elif g["r1"]:
+        do = "up" if g["r1"] in ("raise", "increase") else "down"
+    elif g["l1"]:
+        do = "up" if g["l1"] == "louder" else "down"
+    else:
+        do = g["d1"] or g["d2"] or g["d4"]
+    where = next((g[k] for k in ("w1", "w2", "w3", "w4", "w5", "w6", "w7") if g[k]), "")
+    return Intent("volume_change", {"do": do, "where": "phone" if where == "phone"
+                                    else "pc" if where else ""})
+
+
+def _run_volume(f: dict, peer, local, client_surface: Optional[str] = None) -> Result:
+    """The device the owner is holding, unless he named the other one. The PC
+    presses its own keys; the phone is told in `app_setting` and changes itself."""
+    here = _client_surface(peer, local, client_surface)
+    where = f.get("where") or ("phone" if here == "phone" else "pc")
+    if where == "phone":
+        got = _run_app_setting({"key": "phone_volume", "value": f["do"]}, peer, local,
+                               client_surface)
+        got.intent = "volume_change"
+        return got
+    try:
+        import jarvis_media as MEDIA
+        return Result(MEDIA.volume(f["do"])["said"], "volume_change")
+    except Exception:
+        return Result(MEDIA_MISSING, "volume_change")
+
+
+_QUIET_ASK = (
+    r"(?:(?:be|stay|keep|go) quiet|quiet|(?:do not|don't) disturb(?: me)?"
+    r"|(?:turn|switch|put) on (?:do not disturb|quiet time)"
+    r"|(?:mute|silence|pause|stop|hold|snooze)(?: all)?(?: the| my| your)? (?:notifications|alerts)"
+    r"|no (?:notifications|alerts))")
+_QUIET_NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                  "six": 6, "eight": 8, "ten": 10, "fifteen": 15, "twenty": 20,
+                  "thirty": 30, "forty five": 45, "a couple of": 2, "a few": 3}
+_QUIET_TIME = re.compile(
+    r"(?:please )?" + _QUIET_ASK + r" (?:"
+    r"for (?:the next )?(?:(?P<half>half an hour)|(?P<oneh>an hour and a half)"
+    r"|(?P<n>\d{1,4}|" + "|".join(sorted(_QUIET_NUMBERS, key=len, reverse=True))
+    + r")[ -]?(?P<unit>minutes?|mins?|hours?|hrs?)|(?P<next>hour))"
+    r"|until (?P<clock>noon|midnight|tomorrow(?: morning)?"
+    r"|\d{1,2}(?::\d{2})?(?: ?(?:am|pm|a\.m\.?|p\.m\.?))?)(?: today| tonight)?"
+    r")(?: please)?")
+_QUIET_ASK_ONLY = re.compile(r"(?:please )?(?:(?:do not|don't) disturb(?: me)?"
+                             r"|(?:turn|switch|put) on (?:do not disturb|quiet time)"
+                             r"|(?:mute|silence|pause|snooze)(?: all)?(?: the| my| your)? "
+                             r"(?:notifications|alerts))(?: please)?")
+_QUIET_STOP = re.compile(r"(?:please )?(?:(?:end|stop|cancel|turn off|switch off) "
+                         r"(?:the )?(?:quiet time|do not disturb|being quiet)"
+                         r"|(?:unmute|unpause|resume)(?: the| my| your)? (?:notifications|alerts)"
+                         r")(?: please)?")
+_QUIET_STATE = re.compile(r"(?:is (?:quiet time|do not disturb) on|are (?:my |the )?"
+                          r"(?:notifications|alerts) (?:muted|paused)|how long is (?:the )?quiet time"
+                          r"|when does (?:the )?quiet time end)")
+
+
+def _quiet_time(s: str, now: float) -> Optional[Intent]:
+    if _QUIET_STOP.fullmatch(s):
+        return Intent("quiet_time_end")
+    if _QUIET_STATE.fullmatch(s):
+        return Intent("quiet_time_status")
+    if _QUIET_ASK_ONLY.fullmatch(s):
+        return Intent("quiet_time_how_long")
+    m = _QUIET_TIME.fullmatch(s)
+    if m is None:
+        return None
+    if m.group("clock"):
+        seconds = _quiet_clock(m.group("clock"), now)
+        if seconds is None:
+            return None
+    elif m.group("half"):
+        seconds = 1800
+    elif m.group("oneh"):
+        seconds = 5400
+    elif m.group("next"):
+        seconds = 3600
+    else:
+        n = m.group("n")
+        n = int(n) if n.isdigit() else _QUIET_NUMBERS[n]
+        seconds = n * (3600 if m.group("unit").startswith("h") else 60)
+    return Intent("quiet_time_start", {"seconds": seconds})
+
+
+def _quiet_clock(words: str, now: float) -> Optional[float]:
+    """Seconds until the next time the clock says `words`. With no am or pm it
+    is whichever of the two comes first."""
+    if words.startswith("tomorrow"):
+        t = time.localtime(now)
+        return time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 8, 0, 0, 0, 0, -1)) - now
+    if words in ("noon", "midnight"):
+        hours, minute = [12 if words == "noon" else 0], 0
+    else:
+        m = re.match(r"(\d{1,2})(?::(\d{2}))? ?([ap])?", words)
+        hour, minute = int(m.group(1)), int(m.group(2) or 0)
+        if minute > 59 or hour > 23 or (m.group(3) and not 1 <= hour <= 12):
+            return None
+        if m.group(3):
+            hours = [hour % 12 + (12 if m.group(3) == "p" else 0)]
+        else:
+            hours = [hour] if hour > 12 or hour == 0 else [hour % 12, hour % 12 + 12]
+    t = time.localtime(now)
+    ends = [time.mktime((t.tm_year, t.tm_mon, t.tm_mday + d, h, minute, 0, 0, 0, -1))
+            for d in (0, 1) for h in hours]
+    return min(e for e in ends if e - now >= 60) - now
+
+
+def _run_quiet_time(intent: Intent) -> Result:
+    n = intent.name
+    try:
+        import jarvis_notify_prefs as NP
+        until = NP.quiet_until()
+    except Exception:
+        return Result("This PC's Atlas does not have quiet time yet - update it first.", n)
+
+    def clock(at):
+        t = time.localtime(at)
+        day = "" if t[:3] == time.localtime()[:3] else " tomorrow"
+        return f"{t.tm_hour % 12 or 12}:{t.tm_min:02d} {'AM' if t.tm_hour < 12 else 'PM'}{day}"
+    if n == "quiet_time_how_long":
+        return Result("For how long? Say \"do not disturb for an hour\" or \"do not disturb "
+                      "until 3 PM\". Nothing has changed yet.", n)
+    if n == "quiet_time_status":
+        return Result(f"Quiet time is on until {clock(until)}." if until else
+                      "Quiet time is off. Your regular quiet hours are separate, in Settings.", n)
+    if n == "quiet_time_end":
+        return Result("Quiet time has ended. Your phone can take up to 5 minutes to notice."
+                      if NP.quiet_end() else
+                      "Quiet time was not on, so nothing changed. Your regular quiet hours "
+                      "are separate: say \"turn off quiet hours\" for those.", n)
+    try:
+        until = NP.quiet_for(intent.f["seconds"])
+    except NP.PrefsError as exc:
+        return Result(f"{exc} Nothing changed.", n)
+    return Result(f"Quiet until {clock(until)}. Reminders and other everyday alerts will not "
+                  "pop up on this PC, and on your phone they arrive without a sound. Alarms and "
+                  "approval cards still come through. It can take up to 30 seconds to start on "
+                  "the PC and 5 minutes on the phone. To stop early, say \"end quiet time\".", n)
+
+
+_BACKUP_NOW = re.compile(
+    r"(?:please )?(?:(?:can|could) you )?(?:back ?up|(?:make|create|take|run|do|start) (?:a |my |the )?"
+    r"(?:new )?backup)(?: (?:of )?(?:atlas|jarvis|my data|my atlas data|everything|it all|yourself))?"
+    r"(?: (?:right )?now| today)?(?: please)?")
+_BACKUP_WHEN = re.compile(
+    r"when (?:was|is) (?:my |the |our )?(?:last|latest|most recent) backup(?: made)?"
+    r"|when did (?:i|we|you|atlas) last (?:back ?up|make a backup)"
+    r"|(?:is|are) (?:my |the )?(?:backups? up to date|(?:data|everything) backed up)"
+    r"|do i have (?:a|any) (?:recent )?backups?|am i backed up"
+    r"|how old is (?:my |the )?(?:last |latest )?backup|(?:my |the )?(?:last backup|backup status)")
+
+
+def _backup_phrase(s: str) -> Optional[Intent]:
+    if _BACKUP_NOW.fullmatch(s):
+        return Intent("backup_now")
+    if _BACKUP_WHEN.fullmatch(s):
+        return Intent("backup_when")
+    return None
+
+
+def _run_backup(intent: Intent) -> Result:
+    """Says when the last backup was, and opens Backups for a new one. Chat does
+    NOT make the file: each backup is locked with a one-time recovery code shown
+    once, and a code in a chat would be kept in the chat history."""
+    n = intent.name
+    try:
+        import jarvis_backup as B
+        st = B.status_view()
+    except Exception:
+        return Result("Atlas could not read your backups just now. Look in Settings, Backups.",
+                      n, open_settings="backup")
+    if not st["folder"]:
+        last = ("No backup folder is set, so there is no backup yet. Pick one on the PC in "
+                "Settings, Backups.")
+    elif not st["kept"]:
+        last = "There is no backup in your backup folder yet."
+    else:
+        days = int((time.time() - st["last_backup_at"]) // 86400)
+        ago = "today" if days < 1 else "1 day ago" if days == 1 else f"{days} days ago"
+        when = time.strftime("%B %d, %Y", time.localtime(st["last_backup_at"])).replace(" 0", " ")
+        last = f"Your last backup was {ago} ({when})."
+        if not st["verify"]["ok"]:
+            last += " " + (st["verify"]["words"] or "That file did not pass its check.")
+        elif days >= 14 and n == "backup_when":
+            last += " It is time for a new one: say \"back up now\"."
+    if n == "backup_when":
+        return Result(last, n)
+    if not st["folder"]:
+        return Result(last, n, open_settings="backup")
+    return Result("I can't make the backup from chat, because it is locked with a recovery code "
+                  "that is shown only once and must not stay in a chat. Opening Backups in "
+                  "Settings: press \"Back up now\" there and save the code. " + last,
+                  n, open_settings="backup")
 
 
 def _squash(words: str) -> str:
@@ -46989,6 +47256,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screen_hiding(f)
     if n == "app_setting":
         return _run_app_setting(f, peer, local, client_surface)
+    if n == "volume_change":
+        return _run_volume(f, peer, local, client_surface)
+    if n.startswith("quiet_time_"):
+        return _run_quiet_time(intent)
+    if n in ("backup_now", "backup_when"):
+        return _run_backup(intent)
     if n == "screenshot_block":
         return _run_screenshot_block(f)
     if n == "screenshot_set":
@@ -48723,6 +48996,10 @@ READ_ONLY_INTENTS = frozenset({
     # An app's own setting (2026-12-12): the app changes it, the PC changes
     # nothing, so "cancel that" keeps its record for the PC's own changes.
     "app_setting",
+    # Everyday sentences (2026-12-22): "cancel that" undoes none of these, and
+    # each says its own way back.
+    "volume_change", "quiet_time_start", "quiet_time_end", "quiet_time_status",
+    "quiet_time_how_long", "backup_now", "backup_when",
     # Self-knowledge answers (2026-11-07): all four read fixed words or the
     # shipped record and write nothing, so "cancel that" must not lose its
     # record to them.

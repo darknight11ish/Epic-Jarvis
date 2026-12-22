@@ -31,7 +31,25 @@ export const PC_KEYS = Object.freeze({
   glass: ["off", "full", "lite"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
+  // Text size (2026-12-22): a percent of normal, or one step from here.
+  text_size: ["90", "100", "120", "130", "150", "bigger", "smaller"],
 });
+
+/** Settings' own Text size buttons, smallest first (settings.js TEXT_SIZES). */
+export const TEXT_SIZES = Object.freeze([0.9, 1, 1.15, 1.3, 1.5]);
+
+/**
+ * The text size after `value`, given the size `now`, or null when nothing
+ * would change. `now` may be a Ctrl+= size that is not one of the buttons.
+ */
+export function nextTextSize(value, now) {
+  const at = Number(now) || 1;
+  if (value === "bigger") return TEXT_SIZES.find((z) => z > at) ?? null;
+  if (value === "smaller") return [...TEXT_SIZES].reverse().find((z) => z < at) ?? null;
+  const want = Number(value) / 100;
+  const near = TEXT_SIZES.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a));
+  return near === at ? null : near;
+}
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
 export const THEME_IDS = Object.freeze({
@@ -94,6 +112,7 @@ export function failedLine(error) {
  * Applies one parsed change. `deps`:
  *   invoke(command, args) - a Tauri call that REJECTS on failure;
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
+ *   textSize(), setTextSize(factor) - this computer's Text size.
  *   saveGlass(mode) - optional, glass-look.js's own by default; returns
  *     whether it saved.
  * Resolves to "" when it worked, or to the line to announce when it did not.
@@ -123,6 +142,12 @@ export async function applyAppSetting(change, deps) {
         const size = nextFloatingSize(change.value, prefs.size);
         if (size === null) return floatingEndLine(change.value);
         await deps.invoke("set_floating", { enabled: Boolean(prefs.enabled), size });
+        return "";
+      }
+      case "text_size": {
+        const next = nextTextSize(change.value, deps.textSize());
+        if (next === null) return "The text is already that size. Nothing changed.";
+        deps.setTextSize(next);
         return "";
       }
       case "progress_box":

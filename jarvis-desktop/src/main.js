@@ -116,7 +116,9 @@ import {
   setMuted,
   stopTask,
   followTheme,
+  currentZoom,
   followZoom,
+  setZoom,
   start as startLink,
 } from "./jarvis-link.js";
 import { startVoice, setVoiceMode, setLevel, attachSpeechSource } from "./voice.js";
@@ -2003,7 +2005,18 @@ function applyFaceTuningFromRoute(route) {
 function applyAppSettingFromRoute(route) {
   const change = parseAppSetting(route);
   if (!change) return;
-  applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
+  applyAppSetting(change, {
+    invoke: invokeStrict,
+    saveHeard,
+    saveOpenBarShown,
+    textSize: currentZoom,
+    // Every other window follows the saved size by itself; this one does not
+    // hear its own save, so its height is fitted again here.
+    setTextSize: (factor) => {
+      setZoom(factor);
+      requestAnimationFrame(() => requestAnimationFrame(() => syncWindowHeight()));
+    },
+  })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
 }
