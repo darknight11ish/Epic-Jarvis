@@ -1,0 +1,104 @@
+
+// ---- the rest of a CUB's shader, the same for all four ----
+// (Asked of the animal's file: partHead, partEars, partNose, partBody (torso
+// and legs), partTail, partWings, headColour, material's own colours.)
+float partEyes(float3 h) {
+    float open = h.x < 0.0 ? uFace.x : uFace.y;
+    float2 ea = eyeAt();
+    return sdEllipsoid(float3(abs(h.x) - ea.x, h.y - ea.y, h.z - EYE_Z), float3(EYE_R.x, max(0.008, EYE_R.y * open), EYE_R.z));
+}
+float3 fromBody(float3 q) { return uBodyPos + q.x * uBodyR0 + q.y * uBodyR1 + q.z * uBodyR2; }
+float3 fromHead(float3 h) { return uNeck + HEAD_S * (h.x * uHeadR0 + h.y * uHeadR1 + h.z * uHeadR2); }
+// Where along a ray the animal can be (see redpanda.sksl's own).
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.31, 0.02)), 0.50 + WING_R);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.075, -0.18)), 0.62);
+    s = addSphere(s, ro, rd, fromHead(float3(0.0, 0.40, -0.02)), HEAD_R);
+    s = addSphere(s, ro, rd, 0.5 * (uShL + uPawL), 0.5 * length(uPawL - uShL) + 0.22);
+    s = addSphere(s, ro, rd, 0.5 * (uShR + uPawR), 0.5 * length(uPawR - uShR) + 0.22);
+    float3 tA = 0.5 * (uTail1.xyz + uTail4.xyz);
+    s = addSphere(s, ro, rd, tA, max(max(length(uTail0.xyz - tA), length(uTail2.xyz - tA)), max(length(uTail3.xyz - tA), length(uTail5.xyz - tA))) + 0.26);
+    s = addSphere(s, ro, rd, uOrb.xyz, uOrb.w + 0.08);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float d = partBody(b);
+    d = smin(d, partArms(p), 0.06);
+    d = smin(d, partTail(p), 0.05);
+    d = min(d, partWings(b));
+    float3 h = toHead(p);
+    float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
+    if (hd < 0.2) {
+        float f = smin(partHead(h), partEars(h), 0.04);
+        hd = min(min(f, partNose(h)), partEyes(h)) * HEAD_S;
+    }
+    d = smin(hd, d, 0.12);
+    return min(d, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 h = toHead(p);
+    float best = partTorso(b);
+    float id = ID_BODY;
+    float d = min(partLegs(b), partArms(p));
+    if (d < best) { best = d; id = ID_LIMB; }
+    d = partTail(p);
+    if (d < best) { best = d; id = ID_TAIL; }
+    d = partWings(b);
+    if (d < best) { best = d; id = ID_WING; }
+    d = partHead(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partEars(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EAR; }
+    d = partNose(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_NOSE; }
+    d = partEyes(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EYE; }
+    if (orbDist(p) < best) { id = ID_ORB; }
+    return id;
+}
+// For the soft shadow: rough, and everywhere inside the real shape.
+float mapLite(float3 p) {
+    float d = partTorso(toBody(p)) + 0.02;
+    float3 h = toHead(p);
+    d = min(d, sdEllipsoid(h - float3(0.0, 0.32, -0.02), float3(0.40, 0.27, 0.32)) * HEAD_S);
+    d = min(d, min(sdCapsule(p, uShL, uPawL, 0.6 * ARM_R), sdCapsule(p, uShR, uPawR, 0.6 * ARM_R)));
+    return min(d, min(sdCapsule(p, uTail0.xyz, uTail2.xyz, 0.03), sdCapsule(p, uTail2.xyz, uTail4.xyz, 0.03)));
+}
+// The colour and finish of each part (common_tail.sksl says what `w` means).
+float4 material(float id, float3 pos, float3 n) {
+    float3 h = toHead(pos);
+    if (id == ID_EYE) {
+        float4 l = eyeLid(INK, headColour(h), h, eyeAt(), EYE_R.y + 0.017, h.x < 0.0 ? uFace.x : uFace.y);
+        return float4(l.rgb, 1.0 - l.w);
+    }
+    if (id == ID_HEAD) {
+        if (h.z < MOUTH_AT.y + 0.10) {
+            float carved = (1.0 - smoothstep(0.002, 0.008, mouthCarve(h))) * smoothstep(0.03, 0.12, uMouth.x);
+            float4 c = mouthPaint(headColour(h), LIP, h.xy, mouthSize(), MOUTH_STEM, uMouth.y, carved, carved * smoothstep(0.4, 0.8, -dot(uHeadR1, n)));
+            return float4(c.rgb * mix(1.0, 0.7, smoothstep(MOUTH_AT.y + 0.005, MOUTH_AT.y + 0.055, h.z) * carved), c.w);
+        }
+        return float4(headColour(h), 0.0);
+    }
+    return partColour(id, pos, h, toBody(pos));
+}
+// The eye's catchlights, and a warm iris low in it that takes the state's light.
+float3 sparkle(float id, float3 pos) {
+    if (id != ID_EYE) return float3(0.0);
+    float3 h = toHead(pos);
+    float2 eyeC = eyeAt();
+    float2 q = float2(h.x - (h.x < 0.0 ? -eyeC.x : eyeC.x), h.y - eyeC.y);
+    float2 sparkAt = EYE_R.xy * float2(-0.32, 0.33) + float2(0.014, 0.010) * uLook;
+    float spark = 1.0 - smoothstep(0.012, 0.021, length(q - sparkAt));
+    float spark2 = 1.0 - smoothstep(0.005, 0.009, length(q - sparkAt - float2(0.036, -0.036)));
+    float lit = smoothstep(0.02, 0.2, min(uFace.x, uFace.y)) * (1.0 - uLid.x);
+    float er = length(q) / EYE_R.y;
+    float ring = 1.0 - smoothstep(0.82, 1.0, er);
+    float3 iris = IRIS * smoothstep(0.42, 0.72, er) * ring * (0.7 - 0.5 * q.y / EYE_R.y);
+    iris += toLinear(uHot) * (0.25 + 0.35 * uOrbGlow) * smoothstep(0.15, 0.95, -q.y / EYE_R.y) * ring;
+    return (iris + float3(1.6) * max(spark, spark2 * 0.8)) * lit * (h.z < EYE_Z + 0.03 ? 1.0 : 0.0);
+}
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+float ground(float3 ro, float3 rd) { return 0.0; }

@@ -1023,6 +1023,8 @@
     // and its weight: size, and thinned away when Jarvis is not being used.
     const evI = state === "idle" ? happeningV(t, 16, 0.5, 5.5, S_EVENT, 0.7, EVENTS, o.attention) : NONE4;
     m[0] *= (1 - fw) * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], CUTE_LEN[cu[0]]) : 0)) * (1 - fe) * (1 - pw) * evI[3];
+    // (The four cubs, critter-cubs.js, sit as the panda does but do their own small things.)
+    if (o.plain && state === "idle") m[0] = 0;
     const hap = m[0], sw = m[2], play = m[3];
     const P = {
       headYaw: 0, headPitch: 0, headRoll: 0, lean: 0, bob: 0, breath: 1,
@@ -2120,7 +2122,9 @@
             // The new behaviours' shared parts (see "New behaviours").
             NEVER, NONE, ZERO2, ZERO4, ZERO5, AWAKE, newOf, varOf, focusOf, petOf, cuteOf, extras, switchE, bagKind,
             listenNod, phraseBeat, ackNodOf, ackGlowOf, focusEndOf, variant, arrivalOf, cuteAt, cuteQuiet, fullTurn,
-            cuteBusy, GESTURE_S, HELLO_S, GOODBYE_S },
+            cuteBusy, GESTURE_S, HELLO_S, GOODBYE_S,
+            // The panda's own parts, which the four cubs are built on (critter-cubs.js).
+            extrasOf: extras, onHead, pandaWake: wakeSleep, pandaHalf: HALF, S_CUTE, S_EVENT },
   };
   root.CritterPose = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

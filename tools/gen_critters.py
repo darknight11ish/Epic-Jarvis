@@ -44,11 +44,11 @@ CRITTERS = ROOT / "jarvis-desktop" / "critters"
 # Each animal: its face id (also its .sksl file name), and the name of its
 # shader constant on the phone. The desktop's copy is keyed by the face id.
 ANIMALS = [("redpanda", "RED_PANDA"), ("pygmyowl", "PYGMY_OWL"), ("seaotter", "SEA_OTTER"), ("monkey", "MONKEY"),
-           ("robot", "ROBOT")]
+           ("robot", "ROBOT"), ("cat", "CAT"), ("penguin", "PENGUIN"), ("axolotl", "AXOLOTL"), ("dragon", "DRAGON")]
 # The pose code, in load order: critter-pose.js holds the shared helpers and
 # the panda; each other animal's file registers itself with it.
 POSE_JS = [ROOT / "jarvis-desktop" / "src" / f
-           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js")]
+           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js")]
 OUT_JS = ROOT / "jarvis-desktop" / "src" / "critters-gen.js"
 OUT_KT = (ROOT / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis"
           / "client" / "face" / "CritterShaders.kt")
@@ -72,7 +72,8 @@ OUT_BUSY = OUT_GOLDEN.with_name("critter-busy-golden.json")
 # with the step count) - the numbers are in docs/CRITTERS.md. The PHONE's copy
 # (CritterShaders.kt) always keeps the number in the .sksl, and
 # tools/shader_size.py measures that copy.
-DESKTOP_STEPS = {"redpanda": 64, "pygmyowl": 72, "seaotter": 96, "monkey": 64, "robot": 96}
+DESKTOP_STEPS = {"redpanda": 64, "pygmyowl": 72, "seaotter": 96, "monkey": 64, "robot": 96,
+                 "cat": 64, "penguin": 72, "axolotl": 72, "dragon": 64}
 MARCH_LINE = re.compile(r"const int MARCH_STEPS = (\d+);")
 
 GLSL_HEAD = """#version 300 es
@@ -607,6 +608,19 @@ process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 """
 
 
+INCLUDE = re.compile(r"^//@include (\w+\.sksl)\n", re.M)
+FUR = re.compile(r"^//@fur\n(.*?)^//@end\n", re.M | re.S)
+
+
+def whole(head, src, tail):
+    """One animal's full shader: its //@include lines filled in (the four cubs'
+    shared parts), and common_tail's fur block kept only for an animal that
+    brings its own hairs()."""
+    src = INCLUDE.sub(lambda m: (CRITTERS / m.group(1)).read_text(encoding="utf-8"), src)
+    keep = r"\1" if "float hairs(" in src else ""
+    return head + "\n" + src + "\n" + FUR.sub(keep, tail)
+
+
 def animals():
     """The animals that exist so far, each with its full shader source."""
     head = (CRITTERS / "common_head.sksl").read_text(encoding="utf-8")
@@ -615,7 +629,7 @@ def animals():
     for face_id, const in ANIMALS:
         src = CRITTERS / f"{face_id}.sksl"
         if src.exists():
-            out.append((face_id, const, head + "\n" + src.read_text(encoding="utf-8") + "\n" + tail))
+            out.append((face_id, const, whole(head, src.read_text(encoding="utf-8"), tail)))
     return out
 
 
