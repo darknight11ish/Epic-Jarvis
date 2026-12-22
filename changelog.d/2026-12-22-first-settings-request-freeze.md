@@ -1,0 +1,1 @@
+- **The first "turn on ..." after Atlas starts holds everything up for less time.** Asking to switch an ability on or off for the first time after a start made Atlas do the same preparation work over and over, and every other chat waited for it. It now keeps that work instead of repeating it. It is shorter, not gone: there is still a pause of several seconds the first time.

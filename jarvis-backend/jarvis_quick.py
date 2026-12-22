@@ -344,6 +344,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+# Python remembers only 512 compiled patterns, and this file's grammar uses about 2,900.
+# So the first "turn on <ability>" after a start compiled the same ones over and over,
+# holding up every other chat meanwhile. Remembering them all cut that first request from
+# 14.6 to 7.8 seconds (measured 2026-12-22 on Linux, same answers). It is not cured, and
+# ordinary messages are no faster. Guarded: a Python without this limit is left alone.
+if isinstance(getattr(re, "_MAXCACHE", None), int):
+    re._MAXCACHE = max(re._MAXCACHE, 8192)
+
 #: How an answer that raised a card ends. A "yes" said aloud approves
 #: nothing - only the card does - so it names the card (creativity audit,
 #: 2026-09-25: the old ending, "...until you say" + " yes", invited a
