@@ -745,11 +745,12 @@ await check("opening one shows it read-only, with where pasted, shared or clipbo
   assert.match(turns[5], /read outside text/);
   assert.match(turns[5], /<b>check the web<\/b>/, "the text was not shown as it was written");
   assert.equal(bold, 0, "a transcript's text became markup");
-  // Read-only: the only control on a message is Copy, on Jarvis's answer
-  // (the chat audit, 2026-09-28); above the words, "Continue this chat" and
+  // Read-only: the only controls on a message are Copy, on Jarvis's answer
+  // (the chat audit, 2026-09-28), and "Read aloud" on the owner's own words
+  // (read-mine.js, 2026-12-21), neither of which changes anything; above the words, "Continue this chat" and
   // the find bar's two steps.
-  assert.deepEqual(buttons, ["Copy"], "a read-only transcript has controls in it");
-  assert.deepEqual(findButtons, ["Continue this chat", "Previous", "Next", "Copy"],
+  assert.deepEqual([...new Set(buttons)].sort(), ["Copy", "Read aloud"], "a read-only transcript has controls in it");
+  assert.deepEqual(findButtons.filter((t) => t !== "Read aloud"), ["Continue this chat", "Previous", "Next", "Copy"],
     "only Continue, the find bar's two steps and Copy");
   assert.match(note, /did not come from you/);
   assert.equal(closed, 0);
