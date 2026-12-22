@@ -7086,8 +7086,9 @@ can't..." is left standing when it is true.
 repeating **alarm** or **reminder** is set up **at once, with no card** - only
 the owner's own words can set one, and deleting it is instant - and the answer
 gives its next three times. This is the scheduler's own flag, not a rule this
-sentence re-states: only `alarm` and `reminder` are registered
-`plain_repeat=True` (`jarvis_schedule.py`'s `register_kind` calls), so
+sentence re-states: of the repeats you can set, only `alarm` and `reminder` are
+registered `plain_repeat=True` (`jarvis_schedule.py`'s `register_kind` calls;
+Atlas's own hidden `self_review` and `tidy` jobs are registered so too), so
 `add_repeat` puts them straight into state `active`, while every other kind
 goes to state `waiting` and its one card appears. **A repeating briefing**
 (§22.5) and **"tell me when"** (§30) are the two that still card - the

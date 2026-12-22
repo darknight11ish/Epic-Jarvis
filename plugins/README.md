@@ -110,9 +110,9 @@ it is one `apply-patches.ps1` copies in.
 | 199 | `promise-offer` | Offer a reminder when the owner promises something on a day in chat ("I'll send Sam the file Friday"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off. |
 | 200 | `day-counters` | day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone. |
 | 201 | `coaching` | the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way. |
-| 201 | `self-review` | Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and "run a self-review" in chat. It changes nothing by itself. |
-| 201 | `transcripts` | recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route. |
 | 202 | `checkin-list` | check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). |
+| 203 | `self-review` | Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and "run a self-review" in chat. It changes nothing by itself. |
+| 204 | `transcripts` | recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route. |
 
 ## What stays in the core
 
