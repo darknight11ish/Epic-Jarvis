@@ -5082,6 +5082,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    got = _went_wrong_intent(text)
+    if got is not None:
+        return got
+
     # --- a capability question the catalogue answers (2026-11-06) -------------
     # LAST, beside `_notion` and `_open` and for the same reason: every action
     # matcher above has already declined, so a sentence that asks Jarvis to DO
@@ -13786,6 +13790,71 @@ _CARD_DIAGNOSIS_SHAPES = (
         r"(?:what|which)\s+(?:(?:approval|phone\s+control|tool)\s+)?cards?\s+"
         r"are\s+waiting"),
 )
+
+
+#: "what went wrong?" about Atlas itself, answered from the desktop app's crash
+#: notes without the model. Whole sentences only.
+_WENT_WRONG = re.compile(
+    r"(?:why did (?:you|atlas|the app) (?:crash|close|stop working)|"
+    r"did (?:you|atlas|the app) (?:just )?crash|what (?:just )?crashed|"
+    r"what went wrong with (?:you|atlas|the app)|show (?:me )?(?:the )?crash notes)"
+    r"(?: (?:last time|earlier|today))?")
+#: These could be about anything, so they are only taken when a note is recent.
+_WENT_WRONG_BARE = ("what went wrong", "what went wrong last time", "what happened last time")
+_RECENT_NOTE_SECONDS = 24 * 3600
+
+
+def _crash_notes() -> Optional[list]:
+    """The desktop app's notes, newest last; None when they cannot be read here."""
+    folder = os.environ.get("JARVIS_DESKTOP_LOG_DIR") or ""
+    if not folder:
+        local = os.environ.get("LOCALAPPDATA") or ""
+        folder = os.path.join(local, "com.jarvis.desktop", "logs") if local else ""
+    if not folder or not os.path.isdir(folder):
+        return None
+    try:
+        with open(os.path.join(folder, "crash-notes.json"), encoding="utf-8") as fh:
+            got = json.load(fh)
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError):
+        return None
+    return [n for n in got if isinstance(n, dict)] if isinstance(got, list) else None
+
+
+def _went_wrong_intent(raw) -> Optional[Intent]:
+    text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
+    if _WENT_WRONG.fullmatch(text):
+        return Intent("went_wrong", {})
+    if text in _WENT_WRONG_BARE:
+        notes = _crash_notes()
+        if notes and time.time() - float(notes[-1].get("when") or 0) <= _RECENT_NOTE_SECONDS:
+            return Intent("went_wrong", {})
+    return None
+
+
+def _run_went_wrong(temporary: bool) -> Optional["Result"]:
+    if temporary:
+        return None
+    notes = _crash_notes()
+    if notes is None:
+        return Result("I can't read the desktop app's crash notes from here. They are on your PC in "
+                      "Settings, under \"Hang and crash notes\".", "went_wrong")
+    if not notes:
+        return Result("I have no crash or hang noted. That covers only what the desktop app saw.",
+                      "went_wrong")
+    lines = ["Here is what the desktop app noted, newest first:"]
+    what = {"panic": "crashed", "crash": "crashed", "hang": "stopped answering",
+            "start": "could not start", "bad_shutdown": "did not close properly"}
+    for note in reversed(notes[-3:]):
+        who = "The desktop app" if note.get("source") == "desktop" else "Atlas on the PC"
+        when = time.strftime("%d %b %H:%M", time.localtime(float(note.get("when") or 0)))
+        detail = " ".join(str(note.get("detail") or "").split())
+        if len(detail) > 220:
+            detail = detail[:220] + "..."
+        lines.append(f"- {when}: {who} {what.get(note.get('kind'), 'had a problem')}. {detail}")
+    lines.append("More is in Settings, under \"Hang and crash notes\", on your PC.")
+    return Result("\n".join(lines), "went_wrong")
 
 
 def _card_diagnosis_intent(raw) -> Optional[Intent]:
@@ -46963,6 +47032,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # the undo record behaves exactly as for every other non-read answer.
     if n == "stop_all":
         return _run_stop_everything()
+    if n == "went_wrong":
+        return _run_went_wrong(temporary)
     if n == "card_diagnosis":
         # "Why are approval cards not showing?" (2026-11-28): read the gate's
         # queue and its expired rows, write nothing, raise nothing.
@@ -48829,6 +48900,8 @@ READ_ONLY_INTENTS = frozenset({
     # "cancel that" would undo, and a private chat hands it to the model rather
     # than quoting this PC's card queue back (see `_run_card_diagnosis`).
     "card_diagnosis",
+    # "Why did you crash?": reads the desktop's crash notes, writes nothing.
+    "went_wrong",
 
     # "How do I activate Hey Jarvis on my Android app?" (2026-11-13): the answer
     # only reads the catalogue row and says its where/asks, so it must not take

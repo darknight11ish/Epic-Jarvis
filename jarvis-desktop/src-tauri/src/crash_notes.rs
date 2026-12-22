@@ -148,6 +148,87 @@ pub fn record(source: &str, kind: &str, detail: &str) {
     save(&path, &notes);
 }
 
+// ---------------------------------------------------------------------------
+// Did the last run close properly?
+// ---------------------------------------------------------------------------
+//
+// A native crash (a fail-fast inside the webview or a C library) runs no panic
+// hook, so it used to leave no note at all. A marker written at start and
+// removed on a normal exit catches it from the other side, on the next start.
+
+const SESSION_MARKER: &str = "session-running.txt";
+/// The fuller copy of both logs' last lines, beside the logs.
+const BAD_SHUTDOWN_FILE: &str = "last-bad-shutdown.txt";
+const SAVED_LINES: usize = 80;
+const NOTE_LINES: usize = 3;
+
+fn last_lines(path: &Path, n: usize) -> String {
+    let bytes = std::fs::read(path).unwrap_or_default();
+    let text = String::from_utf8_lossy(&bytes);
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(n)..].join("\n")
+}
+
+/// Writes the marker. When one is already there the last run did not end
+/// normally: the last log lines are saved and the note's words returned.
+fn start_in(dir: &Path) -> Option<String> {
+    let marker = dir.join(SESSION_MARKER);
+    let detail = marker.exists().then(|| {
+        let backend = dir.join("backend.log");
+        let desktop = dir.join("jarvis-desktop.log");
+        let saved = format!(
+            "--- backend.log ---\n{}\n\n--- jarvis-desktop.log ---\n{}\n",
+            last_lines(&backend, SAVED_LINES),
+            last_lines(&desktop, SAVED_LINES)
+        );
+        let _ = std::fs::write(dir.join(BAD_SHUTDOWN_FILE), scrub(&saved));
+        format!(
+            "It did not close properly last time (a crash, a forced close, Windows \
+             shutting down or the power going). Longer copy: {BAD_SHUTDOWN_FILE}. \
+             Last backend lines:\n{}",
+            last_lines(&backend, NOTE_LINES)
+        )
+    });
+    let _ = std::fs::write(&marker, now().to_string());
+    detail
+}
+
+/// Call once, right after `logfile::init` and before anything is logged.
+pub fn start_session() {
+    if let Some(detail) = logfile::dir().and_then(|d| start_in(&d)) {
+        record("desktop", "bad_shutdown", &detail);
+    }
+}
+
+/// Call on every normal way out of the process.
+pub fn end_session() {
+    if let Some(dir) = logfile::dir() {
+        let _ = std::fs::remove_file(dir.join(SESSION_MARKER));
+    }
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::*;
+
+    #[test]
+    fn a_leftover_marker_is_a_bad_shutdown_and_a_removed_one_is_not() {
+        let dir = std::env::temp_dir().join(format!("atlas-session-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_file(dir.join(SESSION_MARKER));
+        std::fs::write(dir.join("backend.log"), "one\ntwo\nthree\nfour\n").unwrap();
+
+        assert_eq!(start_in(&dir), None);
+        let detail = start_in(&dir).expect("the marker was left behind");
+        assert!(detail.ends_with("two\nthree\nfour"), "{detail}");
+        assert!(dir.join(BAD_SHUTDOWN_FILE).exists());
+
+        std::fs::remove_file(dir.join(SESSION_MARKER)).unwrap();
+        assert_eq!(start_in(&dir), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 /// Installs a panic hook that records a scrubbed note and then still runs
 /// whatever hook was already installed (Tauri's own default, which is what
 /// actually prints the panic and, on `panic = "abort"`, ends the process).
