@@ -30,12 +30,12 @@ import jarvis_ollama_update as O  # noqa: E402
 O._config_dir = lambda: TMP
 O._say_log = []
 FAILED = []
+PASSED = []
 
 
 def check(name, ok, detail=""):
-    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else f"  {detail}"))
-    if not ok:
-        FAILED.append(name)
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  {detail}"))
+    (PASSED if ok else FAILED).append(name)
 
 
 BODY = b"installer" * 1000
@@ -237,7 +237,7 @@ def main():
     check("chat: update my models keeps its own meaning",
           got is not None and got.name == "tool_updates_apply", getattr(got, "name", got))
 
-    print(f"\n{len(FAILED)} failed" if FAILED else "\nAll passed")
+    print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     return 1 if FAILED else 0
 
 

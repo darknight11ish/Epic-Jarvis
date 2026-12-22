@@ -2904,7 +2904,7 @@
       "action": "update_ollama",
       "notice": {
         "title": "Atlas wants to update Ollama, the program that runs your local models",
-        "summary": "Atlas wants to update Ollama.",
+        "summary": "Atlas wants to update the Ollama program.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
