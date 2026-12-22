@@ -2266,6 +2266,7 @@ SHIPPED = (
 
     "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
+    "jarvis_memory_fix.py", # corrects an everyday fact at once, with Undo, and the everyday memory sentences (2026-12-22)
     "jarvis_rules.py",      # Atlas's own rules: what each does, why, and where it came from (2026-12-22)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)

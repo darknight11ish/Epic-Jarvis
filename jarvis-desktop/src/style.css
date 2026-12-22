@@ -1836,7 +1836,7 @@ html[data-state="error"] .pulse {
 .answer-used-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .answer-used-text { color: var(--text); }
 .answer-used-text.erased { color: var(--text-faint); font-style: italic; }
-.answer-used-mark { color: var(--text-faint); }
+.answer-used-mark, .answer-used-was { color: var(--text-faint); }
 .answer-used-actions { display: flex; gap: 10px; margin-left: auto; }
 .answer-used-empty, .answer-used-done { margin: 4px 0 0; color: var(--text-faint); }
 .answer-used-empty.failed { color: var(--bad); }

@@ -178,6 +178,29 @@ internal fun UsedFactsList(
                             if (fact.pinned) Pill(MemoryUsed.PINNED_MARK)
                             if (!fact.current && fact.erasedAt == null) Pill(MemoryUsed.NOT_CURRENT_MARK)
                         }
+                        // 2026-12-22: a correction made at once says what it was, with Undo.
+                        fact.replaced?.let { was ->
+                            Text(MemoryFeedback.replacedLine(was), style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid)
+                            if (was.undo && feedback != null) {
+                                Quiet(
+                                    MemoryFeedback.UNDO_LABEL,
+                                    enabled = canAct && busyId == null,
+                                    onClick = {
+                                        busyId = fact.id
+                                        said = null
+                                        scope.launch {
+                                            try {
+                                                said = feedback(fact.id, MemoryFeedback.UNDO_CORRECTION).second
+                                                reads += 1
+                                            } finally {
+                                                busyId = null
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
                         if (feedback != null && fact.canForget && fact.erasedAt == null && !fact.leftOut) {
                             if (wrongId == fact.id) {
                                 Text(MemoryFeedback.WRONG_CONFIRM, style = MaterialTheme.typography.bodySmall,

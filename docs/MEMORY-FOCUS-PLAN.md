@@ -1,7 +1,8 @@
 # Memory that fits what you are doing: the plan
 
-Written 2026-12-22. **This is a plan. The memory changes are not built yet;** only the answers about
-Atlas's own rules are. It follows the
+Written 2026-12-22. **This is a plan. Step 1 is built** (corrections at once with Undo, and the everyday
+sentences; `backend/jarvis_memory_fix.py`), and so are the answers about Atlas's own
+rules. Steps 2 onwards are not built, and "Quieter recall" is not measured yet. It follows the
 memory review of the same day and the owner's answers to short clickable questions.
 
 ## What the owner chose

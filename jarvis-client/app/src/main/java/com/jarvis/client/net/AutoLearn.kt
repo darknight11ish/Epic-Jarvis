@@ -430,6 +430,8 @@ object AutoLearn {
         val said: String? = null,
         /** 2026-12-13: "Don't bring this up" was tapped on it ([KeptQuiet]). */
         val quiet: Boolean = false,
+        /** 2026-12-22: the fact this one corrected at once, or null. */
+        val replaced: MemoryFeedback.Replaced? = null,
     ) {
         /** Said aloud to Jarvis (a verified voice turn), not typed. */
         val aloud: Boolean get() = provenance == Provenance.VOICE
@@ -482,6 +484,7 @@ object AutoLearn {
                 reworded = o.flag("reworded") == true,
                 said = o.str("said")?.trim()?.takeIf { it.isNotEmpty() },
                 quiet = o.flag("quiet") == true,
+                replaced = MemoryFeedback.replaced(o["replaced"]),
             )
         }
         return Page(

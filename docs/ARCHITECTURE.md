@@ -2107,9 +2107,15 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   history, replaced by the new one - older news, by the owner's own dates,
   is filed as history instead. "Where is my passport?" is answered by the
   fast path from the places in use, without the model, and says it used
-  memory (`injected_ids`), so the usual on-screen rules apply. This is the
-  one place automatic learning retires a fact; it is limited to the same
-  thing's place, and the retired place stays in the history.
+  memory (`injected_ids`), so the usual on-screen rules apply. The retired
+  place stays in the history.
+- **A plain correction is not a card either** (the owner's "act, then show
+  me", 2026-12-22, `jarvis_memory_fix.py`). When the owner's own words say
+  something changed or was wrong and exactly one everyday, unpinned saved
+  fact fills the same one-at-a-time slot, the new fact replaces it at once;
+  both apps show "Updated. Was: ..." with Undo (`docs/JARVIS-API.md`,
+  "Corrections made at once"). Any doubt is the ordinary correction card.
+  These two are the only places automatic learning retires a fact.
 - **The overnight tidy raises cards and nothing else** (`jarvis_tidy.py`).
   It is ON in a fresh install (since 2026-12-11) and off on an existing PC until the owner's "Overnight memory tidying" switch is turned on; one
   job on the one scheduler, at most once a day, paced by the back-off, at
