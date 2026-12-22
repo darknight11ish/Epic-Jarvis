@@ -1677,7 +1677,10 @@ def view(*, app: Optional[str] = None) -> dict:
                      # ADDITIVE, 2026-12-14: a name for each choice, in the
                      # order of `choices`, or [] when the numbers are the names.
                      "labels": list(limit.labels)})
-    return {"ok": True, "available": True, "limits": rows}
+    # "Be quiet for an hour" (2026-12-22): when it ends, or null. Beside the
+    # rows, not in them - it is not a setting and it ends by itself.
+    until = NP.quiet_until() if NP is not None else None
+    return {"ok": True, "available": True, "limits": rows, "quiet_until": until}
 
 
 def change(body, *, peer=None, local=None) -> tuple:
@@ -1716,6 +1719,8 @@ def change(body, *, peer=None, local=None) -> tuple:
         out = set_limit(key, want)
     except SettingsFileError as exc:
         return 400, {"ok": False, "error": str(exc)}
+    if key == NOTIFY_QUIET_ON and not want and NP is not None:
+        NP.quiet_end()      # "turn off quiet hours" also ends "quiet for an hour"
     if not said:
         said = _done_words(limit, out["to"])
     return 200, {"ok": True, "key": key, "changed": out.get("changed", True),

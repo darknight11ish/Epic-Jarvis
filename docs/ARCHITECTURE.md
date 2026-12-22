@@ -6483,7 +6483,9 @@ lists" and swipe to decide - asked from the PC, the answer says they live on the
 and nothing is sent; the PC app's own App lock and Windows Hello rows stay page-only
 (`NOT_BY_ASKING`), because loosening them by a sentence would skip Windows Hello;
 (c) **both apps, separately**: the theme, following the system light or dark mode,
-and the "I heard you" sound - each app changes only its own copy. A phone Security
+the "I heard you" sound and (2026-12-22) the text size - each app changes only its own
+copy. The phone's media volume is the phone's row (`phone_volume`); the PC's volume is
+the PC's own keys, which the phone can ask for by saying "on my PC". A phone Security
 loosening still asks for the fingerprint or PIN first (`MainActivity.changeSecurity`).
 What does **not** carry a change: the HUD window's chat (a vendored page that reads no
 route keys) and Live's stream mode (off by default, no route header) - the Jarvis bar

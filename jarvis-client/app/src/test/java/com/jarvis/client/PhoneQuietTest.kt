@@ -89,6 +89,15 @@ class PhoneQuietTest {
     }
 
     @Test
+    fun a_quiet_time_is_read_and_an_older_pc_has_none() {
+        fun ms(json: String) = PhoneQuiet.quietUntilMs(JarvisJson.parseToJsonElement(json).jsonObject)
+        assertEquals(1_797_900_000_000L, ms("""{"limits":[],"quiet_until":1797900000}"""))
+        assertEquals(0L, ms("""{"limits":[],"quiet_until":null}"""))
+        assertEquals(0L, ms("""{"limits":[]}"""))
+        assertEquals(0L, ms("""{"limits":[],"quiet_until":"soon"}"""))
+    }
+
+    @Test
     fun alarms_and_approvals_never_ask_the_quiet_window() {
         // The PC's promise, kept on the phone: quiet hours never silence an
         // alarm or a decision waiting for the owner.

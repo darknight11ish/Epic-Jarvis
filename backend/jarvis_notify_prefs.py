@@ -63,6 +63,7 @@ import re
 import stat
 import tempfile
 import threading
+import time
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -217,6 +218,42 @@ def value_of(key: str):
     if key not in KEYS:
         raise PrefsError("That is not a notification setting Jarvis knows.")
     return read()[key]
+
+
+# ---------------------------------------------------------------------------
+#   "Be quiet for an hour" - a quiet time that ends by itself (2026-12-22)
+# ---------------------------------------------------------------------------
+# Kept beside the owner's quiet hours and never written into them: the apps read
+# the end time as `quiet_until` in GET /api/limits, and each stops obeying it at
+# that moment on its own clock. In memory only, on purpose - a restart of the PC
+# program ends it early, because going quiet by accident is the worse mistake.
+QUIET_MAX_S = 24 * 3600
+_quiet_until = 0.0
+
+
+def quiet_for(seconds, *, now: Optional[float] = None) -> float:
+    """Start (or replace) the quiet time. Returns when it ends."""
+    global _quiet_until
+    now = time.time() if now is None else now
+    seconds = float(seconds)
+    if not 60 <= seconds <= QUIET_MAX_S:
+        raise PrefsError("A quiet time can be from one minute to 24 hours.")
+    _quiet_until = now + seconds
+    return _quiet_until
+
+
+def quiet_until(*, now: Optional[float] = None) -> Optional[int]:
+    """When the quiet time ends, in seconds since 1970, or None."""
+    now = time.time() if now is None else now
+    return int(_quiet_until) if _quiet_until > now else None
+
+
+def quiet_end() -> bool:
+    """End it now. True when one was running."""
+    global _quiet_until
+    was = quiet_until() is not None
+    _quiet_until = 0.0
+    return was
 
 
 # ---------------------------------------------------------------------------

@@ -4655,7 +4655,32 @@ FLOATING_SIZE_CHOICES = (
     ("smaller", "smaller"),
 )
 
+#: The apps' own Text size (2026-12-22, "make the text bigger"). A percent of
+#: normal, or one step from where it is now; each app moves to the nearest of
+#: its OWN steps (settings.js TEXT_SIZES; AppearanceScreen.kt TEXT_SCALES).
+TEXT_SIZE_CHOICES = (
+    ("small", "90"), ("smallest", "90"), ("tiny", "90"),
+    ("normal", "100"), ("default", "100"), ("medium", "100"), ("regular", "100"),
+    ("large", "120"), ("big", "120"), ("130", "130"),
+    ("extra large", "150"), ("huge", "150"), ("biggest", "150"), ("largest", "150"),
+    ("bigger", "bigger"), ("larger", "bigger"), ("smaller", "smaller"),
+)
+
+#: The phone's own media volume (2026-12-22, "turn the volume down"). The PC's
+#: volume is the PC's own (jarvis_media.volume), so it is not a row here.
+PHONE_VOLUME_CHOICES = (
+    ("up", "up"), ("louder", "up"), ("down", "down"), ("quieter", "down"),
+    ("mute", "mute"), ("unmute", "unmute"),
+) + tuple((str(n), str(n)) for n in range(0, 101, 10))
+
 APP_SETTINGS: tuple = (
+    AppSetting("text_size", "Text size", (APP_PC, APP_PHONE),
+               ("the text size", "text size", "the font size", "font size",
+                "the size of the text"),
+               choices=TEXT_SIZE_CHOICES, noun="the text size"),
+    AppSetting("phone_volume", "The phone's media volume", (APP_PHONE,),
+               ("the phone volume", "phone volume", "my phone volume"),
+               choices=PHONE_VOLUME_CHOICES, noun="the phone's volume"),
     AppSetting("floating_face", "Show the floating face", (APP_PC,),
                ("the floating face", "floating face", "the floating atlas face"),
                pc_row="floating-enabled",
@@ -4871,6 +4896,10 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     shown = setting.value_words(value)
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
+    if setting.key == "text_size":
+        return _text_size_words(value, place), {"key": setting.key, "value": value}
+    if setting.key == "phone_volume":
+        return _phone_volume_words(value), {"key": setting.key, "value": value}
     if setting.choices:
         lead = f"On {place}, setting {setting.names[0]} to {shown}."
         others = []
@@ -4902,6 +4931,31 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _text_size_words(value: str, place: str) -> str:
+    """The answer for a text size. The PC cannot see the app's size, so it says
+    what is being asked for and how to change it back."""
+    if value in ("bigger", "smaller"):
+        back = "smaller" if value == "bigger" else "bigger"
+        return (f"On {place}, making the text one size {value}. To change it back, "
+                f"say \"make the text {back}\".")
+    named = {"90": "small", "100": "normal", "120": "large", "130": "about 130%",
+             "150": "extra large"}[value]
+    return (f"On {place}, making the text {named}. To change it, say \"make the text "
+            "small\" (or normal, large or extra large).")
+
+
+def _phone_volume_words(value: str) -> str:
+    if value in ("up", "down"):
+        back = "down" if value == "up" else "up"
+        return (f"Turning this phone's volume {value} a little. To change it back, "
+                f"say \"turn the volume {back}\".")
+    if value in ("mute", "unmute"):
+        back = "unmute" if value == "mute" else "mute"
+        word = "Muting" if value == "mute" else "Unmuting"
+        return f"{word} this phone's media sound. To undo it, say \"{back} the volume\"."
+    return f"Setting this phone's volume to {value}%."
 
 
 def _floating_size_words(value: str, surface: str, place: str) -> str:

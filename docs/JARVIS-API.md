@@ -986,6 +986,14 @@ glass look ("turn on the glass look", "set the glass look to lite"; "turn on" me
 its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
 only: no card, nothing leaves the device.
 
+**`text_size`** (2026-12-22), on both apps: `"bigger"` or `"smaller"` (one of that app's
+own Text size buttons up or down) or a percent, `"90"`, `"100"`, `"120"`, `"130"` or
+`"150"`, which each app takes to its nearest button.
+
+**`phone_volume`** (2026-12-22), the phone only: `"up"`, `"down"`, `"mute"`, `"unmute"` or
+`"0"` to `"100"` in tens - the phone's media volume. Asked at the PC, "turn the volume
+down" presses the PC's own volume keys instead (`jarvis_media.volume`, no route).
+
 **`needs_you_card`** (2026-12-19), on both apps: `"on"` or `"off"` - the optional
 floating "Atlas needs you" card ("turn on the floating card"). While approval cards
 wait it previews them one at a time in a corner (title and the PC's own notice words,
@@ -13508,7 +13516,7 @@ to ask.
 
 ### 47.2 What it never does
 
-Seek, change the volume, change shuffle or repeat, open an app, or choose
+Seek, change shuffle or repeat, open an app, or choose
 WHICH app's session to control - always "the current session". Song titles
 and artist names are read only for "what's playing", never learned as a
 fact, never saved: the answer marks the turn's `read` with `media_now_playing`
@@ -25460,6 +25468,12 @@ rule that says which of them is in force, so the number on screen is the number
 clips are judged by.
 
 ### 123.2 What `GET /api/limits` answers
+
+`quiet_until` (2026-12-22), beside `limits`: when "be quiet for an hour" ends, in
+seconds since 1970, or `null`. It is not a setting and is kept in memory only, so a
+restart of the PC program ends it. Until then both apps treat it as quiet hours:
+everyday alerts wait or arrive silently; alarms and approval cards still come through.
+The PC's own pop-ups read this route every 30 seconds, the phone every 5 minutes.
 
     200 {"ok": true, "available": true,
          "limits": [

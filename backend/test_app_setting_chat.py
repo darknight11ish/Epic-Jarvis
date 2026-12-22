@@ -99,7 +99,8 @@ for said, other in (("turn on the kitchen light", "app_setting"),
                     ("turn off web search", "app_setting"),
                     ("hide the finance menu", "app_setting"),
                     ("make the face bigger", "app_setting"),
-                    ("make the text bigger", "app_setting")):
+                    ("make the text red", "app_setting"),
+                    ("make the text of my note bigger", "app_setting")):
     intent = Q.match(said)
     check(f"{said!r} is not an app setting", intent is None or intent.name != other)
 
