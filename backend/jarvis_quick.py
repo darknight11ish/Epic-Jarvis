@@ -3837,6 +3837,8 @@ def match(text, now: Optional[float] = None,
     # `_capability_answer_forbidden` for the rule and its two exemptions.
     if got is not None and _capability_answer_forbidden(text, got):
         got = None
+    if got is not None and got.name in _ABILITY_ANSWERS and _holds_a_command(text, now):
+        got = None
     if got is not None and got.f.get("text"):
         got.f["text"] = _restore(text, got.f["text"])
     if got is not None and got.f.get("about"):
@@ -6659,10 +6661,25 @@ def _key(name: str):
         return False, None
 
 
-def _items(text: str) -> list:
-    """"milk, eggs and bread" -> three items; without a comma it is ONE item
-    ("mac and cheese"). At most ten."""
+#: Lists where "apples and bananas" means two things to buy.
+_SHOPPING_KEYS = frozenset({"shopping", "grocery", "groceries"})
+#: One thing whose name has "and" in it, so it is never split.
+_ONE_ITEM_AND = re.compile(
+    r"\b(?:mac(?:aroni)?\s+and\s+cheese|salt\s+and\s+(?:pepper|vinegar)|fish\s+and\s+chips"
+    r"|bread\s+and\s+butter|peanut\s+butter\s+and\s+jelly|ham\s+and\s+cheese|half\s+and\s+half"
+    r"|cheese\s+and\s+(?:onion|crackers)|sour\s+cream\s+and\s+(?:onion|chive)"
+    r"|sweet\s+and\s+sour|rice\s+and\s+peas|gin\s+and\s+tonic)\b")
+
+
+def _items(text: str, key=None) -> list:
+    """"milk, eggs and bread" -> three items. Without a comma it is ONE item
+    ("call mum and dad"), except on a shopping list, where "apples and
+    bananas" is two (the field test of 2026-12-21) unless it is a known single
+    thing ("mac and cheese"). At most ten."""
     if "," not in text:
+        if key in _SHOPPING_KEYS and " and " in text and not _ONE_ITEM_AND.search(text):
+            out = [p.strip() for p in text.split(" and ") if p.strip()]
+            return out if len(out) <= 10 else []
         return [text.strip()]
     parts = [p.strip() for p in text.split(",")]
     last = parts[-1]
@@ -6714,7 +6731,7 @@ def _list_note(s: str) -> Optional[Intent]:
         ok, key = _key(m.group(2))
         text, note = m.group(1).strip(), m.group(3).strip(" .")
         if ok and key and text and note and not re.fullmatch(_VAGUE, text):
-            items = _items(text)
+            items = _items(text, key)
             if items and not any(re.fullmatch(_VAGUE, i) for i in items):
                 return Intent("todo_add", {"text": text, "items": items, "list": key,
                                            "note": note})
@@ -6759,14 +6776,21 @@ def _named_list(s: str) -> Optional[Intent]:
         ok, key = _key(m.group(2))
         text = m.group(1).strip()
         if ok and text and not re.fullmatch(_VAGUE, text):
-            items = _items(text) if key else [text]
+            items = _items(text, key) if key else [text]
             if items and not any(re.fullmatch(_VAGUE, i) for i in items):
                 return Intent("todo_add", {"text": text, "items": items, "list": key})
+    # "yo whats on that grocery list of mine" is "what's on my grocery list".
+    asked = re.sub(r"^(?:yo|so|um)\s+", "", s)
+    asked = re.sub(r"\bthat\s+(?=[a-z'-]+\s+list\s+of\s+mine$)", "my ", asked)
+    asked = re.sub(r"\s+of\s+mine$", "", asked)
     m = re.fullmatch(r"(?:(?:what's|what\s+is|whats|what\s+are|what's\s+left|what\s+is\s+left)"
                      r"\s+on|(?:read|show|list|tell|give)\s+(?:me\s+)?|what\s+do\s+i\s+(?:have|need)"
-                     r"\s+on)?\s*" + _OWN + r"\s+" + _NAME + r"\s+list", s)
+                     r"\s+on)?\s*" + _OWN + r"\s+" + _NAME + r"\s+list", asked)
     if m:
-        ok, key = _key(m.group(1))
+        # "my whole shopping list" is the shopping list; "the whole list"
+        # names no list at all.
+        name = re.sub(r"^(?:whole|entire|full|complete)(?:\s+|$)", "", m.group(1))
+        ok, key = _key(name) if name else (False, None)
         if ok:
             return Intent("todo_list", {"list": key, "named": True})
     m = re.fullmatch(r"(?:mark|tick|check|cross)\s+(?:off\s+)?(.+?)(?:\s+(?:as\s+)?(?:done|complete"
@@ -7122,6 +7146,24 @@ _CLOCK_BOTH = re.compile(
     r"|the\s+time\s+and\s+(?:the\s+)?date)")
 
 
+#: Two sums the AI model got wrong or could not do (field test of 2026-12-21:
+#: "what day is christmas" was answered "Thursday"; it was a Friday).
+_PERCENT_OF = re.compile(
+    r"(?:what(?:'s|s|\s+is)\s+)?(?P<p>\d+(?:\.\d+)?)\s*(?:%|percent|per\s+cent)\s+of\s+"
+    r"(?P<n>\d+(?:\.\d+)?)")
+_HOLIDAYS = {"christmas": (12, 25, "Christmas Day"), "christmas day": (12, 25, "Christmas Day"),
+             "christmas eve": (12, 24, "Christmas Eve"), "boxing day": (12, 26, "Boxing Day"),
+             "new year's day": (1, 1, "New Year's Day"), "new years day": (1, 1, "New Year's Day"),
+             "new year's eve": (12, 31, "New Year's Eve"),
+             "new years eve": (12, 31, "New Year's Eve"), "halloween": (10, 31, "Halloween"),
+             "valentine's day": (2, 14, "Valentine's Day"),
+             "valentines day": (2, 14, "Valentine's Day")}
+_HOLIDAY_DAY = re.compile(
+    r"(?:what|which)\s+(?:day(?:\s+of\s+the\s+week)?|weekday)\s+(?:is|does|will)\s+"
+    r"(?P<h>" + "|".join(sorted(map(re.escape, _HOLIDAYS), key=len, reverse=True)) + r")"
+    r"(?:\s+(?:fall(?:\s+on)?|be(?:\s+on)?|on))?(?:\s+(?P<y>this\s+year|next\s+year|\d{4}))?")
+
+
 def _clock(s: str) -> Optional[Intent]:
     """`time_now`, `date_today` or `clock_both` for a whole question about the
     PC's own clock, or None (then nothing here has claimed it)."""
@@ -7131,6 +7173,12 @@ def _clock(s: str) -> Optional[Intent]:
         return Intent("time_now")
     if _CLOCK_DATE.fullmatch(s):
         return Intent("date_today")
+    m = _PERCENT_OF.fullmatch(s)
+    if m:
+        return Intent("percent_of", {"p": float(m.group("p")), "n": float(m.group("n"))})
+    m = _HOLIDAY_DAY.fullmatch(s)
+    if m:
+        return Intent("holiday_day", {"holiday": m.group("h"), "year": m.group("y") or ""})
     return None
 
 
@@ -7142,6 +7190,25 @@ def _run_clock(intent: Intent, now: float) -> Result:
     """
     n = intent.name
     lt = time.localtime(now)
+    if n == "percent_of":
+        p, of = intent.f["p"], intent.f["n"]
+        num = lambda v: ("%.4f" % v).rstrip("0").rstrip(".")
+        return Result(f"{num(p)}% of {num(of)} is {num(p * of / 100)}.", n)
+    if n == "holiday_day":
+        mon, dom, title = _HOLIDAYS[intent.f["holiday"]]
+        said = intent.f["year"]
+        year = (int(said) if said.isdigit() else lt.tm_year + 1 if said.startswith("next")
+                else lt.tm_year)
+        if not said and (mon, dom) < (lt.tm_mon, lt.tm_mday):
+            year += 1
+        import datetime
+        try:
+            day = datetime.date(year, mon, dom)
+        except ValueError:
+            return None
+        verb = "was" if day < datetime.date(lt.tm_year, lt.tm_mon, lt.tm_mday) else "is"
+        return Result(f"{title} {year} {verb} on a {_WEEKDAYS[day.weekday()].capitalize()}, "
+                      f"{dom} {_MONTHS[mon - 1].capitalize()}.", n)
     weekday = _WEEKDAYS[lt.tm_wday].capitalize()
     month = _MONTHS[lt.tm_mon - 1].capitalize()
     day = f"{weekday} {lt.tm_mday} {month}"
@@ -15367,6 +15434,10 @@ def _run_task_needs(f: dict) -> Result:
     return Result("\n".join(lines), "task_needs")
 
 
+_CAP_OWN_SUM = re.compile(
+    r"\bhow\s+(?:much|many)\b(?=.*\b(?:my|i)\b)(?=.*\b(?:left|remaining|spent|money)\b)")
+
+
 def _cap_question(raw) -> Optional[Intent]:
     """A capability question answered from the catalogue, or None (2026-11-06).
 
@@ -15382,6 +15453,11 @@ def _cap_question(raw) -> Optional[Intent]:
     # list. It runs FIRST because both of those loose paths are reached through
     # this function.
     if _cap_action_request(raw):
+        return None
+    # A SUM ABOUT THE OWNER'S OWN THINGS is not a question about an ability
+    # (field test of 2026-12-21: "how much money is left in my garden budget"
+    # got help about the interruption budget).
+    if _CAP_OWN_SUM.search(text) and not re.search(r"\b(?:interrupt\w*|attention)\b", text):
         return None
     ask = bool(_CAP_ASKS_ABOUT_A_CARD.search(text))
     # ONE row first: the ordinary deep shapes have to keep resolving exactly as
@@ -25743,6 +25819,30 @@ _CAPABILITY_TARGET = re.compile(
     r"|(?<![\w.-])[\w.-]+/[\w.-]+(?![\w.-])"
     r"|\bbranch(?:es)?\b"
     r"|\b(?:to|into|onto)\s+(?:the\s+)?(?:main|master)\b")
+
+
+#: Answers that explain an ability instead of doing anything.
+_ABILITY_ANSWERS = frozenset({"capability_answer", "feature_capabilities", "feature_explain",
+                              "feature_unknown"})
+_ASKS_HOW = re.compile(
+    r"^\W*(?:(?:hey|hi|ok|okay)\s+)?(?:(?:atlas|jarvis)\W+)?"
+    r"(?:how|what\s+(?:can|happens)|can\s+(?:you|i|atlas)|could|do(?:es)?\b|is\b|are\b"
+    r"|tell\s+me\s+how|explain)\b", re.I)
+
+
+def _holds_a_command(text, now: float) -> bool:
+    """True when one part of a several-part message is a thing to DO. Help
+    text must never stand in for it (field test of 2026-12-21: "what is 15
+    percent of 80, ..., and add bread to my shopping list" was answered with
+    help about opening phone apps, and nothing was done)."""
+    if _ASKS_HOW.match(str(text or "")):
+        return False
+    for part in _multi_clauses(text):
+        got = _match(part, now)
+        if (got is not None and got.name not in READ_ONLY_INTENTS
+                and got.name not in _ABILITY_ANSWERS):
+            return True
+    return False
 
 
 def _capability_answer_forbidden(text, intent: Intent) -> bool:
@@ -49781,7 +49881,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_next_up(intent, sched)
     if n.startswith("today_"):
         return _run_today(intent, sched)
-    if n in ("time_now", "date_today", "clock_both"):
+    if n in ("time_now", "date_today", "clock_both", "percent_of", "holiday_day"):
         return _run_clock(intent, now)
     if n in ("wellbeing_now", "wellbeing_me"):
         return _run_wellbeing(intent)
@@ -49967,6 +50067,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                  or re.sub(r"^(?:the|my)\s+", "", i["text"].lower()) == want]
         pool = exact or [i for i in items if want and want in i["text"].lower()]
         if not pool:
+            several = _items(want, f.get("list")) if f.get("named") else []
+            if len(several) > 1:
+                return _several_off_list(n, several, items, f.get("list"), sched)
             return None     # nothing on the list is called that: not ours
         if len(pool) > 1:
             return Result(f"Which one: {_join(repr_q(i['text']) for i in pool[:4])}?", n,
@@ -49982,6 +50085,27 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
 
 def _lower(s: str) -> str:
     return s[:1].lower() + s[1:]
+
+
+def _several_off_list(n: str, names: list, items: list, key, sched) -> "Optional[Result]":
+    """"take eggs, bread and batteries off my shopping list": each named item,
+    exactly, and every one that was not found is said. None when none is."""
+    done, missing, ids = [], [], []
+    for name in names:
+        hit = next((i for i in items if i["id"] not in ids and i["text"].lower() == name), None)
+        code = sched.act(hit["id"], "done" if n == "todo_done" else "delete")[0] if hit else 0
+        if code == 200:
+            done.append(hit["text"])
+            ids.append(hit["id"])
+        else:
+            missing.append(name)
+    if not done:
+        return None
+    said = ("Marked done: " if n == "todo_done"
+            else f"Removed from your {_list_words(key)}: ") + _join(done) + "."
+    if missing:
+        said += f" I did not find {_join(repr_q(m) for m in missing)} on it."
+    return Result(said, n, ids, private=True)
 
 
 def _todo_said(item: dict) -> str:
@@ -50891,7 +51015,7 @@ READ_ONLY_INTENTS = frozenset({
     "settings_antislop_state", "settings_antislop_bad",
     "settings_open", "settings_unknown", "unknown_self_name", "tellme_help",
     "thinking_status", "thinking_when",
-    "time_now", "timer_status", "today_list", "todo_list", "weather_now", "wellbeing_me",
+    "time_now", "percent_of", "holiday_day", "timer_status", "today_list", "todo_list", "weather_now", "wellbeing_me",
     "wellbeing_now", "where_put",
     # Updates in chat (2026-10-26): these three only read - two read the public
     # release manifest, and `update_state` reads this PC's own VERSION,
@@ -51539,7 +51663,38 @@ def _multi_clauses(text) -> list:
     # "no, cancel that alarm" / "ok, set a timer": a one-word lead-in is not a request.
     if any(len(p.split()) < 2 for p in parts):
         return []
+    parts = _multi_expand(parts)
     return parts if len(parts) >= 2 else []
+
+
+#: "what reminders and timers do I have" is two questions.
+_MULTI_KINDS = re.compile(
+    r"(?P<q>what|which)\s+(?P<kinds>(?:reminders|timers|alarms)"
+    r"(?:(?:\s*,)?\s*(?:and\s+)?(?:reminders|timers|alarms)){1,2})"
+    r"\s+(?:do\s+i\s+have|are\s+set|have\s+i\s+got)(?:\s+(?:set|running))?\??", re.I)
+#: "... and then read me the whole list": the list just named.
+_MULTI_THAT_LIST = re.compile(
+    r"(?:read|show|tell)(?:\s+me)?\s+(?:(?:the|my|that)\s+)?(?:(?:(?:whole|entire|full)\s+)?list"
+    r"|whole\s+thing|it)(?:\s+back)?(?:\s+to\s+me)?[.?!]?", re.I)
+_MULTI_NAMED_LIST = re.compile(r"\b(?:my|the|our)\s+(to-?\s?do|[a-z'-]+)\s+list\b", re.I)
+
+
+def _multi_expand(parts: list) -> list:
+    """Parts rewritten so each one can be read on its own."""
+    out, named = [], None
+    for p in parts:
+        m = _MULTI_KINDS.fullmatch(p)
+        if m:
+            out.extend("what %s do i have" % k.lower()
+                       for k in re.findall(r"reminders|timers|alarms", m.group("kinds"), re.I))
+            continue
+        if named and _MULTI_THAT_LIST.fullmatch(p):
+            p = "read me my %s list" % named
+        found = _MULTI_NAMED_LIST.search(p)
+        if found and found.group(1).lower() not in ("whole", "entire", "full"):
+            named = found.group(1).lower()
+        out.append(p)
+    return out
 
 
 def _multi_conflict(intents: list) -> Optional[str]:
@@ -52141,6 +52296,8 @@ def _newest_plain_message(body):
     if len(msgs) > 1 and msgs[-2].get("role") == "user" \
             and msgs[-2].get("provenance") in ("shared", "clipboard"):
         return None, None   # sent with a share or the clipboard
+    if last.get("attachment"):
+        return None, None   # a file is attached: reading it is the model's job
     content = last.get("content")
     if isinstance(content, list):
         if any(isinstance(p, dict) and p.get("type") not in (None, "text") for p in content):
