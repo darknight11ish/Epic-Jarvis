@@ -1825,6 +1825,12 @@ html[data-state="error"] .pulse {
 }
 .answer-used-line { color: var(--text-muted); }
 .answer-used-list { margin-top: 6px; }
+.job-card { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); font-size: var(--text-xs); }
+.job-card-title { margin: 0; color: var(--text); font-weight: 600; }
+.job-card-bar { height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.job-card-bar > span { display: block; height: 100%; width: 0; background: var(--accent); }
+.job-card-meta { margin: 0; color: var(--text-muted); }
+.answer-steps-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .answer-used-title { margin: 0 0 4px; font-weight: 650; color: var(--text-muted); }
 .answer-used-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .answer-used-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }

@@ -295,6 +295,10 @@ object ActivityPanel {
         val seconds: Double?,
         val stuck: Boolean,
         val note: String?,
+        /** 0..100 where the PC counts it (job cards, net/JobCard.kt). */
+        val percent: Double? = null,
+        /** "phone", "desktop" or "hud" on a turn's own items, else null (job cards). */
+        val device: String? = null,
     )
 
     /** Every item in the `now` list, in the PC's order. Unreadable rows are skipped. */
@@ -312,6 +316,8 @@ object ActivityPanel {
                 seconds = row.num("seconds"),
                 stuck = (row["stuck"] as? JsonPrimitive)?.booleanOrNull == true,
                 note = row.str("note")?.trim()?.takeIf { it.isNotEmpty() },
+                percent = row.num("percent"),
+                device = row.str("device")?.trim()?.takeIf { it.isNotEmpty() },
             )
         }
     }

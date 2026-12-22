@@ -3118,6 +3118,12 @@ backend routes, in both directions; the rest are listed here only.
   `change_own_config` card, which is answered on the PC, and the phone has no
   cloud settings to put it beside. The "yes for this session" button on a cloud
   offer is on both apps (`/api/cloud/session-yes`).
+- **Dots on tabs are the phone's** (2026-12-19, one of the Claude Duet ideas
+  the owner chose). They mark Home's tabs row (`TabDots.kt`), and the desktop
+  has no tabs row to mark: its waiting cards already show in the bar, the HUD,
+  the "Open the card" line and, when on, the floating needs-you card. The
+  chat setting `tab_dots` is the phone app's only; asked on the PC it says so.
+  No route, so `tools/check_parity.py` has nothing new.
 - **The desktop's "Working now" strip and its Open conversation buttons are
   desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
   conversation it is"). The server's `activity` event and SSE `hello` snapshot
