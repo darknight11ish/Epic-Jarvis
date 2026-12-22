@@ -1497,7 +1497,9 @@ function crashNoteWhen(seconds) {
 }
 
 const CRASH_NOTE_SOURCE_WORDS = { desktop: "This app", backend: "Atlas (the backend)" };
-const CRASH_NOTE_KIND_WORDS = { panic: "panicked", crash: "crashed", hang: "stopped answering" };
+const CRASH_NOTE_KIND_WORDS = {
+  panic: "panicked", crash: "crashed", hang: "stopped answering", bad_shutdown: "had a problem",
+};
 
 /** Feasibility I99: the newest hang/crash notes, newest last (the same order
  * `crash_notes()` serves them in, which is oldest-first - see its own doc
