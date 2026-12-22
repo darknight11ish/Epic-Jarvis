@@ -23568,6 +23568,8 @@ CHANGE_BY_ASKING = frozenset({
     # and reads back through its limits row (`_read_notify`). The one mode
     # setting (2026-12-19) is a choice setting, not a switch.
     "model_switch_every_time",
+    # 2026-12-14: keeping the next model ready in memory - instant both ways.
+    "keep_next_model_ready",
     # Everything below asks on ONE direction through its OWN module's card
     # (and is immediate on the narrowing direction). The lane does not decide
     # that - the setter does, exactly as it does for the Settings switch.

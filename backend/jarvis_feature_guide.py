@@ -918,6 +918,7 @@ STATE_READERS = {
     "live_view": lambda: _read_notify("web_live_view"),
     "background_web_jobs": lambda: _read_notify("web_background"),
     "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
+    "keep_next_model_ready": lambda: _read_notify("swap_warm"),
     "humor": _read_humor,
     "match_style": _read_match_style,
     "read_moment": _read_read_moment,

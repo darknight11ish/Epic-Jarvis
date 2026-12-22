@@ -1606,6 +1606,14 @@ def set_pay_saved_card(on: bool, *, peer=None, local=None) -> Outcome:
                                   "for you."))
 
 
+def set_keep_next_model_ready(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Keep the next model ready in memory" (jarvis_swap_warm, 2026-12-14): a
+    `[swap_warm]` Limits row. It never loads a model and nothing leaves the PC,
+    so no card either way."""
+    return _set_model_pick("swap_warm", bool(on), "keep-the-next-model-ready setting",
+                           peer=peer, local=local)
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -3993,6 +4001,17 @@ BOOL_SETTINGS: tuple = (
                 "paying with the website's saved card", "paying on websites",
                 "website payments", "saved card payments"),
                None, set_pay_saved_card),
+    # "Keep the next model ready in memory" (2026-12-14): a Limits row in both
+    # apps ([swap_warm] enabled), not a generated Settings toggle row.
+    BoolSetting("keep_next_model_ready",
+               ("keeping the next model ready",
+                "keep the next model ready",
+                "the next model ready in memory",
+                "keeping the next model in memory",
+                "faster model swaps",
+                "fast model swaps",
+                "the model swap speed-up"),
+               None, set_keep_next_model_ready),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

@@ -12005,6 +12005,26 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works (2026-12-15) but neither app draws a chat-tidy Settings card yet, so asking is the switch's only control"
+    },
+    {
+      "key": "keep_next_model_ready",
+      "names": [
+        "keeping the next model ready",
+        "keep the next model ready",
+        "the next model ready in memory",
+        "keeping the next model in memory",
+        "faster model swaps",
+        "fast model swaps",
+        "the model swap speed-up"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on keeping the next model ready",
+      "turn_off": "turn off keeping the next model ready",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [swap_warm] row, not as a generated Settings toggle row"
     }
   ],
   "setting_rows": [

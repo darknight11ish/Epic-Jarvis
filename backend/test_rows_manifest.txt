@@ -28,6 +28,7 @@ bool handsfree
 bool headless_browser
 bool humor
 bool jarvis_calendar
+bool keep_next_model_ready
 bool learn_corrections
 bool learn_paraphrase
 bool learn_sensitive_topics
@@ -102,6 +103,7 @@ bool-no-toggle full_tool_list
 bool-no-toggle gap_watch
 bool-no-toggle hands_off_enabled
 bool-no-toggle jarvis_calendar
+bool-no-toggle keep_next_model_ready
 bool-no-toggle lights_without_card
 bool-no-toggle live_view
 bool-no-toggle live_wake_alone_starts
