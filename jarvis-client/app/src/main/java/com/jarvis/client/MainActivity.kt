@@ -2176,6 +2176,7 @@ class MainActivity : FragmentActivity() {
         val streaming by chat.streaming.collectAsState()
         val followUps by JarvisRuntime.followUps.state.collectAsState()
         val pcWait by JarvisRuntime.pcWait.state.collectAsState()
+        val phoneOffer by JarvisRuntime.phoneOffer.collectAsState()
         val voicePhase by voice.phase.collectAsState()
         // What the "hey Jarvis" listener is doing, for the picture-in-picture
         // window's one word (2026-11-02): a wake-word turn has no CAPTURING
@@ -4954,6 +4955,7 @@ class MainActivity : FragmentActivity() {
                             streaming = streaming,
                             followUps = followUps,
                             pcWait = pcWait,
+                            phoneOffer = phoneOffer,
                             pcWaitKeepOn = run {
                                 // Read so Home redraws when the switch changes (offline/PcWait.kt).
                                 com.jarvis.client.offline.PcWaitSettings.changes.collectAsState().value
@@ -5341,6 +5343,8 @@ class MainActivity : FragmentActivity() {
                                 onSendNowQueued = { id -> JarvisRuntime.sendFollowUpNow(id) },
                                 onSendKept = { id -> JarvisRuntime.kickPcWait(id) },
                                 onRemoveKept = { id -> JarvisRuntime.pcWait.remove(id) },
+                                onConfirmPhoneOffer = { JarvisRuntime.confirmPhoneOffer() },
+                                onDeclinePhoneOffer = { JarvisRuntime.declinePhoneOffer() },
                                 onRemovePicture = { picture.value = null },
                                 // ONE row for a document OR a photo (the
                                 // owner's ask of 2026-11-01: the Photo row

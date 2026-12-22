@@ -905,12 +905,14 @@ object JarvisRuntime {
         hasPicture: Boolean,
         hasFile: Boolean,
         hasShared: Boolean,
+        incognito: Boolean,
     ): String? {
         val app = appContext ?: return null
         val settings = pcWaitSettings(app)
         if (!settings.keep) return null
         if (!com.jarvis.client.offline.PcWaitRules.surelyNotArrived(chat.problem.value?.kind)) return null
         if (!com.jarvis.client.offline.PcWaitRules.keeps(provenance, hasPicture, hasFile, hasShared)) return null
+        if (incognito) return com.jarvis.client.offline.PcWaitWords.INCOGNITO
         return when (pcWait.add(message, provenance)) {
             com.jarvis.client.offline.PcWaitList.Add.ADDED -> com.jarvis.client.offline.PcWaitWords.saved(settings.auto)
             com.jarvis.client.offline.PcWaitList.Add.FULL -> com.jarvis.client.offline.PcWaitWords.FULL
@@ -929,6 +931,11 @@ object JarvisRuntime {
         if (!::chat.isInitialized) return
         if (_link.value != LinkState.CONNECTED || _stale.value) return
         if (chat.streaming.value || followUps.state.value.running) return
+        // A kept message never joins an Incognito chat.
+        if (chat.temporary.value) {
+            if (id != null) setNotice(com.jarvis.client.offline.PcWaitWords.INCOGNITO_WAIT)
+            return
+        }
         if (!pcWaitRunning.compareAndSet(false, true)) return
         scope.launch {
             try {
@@ -950,10 +957,15 @@ object JarvisRuntime {
         val app = appContext ?: return
         var pick = firstId
         while (true) {
-            if (_link.value != LinkState.CONNECTED || _stale.value || chat.streaming.value) return
+            if (_link.value != LinkState.CONNECTED || _stale.value || chat.streaming.value || chat.temporary.value) return
             val item = (pick?.let { pcWait.takeById(it) } ?: pcWait.takeNextAuto(pcWaitSettings(app).auto)) ?: return
             pick = null
-            val answer = sendTypedChatNow(item.text, provenance = item.provenance, fromPcWait = true)
+            val answer = sendTypedChatNow(
+                item.text,
+                provenance = item.provenance,
+                shared = item.phoneAnswer?.let { com.jarvis.client.offline.PcWaitWords.check(it) },
+                fromPcWait = true,
+            )
             if (answer.isNullOrBlank()) {
                 val kind = chat.problem.value?.kind
                 if (com.jarvis.client.offline.PcWaitRules.surelyNotArrived(kind)) {
@@ -998,6 +1010,7 @@ object JarvisRuntime {
 
         override suspend fun answer(text: String): String? {
             val app = appContext ?: return null
+            _phoneOffer.value = null
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             val line = phoneLocalCommand(text)
@@ -1008,7 +1021,11 @@ object JarvisRuntime {
                     ).enabled
                     if (!on) return null
                     // Already labelled as the phone's answer for the chat.
-                    runCatching { phoneFallback(app).answer(text, phoneSystem(app)) }.getOrNull()?.takeIf { it.isNotBlank() }
+                    var tool: com.jarvis.client.offline.PhoneSuggest.Tool? = null
+                    runCatching { phoneFallback(app).answer(text, phoneSystem(app)) { tool = it } }
+                        .getOrNull()?.takeIf { it.isNotBlank() }
+                        // Spoken words are never kept for the PC, so no such offer.
+                        .also { offerPhoneTool(tool, text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value, false) }
                 }
                 ?: return null
             chat.showPhoneAnswer(text, line)
@@ -1024,6 +1041,10 @@ object JarvisRuntime {
     private fun phoneToolAnswer(text: String?): String? {
         val app = appContext ?: return null
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text) ?: return null
+        // A note is stored for later, which an Incognito chat never does.
+        if (action is com.jarvis.client.offline.PhoneTools.Action.Note && chat.temporary.value) {
+            return com.jarvis.client.offline.PcWaitWords.INCOGNITO_NOTE
+        }
         return runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) }.getOrNull()
     }
 
@@ -9065,7 +9086,10 @@ object JarvisRuntime {
      * No card and no hold: it only ever makes Jarvis stricter. ON only when
      * the PC says it has one. @return the sentence to show, or null.
      */
-    fun setTemporaryChat(on: Boolean): String? = chat.setTemporary(on)
+    fun setTemporaryChat(on: Boolean): String? {
+        _phoneOffer.value = null
+        return chat.setTemporary(on).also { if (!on) kickPcWait() }
+    }
 
     /**
      * Starts a new chat INSIDE one project, or leaves the project
@@ -12189,7 +12213,64 @@ object JarvisRuntime {
      * cannot be reached ([com.jarvis.client.localai.PhoneFallbackPolicy]).
      * Null means "not tried or could not answer": the failure notice stays.
      */
-    private suspend fun phoneFallbackAnswer(question: String, hasPicture: Boolean, hasFile: Boolean): String? {
+    // ---- The phone model's tool list (offline/PhoneSuggest.kt) -------------
+
+    private val _phoneOffer = MutableStateFlow<com.jarvis.client.offline.PhoneSuggest.Offer?>(null)
+
+    /** What the phone's model suggested doing, waiting for the owner's tap. */
+    val phoneOffer: StateFlow<com.jarvis.client.offline.PhoneSuggest.Offer?> = _phoneOffer
+
+    private fun offerPhoneTool(
+        tool: com.jarvis.client.offline.PhoneSuggest.Tool?,
+        question: String,
+        provenance: String,
+        incognito: Boolean,
+        mayKeep: Boolean,
+    ) {
+        val app = appContext ?: return
+        _phoneOffer.value = tool?.let {
+            com.jarvis.client.offline.PhoneSuggest.offer(
+                tool = it,
+                question = question,
+                provenance = provenance,
+                now = java.time.LocalTime.now(),
+                incognito = incognito,
+                toolsOn = com.jarvis.client.offline.PhoneToolsAndroid.settings(app).enabled,
+                mayKeep = mayKeep,
+            )
+        }
+    }
+
+    /** The owner's tap on the offered button: the only thing that carries it out. */
+    fun confirmPhoneOffer() {
+        val app = appContext ?: return
+        val offer = _phoneOffer.value ?: return
+        _phoneOffer.value = null
+        val action = offer.action
+        val said = if (action != null) {
+            runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) }.getOrNull()
+        } else {
+            when (pcWait.add(offer.question, offer.provenance)) {
+                com.jarvis.client.offline.PcWaitList.Add.ADDED ->
+                    com.jarvis.client.offline.PcWaitWords.saved(pcWaitSettings(app).auto)
+                com.jarvis.client.offline.PcWaitList.Add.FULL -> com.jarvis.client.offline.PcWaitWords.FULL
+                com.jarvis.client.offline.PcWaitList.Add.TOO_LONG -> com.jarvis.client.offline.PcWaitWords.TOO_LONG
+                com.jarvis.client.offline.PcWaitList.Add.EMPTY -> null
+            }
+        }
+        said?.let { setNotice(it) }
+    }
+
+    fun declinePhoneOffer() {
+        _phoneOffer.value = null
+    }
+
+    private suspend fun phoneFallbackAnswer(
+        question: String,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        onTool: (com.jarvis.client.offline.PhoneSuggest.Tool) -> Unit = {},
+    ): String? {
         val app = appContext ?: return null
         val on = com.jarvis.client.localai.LocalAiSettings(
             com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
@@ -12198,7 +12279,7 @@ object JarvisRuntime {
             return null
         }
         setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
-        return runCatching { phoneFallback(app).answer(question, phoneSystem(app)) }.getOrNull()
+        return runCatching { phoneFallback(app).answer(question, phoneSystem(app), onTool) }.getOrNull()
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
     }
 
@@ -12694,6 +12775,9 @@ object JarvisRuntime {
         // question sent over a SPOKEN answer does not cut the voice's speech.
         if (readingAloud.value) stopReadingAloud()
         _readAloud.value = null
+        if (!fromPcWait) _phoneOffer.value = null
+        // Read now, so switching Incognito mid-send cannot get this one kept.
+        val incognito = chat.temporary.value
         val start = readAloudWatch()
         var header: String? = null
         // Help while the PC is connected (2026-12-19, both switches off by
@@ -12758,7 +12842,7 @@ object JarvisRuntime {
             // Kept for the PC (offline/PcWait.kt) when it surely did not get
             // it. The phone's own model may still give a quick answer now; the
             // PC answers the kept message properly when it is back.
-            val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
+            val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null, incognito)
             // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
             // not-private question with the backup on and a key saved, and
             // sent only after the owner's tap (or their "Yes for this
@@ -12768,7 +12852,17 @@ object JarvisRuntime {
                 com.jarvis.client.cloud.PhoneCloudAndroid.settings(it).cloudFirst
             } == true
             if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
-            phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
+            var tool: com.jarvis.client.offline.PhoneSuggest.Tool? = null
+            phoneFallbackAnswer(message, picture != null, attachment != null) { tool = it }?.let { labelled ->
+                if (kept != null && !incognito) {
+                    pcWait.noteAnswer(message, labelled.removePrefix(com.jarvis.client.localai.PhoneFallbackWords.PREFIX))
+                }
+                offerPhoneTool(
+                    tool, message, provenance, incognito,
+                    mayKeep = kept == null && shared == null &&
+                        com.jarvis.client.offline.PcWaitRules.surelyNotArrived(chat.problem.value?.kind) &&
+                        com.jarvis.client.offline.PcWaitRules.keeps(provenance, false, false, false),
+                )
                 val shown = kept?.let { "$labelled\n\n$it" } ?: labelled
                 chat.showPhoneAnswer(message, shown)
                 return shown
