@@ -927,6 +927,7 @@
           "inject_memory": true,
           "lane": "jarvis-primary",
           "offer": "",
+          "offer_if_failed": "jarvis-escalate",
           "reason": "complexity 0.033 is under the threshold",
           "tainted": false
         },

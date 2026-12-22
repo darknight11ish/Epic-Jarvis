@@ -14483,11 +14483,21 @@ subscribe();
       fields.push(fieldRow("Date", inputOf("date", due.date, "date")));
       fields.push(fieldRow("Time", timeField(due.time)));
     } else if ((job.kind === "alarm" || job.kind === "reminder") && job.repeats) {
-      var rep = selectOf([
+      var repOpts = [
         { value: "day", label: "Every day" },
         { value: "weekday", label: "Every weekday" },
         { value: "custom", label: "Custom days" }
-      ], rule.every === "week" ? "custom" : rule.every, "repeat");
+      ];
+      // A rule these three cannot say (every month, every 6 months, every
+      // year, every few hours) keeps its own choice, so opening the editor
+      // never quietly turns a yearly reminder into a daily one (2026-12-12).
+      if (rule.every && rule.every !== "week" && rule.every !== "day"
+          && rule.every !== "weekday") {
+        repOpts.push({ value: "keep", label: "As it is now" });
+      }
+      var rep = selectOf(repOpts, rule.every === "week" ? "custom"
+        : (rule.every === "day" || rule.every === "weekday") ? rule.every
+        : (rule.every ? "keep" : rule.every), "repeat");
       fields.push(fieldRow("Repeat", rep));
       fields.push(fieldRow("Time", timeField(rule.at)));
       var daysBox = el("div", "rem-edit-field");
@@ -14602,6 +14612,21 @@ subscribe();
       var days = [];
       Array.prototype.forEach.call(form.querySelectorAll('[data-rem-field="days"] input:checked'),
         function (c) { days.push(parseInt(c.value, 10)); });
+      if (every === "keep") {
+        // The same rule; only its time may change. One with several times a
+        // day is changed by asking in chat.
+        var whole = job.rule && typeof job.rule === "object" ? job.rule : {};
+        if (at !== oldRule.at) {
+          if (Array.isArray(whole.times) && whole.times.length > 1) {
+            showError(new Error("This one has several times a day. Ask Atlas in chat to change it."));
+            return;
+          }
+          var kept = {};
+          Object.keys(whole).forEach(function (k) { if (k !== "times") kept[k] = whole[k]; });
+          kept.at = at;
+          out.repeat = kept;
+        }
+      } else {
       var rule = { every: every === "custom" ? "week" : every, at: at };
       if (rule.every === "week") {
         if (!days.length) {
@@ -14612,6 +14637,7 @@ subscribe();
         rule.days = days;
       }
       if (!sameRule(rule, oldRule)) out.repeat = rule;
+      }
     }
     var api = phase2Words();
     // A routine's parts (2026-11-03): sent ONLY when the owner actually changed

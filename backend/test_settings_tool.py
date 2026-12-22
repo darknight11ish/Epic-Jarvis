@@ -1539,6 +1539,9 @@ class _Owners:
             "answer_buttons_other": "on",
             "answer_buttons_kinds": "all",
             "answer_buttons_layout": "auto",
+            # 2026-12-12: how many suggestions Atlas makes on its own - the
+            # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
+            "nudges_per_day": 3,
             # 2026-12-13: how many earlier questions Atlas re-reads, a
             # `jarvis_limits` row; the stand-in keeps the row's own number.
             "chat_history_exchanges": 30,
@@ -1642,6 +1645,14 @@ class _Owners:
             return False, "That isn't one of the choices."
         self.state["answer_buttons_" + key] = value
         return True, "Done."
+    def _limits_change(self, body, *, peer=None, local=None):
+        key = str((body or {}).get("key") or "")
+        value = (body or {}).get("value")
+        self.calls.append((key, value))
+        if key != "nudges_per_day" or value not in (0, 1, 3):
+            return 400, {"ok": False, "error": "That has to be 0, 1 or 3."}
+        self.state["nudges_per_day"] = value
+        return 200, {"ok": True, "said": f"Suggestions: {value} a day."}
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1926,12 +1937,15 @@ class _Owners:
                                                       labels=("Quick", "Balanced", "Patient")),
         }
         lim.find = lambda key: (lim_rows.get(key) or
-                                (types.SimpleNamespace(key=key) if key in self._LIMIT_ROWS else None))
+                                (types.SimpleNamespace(key=key)
+                                 if key in self._LIMIT_ROWS or key == "nudges_per_day" else None))
         lim.value_of = lambda row: self.state.get(row.key)
 
         def _change(body, *, peer=None, local=None):
             if (body or {}).get("key") in self._LIMIT_ROWS:
                 return self._history_limit(body, peer=peer, local=local)
+            if (body or {}).get("key") == "nudges_per_day":
+                return self._limits_change(body, peer=peer, local=local)
             return self._limit_change(body, peer=peer, local=local)
         lim.change = _change
         out["jarvis_limits"] = lim
@@ -1940,6 +1954,10 @@ class _Owners:
         cl.load = lambda: {"every_hours": int(self.state["checkin_every"])}
         cl.set_every = self._checkin_set_every
         out["jarvis_checkin_list"] = cl
+
+        bo = types.ModuleType("jarvis_backoff")
+        bo.daily_cap = lambda: self.state["nudges_per_day"]
+        out["jarvis_backoff"] = bo
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}

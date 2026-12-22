@@ -2293,6 +2293,7 @@ class MainActivity : FragmentActivity() {
         // so the key beside the chat box lights while it is on, and goes out
         // by itself as that question goes - ChatSession.send clears it.
         val thinkOnce by chat.thinkOnce.collectAsState()
+        val lastThought by chat.lastThought.collectAsState()
         val usedIds by chat.usedIds.collectAsState()
         // Topic controls (2026-09-30): how many facts the owner's topic settings kept out
         // of the answer on screen - a count only ([com.jarvis.client.net.Topics]).
@@ -5017,6 +5018,8 @@ class MainActivity : FragmentActivity() {
                             // never be a key that does nothing.
                             thinkOnce = thinkOnce,
                             thinkOffered = version?.can(com.jarvis.client.net.Thinking.CAPABILITY) == true,
+                            thinkAgain = !lastThought &&
+                                version?.can(com.jarvis.client.net.Thinking.CAPABILITY) == true,
                             usedIds = usedIds,
                             topicsLeftOut = topicsLeftOut,
                             answerTurnId = answerTurnId,
@@ -5665,6 +5668,7 @@ class MainActivity : FragmentActivity() {
                                 onTryCloud = { scope.launch { chat.tryCloudForLast() } },
                                 // "Send it, and yes for this session" (2026-12-19).
                                 onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
+                                onThinkAgain = { scope.launch { chat.thinkAgainForLast() } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
