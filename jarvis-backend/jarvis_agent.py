@@ -8249,8 +8249,10 @@ TOOLS: dict = {
     # whether it asks depends on what this turn has read (WEB_SEARCH_*).
     "web_search": Tool(
         "web_search",
-        "Search the public web for current or outside information. Returns up "
-        "to 5 results: title, link, snippet. Use a few plain search words; never "
+        "Search the public web. Use it whenever the answer could be out of date "
+        "or is about a shop, place, price, product, person, score, release or "
+        "news: do not guess, and never say you cannot browse. Returns up to 5 "
+        "results: title, link, snippet. Use a few plain words, fixing typos; never "
         "put private details in them. Atlas is your own name: for its "
         "competitors, search AI personal assistants.",
         {"type": "object", "properties": {
@@ -22156,6 +22158,26 @@ def with_grant_note(msgs: list, note: str) -> list:
     return list(msgs[:at]) + [msg] + list(msgs[at:])
 
 
+_WEB_NOTE = ("This question needs current information from the internet. If you have not "
+             "searched yet, call web_search now; do not answer from memory and do not say "
+             "you cannot browse. After searching, answer first in one or two sentences, then "
+             "name the sources with their links, and say if they disagree or look old.")
+
+
+def with_web_note(msgs: list, on: bool) -> list:
+    """A copy with that one line before the newest user message, only on a
+    turn that needs the live web and is offered web_search. Every other turn
+    keeps the exact bytes it had."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not on or not users:
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _WEB_NOTE}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
@@ -22163,7 +22185,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    tool_note: str = "",
                    capability_card: Optional[dict] = None,
                    conversation_id: Optional[str] = None,
-                   learned: Optional[dict] = None) -> list:
+                   learned: Optional[dict] = None,
+                   web_note: bool = False) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, standing rules, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -22191,6 +22214,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # A web-search approval that really IS in force, from the store (2026-11-02;
     # empty on every ordinary turn, so no tokens and the same bytes as before).
     out = with_grant_note(out, grant_note)
+    out = with_web_note(out, web_note and not crisis)
     # The Personalize Jarvis quiz (Wave B, 2026-11-03): ONE line only while the
     # quiz is unfinished AND its notification switch is on, so a finished owner
     # pays no tokens, an owner who turned the reminder off is not reminded in
@@ -22661,6 +22685,36 @@ def _show_picture_look(shown: list, names) -> list:
     return shown + [PICTURE_LOOK_TOOL]
 
 
+#: Tools whose everyday hint words ("find", "this week") pull them into a
+#: question that is plainly about the outside world (jarvis_search.wants_fresh).
+#: Field test of 2026-12-22: "find me a good deal on a 1tb ssd" was shown only
+#: my_files, "whats new with android this week" only the calendar.
+_LOOKALIKES_OF_WEB = ("my_files", "calendar_read", "notes_search", "conversation_find")
+
+
+def _wants_fresh(question: str) -> bool:
+    try:
+        import jarvis_search
+        return jarvis_search.wants_fresh(question)
+    except Exception:
+        return False
+
+
+def _with_web(shown: list, allowed, question: str) -> list:
+    """`shown` with web_search in it whenever the owner allows it, and, for a
+    question that plainly needs the live web, without the look-alike tools. The
+    model decides whether to use it; this only stops the tool being hidden
+    because the question had no magic word in it."""
+    shown = list(shown or [])
+    if "web_search" not in (allowed or ()):
+        return shown
+    if _wants_fresh(question):
+        shown = [n for n in shown if n not in _LOOKALIKES_OF_WEB]
+    if "web_search" not in shown:
+        shown.insert(0, "web_search")
+    return shown
+
+
 def _fill_offer(offer: dict, names: list, question: str = "",
                 *, conversation_id=None) -> None:
     """Fill `offer` with what this turn shows the model: the short list's
@@ -22729,6 +22783,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     if mode == "on" and routed is not None:
         shown = with_github_fix_kit([n for n in routed["tools"] if n != MORE_TOOLS],
                                     base + extra_names)
+        shown = _with_web(shown, base, question)
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
         # The router already applied the monotonic union (Decision 5, owner
         # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
@@ -22793,6 +22848,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         _first = [n for n in _picked if n not in CHAIN_CORE]
         _then = [n for n in _picked if n in CHAIN_CORE]
         selection = dict(selection, tools=(_first + _then)[:SMALL_MODEL_MULTI_LIMIT])
+    selection = dict(selection, tools=_with_web(selection["tools"], base, question))
     diet = _show_picture_look(selection["tools"], base)
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
@@ -23905,7 +23961,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             grant_note=grant_line, tool_note=tool_note,
             capability_card=capability_card,
             conversation_id=conv_id if isinstance(conv_id, str) else None,
-            learned=learned)
+            learned=learned,
+            web_note=(offer_tools and "web_search" in offer["shown"]
+                      and _wants_fresh(diet_question)))
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",

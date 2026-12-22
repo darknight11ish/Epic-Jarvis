@@ -1,0 +1,1 @@
+- **Atlas searches the web without being asked to.** Web search is now offered on every question (while you have it on), and questions about hours, prices, deals, news, scores, releases and weather tell Atlas to search instead of guessing. Shopping and news questions no longer open your files or calendar by mistake.

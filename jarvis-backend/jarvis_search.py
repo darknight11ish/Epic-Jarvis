@@ -783,6 +783,63 @@ def display_readiness(provider: Optional[str], s: Optional[dict] = None) -> tupl
 #   The plan - built locally, read by a person, sends nothing
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+#   Does this question need the live web? (no model, no socket)
+# --------------------------------------------------------------------------
+#
+# The field test of 2026-12-22: "what time does costco close on Christmas eve"
+# was guessed, "find me a good deal on a 1tb ssd" looked in the owner's files,
+# and "whats new with android this week" read the calendar - because web search
+# was only offered when the words "web", "online", "latest" or "news" appeared.
+# jarvis_agent now offers the tool on every question; this says which questions
+# should also be told, in so many words, to use it.
+
+#: The owner's own things: a question about these is not a web question.
+_OWN_THINGS = re.compile(
+    r"\b(?:my|our)\s+(?:\w+\s+){0,2}(?:calendar|schedule|meetings?|appointments?|"
+    r"reminders?|timers?|alarms?|to-?do|list|notes?|files?|documents?|folders?|"
+    r"e-?mails?|inbox|messages?|memory|goals?|projects?|repo\w*|code|settings)\b"
+    r"|\bdid i\b|\bwhat did i\b|\bremind me\b|\bremember\b", re.I)
+
+_FRESH = tuple(re.compile(rx, re.I) for rx in (
+    # opening hours, open or closed on a day
+    r"\bwhat time (?:does|do|is|will)\b.*\b(?:open|close|closing|start|kick ?off|air)",
+    r"\b(?:opening|closing|store|holiday|business) hours\b",
+    r"\b(?:is|are|will)\b.{0,40}\b(?:open|closed)\b.{0,30}\b(?:today|tonight|tomorrow|"
+    r"christmas|thanksgiving|easter|new year|sunday|monday|holiday|now|late)\b",
+    # shopping and prices
+    r"\b(?:deals?|discounts?|on sale|sale on|cheapest|in stock)\b",
+    r"\bhow much (?:is|are|does|do|would|will)\b(?!.*\b(?:i|we) (?:owe|have|spent|paid)\b)",
+    r"\b(?:price|prices|cost) (?:of|for)\b|\b(?:best|good|top)\b.{0,30}\b(?:buy|for the money|under \$?\d)",
+    r"\bwhere (?:can|do) (?:i|we) (?:buy|get|order)\b",
+    r"\b(?:near me|nearby|closest|nearest)\b",
+    # news, scores, releases, what is current
+    r"\b(?:news|headlines|latest|newest|recent(?:ly)?|breaking)\b",
+    r"\bwhat(?:'?s| is| has)? (?:new|happening|going on)\b",
+    r"\bwho (?:won|is winning|leads)\b|\b(?:score|standings|box office)\b",
+    r"\bwhen (?:is|does|will|did)\b.{0,60}\b(?:come out|release|released|launch|start|air|drop)\b",
+    r"\b(?:is|are|has|have)\b.{0,40}\b(?:out yet|come out|been released|still alive)\b",
+    r"\b(?:release|announce[ds]?|launched?)\b.{0,20}\b(?:new|anything|yet)\b|\bdid\b.{0,30}\brelease\b",
+    r"\bweather\b|\bforecast\b|\b(?:will|is) it (?:rain|snow)\b",
+    r"\b(?:right now|these days|this (?:week|month|year)|today'?s)\b.{0,40}\b(?:price|rate|news|score|deal)",
+    r"\b(?:stock price|exchange rate|gas price|price of gas)\b",
+    # asked to look
+    r"\b(?:search|google|look (?:it |that |this )?up|look online|check online|find out online)\b",
+))
+
+
+def wants_fresh(text) -> bool:
+    """True when the owner's words plainly need current information from the
+    web. Deliberately says False about their own calendar, notes, files, mail
+    and memory. Used only to nudge the model and to keep look-alike tools out
+    of the way; web search is offered either way, so a miss costs nothing more
+    than before."""
+    t = " ".join(str(text or "").replace("\u2019", "'").split())
+    if not t or _OWN_THINGS.search(t):
+        return False
+    return any(rx.search(t) for rx in _FRESH)
+
+
 @dataclass
 class Plan:
     query: str
