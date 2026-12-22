@@ -905,7 +905,10 @@ object JarvisRuntime {
         hasPicture: Boolean,
         hasFile: Boolean,
         hasShared: Boolean,
+        temporary: Boolean,
     ): String? {
+        // A temporary chat keeps nothing, on the phone too: never held, never sent later.
+        if (temporary) return null
         val app = appContext ?: return null
         val settings = pcWaitSettings(app)
         if (!settings.keep) return null
@@ -12618,6 +12621,8 @@ object JarvisRuntime {
         // question sent over a SPOKEN answer does not cut the voice's speech.
         if (readingAloud.value) stopReadingAloud()
         _readAloud.value = null
+        // Read at Send: the switch may be changed while the answer is waited for.
+        val temporary = chat.temporary.value
         val start = readAloudWatch()
         var header: String? = null
         // Help while the PC is connected (2026-12-19, both switches off by
@@ -12682,7 +12687,7 @@ object JarvisRuntime {
             // Kept for the PC (offline/PcWait.kt) when it surely did not get
             // it AND nothing here answered it: a question this phone answered
             // itself is not asked again (field test of 2026-12-21).
-            fun keep() = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
+            fun keep() = keepForPc(message, provenance, picture != null, attachment != null, shared != null, temporary)
             // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
             // not-private question with the backup on and a key saved, and
             // sent only after the owner's tap (or their "Yes for this
