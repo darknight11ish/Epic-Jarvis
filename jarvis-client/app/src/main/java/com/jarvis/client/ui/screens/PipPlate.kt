@@ -90,7 +90,7 @@ internal fun PipSection(
                 "It never approves anything and it cannot change a setting: a card still waits for " +
                     "you in Atlas, and the notification is unchanged. It also shows nothing while " +
                     "Atlas is locked or \"Hide memory lists and chat history\" is on - it says " +
-                    "\"${PipWords.LOCKED}\" instead, so an empty window never looks like a broken one.",
+                    "\"${PipWords.LOCKED}\" instead.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textLo,
             )
