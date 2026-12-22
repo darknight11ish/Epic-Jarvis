@@ -45933,3 +45933,20 @@ in both. Module `jarvis_conversation_review.py`, local model only.
   chat, a capitalised name, or anything that looks like a number, email, path or
   key. Temporary chats cannot review.
 - "what happened with the review?" says how the card went.
+
+## 253. Safety: attack tests, virus check, what a new tool can reach (added 2026-12-21)
+
+- **Planted instructions.** `jarvis_injection` also sees hidden characters,
+  spaced-out letters, HTML tags and entities, claimed approvals, requests to
+  put a key in a reply, "forward the whole inbox", data-carrying picture links,
+  "download and run", and German, Spanish and French overrides. It still only
+  adds a warning line; `backend/test_attack_suite.py` holds the examples.
+- **Virus check.** A file that arrives from the phone (`/api/upload/finish`)
+  is scanned by Windows Defender (`jarvis_defender.py`); the answer is added to
+  `said`, with `virus_scan`: `clean`, `threat`, `unavailable` or `failed`.
+  In chat: "scan my latest download", "is Windows Defender on?". A scan that
+  could not run is never reported as clean.
+- **New tools.** The install cards for a skill or skill pack and the start card
+  for an MCP plug-in list what it can read, change and send. A skill's list is
+  read from its own words; an MCP program's is everything the Windows account
+  can do.
