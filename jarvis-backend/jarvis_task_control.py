@@ -818,7 +818,13 @@ def _preset_items(now: float) -> list:
         # the owner's PC, 2026-12-08: "1 min 32 s so far, about 0 s left"). Say
         # only the seconds so far.
         left = usual - elapsed if usual - elapsed >= 1 else None
-    return [_item("preset", f'Loading the "{got["title"]}" preset', elapsed=elapsed,
+    # Say why there is no time left, instead of only a count going up.
+    note = ""
+    if not usual:
+        note = " (no time estimate yet)"
+    elif left is None:
+        note = " (longer than last time)"
+    return [_item("preset", f'Loading the "{got["title"]}" preset{note}', elapsed=elapsed,
                   percent=percent, left=left, estimated=usual is not None)]
 
 

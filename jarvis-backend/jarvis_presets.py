@@ -3879,9 +3879,25 @@ def usual_load_seconds(p) -> Optional[float]:
     return None
 
 
+#: A load that ran longer than this is announced when it ends: by then the chat
+#: has said "still applying" and the owner has moved on.
+TELL_AFTER_SECONDS = 45.0
+
+
+def _tell_loaded(words: str) -> None:
+    """Say a slow preset load has ended, as a reminder, so both apps notify."""
+    try:
+        import jarvis_schedule as S
+        sched = S.get()
+        sched.add_at("reminder", sched.now() + 2.0, words)
+    except Exception:                                           # noqa: BLE001
+        pass            # the load itself is safe either way
+
+
 class _Loading:
     def __init__(self, preset_id, *, timed: bool):
         self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
+        self.failed = False
 
     def __enter__(self):
         import time
@@ -3896,12 +3912,21 @@ class _Loading:
     def result(self, got) -> None:
         code, body = got
         self.ok = code == 200 and bool((body or {}).get("changed"))
+        # 202 is a card still waiting: nothing has failed yet.
+        self.failed = code not in (200, 202) or (body or {}).get("ok") is False
 
     def __exit__(self, *exc):
         import json
         import time
         started = _LOADING.get("started")
+        title = _LOADING.get("title")
         _LOADING.clear()
+        if started and time.time() - started >= TELL_AFTER_SECONDS:
+            if self.ok:
+                _tell_loaded(f'The "{title}" preset is ready.')
+            elif self.failed or exc[0] is not None:
+                _tell_loaded(f'The "{title}" preset did not load. '
+                             'Ask "is the preset loaded" to hear why.')
         if self.ok and self.timed and started:
             took = round(time.time() - started)
             if took >= 5:       # re-picking what is already loaded is not a load
