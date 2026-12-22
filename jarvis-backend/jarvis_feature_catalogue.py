@@ -3,7 +3,7 @@
 The owner's feature list, as data: 192 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 d61d4aaca1bf8f04e176090ad18472bb777abc37b2ee6697ba3c144541e25bdf); the apps' Features pages read their own
+`features/features.json` (sha256 0dd6c5b0ccb33a3e8a99afadb0541e4f86a1f61709bf3eeeb7f4a4d9150b679b); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "d61d4aaca1bf8f04e176090ad18472bb777abc37b2ee6697ba3c144541e25bdf"
+SOURCE_SHA256 = "0dd6c5b0ccb33a3e8a99afadb0541e4f86a1f61709bf3eeeb7f4a4d9150b679b"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -190,7 +190,7 @@ FEATURES = (
         "group": "Talking",
         "title": "The extras around Live",
         "what": "A phone tile, a headset button, and a \"Live ended - Resume\" note.",
-        "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone.",
+        "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
         "asks": "The headset button never approves anything.",
         "limit": "Live pauses itself during a phone or video call, where the phone can tell one is happening.",
         "surface": "both",
