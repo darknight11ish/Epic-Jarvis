@@ -1525,6 +1525,24 @@
        "windows_hello": false
       },
       {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
+       "windows_hello": false
+      },
+      {
        "action": "job_page_read",
        "confirmations": 1,
        "fixed": false,
@@ -3931,6 +3949,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -4274,6 +4293,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -6435,6 +6462,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -8844,6 +8889,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -9187,6 +9233,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -11344,6 +11398,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -13753,6 +13825,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -14096,6 +14169,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -16264,6 +16345,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -18675,6 +18774,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -19018,6 +19118,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -21186,6 +21294,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -23597,6 +23723,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -23940,6 +24067,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -26105,6 +26240,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -28514,6 +28667,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -28857,6 +29011,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -31024,6 +31186,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -33433,6 +33613,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -33776,6 +33957,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -35941,6 +36130,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -38365,6 +38572,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -38708,6 +38916,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -40869,6 +41085,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -43288,6 +43522,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -43631,6 +43866,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -45794,6 +46037,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -48203,6 +48464,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -48546,6 +48808,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -50718,6 +50988,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -53129,6 +53417,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -53472,6 +53761,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -55637,6 +55934,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
+       "action": "web_archive",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "web_archive",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "out"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look up an old web page copy",
        "windows_hello": false
       },
       {
@@ -58046,6 +58361,7 @@
        "browser_control",
        "read_web_page",
        "read_web_pages",
+       "web_archive",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -58389,6 +58705,14 @@
       "last": null,
       "on": false,
       "title": "Reading up to three web pages (one card for the set)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "web_archive",
+      "last": null,
+      "on": false,
+      "title": "Looking up old pages in the web archive (one card each)",
       "waiting": false
      },
      {
@@ -59104,6 +59428,7 @@
   "browser_control",
   "read_web_page",
   "read_web_pages",
+  "web_archive",
   "connect_account",
   "rea_investigate",
   "android_app",

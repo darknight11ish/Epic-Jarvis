@@ -103,7 +103,7 @@ pub(crate) fn change_answer(status: u16, body: &str) -> Result<serde_json::Value
     Err(backend_refusal(status, body))
 }
 
-/// The body of ONE change. Exactly one of the four; a provider must be one
+/// The body of ONE change. Exactly one of the five; a provider must be one
 /// of the six; an address is text of a sane length (the PC decides whether
 /// it is the owner's own network); `enabled` is the web search on/off switch
 /// (off at once, on through ONE approval card).
@@ -112,11 +112,13 @@ pub(crate) fn setting_body(
     searxng_url: Option<&str>,
     ask_every_time: Option<bool>,
     enabled: Option<bool>,
+    archive: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let given = provider.is_some() as u8
         + searxng_url.is_some() as u8
         + ask_every_time.is_some() as u8
-        + enabled.is_some() as u8;
+        + enabled.is_some() as u8
+        + archive.is_some() as u8;
     if given != 1 {
         return Err("Change one setting at a time.".to_string());
     }
@@ -135,6 +137,9 @@ pub(crate) fn setting_body(
     }
     if let Some(on) = enabled {
         return Ok(serde_json::json!({ "enabled": on }));
+    }
+    if let Some(on) = archive {
+        return Ok(serde_json::json!({ "archive": on }));
     }
     Ok(serde_json::json!({ "ask_every_time": ask_every_time.unwrap_or(true) }))
 }
@@ -191,12 +196,14 @@ pub async fn set_web_search(
     searxng_url: Option<String>,
     ask_every_time: Option<bool>,
     enabled: Option<bool>,
+    archive: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let body = setting_body(
         provider.as_deref(),
         searxng_url.as_deref(),
         ask_every_time,
         enabled,
+        archive,
     )?;
     if stale(&app) {
         return Err(STALE.to_string());
@@ -331,37 +338,41 @@ mod tests {
     #[test]
     fn exactly_one_change_per_request() {
         assert_eq!(
-            setting_body(Some("exa"), None, None, None).unwrap(),
+            setting_body(Some("exa"), None, None, None, None).unwrap(),
             serde_json::json!({"provider": "exa"})
         );
         assert_eq!(
-            setting_body(None, Some(" http://127.0.0.1:8888 "), None, None).unwrap(),
+            setting_body(None, Some(" http://127.0.0.1:8888 "), None, None, None).unwrap(),
             serde_json::json!({"searxng_url": "http://127.0.0.1:8888"})
         );
         assert_eq!(
-            setting_body(None, None, Some(false), None).unwrap(),
+            setting_body(None, None, Some(false), None, None).unwrap(),
             serde_json::json!({"ask_every_time": false})
         );
-        assert!(setting_body(None, None, None, None).is_err());
-        assert!(setting_body(Some("exa"), None, Some(true), None).is_err());
+        assert!(setting_body(None, None, None, None, None).is_err());
+        assert!(setting_body(Some("exa"), None, Some(true), None, None).is_err());
         assert_eq!(
-            setting_body(Some("brave"), None, None, None).unwrap(),
+            setting_body(Some("brave"), None, None, None, None).unwrap(),
             serde_json::json!({"provider": "brave"})
         );
         assert_eq!(
-            setting_body(Some("deepseek"), None, None, None).unwrap(),
+            setting_body(Some("deepseek"), None, None, None, None).unwrap(),
             serde_json::json!({"provider": "deepseek"})
         );
-        assert!(setting_body(Some("whoogle"), None, None, None).is_err());
+        assert!(setting_body(Some("whoogle"), None, None, None, None).is_err());
         assert_eq!(
-            setting_body(None, None, None, Some(false)).unwrap(),
+            setting_body(None, None, None, Some(false), None).unwrap(),
             serde_json::json!({"enabled": false})
         );
         assert_eq!(
-            setting_body(None, None, None, Some(true)).unwrap(),
+            setting_body(None, None, None, Some(true), None).unwrap(),
             serde_json::json!({"enabled": true})
         );
-        assert!(setting_body(None, None, Some(true), Some(true)).is_err());
-        assert!(setting_body(None, Some(&"x".repeat(201)), None, None).is_err());
+        assert!(setting_body(None, None, Some(true), Some(true), None).is_err());
+        assert!(setting_body(None, Some(&"x".repeat(201)), None, None, None).is_err());
+        assert_eq!(
+            setting_body(None, None, None, None, Some(false)).unwrap(),
+            serde_json::json!({"archive": false})
+        );
     }
 }

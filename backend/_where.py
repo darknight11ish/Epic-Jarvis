@@ -1028,6 +1028,8 @@ SHIPPED = (
     # "Read these few pages" (2026-12-02): the model's read_web_pages tool - up
     # to three addresses a search found behind ONE card, the same guarded fetch.
     "jarvis_readpages.py",
+    # An old or deleted page from the Wayback Machine: ONE card per lookup.
+    "jarvis_webarchive.py",
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",

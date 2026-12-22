@@ -55,6 +55,16 @@
     },
     {
      "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "calendar",
      "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Calendar (reading)",
@@ -385,6 +395,16 @@
      "id": "read_web_pages",
      "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Read up to three web pages",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
      "on": false,
      "state": "off",
      "state_words": "Off",
@@ -724,6 +744,16 @@
      "where": ""
     },
     {
+     "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
      "asks": "No",
      "id": "calendar",
      "line": "Reads your Google Calendar through its private link: events in the days asked for. It never changes an event. The morning briefing reads it too, when one is set up.",
@@ -1042,7 +1072,7 @@
     "wired": true
    },
    "everything_else": "Anything not on this list stays on this PC.",
-   "on": 27,
+   "on": 28,
    "rows": [
     {
      "asks": "Yes, every question",
@@ -1083,6 +1113,16 @@
      "state": "on",
      "state_words": "On",
      "where": "the addresses the card lists"
+    },
+    {
+     "asks": "Yes, every time",
+     "id": "web_archive",
+     "line": "Tells the Internet Archive the one address the card shows and reads its saved copy back as outside text. Private network addresses and ones carrying a key are never sent. It never follows a link on the page.",
+     "name": "Look up old pages in the web archive",
+     "on": true,
+     "state": "on",
+     "state_words": "On",
+     "where": "archive.org, with the one address the card shows"
     },
     {
      "asks": "No",
@@ -1488,6 +1528,10 @@
      "name": "Reading one web page out loud (one card each)"
     },
     {
+     "id": "web_archive",
+     "name": "Looking up old pages in the web archive (one card each)"
+    },
+    {
      "id": "read_web_pages",
      "name": "Reading up to three web pages (one card for the set)"
     },
@@ -1807,6 +1851,16 @@
     },
     {
      "asks": "-",
+     "id": "web_archive",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Look up old pages in the web archive",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "calendar",
      "line": "No calendar is set up on this PC.",
      "name": "Calendar (reading)",
@@ -2081,6 +2135,7 @@
   "web_search",
   "read_web_page",
   "read_web_pages",
+  "web_archive",
   "calendar",
   "email_read",
   "email_send",
