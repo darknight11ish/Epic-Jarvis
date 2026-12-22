@@ -3296,6 +3296,19 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_live = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    # Live's cloud and speak-up settings (jarvis_live_cloud.py, 2026-12-19):
+    # their own routes, behind the same origin and token checks. A missing
+    # module leaves Live exactly as it was.
+    try:
+        import jarvis_live_cloud                                # noqa: PLC0415
+        jarvis_live_cloud.install(handler_cls, origin_ok=origin_ok,
+                                  token_ok=token_ok, read_body=read_body)
+        # The outer wrappers carry Live's mark too, so a second install
+        # still sees "already on" and wraps nothing twice.
+        handler_cls.do_GET._jarvis_live = True
+        handler_cls.do_POST._jarvis_live = True
+    except Exception:                                           # noqa: BLE001
+        pass
     return "  live       Atlas Live: talk back and forth (camera off until the second card passes)"
 
 

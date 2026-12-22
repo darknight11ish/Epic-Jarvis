@@ -1205,6 +1205,17 @@ def cloud_lanes() -> list:
     """
     if _private_turn():
         return []
+    # Atlas Live's free cloud brain (2026-12-19, the owner's picks): during a
+    # spoken Live turn whose brain is not "local", Live's own lane is the ONLY
+    # cloud lane - never the paid provider chosen here - and the router decides
+    # it at its own gate, after every privacy gate. A broken module reads as
+    # "not a Live cloud turn", which is what this function answered before.
+    try:
+        import jarvis_live_cloud as _lc
+        if _lc.live_lane_offered():
+            return [_lc.LIVE_LANE]
+    except Exception:
+        pass
     return [CLOUD_LANE] if cloud_chosen() else []
 
 
