@@ -833,7 +833,7 @@ const VIEW_SECTIONS = {
   // The model advisor's last answer, for showing it when the view opens rather
   // than a blank panel: the GET is a read of what the PC last worked out, dated
   // by its own `checked_at`. A fresh check is the POST behind the one button.
-  faculties: ["models", "model_recommendations", "model_resources",
+  faculties: ["models", "model_disk", "model_recommendations", "model_resources",
               "model_measured", "compute",
               "skills", "memory", "memory_pending"],
   // memory_entities: the names under each fact, for "About <name>"
@@ -924,6 +924,7 @@ const dom = {
   models: $("models"),
   resources: $("resources"),
   measured: $("measured"),
+  modelDisk: $("model-disk"),
   compute: $("compute"),
   skills: $("skills"),
   memory: $("memory"),
@@ -1519,6 +1520,7 @@ function render(name) {
       break;
     case "faculties":
       renderModels();
+      renderModelDisk();
       renderResources();
       renderMeasured();
       renderCompute();
@@ -2941,6 +2943,73 @@ async function modelAction(action, reference) {
       );
     }
     if (out) await load(["models"], { quiet: true });
+    render("faculties");
+  } catch (error) {
+    toast(String((error && error.message) || error), "bad");
+  }
+}
+
+/**
+ * Disk space (2026-12-21): every installed model with its size, the presets
+ * that use it, and Remove. The words come from the PC (`/api/models/disk`);
+ * Remove asks "are you sure?" here and then raises ONE approval card on the PC,
+ * which is what actually deletes. A model that is loaded or in use has no
+ * button, and the row says why.
+ */
+function renderModelDisk() {
+  const live = sectionState("model_disk");
+  const body = state.data.model_disk;
+  dom.modelDisk.replaceChildren();
+  if (!body || body.available === false || !Array.isArray(body.models)) {
+    const node = el("p", "empty",
+      live.kind === "reading" ? "Reading…" : "This PC has not reported its model sizes.");
+    if (live.kind === "failed") node.append(" ", retryButton("model_disk"));
+    dom.modelDisk.append(node);
+    return;
+  }
+  const total = [`Models take ${body.total_words}.`];
+  if (body.free_words) total.push(`${body.drive || "The model drive"} has ${body.free_words} free.`);
+  dom.modelDisk.append(el("p", "note", total.join(" ")));
+  if (body.pending && body.pending.length) {
+    dom.modelDisk.append(el("p", "note",
+      `Waiting for your approval to remove ${body.pending.join(", ")}.`));
+  } else if (body.last && body.last.said) {
+    dom.modelDisk.append(el("p", "note", body.last.said));
+  }
+  const dl = el("dl", "kv");
+  for (const m of body.models) {
+    const dt = el("dt", "", `${m.name} - ${m.size_words}`);
+    const dd = el("dd");
+    const facts = [m.presets.length ? `Used by ${m.presets.join(", ")}.` : "No preset uses it."];
+    if (m.last_seen) {
+      facts.push(`Last seen in memory ${new Date(m.last_seen * 1000).toLocaleDateString()}.`);
+    }
+    if (m.why_not) facts.push(m.why_not);
+    dd.append(el("span", "", facts.join(" ")));
+    if (m.removable) {
+      const button = el("button", "", "Remove");
+      button.type = "button";
+      button.disabled = Boolean(body.pending && body.pending.length);
+      button.addEventListener("click", () => removeModel(m));
+      dd.append(" ", button);
+    }
+    dl.append(dt, dd);
+  }
+  dom.modelDisk.append(dl);
+}
+
+async function removeModel(m) {
+  const losing = m.presets.length
+    ? `\n\nThese presets will stop working until you download it again: ${m.presets.join(", ")}.`
+    : "";
+  if (!window.confirm(
+    `Are you sure you want to remove ${m.name} (${m.size_words})?${losing}\n\n`
+    + "This cannot be undone except by downloading it again."
+  )) return;
+  try {
+    await invoke("brain_model", { action: "remove", reference: m.name });
+    toast(`Waiting for your approval. Approve it ${APPROVE_WHERE}: nothing is removed until you do.`, "ok");
+    await load(["model_disk"], { quiet: true });
     render("faculties");
   } catch (error) {
     toast(String((error && error.message) || error), "bad");

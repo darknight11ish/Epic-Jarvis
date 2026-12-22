@@ -613,6 +613,16 @@ class JarvisApi(
     suspend fun switchModel(ref: String): ApiResult<Unit> =
         postCard("/api/models/switch", """{"ref":${quote(ref)}}""")
 
+    /** `GET /api/models/disk` - each installed model's size on the PC. */
+    suspend fun modelDisk(): ApiResult<JsonObject> = probe(ModelDisk.DISK_PATH)
+
+    /**
+     * `POST /api/models/remove {"refs": [...]}` - raises ONE `remove_model`
+     * card; a success means the card is up, not that anything was removed.
+     */
+    suspend fun removeModel(ref: String): ApiResult<Unit> =
+        postCard(ModelDisk.REMOVE_PATH, """{"refs":[${quote(ref)}]}""")
+
     /** `POST /api/models/rollback {}` - tier `auto`, never waits. */
     suspend fun rollbackModel(): ApiResult<Unit> = postJson("/api/models/rollback", "{}")
 
