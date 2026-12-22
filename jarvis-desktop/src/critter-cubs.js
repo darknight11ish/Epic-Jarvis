@@ -349,11 +349,12 @@
       U.uFan = [clamp(P.fanL, -0.6, 1.4), clamp(P.fanR, -0.6, 1.4), clamp(P.glow, 0, 2), 0];
       return U;
     }
-    function overlay(P, view) {
+    /** Where a point of its head is on screen (head units), as overlay()'s x and y. */
+    function point(P, h, view) {
       const B = mul(rz(-P.bodyRoll), rx(-P.lean));
-      const at = carry(P).at(add([0, SEAT_Y + P.bob, 0], apply(B, X.onHead(P, 0.3, 0.92, 0.0))));
-      return overlayAt(P, at, cam, view);
+      return overlayAt(P, carry(P).at(add([0, SEAT_Y + P.bob, 0], apply(B, X.onHead(P, h[0], h[1], h[2])))), cam, view);
     }
+    const overlay = (P, view) => point(P, [0.3, 0.92, 0.0], view);
     function busy(state, t, since, opts) {
       const u = t + K.off;
       if (state === "idle" && opts && opts.trick && opts.trick[1] < K.lens[opts.trick[0]]) return true;
@@ -361,7 +362,7 @@
         || cuteBusy(u, since, opts, S_CUTE, [K.lens[5], K.lens[6]]));
     }
     C.species[id] = { KEYS, stateTargets: (s, t, a, l, n, o) => targets(s, t + K.off, a, l, n, optsOf(o, t + K.off)), pose, uniforms, mouth: X.mouthOf,
-                      overlay, busy, gesturing: (t) => PANDA.gesturing(t + K.off), tricks: K.names, trickLens: K.lens, HELLO_S: X.HELLO_S, GOODBYE_S: X.GOODBYE_S };
+                      overlay, point, busy, gesturing: (t) => PANDA.gesturing(t + K.off), tricks: K.names, trickLens: K.lens, HELLO_S: X.HELLO_S, GOODBYE_S: X.GOODBYE_S };
   }
   makeCub("cat", CAT, [0, -0.08, 0, 3.35, 0], false);
   makeCub("penguin", PENGUIN, [0, -0.10, 0, 3.35, 0], true);

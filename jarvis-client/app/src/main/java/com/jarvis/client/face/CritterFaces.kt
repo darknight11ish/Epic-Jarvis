@@ -473,11 +473,59 @@ object Robot : CritterFace("robot", "Robot", CritterShaders.ROBOT) {
     override fun talkingAt(t: Float) = RobotPose.gesturing(t)
 }
 
+/** The cat (the owner, 2026-12-22): grey and striped, its orb in its lap, its tail never quite still. */
+object Cat : CritterFace("cat", "Cat", CritterShaders.CAT) {
+    override fun pose(f: FaceFrame) =
+        CatPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = CatPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = CatPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = CatPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        CatPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = CatPose.gesturing(t)
+}
+
+/** The penguin: smooth and round, its orb on its feet, its flippers doing the talking. */
+object Penguin : CritterFace("penguin", "Penguin", CritterShaders.PENGUIN) {
+    override fun pose(f: FaceFrame) =
+        PenguinPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = PenguinPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = PenguinPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = PenguinPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        PenguinPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = PenguinPose.gesturing(t)
+}
+
+/** The axolotl: a wide, soft head and six feathery gills, half afloat. */
+object Axolotl : CritterFace("axolotl", "Axolotl", CritterShaders.AXOLOTL) {
+    override fun pose(f: FaceFrame) =
+        AxolotlPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = AxolotlPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = AxolotlPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = AxolotlPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        AxolotlPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = AxolotlPose.gesturing(t)
+}
+
+/** The little dragon: small wings, a ridge down its back, and smoke rings. */
+object Dragon : CritterFace("dragon", "Dragon", CritterShaders.DRAGON) {
+    override fun pose(f: FaceFrame) =
+        DragonPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = DragonPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = DragonPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = DragonPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        DragonPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = DragonPose.gesturing(t)
+}
+
 /**
- * Compiles all five character faces' shaders (the four animals and the robot) on the calling thread - meant for a
+ * Compiles every character face's shader (the eight animals and the robot) on the calling thread - meant for a
  * background one ([kotlinx.coroutines.Dispatchers.Default]). Appearance
  * calls it when it opens: its picker draws a still of every face, and
- * compiling four large animal shaders on the main thread the first time
+ * compiling nine large shaders on the main thread the first time
  * those stills are drawn cost the frame. Drawing is unchanged; each
  * animal's first draw just finds its shader already built.
  */
@@ -487,4 +535,8 @@ fun warmCritterShaders() {
     SeaOtter.warm()
     Monkey.warm()
     Robot.warm()
+    Cat.warm()
+    Penguin.warm()
+    Axolotl.warm()
+    Dragon.warm()
 }

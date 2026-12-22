@@ -8973,6 +8973,17 @@ def set_animal_switch(key: str, on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_face_extra(body: dict) -> Outcome:
+    """What the face wears, where it is and how free it is to move: at once,
+    no card - the same jarvis_face_extras function POST /api/face-extras calls."""
+    try:
+        import jarvis_face_extras as FE
+    except Exception:
+        return _missing("the face options")
+    code, out = FE.act(body)
+    return _say(code, out)
+
+
 def _sky_here(peer, local) -> bool:
     try:
         import jarvis_sky as SK

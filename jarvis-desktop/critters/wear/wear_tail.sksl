@@ -10,6 +10,12 @@
 // items.sksl, and this.
 
 
+// A holiday's own two colours on the same fitted thing (the item's dark parts
+// take uTintA, its light parts uTintB); uTint 0: its everyday colours.
+uniform float3 uTintA;
+uniform float3 uTintB;
+uniform float uTint;
+
 float2 wearMap(float3 p) {   // (the item, the animal)
     float3 h = toHead(p);
     float3 q = wNeck(p);
@@ -81,6 +87,11 @@ float4 wearing(float2 p) {
     float3 h = toHead(pos);
     float3 q = wNeck(pos);
     float4 mat = itemColour(h, wSkull(h), q, wTorso(q));
+    if (uTint > 0.0) {
+        float lum = max(mat.r, max(mat.g, mat.b));
+        float k = smoothstep(0.52, 0.66, sqrt(max(mat.g, 0.0)));
+        mat.rgb = mix(mat.rgb, mix(toLinear(uTintA), toLinear(uTintB), k) * (0.80 + 0.20 * smoothstep(0.0, 0.8, lum)), uTint);
+    }
     float cloth = 1.0 - clamp(mat.w * 3.0, 0.0, 1.0);
     float3 alb = mat.rgb * (1.0 + 0.05 * cloth * felt(pos));
 

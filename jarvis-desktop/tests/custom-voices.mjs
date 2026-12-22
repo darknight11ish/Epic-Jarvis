@@ -600,7 +600,7 @@ await check("each animal's voice: the PC's rows, choices and words, from every r
   assert.equal(CV.voiceReply(P("animal_bad"), WHERE).text,
     "The pitch must be from 3 steps deeper to 4 steps higher, in half steps.");
   assert.equal(CV.voiceReply(P("animal_try_bad"), WHERE).text,
-    "Choose the Red Panda, the Pygmy Owl, the Sea Otter, the Monkey or the Robot.");
+    "Choose one of the animals or the Robot.");
   assert.deepEqual([2, -1.5, 0, 1, 0.5].map(CV.pitchWords),
     ["2 steps higher", "1.5 steps deeper", "Normal pitch", "1 step higher", "0.5 steps higher"]);
   assert.deepEqual([2, -1.5, 0].map(CV.pitchShort), ["+2", "-1.5", "0"]);

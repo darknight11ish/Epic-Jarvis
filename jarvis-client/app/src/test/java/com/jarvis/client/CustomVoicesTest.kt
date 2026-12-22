@@ -504,7 +504,7 @@ class CustomVoicesTest {
             CustomVoices.answerLine(answer("animal_bad")),
         )
         assertEquals(
-            "Choose the Red Panda, the Pygmy Owl, the Sea Otter, the Monkey or the Robot.",
+            "Choose one of the animals or the Robot.",
             CustomVoices.answerLine(answer("animal_try_bad")),
         )
         // A PC too old to have the rows: the switch alone, no rows.

@@ -691,7 +691,12 @@ object CritterPose {
     internal const val CUTE_SLOT = 256f
     internal const val CUTE_AFTER = 150f
     /** A cute idle moment: [kind, seconds since it started, its start clock] or none - the desktop's cuteAt(). */
-    internal fun cuteAt(t: Float, since: Float, salt: Int, lens: FloatArray): FloatArray {
+    internal fun cuteAt(t: Float, since: Float, salt: Int, lens: FloatArray, o: Opts? = null): FloatArray {
+        // One asked for by hand (a tap, or "do a trick") plays at once.
+        if (o != null && o.trick in 0..1) {
+            val bx = t - o.trickAgo
+            if (bx >= 0f && bx < lens[o.trick]) return floatArrayOf(o.trick.toFloat(), bx, o.trickAgo)
+        }
         val n = floor(t / CUTE_SLOT).toInt()
         val id = slotId(n, CUTE_SLOT)
         val kind = id and 1
@@ -710,7 +715,8 @@ object CritterPose {
     /** Whether a cute moment plays, for the frame pacer (only with [since] and the opts) - the desktop's cuteBusy(). */
     internal fun cuteBusy(t: Float, since: Float?, opts: Opts?, salt: Int, lens: FloatArray): Boolean {
         if (since == null || opts == null) return false
-        return cuteAt(t, since, salt, lens)[0] >= 0f && cuteOf(opts.norm(t)) > 0f
+        val o = opts.norm(t)
+        return cuteAt(t, since, salt, lens, o)[0] >= 0f && cuteOf(o) > 0f
     }
 
     /**
@@ -910,7 +916,7 @@ object CritterPose {
     fun stateTargets(state: FaceState, t: Float, amp: Float, look: Look, since: Float = 1e9f, o0: Opts = Opts()): FloatArray {
         val o = o0.norm(t)
         // Idle: a focus session, and a cute moment while it plays, take the happenings away.
-        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN) else NONE
+        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN, o) else NONE
         val cw = if (cu[0] >= 0f) cuteOf(o) else 0f
         val fw = if (state == FaceState.IDLE) focusOf(o) else 0f
         val fp = fw * (1f - 0.6f * o.calm)   // the focus pose itself: smaller under calm (the happenings still go by fw)

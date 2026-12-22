@@ -544,6 +544,7 @@
       variety: w(o.variety), focus: w(o.focus),
       pet: w(o.pet), petX: clamp(num(o.petX, 0), -1, 1), petDir: clamp(num(o.petDir, 0), -1, 1),
       hello: o.hello == null ? 1 : w(o.hello), goodbye: w(o.goodbye),
+      trick: o.trick ? [o.trick[0], at(o.trick[1])] : null,
       heardAt: at(o.heard), heardN: Math.floor(num(o.heardN, -1)),
       // Jarvis's phrase ends: either one that has happened (`phraseEnd`, seconds
       // since), or - the host having read the whole clip before it plays - the
@@ -794,7 +795,10 @@
    * [kind, seconds since it started, the clock it started at] or NONE.
    */
   const CUTE_SLOT = 256, CUTE_AFTER = 150;
-  function cuteAt(t, since, salt, lens) {
+  function cuteAt(t, since, salt, lens, o) {
+    // One asked for by hand (`trick`: a tap, or "do a trick") plays at once.
+    const by = o && o.trick, bx = by ? t - by[1] : -1;
+    if (bx >= 0 && by[0] >= 0 && by[0] < 2 && bx < lens[by[0]]) return [by[0], bx, by[1]];
     const n = Math.floor(t / CUTE_SLOT);
     const id = slotId(n, CUTE_SLOT);
     const kind = id & 1;
@@ -989,7 +993,8 @@
    */
   function cuteBusy(t, since, opts, salt, lens) {
     if (typeof since !== "number") return false;
-    return cuteAt(t, since, salt, lens)[0] >= 0 && cuteOf(optsOf(opts, t)) > 0;
+    const o = optsOf(opts, t);
+    return cuteAt(t, since, salt, lens, o)[0] >= 0 && cuteOf(o) > 0;
   }
 
   /**
@@ -1013,7 +1018,7 @@
     const m = mods(o);
     // Idle: a focus session takes the happenings away, and so does a cute
     // moment while it plays (m[0] is what tailAt's flick reads too).
-    const cu = state === "idle" ? cuteAt(t, since, S_CUTE, CUTE_LEN) : NONE;
+    const cu = state === "idle" ? cuteAt(t, since, S_CUTE, CUTE_LEN, o) : NONE;
     const cw = cu[0] >= 0 ? cuteOf(o) : 0;
     const fw = state === "idle" ? focusOf(o) : 0;
     const fp = fw * (1 - 0.6 * o.calm);   // the focus pose itself: smaller under calm (the happenings still go by fw)
@@ -2110,7 +2115,7 @@
     // the shader - the flat fallback - to open the same mouth, and
     // `overlay(P, view)` for where its sleeping Zs rise from, and
     // `busy(state, t)`: whether an idle happening is playing (the frame pacer's).
-    species: { redpanda: { KEYS, stateTargets, pose, uniforms, mouth: mouthOf, overlay, busy, gesturing, HELLO_S, GOODBYE_S } },
+    species: { redpanda: { KEYS, stateTargets, pose, uniforms, mouth: mouthOf, overlay, busy, gesturing, tricks: ["Hug its tail", "Toss the orb"], trickLens: CUTE_LEN, HELLO_S, GOODBYE_S } },
     // Shared with the other animals' files, so all three do their sums alike.
     util: { makePose, halfLives, lidSet, lidNod, lidWake, LID, LID_SLEEP, mouthOf, clamp, smooth, ease, rx, ry, rz, mul, apply, add, invRow,
             wave, bump, envAHR, happening, beat, shift, gaze, looks, restingGaze, optsOf, mods, chain,

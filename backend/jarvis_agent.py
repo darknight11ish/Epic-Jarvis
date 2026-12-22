@@ -15730,6 +15730,13 @@ def _publish_step(step: dict) -> None:
         jarvis_events.BUS.publish("step", step)
     except Exception:
         pass
+    if step.get("phase") == "tool_started":
+        try:
+            # "Let Atlas choose": the tool's NAME only, as a kind of work.
+            import jarvis_face_extras
+            jarvis_face_extras.note_tool(step.get("tool"))
+        except Exception:
+            pass
 
 
 def _headless_offered() -> bool:

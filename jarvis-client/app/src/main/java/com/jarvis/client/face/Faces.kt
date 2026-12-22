@@ -132,6 +132,7 @@ object Faces {
         Arc, Orbit, Comb, Spiral, Iris, Fullerene, Rime, Orbital, Geodesic, Kirkwood,
         Spectrum, Coreplate, Workbench, Swarm, Shoal, Accretion, Cascade, Nucleus, Tokamak,
         Membrane, RedPanda, PygmyOwl, SeaOtter, Monkey, Robot,
+        Cat, Penguin, Axolotl, Dragon,
     )
     val default: Face = Arc
     fun byId(id: String): Face = all.firstOrNull { it.id == id } ?: default

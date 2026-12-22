@@ -269,7 +269,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
   <pre id="exout">—</pre>
 </div>
 
-<footer>Most faces are hand-written Canvas 2D; Nucleus, Membrane, Tokamak, the four animals and the robot are drawn by the graphics card through WebGL 2, and fall back to Canvas 2D when WebGL is missing or the card cannot keep up. No three.js, nothing fetched at runtime. Speed ranges differ per face because nine of these integrate their state every frame and cannot simply be handed a faster clock; those are sub-stepped instead.</footer>
+<footer>Most faces are hand-written Canvas 2D; Nucleus, Membrane, Tokamak, the eight animals and the robot are drawn by the graphics card through WebGL 2, and fall back to Canvas 2D when WebGL is missing or the card cannot keep up. No three.js, nothing fetched at runtime. Speed ranges differ per face because nine of these integrate their state every frame and cannot simply be handed a faster clock; those are sub-stepped instead.</footer>
 </details>
 </div>
 
@@ -280,10 +280,13 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 <script src="critter-otter.js"></script>
 <script src="critter-monkey.js"></script>
 <script src="critter-robot.js"></script>
+<script src="critter-cubs.js"></script>
 <script src="critters-gen.js"></script>
 <script src="lipsync.js"></script>
 <script src="sky.js"></script>
 <script src="season.js"></script>
+<script src="face-scene.js"></script>
+<script src="critters-wear-gen.js"></script>
 <script>
 "use strict";
 // The spec is loaded from `faces-spec.js`, generated from
@@ -1463,6 +1466,114 @@ function dozeShown(state){
 function applyFaceAnimal(values){
   const v = values && typeof values === "object" ? values : {};
   for(const k of Object.keys(FACE_ANIMAL)) if(typeof v[k] === "boolean") FACE_ANIMAL[k] = v[k];
+  applyFaceExtras(v.extras);
+}
+/* WHAT IT WEARS, WHERE IT IS (the owner, 2026-12-22; jarvis_face_extras.py).
+ * The PC's own answer, kept with the switches above: every option (`v`), what
+ * shows now (`now`: the place and the thing worn, "Let Atlas choose" already
+ * worked out), the holidays of the coming year by date (`coming`) and the last
+ * trick asked for. Null until heard: the face alone, as before. */
+let FACE_EXTRAS = null;
+// The tap or "do a trick" being played: the n-th, and when it began.
+const FACE_TRICK = { n: 0, at: -1e9, heard: null };
+function faceTrick(){ FACE_TRICK.n++; FACE_TRICK.at = performance.now() / 1000; }
+function applyFaceExtras(x){
+  FACE_EXTRAS = x && typeof x === "object" && x.v && x.now ? x : null;
+  const t = FACE_EXTRAS && FACE_EXTRAS.trick;
+  if(!t || typeof t.n !== "number") return;
+  // One asked for in chat: played once, and never an old one on opening.
+  if(FACE_TRICK.heard !== null && t.n !== FACE_TRICK.heard && Math.abs(Date.now() / 1000 - t.at) < 20) faceTrick();
+  FACE_TRICK.heard = t.n;
+}
+/** A date as the PC writes it, on this computer's own clock. */
+function ymd(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+/** What THIS animal shows now: {place, item, hol} - "" for none. */
+function faceLook(id){
+  const x = FACE_EXTRAS;
+  if(!x || typeof JarvisScene === "undefined") return { place: "", item: "", hol: "" };
+  const H = JarvisScene.H, h = (x.coming || {})[ymd(new Date())] || "", hol = H[h] ? h : "";
+  const place = x.now.place === "home" ? JarvisScene.HOME[id] : x.now.place;
+  let item = x.now.item === "own" ? (typeof JARVIS_WEAR !== "undefined" ? JARVIS_WEAR.own[id] : "") : x.now.item;
+  // A holiday dresses it, unless the owner picked something to wear: then
+  // that keeps its shape and takes the holiday's colours.
+  if(hol && (x.v.item === "none" || x.v.item === "atlas")) item = H[hol].wear;
+  return { place: JarvisScene.P[place] ? place : "", item: item && item !== "none" ? item : "", hol };
+}
+/** Whether the surface being drawn is one that shows clothes: the face on its
+ *  own, not the twenty cards of the grid (each is a second picture to trace). */
+function wearsHere(s){ return DISPLAY_MODE || (typeof SOLO !== "undefined" && s === SOLO); }
+// Behind an animal: its place, then the holiday's garland. Moving things stop
+// where they are - and the holiday steps aside - for an approval, an error or
+// a serious moment; Still and reduced motion hold them too.
+function paintPlace(s, g, w, h, state){
+  const now = performance.now() / 1000, L = faceLook(s.theme.id);
+  const m = s.placeMem || (s.placeMem = { id: L.place, r: L.place ? 1 : 0, hol: "", hr: 0, clock: now % 1e4, at: now, worn: "", wr: 0 });
+  const dt = Math.min(0.25, Math.max(0, now - m.at)); m.at = now;
+  const grave = state === "approval" || state === "error" || faceSerious();
+  if(!(grave || FACE_STILL || CALM.matches || (FACE_EXTRAS && FACE_EXTRAS.v.place_moves === false))) m.clock += dt;
+  // One place fades out before the next fades in; the same for what is worn.
+  const step = (id, r, want, sec) => id !== want ? (r - dt / sec > 0 && id ? [id, r - dt / sec] : [want, 0]) : [id, want ? Math.min(1, r + dt / sec) : 0];
+  [m.id, m.r] = step(m.id, m.r, L.place, 0.35);
+  [m.worn, m.wr] = step(m.worn, m.wr, wearsHere(s) ? L.item : "", 0.3);
+  if(m.hol !== L.hol){ m.hol = L.hol || m.hol; }
+  m.hr = L.hol && !grave ? Math.min(1, m.hr + dt / 0.8) : Math.max(0, m.hr - dt / 0.8);
+  s.view.wear = m.worn && m.wr > 0.01 ? { item: m.worn, r: m.wr, hol: L.hol, mem: m } : null;
+  window.__faceLook = { place: m.id, item: m.worn, hol: L.hol, r: m.r, hr: m.hr, clock: m.clock };
+  // The floating face's own window shows the desktop, so no place there.
+  if(CLEAR_BG || typeof JarvisScene === "undefined") return;
+  const square = (k, a, draw) => { g.save(); g.globalAlpha = a; g.translate((w - k) / 2, (h - k) / 2); draw(k); g.restore(); };
+  if(m.id && m.r > 0){
+    const live = typeof JarvisSky !== "undefined" ? JarvisSky.liveInput(SKY_DOC, Date.now()) : null;
+    square(Math.max(w, h), m.r, (k) => {
+      JarvisScene.place(g, m.id, k, m.clock);
+      if(live) JarvisScene.sky(g, m.id, placeSky(live), k, m.clock);
+    });
+    SKY_UNDER = true;
+  }
+  if(m.hol && m.hr > 0){ square(Math.min(w, h), m.hr, (k) => JarvisScene.theme(g, m.hol, k, m.clock)); SKY_UNDER = true; }
+}
+/** The owner's own weather and hour, for a place that has a sky. */
+function placeSky(live){
+  const wx = live.weather || {}, hr = new Date().getHours();
+  return { weather: wx.snow >= 0.2 ? "snow" : wx.rain >= 0.2 ? "rain" : live.weather && wx.cloud < 0.35 ? "sun" : "",
+           hour: hr >= 21 || hr < 6 ? "night" : hr >= 17 ? "evening" : "daytime" };
+}
+// In front of it: what a holiday stands in the corners, a few drops or sparks
+// of a trick - dimmed with the face.
+function paintFront(s, g, w, h, state){
+  const m = s.placeMem;
+  if(!m || CLEAR_BG || typeof JarvisScene === "undefined") return;
+  const k = Math.min(w, h), v = s.view;
+  g.save(); g.globalAlpha = FACE_DIM; g.translate((w - k) / 2, (h - k) / 2);
+  if(m.id && m.r > 0.99){
+    const live = typeof JarvisSky !== "undefined" ? JarvisSky.liveInput(SKY_DOC, Date.now()) : null;
+    if(live) JarvisScene.sky(g, m.id, placeSky(live), k, m.clock, true);
+  }
+  if(v.point && state !== "approval" && state !== "error" && !FACE_STILL && !CALM.matches)
+    JarvisScene.over(g, s.theme.id, v.trick, { head: v.point }, k, performance.now() / 1000 % 1e4);
+  g.globalAlpha = FACE_DIM * m.hr;
+  if(m.hol && m.hr > 0) JarvisScene.theme(g, m.hol, k, m.clock, true);
+  g.restore();
+}
+// The end of a scarf, a bell, a pompom: a soft spring behind the head.
+function wearSway(m, U){
+  const now = performance.now() / 1000, at = U.uHeadR1.map((v, i) => v * 0.6 + U.uNeck[i]);
+  let q = m.sway;
+  if(!q || now - q.t > 0.5){ m.sway = { t: now, p: at.slice(), v: [0, 0, 0] }; return [0, 0, 0]; }
+  let dt = now - q.t; q.t = now;
+  for(; dt > 0; dt -= 0.012){
+    const e = Math.min(dt, 0.012);
+    for(let i = 0; i < 3; i++){ q.v[i] += ((at[i] - q.p[i]) * 120 - q.v[i] * 9) * e; q.p[i] += q.v[i] * e; }
+  }
+  return at.map((v, i) => Math.max(-0.07, Math.min(0.07, (q.p[i] - v) * 0.8)));
+}
+const WEAR_SRC = new Map();
+/** One animal's one item as a whole shader (gen_critters.py wear_whole). */
+function wearSource(id, item){
+  const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, key = "wear:" + id + ":" + item;
+  if(!W || !W.base[id] || !W.item[item]) return null;
+  if(!WEAR_SRC.has(key)) WEAR_SRC.set(key, W.head + W.base[id] + W.item[item] + W.tail + W.main);
+  return [key, WEAR_SRC.get(key)];
 }
 /* What has just happened, told by the window around this frame
  * (face-moments.js relays the event stream: an event reaches that window's
@@ -1547,6 +1658,11 @@ function petMove(touch, e, cv){
   p.x = (e.clientX - r.left) / half - 1;
   p.lx = e.clientX; p.lt = now; p.movedAt = now;
   return pettingNow(touch, now);
+}
+/** The press just ended was a tap: a trick, when the owner has them on. */
+function tapTrick(touch){
+  const p = touch && touch.pet;
+  if(p && p.down && !p.moved && performance.now() - p.downAt < 350 && FACE_EXTRAS && FACE_EXTRAS.v.tricks !== false) faceTrick();
 }
 function petUp(touch){ if(touch && touch.pet) touch.pet.down = false; }
 // THE SKY BEHIND THE ANIMALS (the owner's decisions of 2026-09-28, both off
@@ -1862,6 +1978,10 @@ function critterFace(o){
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }
+      // A trick: a tap on it, or "do a trick" - the next of its own, in turn.
+      const sp = this.species, ago = now - FACE_TRICK.at, k = sp && sp.tricks ? FACE_TRICK.n % sp.tricks.length : -1;
+      VIEW.trick = k >= 0 && ago < sp.trickLens[k] ? [k, ago] : null;
+      if(VIEW.trick){ o.trick = VIEW.trick; o.cute_moments = 1; }
       return o;
     },
     look(m){
@@ -1931,7 +2051,7 @@ function critterFace(o){
       const p = this.st[st];
       const bg = parseCol(this.swatch[0]), hot = parseCol(p.hot), cool = parseCol(p.glow);
       if(!JARVIS_CRITTERS[this.id]) return false;
-      const out = GPU.pass(this.id, JARVIS_CRITTERS[this.id], rw, rw, (G, L) => {
+      const set = (G, L) => {
         for(const k in U){
           const v = U[k], l = L[k];
           if(!l) continue;
@@ -1966,14 +2086,34 @@ function critterFace(o){
         // device pixels, w, not the traced ones.
         if(L.uNoShadow) G.uniform1f(L.uNoShadow,
           typeof FacePace !== "undefined" && FacePace.noShadow(w, QNAME) ? 1 : 0);
-      });
+      };
+      const out = GPU.pass(this.id, JARVIS_CRITTERS[this.id], rw, rw, set);
       if(!out) return false;
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
       g.drawImage(out, 0, 0, w, h);
+      // What it wears: a picture of its own over the first, with the same
+      // pose, camera and light (critters/wear/).
+      const wear = VIEW.wear, src = wear && wearSource(this.id, wear.item);
+      if(src){
+        const hol = wear.hol && JarvisScene.H[wear.hol], tint = (c) => { const q = parseCol(c); return [q[0]/255, q[1]/255, q[2]/255]; };
+        const sway = wearSway(wear.mem, U);
+        const worn = GPU.pass(src[0], src[1], rw, rw, (G, L) => {
+          set(G, L);
+          if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, 1);
+          G.uniform1f(L.uWear, wear.r * wear.r * (3 - 2 * wear.r));
+          if(L.uSway) G.uniform3f(L.uSway, sway[0], sway[1], sway[2]);
+          G.uniform1f(L.uTint, hol ? 1 : 0);
+          if(hol){ G.uniform3f(L.uTintA, ...tint(hol.a)); G.uniform3f(L.uTintB, ...tint(hol.b)); }
+        });
+        if(worn) g.drawImage(worn, 0, 0, w, h);
+        window.__faceWorn = worn ? src[0] : null;
+      }
       return true;
     },
     draw(g, w, h, t, st, amp){
       const P = this.pose(t, st, amp);
+      const at = this.species && this.species.point;
+      VIEW.point = P && at ? (x, y, z) => { const q = at(P, [x, y, z], { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom || 1 }); return [0.5 + q.x / 2, 0.5 - q.y / 2]; } : null;
       // Whether one of its idle happenings is playing, for the frame pacer
       // (dueFrame, display mode's tick): at rest an animal is drawn 30 or 60
       // times a second, and at the full rate while a stretch or a scratch
@@ -2099,6 +2239,61 @@ function critterFace(o){
   }, o);
 }
 
+// THE FOUR CUBS (2026-12-22). They sit on the red panda's skeleton
+// (critter-cubs.js), so one flat drawing serves all four when there is no
+// graphics card: the same body, in the animal's own colours, with its own
+// ears, wings, gills or beak.
+function cubFlat(id){
+  return function(g, w, h, st, P, M){
+    const F = typeof JarvisScene !== "undefined" && JarvisScene.FUR[id];
+    if(!P || !F) return;
+    M = M || [0, 0, 0];
+    const p = this.st[st], S = Math.min(w, h) / 2 * (VIEW.zoom || 1) / 1.08;
+    const X = x => w / 2 + (x + (P.posX || 0)) * S, Y = y => h / 2 - (y + (P.posY || 0) + 0.08) * S, R = r => r * S;
+    const ell = (x, y, rx, ry, col, rot) => { g.fillStyle = col; g.beginPath(); g.ellipse(X(x), Y(y), R(rx), R(ry), rot || 0, 0, TAU); g.fill(); };
+    const tri = (a, col) => { g.fillStyle = col; g.beginPath(); a.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.closePath(); g.fill(); };
+    const seat = -0.90 + P.bob, fan = (m) => m < 0 ? P.fanL || 0 : P.fanR || 0, bird = id === "penguin";
+    if(!bird) for(let i = 5; i >= 0; i--){ const k = i / 5, a = -0.6 + k * 2.2 + P.tailSwing * .4 * k;
+      ell(.40 + Math.cos(a) * .2, seat + .2 + Math.sin(a) * .18 + k * .1, .10 - k * .05, .10 - k * .04, i % 2 && id === "cat" ? F.d : F.f); }
+    for(const m of [-1, 1]){
+      if(id === "dragon") tri([[m * .2, seat + .5], [m * (.55 + .3 * fan(m)), seat + .75 + .35 * fan(m)], [m * (.6 + .3 * fan(m)), seat + .3]], F.d);
+      if(bird) ell(m * (.38 + .12 * fan(m)), seat + .34 + .12 * fan(m), .09, .25, F.f, m * (-.3 - .9 * fan(m)));
+    }
+    g.save(); g.shadowColor = rgba(p.glow, .9); g.shadowBlur = S * .09; ell(0, seat + .31, .37 * P.breath, .39, F.f); g.restore();
+    ell(0, seat + .27, .25, .29, F.m);
+    ell(-.19, seat + .02, .11, .07, bird ? "#f29b2e" : F.b); ell(.19, seat + .02, .11, .07, bird ? "#f29b2e" : F.b);
+    const ny = seat + .60, hs = 1.14, hy = ny + .36 * hs;
+    g.save();
+    g.translate(X(0), Y(ny)); g.rotate(P.headRoll); g.translate(-X(0), -Y(ny)); g.translate(R(P.headYaw * .25), -R(P.headPitch * .12));
+    for(const m of [-1, 1]){
+      if(id === "cat") tri([[m * .16, hy + .33], [m * .42, hy + .62], [m * .46, hy + .12]], F.f);
+      if(id === "dragon"){ tri([[m * .14, hy + .34], [m * .2, hy + .66], [m * .28, hy + .3]], F.m); tri([[m * .4, hy + .2], [m * .7, hy + .36], [m * .46, hy - .04]], F.d); }
+      if(id === "axolotl"){ g.strokeStyle = F.d; g.lineWidth = R(.07); g.lineCap = "round";
+        for(const [y0, y1] of [[.2, .42], [.06, .14], [-.08, -.12]]){ g.beginPath(); g.moveTo(X(m * .42), Y(hy + y0)); g.lineTo(X(m * (.70 + .08 * fan(m))), Y(hy + y1)); g.stroke(); } }
+    }
+    if(id === "axolotl") ell(0, hy - .02, .58 * hs, .35 * hs, F.f); else ell(0, hy, .49 * hs, .39 * hs, F.f);
+    if(bird){ ell(-.17, hy, .22, .24, F.m); ell(.17, hy, .22, .24, F.m); ell(0, hy - .14, .32, .18, F.m); }
+    else if(id !== "axolotl") ell(0, ny + .2 * hs, .22 * hs, .13 * hs, F.m);
+    if(bird) tri([[-.08, hy - .02], [.08, hy - .02], [0, hy - .13]], "#f29b2e");
+    else if(id !== "axolotl") ell(0, ny + .285 * hs, .05, .034, "#24120c");
+    for(const m of [-1, 1]){
+      const open = Math.max(.08, Math.min(1.2, m < 0 ? P.eyeL : P.eyeR)), ex = m * (id === "axolotl" ? .3 : .19) + .014 * P.lookX, ey = ny + (.4 + .012 * P.lookY) * hs;
+      ell(ex, ey, .075, .088 * open, "#0b0b0e"); if(open > .3) ell(ex - .022, ey + .03, .02, .02, "#ffffff");
+    }
+    // Shut, a small smile (a beak needs none).
+    if(M[0] <= .05 && !bird){ const wd = id === "axolotl" ? .11 : .05; g.strokeStyle = "#4a2a20"; g.lineWidth = R(.018); g.lineCap = "round";
+      g.beginPath(); g.moveTo(X(-wd), Y(ny + .19 * hs)); g.quadraticCurveTo(X(0), Y(ny + .11 * hs), X(wd), Y(ny + .19 * hs)); g.stroke(); }
+    if(M[0] > .05) ell(0, ny + .13 * hs, .057 * (1 + .5 * M[1] - .35 * M[2]), .057 * M[0], "#4a0d10");
+    g.restore();
+    const oy = seat + P.orbY, or = P.orbR, og = g.createRadialGradient(X(P.orbX), Y(oy), 0, X(P.orbX), Y(oy), R(or * 3.2));
+    og.addColorStop(0, rgba(p.hot, .55 * Math.min(1, P.orbGlow + .2))); og.addColorStop(1, rgba(p.hot, 0));
+    g.fillStyle = og; g.beginPath(); g.arc(X(P.orbX), Y(oy), R(or * 3.2), 0, TAU); g.fill();
+    ell(P.orbX, oy, or, or, lift(p.hot, .25));
+    if(!bird){ ell(P.pawLx, seat + P.pawLy, .08, .08, F.b); ell(P.pawRx, seat + P.pawRy, .08, .08, F.b); }
+  };
+}
+const CUB_REST = { bob:0, breath:1, tailSwing:0, headRoll:0, headYaw:0, headPitch:0, eyeL:1, eyeR:1, lookX:0, lookY:0,
+                   pawLx:-.15, pawLy:.3, pawRx:.15, pawRy:.3, orbX:0, orbY:.34, orbR:.095, orbGlow:.55, fanL:0, fanR:0 };
 const THEMES = [
 {
   id:"arc", name:"Arc", family:"core", tagline:"The classic, tightened", wave:1, dim:"2d",
@@ -4252,6 +4447,30 @@ critterFace({
     g.restore();
   }
 }),
+critterFace({
+  id:"cat", name:"Cat", tagline:"Soft paws, busy tail", rest: CUB_REST,
+  swatch:["#04060b","#ffb36b","#7a4a1d","#f3dcc0"],
+  spec:"A small tabby made of maths rather than a model file, ray-traced with soft shadows. It washes its face, kneads, bats at its orb, turns its tail-tip into a question mark and blinks slowly at you; now and then it crouches, wiggles and pounces, or tucks everything in and becomes a loaf. The orb it holds is the state colour and a real light on its fur.",
+  flat: cubFlat("cat")
+}),
+critterFace({
+  id:"penguin", name:"Penguin", tagline:"Keeps its orb on its feet", rest: CUB_REST,
+  swatch:["#04060b","#8fd0ff","#1b2f4a","#ffd98a"],
+  spec:"A round little penguin made of maths and ray-traced, smooth as a pebble. It keeps its glowing orb on its feet like an egg, lifts it in its flippers to think, waddles, flaps and hops, shakes itself dry and bows; now and then it toboggans on its belly or turns a slow circle with its flippers out.",
+  flat: cubFlat("penguin")
+}),
+critterFace({
+  id:"axolotl", name:"Axolotl", tagline:"Always afloat", rest: CUB_REST,
+  swatch:["#04060b","#ff9fb6","#8a2f55","#ffe1e6"],
+  spec:"A wide, smiling axolotl made of maths and ray-traced. It never sits: it hangs in water with its feathery gills rippling, flutters them, waves, wriggles and blows its orb up like a bubble; now and then it loops the loop or swims a lap round its space.",
+  flat: cubFlat("axolotl")
+}),
+critterFace({
+  id:"dragon", name:"Dragon", tagline:"Guards its treasure", rest: CUB_REST,
+  swatch:["#04060b","#7be0a8","#1d5a45","#ffe2a0"],
+  spec:"A small, friendly dragon made of maths and ray-traced: stubby horns, soft wings and a belly of pale scales. It stretches its wings, puffs a ring of its state's light from its nose, guards its orb like treasure and sometimes sneezes a spark; now and then it flies, or chases its own tail.",
+  flat: cubFlat("dragon")
+}),
 ];
 
 /* ====================================================================== *
@@ -5622,7 +5841,12 @@ function drawSurface(s, dt, state){
       g.fillRect(0,0,w,h);
     }
     // The sky behind an animal, when the owner has switched it on (paintSky).
-    if(th.family === "critter"){ paintSky(g, w, h); paintSeason(s, g, w, h, state); }
+    // A place of its own goes over the sky, and a holiday takes the season's turn.
+    if(th.family === "critter"){
+      paintSky(g, w, h);
+      if(!faceLook(th.id).hol) paintSeason(s, g, w, h, state);
+      paintPlace(s, g, w, h, state);
+    }
     else SKY_UNDER = false;
   };
   if(!th.persistent) paintBg();
@@ -5753,6 +5977,7 @@ function drawSurface(s, dt, state){
     }
   });
   if(timed) GPU.end(GPU_TOUCHED);
+  if(th.family === "critter") paintFront(s, g, w, h, state);
   // What is drawn over an animal is dimmed like every other face's colours.
   const colO = dimsItself && FACE_DIM < 1
     ? { a: mix(BG, col.a, FACE_DIM), b: mix(BG, col.b, FACE_DIM) } : col;
@@ -6909,7 +7134,7 @@ function openSolo(theme){
     SOLO.view.vyaw = Math.max(-4, Math.min(4, dyaw / ddt));
     lx = e.clientX; ly = e.clientY; lt = now;
   };
-  cv.onpointerup = cv.onpointerleave = () => { drag = false; SOLO.touch.f = 0; petUp(SOLO.touch); };
+  cv.onpointerup = cv.onpointerleave = (e) => { drag = false; SOLO.touch.f = 0; if(e.type === "pointerup") tapTrick(SOLO.touch); petUp(SOLO.touch); };
   cv.onwheel = e => { SOLO.view.zoom = Math.max(.45, Math.min(3,
       SOLO.view.zoom * (e.deltaY < 0 ? 1.1 : .91))); e.preventDefault(); };
   cv.ondblclick = () => { SOLO.view = { yaw:0, pitch:0, zoom:1 }; };
@@ -7504,6 +7729,8 @@ async function bootDisplay() {
   // The pointer being on the face counts as using Jarvis (attentionWant).
   canvas.addEventListener("pointerenter", () => { POINTER_ON = true; });
   canvas.addEventListener("pointerleave", () => { POINTER_ON = false; });
+  // A tap that neither moved nor was held: one of its own tricks.
+  canvas.addEventListener("pointerup", () => tapTrick(surface.touch));
   for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) {
     canvas.addEventListener(end, () => petUp(surface.touch));
   }
@@ -8109,7 +8336,7 @@ function resetSoloChoice() {
    The PC decides whether to ask and says every word; this page shows them
    as they are and sends the answer. It can read only the question, never
    the voices list (voice_training.rs get_face_voice_offer). */
-const ANIMAL_FACES = ["redpanda", "pygmyowl", "seaotter", "monkey"];
+const ANIMAL_FACES = ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"];
 const OFFER_HELD = "The connection to Jarvis is catching up, so this waits until it does.";
 
 function hideOffer() {

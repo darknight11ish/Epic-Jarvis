@@ -49,13 +49,14 @@ const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Up
 
 /// The switches the PC knows (jarvis_animal.SWITCHES). Anything else is
 /// refused before a byte is sent.
-pub(crate) const SWITCH_IDS: [&str; 7] = [
+pub(crate) const SWITCH_IDS: [&str; 8] = [
     "still",
     "nods",
     "focus_buddy",
     "acks",
     "petting",
     "cute_moments",
+    "sleepy",
     "seasonal",
 ];
 
