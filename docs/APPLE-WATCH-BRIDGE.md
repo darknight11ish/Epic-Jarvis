@@ -65,3 +65,5 @@ Every touch point is marked `APPLE-WATCH-BRIDGE`. First, on the phone, tap
 
 `grep -rn APPLE-WATCH-BRIDGE` should then print nothing outside the dated
 records (`changelog.d`, `decisions.d` or what they were rolled into).
+
+- `jarvis-client/app/src/test/java/com/jarvis/client/PipTest.kt`: put the service count back from 9 to 8.
