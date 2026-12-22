@@ -163,6 +163,17 @@ class SettingsJumpTest {
     }
 
     @Test
+    fun `More settings hides only real rows, keeps every heading useful, and a link opens it`() {
+        for (key in SettingsJump.ADVANCED) assertTrue("$key is no row", SettingsJump.groupOf(key) != null)
+        for (g in SettingsJump.GROUPS) {
+            assertTrue("${g.id} would open empty", g.rows.any { it !in SettingsJump.ADVANCED })
+        }
+        val src = repoFile(dir + "SettingsScreen.kt").readText()
+        assertTrue(src.contains("(moreOpen || key !in SettingsJump.ADVANCED)"))
+        assertTrue(src.contains("if (key in SettingsJump.ADVANCED) moreOpen = true"))
+    }
+
+    @Test
     fun `no jump list is left, the line under the search box names Brain, and Voice holds the hey Jarvis switches`() {
         val src = repoFile(dir + "SettingsScreen.kt").readText()
         val real = rows("SettingsScreen.kt")
