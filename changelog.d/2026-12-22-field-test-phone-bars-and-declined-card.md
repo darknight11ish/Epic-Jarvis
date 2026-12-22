@@ -1,0 +1,1 @@
+- **Phone: readable status bar in light mode, and a declined card says so:** the clock and icons are no longer black on the app's dark background and the white strip at the bottom is gone; an answer that fails after you press Deny now says you declined the card instead of saying it took too long.
