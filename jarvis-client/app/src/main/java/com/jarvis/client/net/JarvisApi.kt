@@ -3586,6 +3586,9 @@ class JarvisApi(
     /** `GET /api/needs-input`: the chats Atlas is waiting on ([NeedsInput]). A read. */
     suspend fun needsInput(): ApiResult<JsonObject> = probe(NeedsInput.PATH)
 
+    /** `GET /api/outside-log?days=7`: what left the PC ([OutsideLog]). A read. */
+    suspend fun outsideLog(): ApiResult<JsonObject> = probe(OutsideLog.PATH + "?days=7")
+
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AnswerButtonsSettings.PATH, body)

@@ -3565,6 +3565,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // "Needs input" (needs-input.js; get_needs_input): nothing waiting.
           case "get_needs_input":
             return { ok: true, items: [], count: 0, hidden: false, why: "" };
+          // "What left this PC" (outside-log.js; get_outside_log): an empty list.
+          case "get_outside_log":
+            return { ok: true, days: 7, items: [], cannot_see: [], bytes_out: 0, bytes_in: 0 };
           case "brain_continue_chat": {
             const h = window.__history;
             h.continued = h.continued || [];

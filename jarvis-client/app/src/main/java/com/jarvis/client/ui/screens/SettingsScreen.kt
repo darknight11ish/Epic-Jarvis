@@ -887,6 +887,8 @@ fun SettingsScreen(
 
             settingsHeading(SettingsJump.SAFETY)
 
+            // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's list.
+            item(key = "outside-log") { OutsideLogSection() }
             if (drawn("security")) item(key = "security") {
                 Section("Security") {
                     Plate {

@@ -377,6 +377,8 @@ fn main() {
             // the bar reads that one chat - never a support, chatbot or
             // comparison record.
             "brain_continue_chat",
+            // "What left this PC" (2026-12-21): the list of outside connections, a read.
+            "get_outside_log",
             // "Erase the words" names the chat it would also delete: a read.
             "brain_fact_chat",
             "chat_continue_open",
