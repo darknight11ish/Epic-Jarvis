@@ -45915,7 +45915,7 @@ Deterministic chat answers (no model) on the fast path, both apps:
   with it off, says so (turning it on keeps its own approval card).
 - **"which repo is yours", "where is your code"**: answered from the code map.
 
-## Chat: "review this conversation" (added 2026-12-21)
+## 253. Chat: "review this conversation" (added 2026-12-21)
 
 Chat only, so both apps have it with no screen of their own; the card appears
 in both. Module `jarvis_conversation_review.py`, local model only.
@@ -45934,7 +45934,7 @@ in both. Module `jarvis_conversation_review.py`, local model only.
   key. Temporary chats cannot review.
 - "what happened with the review?" says how the card went.
 
-## 253. Safety: attack tests, virus check, what a new tool can reach (added 2026-12-21)
+## 254. Safety: attack tests, virus check, what a new tool can reach (added 2026-12-21)
 
 - **Planted instructions.** `jarvis_injection` also sees hidden characters,
   spaced-out letters, HTML tags and entities, claimed approvals, requests to
